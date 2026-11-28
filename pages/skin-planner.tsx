@@ -74,6 +74,6 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/sk
     catalogue, collections: pullSkinCollections(events, skins, catalogue, predicted),
     cnShopReview: compileShopReview(events, skins, catalogue, predicted, pointers),
   } };
-}, { bundledWhenUnpublished: true, revalidate: 60, finalize: async ({ cnShopReview, ...props }) =>
+}, { bundledWhenUnpublished: true, finalize: async ({ cnShopReview, ...props }) =>
   withPlannerDynamicArt({ ...props, ...applyShopReview(props.catalogue, props.collections, await liveShopReview(cnShopReview ?? null)) }),
 });
