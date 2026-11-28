@@ -13,3 +13,4 @@
 .note { margin: 0; padding: 0; border: 0; }
 .note label:not(:global(.check)) { display: grid; gap: 4px; min-width: 0; }
 @media (max-width: 720px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.review { max-width: 44rem; }

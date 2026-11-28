@@ -57,3 +57,25 @@ after a lost response. If main or the served build diverges, the queue marks the
 release for review and holds its note. Use the existing Cloudflare recovery runbook
 for code rollback and preserve the live account database. This version uses manual
 publication. Runtime-content updates still use the established content release owner.
+
+## Skin Planner
+
+The nightly data importer stages documented CN OP prices and shop lineups in
+`skin-shop-rotations.json` under `cnReview`. The content compiler prepares the
+checked candidate for both planners. Releases → Skin Planner displays the prices,
+source notices, and their shop batches. The live planners adopt the candidate
+at the next noon in Europe/Zurich. The Worker cron refreshes the two planner
+pages using the existing release-refresh secret. Ordinary revalidation can also
+promote a due candidate. If preparation finishes after noon, the update is due
+the next day.
+
+Hold preserves the current live snapshot and pauses subsequent candidate
+publication too. Resume schedules the next Zurich noon. Publish now promotes
+the reviewed candidate and resumes the regular schedule. Publishing changes a
+single D1 record for both planners. New app deployments and confirmed Global
+shop data follow their existing processes.
+
+Admin Preview uses the recorded nightly replay in browser-local state. To enable
+the real controls, deploy the app and apply `0035_skin_shop_review.sql` before
+merging the importer handoff. An old database continues serving the base
+planner catalogue. Preview rehearsal does not require a production migration.

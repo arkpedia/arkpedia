@@ -1,0 +1,80 @@
+import type { D1Database } from '@cloudflare/workers-types';
+import { dashboardEnv } from '@/lib/dashboard/access';
+import { loadRelease, readPageProps } from '@/lib/content/release';
+import { nextZurichNoon, reviewStatus, type ShopReviewAction, type ShopReviewCandidate } from './model';
+
+interface ReviewRow {
+  candidate_id: string | null;
+  publish_at: number | null;
+  held: number;
+  live_id: string | null;
+  live_payload: string | null;
+}
+
+export async function candidateForReview() {
+  const release = await loadRelease();
+  if (!release) return { candidate: null, readyAt: 0 };
+  const props = await readPageProps(release, '/skin-planner');
+  return {
+    candidate: (props?.cnShopReview as ShopReviewCandidate | undefined) ?? null,
+    readyAt: Date.parse(release.manifest.generatedAt),
+  };
+}
+
+async function state(db: D1Database) {
+  const row = await db.prepare('SELECT candidate_id, publish_at, held, live_id, live_payload FROM skin_shop_review WHERE singleton = 1').first<ReviewRow>();
+  if (!row) throw Error('Skin Planner review storage is unavailable.');
+  return row;
+}
+
+export async function observeShopReview(db: D1Database, candidate: ShopReviewCandidate | null, readyAt: number, now: number) {
+  if (!candidate) return state(db);
+  const preparedAt = Date.parse(candidate.preparedAt);
+  // Older cached releases cannot replace a newer candidate or move its deadline.
+  await db.prepare(`UPDATE skin_shop_review SET candidate_id = ?, prepared_at = ?, publish_at = ?
+    WHERE singleton = 1 AND prepared_at < ?`)
+    .bind(candidate.id, preparedAt, nextZurichNoon(Math.max(preparedAt, readyAt || 0)), preparedAt).run();
+  // This condition also arbitrates a concurrent Hold and automatic publication.
+  await db.prepare(`UPDATE skin_shop_review SET live_id = ?, live_payload = ?
+    WHERE singleton = 1 AND candidate_id = ? AND live_id IS NOT ? AND held = 0 AND publish_at <= ?`)
+    .bind(candidate.id, JSON.stringify(candidate), candidate.id, candidate.id, now).run();
+  return state(db);
+}
+
+export async function shopReviewSnapshot(db: D1Database, now = Date.now()) {
+  const { candidate, readyAt } = await candidateForReview();
+  const row = await observeShopReview(db, candidate, readyAt, now);
+  return reviewStatus(row.candidate_id === candidate?.id ? candidate : null, row.live_id, row.publish_at, Boolean(row.held));
+}
+
+export async function updateShopReview(db: D1Database, action: ShopReviewAction, id: string, now = Date.now(), readCandidate = candidateForReview) {
+  const { candidate, readyAt } = await readCandidate();
+  if (id !== candidate?.id) return null;
+  await observeShopReview(db, candidate, readyAt, now);
+  const where = ' WHERE singleton = 1 AND candidate_id = ? AND live_id IS NOT ?';
+  const result = action === 'publish'
+    ? await db.prepare('UPDATE skin_shop_review SET live_id = ?, live_payload = ?, held = 0' + where)
+      .bind(id, JSON.stringify(candidate), id, id).run()
+    : action === 'hold'
+      ? await db.prepare('UPDATE skin_shop_review SET held = 1' + where).bind(id, id).run()
+      : await db.prepare('UPDATE skin_shop_review SET held = 0, publish_at = ?' + where)
+        .bind(nextZurichNoon(now), id, id).run();
+  if (!result.meta.changes) return null;
+  const row = await state(db);
+  return reviewStatus(candidate, row.live_id, row.publish_at, Boolean(row.held));
+}
+
+export async function liveShopReview(candidate: ShopReviewCandidate | null) {
+  const env = dashboardEnv();
+  const db = env.ARKPEDIA_ACCOUNTS_DB;
+  if (!db || env.ARKPEDIA_DEPLOYMENT_ROLE !== 'production') return null;
+  try {
+    const release = await loadRelease();
+    const row = await observeShopReview(db, candidate, Date.parse(release?.manifest.generatedAt ?? ''), Date.now());
+    return candidate && row.live_id === candidate.id ? candidate
+      : row.live_payload ? JSON.parse(row.live_payload) as ShopReviewCandidate : null;
+  } catch {
+    // Older production databases continue to serve the original catalogue.
+    return null;
+  }
+}

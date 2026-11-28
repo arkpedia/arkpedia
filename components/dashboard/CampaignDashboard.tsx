@@ -9,6 +9,7 @@ import RecentCampaignChanges from '@/components/dashboard/RecentCampaignChanges'
 import PollControls from '@/components/dashboard/PollControls';
 import PageMaintenance from '@/components/dashboard/PageMaintenance';
 import PageVisibility from '@/components/dashboard/PageVisibility';
+import SkinShopReview from '@/components/dashboard/SkinShopReview';
 import SiteUpdates from '@/components/dashboard/SiteUpdates';
 import ReleaseQueue, { type ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
 import styles from '@/components/dashboard/CampaignEditor.module.css';
@@ -35,6 +36,7 @@ const campaignViews = [
 const releaseViews = [
   { value: 'queue', label: 'Queue' },
   { value: 'announcements', label: 'Announcements' },
+  { value: 'skin-planner', label: 'Skin Planner' },
 ] as const;
 
 const reviewSections = sections.filter(section => section.value === 'campaigns' || section.value === 'releases');
@@ -45,7 +47,7 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
   const options = sample ? reviewSections : sections;
   const tab = view === 'updates' ? 'releases' : options.find(section => section.value === view)?.value ?? 'campaigns';
   const campaignView = campaignViews.find(option => option.value === view)?.value ?? 'campaigns';
-  const releaseView = view === 'updates' || router.query.view === 'announcements' ? 'announcements' : 'queue';
+  const releaseView = view === 'updates' ? 'announcements' : releaseViews.find(option => option.value === router.query.view)?.value ?? 'queue';
   const announcementsActive = tab === 'releases' && releaseView === 'announcements';
   const queueActive = tab === 'releases' && releaseView === 'queue';
   const [openedGuides, setOpenedGuides] = useState(tab === 'guides');
@@ -53,11 +55,11 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
   const [openedQueue, setOpenedQueue] = useState(queueActive);
   const [openedMaintenance, setOpenedMaintenance] = useState(tab === 'maintenance');
 
-  function selectView(value: string, subview?: 'queue' | 'announcements') {
+  function selectView(value: string, subview?: (typeof releaseViews)[number]['value']) {
     // Keep in-progress drafts and release notes when switching sections.
     if (announcementsActive) setOpenedAnnouncements(true);
     if (queueActive) setOpenedQueue(true);
-    const query = subview === 'announcements' ? { tab: value, view: subview } : { tab: value };
+    const query = subview && subview !== 'queue' ? { tab: value, view: subview } : { tab: value };
     void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
   }
 
@@ -97,6 +99,9 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
         options={releaseViews} value={releaseView} onChange={value => selectView('releases', value)} />
       <div {...tabPanelProps('dashboard-releases', 'queue')} hidden={releaseView !== 'queue'}>
         {(queueActive || openedQueue) && <ReleaseQueue client={sampleReleases} demo={sample} />}
+      </div>
+      <div {...tabPanelProps('dashboard-releases', 'skin-planner')} hidden={releaseView !== 'skin-planner'}>
+        {tab === 'releases' && releaseView === 'skin-planner' && <SkinShopReview />}
       </div>
       <div {...tabPanelProps('dashboard-releases', 'announcements')} hidden={releaseView !== 'announcements'}>
         {(announcementsActive || openedAnnouncements) && <SiteUpdates active={announcementsActive} />}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
 import CampaignDashboard from '@/components/dashboard/CampaignDashboard';
 import { DashboardRequest } from '@/components/dashboard/DashboardRequest';
+import { skinShopReviewDemo } from '@/components/dashboard/skinShopReviewDemo';
 import { releaseQueueDemo } from '@/components/dashboard/releaseQueueDemo';
 import type { Catalog } from '@/components/dashboard/CampaignEditor';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
@@ -29,6 +30,7 @@ function createSampleRequest(): typeof fetch {
     title: 'Sample site update', body: 'Review the draft and open its preview before publishing.' }];
   return async (input, init) => {
     const url = new URL(String(input), 'https://preview.arkpedia.net');
+    if (url.pathname === '/api/dashboard/skin-shop-review') return skinShopReviewDemo(init);
     if (url.pathname === '/api/dashboard/site-updates') {
       if (init?.method === 'POST') {
         const command = JSON.parse(String(init.body)) as { action: string; id: string | null; revision: number; content: UpdateContent };

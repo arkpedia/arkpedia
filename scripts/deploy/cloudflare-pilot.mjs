@@ -30,7 +30,7 @@ export function readPilotConfig(file = 'wrangler.jsonc') {
     || !exact(config.migrations, [{ tag: 'v1', new_sqlite_classes: ['DOQueueHandler'] }])) throw new Error('Pilot queue and migration history must be preserved');
   if (!exact(config.vars, { ARKPEDIA_AUTH_URL: AUTH_ORIGIN, ARKPEDIA_CONTENT_CHANNEL: 'live', ARKPEDIA_DEPLOYMENT_ROLE: 'production', ARKPEDIA_ACCOUNTS_ENABLED: '1', ...DASHBOARD_VARS })) throw new Error('Pilot must use its existing account origin with main-compatible live data');
   if (config.compatibility_date !== '2026-10-19' || !exact(config.compatibility_flags, ['nodejs_compat', 'global_fetch_strictly_public'])) throw new Error('Pilot runtime compatibility changed');
-  if (!exact(config.triggers, { crons: ['17 4 * * *'] })) throw new Error('Production statistics must retain its single daily schedule');
+  if (!exact(config.triggers, { crons: ['17 4 * * *', '0 10,11 * * *'] })) throw new Error('Production must retain the daily statistics and Skin Planner schedules');
   return config;
 }
 
