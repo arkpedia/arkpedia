@@ -61,7 +61,7 @@ export default function SkinShopReview() {
         <h3>CN outfit prices</h3>
         {candidate.prices.length ? <ul className={styles.pages}>{candidate.prices.map(price => <li key={price.source}>
           <span>{price.operator} · {price.name}</span>
-          <a className="text-link" href={price.source} target="_blank" rel="noreferrer">{price.op} OP <span aria-hidden>↗</span></a>
+          <a className="ghost btn-sm" href={price.source} target="_blank" rel="noreferrer">{price.op} OP <span aria-hidden>↗</span></a>
         </li>)}</ul> : <p>No new price records.</p>}
         <h3>CN shop rotations</h3>
         {candidate.entries.length ? <ul className={styles.pages}>{candidate.entries.map(entry => <li key={entry.source}>
@@ -72,7 +72,7 @@ export default function SkinShopReview() {
               <ul>{[...rotation.new, ...rotation.returning].map(outfit => <li key={outfit}>{outfit}</li>)}</ul>
             </li>)}</ul>
           </details>
-          <a className="text-link" href={entry.source} target="_blank" rel="noreferrer">CN notice <span aria-hidden>↗</span></a>
+          <a className="ghost btn-sm" href={entry.source} target="_blank" rel="noreferrer">CN notice <span aria-hidden>↗</span></a>
         </li>)}</ul> : <p>No shop rotations in this update.</p>}
       </>}
     </div>
