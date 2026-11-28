@@ -28,9 +28,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!authorized(req.headers.authorization, process.env.ARKPEDIA_RELEASE_REFRESH_SECRET)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
+  const routes = req.query.scope === 'skin-planner' ? ['/skin-planner', '/pulls'] : RELEASE_REFRESH_ROUTES;
   const refreshed: Record<string, string> = {};
-  for (let start = 0; start < RELEASE_REFRESH_ROUTES.length; start += 3) {
-    await Promise.all(RELEASE_REFRESH_ROUTES.slice(start, start + 3).map(async (route) => {
+  for (let start = 0; start < routes.length; start += 3) {
+    await Promise.all(routes.slice(start, start + 3).map(async (route) => {
       try {
         // Content keys stay stable; ISR must refresh the page readers actually visit.
         await res.revalidate(canonicalPublicHref(route));

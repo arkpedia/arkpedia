@@ -23,7 +23,7 @@ export interface ConfirmedSkinWindow {
   event: string; kind: string; label: string; startAt: string; endAt: string;
   skinIds: string[]; source?: string; newRelease?: boolean; inventoryComplete?: boolean;
 }
-const normalizeEvent = (name: string) => name.replace(/\[[^\]]*\]/g, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+const normalizeEvent = (name: string) => name.replace(/\[[^\]]*\]/g, '').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 const day = 86_400_000;
 const shiftDate = (date: string, offset: number) => new Date(Date.parse(`${date}T00:00:00Z`) + offset).toISOString().slice(0, 10);
 

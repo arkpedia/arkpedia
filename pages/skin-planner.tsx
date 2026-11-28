@@ -2,6 +2,9 @@ import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
 import { regionalSkinCollections } from '@/lib/time/regional';
 import { serverCalendarTime } from '@/lib/time/servers.mjs';
+import { applyShopReview, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
+import { compileShopReview } from '@/lib/skin-shop-review/compile';
+import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { withPlannerDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
 import { useMemo } from 'react';
@@ -23,6 +26,7 @@ import type { SkinCollection } from '@/lib/pulls/skinCollections';
  */
 
 interface Props {
+  cnShopReview?: ShopReviewCandidate | null;
   catalogue: PlannedSkin[];
   collections: SkinCollection[];
   /** The request's clock, unix milliseconds, rounded to the minute (contentPageClock). */
@@ -62,8 +66,14 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/sk
   ]);
   const skins = getAllSkins();
   const events = getAllEvents();
-  const catalogue = pullSkinCatalogue(skins, skinReleaseDates(events, skins), skinDynamicArt(await loadDynamicArtIndex(), skins));
+  const pointers = skinDynamicArt(await loadDynamicArtIndex(), skins);
+  const catalogue = pullSkinCatalogue(skins, skinReleaseDates(events, skins), pointers);
   const predicted = new Set(getEventCalendar().filter((event) => event.isPredicted).map((event) => event.name));
   // `now` is the request's clock, from contentPageClock (lib/content/pageClock.ts).
-  return { props: { catalogue, collections: pullSkinCollections(events, skins, catalogue, predicted) } };
-}, { bundledWhenUnpublished: true, finalize: withPlannerDynamicArt });
+  return { props: {
+    catalogue, collections: pullSkinCollections(events, skins, catalogue, predicted),
+    cnShopReview: compileShopReview(events, skins, catalogue, predicted, pointers),
+  } };
+}, { bundledWhenUnpublished: true, finalize: async ({ cnShopReview, ...props }) =>
+  withPlannerDynamicArt({ ...props, ...applyShopReview(props.catalogue, props.collections, await liveShopReview(cnShopReview ?? null)) }),
+});

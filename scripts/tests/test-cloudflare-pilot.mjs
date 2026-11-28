@@ -34,7 +34,7 @@ test('pilot configuration retains the existing account, cache and queue resource
   assert.equal(config.name, 'arkpedia');
   assert.equal(config.vars.ARKPEDIA_DEPLOYMENT_ROLE, 'production');
   assert.equal(config.vars.ARKPEDIA_CONTENT_CHANNEL, 'live');
-  assert.deepEqual(config.triggers, { crons: ['17 4 * * *'] });
+  assert.deepEqual(config.triggers, { crons: ['17 4 * * *', '0 10,11 * * *'] });
 });
 
 for (const [name, change] of Object.entries({
