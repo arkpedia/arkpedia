@@ -66,8 +66,8 @@ checked candidate for both planners. Releases → Skin Planner displays the pric
 source notices, and their shop batches. The live planners adopt the candidate
 at the next noon in Europe/Zurich. The Worker cron refreshes the two planner
 pages using the existing release-refresh secret. Ordinary revalidation can also
-promote a due candidate. If preparation finishes after noon, the update is due
-the next day.
+promote a due candidate. If the ready update is first seen after noon, it waits
+until the next day so it can still be reviewed.
 
 Hold preserves the current live snapshot and pauses subsequent candidate
 publication too. Resume schedules the next Zurich noon. Publish now promotes

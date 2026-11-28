@@ -31,9 +31,11 @@ export async function observeShopReview(db: D1Database, candidate: ShopReviewCan
   if (!candidate) return state(db);
   const preparedAt = Date.parse(candidate.preparedAt);
   // Older cached releases cannot replace a newer candidate or move its deadline.
+  // Count from the first observed finished release so a late content pointer
+  // always gives the editor a chance to hold it before the next noon.
   await db.prepare(`UPDATE skin_shop_review SET candidate_id = ?, prepared_at = ?, publish_at = ?
     WHERE singleton = 1 AND prepared_at < ?`)
-    .bind(candidate.id, preparedAt, nextZurichNoon(Math.max(preparedAt, readyAt || 0)), preparedAt).run();
+    .bind(candidate.id, preparedAt, nextZurichNoon(Math.max(preparedAt, readyAt || 0, now)), preparedAt).run();
   // This condition also arbitrates a concurrent Hold and automatic publication.
   await db.prepare(`UPDATE skin_shop_review SET live_id = ?, live_payload = ?
     WHERE singleton = 1 AND candidate_id = ? AND live_id IS NOT ? AND held = 0 AND publish_at <= ?`)

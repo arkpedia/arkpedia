@@ -62,6 +62,12 @@ test('a hold survives noon and superseding imports and preserves the last public
   assert.equal(manual?.liveId, newest.id);
   assert.equal(manual?.held, false);
   assert.equal((await observeShopReview(db, later, newReady, afterHold)).live_id, newest.id);
+  const late = { ...later, id: 'd'.repeat(64), preparedAt: '2026-12-01T08:00:00Z' };
+  const firstSeen = time('2026-12-01T11:01:00Z');
+  const observed = await observeShopReview(db, late, time(late.preparedAt), firstSeen);
+  assert.equal(observed.live_id, newest.id);
+  assert.equal(observed.publish_at, time('2026-12-02T11:00:00Z'));
+
 });
 
 test('the shared planner overlay only adds active outfits and preserves the Global catalogue', () => {
