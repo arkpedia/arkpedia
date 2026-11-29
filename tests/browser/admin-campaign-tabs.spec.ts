@@ -68,7 +68,8 @@ for (const theme of ['dark', 'light']) {
     await rotation.press('ArrowLeft');
     await expect(description).toHaveValue('Unsaved description');
 
-    await sections.getByRole('tab', { name: 'Page visibility' }).click();
+    await sections.getByRole('tab', { name: 'Navigation' }).click();
+    await expect(page.getByRole('tab', { name: 'Unlisted pages' })).toBeVisible();
     await expect(views).toBeHidden();
     await ads.click();
     await expect(description).toHaveValue('Unsaved description');
