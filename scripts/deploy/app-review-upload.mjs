@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { providerEnvironment } from './worker-provider-utils.mjs';
 import { releaseReviewOrigin, WORKER_VERSION } from './staged-release.mjs';
-import { reviewKey } from './app-review-session.mjs';
+import { REVIEW_COOKIE, reviewKey, signReview } from './app-review-session.mjs';
 
 const REVIEW_WORKER = 'release-review-arkpedia';
 
@@ -33,7 +33,8 @@ export async function uploadAppReview(source, { environment = process.env, run =
     const file = join(directory, 'wrangler.json');
     writeFileSync(file, JSON.stringify(appReviewConfig()));
     const secrets = join(directory, 'review-secrets.json');
-    writeFileSync(secrets, JSON.stringify({ ARKPEDIA_APP_REVIEW_KEY: reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, source) }), { mode: 0o600 });
+    const key = reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, source);
+    writeFileSync(secrets, JSON.stringify({ ARKPEDIA_APP_REVIEW_KEY: key }), { mode: 0o600 });
     const name = 'release-' + source.slice(0, 12);
     const output = join(directory, 'wrangler-output.jsonl');
     // Wrangler can log asset progress on stdout even with --json.
@@ -53,6 +54,13 @@ export async function uploadAppReview(source, { environment = process.env, run =
     const anonymous = await request(origin + '/build-info.json', { redirect: 'manual', signal: AbortSignal.timeout(10_000) });
     await anonymous.body?.cancel();
     if (anonymous.status !== 403) throw Error('The immutable review URL did not block anonymous access.');
+    const session = await signReview(key, origin, 'session', '/', 60);
+    const authenticated = await request(origin + '/build-info.json', { redirect: 'manual',
+      signal: AbortSignal.timeout(10_000), headers: { cookie: `${REVIEW_COOKIE}=${session}` } });
+    const build = await authenticated.json().catch(() => null);
+    if (!authenticated.ok || build?.commit !== source || build.dirty !== false) {
+      throw Error('The authenticated review could not serve the checked build assets.');
+    }
     return origin;
   } finally { rmSync(directory, { recursive: true, force: true }); }
 }
