@@ -5,13 +5,12 @@ import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import HeaderUtilities from './HeaderUtilities';
 import { type SiteSearchControl } from './SiteSearch';
-import { GROUPS, LOOSE, ICONS, isActiveLink, type NavLink } from './Sitenav';
+import { ICONS, isActiveLink, type NavLink } from './Sitenav';
+import type { NavGroup } from '@/lib/nav/navLinks';
 import ServerClock from './ServerClock';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
 import type { MobileNavOverride } from '@/lib/nav/mobileNavOverride';
 import { useChangelogUnseen } from '@/lib/changelog/seen';
-import { isNavLinkListed } from '@/lib/nav/navLinks';
-import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
 
 // The drawer renders on the server with every page: there a layout effect only warns.
@@ -35,7 +34,9 @@ const SWIPE_DISTANCE_PX = 60;
 // the bar, and naming them one by one let it open the drawer as well as switch the server.
 const BAR_TAP_EXCLUDED_SELECTOR = 'a, button, .site-nav-theme-wrap, .site-search';
 
-export default function MobileNavDrawer({ mobileNav, search }: { mobileNav?: MobileNavOverride; search: SiteSearchControl }) {
+export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
+  mobileNav?: MobileNavOverride; search: SiteSearchControl; groups: NavGroup[]; loose: NavLink[];
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -46,12 +47,10 @@ export default function MobileNavDrawer({ mobileNav, search }: { mobileNav?: Mob
      holding the current page is the one open, so the reader sees where they are and the rest of the
      menu is five headings, not twenty-odd links; opening another folds the open one away. */
   const [unfolded, setUnfolded] = useState<string | null>(null);
-  const listed = usePageVisibility(open && unfolded === 'guides');
+  const currentGroup = groups.find(group => group.items.some(link => isActiveLink(link, router.pathname)))?.id ?? null;
   useEffect(() => {
-    if (!open) return;
-    const here = GROUPS.find((group) => group.items.some((link) => isActiveLink(link, router.pathname)));
-    setUnfolded(here ? here.id : null);
-  }, [open, router.pathname]);
+    if (open) setUnfolded(currentGroup);
+  }, [open, currentGroup, router.pathname]);
   const changelogUnseen = useChangelogUnseen();
   /* Folding the open section away moves the heading the reader just pressed up the drawer, under
      their finger (the Anti-Page Jump rule): the heading's place on screen is taken in the handler and
@@ -283,7 +282,7 @@ export default function MobileNavDrawer({ mobileNav, search }: { mobileNav?: Mob
           {/* The desktop bar's own menus, as sections that fold (GROUPS), then its loose
               links (LOOSE): the same destinations, grouped the same way, and a short list
               until a section is opened. */}
-          {GROUPS.map((group) => {
+          {groups.map((group) => {
             const isOpen = unfolded === group.id;
             const holdsCurrent = group.items.some((link) => isActiveLink(link, router.pathname, router.asPath));
             return (
@@ -305,13 +304,13 @@ export default function MobileNavDrawer({ mobileNav, search }: { mobileNav?: Mob
                 {/* Folded, not removed: the links stay in the page (hidden), for crawlers and
                     for the nav's release-pinned art, which the content runtime test reads. */}
                 <div id={`mobile-nav-group-${group.id}`} className="mobile-nav-group-links" hidden={!isOpen}>
-                  {group.items.filter(link => isNavLinkListed(link, listed)).map((link) => <DrawerLink key={link.href} link={link} active={isActiveLink(link, router.pathname, router.asPath)} divider={group.dividersAfter?.includes(link.href)} isNew={link.href === "/whats-new" && changelogUnseen} onPick={() => setOpen(false)} />)}
+                  {group.items.map((link) => <DrawerLink key={link.href} link={link} active={isActiveLink(link, router.pathname, router.asPath)} divider={group.dividersAfter?.includes(link.href)} isNew={link.href === "/whats-new" && changelogUnseen} onPick={() => setOpen(false)} />)}
                 </div>
               </div>
             );
           })}
           <div className="mobile-nav-loose">
-            {LOOSE.map((link) => <DrawerLink key={link.href} link={link} active={isActiveLink(link, router.pathname, router.asPath)} onPick={() => setOpen(false)} />)}
+            {loose.map((link) => <DrawerLink key={link.href} link={link} active={isActiveLink(link, router.pathname, router.asPath)} onPick={() => setOpen(false)} />)}
           </div>
         </div>
       </div>

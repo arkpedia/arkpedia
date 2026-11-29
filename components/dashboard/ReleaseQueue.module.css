@@ -1,5 +1,5 @@
 .workspace { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding: var(--page-gutter); }
-.layout { display: grid; align-items: start; grid-template-columns: minmax(0, 18rem) minmax(0, 44rem); gap: var(--heading-gap); }
+.layout { display: grid; align-items: start; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--heading-gap); }
 .list, .detail, .note { min-width: 0; display: grid; gap: 10px; }
 .list { max-width: 32rem; }
 .detail { padding: var(--card-inset); }
@@ -12,5 +12,7 @@
 .pages code { overflow-wrap: anywhere; }
 .note { margin: 0; padding: 0; border: 0; }
 .note label:not(:global(.check)) { display: grid; gap: 4px; min-width: 0; }
+.history summary { cursor: pointer; margin-block: 4px 8px; }
+.buildStatus { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: var(--card-inset); }
 @media (max-width: 720px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 .review { max-width: 44rem; }

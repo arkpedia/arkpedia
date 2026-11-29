@@ -58,6 +58,13 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
     return result.commit.sha;
   }
 
+  async function includesRelease(source: string, live: string) {
+    if (!validCommit(source) || !validCommit(live)) return false;
+    if (source === live) return true;
+    const compared = await github<{ status: string; merge_base_commit: { sha: string } }>(`${prefix}/compare/${source}...${live}?per_page=1`);
+    return compared.status === 'ahead' && compared.merge_base_commit?.sha === source;
+  }
+
   async function review(pullRequest: number, paths: string[]) {
     const [preview, pr, base] = await Promise.all([
       identity('staging'), github<PullRequest>(prefix + '/pulls/' + pullRequest), main(),
@@ -113,6 +120,17 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
   const ownsRepository = (entry: GitRepository | null) => entry?.id === repositoryId && entry.full_name === repo;
   const cloudflare = cloudflareToken ? cloudflareReleases(cloudflareToken, request) : null;
   const staged = cloudflare && {
+    async buildStatus() {
+      const source = await main();
+      const { workflow_runs: runs } = await github<{ workflow_runs: { status: string; conclusion: string }[] }>(
+        `${prefix}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`);
+      const run = runs[0];
+      if (!run || run.status !== 'completed') return { source, state: 'checking' as const };
+      if (run.conclusion !== 'success') return { source, state: 'needs_review' as const };
+      const status = await deployment(source);
+      if (status === 'pending') return { source, state: 'staging' as const };
+      if (status === 'failed') return { source, state: 'needs_review' as const };
+    },
     async ready() {
       const source = await main();
       const { workflow_runs: runs } = await github<{ workflow_runs: { id: number; head_sha: string; conclusion: string }[] }>(
@@ -140,7 +158,7 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
   };
 
   const rejected = (error: unknown) => (error instanceof GitHubError || error instanceof ReleaseProviderError) && [401, 403, 404, 409, 422].includes(error.status);
-  return { review, advance, deployment, rejected, main, identity, enabled: !!(token || cloudflareToken), ...(staged && { staged }) };
+  return { review, advance, deployment, rejected, main, identity, includesRelease, enabled: !!(token || cloudflareToken), ...(staged && { staged }) };
 }
 
 export type ReleaseGateway = ReturnType<typeof releaseGateway>;

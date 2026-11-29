@@ -28,6 +28,10 @@ const labels = {
   publishing: 'Publishing',
   published: 'Published',
   needs_review: 'Needs review',
+  superseded: 'Superseded',
+  ready: 'Ready for release',
+  checking: 'Checks running',
+  staging: 'Staging build',
 };
 const emptyNote: UpdateContent = { title: '', body: '', major: false, images: [] };
 const messageOf = (error: unknown) => error instanceof Error ? error.message : 'The release action failed.';
@@ -42,12 +46,20 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   const [paths, setPaths] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showHistory, setShowHistory] = useState(false);
   const entry = data?.entries.find(row => row.source === selected);
   const dirty = JSON.stringify(note) !== JSON.stringify(entry?.note ?? null);
   const active = data?.entries.find(row => row.state === 'publishing');
   const current = !!entry && entry.source === data?.previewSource;
   const ready = !!entry && entry.source === data?.readySource;
-  const reviewOrigin = data?.staged ? entry?.reviewOrigin : current ? PREVIEW_ORIGIN : null;
+  const reviewOrigin = entry?.state === 'superseded' ? null : data?.staged ? entry?.reviewOrigin : current ? PREVIEW_ORIGIN : null;
+
+  function status(row: ReleaseEntry) {
+    if (row.state !== 'queued') return row.state;
+    if (row.source === data?.readySource) return 'ready';
+    if (data?.build?.source === row.source) return data.build.state;
+    return row.source === data?.previewSource ? 'queued' : 'needs_review';
+  }
 
   async function load() {
     setBusy(true);
@@ -104,7 +116,11 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
       setError(messageOf(error));
       // A write may have reached GitHub before its response was lost. Reload
       // the persisted release state without discarding a locally edited note.
-      try { setData(await client.load()); } catch { /* Keep the last queue. */ }
+      try {
+        const next = await client.load();
+        setData(next);
+        if (command.action === 'publish' && next.entries.some(row => row.source === command.source && row.state === 'published')) setError('');
+      } catch { /* Keep the last queue. */ }
       setDialog(null);
     } finally { setBusy(false); }
   }
@@ -119,10 +135,19 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   }
 
   const message = error && <p role="alert" className="notice notice-danger">{error}</p>;
+  const history = data?.entries.filter(row => row.state === 'published' || row.state === 'superseded') ?? [];
+  const visible = data?.entries.filter(row => !history.includes(row)) ?? [];
+  const releaseList = (rows: ReleaseEntry[]) => <ul>{rows.map(row => <li key={row.source}>
+    <button className="btn-bare pick-card release-status-panel" data-release-status={status(row)} type="button"
+      disabled={busy} aria-pressed={selected === row.source} onClick={() => choose(row)}>
+      {row.title}<span className="release-status-label">{labels[status(row)]}</span>
+    </button>
+  </li>)}</ul>;
+
   return <Workspace className={styles.workspace} aria-label="Release queue">
     {dialog !== 'queue' && message}
     {demo && <p className="notice">Preview demo. Drafts and publication are simulated in this browser.</p>}
-    {data ? <div className={entry ? styles.layout : undefined}>
+    {data ? <div className={styles.layout}>
       <section className={styles.list} aria-labelledby="releases-heading">
         <div className={styles.row}>
           <h2 className="section-title" id="releases-heading">Release queue</h2>
@@ -131,16 +156,20 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
             if (!dirty || window.confirm('Discard the unsaved release note?')) void load();
           }}>Refresh queue</button>
         </div>
-        {data.entries.length ? <ul>{data.entries.map(row => <li key={row.source}>
-          <button className="btn-bare pick-card" type="button" disabled={busy} aria-pressed={selected === row.source} onClick={() => choose(row)}>
-            {row.title}<span className="sub">{labels[row.state]}</span>
-          </button>
-        </li>)}</ul> : <p className="sub">{data.staged ? 'No releases queued. Queue a merged pull request after its build is staged.' : 'No releases queued. Queue a checked pull request that is currently on Preview.'}</p>}
+        {data.build && !visible.some(row => row.source === data.build?.source) && <div className={`panel release-status-panel ${styles.buildStatus}`} data-release-status={data.build.state}>
+          <span className="release-status-label">{labels[data.build.state]}</span><code>{data.build.source.slice(0, 12)}</code>
+        </div>}
+        {visible.length ? releaseList(visible) : <p className="sub">No active releases.</p>}
+        {history.length > 0 && <details className={styles.history} open={showHistory}
+          onToggle={event => setShowHistory(event.currentTarget.open)}>
+          <summary>Release history</summary>
+          {releaseList(history)}
+        </details>}
       </section>
-      {entry && <section className={'panel ' + styles.detail} aria-label="Release details">
+      {entry && <section className={'panel release-status-panel ' + styles.detail} data-release-status={status(entry)} aria-label="Release details">
         <div className={styles.row}>
           <h2 className="section-title">{entry.title}</h2>
-          <span className="sub" role="status">{labels[entry.state]}</span>
+          <span className="release-status-label" role="status">{labels[status(entry)]}</span>
         </div>
         <div className={styles.row}>
           {demo ? <span className="sub">Sample PR #{entry.pullRequest}</span> : <>
@@ -162,6 +191,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
         </section>
         {entry.state === 'queued' && !current && <p className="notice">{data.staged ? 'This build is no longer ready to publish. Queue the current checked build.' : 'Preview is serving a different build. Restore this build on Preview before publishing it.'}</p>}
         {entry.state === 'needs_review' && <p className="notice">Production or main changed. Review the newer build before queuing it.</p>}
+        {entry.state === 'superseded' && <p className="notice">A published build includes or replaces this release.</p>}
         {entry.state === 'queued' ? <fieldset className={styles.note} disabled={busy}>
           <legend>Update note</legend>
           <label className="check"><input type="checkbox" checked={note !== null} onChange={event => setNote(event.target.checked ? entry.note ?? emptyNote : null)} />Include an update note</label>

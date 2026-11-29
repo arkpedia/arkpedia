@@ -9,12 +9,31 @@ function matchesReview(entry: ReleaseEntry, candidate: ReleaseCandidate) {
 }
 
 export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
+  async function archiveIncludedBuilds(entries: ReleaseEntry[], current?: string): Promise<ReleaseEntry[]> {
+    const stale = entries.filter(row => row.source !== current && ['queued', 'needs_review'].includes(row.state)).slice(0, 8);
+    if (!stale.length) return entries;
+    const live = await gateway.identity('production').catch(() => null);
+    if (!live) return entries;
+    const included = await Promise.all(stale.map(async row => {
+      const isLive = (source: string) => gateway.includesRelease(source, live.source).catch(() => false);
+      if (await isLive(row.source)) return row.source;
+      return row.target && row.target !== row.source && await isLive(row.target) ? row.source : null;
+    }));
+    return entries.map(row => included.includes(row.source) ? { ...row, state: 'superseded' } : row);
+  }
+
   async function snapshot(): Promise<ReleaseQueueData> {
     if (gateway.staged) {
       const [entries, ready] = await Promise.all([store.list(), gateway.staged.ready().catch(() => null)]);
       const pending = entries.find(entry => entry.state === 'publishing');
-      const readySource = !pending && entries.find(entry => entry.state === 'queued' && entry.version === ready?.version)?.source || null;
-      return { entries, previewSource: ready?.source ?? null, readySource, publicationEnabled: true, staged: true };
+      const readySource = !pending && ready
+        ? entries.find(entry => entry.state === 'queued' && entry.version === ready.version && entry.source === ready.source)?.source ?? null
+        : null;
+      const [visible, build] = await Promise.all([
+        archiveIncludedBuilds(entries, ready?.source),
+        ready ? undefined : gateway.staged.buildStatus().catch(() => undefined),
+      ]);
+      return { entries: visible, previewSource: ready?.source ?? null, readySource, publicationEnabled: true, staged: true, build };
     }
     const [entries, previewSource] = await Promise.all([
       store.list(), gateway.identity('staging').then(info => info.source).catch(() => null),

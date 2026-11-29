@@ -23,13 +23,20 @@ test('review existing pages, save an optional major note, and approve a release'
       }
       if (command.action === 'refresh') entry = { ...entry, state: 'published', revision: entry.revision + 1 };
     }
-    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: ready ? source : null, publicationEnabled: true } });
+    const older = { ...entry, source: 'f'.repeat(40), title: 'Earlier planner build', state: 'superseded' };
+    return route.fulfill({ json: { entries: [entry, older], previewSource: source, readySource: ready ? source : null, publicationEnabled: true } });
   });
   await page.goto('/game-modes');
   await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
   await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
     .next.router.push('/dashboard/campaigns?tab=releases'));
   const row = page.getByRole('button', { name: /Planner and schedule update/ });
+  const archived = page.getByRole('button', { name: /Earlier planner build Superseded/ });
+  await expect(archived).not.toBeVisible();
+  await page.getByText('Release history', { exact: true }).click();
+  await expect(archived).toBeVisible();
+  await expect(archived).toHaveAttribute('data-release-status', 'superseded');
+  await page.getByText('Release history', { exact: true }).click();
   await row.focus();
   await row.press('Enter');
   const details = page.getByRole('region', { name: 'Release details' });
@@ -40,6 +47,7 @@ test('review existing pages, save an optional major note, and approve a release'
   ready = true;
   await page.getByRole('button', { name: 'Refresh queue' }).click();
   await expect(details.getByRole('button', { name: 'Publish release' })).toBeEnabled();
+  await expect(row).toHaveAttribute('data-release-status', 'ready');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await details.getByRole('checkbox', { name: 'Include an update note' }).check();
   await details.getByRole('textbox', { name: 'Note title' }).fill('The new planner');

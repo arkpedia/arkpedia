@@ -9,7 +9,11 @@ const sample: ReleaseQueueData = {
     title: 'Sample planner and schedule update', paths: ['/pull-planner', '/schedule'],
     note: null, state: 'queued', target: null, revision: 1,
     version: '510147a0-207c-46f8-9e97-e1bdb11bd61f',
-  }],
+  }, ...(['needs_review', 'published', 'superseded'] as const).map((state, index) => ({
+    source: (index + 1).toString().repeat(40), base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 170 + index,
+    title: ['Schedule artwork changes', 'Skin Planner shop dates', 'Earlier Skin Planner build'][index],
+    paths: [index ? '/skin-planner' : '/schedule'], note: null, target: null, revision: 1, state,
+  }))],
   previewSource: source,
   readySource: source,
   publicationEnabled: true,

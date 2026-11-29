@@ -8,8 +8,8 @@ import { markChangelogSeen } from '@/lib/changelog/seen';
 import { formatInstant } from '@/components/ui/LocalTime';
 import { groupChangelogDays } from '@/lib/changelog/group';
 import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
-import { managedPageForHref } from '@/lib/page-visibility/settings';
-import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import type { SiteUpdate } from '@/lib/site-updates/types';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
@@ -33,7 +33,7 @@ export default function ChangelogPage() {
   // UTC on the server and first client render, then group and label in the same local zone.
   const [timeZone, setTimeZone] = useState('UTC');
   const [updates, setUpdates] = useState<SiteUpdate[]>([]);
-  const listed = usePageVisibility();
+  const discovery = usePageDiscovery();
   useEffect(() => {
     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     markChangelogSeen();
@@ -47,8 +47,7 @@ export default function ChangelogPage() {
   }, []);
   const days = useMemo(() => {
     function isListed(item: ChangeItem) {
-      const page = item.href ? managedPageForHref(item.href) : undefined;
-      return page === undefined || listed.includes(page);
+      return !item.href || pageIsDisclosed(item.href, discovery);
     }
     const entries = CHANGELOG.map(entry => ({
       ...entry,
@@ -61,7 +60,7 @@ export default function ChangelogPage() {
       changed: [{ title: update.title, detail: update.body }],
     }));
     return groupChangelogDays([...entries, ...announcements], timeZone);
-  }, [listed, timeZone, updates]);
+  }, [discovery, timeZone, updates]);
   return (
     <>
       <PageMeta title="What's new" description="What changed on Arkpedia, release by release." path="/changelog" />
