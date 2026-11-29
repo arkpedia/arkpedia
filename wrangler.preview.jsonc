@@ -24,7 +24,7 @@
   ],
   "previews": {
     "vars": {
-      "ARKPEDIA_AUTH_URL": "https://arkpedia-gins.native-preview.arkpedia.net",
+      "ARKPEDIA_AUTH_URL": "https://preview.arkpedia.net",
       "ARKPEDIA_CONTENT_CHANNEL": "live",
       "ARKPEDIA_DEPLOYMENT_ROLE": "staging"
     },

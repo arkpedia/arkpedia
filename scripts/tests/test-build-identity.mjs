@@ -101,6 +101,7 @@ test('Preview verifies one exact redirect to the isolated build and preserves th
   };
   assert.deepEqual(await readPreviewBuild(shared, { fetcher }), preview);
   assert.deepEqual(calls, [[shared, 'manual', 'omit'], [native, 'error', 'omit']]);
+  assert.deepEqual(await readPreviewBuild(shared, { fetcher: async () => Response.json(preview) }), preview);
 });
 
 test('Preview identity rejects other origins, paths, queries and additional redirects', async () => {
@@ -117,6 +118,6 @@ test('Preview identity rejects other origins, paths, queries and additional redi
   }
   await assert.rejects(readPreviewBuild(shared, { fetcher: async address => Response.redirect(address === shared ? native : shared, 307) }), /unavailable/);
   await assert.rejects(readPreviewBuild(native), /Expected the shared Preview identity URL/);
-  await assert.rejects(readPreviewBuild(shared, { fetcher: async () => Response.json(expected) }), /redirect is unavailable/);
+  await assert.rejects(readPreviewBuild(shared, { fetcher: async () => new Response(null, { status: 404 }) }), /redirect is unavailable/);
   await assert.rejects(readLiveBuild(shared, { fetcher: async () => Response.redirect(native, 307) }), /unavailable/);
 });

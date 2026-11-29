@@ -62,6 +62,7 @@ export async function readPreviewBuild(url, { fetcher = fetch } = {}) {
   const request = { signal: AbortSignal.timeout(10_000), credentials: 'omit',
     headers: { 'Cache-Control': 'no-cache' } };
   const response = await fetcher(address.href, { ...request, redirect: 'manual' });
+  if (response.ok) return parseLiveBuild(response);
   if (response.status !== 307 && response.status !== 308) throw new Error('Shared Preview redirect is unavailable');
   const target = new URL(address.pathname + address.search, NATIVE_PREVIEW);
   if (response.headers.get('location') !== target.href) throw new Error('Shared Preview points to an unexpected identity URL');
