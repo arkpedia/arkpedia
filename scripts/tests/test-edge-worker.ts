@@ -369,7 +369,10 @@ test('the live build is checked at most once per interval per isolate, and a gon
 test('the front Worker is set up as the README says: in front of the site Worker, bound to it by name', () => {
   const edge = jsonc('workers/edge/wrangler.jsonc');
   assert.equal(edge.main, 'worker.mjs');
-  assert.deepEqual(edge.services, [{ binding: 'SITE', service: jsonc('wrangler.jsonc').name }]);
+  assert.deepEqual(edge.services, [
+    { binding: 'SITE', service: jsonc('wrangler.jsonc').name },
+    { binding: 'SHARED_PREVIEW', service: 'arkpedia-shared-preview' },
+  ]);
   assert.deepEqual(edge.routes, [
     { pattern: 'www.arkpedia.net/*', zone_name: 'arkpedia.net' },
     { pattern: 'arkpedia.net/*', zone_name: 'arkpedia.net' },
