@@ -9,7 +9,6 @@ import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { DAY_MS, parseInstant, serverCalendarTime, serverDayBoundary } from '@/lib/time/servers.mjs';
 import { validAnnouncedOrundum, type AnnouncedOrundum, type LoginOrundum } from './eventOrundum';
-import { pullBannerKey } from './schedule';
 
 const amount = (items: readonly TableRewardItem[]) => items.reduce((sum, item) =>
   item.id === '4003' && Number.isSafeInteger(item.count) && item.count > 0 ? sum + item.count : sum, 0);
@@ -47,11 +46,11 @@ export function compileLoginOrundum(events: readonly ScheduleEvent[], file: Even
 }
 
 /** The nightly compiler imports these reviewed, dated records from the same source as event supplements. */
-export async function compileEventOrundum() {
+export async function compileEventOrundum(events = getAllEvents()) {
   const file = await readShippedTable<EventRewardsFile>('event-rewards.json');
   const grants = [...launchGrants as AnnouncedOrundum[], ...((announcements as { orundumGrants?: AnnouncedOrundum[] }).orundumGrants ?? [])].filter(validAnnouncedOrundum);
   const byId = new Map(grants.map(grant => [grant.id, grant]));
-  return { loginOrundum: compileLoginOrundum(getAllEvents(), file), announcedOrundum: [...byId.values()] };
+  return { loginOrundum: compileLoginOrundum(events, file), announcedOrundum: [...byId.values()] };
 }
 
 /** New deployments can render a previous content release while the next nightly export runs. */
@@ -59,8 +58,5 @@ export async function compatibleEventOrundum() {
   const release = await loadRelease();
   if (!release) return compileEventOrundum();
   const schedule = await readPageProps(release, '/schedule');
-  if (!Array.isArray(schedule?.events)) return compileEventOrundum();
-  const compiled = await compileEventOrundum();
-  const names = new Set((schedule.events as ScheduleEvent[]).map(event => pullBannerKey(event.name)));
-  return { ...compiled, loginOrundum: compiled.loginOrundum.filter(row => names.has(pullBannerKey(row.event))) };
+  return compileEventOrundum(Array.isArray(schedule?.events) ? schedule.events as ScheduleEvent[] : undefined);
 }

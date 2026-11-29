@@ -649,7 +649,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 <label className="check"><input type="checkbox" checked={selectedOrundumExtras.includes(reward.id)}
                   onChange={e => setSelectedOrundumExtras(ids => e.target.checked ? [...ids, reward.id] : ids.filter(id => id !== reward.id))} />
                   {reward.id.startsWith('purple:') && <IntelligenceCertificateIcon />}
-                  {reward.title} · {reward.amount.toLocaleString()} Orundum
+                  {reward.title} · {formatNumber(reward.amount)} Orundum
                 </label>
                 {reward.source && <p className="hint">{reward.eligibility} <a href={reward.source} target="_blank" rel="noreferrer">Official notice ↗</a></p>}
               </li>)}

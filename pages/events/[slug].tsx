@@ -22,7 +22,8 @@ import { GetStaticPaths, GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { getEventCalendar, PREDICTED_GAP_DAYS } from '@/lib/home/frontPageContent';
-import { getBannerForEvent } from '@/lib/gacha/headhuntingBanners';
+import { getBannerForEvent, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
+import { linkedBannerEvent, TALULAH_EVENT } from '@/lib/gacha/banner-event-links.mjs';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { isLineupPending, lineupPendingNote, RETURNING_LIMITED_NOTE } from '@/lib/gacha/bannerLineup';
 import { getFeaturedOperatorRates, splitEventBannerRates, FeaturedOperatorRate } from '@/lib/gacha/eventBannerRates';
@@ -661,7 +662,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   const event = listings.find((e) => e.name === name);
   if (!event) return { notFound: true };
 
-  const banner = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners());
+  const banner = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners().map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
   const featuredOperators = banner ? getFeaturedOperatorRates(banner) : [];
   const free = (await import('@/data/free-rewards.json')).default as unknown as { rewards: FreeReward[]; beginnerRewards?: FreeReward[] };
   const freeRewards = allFreeRewards(free);
@@ -847,13 +848,18 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       const skin = rewardSkin(item.name, skins, item.iconPath);
       return skin?.image ? { ...item, artwork: skin.image } : item;
     }) }) } : null };
-    if (!props.bannerName) {
-      const banner = getBannerForEvent(props.name, props.isPredicted ? null : props.dateRange, getAllHeadhuntingBanners());
+    if (!props.bannerName && props.name === TALULAH_EVENT) {
+      const [pulls, gacha] = await Promise.all([
+        readPublishedContentPageProps<{ scheduledBanners?: { name: string; poolId?: string }[] }>('/pulls'),
+        readPublishedContentPageProps<{ banners?: HeadhuntingBanner[] }>('/gacha'),
+      ]);
+      const pool = pulls?.scheduledBanners?.find(row => linkedBannerEvent({ cnPoolId: row.poolId }) === props.name);
+      const banner = gacha?.banners?.find(row => row.name === pool?.name);
       if (banner) props = { ...props, bannerName: banner.name, bannerImage: banner.banner_image ?? null,
         featuredOperators: getFeaturedOperatorRates(banner), lineupPending: isLineupPending(banner) ? lineupPendingNote(banner) : null };
     }
+    const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
     const { skins: eventOutfits, shops } = await publishedEventShopInventory(props.name, skins, props.skins);
-    const ordered = await withMaterialOrder({ ...props, outfitShops: shops, skins: eventOutfits }, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
-    return withRegionalSlice(withLegacyLaunchTiming(withNewsArt(await withEventOperators({ ...ordered, skins: await withSkinArtwork(ordered.skins), mode: modeDetails(props.name) ?? props.mode ?? null }))));
+    return withRegionalSlice(withLegacyLaunchTiming(withNewsArt(await withEventOperators({ ...ordered, outfitShops: shops, skins: await withSkinArtwork(eventOutfits), mode: modeDetails(props.name) ?? props.mode ?? null }))));
   },
 });

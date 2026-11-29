@@ -2,7 +2,6 @@ import bannersData from '@/data/headhunting_banners.json';
 import { publishedArt } from '@/lib/art/publishedArt';
 import { globalBannerPreview } from './bannerSchedule';
 import { sortBannersByDate, type HeadhuntingBanner } from './headhuntingBanners';
-import { linkedBannerEvent } from './banner-event-links.mjs';
 
 /*
  * The banner list as this checkout's data/ holds it. SERVER AND SCRIPTS ONLY.
@@ -22,7 +21,6 @@ import { linkedBannerEvent } from './banner-event-links.mjs';
 // Forecasts stay visible, with Global's lineup and art withheld until confirmed.
 const ALL_BANNERS = (bannersData as HeadhuntingBanner[]).map(globalBannerPreview).map((b) => ({
   ...b,
-  linked_event: linkedBannerEvent(b),
   banner_image: publishedArt(b.banner_image),
 }));
 
