@@ -8,7 +8,8 @@ assert.equal(config.name, 'arkpedia');
 assert.equal(config.main, 'scripts/deploy/preview-worker.mjs');
 assert.equal(config.previews.vars.ARKPEDIA_DEPLOYMENT_ROLE, 'staging');
 assert.equal(config.previews.vars.ARKPEDIA_CONTENT_CHANNEL, 'live');
-assert.equal(config.previews.vars.ARKPEDIA_AUTH_URL, 'https://preview.arkpedia.net');
+assert.equal(config.preview_urls, false);
+assert.equal(config.previews.vars.ARKPEDIA_AUTH_URL, 'https://arkpedia-gins.native-preview.arkpedia.net');
   assert.equal(config.ratelimits, undefined);
   assert.deepEqual(config.previews.ratelimits, [
     { name: 'ACCOUNT_TRAFFIC_LIMIT', namespace_id: '2026110101', simple: { limit: 6000, period: 60 } },

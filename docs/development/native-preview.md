@@ -34,15 +34,17 @@ Account credentials are configured separately for Preview.
 
 Google/Discord accounts, profiles and cloud saves have separate Preview and production storage.
 The isolated database, new session secret and Google/Discord client IDs are
-configured on Preview. The required provider callbacks are
-`https://preview.arkpedia.net/api/auth/callback/google` and
-`https://preview.arkpedia.net/api/auth/callback/discord` callbacks. On 2026-10-31, read-only inspection confirmed both provider secrets
-are present and the isolated account tables already exist. The Preview configuration
-restores the missing D1 binding and auth origin alongside the base optimizer.
+configured on Preview. Register these URLs on the Preview-only provider clients
+before deploying the new auth origin:
+
+- `https://arkpedia-gins.native-preview.arkpedia.net/api/auth/callback/google`
+- `https://arkpedia-gins.native-preview.arkpedia.net/api/auth/callback/discord`
+
+Existing Preview users sign in again on the new hostname. Their account records
+remain in the isolated Preview database.
 Secret presence does not establish completed provider sign-in acceptance. Do not
 paste secret values into issues or copy live account data. Do not proxy Preview
-account APIs into the live Worker or database. Preview sign-in is temporarily
-unavailable while the shared hostname uses browser redirects.
+account APIs into the live Worker or database.
 
 The workflow builds on Linux without provider credentials, packages the exact
 source, verifies its checksum and clean build identity, and publishes from a
@@ -75,13 +77,14 @@ for checked immutable Preview source and verify both recovery and publication.
 References: [Cloudflare API permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/),
 [D1 recovery bookmark](https://developers.cloudflare.com/api/resources/d1/subresources/database/subresources/time_travel/methods/get_bookmark/).
 
-The public URL is `https://preview.arkpedia.net`. It temporarily redirects browsers
-to `https://arkpedia-gins.native-preview.arkpedia.net`, a Cloudflare hostname for
-Preview traffic only. Cloudflare rejects Worker subrequests to that hostname.
-The edge Worker keeps API requests and sign-in callbacks on their original
-hostname. The Preview publishing workflow's canonical identity check requires
-the original proxy to be restored. The `staging` build role is retained for
-noindex and analytics compatibility.
+Share `https://preview.arkpedia.net` for browser testing. It redirects to the
+isolated application at `https://arkpedia-gins.native-preview.arkpedia.net`.
+Cloudflare rejects Worker subrequests to Native Preview custom domains, so the
+application and its sign-in both run on the native hostname. Sign-in callbacks
+and API writes go directly there. The workflow checks the shared link and follows
+one redirect to the exact native identity URL. It verifies the clean staging
+build against the requested commit and fingerprint. Production identity checks
+still reject all redirects.
 
 The old controller, staging workflow/config/helpers and their dedicated tests are
 removed. Live release validation uses shared provider utilities instead of

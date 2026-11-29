@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { checkBuildFile, expectedBuildIdentity, readLiveBuild, validateBuildIdentity, waitForBuildIdentity } from '../deploy/check-build-identity.mjs';
+import { checkBuildFile, expectedBuildIdentity, readLiveBuild, readPreviewBuild, validateBuildIdentity, waitForBuildIdentity } from '../deploy/check-build-identity.mjs';
 
 const expected = { version: 1, commit: 'a'.repeat(40), codeFingerprint: 'b'.repeat(64),
   contentSchema: 2, contentChannel: 'live', deploymentRole: 'production', dirty: false };
@@ -88,4 +88,35 @@ test('public identity reads bound response sizes and do not expose invalid respo
   await assert.rejects(read('PRIVATE-RESPONSE'),error=>error.message==='Build identity is not valid JSON');
   await assert.rejects(read('x'.repeat(16_385)),/size limit/);
   await assert.rejects(readLiveBuild('https://example.invalid',{fetcher:async()=>new Response('PRIVATE',{status:500})}),/unavailable/);
+});
+
+test('Preview verifies one exact redirect to the isolated build and preserves the cache-busting query', async () => {
+  const shared = 'https://preview.arkpedia.net/build-info.json?identity=fixture';
+  const native = 'https://arkpedia-gins.native-preview.arkpedia.net/build-info.json?identity=fixture';
+  const preview = { ...expected, deploymentRole: 'staging' };
+  const calls = [];
+  const fetcher = async (address, request) => {
+    calls.push([address, request.redirect, request.credentials]);
+    return address === shared ? Response.redirect(native, 307) : Response.json(preview);
+  };
+  assert.deepEqual(await readPreviewBuild(shared, { fetcher }), preview);
+  assert.deepEqual(calls, [[shared, 'manual', 'omit'], [native, 'error', 'omit']]);
+});
+
+test('Preview identity rejects other origins, paths, queries and additional redirects', async () => {
+  const shared = 'https://preview.arkpedia.net/build-info.json?identity=fixture';
+  const native = 'https://arkpedia-gins.native-preview.arkpedia.net/build-info.json?identity=fixture';
+  for (const location of [native.replace('arkpedia-gins.', 'other.'), native.replace('build-info.json', 'other.json'),
+    native.replace('?identity=fixture', ''), native.replace('https:', 'http:'), '/build-info.json?identity=fixture']) {
+    let calls = 0;
+    await assert.rejects(readPreviewBuild(shared, { fetcher: async () => {
+      calls++;
+      return new Response(null, { status: 307, headers: { location } });
+    } }), /unexpected identity URL/);
+    assert.equal(calls, 1);
+  }
+  await assert.rejects(readPreviewBuild(shared, { fetcher: async address => Response.redirect(address === shared ? native : shared, 307) }), /unavailable/);
+  await assert.rejects(readPreviewBuild(native), /Expected the shared Preview identity URL/);
+  await assert.rejects(readPreviewBuild(shared, { fetcher: async () => Response.json(expected) }), /redirect is unavailable/);
+  await assert.rejects(readLiveBuild(shared, { fetcher: async () => Response.redirect(native, 307) }), /unavailable/);
 });
