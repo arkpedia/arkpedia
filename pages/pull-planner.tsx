@@ -637,14 +637,14 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
           <p className="hint">Income counts future resets. Uncollected rewards from today or this week are not added; after Monday reset, up to 2,300 Orundum returns to the total as you collect it and refresh your resources.</p>
           {extraRewards.length > 0 && <section aria-labelledby="pull-orundum-extras">
             <h3 id="pull-orundum-extras">Optional Orundum</h3>
-            <p className="hint">Select rewards you expect to claim. Clear them after adding them to your current Orundum.</p>
-            <ul>
+            <p className="hint">Select a rerun if you can redeem its full Intelligence Certificate shop stock. Clear selections once the Orundum is in your balance.</p>
+            <ul className={workspace.optionalRewards}>
               {extraRewards.map(reward => <li key={reward.id}>
                 <label className="check"><input type="checkbox" checked={selectedOrundumExtras.includes(reward.id)}
                   onChange={e => setSelectedOrundumExtras(ids => e.target.checked ? [...ids, reward.id] : ids.filter(id => id !== reward.id))} />
                   {reward.title} · {reward.amount.toLocaleString()} Orundum
                 </label>
-                <span className="hint">{reward.eligibility}{reward.source && <> <a href={reward.source} target="_blank" rel="noreferrer">Official notice ↗</a></>}</span>
+                {reward.source && <p className="hint">{reward.eligibility} <a href={reward.source} target="_blank" rel="noreferrer">Official notice ↗</a></p>}
               </li>)}
             </ul>
           </section>}

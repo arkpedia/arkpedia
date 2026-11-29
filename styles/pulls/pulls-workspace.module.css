@@ -324,3 +324,5 @@
 .eventPermits { display: grid; gap: 12px; }
 .eventPermits label { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 4px 12px; align-items: center; }
 .eventPermits label > span { grid-column: 1 / -1; }
+.optionalRewards { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.optionalRewards p { margin: 4px 0 0; }
