@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { checkedWorkersBuild, deployWorkersBuild, githubReader, stageWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
 import { appReviewConfig, uploadAppReview } from '../deploy/app-review-upload.mjs';
-import { reviewKey, signReview, verifyReview } from '../deploy/app-review-session.mjs';
+import { REVIEW_COOKIE, reviewKey, signReview, verifyReview } from '../deploy/app-review-session.mjs';
 
 const source = 'a'.repeat(40);
 const prefix = 'repos/arkpedia/arkpedia';
@@ -92,13 +94,58 @@ test('review isolates resources and refuses a public or mutable deployment URL',
   };
   const options = { environment, run };
   await assert.rejects(uploadAppReview(source, { ...options, request: async () => new Response('public', { status: 200 }) }), /did not block anonymous/);
-  assert.equal(await uploadAppReview(source, { ...options, request: async () => new Response(null, { status: 403 }) }), origin);
   const key = reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, source);
+  const request = async (url, init) => {
+    assert.equal(url, origin + '/build-info.json');
+    assert.equal(init.redirect, 'manual');
+    if (!init.headers) return new Response(null, { status: 403 });
+    assert.equal(await verifyReview(init.headers.cookie.slice(REVIEW_COOKIE.length + 1), key, origin, 'session'), '/');
+    return Response.json({ commit: source, dirty: false });
+  };
+  assert.equal(await uploadAppReview(source, { ...options, request }), origin);
+  await assert.rejects(uploadAppReview(source, { ...options, request: async () => new Response(null, { status: 403 }) }), /could not serve the checked build assets/);
   const ticket = await signReview(key, origin, 'ticket', '/schedule', 60);
   assert.equal(await verifyReview(ticket, key, origin, 'ticket'), '/schedule');
   assert.equal(await verifyReview(ticket, key, 'https://somewhere-else.invalid', 'ticket'), null);
   assert.equal(await verifyReview(ticket, key, origin, 'session'), null);
   assert.equal(await verifyReview(ticket, reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, 'other'), origin, 'ticket'), null);
+});
+
+test('private review serves static assets only after authenticating and keeps dynamic routes working', async () => {
+  const { outputFiles } = await build({
+    entryPoints: ['scripts/deploy/app-review-worker.mjs'],
+    bundle: true, platform: 'node', format: 'esm', write: false,
+    plugins: [{ name: 'isolated-next-server-fixture', setup(builder) {
+      builder.onResolve({ filter: /^\.\/preview-worker\.mjs$/ }, () => ({ path: 'next-server', namespace: 'review-fixture' }));
+      builder.onLoad({ filter: /.*/, namespace: 'review-fixture' }, () => ({ contents: `
+        export class DOQueueHandler {}
+        export class PreviewSelf {}
+        export default { fetch: request => new Response('Next page: ' + new URL(request.url).pathname) };` }));
+    } }],
+  });
+  const origin = 'http://localhost';
+  const key = reviewKey('fixture-token', source);
+  const assetPath = '/_next/static/chunks/fixture.js';
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true, compatibilityDate: '2026-10-19', compatibilityFlags: ['nodejs_compat'], script: outputFiles[0].text,
+    bindings: { ARKPEDIA_APP_REVIEW_KEY: key },
+    serviceBindings: { ASSETS: async request => new URL(request.url).pathname === assetPath
+      ? new Response('/* browser script */', { headers: { 'content-type': 'application/javascript' } })
+      : new Response(null, { status: 404 }) },
+  }));
+  try {
+    assert.equal((await mf.dispatchFetch(origin + assetPath)).status, 403);
+    const cookie = REVIEW_COOKIE + '=' + await signReview(key, origin, 'session', '/', 60);
+    const options = { headers: { cookie } };
+    const asset = await mf.dispatchFetch(origin + assetPath, options);
+    assert.equal(asset.status, 200);
+    assert.equal(asset.headers.get('content-type'), 'application/javascript');
+    assert.equal(asset.headers.get('cache-control'), 'private, no-store');
+    assert.equal(await asset.text(), '/* browser script */');
+    const page = await mf.dispatchFetch(origin + '/skin-planner', options);
+    assert.equal(page.status, 200);
+    assert.equal(await page.text(), 'Next page: /skin-planner');
+  } finally { await mf.dispose(); }
 });
 
 for (const [name, mutate] of [

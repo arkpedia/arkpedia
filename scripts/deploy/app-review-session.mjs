@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from 'jose';
 
 export const REVIEW_PATH = '/__release-review';
 export const REVIEW_ADMIN = 'https://admin.arkpedia.net';
+export const REVIEW_COOKIE = '__Host-arkpedia-release-review';
 export const reviewKey = (token, source) => createHmac('sha256', token).update('arkpedia-app-review:' + source).digest('hex');
 const secret = key => Buffer.from(key, 'hex');
 
