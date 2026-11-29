@@ -326,3 +326,5 @@
 .eventPermits label > span { grid-column: 1 / -1; }
 .optionalRewards { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .optionalRewards p { margin: 4px 0 0; }
+.rewardSource { display: inline-flex; align-items: center; gap: 6px; }
+.optionalRewards img, .rewardSource img { flex-shrink: 0; }

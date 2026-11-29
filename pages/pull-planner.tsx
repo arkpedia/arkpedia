@@ -53,7 +53,7 @@ import { rosterOperatorIds } from '@/lib/pulls/freeRewards';
 import { NO_STAGE_EXCLUSIONS } from '@/lib/pulls/stageKinds';
 import { pullSkinCatalogue, skinReservation, type PlannedSkin } from '@/lib/pulls/skins';
 import { availableBannerFreePulls, MAX_GOALS, PULL_PLAN_KEY, parsePullPlan, planBudgets, planHorizon, planNumber, validPlanDate, type BannerGoal, type SavedPullPlan } from '@/lib/pulls/plan';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import LockToggle from '@/components/ui/LockToggle';
 import { useLock } from '@/lib/ui/useLock';
 import {
@@ -118,7 +118,7 @@ function Field({
 }
 
 /** One line of the condensed income report: the source, its working, and its pulls. */
-function ReportRow({ what, how, pulls, off }: { what: string; how: string; pulls: number; off: boolean }) {
+function ReportRow({ what, how, pulls, off }: { what: string; how: ReactNode; pulls: number; off: boolean }) {
   return (
     <tr className={off ? 'muted' : undefined}>
       <th scope="row">{what}</th>
@@ -126,6 +126,10 @@ function ReportRow({ what, how, pulls, off }: { what: string; how: string; pulls
       <td>{off ? '—' : formatOneDecimal(pulls)}</td>
     </tr>
   );
+}
+
+function IntelligenceCertificateIcon() {
+  return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
 }
 
 type PullsProps = { loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
@@ -629,7 +633,9 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 <td><RewardAmount resource="orundum" amount={reward.amount} /></td>
               </tr>)}
               {at?.selectedExtras.map(reward => <ReportRow key={reward.id} what={reward.title}
-                how={reward.id.startsWith('purple:') ? 'Intelligence Certificate shop' : 'Announced reward'} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
+                how={reward.id.startsWith('purple:')
+                  ? <span className={workspace.rewardSource}><IntelligenceCertificateIcon />Intelligence Certificate shop</span>
+                  : 'Announced reward'} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
               <tr className="pulls-report-sum"><th scope="row">{includeBacklog ? 'Event & past rewards' : 'Event rewards'}</th><td>{at && <PullResourceAmounts amounts={at.resources.rewards} useOP={useOP} />}<span>In whole pulls{!useOP ? '; OP conversion off' : ''}</span></td><td>{rewardGained}</td></tr>
             </tbody>
           </table>
@@ -642,6 +648,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
               {extraRewards.map(reward => <li key={reward.id}>
                 <label className="check"><input type="checkbox" checked={selectedOrundumExtras.includes(reward.id)}
                   onChange={e => setSelectedOrundumExtras(ids => e.target.checked ? [...ids, reward.id] : ids.filter(id => id !== reward.id))} />
+                  {reward.id.startsWith('purple:') && <IntelligenceCertificateIcon />}
                   {reward.title} · {reward.amount.toLocaleString()} Orundum
                 </label>
                 {reward.source && <p className="hint">{reward.eligibility} <a href={reward.source} target="_blank" rel="noreferrer">Official notice ↗</a></p>}

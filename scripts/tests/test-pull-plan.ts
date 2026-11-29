@@ -19,6 +19,7 @@ test('every planner resource icon is published', () => {
     '/material-icons/Originite Prime.webp',
     '/material-icons/Headhunting Permit.webp',
     '/material-icons/Distinction Certificate.webp',
+    '/material-icons/Intelligence Certificate.webp',
   ]) assert.ok(publicFileExists(path), `Missing pull planner asset: ${path}`);
 });
 test('saved plans round trip all resource, content, and goal settings', () => {
