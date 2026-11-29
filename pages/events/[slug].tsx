@@ -1,3 +1,6 @@
+import { publishedEventShopInventory } from '@/lib/events/eventShopInventory';
+import type { SkinCollection } from '@/lib/pulls/skinCollections';
+import { skinKey } from '@/lib/skins/skinAvailability';
 import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { communityOperators } from '@/lib/community/catalogues';
 import PageAudio from '@/components/music/PageAudio';
@@ -10,7 +13,7 @@ import { permanentEventListing, modeDetails, type ModeDetails } from '@/lib/even
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { eventReleaseTiming, sourcedTiming, timingQualifier, type ReleaseTiming } from '@/lib/time/releaseTiming';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
-import { regionalArt, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
+import { regionalArt, regionalSkinCollections, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
@@ -101,6 +104,7 @@ interface Props {
    *  each with the reward list it is in. Absent from a release compiled before them. */
   rewardOperators?: EventWelfareOperator[];
   skins: Skin[];
+  outfitShops?: SkinCollection[];
   rewardStores: ResolvedRewardStore[];
   /** Packs, furniture sets and announced gifts. Absent from a release compiled before them. */
   extras?: CosmeticEventExtras;
@@ -227,6 +231,7 @@ export default function EventDetailPage({
   welfareOperators = [],
   rewardOperators = [],
   skins,
+  outfitShops = [],
   rewardStores,
   materialOrder,
   extras = NO_EXTRAS,
@@ -352,6 +357,36 @@ export default function EventDetailPage({
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const [previewSceneOpen, setPreviewSceneOpen] = useState(false);
   const closePreview = useCallback(() => setPreview(null), []);
+  const visibleShops = regionalSkinCollections(outfitShops, schedule, server);
+  const shopKeys = new Set(visibleShops.flatMap(shop => shop.skinIds));
+  const skinCards = (items: Skin[]) => (
+    <div className="event-detail-skins">
+      {items.map((skin) => {
+        const prices = parsePrices(skin.howToObtain);
+        return (
+          <button
+            type="button"
+            key={skinKey(skin)}
+            className="btn-bare event-detail-skin-item"
+            onClick={() => setActiveSkin(skin)}
+          >
+            {skin.image && (
+              <Image src={skin.image} alt={skin.name} width={120} height={160} style={{ objectFit: 'cover' }} />
+            )}
+            <span>{skin.model ? `${skin.model} - ${skin.name}` : skin.name}</span>
+            {prices.length > 0 ? (
+              <span className="hint">
+                <PriceDisplay prices={prices} />
+              </span>
+            ) : skin.howToObtain ? (
+              <span className="hint">{skin.howToObtain}</span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   /* The banner card's title: its name, its leading tag ("[Celebration]") apart on the right. */
   const bannerTag = bannerName ? /^\[([^\]]+)\]\s*/.exec(bannerName) : null;
   const bannerTitle = { title: bannerName ? bannerName.slice(bannerTag?.[0].length ?? 0) : '', tag: bannerTag?.[1] ?? null };
@@ -494,31 +529,17 @@ export default function EventDetailPage({
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">Skins</h3></div>
                 {globalPredicted && <p className="hint">CN outfit inventory; Global availability awaits confirmation.</p>}
-                <div className="event-detail-skins">
-                  {skins.map((skin) => {
-                    const prices = parsePrices(skin.howToObtain);
-                    return (
-                      <button
-                        type="button"
-                        key={skin.name}
-                        className="btn-bare event-detail-skin-item"
-                        onClick={() => setActiveSkin(skin)}
-                      >
-                        {skin.image && (
-                          <Image src={skin.image} alt={skin.name} width={120} height={160} style={{ objectFit: 'cover' }} />
-                        )}
-                        <span>{skin.model ? `${skin.model} - ${skin.name}` : skin.name}</span>
-                        {prices.length > 0 ? (
-                          <span className="hint">
-                            <PriceDisplay prices={prices} />
-                          </span>
-                        ) : skin.howToObtain ? (
-                          <span className="hint">{skin.howToObtain}</span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
+                {visibleShops.map(shop => (
+                  <section key={shop.id}>
+                    <h3>{shop.name.slice(name.length + 3)}</h3>
+                    <p className="hint">
+                      {shop.start} – {shop.end}{shop.estimated && (shop.sourceRegion === 'cn' ? ' · CN estimate' : ' · Estimated')}
+                      {shop.source && <> · <a href={shop.source} target="_blank" rel="noreferrer">Shop notice ↗</a></>}
+                    </p>
+                    {skinCards(skins.filter(skin => shop.skinIds.includes(skinKey(skin))))}
+                  </section>
+                ))}
+                {skinCards(skins.filter(skin => !shopKeys.has(skinKey(skin))))}
               </div>
             </section>
           )}
@@ -826,7 +847,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       const skin = rewardSkin(item.name, skins, item.iconPath);
       return skin?.image ? { ...item, artwork: skin.image } : item;
     }) }) } : null };
-    const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
+    if (!props.bannerName) {
+      const banner = getBannerForEvent(props.name, props.isPredicted ? null : props.dateRange, getAllHeadhuntingBanners());
+      if (banner) props = { ...props, bannerName: banner.name, bannerImage: banner.banner_image ?? null,
+        featuredOperators: getFeaturedOperatorRates(banner), lineupPending: isLineupPending(banner) ? lineupPendingNote(banner) : null };
+    }
+    const { skins: eventOutfits, shops } = await publishedEventShopInventory(props.name, skins, props.skins);
+    const ordered = await withMaterialOrder({ ...props, outfitShops: shops, skins: eventOutfits }, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
     return withRegionalSlice(withLegacyLaunchTiming(withNewsArt(await withEventOperators({ ...ordered, skins: await withSkinArtwork(ordered.skins), mode: modeDetails(props.name) ?? props.mode ?? null }))));
   },
 });

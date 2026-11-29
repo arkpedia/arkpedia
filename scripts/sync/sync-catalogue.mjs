@@ -16,6 +16,7 @@ import { readCnNews } from './sync-cn-news.mjs';
 import { readOfficialBulletins } from './sync-official-bulletins.mjs';
 import { applyBoardEvents, boardBannerMedia } from './board-events.mjs';
 import { cnTables, pinnedCommit } from '../content/pin-upstream.mjs';
+import { linkedBannerEvent } from '../../lib/gacha/banner-event-links.mjs';
 const read = p => JSON.parse(fs.readFileSync(p,'utf8'));
 const write = (p,data) => { if (fs.existsSync(p) && JSON.stringify(read(p)) === JSON.stringify(data)) return; fs.mkdirSync(path.dirname(p),{recursive:true}); fs.writeFileSync(p,JSON.stringify(data,null,2)+'\n'); };
 // The tables source() fetches, by key; sync-operator-english.mjs reads its own by these keys too.
@@ -191,7 +192,11 @@ export async function syncCatalogue(root, options={}) {
       const prior=operatorFiles.find((_,i)=>operators[i].internalName===op.internalName);
       write(prior || path.join(root,`data/operators-${op.rarity}star/${safeName(op.name)}.json`),op);
     }
-    write(path.join(root,'data/skins.json'),replace(outfits.skins)); write(path.join(root,'data/headhunting_banners.json'),replace(calendars.banners));
+    write(path.join(root,'data/skins.json'),replace(outfits.skins));
+    write(path.join(root,'data/headhunting_banners.json'),replace(calendars.banners.map(banner => {
+      const event = linkedBannerEvent(banner);
+      return event && event !== banner.linked_event ? { ...banner, linked_event: event } : banner;
+    })));
     for (const file of eventFiles) write(file,replace(calendars.events.filter(e=>Number(e.year)===Number(/events_(\d+)/.exec(file)[1]))));
     for (const year of new Set(calendars.events.map(e=>e.year))) {
       const file=path.join(root,`data/events/events_${year}.json`); if (!eventFiles.includes(file)) write(file,replace(calendars.events.filter(e=>e.year===year)));

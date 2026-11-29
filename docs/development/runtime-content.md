@@ -6,6 +6,20 @@ The website reads reviewed game records from the public [arkpedia-data repositor
 
 Content and bundled-page builders use compiled-in imports so they also work in deployments without a loose `data/` directory. Material catalogue reads go through `loadMaterialCatalogue` in `lib/farming/materialCatalogueServer.ts`; animated-art index reads go through `loadDynamicArtIndex` in `lib/skins/dynamicArtFallback.ts`. Both validate the same records as before. Keep these loaders server-only and leave the pure validators/types client-safe. Filesystem reads remain appropriate for export/build-time per-file inventories and writers. Preserve route-specific projections and optional `tables` overrides; use `DATA_DIALOG_TABLES` for the shared import-dialog loaders instead of creating another catalogue check. A common loader does not justify combining unrelated page projections or replacing other compiled-in imports with filesystem reads.
 
+Event sign-in income is compiled from the same daily reward rows as event details. The
+Global forecast gives confirmed windows precedence and projects CN-only event sign-ins
+onto the shared calendar. The nightly content workflow reads official Global
+questionnaire and maintenance notices into `event-announcements.json.orundumGrants`;
+it requires a stated Orundum amount, eligibility, and a delivery date. The forecast uses
+the last stated delivery day for questionnaires. A past delivery with no known claim
+deadline leaves the forecast. The optional rewards in the Income dialog are saved
+with the pull plan and are included only when selected.
+
+Event Skins uses the same compiled collections and approved CN shop snapshot as the
+Skin Planner and Pull Planner. Production still follows the existing Hold and Zurich
+noon policy. On shared Preview the current candidate is visible for testing. After an
+approved change the event detail uses its ordinary one-minute revalidation.
+
 ## Update flow
 
 1. `Prepare content release` checks daily at 19:57 UTC (8h 57m after the 11:00 UTC Global reset), or runs manually. arkpedia-data's nightly import runs first: it waits for the public image, skin and voice syncs (16:07-16:31 UTC) and pins what they reached. GitHub starts every scheduled run hours late, by different amounts, so a scheduled release first waits, up to 30 minutes, until that import has finished its run of the day (`scripts/content/asset-syncs.mjs --sync arkpedia-data/import.yml`); a manual run does not wait. The daily job compares upstream revisions and reuses a successful preparation when nothing changed, avoiding dependency installation and compilation on unchanged days. Manual runs always run. Changed inputs load public source records, refresh supported importers, then compile page JSON without running a Next.js build.

@@ -85,7 +85,7 @@ async function withShopDates(candidate: ShopReviewCandidate | null, base: Planne
 
 export async function liveShopReview(candidate: ShopReviewCandidate | null, base: PlannedSkin[]) {
   const env = dashboardEnv();
-  if (env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging' && env.ARKPEDIA_APP_REVIEW_KEY) {
+  if (env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging' || process.env.ARKPEDIA_PREVIEW === '1') {
     return withShopDates(candidate, base, await loadRelease());
   }
   const db = env.ARKPEDIA_ACCOUNTS_DB;
