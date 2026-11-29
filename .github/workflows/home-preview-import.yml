@@ -48,6 +48,9 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Install the application dependencies
+        if: steps.watched.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        run: npm ci
       - name: Ensure FFmpeg is available
         if: steps.watched.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         run: |
@@ -79,7 +82,6 @@ jobs:
           ARKPEDIA_BUILD_CHECKS_PASSED: '1'
           NEXT_TELEMETRY_DISABLED: '1'
         run: |
-          npm ci
           npm run prebuild
           npm run --ignore-scripts build
           npm run postbuild
