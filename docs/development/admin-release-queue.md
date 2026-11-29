@@ -15,6 +15,10 @@ change to the serving version invalidates an older candidate. The same productio
 health and fallback protections still apply. Notes stay private until the serving
 version and public health checks pass.
 
+Nightly data preparation selects the compiler already serving production, so a
+queued app build can wait without delaying data updates. The content publish gate
+still checks the exact deployed compiler again before changing the live pointer.
+
 To enable staged mode after validating the bootstrap build:
 
 1. Verify the production D1 recovery point and apply `0036_staged_app_releases.sql`.
