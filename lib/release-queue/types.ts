@@ -10,6 +10,8 @@ export interface ReleaseCandidate {
   pullRequest: number;
   title: string;
   paths: string[];
+  version?: string | null;
+  reviewOrigin?: string | null;
 }
 
 export interface ReleaseEntry extends ReleaseCandidate {
@@ -17,6 +19,7 @@ export interface ReleaseEntry extends ReleaseCandidate {
   state: 'queued' | 'publishing' | 'published' | 'needs_review';
   target: string | null;
   revision: number;
+  updatedAt?: number;
 }
 
 export interface ReleaseQueueData {
@@ -24,6 +27,7 @@ export interface ReleaseQueueData {
   previewSource: string | null;
   readySource: string | null;
   publicationEnabled: boolean;
+  staged?: boolean;
 }
 
 export type ReleaseCommand =

@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import type { ReleaseCandidate, ReleaseEntry } from './types';
 import type { UpdateContent } from '@/lib/site-updates/types';
 
-const fields = 'source, base, fingerprint, pull_request AS pullRequest, title, paths, note, state, target, revision';
+const fields = 'source, base, fingerprint, pull_request AS pullRequest, title, paths, note, state, target, revision, updated_at AS updatedAt, version, review_origin AS reviewOrigin';
 type Row = Omit<ReleaseEntry, 'paths' | 'note'> & { paths: string; note: string | null };
 
 function decode(row: Row): ReleaseEntry {
@@ -21,10 +21,15 @@ export function releaseStore(db: D1Database) {
       return row ? decode(row) : null;
     },
     async queue(candidate: ReleaseCandidate, actor: string) {
-      return db.prepare(`INSERT INTO release_queue (source, base, fingerprint, pull_request, title, paths, state, updated_at, actor)
-        VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?) ON CONFLICT(source) DO NOTHING RETURNING source`)
+      return db.prepare(`INSERT INTO release_queue (source, base, fingerprint, pull_request, title, paths, state, updated_at, actor, version, review_origin)
+        VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?) ON CONFLICT(source) DO UPDATE SET
+          base = excluded.base, fingerprint = excluded.fingerprint, paths = excluded.paths, version = excluded.version,
+          review_origin = excluded.review_origin, state = 'queued', target = NULL, revision = release_queue.revision + 1,
+          updated_at = excluded.updated_at, actor = excluded.actor
+        WHERE excluded.version IS NOT NULL AND release_queue.state IN ('queued', 'needs_review')
+          AND release_queue.version IS NOT excluded.version RETURNING source`)
         .bind(candidate.source, candidate.base, candidate.fingerprint, candidate.pullRequest, candidate.title,
-          JSON.stringify(candidate.paths), Date.now(), actor).first();
+          JSON.stringify(candidate.paths), Date.now(), actor, candidate.version ?? null, candidate.reviewOrigin ?? null).first();
     },
     async saveNote(entry: ReleaseEntry, note: UpdateContent | null, actor: string) {
       return db.prepare(`UPDATE release_queue SET note = ?, updated_at = ?, actor = ?, revision = revision + 1

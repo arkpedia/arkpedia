@@ -1,23 +1,25 @@
 import type { ReleaseQueueClient } from './ReleaseQueue';
 import type { ReleaseQueueData } from '@/lib/release-queue/types';
 
-export const releaseQueueDemoKey = 'arkpedia:release-queue-demo-v1';
+export const releaseQueueDemoKey = 'arkpedia:release-queue-demo-v2';
 const source = 'a'.repeat(40);
 const sample: ReleaseQueueData = {
   entries: [{
     source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 172,
     title: 'Sample planner and schedule update', paths: ['/pull-planner', '/schedule'],
     note: null, state: 'queued', target: null, revision: 1,
+    version: '510147a0-207c-46f8-9e97-e1bdb11bd61f',
   }],
   previewSource: source,
   readySource: source,
   publicationEnabled: true,
+  staged: true,
 };
 
 function readDemo(): ReleaseQueueData {
   try {
     const data: ReleaseQueueData = JSON.parse(sessionStorage.getItem(releaseQueueDemoKey) ?? 'null') ?? sample;
-    return { ...data, readySource: data.previewSource };
+    return { ...data, readySource: data.previewSource, entries: data.entries.map(entry => ({ ...entry, reviewOrigin: location.origin })) };
   }
   catch { return sample; }
 }

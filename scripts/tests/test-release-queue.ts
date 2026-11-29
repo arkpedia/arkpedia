@@ -21,7 +21,7 @@ const note = { title: 'The new planner', body: 'A smaller layout.', major: true,
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const migration of ['0033_site_updates', '0034_release_queue']) {
+  for (const migration of ['0033_site_updates', '0034_release_queue', '0036_staged_app_releases']) {
     sqlite.exec(readFileSync('migrations/accounts/' + migration + '.sql', 'utf8'));
   }
   function prepare(sql: string, args: unknown[] = []) {
@@ -102,6 +102,44 @@ test('one release in flight blocks another without dropping either draft', async
     assert.ok(await store.start((await store.read(A))!, C, actor));
     assert.equal(await store.start((await store.read(T))!, C, actor), null);
     assert.equal((await store.read(T))?.state, 'queued');
+  } finally { close(); }
+});
+
+test('staged publication activates the queued Worker version and waits for public health', async () => {
+  const { db, close } = database();
+  try {
+    const store = releaseStore(db);
+    const version = 'a0000000-0000-4000-8000-000000000001';
+    const previousVersion = 'a0000000-0000-4000-8000-000000000002';
+    const reviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
+    const staged = { ...candidate, version, reviewOrigin };
+    let ready = { ...staged, previousVersion, checkRun: 180 };
+    let healthy = false;
+    const activated: string[] = [];
+    const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
+    const gateway: ReleaseGateway = {
+      enabled: true, identity: legacy, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      staged: {
+        ready: async () => ready,
+        review: async () => staged,
+        activate: async (id, baseline) => { assert.equal(baseline, previousVersion); activated.push(id); },
+        verify: async () => healthy ? 'success' : 'pending',
+      },
+    };
+    const queue = releaseQueue(store, gateway);
+    await queue.run({ action: 'queue', pullRequest: 172, paths: ['/pulls'] }, actor);
+    await queue.run({ action: 'save-note', source: A, revision: 1, note }, actor);
+    ready = { ...ready, version: previousVersion };
+    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /staged build or its production base changed/);
+    assert.deepEqual(activated, []);
+    ready = { ...ready, version };
+    await queue.run({ action: 'publish', source: A, revision: 2 }, actor);
+    assert.deepEqual(activated, [version]);
+    assert.deepEqual(await readPublishedUpdates(db, false), []);
+    healthy = true;
+    await queue.run({ action: 'refresh', source: A, revision: 3 }, actor);
+    assert.equal((await store.read(A))?.state, 'published');
+    assert.deepEqual((await readPublishedUpdates(db, true)).map(update => update.title), [note.title]);
   } finally { close(); }
 });
 

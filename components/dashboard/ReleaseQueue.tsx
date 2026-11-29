@@ -47,6 +47,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   const active = data?.entries.find(row => row.state === 'publishing');
   const current = !!entry && entry.source === data?.previewSource;
   const ready = !!entry && entry.source === data?.readySource;
+  const reviewOrigin = data?.staged ? entry?.reviewOrigin : current ? PREVIEW_ORIGIN : null;
 
   async function load() {
     setBusy(true);
@@ -125,7 +126,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
       <section className={styles.list} aria-labelledby="releases-heading">
         <div className={styles.row}>
           <h2 className="section-title" id="releases-heading">Release queue</h2>
-          <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => { setError(''); setDialog('queue'); }}>Queue Preview</button>
+          <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => { setError(''); setDialog('queue'); }}>{data.staged ? 'Queue checked build' : 'Queue Preview'}</button>
           <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => {
             if (!dirty || window.confirm('Discard the unsaved release note?')) void load();
           }}>Refresh queue</button>
@@ -134,7 +135,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
           <button className="btn-bare pick-card" type="button" disabled={busy} aria-pressed={selected === row.source} onClick={() => choose(row)}>
             {row.title}<span className="sub">{labels[row.state]}</span>
           </button>
-        </li>)}</ul> : <p className="sub">No releases queued. Queue a checked pull request that is currently on Preview.</p>}
+        </li>)}</ul> : <p className="sub">{data.staged ? 'No releases queued. Queue a merged pull request after its build is staged.' : 'No releases queued. Queue a checked pull request that is currently on Preview.'}</p>}
       </section>
       {entry && <section className={'panel ' + styles.detail} aria-label="Release details">
         <div className={styles.row}>
@@ -152,12 +153,14 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
           <ul className={styles.pages}>{entry.paths.map(path => <li key={path}>
             <code>{path}</code>
             <div className={styles.row}>
-              {current && <a className="ghost btn-sm" href={PREVIEW_ORIGIN + path} target="_blank" rel="noreferrer" aria-label={'Preview ' + path}>Preview <span aria-hidden="true">↗</span></a>}
+              {reviewOrigin && <a className="ghost btn-sm" href={data.staged && !demo
+                ? '/api/dashboard/release-review?' + new URLSearchParams({ source: entry.source, path })
+                : reviewOrigin + path} target="_blank" rel="noreferrer" aria-label={`${data.staged ? 'Review' : 'Preview'} ${path}`}>{data.staged ? 'Review build' : 'Preview'} <span aria-hidden="true">↗</span></a>}
               <a className="ghost btn-sm" href={LIVE_ORIGIN + path} target="_blank" rel="noreferrer" aria-label={'Live ' + path}>Live <span aria-hidden="true">↗</span></a>
             </div>
           </li>)}</ul>
         </section>
-        {entry.state === 'queued' && !current && <p className="notice">Preview is serving a different build. Restore this build on Preview before publishing it.</p>}
+        {entry.state === 'queued' && !current && <p className="notice">{data.staged ? 'This build is no longer ready to publish. Queue the current checked build.' : 'Preview is serving a different build. Restore this build on Preview before publishing it.'}</p>}
         {entry.state === 'needs_review' && <p className="notice">Production or main changed. Review the newer build before queuing it.</p>}
         {entry.state === 'queued' ? <fieldset className={styles.note} disabled={busy}>
           <legend>Update note</legend>
@@ -183,12 +186,12 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
         </div>
         {entry.state === 'queued' && !data.publicationEnabled && <p className="sub">Production publication has not been configured.</p>}
         {entry.state === 'queued' && current && data.publicationEnabled && !ready && <p className="sub" role="status">
-          {active ? 'Another release is publishing.' : 'Publish appears after the current Preview has a reusable full Check against main.'}
+          {active ? 'Another release is publishing.' : data.staged ? 'Queue the current version to review and publish it.' : 'Publish appears after the current Preview has a reusable full Check against main.'}
         </p>}
         {dirty && <p className="sub">Save the update note before publishing the release.</p>}
       </section>}
     </div> : error ? <button type="button" className="ghost btn-sm" onClick={() => void load()}>Retry</button> : <p role="status">Loading the release queue…</p>}
-    {dialog === 'queue' && <ImportDialog title="Queue the current Preview" onClose={() => setDialog(null)} dismissible={!busy}>
+    {dialog === 'queue' && <ImportDialog title={data?.staged ? 'Queue a checked build' : 'Queue the current Preview'} onClose={() => setDialog(null)} dismissible={!busy}>
       <form className={styles.note} onSubmit={queue}>
         {message}
         <label>Pull request number<input type="number" min="1" step="1" required value={pr} onChange={event => setPr(event.target.value)} /></label>
