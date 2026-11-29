@@ -244,7 +244,9 @@ jobs:
           stage story-art -- env STAGED_ART_STAGE=story-art bash scripts/sync/publish-catalogue-assets.sh --staged
           # The pull planner's sources and first clears, built with its own code (lib/pulls) from
           # the records the import left and the EN tables.
+          stage banner-event-links -- node scripts/sync/sync-banner-event-links.mjs
           stage pulls -- npm run pulls:refresh
+          stage announced-orundum -- node scripts/sync/sync-announced-orundum.mjs
           # A scheduled limited, crossover or Orienteering banner whose announcement nobody has
           # read shows no odds in the pull planner. Each is listed in the daily issue until its
           # rules are in data/pull-odds-rules.json (scripts/content/check-pull-odds.ts). It reads

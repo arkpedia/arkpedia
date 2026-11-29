@@ -1,0 +1,13 @@
+[
+  {
+    "id": "en-notice-1668",
+    "server": "en",
+    "kind": "questionnaire",
+    "title": "Questionnaire on Thunder in the Azure Dream",
+    "amount": 600,
+    "startAt": "2026-12-07T06:59:59.000Z",
+    "endAt": null,
+    "eligibility": "Submit the questionnaire by 2026-11-29 (game time). The forecast uses the last announced delivery day.",
+    "source": "https://ark-us-static-online.yo-star.com/announce/Android/announcement/1668.html"
+  }
+]

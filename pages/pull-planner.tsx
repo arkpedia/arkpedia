@@ -1,3 +1,5 @@
+import { eventOrundumExtras, loginOrundumByDate, type LoginOrundum, type AnnouncedOrundum } from '@/lib/pulls/eventOrundum';
+import { compileEventOrundum, compatibleEventOrundum } from '@/lib/pulls/eventOrundumServer';
 import { applyShopReview, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
 import { compileShopReview } from '@/lib/skin-shop-review/compile';
 import { liveShopReview } from '@/lib/skin-shop-review/server';
@@ -51,7 +53,7 @@ import { rosterOperatorIds } from '@/lib/pulls/freeRewards';
 import { NO_STAGE_EXCLUSIONS } from '@/lib/pulls/stageKinds';
 import { pullSkinCatalogue, skinReservation, type PlannedSkin } from '@/lib/pulls/skins';
 import { availableBannerFreePulls, MAX_GOALS, PULL_PLAN_KEY, parsePullPlan, planBudgets, planHorizon, planNumber, validPlanDate, type BannerGoal, type SavedPullPlan } from '@/lib/pulls/plan';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import LockToggle from '@/components/ui/LockToggle';
 import { useLock } from '@/lib/ui/useLock';
 import {
@@ -116,7 +118,7 @@ function Field({
 }
 
 /** One line of the condensed income report: the source, its working, and its pulls. */
-function ReportRow({ what, how, pulls, off }: { what: string; how: string; pulls: number; off: boolean }) {
+function ReportRow({ what, how, pulls, off }: { what: string; how: ReactNode; pulls: number; off: boolean }) {
   return (
     <tr className={off ? 'muted' : undefined}>
       <th scope="row">{what}</th>
@@ -126,11 +128,16 @@ function ReportRow({ what, how, pulls, off }: { what: string; how: string; pulls
   );
 }
 
-type PullsProps = { cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
+function IntelligenceCertificateIcon() {
+  return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
+}
 
-export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, backlogSources }: PullsProps) {
+type PullsProps = { loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
+
+export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, backlogSources, loginOrundum = [], announcedOrundum = [] }: PullsProps) {
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
+  const [selectedOrundumExtras, setSelectedOrundumExtras] = useState<string[]>([]);
   const [availableBanner, setAvailableBanner] = useState<string | null>(null);
   const [skinsOpen, setSkinsOpen] = useState(false);
   const [choosingBanner, setChoosingBanner] = useState(false);
@@ -221,6 +228,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     monthlyCardChosen.current = true;
     setMonthlyCardUntil(plan.monthlyCardUntil ?? '');
     setCollectedEventPermits(plan.collectedEventPermits ?? {});
+    setSelectedOrundumExtras(plan.selectedOrundumExtras ?? []);
     setEventPermitOwner(plan.eventPermitOwner ?? '');
     setMonthlyCard(plan.monthlyCard); setIncludeBacklog(plan.includeBacklog); setIncludeSkins(plan.includeSkins ?? true); setClearedReruns(new Set(plan.clearedReruns));
     setWishingWallMode(plan.wishingWallMode ?? 'average'); setWalletFrom(plan.walletFrom ?? '');
@@ -250,13 +258,13 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     return()=>{window.removeEventListener(PULL_PLAN_EVENT,receive);window.removeEventListener('storage',storage);};
   },[applyPlan]);
 
-  const savedPlan = useMemo((): SavedPullPlan => ({ version: 1, orundum, originite, permits, reservedOP, until, bannerName, yellowCerts, certificateSpending: certSpending, incomeSettings,
+  const savedPlan = useMemo((): SavedPullPlan => ({ version: 1, orundum, originite, permits, reservedOP, until, bannerName, yellowCerts, certificateSpending: certSpending, incomeSettings, selectedOrundumExtras,
     /* The Past events ticks live in their own store (lib/pulls/pastProgress.ts), once: an
        account import claims thousands of rewards, more with every event the game adds, and
        a copy of them here outgrew what a plan may hold, so the page refused its own save. */
     monthlyCard, ...(cardExpiresAt ? { monthlyCardUntil: cardExpiresAt } : {}), collectedEventPermits, ...(eventPermitOwner ? { eventPermitOwner } : {}), includeBacklog, includeSkins, annihilationDone: false, doneEvents: [], doneKeys: [], clearedReruns: [...clearedReruns], future: {}, manualEventDate: '', goals, skinIds, wishingWallMode,
     ...(walletFrom ? { walletFrom } : {}),
-  }), [orundum, originite, permits, reservedOP, until, bannerName, yellowCerts, certSpending, incomeSettings, monthlyCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
+  }), [orundum, originite, permits, reservedOP, until, bannerName, yellowCerts, certSpending, incomeSettings, selectedOrundumExtras, monthlyCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
 
   /* An account import fills resources and card expiry once per import. Only a new
      plan defaults the card checkbox from ownership; later imports preserve the choice. Run after
@@ -303,6 +311,8 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
 
   const banners = useMemo(() => (now ? scheduledBanners.filter(b => planningWindowEnd(b) > now.getTime()).sort((a, b) => a.start.localeCompare(b.start)) : []), [now, scheduledBanners]);
   const rewardEvents = useMemo(() => now ? scheduledEvents.filter(event => eventRewardsEnd(event) > now.getTime()) : [], [now, scheduledEvents]);
+  const extraRewards = useMemo(() => now ? eventOrundumExtras(scheduledEvents, announcedOrundum, now, server) : [], [scheduledEvents, announcedOrundum, now, server]);
+  const claims = account?.server === server ? account.rewardClaims : undefined;
   const openEventShops = rewardEvents.filter(event => eventShopPermits(event) > 0 && now && Date.parse(event.startAt ?? event.start) <= now.getTime());
   const picked = useMemo(
     () => banners.find((b) => b.name === bannerName) ?? null,
@@ -344,9 +354,12 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     const green = greenCertificateIncome(now ?? when, when, !!incomeSettings.greenCertificates, server);
     const mc = monthlyCardIncome(inc, now ? { from: now, to: when, expiresAt: cardExpiresAt } : undefined);
     const haul = bannerHaul(rewardEvents, when, rerunOptions);
+    const login = now ? loginOrundumByDate(loginOrundum, now, when, claims, server) : [];
+    const selectedExtras = extraRewards.filter(reward => reward.start <= +when && selectedOrundumExtras.includes(reward.id));
+    const grants = [...login, ...selectedExtras].reduce((sum, reward) => sum + reward.amount, 0);
     const withExtras = {
       ...inc,
-      orundum: inc.orundum + green.orundum + (monthlyCard ? mc.orundum : 0) + haul.wishOrundum,
+      orundum: inc.orundum + green.orundum + (monthlyCard ? mc.orundum : 0) + haul.wishOrundum + grants,
     };
     const grossOP = inHand.originitePrime + haul.op
       + (monthlyCard ? mc.originitePrime : 0);
@@ -383,18 +396,18 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       card: mc,
       green,
       certs,
-      haul,
+      haul, login, selectedExtras,
       resources: {
         held: { orundum: readNumber(orundum), originitePrime: readNumber(originite), permits: readNumber(permits) },
         income: { orundum: recurringIncome.orundum, originitePrime: monthlyCard ? mc.originitePrime : 0, permits: certs + green.permits },
-        rewards: { orundum: inHand.orundum - readNumber(orundum) + haul.wishOrundum,
+        rewards: { orundum: inHand.orundum - readNumber(orundum) + haul.wishOrundum + grants,
           originitePrime: inHand.originitePrime - readNumber(originite) + haul.op,
           permits: inHand.permits - readNumber(permits) + haul.permits },
       },
       arriving: withExtras.orundum,
     };
   }, [now, rewardEvents, picked, rerunOptions, monthlyCard, inHand.orundum, inHand.originitePrime,
-    inHand.permits, reserve, orundum, originite, permits, goals, incomeSettings, yellowCerts, certSpending, server, opForPulls, cardExpiresAt]);
+    inHand.permits, reserve, orundum, originite, permits, goals, incomeSettings, yellowCerts, certSpending, server, opForPulls, cardExpiresAt, loginOrundum, claims, extraRewards, selectedOrundumExtras]);
 
   const at = useMemo(() => (target ? totalAt(target) : null), [target, totalAt]);
   const income = at?.income ?? selectedIncome(incomeBetween(new Date(0), new Date(0), server), incomeSettings);
@@ -614,11 +627,34 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 </td>
                 <td>{formatOneDecimal(haul.wishOrundum / ORUNDUM_PER_PULL)}</td>
               </tr>
+              {at?.login.map(reward => <tr key={reward.activity}>
+                <th scope="row">Login Orundum</th>
+                <td><Link href={`/events/${encodeURIComponent(reward.event)}#rewards/login-event`} prefetch={false}>{reward.event.replace(/^\[[^\]]+\]\s*/, '')}</Link>{reward.estimated && ' · CN estimate'}</td>
+                <td><RewardAmount resource="orundum" amount={reward.amount} /></td>
+              </tr>)}
+              {at?.selectedExtras.map(reward => <ReportRow key={reward.id} what={reward.title}
+                how={reward.id.startsWith('purple:')
+                  ? <span className={workspace.rewardSource}><IntelligenceCertificateIcon />Intelligence Certificate shop</span>
+                  : 'Announced reward'} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
               <tr className="pulls-report-sum"><th scope="row">{includeBacklog ? 'Event & past rewards' : 'Event rewards'}</th><td>{at && <PullResourceAmounts amounts={at.resources.rewards} useOP={useOP} />}<span>In whole pulls{!useOP ? '; OP conversion off' : ''}</span></td><td>{rewardGained}</td></tr>
             </tbody>
           </table>
           {monthlyCard && <p className="hint">Monthly card assumes continued daily sign-ins and renewals. {cardExpiresAt ? `Renewals follow the imported expiry (${formatDayMonthYear(cardExpiresAt.slice(0, 10))}); already purchased OP is in your resources.` : 'Import an active card to forecast renewal OP. Without its expiry, only daily Orundum is counted.'}</p>}
           <p className="hint">Income counts future resets. Uncollected rewards from today or this week are not added; after Monday reset, up to 2,300 Orundum returns to the total as you collect it and refresh your resources.</p>
+          {extraRewards.length > 0 && <section aria-labelledby="pull-orundum-extras">
+            <h3 id="pull-orundum-extras">Optional Orundum</h3>
+            <p className="hint">Select a rerun if you can redeem its full Intelligence Certificate shop stock. Clear selections once the Orundum is in your balance.</p>
+            <ul className={workspace.optionalRewards}>
+              {extraRewards.map(reward => <li key={reward.id}>
+                <label className="check"><input type="checkbox" checked={selectedOrundumExtras.includes(reward.id)}
+                  onChange={e => setSelectedOrundumExtras(ids => e.target.checked ? [...ids, reward.id] : ids.filter(id => id !== reward.id))} />
+                  {reward.id.startsWith('purple:') && <IntelligenceCertificateIcon />}
+                  {reward.title} · {formatNumber(reward.amount)} Orundum
+                </label>
+                {reward.source && <p className="hint">{reward.eligibility} <a href={reward.source} target="_blank" rel="noreferrer">Official notice ↗</a></p>}
+              </li>)}
+            </ul>
+          </section>}
           {openEventShops.length > 0 && <div>
             <h3>Collected event permits</h3>
             <p className="hint">Game imports fill collected permits automatically from shop purchase records. If a shop could not be read, enter the count already included in your resources. Only remaining permits count as future rewards.</p>
@@ -671,10 +707,11 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
   const skinCatalogue = pullSkinCatalogue(skins, skinReleaseDates(events, skins), pointers);
   const predicted = new Set(getEventCalendar().filter(event => event.isPredicted).map(event => event.name));
   const skinCollections = pullSkinCollections(events, skins, skinCatalogue, predicted);
-  return { props: { scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
+  return { props: { ...await compileEventOrundum(), scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
 }, { finalize: async ({ cnShopReview, ...released }) => {
   const active = applyShopReview(released.skinCatalogue, released.skinCollections, await liveShopReview(cnShopReview ?? null, released.skinCatalogue));
-  const props = withLightRegionalTable({ ...released, skinCatalogue: active.catalogue, skinCollections: active.collections });
+  const grants = released.loginOrundum === undefined ? await compatibleEventOrundum() : {};
+  const props = withLightRegionalTable({ ...released, ...grants, skinCatalogue: active.catalogue, skinCollections: active.collections });
   const current = await withPullPlannerDynamicArt(currentPullPlan({ ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents) }, Date.now()));
   if (current.backlogSources) return { ...current, backlogSources: fillFromDeployment(current.backlogSources, bundledBacklogSources()) };
   // A release exported before backlogSources joined the props. The first content
