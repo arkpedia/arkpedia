@@ -5,6 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 interface DashboardEnv {
+  ARKPEDIA_APP_REVIEW_KEY?: string;
   ARKPEDIA_ACCOUNTS_DB?: D1Database;
   ARKPEDIA_DEPLOYMENT_ROLE?: string;
   ARKPEDIA_AUTH_URL?: string;
