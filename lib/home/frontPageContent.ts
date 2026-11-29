@@ -9,8 +9,6 @@ import { Skin } from '../skins/skinTypes';
 import { getSkinsForEvent } from '../schedule/scheduleSkinMatch';
 import { publishedArt } from '@/lib/art/publishedArt';
 import { eventReleaseTiming, type ReleaseTiming } from '@/lib/time/releaseTiming';
-import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
-export { PREDICTED_GAP_DAYS } from '@/lib/schedule/eventCalendarWindow';
 
 export interface GameEvent extends GameWindowTimes {
   name: string;
@@ -167,6 +165,20 @@ export interface GameEventListing extends GameEvent {
   isPredicted: boolean; // True for projected dates. A dated client record has separate provenance.
 }
 
+// Average CN-to-Global localization gap, in days -- used ONLY to
+// estimate a release window for events that have a CN date but no
+// confirmed Global date yet. This is a rough approximation (Arknights
+// Global has historically trailed CN by roughly 5-6 months); adjust
+// PREDICTED_GAP_DAYS if you have a more precise figure to use instead.
+export const PREDICTED_GAP_DAYS = 175;
+
+function formatDateRange(start: Date, end: Date): string {
+  function fmt(d: Date): string {
+    return `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${String(d.getUTCDate()).padStart(2, '0')}`;
+  }
+  return `${fmt(start)}\u2013${fmt(end)}`;
+}
+
 /** Every event with a Global window, including a best-effort predicted
  * window (see PREDICTED_GAP_DAYS) for events that only have a CN date on
  * record so far, oldest first. Past events stay in: an event page exists for
@@ -181,15 +193,42 @@ export function getEventCalendar(): GameEventListing[] {
   for (const e of raw) {
     // Permanent modes have a launch, not a timed event window. Schedule lists them separately.
     if (e.modeId) continue;
-    const window = eventCalendarWindow(e.global, e.cn);
-    if (!window) continue;
+    const globalRange = e.global?.dateRange;
+    if (globalRange) {
+      const window = parseGameWindow(globalRange, e.global ?? {});
+      if (!window) continue;
+      const releaseTiming = eventReleaseTiming(e.global ?? {}, !!e.cn?.dateRange);
+      result.push({
+        ...e.global,
+        name: e.name,
+        poster: publishedArt(e.poster),
+        year: e.year,
+        dateRange: globalRange,
+        start: window.start,
+        end: window.end,
+        releaseTiming,
+        isPredicted: releaseTiming === 'cn-estimate' || releaseTiming === 'estimated',
+      });
+      continue;
+    }
+
+    // No confirmed Global date -- estimate one from CN's, if known.
+    const cnRange = e.cn?.dateRange;
+    if (!cnRange) continue; // no date info at all -- nothing to show or predict from
+    const cnWindow = parseGameWindow(cnRange);
+    if (!cnWindow) continue;
+    const predictedStart = new Date(cnWindow.start.getTime() + PREDICTED_GAP_DAYS * 86400000);
+    const predictedEnd = new Date(cnWindow.end.getTime() + PREDICTED_GAP_DAYS * 86400000);
+
     result.push({
-      ...(e.global?.dateRange && e.global),
       name: e.name,
       poster: publishedArt(e.poster),
       year: e.year,
-      ...window,
-      isPredicted: window.releaseTiming === 'cn-estimate' || window.releaseTiming === 'estimated',
+      dateRange: formatDateRange(predictedStart, predictedEnd),
+      start: predictedStart,
+      end: predictedEnd,
+      isPredicted: true,
+      releaseTiming: 'cn-estimate',
     });
   }
 

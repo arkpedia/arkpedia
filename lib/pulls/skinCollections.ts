@@ -2,8 +2,6 @@ import { serverCalendarTime } from '@/lib/time/servers.mjs';
 import confirmedAvailability from '../../data/skin-availability-windows.json';
 import shopRotations from '../../data/skin-shop-rotations.json';
 import { getSkinsForEvent } from '../schedule/scheduleSkinMatch';
-import { eventCalendarWindow } from '../schedule/eventCalendarWindow';
-import { parseGameRangeDays } from '../schedule/gameWindow';
 import type { ScheduleEvent } from '../schedule/scheduleTypes';
 import type { Skin } from '../skins/skinTypes';
 import type { PlannedSkin } from './skins';
@@ -84,13 +82,9 @@ export function pullSkinCollections(events: ScheduleEvent[], skins: Skin[], cata
     if (completeEvents.has(normalizeEvent(source.event))) return [];
     const verifiedIds = confirmedIds.get(normalizeEvent(source.event));
     const event = events.find(event => normalizeEvent(event.name) === normalizeEvent(source.event));
-    if (!event || event.modeId) return [];
-    const calendar = eventCalendarWindow(event.global, event.cn);
-    if (!calendar) return [];
-    return calendar.dateRange.split(';').flatMap(window => {
-      const range = parseGameRangeDays(window.trim());
-      if (!range) return [];
-      const [eventStart, eventEnd] = [range.start, range.end].map(({ year, month, day }) => new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10));
+    if (!event) return [];
+    return (event.global.dateRange || '').split(';').flatMap(window => {
+      const [eventStart, eventEnd] = window.split(/[–—]/).map(isoDate);
       if (!eventStart || !eventEnd || eventEnd < eventStart) return [];
       const offset = Date.parse(`${eventStart}T00:00:00Z`) - Date.parse(`${source.eventStart}T00:00:00Z`);
       if (!Number.isFinite(offset) || offset % day) throw new Error(`Invalid shop reference date: ${source.event}`);
@@ -107,8 +101,7 @@ export function pullSkinCollections(events: ScheduleEvent[], skins: Skin[], cata
           name: `${event.name} · ${rotation.label === 'Fashion Review' ? 'Fashion Review' : rotation.new.length === 0 ? `Returning outfits${returning.length > 1 ? ` — batch ${returning.indexOf(rotation) + 1}` : ''}` : rotation.label}`,
           source: source.source, sourceRegion: source.sourceRegion,
           start, end,
-          estimated: source.sourceRegion !== 'global' || rotation.dateBasis !== 'shop' || predicted.has(event.name)
-            || calendar.releaseTiming === 'cn-estimate' || calendar.releaseTiming === 'estimated',
+          estimated: source.sourceRegion !== 'global' || rotation.dateBasis !== 'shop' || predicted.has(event.name),
           skinIds, featuredIds: fresh, fashionReview: rotation.label === 'Fashion Review',
         }] : [];
       });
