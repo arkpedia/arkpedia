@@ -1,16 +1,16 @@
 import { siteTablesStaticProps } from '@/lib/content/server';
 import Link from 'next/link';
-import PublishedUpdates from '@/components/site-updates/PublishedUpdates';
 import PageMeta from '@/components/layout/PageMeta';
 import { useEffect, useMemo, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
-import { CHANGELOG, type ChangeItem } from '@/lib/changelog/entries';
+import { CHANGELOG, type ChangelogEntry, type ChangeItem } from '@/lib/changelog/entries';
 import { markChangelogSeen } from '@/lib/changelog/seen';
 import { formatInstant } from '@/components/ui/LocalTime';
 import { groupChangelogDays } from '@/lib/changelog/group';
 import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
 import { managedPageForHref } from '@/lib/page-visibility/settings';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import type { SiteUpdate } from '@/lib/site-updates/types';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
@@ -32,10 +32,18 @@ function Item({ item }: { item: ChangeItem }) {
 export default function ChangelogPage() {
   // UTC on the server and first client render, then group and label in the same local zone.
   const [timeZone, setTimeZone] = useState('UTC');
+  const [updates, setUpdates] = useState<SiteUpdate[]>([]);
   const listed = usePageVisibility();
   useEffect(() => {
     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     markChangelogSeen();
+    const controller = new AbortController();
+    void fetch('/api/site-updates', { signal: controller.signal }).then(async response => {
+      if (!response.ok) return;
+      const published: unknown = await response.json();
+      if (!controller.signal.aborted && Array.isArray(published)) setUpdates(published);
+    }).catch(() => { /* The built-in changelog stays available. */ });
+    return () => controller.abort();
   }, []);
   const days = useMemo(() => {
     function isListed(item: ChangeItem) {
@@ -48,15 +56,18 @@ export default function ChangelogPage() {
       changed: entry.changed?.filter(isListed),
       fixed: entry.fixed?.filter(isListed),
     })).filter(entry => entry.added?.length || entry.changed?.length || entry.fixed?.length);
-    return groupChangelogDays(entries, timeZone);
-  }, [listed, timeZone]);
+    const announcements = updates.map((update): ChangelogEntry => ({
+      at: new Date(update.publishedAt).toISOString(),
+      changed: [{ title: update.title, detail: update.body }],
+    }));
+    return groupChangelogDays([...entries, ...announcements], timeZone);
+  }, [listed, timeZone, updates]);
   return (
     <>
       <PageMeta title="What's new" description="What changed on Arkpedia, release by release." path="/changelog" />
       <PageHeader eyebrow="Rhodes Island // What's new" title="What's new"
         sub="What was added, changed and fixed on Arkpedia, newest first." />
       <main>
-        <PublishedUpdates />
         {days.map((entry) => (
           <section key={entry.day} className="op-section changelog-entry" aria-labelledby={`changes-${entry.day}`}>
             {/* When it reached the site, in the reader's own time zone. */}

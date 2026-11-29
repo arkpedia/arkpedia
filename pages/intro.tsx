@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import type { GetStaticProps } from 'next';
 import { useEffect, useRef, useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import { siteTablesStaticProps } from '@/lib/content/server';
+import { introPreviewEnabled } from '@/lib/site-updates/introVisibility';
 import styles from '@/components/site-updates/Intro.module.css';
 
 const steps = [
@@ -65,4 +67,6 @@ export default function IntroPage() {
   </div>;
 }
 
-export const getStaticProps = siteTablesStaticProps;
+export const getStaticProps: GetStaticProps = context => introPreviewEnabled || process.env.NODE_ENV === 'development'
+  ? siteTablesStaticProps(context)
+  : { notFound: true };
