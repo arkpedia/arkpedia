@@ -5,6 +5,7 @@
  *
  *   node scripts/content/deploy-gate.mjs --manifest <release/manifest.json> --held-file <file>
  *   node scripts/content/deploy-gate.mjs --ref HEAD --held-file <file>
+ *   node scripts/content/deploy-gate.mjs --select-live <source-file> --held-file <file>
  *
  * Why: a channel's release job compiles with its branch's code (main's, or dev's for the dev
  * channel, scripts/content/channel.mjs), and a merge can change what a page's props look like
@@ -126,6 +127,24 @@ export function releaseFromRef(ref, { cwd = process.cwd() } = {}) {
   return { generator, codeFingerprint: codeFingerprint(generator, { cwd }), schema: SCHEMA };
 }
 
+/** A staged main build must not pause data updates for the current live Worker. */
+export function liveCompiler(deployments, pointer, {
+  fromRef = releaseFromRef,
+  ancestor = source => {
+    try { execFileSync('git', ['merge-base', '--is-ancestor', source, 'HEAD'], { stdio: 'ignore' }); return true; }
+    catch { return false; }
+  },
+} = {}) {
+  const info = deployments[0]?.info;
+  if (!isBuildInfo(info) || info.dirty || info.deploymentRole !== 'production' || !ancestor(info.commit)) {
+    throw Error('The active compiler is not a verified production ancestor of main');
+  }
+  const release = { ...fromRef(info.commit), schema: info.contentSchema };
+  const { problems } = judge({ release, deployments, pointer });
+  if (problems.length) throw Error(problems.join(' '));
+  return release;
+}
+
 /** Who has to run a channel's code, as the gate names it in its log and its report: production
  *  for main's channel, `<branch>'s deployment` for another (dev's, arkpedia-dev). Main was once
  *  the only channel, and the dev channel's log still said "Production runs the code". */
@@ -162,22 +181,25 @@ const command = text => String(text).replace(/%/g, '%25').replace(/\r/g, '%0D').
 export async function main(argv, { env = process.env, fetch = globalThis.fetch } = {}) {
   const opts = {};
   for (let i = 0; i < argv.length; i += 2) {
-    if (!['--manifest', '--ref', '--held-file'].includes(argv[i]) || argv[i + 1] === undefined) throw new Error(`usage: deploy-gate.mjs --manifest <file> | --ref <ref> [--held-file <file>] (at ${argv[i]})`);
+    if (!['--manifest', '--ref', '--select-live', '--held-file'].includes(argv[i]) || argv[i + 1] === undefined) throw new Error(`usage: deploy-gate.mjs --manifest <file> | --ref <ref> | --select-live <source-file> [--held-file <file>] (at ${argv[i]})`);
     opts[argv[i].slice(2)] = argv[i + 1];
   }
-  if (Boolean(opts.manifest) === Boolean(opts.ref)) throw new Error('Give exactly one of --manifest and --ref');
+  if ([opts.manifest, opts.ref, opts['select-live']].filter(Boolean).length !== 1) throw new Error('Give exactly one build selection');
   let release = null;
   let problems;
   try {
-    release = opts.manifest ? releaseFromManifest(opts.manifest) : releaseFromRef(opts.ref);
     const deployments = await Promise.all(deploymentUrls(env).map(url => readBuildInfo(url, { fetch })));
     // The channel step sets the pointer for every later step; a run without one publishes to live.
-    ({ problems } = judge({ release, deployments, pointer: env.ARKPEDIA_CONTENT_POINTER || 'live' }));
+    const pointer = env.ARKPEDIA_CONTENT_POINTER || 'live';
+    release = opts['select-live'] ? liveCompiler(deployments, pointer)
+      : opts.manifest ? releaseFromManifest(opts.manifest) : releaseFromRef(opts.ref);
+    ({ problems } = judge({ release, deployments, pointer }));
   } catch (error) {
     problems = [`${error instanceof Error ? error.message : error}.`];
   }
   const branch = env.ARKPEDIA_RELEASE_BRANCH || RELEASE_BRANCH;
   if (!problems.length) {
+    if (opts['select-live']) fs.writeFileSync(opts['select-live'], release.generator + '\n');
     const site = siteFor(branch);
     console.log(`${site[0].toUpperCase()}${site.slice(1)} runs the code that ${opts.manifest ? 'compiled this release' : 'compiles this release'} (${short(release.generator)}, code ${short(release.codeFingerprint)}).`);
     return 0;

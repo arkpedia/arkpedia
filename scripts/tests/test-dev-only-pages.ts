@@ -112,6 +112,8 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/search-feeds.ts': 'lib/search/siteSearch.ts',
   // The private request wrapper also runs the browser-local Admin Preview.
   'pages/api/dashboard/skin-shop-review.ts': 'components/dashboard/SkinShopReview.tsx',
+  // A same-origin navigation opens the authenticated review handoff in a new tab.
+  'pages/api/dashboard/release-review.ts': 'components/dashboard/ReleaseQueue.tsx',
 };
 
 test('every API route has an actual client, workflow or address consumer', () => {

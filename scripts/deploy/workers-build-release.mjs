@@ -8,6 +8,7 @@ import { createPilotProvider, PILOT } from './pilot-release-provider.mjs';
 import { readPilotConfig, readPilotBuild } from './cloudflare-pilot.mjs';
 import { readContentReaders } from './deploy-targets.mjs';
 import { codeFingerprint, uncommittedChanges } from '../content/code-fingerprint.mjs';
+import { uploadAppReview } from './app-review-upload.mjs';
 
 const REPOSITORY = 'arkpedia/arkpedia';
 // The clean replacement, not the private archive retaining the old PR objects.
@@ -60,6 +61,18 @@ export async function deployWorkersBuild({ source, build, github, provider, slee
     } });
 }
 
+export async function stageWorkersBuild({ source, build, github, provider, review = uploadAppReview }) {
+  const { checkRun } = await checkedWorkersBuild(source, github);
+  const previous = provider.observe();
+  await provider.health(previous);
+  const reviewOrigin = await review(source);
+  const current = await checkedWorkersBuild(source, github);
+  requireValue(current.checkRun === checkRun, 'Check changed during staging');
+  const owner = { source, fingerprint: build.codeFingerprint, checkRun, previousVersion: previous.id, reviewOrigin };
+  const version = await provider.stage(owner);
+  return { action: 'staged', ...owner, version: version.id };
+}
+
 async function main() {
   const source = workersBuildSource(process.env, execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim());
   requireValue(uncommittedChanges().length === 0, 'checkout changed after the build');
@@ -68,7 +81,8 @@ async function main() {
     'production is not registered as a main content reader');
   const build = readPilotBuild(source, codeFingerprint(source));
   execFileSync(process.execPath, ['scripts/deploy/check-public-assets-ready.mjs'], { stdio: 'inherit' });
-  const result = await deployWorkersBuild({ source, build, github: githubReader(), provider: createPilotProvider() });
+  const release = process.env.ARKPEDIA_APP_RELEASE_MODE === 'staged' ? stageWorkersBuild : deployWorkersBuild;
+  const result = await release({ source, build, github: githubReader(), provider: createPilotProvider() });
   mkdirSync('.cache', { recursive: true });
   writeFileSync('.cache/workers-build-release.json', JSON.stringify({ ...result, cloudflareBuild: process.env.WORKERS_CI_BUILD_UUID }, null, 2) + '\n');
   console.log(JSON.stringify(result, null, 2));

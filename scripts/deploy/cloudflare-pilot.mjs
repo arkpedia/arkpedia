@@ -17,7 +17,7 @@ export function readPilotConfig(file = 'wrangler.jsonc') {
   const config = parsed.config;
   const fields = new Set(['$schema', 'name', 'account_id', 'preview_urls', 'main', 'compatibility_date', 'compatibility_flags', 'assets', 'observability', 'd1_databases', 'vars', 'r2_buckets', 'services', 'durable_objects', 'migrations', 'ratelimits', 'triggers']);
   if (Object.keys(config).some(key => !fields.has(key))) throw new Error('Unexpected pilot configuration field; routes and environment overrides require separate review');
-  if (config.name !== 'arkpedia' || config.account_id !== ACCOUNT || config.preview_urls !== true || config.main !== 'scripts/deploy/production-worker.mjs') throw new Error('Not the existing migration pilot');
+  if (config.name !== 'arkpedia' || config.account_id !== ACCOUNT || config.preview_urls !== false || config.main !== 'scripts/deploy/production-worker.mjs') throw new Error('Not the existing migration pilot with public version URLs disabled');
   if (!exact(config.assets, { directory: '.open-next/assets', binding: 'ASSETS' })) throw new Error('Pilot static assets differ');
   if (!exact(config.d1_databases, [{ binding: 'ARKPEDIA_ACCOUNTS_DB', database_name: 'arkpedia-prod-accounts', database_id: 'f7daff77-8e8f-4ec2-998b-97fb6e4b948f', migrations_dir: 'migrations/accounts' }])) throw new Error('Pilot account binding must be preserved');
   if (!exact(config.ratelimits, [
@@ -39,7 +39,7 @@ export function pilotBuildEnvironment(environment = process.env) {
   // Runtime account credentials stay in the existing Worker. The build needs no
   // deployment credential, browser-test override or Vercel project identity.
   for (const key of ['CLOUDFLARE_API_TOKEN', 'CF_API_TOKEN', 'CLOUDFLARE_API_KEY', 'CLOUDFLARE_EMAIL',
-    'BETTER_AUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET',
+    'BETTER_AUTH_SECRET', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN',
     'TWITCH_CLIENT_ID', 'TWITCH_CLIENT_SECRET', 'YOUTUBE_API_KEY',
     'VERCEL', 'VERCEL_ENV', 'VERCEL_PROJECT_ID', 'ARKPEDIA_CONTENT_PILOT_ORIGIN', 'ARKPEDIA_CONTENT_TEST', 'ARKPEDIA_CONTENT_DISABLED', 'ARKPEDIA_EXPORT_CONTENT']) delete child[key];
   return child;
