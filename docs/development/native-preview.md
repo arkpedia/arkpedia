@@ -40,9 +40,9 @@ configured on Preview. The required provider callbacks are
 are present and the isolated account tables already exist. The Preview configuration
 restores the missing D1 binding and auth origin alongside the base optimizer.
 Secret presence does not establish completed provider sign-in acceptance. Do not
-paste secret values into issues or copy live account data. Do not proxy Preview account APIs
-into the live Worker/database. The edge forwards account cookies only to the
-fixed isolated native Preview upstream and marks responses private/no-store.
+paste secret values into issues or copy live account data. Do not proxy Preview
+account APIs into the live Worker or database. Preview sign-in is temporarily
+unavailable while the shared hostname uses browser redirects.
 
 The workflow builds on Linux without provider credentials, packages the exact
 source, verifies its checksum and clean build identity, and publishes from a
@@ -75,10 +75,13 @@ for checked immutable Preview source and verify both recovery and publication.
 References: [Cloudflare API permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/),
 [D1 recovery bookmark](https://developers.cloudflare.com/api/resources/d1/subresources/database/subresources/time_travel/methods/get_bookmark/).
 
-The public URL is `https://preview.arkpedia.net`. The edge Worker forwards it to
-`https://arkpedia-gins.native-preview.arkpedia.net`. Cloudflare configures
-`native-preview.arkpedia.net` for Preview traffic only. The `staging` build role
-is retained for noindex and analytics compatibility.
+The public URL is `https://preview.arkpedia.net`. It temporarily redirects browsers
+to `https://arkpedia-gins.native-preview.arkpedia.net`, a Cloudflare hostname for
+Preview traffic only. Cloudflare rejects Worker subrequests to that hostname.
+The edge Worker keeps API requests and sign-in callbacks on their original
+hostname. The Preview publishing workflow's canonical identity check requires
+the original proxy to be restored. The `staging` build role is retained for
+noindex and analytics compatibility.
 
 The old controller, staging workflow/config/helpers and their dedicated tests are
 removed. Live release validation uses shared provider utilities instead of
