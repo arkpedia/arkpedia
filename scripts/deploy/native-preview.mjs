@@ -31,7 +31,8 @@ if (action === 'publish') {
 }
 const args = action === 'build'
   ? ['node_modules/@opennextjs/cloudflare/dist/cli/index.js','build','--config','wrangler.preview.jsonc','--openNextConfigPath','open-next.preview.config.ts']
-  : ['node_modules/wrangler/bin/wrangler.js','preview','--config','wrangler.preview.jsonc','--worker-name','arkpedia','--name','arkpedia'];
+  : ['scripts/deploy/shared-preview.mjs'];
+if (action === 'publish') env.SOURCE = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const result = spawnSync(process.execPath,args,{env,stdio:'inherit'});
 if(result.error) throw result.error;
 process.exitCode = result.status ?? 1;

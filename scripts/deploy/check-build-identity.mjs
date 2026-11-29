@@ -7,9 +7,6 @@ import { codeFingerprint } from '../content/code-fingerprint.mjs';
 import { SCHEMA } from '../content/release-input.mjs';
 import { contentPointer } from '../content/channel.mjs';
 
-const SHARED_PREVIEW = 'https://preview.arkpedia.net';
-const NATIVE_PREVIEW = 'https://arkpedia-gins.native-preview.arkpedia.net';
-
 export function expectedBuildIdentity({ cwd = process.cwd(), env = process.env, ref = 'HEAD' } = {}) {
   return { version: 1, commit: execFileSync('git', ['rev-parse', ref], { cwd, encoding: 'utf8' }).trim(),
     codeFingerprint: codeFingerprint(ref, { cwd }), contentSchema: SCHEMA,
@@ -39,7 +36,9 @@ export function checkBuildFile(expected, file = '.vercel/output/static/build-inf
   return validateBuildIdentity(parse(fs.readFileSync(file)), expected);
 }
 
-async function parseLiveBuild(response) {
+export async function readLiveBuild(url, { fetcher = fetch } = {}) {
+  const response = await fetcher(url, { signal: AbortSignal.timeout(10_000), redirect: 'error',
+    headers: { 'Cache-Control': 'no-cache' } });
   if (!response.ok) throw new Error('Public build identity is unavailable');
   const chunks = []; let size = 0;
   for await (const chunk of response.body ?? []) {
@@ -48,25 +47,6 @@ async function parseLiveBuild(response) {
     chunks.push(chunk);
   }
   return parse(Buffer.concat(chunks));
-}
-
-export async function readLiveBuild(url, { fetcher = fetch } = {}) {
-  return parseLiveBuild(await fetcher(url, { signal: AbortSignal.timeout(10_000), redirect: 'error',
-    headers: { 'Cache-Control': 'no-cache' } }));
-}
-
-export async function readPreviewBuild(url, { fetcher = fetch } = {}) {
-  const address = new URL(url);
-  if (address.origin !== SHARED_PREVIEW || address.username || address.password
-    || address.pathname !== '/build-info.json' || address.hash) throw new Error('Expected the shared Preview identity URL');
-  const request = { signal: AbortSignal.timeout(10_000), credentials: 'omit',
-    headers: { 'Cache-Control': 'no-cache' } };
-  const response = await fetcher(address.href, { ...request, redirect: 'manual' });
-  if (response.ok) return parseLiveBuild(response);
-  if (response.status !== 307 && response.status !== 308) throw new Error('Shared Preview redirect is unavailable');
-  const target = new URL(address.pathname + address.search, NATIVE_PREVIEW);
-  if (response.headers.get('location') !== target.href) throw new Error('Shared Preview points to an unexpected identity URL');
-  return parseLiveBuild(await fetcher(target.href, { ...request, redirect: 'error' }));
 }
 
 export async function waitForBuildIdentity(origin, expected, { attempts = 12, delayMs = 5_000,
@@ -101,7 +81,7 @@ async function main() {
         if (fs.statSync(file).size > 16_384) throw new Error('Build identity exceeds its size limit');
         validateBuildIdentity(parse(fs.readFileSync(file)), expected, { role: 'staging' });
       }
-    } else await waitForBuildIdentity(SHARED_PREVIEW, expected, { role: 'staging', read: readPreviewBuild });
+    } else await waitForBuildIdentity('https://preview.arkpedia.net', expected, { role: 'staging' });
   } else throw new Error('Use local, preview or live <public HTTPS origin>');
   console.log(`Verified clean build ${expected.commit.slice(0, 12)} (${expected.contentChannel}, schema ${expected.contentSchema}).`);
 }

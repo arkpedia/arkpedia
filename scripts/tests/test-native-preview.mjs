@@ -2,6 +2,7 @@ import test from 'node:test';
 import { verifyPreviewRecovery } from '../deploy/preview-account-recovery.mjs';
 import { protectPreviewRequest } from '../deploy/preview-security.mjs';
 import { requestPreview } from '../deploy/request-preview.mjs';
+import { sharedPreviewConfig } from '../deploy/shared-preview.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -26,7 +27,7 @@ test('Preview requests resolve a short ref and dispatch only an existing full so
 
 test('Preview publication verifies the served source through the public domain before success', () => {
   const workflow = readFileSync('.github/workflows/cloudflare-preview.yml', 'utf8');
-  const publish = workflow.indexOf('- name: Publish the native Preview only');
+  const publish = workflow.indexOf('- name: Publish the shared Preview Worker only');
   const verify = workflow.indexOf('- name: Verify the served Preview source');
   assert.ok(publish >= 0 && verify > publish);
   assert.match(workflow.slice(verify), /node scripts\/deploy\/check-build-identity\.mjs preview/);
@@ -73,17 +74,26 @@ test('requests, explicit revalidation and queued revalidation self-call the same
     assert.notEqual(env.WORKER_SELF_REFERENCE, self, 'original environment is not mutated');
   } finally { delete globalThis.__previewCalls; delete globalThis.__previewProtect; }
 });
-test('publication only uses the native Preview command with fixed targets', () => {
+test('publication targets the dedicated Preview Worker without production storage or public version URLs', () => {
   const workflow = readFileSync('.github/workflows/cloudflare-preview.yml', 'utf8');
-  assert.match(workflow, /wrangler\.js preview --config wrangler\.preview\.jsonc --worker-name arkpedia --name arkpedia/);
+  assert.match(workflow, /node scripts\/deploy\/shared-preview\.mjs/);
   assert.doesNotMatch(workflow, /wrangler\.js deploy|wrangler deploy/);
+  const shared = sharedPreviewConfig();
+  assert.equal(shared.name, 'arkpedia-shared-preview');
+  assert.equal(shared.workers_dev, false);
+  assert.equal(shared.preview_urls, false);
+  assert.deepEqual(shared.vars, config.previews.vars);
+  assert.deepEqual(shared.d1_databases, config.previews.d1_databases);
+  assert.deepEqual(shared.r2_buckets, config.previews.r2_buckets);
+  assert.deepEqual(shared.ratelimits, config.previews.ratelimits);
+  for (const key of ['services', 'routes', 'triggers', 'queues', 'previews', 'env']) assert.equal(shared[key], undefined);
   assert.equal(config.main, 'scripts/deploy/preview-worker.mjs');
   assert.match(workflow, /node scripts\/deploy\/preview-account-recovery\.mjs/);
   assert.match(workflow, /migrations apply arkpedia-preview-accounts/);
   assert.ok(workflow.indexOf('node scripts/deploy/preview-account-recovery.mjs') < workflow.indexOf('migrations apply'));
-  assert.ok(workflow.indexOf('migrations apply') < workflow.indexOf('wrangler.js preview'));
+  assert.ok(workflow.indexOf('migrations apply') < workflow.indexOf('node scripts/deploy/shared-preview.mjs'));
   const [beforeDatabase, databaseAndPublish] = workflow.split('- name: Verify recovery and apply isolated Preview account migrations');
-  const [databaseStep, publishStep] = databaseAndPublish.split('- name: Publish the native Preview only');
+  const [databaseStep, publishStep] = databaseAndPublish.split('- name: Publish the shared Preview Worker only');
   assert.match(databaseStep, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.ARKPEDIA_PREVIEW_D1_API_TOKEN \}\}/);
   assert.doesNotMatch(databaseStep, /ARKPEDIA_PRODUCTION_API_TOKEN|ARKPEDIA_PILOT_API_TOKEN|\|\|/);
   assert.doesNotMatch(beforeDatabase + publishStep, /ARKPEDIA_PREVIEW_D1_API_TOKEN/);

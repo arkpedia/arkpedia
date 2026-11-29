@@ -1,7 +1,9 @@
 # The site's front Worker
 
 A small front Worker on `www.arkpedia.net`, with `SITE` bound to the production application `arkpedia`.
-It also redirects the apex and redirects browsers from `preview.arkpedia.net` to the isolated native Preview.
+It also redirects the apex and sends `preview.arkpedia.net` requests through the
+`SHARED_PREVIEW` binding to the isolated `arkpedia-shared-preview` Worker.
+Preview pages, OAuth callbacks and deploy checks keep the same public hostname.
 The canonical `/_next/static/*` route goes directly to the application's native asset handler;
 it does not invoke this front Worker. See [static routing](../../docs/development/static-asset-routing.md).
 It answers pages from Cloudflare's cache in the data centre the reader reached. The site Worker
@@ -72,7 +74,7 @@ The site Worker's own requests from here carry `x-arkpedia-edge: miss` or `refre
 |---|---|
 | `edge.mjs` | Every decision above, with no Cloudflare imports, so the site's tests run it in Node (`scripts/tests/test-edge-worker.ts`). |
 | `worker.mjs` | The Worker: hands `edge.mjs` `caches.default` and the `SITE` binding. |
-| `wrangler.jsonc` | The Worker `arkpedia-edge`: canonical, apex and Preview catch-all routes, and the production `SITE` binding. The more-specific static route is managed separately. It has no workers.dev address. |
+| `wrangler.jsonc` | The Worker `arkpedia-edge`: canonical, apex and Preview catch-all routes, with separate `SITE` and `SHARED_PREVIEW` bindings. The more-specific static route is managed separately. It has no workers.dev address. |
 
 ## Deployment ownership and routing
 

@@ -7,7 +7,7 @@ const answer = createEdge();
 
 export default {
   async fetch(request, env, ctx) {
-    const domain = await domainResponse(request);
+    const domain = await domainResponse(request, env.SHARED_PREVIEW);
     if (domain) return domain;
     return answer(request, { cache: caches.default, site: env.SITE, waitUntil: (promise) => ctx.waitUntil(promise) });
   },

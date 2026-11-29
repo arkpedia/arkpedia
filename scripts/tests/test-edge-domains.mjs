@@ -23,24 +23,24 @@ test('production and pilot continue through the existing service-bound front cac
   }
 });
 
-test('shared Preview sends the browser to the isolated native hostname and preserves public links', () => {
-  for (const method of ['GET', 'HEAD']) {
-    const response = domainResponse(new Request('https://preview.arkpedia.net/music?view=library', { method }));
-    assert.equal(response.status, 307);
-    assert.equal(response.headers.get('location'), 'https://arkpedia-gins.native-preview.arkpedia.net/music?view=library');
-    assert.equal(response.headers.get('cache-control'), 'private, no-store');
-    assert.equal(response.headers.get('x-robots-tag'), 'noindex, nofollow');
+test('shared Preview serves pages and account flows on its own origin through the isolated binding', async () => {
+  const requests = [
+    new Request('https://preview.arkpedia.net/music?view=library'),
+    new Request('https://preview.arkpedia.net/build-info.json?identity=fixture'),
+    new Request('https://preview.arkpedia.net/api/auth/sign-in/social', { method: 'POST', body: 'fixture' }),
+    new Request('https://preview.arkpedia.net/api/auth/callback/google?code=fixture', { headers: { cookie: 'state=fixture' } }),
+  ];
+  for (const request of requests) {
+    const response = new Response('preview');
+    assert.equal(await domainResponse(request, { fetch: async incoming => {
+      assert.equal(incoming, request);
+      return response;
+    } }), response);
   }
+  assert.equal(domainResponse(new Request('https://www.arkpedia.net/'), { fetch: () => assert.fail('production reached Preview') }), null);
 });
 
-test('a protocol-relative path cannot select a different Preview hostname', () => {
-  const response = domainResponse(new Request('https://preview.arkpedia.net//untrusted.example/path'));
-  const destination = new URL(response.headers.get('location'));
-  assert.equal(destination.origin, 'https://arkpedia-gins.native-preview.arkpedia.net');
-  assert.equal(destination.pathname, '//untrusted.example/path');
-});
-
-test('Preview account requests, callbacks, writes and Authorization headers do not redirect', () => {
+test('Preview fails closed if the isolated binding is unavailable', () => {
   for (const [path, init] of [
     ['/api/auth/callback/google?code=fixture', {}],
     ['/api/%61uth/get-session', {}],
