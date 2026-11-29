@@ -16,11 +16,6 @@ import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { useChangelogUnseen } from '@/lib/changelog/seen';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 
-/* The registry of destinations -- LINKS, the menus, the loose links, NAV_ORDER and which
-   entry is lit -- is plain data in lib/nav/navLinks.ts, so a test can check every href
-   against the pages and the redirects without rendering the bar. */
-export { GROUPS, LOOSE, isActiveLink, type NavLink } from '@/lib/nav/navLinks';
-
 export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }) {
   const router = useRouter();
   const navRef = useRef<HTMLElement | null>(null);
