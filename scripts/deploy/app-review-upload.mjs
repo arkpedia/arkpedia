@@ -6,10 +6,15 @@ import { providerEnvironment } from './worker-provider-utils.mjs';
 import { releaseReviewOrigin, WORKER_VERSION } from './staged-release.mjs';
 import { reviewKey } from './app-review-session.mjs';
 
+const REVIEW_WORKER = 'release-review-arkpedia';
+
 export function appReviewConfig() {
   const config = JSON.parse(readFileSync('wrangler.preview.jsonc', 'utf8').replace(/^\/\/.*$/gm, ''));
   return {
     ...config,
+    name: REVIEW_WORKER,
+    workers_dev: false,
+    preview_urls: true,
     main: resolve('scripts/deploy/app-review-worker.mjs'),
     assets: { ...config.assets, directory: resolve(config.assets.directory), run_worker_first: true },
     // Deliberately omit DBs, service bindings, secrets and account enablement.
@@ -30,12 +35,19 @@ export async function uploadAppReview(source, { environment = process.env, run =
     const secrets = join(directory, 'review-secrets.json');
     writeFileSync(secrets, JSON.stringify({ ARKPEDIA_APP_REVIEW_KEY: reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, source) }), { mode: 0o600 });
     const name = 'release-' + source.slice(0, 12);
-    const result = JSON.parse(run(process.execPath, [resolve('node_modules/wrangler/bin/wrangler.js'), 'preview',
-      '--config', file, '--worker-name', 'arkpedia', '--name', name, '--ignore-base-config', '--secrets-file', secrets, '--json'], {
-      encoding: 'utf8', env: providerEnvironment(environment), timeout: 300_000, maxBuffer: 8_000_000,
-    }));
-    const origin = result.deployment?.urls?.find(releaseReviewOrigin);
-    if (result.preview?.name !== name || !WORKER_VERSION.test(result.deployment?.id) || !origin || result.preview.urls?.includes(origin)) {
+    const output = join(directory, 'wrangler-output.jsonl');
+    // Wrangler can log asset progress on stdout even with --json.
+    run(process.execPath, [resolve('node_modules/wrangler/bin/wrangler.js'), 'preview',
+      '--config', file, '--worker-name', REVIEW_WORKER, '--name', name, '--ignore-base-config', '--secrets-file', secrets, '--json'], {
+      encoding: 'utf8', env: { ...providerEnvironment(environment), WRANGLER_OUTPUT_FILE_PATH: output },
+      timeout: 300_000, maxBuffer: 8_000_000,
+    });
+    const receipts = readFileSync(output, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+      .filter(entry => entry.type === 'preview' && entry.version === 1);
+    const [receipt] = receipts;
+    const origin = receipt?.deployment_urls?.find(releaseReviewOrigin);
+    if (receipts.length !== 1 || receipt.worker_name !== REVIEW_WORKER || receipt.preview_name !== name
+      || !WORKER_VERSION.test(receipt.deployment_id) || !origin || receipt.preview_urls?.includes(origin)) {
       throw Error('Cloudflare did not return an immutable review deployment.');
     }
     const anonymous = await request(origin + '/build-info.json', { redirect: 'manual', signal: AbortSignal.timeout(10_000) });

@@ -4,7 +4,9 @@
 
 In staged mode, merge after CI so the checked main source includes any prerequisite
 changes. Workers Builds packages that source once. It uploads a private, immutable
-review copy and an inactive production version from the same OpenNext output. Admin
+review copy on `release-review-arkpedia` and an inactive production version from
+the same OpenNext output. The review Worker has no production routes or bindings.
+Native review URLs are enabled there while production version URLs stay disabled. Admin
 **Queue checked build** takes the merged PR number and the pages to review. The links
 open that candidate's private copy. It has the Preview cache and no account database
 or production credentials.
@@ -28,7 +30,10 @@ To enable staged mode after validating the bootstrap build:
    checked owner before enabling staged mode. The bootstrap installs that secret in
    the Worker and disables public production Version URLs. Subsequent staged uploads
    preserve the serving version's credential bindings.
-3. Set `ARKPEDIA_APP_RELEASE_MODE=staged` in Workers Builds. Merge a checked candidate,
+3. Provision `release-review-arkpedia` with Native Preview URLs enabled and a
+   deny-all base with no production routes. The checked build owner needs access
+   to upload isolated review copies. The Admin token remains scoped to `arkpedia`.
+4. Set `ARKPEDIA_APP_RELEASE_MODE=staged` in Workers Builds. Merge a checked candidate,
    verify the private review site through Admin, and queue it. Leave it pending for
    the maintainer to publish. Changes to routes, schedules, or database schemas use
    the applicable configuration or migration procedure.
