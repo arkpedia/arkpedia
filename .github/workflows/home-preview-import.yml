@@ -48,13 +48,20 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Ensure FFmpeg is available
+        if: steps.watched.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
       - name: Generate previews from the recorded client bundles
         id: import
         if: steps.watched.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           python -m pip install -r scripts/requirements.txt UnityPy==1.25.3
-          test -x "$(command -v ffmpeg)"
           # Use the app's pinned assistant art and the importer's version receipt.
           node scripts/content/pull-data.mjs --pinned
           python scripts/imports/sync_home_previews.py \
