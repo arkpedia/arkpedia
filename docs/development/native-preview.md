@@ -75,9 +75,10 @@ for checked immutable Preview source and verify both recovery and publication.
 References: [Cloudflare API permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/),
 [D1 recovery bookmark](https://developers.cloudflare.com/api/resources/d1/subresources/database/subresources/time_travel/methods/get_bookmark/).
 
-The public URL is `https://preview.arkpedia.net`; its fixed upstream is
-`https://arkpedia-gins-arkpedia.cloudflare-1ff.workers.dev`. The technical
-`staging` build role is retained only for noindex/analytics compatibility.
+The public URL is `https://preview.arkpedia.net`. The edge Worker forwards it to
+`https://arkpedia-gins.native-preview.arkpedia.net`. Cloudflare configures
+`native-preview.arkpedia.net` for Preview traffic only. The `staging` build role
+is retained for noindex and analytics compatibility.
 
 The old controller, staging workflow/config/helpers and their dedicated tests are
 removed. Live release validation uses shared provider utilities instead of

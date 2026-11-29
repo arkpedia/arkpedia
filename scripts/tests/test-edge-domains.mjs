@@ -27,7 +27,7 @@ test('Preview uses only its isolated upstream and excludes account credentials',
   const response = await domainResponse(new Request('https://preview.arkpedia.net/music?view=library', {
     headers: { cookie: 'session=private', authorization: 'Bearer private' },
   }), async request => {
-    assert.equal(request.url, 'https://arkpedia-gins-arkpedia.cloudflare-1ff.workers.dev/music?view=library');
+    assert.equal(request.url, 'https://arkpedia-gins.native-preview.arkpedia.net/music?view=library');
     assert.equal(request.headers.has('cookie'), false);
     assert.equal(request.headers.has('authorization'), false);
     assert.equal(request.redirect, 'manual');
@@ -40,7 +40,7 @@ test('Preview uses only its isolated upstream and excludes account credentials',
 
 test('a protocol-relative path cannot select a different Preview upstream', async () => {
   await domainResponse(new Request('https://preview.arkpedia.net//untrusted.example/path'), async request => {
-    assert.equal(new URL(request.url).origin, 'https://arkpedia-gins-arkpedia.cloudflare-1ff.workers.dev');
+    assert.equal(new URL(request.url).origin, 'https://arkpedia-gins.native-preview.arkpedia.net');
     return new Response('demo');
   });
 });
@@ -50,7 +50,7 @@ test('Preview account cookies reach only the isolated native Preview and return 
   const response = await domainResponse(new Request(`https://preview.arkpedia.net${path}`, {
     headers: { cookie: 'arkpedia.session_token=test', origin: 'https://preview.arkpedia.net' },
   }), async request => {
-    assert.equal(request.url, `https://arkpedia-gins-arkpedia.cloudflare-1ff.workers.dev${path}`);
+    assert.equal(request.url, `https://arkpedia-gins.native-preview.arkpedia.net${path}`);
     assert.equal(request.headers.get('cookie'), 'arkpedia.session_token=test');
     assert.equal(request.headers.get('origin'), 'https://preview.arkpedia.net');
     return new Response('null', { headers: { 'set-cookie': 'arkpedia.session_token=new; Secure; HttpOnly; SameSite=Lax' } });
@@ -65,7 +65,7 @@ test('Preview keeps request bodies and rewrites only same-upstream redirects', a
   const response = await domainResponse(new Request('https://preview.arkpedia.net/api/search', { method: 'POST', body: 'query' }), async request => {
     assert.equal(request.method, 'POST');
     assert.equal(await request.text(), 'query');
-    return new Response(null, { status: 307, headers: { location: 'https://arkpedia-gins-arkpedia.cloudflare-1ff.workers.dev/music?q=test' } });
+    return new Response(null, { status: 307, headers: { location: 'https://arkpedia-gins.native-preview.arkpedia.net/music?q=test' } });
   });
   assert.equal(response.headers.get('location'), 'https://preview.arkpedia.net/music?q=test');
 });
@@ -74,7 +74,7 @@ test('Preview keeps request bodies and rewrites only same-upstream redirects', a
 test('Preview community writes and private choices retain the login only for their exact routes',async()=>{
   for(const path of ['/api/community/sharing','/api/community/availability','/api/community/friends?mine=1','/api/community/friends/','/api/community/%66riends?mine=1','/api/community/%73haring','/api/community/sharing/']){
     const response=await domainResponse(new Request(`https://preview.arkpedia.net${path}`,{headers:{cookie:'arkpedia.session_token=test'}}),async request=>{
-      assert.equal(new URL(request.url).origin,'https://arkpedia-gins-arkpedia.cloudflare-1ff.workers.dev');
+      assert.equal(new URL(request.url).origin,'https://arkpedia-gins.native-preview.arkpedia.net');
       assert.equal(request.headers.get('cookie'),'arkpedia.session_token=test');
       return new Response('{}',{headers:{'set-cookie':'arkpedia.session_token=renewed; Secure; HttpOnly'}});
     });
@@ -98,7 +98,7 @@ test('Preview profile publication and withdrawal preserve their authenticated re
     const response = await domainResponse(new Request(url, { method, headers: {
       cookie: '__Secure-arkpedia.session_token=test', authorization: 'Bearer test', origin: 'https://preview.arkpedia.net', 'content-type': 'application/json',
     }, ...(method === 'GET' ? {} : { body }) }), async request => {
-      assert.equal(request.url, 'https://arkpedia-gins-arkpedia.cloudflare-1ff.workers.dev/api/community/friends?mine=1');
+      assert.equal(request.url, 'https://arkpedia-gins.native-preview.arkpedia.net/api/community/friends?mine=1');
       assert.equal(request.headers.get('cookie'), '__Secure-arkpedia.session_token=test');
       assert.equal(request.headers.get('authorization'), 'Bearer test');
       assert.equal(request.headers.get('origin'), 'https://preview.arkpedia.net');

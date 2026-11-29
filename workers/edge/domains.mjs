@@ -1,4 +1,4 @@
-const PREVIEW_ORIGIN = 'https://arkpedia-gins-arkpedia.cloudflare-1ff.workers.dev';
+const PREVIEW_ORIGIN = 'https://arkpedia-gins.native-preview.arkpedia.net';
 
 // The demo stays on its isolated native Preview, including its separate cache.
 // Never forward production cookies or accept an upstream selected by the caller.
