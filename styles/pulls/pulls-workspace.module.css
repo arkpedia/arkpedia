@@ -320,11 +320,17 @@
   .utilities button small { white-space: nowrap; }
 }
 
-/* Keep open-shop names and purchase counts aligned at both planner widths. */
-.eventPermits { display: grid; gap: 12px; }
-.eventPermits label { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 4px 12px; align-items: center; }
-.eventPermits label > span { grid-column: 1 / -1; }
-.optionalRewards { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.optionalRewards p { margin: 4px 0 0; }
+/* Keep the forecast inputs aligned while longer event names wrap independently. */
+.incomeOptions h3 { margin-bottom: 6px; }
+.eventPermits { display: grid; }
+.eventPermits label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-block: 6px; border-bottom: 1px solid var(--line-soft); }
+.eventPermits label small { display: block; margin-top: 2px; }
+.permitCount { display: inline-flex; align-items: center; gap: 6px; }
+.permitCount input { width: 56px; }
+.optionalRewards { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; margin: 0; padding: 0; list-style: none; }
+.optionalRewards li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--line-soft); }
+.optionalRewards .rewardOption { display: grid; grid-template-columns: auto 24px minmax(0, 1fr) auto; min-height: var(--control-h); padding-block: 6px; }
+.rewardIcon { display: grid; place-items: center; }
+.rewardIcon svg { width: 20px; height: 20px; }
 .rewardSource { display: inline-flex; align-items: center; gap: 6px; }
-.optionalRewards img, .rewardSource img { flex-shrink: 0; }
+.rewardSource img { vertical-align: middle; }

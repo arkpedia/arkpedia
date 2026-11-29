@@ -5,11 +5,14 @@ import { compileShopReview } from '@/lib/skin-shop-review/compile';
 import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
+import { ICONS } from '@/components/layout/NavIcons';
 import { regionalPullBanners, regionalPullEvents, regionalSkinCollections, withLightRegionalTable } from '@/lib/time/regional';
 import { planningWindowEnd, planningDayEnd, planningDeadline } from '@/lib/pulls/planningWindows';
 import { useReaderValue } from '@/lib/time/readerClock';
 import { serverCalendarTime, serverOffsetLabel } from '@/lib/time/servers.mjs';
 import NumberInput from '@/components/ui/NumberInput';
+import InfoPopover from '@/components/ui/InfoPopover';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { withPullPlannerDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
 import BannerPicker from '@/components/pulls/BannerPicker';
@@ -553,7 +556,14 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       stageClearOP={availableAt.haul.op} hasPastClears={availableAt.haul.skipped.length > 0}
       includePast={includeBacklog} onClose={() => setAvailableBanner(null)} />}
     {incomeOpen && (
-      <ImportDialog title="Income" className="pulls-income-dialog" onClose={() => setIncomeOpen(false)}>
+      <ImportDialog title="Income" className="pulls-income-dialog" onClose={() => setIncomeOpen(false)} actions={
+        <InfoPopover label="How income is counted">
+          <p>Recurring income starts at the next reset. Add anything you collect today to your balance.</p>
+          <p>Tick a rerun if you can redeem all its Intelligence Certificate Orundum. Untick a reward once it’s in your balance.</p>
+          <p>Account imports fill in collected shop permits. Enter any purchases the import missed, so only the remaining permits count.</p>
+          {monthlyCard && <p>{cardExpiresAt ? `Monthly card renewals follow your imported expiry (${formatDayMonthYear(cardExpiresAt.slice(0, 10))}).` : 'Import an active monthly card to include future renewals.'}</p>}
+        </InfoPopover>
+      }>
         <div className="pulls-income-body">
             <div className="pulls-target-row"><StyledSelect<DetailOption> label="Forecast banner" menuMinWidth={320} value={bannerName} onChange={name => { setBannerName(name); const banner = banners.find(b => b.name === name); if (banner) setUntil(banner.end); }}
             renderOption={option => <DetailOptionContent option={option} />} renderValue={option => <DetailOptionContent option={option} compact />}
@@ -570,6 +580,39 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
           </div>
           {picked && <div className="pulls-target-preview">{/* eslint-disable-next-line @next/next/no-img-element */}
             {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || picked.name}</b><small>{[`${picked.start} – ${picked.end}`, pullTimingLabel(picked, true), until === picked.end && 'through banner close'].filter(Boolean).join(' · ')}</small></span></div>}
+          {extraRewards.length > 0 && <section className={workspace.incomeOptions} aria-labelledby="pull-orundum-extras">
+            <h3 id="pull-orundum-extras">Optional Orundum</h3>
+            <ul className={workspace.optionalRewards}>
+              {extraRewards.map(reward => <li key={reward.id}>
+                <label className={`check ${workspace.rewardOption}`}>
+                  <input type="checkbox" checked={selectedOrundumExtras.includes(reward.id)}
+                    onChange={e => setSelectedOrundumExtras(ids => e.target.checked ? [...ids, reward.id] : ids.filter(id => id !== reward.id))} />
+                  <span className={workspace.rewardIcon} aria-hidden="true">{reward.kind === 'rerun' ? <IntelligenceCertificateIcon /> : ICONS[reward.kind === 'questionnaire' ? 'polls' : 'changelog']}</span>
+                  <span>{reward.title}</span>
+                  <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
+                </label>
+                {reward.source && <InfoPopover label={`Eligibility and notice for ${reward.title}`}>
+                  <p>{reward.eligibility}</p>
+                  <a className="ghost btn-sm" href={reward.source} target="_blank" rel="noreferrer">Official notice <ExternalLinkIcon /></a>
+                </InfoPopover>}
+              </li>)}
+            </ul>
+          </section>}
+          {openEventShops.length > 0 && <section className={workspace.incomeOptions} aria-labelledby="pull-collected-permits">
+            <h3 id="pull-collected-permits">Collected event permits</h3>
+            <div className={workspace.eventPermits}>{openEventShops.map(event => {
+              const key = event.cnAct ?? event.name;
+              const maxPermits = eventShopPermits(event);
+              const imported = account?.eventPermits?.[key] !== undefined && collectedEventPermits[key] === account.eventPermits[key];
+              return <label key={key}>
+                <span>{(event.event ?? event.name).replace(/^\[[^\]]*\]\s*/, '')}<small className="hint">Shop closes {formatDayMonthYear((event.shopEndAt ?? event.end).slice(0, 10))}{imported && ' · imported'}</small></span>
+                <span className={workspace.permitCount}>
+                  <NumberInput className="number-input" min="0" max={maxPermits} step="1" aria-label={`Collected permits ${event.name}`} value={collectedEventPermits[key] ?? 0} onChange={e => setCollectedEventPermits(value => ({ ...value, [key]: Math.max(0, Math.min(maxPermits, Math.floor(Number(e.target.value) || 0))) }))} />
+                  <span aria-hidden="true">/</span><RewardAmount resource="permits" amount={maxPermits} iconOnly />
+                </span>
+              </label>;
+            })}</div>
+          </section>}
           {/* The condensed report (the maintainer, 2026-10-02): every source on one line, with
               its working and what it is worth in pulls, then the two figures the forecast
               adds. Off sources stay listed, muted, so the list reads the same every time. */}
@@ -633,36 +676,11 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 <td><RewardAmount resource="orundum" amount={reward.amount} /></td>
               </tr>)}
               {at?.selectedExtras.map(reward => <ReportRow key={reward.id} what={reward.title}
-                how={reward.id.startsWith('purple:')
-                  ? <span className={workspace.rewardSource}><IntelligenceCertificateIcon />Intelligence Certificate shop</span>
-                  : 'Announced reward'} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
+                how={<span className={workspace.rewardSource}>{reward.kind === 'rerun' && <span title="Intelligence Certificate shop"><IntelligenceCertificateIcon /><span className="visually-hidden">Intelligence Certificate shop</span></span>}
+                  <RewardAmount resource="orundum" amount={reward.amount} /></span>} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
               <tr className="pulls-report-sum"><th scope="row">{includeBacklog ? 'Event & past rewards' : 'Event rewards'}</th><td>{at && <PullResourceAmounts amounts={at.resources.rewards} useOP={useOP} />}<span>In whole pulls{!useOP ? '; OP conversion off' : ''}</span></td><td>{rewardGained}</td></tr>
             </tbody>
           </table>
-          {monthlyCard && <p className="hint">Monthly card assumes continued daily sign-ins and renewals. {cardExpiresAt ? `Renewals follow the imported expiry (${formatDayMonthYear(cardExpiresAt.slice(0, 10))}); already purchased OP is in your resources.` : 'Import an active card to forecast renewal OP. Without its expiry, only daily Orundum is counted.'}</p>}
-          <p className="hint">Income counts future resets. Uncollected rewards from today or this week are not added; after Monday reset, up to 2,300 Orundum returns to the total as you collect it and refresh your resources.</p>
-          {extraRewards.length > 0 && <section aria-labelledby="pull-orundum-extras">
-            <h3 id="pull-orundum-extras">Optional Orundum</h3>
-            <p className="hint">Select a rerun if you can redeem its full Intelligence Certificate shop stock. Clear selections once the Orundum is in your balance.</p>
-            <ul className={workspace.optionalRewards}>
-              {extraRewards.map(reward => <li key={reward.id}>
-                <label className="check"><input type="checkbox" checked={selectedOrundumExtras.includes(reward.id)}
-                  onChange={e => setSelectedOrundumExtras(ids => e.target.checked ? [...ids, reward.id] : ids.filter(id => id !== reward.id))} />
-                  {reward.id.startsWith('purple:') && <IntelligenceCertificateIcon />}
-                  {reward.title} · {formatNumber(reward.amount)} Orundum
-                </label>
-                {reward.source && <p className="hint">{reward.eligibility} <a href={reward.source} target="_blank" rel="noreferrer">Official notice ↗</a></p>}
-              </li>)}
-            </ul>
-          </section>}
-          {openEventShops.length > 0 && <div>
-            <h3>Collected event permits</h3>
-            <p className="hint">Game imports fill collected permits automatically from shop purchase records. If a shop could not be read, enter the count already included in your resources. Only remaining permits count as future rewards.</p>
-            <div className={workspace.eventPermits}>{openEventShops.map(event => {
-              const key = event.cnAct ?? event.name;
-              return <label key={key}>{event.event ?? event.name}<NumberInput className="number-input" min="0" max={eventShopPermits(event)} step="1" aria-label={`Collected permits ${event.name}`} value={collectedEventPermits[key] ?? 0} onChange={e => setCollectedEventPermits(value => ({ ...value, [key]: Math.max(0, Math.min(eventShopPermits(event), Math.floor(Number(e.target.value) || 0))) }))} /><span className="hint">of {eventShopPermits(event)} permits{account?.eventPermits?.[key] !== undefined && collectedEventPermits[key] === account.eventPermits[key] ? ' · imported purchases' : ''} · shop closes {formatDayMonthYear((event.shopEndAt ?? event.end).slice(0, 10))}</span></label>;
-            })}</div>
-          </div>}
         </div>
       </ImportDialog>
     )}
