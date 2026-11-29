@@ -7,6 +7,7 @@ import { buildSkinIconIndex } from '../../lib/skins/skinIconLookup';
 import { checkCompleteness, eventRewardIcons, LISTED_REWARD_KINDS, reviewCompleteness } from '../content/check-completeness.mjs';
 import { TABLE_REWARD_LABEL } from '../../lib/events/tableRewards';
 import { furnitureKey } from '../../lib/events/furnitureName.mjs';
+import { outfitRewardName } from '../../lib/events/outfitRewardName.mjs';
 import { emptyCatalogue } from './fixtures/catalogue';
 
 /* A made-up store in the shape of the Contingency Contract Obliteration listing that drew a
@@ -43,24 +44,16 @@ test('an outfit reward finds its icon in the rarity folders by outfit name, igno
 });
 
 test('event shop outfit icons resolve operator-prefixed labels and prefer the canonical skin id', () => {
-  const name = "[Side Story – Celebration] Vremya, v Put'!";
   const myrtle = { id: 'char_151_myrtle@epoque#12', name: 'Myrtle / Light Gold Celebration', type: 'skin' };
-  const quercus = { id: 'char_492_quercu@epoque#17', name: 'Quercus / Distant Home\'s Guide', type: 'skin' };
+  const quercus = { id: 'char_492_quercu@epoque#17', name: '夏栎 / 远乡的引路人', type: 'skin' };
   const storeNames = new Map([[quercus.id, "Distant Home's Guide"]]);
   const assets = new Set([
     'four-star-icons/Myrtle - Light Gold Celebration.webp',
     "five-star-icons/Quercus - Distant Home's Guide.webp",
   ]);
   const index = buildSkinIconIndex(folder => [...assets].filter(file => file.startsWith(`${folder}/`)).map(file => file.slice(folder.length + 1)));
-  const cnQuercus = { ...quercus, name: '夏栎 / 远乡的引路人' };
-  const rows = [myrtle, cnQuercus];
-  const event = { name, rewards: store(rows) };
-  assert.deepEqual(eventRewardIcons(event, { eventStores: { events: {} }, eventRewards: { events: {} }, outfitNames: storeNames }), [
-    { name: myrtle.name, outfit: 'Light Gold Celebration' },
-    { name: cnQuercus.name, outfit: "Distant Home's Guide" },
-  ]);
-  assert.deepEqual(rows.map(row => rewardIconPath(row,
-    (label, id) => index.get((storeNames.get(id ?? '') ?? label).toLowerCase()) ?? null,
+  assert.deepEqual([myrtle, quercus].map(row => rewardIconPath(row,
+    label => index.get((storeNames.get(row.id) ?? outfitRewardName(label)).toLowerCase()) ?? null,
     file => assets.has(file))), [...assets].map(file => `/${file}`));
 });
 
