@@ -673,7 +673,7 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
   const skinCollections = pullSkinCollections(events, skins, skinCatalogue, predicted);
   return { props: { scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
 }, { finalize: async ({ cnShopReview, ...released }) => {
-  const active = applyShopReview(released.skinCatalogue, released.skinCollections, await liveShopReview(cnShopReview ?? null, released.skinCatalogue));
+  const active = applyShopReview(released.skinCatalogue, released.skinCollections, await liveShopReview(cnShopReview ?? null));
   const props = withLightRegionalTable({ ...released, skinCatalogue: active.catalogue, skinCollections: active.collections });
   const current = await withPullPlannerDynamicArt(currentPullPlan({ ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents) }, Date.now()));
   if (current.backlogSources) return { ...current, backlogSources: fillFromDeployment(current.backlogSources, bundledBacklogSources()) };

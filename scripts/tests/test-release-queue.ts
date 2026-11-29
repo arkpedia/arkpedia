@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { build } from 'esbuild';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 // @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
@@ -18,6 +20,53 @@ const fingerprint = 'f'.repeat(64);
 const actor = 'editor@example.invalid';
 const candidate: ReleaseCandidate = { source: A, base: B, fingerprint, pullRequest: 172, title: 'Planner changes', paths: ['/pulls'] };
 const note = { title: 'The new planner', body: 'A smaller layout.', major: true, images: [] };
+
+test('the Worker can read the Cloudflare staging inventory without forwarding credentials through redirects', async () => {
+  const version = 'a0000000-0000-4000-8000-000000000001';
+  const baseline = 'b0000000-0000-4000-8000-000000000001';
+  const reviewOrigin = 'https://review-arkpedia.cloudflare-1ff.workers.dev';
+  const owner = { source: A, fingerprint, checkRun: 123, previousVersion: baseline, reviewOrigin };
+  const { outputFiles } = await build({
+    stdin: { resolveDir: process.cwd(), contents: `
+      import { cloudflareReleases, ReleaseProviderError } from './lib/release-queue/cloudflare.ts';
+      export default { async fetch() {
+        try {
+          return Response.json(await cloudflareReleases('fixture-token').current('${A}', 123));
+        } catch (error) {
+          if (!(error instanceof ReleaseProviderError)) throw error;
+          return Response.json({ providerStatus: error.status }, { status: 503 });
+        }
+      } }` },
+    bundle: true, format: 'esm', write: false,
+  });
+  let redirect = false;
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true, compatibilityDate: '2026-10-19', script: outputFiles[0].text,
+    outboundService: async request => {
+      const url = new URL(request.url);
+      assert.equal(url.origin, 'https://api.cloudflare.com');
+      assert.equal(request.headers.get('authorization'), 'Bearer fixture-token');
+      if (url.pathname.endsWith('/versions')) {
+        if (redirect) return new Response(null, { status: 302, headers: { location: 'https://untrusted.invalid' } });
+        return Response.json({ success: true, result: { items: [{ id: version, annotations: {
+          'workers/message': 'arkpedia-main-release-v1:' + JSON.stringify(owner),
+        } }] } });
+      }
+      assert.ok(url.pathname.endsWith('/deployments'));
+      return Response.json({ success: true, result: { deployments: [{ created_on: '2026-11-29T00:00:00Z',
+        versions: [{ version_id: baseline, percentage: 100 }] }] } });
+    },
+  }));
+  try {
+    const ready = await mf.dispatchFetch('http://localhost');
+    assert.equal(ready.status, 200);
+    assert.deepEqual(await ready.json(), { ...owner, version });
+    redirect = true;
+    const rejected = await mf.dispatchFetch('http://localhost');
+    assert.equal(rejected.status, 503);
+    assert.deepEqual(await rejected.json(), { providerStatus: 302 });
+  } finally { await mf.dispose(); }
+});
 
 function database() {
   const sqlite = new DatabaseSync(':memory:');

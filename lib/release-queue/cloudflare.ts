@@ -12,7 +12,7 @@ export class ReleaseProviderError extends Error {
 export function cloudflareReleases(token: string, request: typeof fetch = fetch) {
   async function provider<T>(path: string, method = 'GET', body?: object): Promise<T> {
     const response = await request(worker + path, {
-      method, body: body && JSON.stringify(body), redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12_000),
+      method, body: body && JSON.stringify(body), redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(12_000),
       headers: { authorization: 'Bearer ' + token, ...(body && { 'content-type': 'application/json' }) },
     });
     if (!response.ok) throw new ReleaseProviderError(response.status);

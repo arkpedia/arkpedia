@@ -1,10 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { dashboardEnv } from '@/lib/dashboard/access';
 import { loadRelease, readPageProps } from '@/lib/content/release';
-import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
-import type { Skin } from '@/lib/skins/skinTypes';
-import type { PlannedSkin } from '@/lib/pulls/skins';
-import { projectedCnShops } from './compile';
 import { nextZurichNoon, reviewStatus, type ShopReviewAction, type ShopReviewCandidate } from './model';
 
 interface ReviewRow {
@@ -70,32 +66,15 @@ export async function updateShopReview(db: D1Database, action: ShopReviewAction,
   return reviewStatus(candidate, row.live_id, row.publish_at, Boolean(row.held));
 }
 
-async function withShopDates(candidate: ShopReviewCandidate | null, base: PlannedSkin[], release: Awaited<ReturnType<typeof loadRelease>>) {
-  // An approved older data release still has the original CN inventory and dates.
-  // Reuse the canonical event and outfit records from that same release until its
-  // next export supplies projections. The approval itself is untouched.
-  if (!release || !candidate || candidate.collections.length || !candidate.entries.length) return candidate;
-  try {
-    const schedule = await readPageProps(release, '/schedule');
-    if (!Array.isArray(schedule?.events) || !Array.isArray(schedule.skins)) return candidate;
-    const collections = projectedCnShops(schedule.events as ScheduleEvent[], schedule.skins as Skin[], [...base, ...candidate.catalogue], new Set(), candidate.entries);
-    return { ...candidate, collections };
-  } catch { return candidate; }
-}
-
-export async function liveShopReview(candidate: ShopReviewCandidate | null, base: PlannedSkin[]) {
+export async function liveShopReview(candidate: ShopReviewCandidate | null) {
   const env = dashboardEnv();
-  if (env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging' && env.ARKPEDIA_APP_REVIEW_KEY) {
-    return withShopDates(candidate, base, await loadRelease());
-  }
   const db = env.ARKPEDIA_ACCOUNTS_DB;
   if (!db || env.ARKPEDIA_DEPLOYMENT_ROLE !== 'production') return null;
   try {
     const release = await loadRelease();
     const row = await observeShopReview(db, candidate, Date.parse(release?.manifest.generatedAt ?? ''), Date.now());
-    const live = candidate && row.live_id === candidate.id ? candidate
+    return candidate && row.live_id === candidate.id ? candidate
       : row.live_payload ? JSON.parse(row.live_payload) as ShopReviewCandidate : null;
-    return withShopDates(live, base, release);
   } catch {
     // Older production databases continue to serve the original catalogue.
     return null;
