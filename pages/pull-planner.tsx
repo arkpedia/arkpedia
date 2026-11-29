@@ -561,7 +561,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
           <p>Recurring income starts at the next reset. Add anything you collect today to your balance.</p>
           <p>Tick a rerun if you can redeem all its Intelligence Certificate Orundum. Untick a reward once it’s in your balance.</p>
           <p>Account imports fill in collected shop permits. Enter any purchases the import missed, so only the remaining permits count.</p>
-          {monthlyCard && <p>{cardExpiresAt ? `Monthly card renewals follow your imported expiry (${formatDayMonthYear(cardExpiresAt.slice(0, 10))}).` : 'Import an active monthly card to include future renewals.'}</p>}
+          {monthlyCard && !cardExpiresAt && <p>Import an active monthly card to include future renewals.</p>}
         </InfoPopover>
       }>
         <div className="pulls-income-body">
@@ -588,7 +588,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                   <input type="checkbox" checked={selectedOrundumExtras.includes(reward.id)}
                     onChange={e => setSelectedOrundumExtras(ids => e.target.checked ? [...ids, reward.id] : ids.filter(id => id !== reward.id))} />
                   <span className={workspace.rewardIcon} aria-hidden="true">{reward.kind === 'rerun' ? <IntelligenceCertificateIcon /> : ICONS[reward.kind === 'questionnaire' ? 'polls' : 'changelog']}</span>
-                  <span>{reward.title}</span>
+                  <span className={workspace.rewardTitle}>{reward.title}</span>
                   <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
                 </label>
                 {reward.source && <InfoPopover label={`Eligibility and notice for ${reward.title}`}>
@@ -605,7 +605,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
               const maxPermits = eventShopPermits(event);
               const imported = account?.eventPermits?.[key] !== undefined && collectedEventPermits[key] === account.eventPermits[key];
               return <label key={key}>
-                <span>{(event.event ?? event.name).replace(/^\[[^\]]*\]\s*/, '')}<small className="hint">Shop closes {formatDayMonthYear((event.shopEndAt ?? event.end).slice(0, 10))}{imported && ' · imported'}</small></span>
+                <span>{(event.event ?? event.name).replace(/^\[[^\]]*\]\s*/, '')}<small className="hint">Shop closes {formatDayMonthYear((event.shopEndAt ?? event.end).slice(0, 10))}{imported && ' · imported purchases'}</small></span>
                 <span className={workspace.permitCount}>
                   <NumberInput className="number-input" min="0" max={maxPermits} step="1" aria-label={`Collected permits ${event.name}`} value={collectedEventPermits[key] ?? 0} onChange={e => setCollectedEventPermits(value => ({ ...value, [key]: Math.max(0, Math.min(maxPermits, Math.floor(Number(e.target.value) || 0))) }))} />
                   <span aria-hidden="true">/</span><RewardAmount resource="permits" amount={maxPermits} iconOnly />
@@ -622,7 +622,10 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
               <ReportRow what="Daily missions" how={`${income.days} resets × ${DAILY_ORUNDUM} Orundum`} pulls={income.daily / ORUNDUM_PER_PULL} off={!incomeSettings.daily} />
               <ReportRow what="Weekly missions" how={`${income.weeks} resets × ${WEEKLY_ORUNDUM} Orundum`} pulls={income.weekly / ORUNDUM_PER_PULL} off={!incomeSettings.weekly} />
               <ReportRow what="Annihilation" how={`${income.weeks} weeks × ${ANNIHILATION_WEEKLY_ORUNDUM} Orundum`} pulls={income.annihilation / ORUNDUM_PER_PULL} off={!incomeSettings.annihilation} />
-              <ReportRow what="Monthly card" how={`${income.days} sign-ins × ${MONTHLY_CARD_DAILY_ORUNDUM} Orundum · ${card.cards} future renewals × ${MONTHLY_CARD_ORIGINITE} OP`} pulls={monthlyCard ? (card.orundum + opForPulls(card.originitePrime) * ORUNDUM_PER_ORIGINITE) / ORUNDUM_PER_PULL : 0} off={!monthlyCard} />
+              <ReportRow what="Monthly card" how={<>
+                {`${income.days} sign-ins × ${MONTHLY_CARD_DAILY_ORUNDUM} Orundum · ${card.cards} future renewals × ${MONTHLY_CARD_ORIGINITE} OP`}
+                {cardExpiresAt && <small className={`hint ${workspace.renewalDate}`}>Renewals follow the imported expiry ({formatDayMonthYear(cardExpiresAt.slice(0, 10))}).</small>}
+              </>} pulls={monthlyCard ? (card.orundum + opForPulls(card.originitePrime) * ORUNDUM_PER_ORIGINITE) / ORUNDUM_PER_PULL : 0} off={!monthlyCard} />
               <ReportRow what="Green cert shop" how={`${greenIncome.months} resets · 600 Orundum + 4 permits each`} pulls={greenIncome.orundum / ORUNDUM_PER_PULL + greenIncome.permits} off={!incomeSettings.greenCertificates} />
               <ReportRow what="Yellow cert shop" how="planned monthly shop purchases" pulls={at?.certs ?? 0} off={!incomeSettings.certificates} />
               <tr className="pulls-report-sum"><th scope="row">Income</th><td>in whole pulls, with what you hold</td><td>{recurringGained}</td></tr>
