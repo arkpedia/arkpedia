@@ -73,16 +73,19 @@ test('a checked main build uploads a private review and an inactive version with
 test('review isolates resources and refuses a public or mutable deployment URL', async () => {
   const environment = { ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN: 'test-credential' };
   const config = appReviewConfig();
+  assert.equal(config.name, 'release-review-arkpedia');
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.preview_urls, true);
   assert.equal(config.assets.run_worker_first, true);
   assert.equal(config.previews.d1_databases, undefined);
   assert.equal(config.previews.services, undefined);
   assert.equal(config.previews.vars.ARKPEDIA_ACCOUNTS_ENABLED, undefined);
   assert.equal(config.previews.r2_buckets[0].bucket_name, 'arkpedia-preview-cache');
-  const origin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
+  const origin = 'https://immutable-release-review-arkpedia.cloudflare-1ff.workers.dev';
   const run = (_command, _args, { env }) => {
     writeFileSync(env.WRANGLER_OUTPUT_FILE_PATH, JSON.stringify({
-      type: 'preview', version: 1, worker_name: 'arkpedia', preview_name: 'release-' + source.slice(0, 12),
-      preview_urls: ['https://mutable-arkpedia.cloudflare-1ff.workers.dev'],
+      type: 'preview', version: 1, worker_name: 'release-review-arkpedia', preview_name: 'release-' + source.slice(0, 12),
+      preview_urls: ['https://mutable-release-review-arkpedia.cloudflare-1ff.workers.dev'],
       deployment_id: '11111111-2222-3333-4444-555555555555', deployment_urls: [origin],
     }) + '\n');
     return '🌀 Building list of assets…\n';
