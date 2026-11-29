@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 // @ts-expect-error Node publication scripts are plain JavaScript.
 import { DOCS_ONLY_PATHS, codeFingerprint, globToRegExp, isDocsOnly, uncommittedChanges } from '../content/code-fingerprint.mjs';
 // @ts-expect-error Node publication scripts are plain JavaScript.
-import { deploymentUrls, heldReport, judge, main as gate, releaseFromRef, siteFor } from '../content/deploy-gate.mjs';
+import { deploymentUrls, heldReport, judge, liveCompiler, main as gate, releaseFromRef, siteFor } from '../content/deploy-gate.mjs';
 // @ts-expect-error Node publication scripts are plain JavaScript.
 import { SCHEMA } from '../content/release-input.mjs';
 // @ts-expect-error Node publication scripts are plain JavaScript.
@@ -31,6 +31,21 @@ import { CONTENT_SCHEMA } from '../../lib/content/types';
  */
 
 const run = promisify(execFile);
+
+test('a staged main commit leaves compilation on the checked production ancestor', () => {
+  const source = 'a'.repeat(40);
+  const codeFingerprint = 'b'.repeat(64);
+  const release = { generator: source, codeFingerprint, schema: 2 };
+  const reader = { url: 'https://www.arkpedia.net', info: { version: 1, dirty: false, commit: source,
+    codeFingerprint, contentSchema: 2, contentChannel: 'live', deploymentRole: 'production' } };
+  const fromRef = (ref: string) => { assert.equal(ref, source); return release; };
+  const ancestor = (ref: string) => ref === source;
+  assert.deepEqual(liveCompiler([reader], 'live', { fromRef, ancestor }), release);
+  assert.throws(() => liveCompiler([reader], 'live', { fromRef, ancestor: () => false }), /ancestor of main/);
+  assert.throws(() => liveCompiler([{ ...reader, info: { ...reader.info, deploymentRole: 'staging' } }], 'live', { fromRef, ancestor }), /verified production/);
+  assert.throws(() => liveCompiler([reader, { ...reader, info: { ...reader.info, codeFingerprint: 'c'.repeat(64) } }], 'live', { fromRef, ancestor }), /not the code/);
+});
+
 function tempRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arkpedia-gate-'));
   const git = (...args: string[]) => {
@@ -237,7 +252,8 @@ test('a held release says what lets it out on its own channel', () => {
   const source = fs.readFileSync('scripts/content/deploy-gate.mjs', 'utf8');
   assert.match(source, /const branch = env\.ARKPEDIA_RELEASE_BRANCH \|\| RELEASE_BRANCH;/);
   assert.match(source, /heldReport\(\{ release, problems, compiled: Boolean\(opts\.manifest\), branch \}\)/);
-  assert.match(source, /judge\(\{ release, deployments, pointer: env\.ARKPEDIA_CONTENT_POINTER \|\| 'live' \}\)/);
+  assert.match(source, /const pointer = env\.ARKPEDIA_CONTENT_POINTER \|\| 'live'/);
+  assert.match(source, /judge\(\{ release, deployments, pointer \}\)/);
   // One wording for who has to run the code, in the report and the gate's log alike.
   assert.deepEqual([siteFor('main'), siteFor('dev')], ['production', "dev's deployment"]);
   assert.throws(() => siteFor(undefined), /needs the branch/);
@@ -456,7 +472,7 @@ test('only a scheduled release waits, for the day\'s import, before it reads the
   const workflow = fs.readFileSync('.github/workflows/prepare-content.yml', 'utf8');
   const names = [...workflow.matchAll(/^ {6}- name: (.*)$/gm)].map(match => match[1]);
   const wait = names.indexOf("Wait for the day's import");
-  assert.ok(wait > names.indexOf('Hold the release while production runs other code') && wait < names.indexOf('Read the imported records'), 'after the gate (a held run does not wait), before the imports branch is read');
+  assert.ok(wait > names.indexOf('Compile with the checked code already serving production') && wait < names.indexOf('Read the imported records'), 'after the gate (a held run does not wait), before the imports branch is read');
   const block = workflow.slice(workflow.indexOf("- name: Wait for the day's import"), workflow.indexOf('- name: Load the last known upstream revisions'));
   assert.match(block, /if: github\.event_name == 'schedule'\n/);
   assert.match(block, /continue-on-error: true\n/);

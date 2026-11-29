@@ -1,5 +1,46 @@
 # Admin release queue
 
+## Staged app builds
+
+In staged mode, merge after CI so the checked main source includes any prerequisite
+changes. Workers Builds packages that source once. It uploads a private, immutable
+review copy and an inactive production version from the same OpenNext output. Admin
+**Queue checked build** takes the merged PR number and the pages to review. The links
+open that candidate's private copy. It has the Preview cache and no account database
+or production credentials.
+
+Publish only activates the recorded Cloudflare version. The API rechecks the latest
+CI run and the exact production baseline before doing so. A new main commit or a
+change to the serving version invalidates an older candidate. The same production
+health and fallback protections still apply. Notes stay private until the serving
+version and public health checks pass.
+
+Nightly data preparation selects the compiler already serving production, so a
+queued app build can wait without delaying data updates. The content publish gate
+still checks the exact deployed compiler again before changing the live pointer.
+
+To enable staged mode after validating the bootstrap build:
+
+1. Verify the production D1 recovery point and apply `0036_staged_app_releases.sql`.
+2. Put an account API token with Editor permission scoped to just the `arkpedia`
+   Worker in the trusted production build environment as the secret
+   `ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN`. Deploy the bootstrap build through its
+   checked owner before enabling staged mode. The bootstrap installs that secret in
+   the Worker and disables public production Version URLs. Subsequent staged uploads
+   preserve the serving version's credential bindings.
+3. Set `ARKPEDIA_APP_RELEASE_MODE=staged` in Workers Builds. Merge a checked candidate,
+   verify the private review site through Admin, and queue it. Leave it pending for
+   the maintainer to publish. Changes to routes, schedules, or database schemas use
+   the applicable configuration or migration procedure.
+
+Admin uses its existing Cloudflare Access sign-in to issue a short-lived ticket for
+the selected immutable review host. The review deployment only gets a derived
+per-source key. Every review request, including static assets, requires a cookie
+issued after opening the build from Admin. The upload checks anonymous access is
+closed before staging the production version.
+
+## Preview-based queue during rollout
+
 The release candidate is an open, ready, checked PR in the canonical app repository.
 Keep its code on the PR branch until the editor approves it. Publish that exact commit
 to isolated Preview with the existing Preview workflow. In Admin → Releases, use

@@ -607,11 +607,13 @@ test('a release production cannot be shown to read is not pushed', () => {
 test('the gate is asked before anything runs, and again in the publish step before the push', () => {
   const all = steps();
   const index = (name: string) => all.findIndex(step => step.name === name);
-  const early = index('Hold the release while production runs other code');
+  const early = index('Compile with the checked code already serving production');
   assert.ok(early >= 0 && early < index('Load public source records') && early < index('Check upstream revisions'), 'before the probe, the load and the compile');
   const earlyBlock = all[early].block.map(line => line.trim());
   assert.ok(!earlyBlock.some(line => line.startsWith('if:')), 'for every event: schedule, dispatch and a data_ref correction alike');
-  assert.ok(earlyBlock.includes('run: node scripts/content/deploy-gate.mjs --ref HEAD --held-file "$RUNNER_TEMP/release-held.md"'));
+  assert.ok(earlyBlock.includes('node scripts/content/deploy-gate.mjs --select-live "$RUNNER_TEMP/content-compiler" --held-file "$RUNNER_TEMP/release-held.md"'));
+  assert.ok(earlyBlock.includes('git checkout --detach "$source"'));
+  assert.ok(earlyBlock.includes('node scripts/content/deploy-gate.mjs --ref HEAD --held-file "$RUNNER_TEMP/release-held.md"'));
   const lines = publishStep.split('\n');
   const at = (pattern: RegExp) => lines.findIndex(line => pattern.test(line));
   const gate = at(/^node scripts\/content\/deploy-gate\.mjs --manifest /);

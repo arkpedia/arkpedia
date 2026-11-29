@@ -24,6 +24,10 @@ export default {
     if (url.origin === env.ARKPEDIA_DASHBOARD_ORIGIN && url.pathname === '/') {
       return Response.redirect(new URL('/dashboard/campaigns', url), 302);
     }
+    // This authenticated document sets a CSP for its one private review origin.
+    if (url.origin === env.ARKPEDIA_DASHBOARD_ORIGIN && url.pathname === '/api/dashboard/release-review') {
+      return app.fetch(request, env, ctx);
+    }
     return protectPreviewRequest(request, env, () => app.fetch(request, env, ctx));
   },
 };

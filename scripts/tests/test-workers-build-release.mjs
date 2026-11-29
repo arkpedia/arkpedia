@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkedWorkersBuild, deployWorkersBuild, githubReader, workersBuildSource } from '../deploy/workers-build-release.mjs';
+import { checkedWorkersBuild, deployWorkersBuild, githubReader, stageWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
+import { appReviewConfig, uploadAppReview } from '../deploy/app-review-upload.mjs';
+import { reviewKey, signReview, verifyReview } from '../deploy/app-review-session.mjs';
 
 const source = 'a'.repeat(40);
 const prefix = 'repos/arkpedia/arkpedia';
@@ -51,6 +53,42 @@ test('release requires the replacement repository and a fully checked current ma
   assert.equal((await checkedWorkersBuild(source, f.github)).checkRun, 123);
   assert.equal((await deployWorkersBuild({ source, ...f })).action, 'published');
   assert.deepEqual(f.calls, ['health', 'deploy', 'health']);
+});
+
+test('a checked main build uploads a private review and an inactive version without deploying', async () => {
+  const f = fixture();
+  const reviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
+  f.provider.stage = owner => {
+    assert.deepEqual(owner, { source, checkRun: 123, previousVersion: 'previous', reviewOrigin, fingerprint: f.build.codeFingerprint });
+    f.calls.push('stage');
+    return { id: 'new' };
+  };
+  const review = async sha => { assert.equal(sha, source); f.calls.push('review'); return reviewOrigin; };
+  const staged = await stageWorkersBuild({ source, ...f, review });
+  assert.deepEqual([staged.action, staged.version, f.provider.activeVersionId()], ['staged', 'new', 'previous']);
+  assert.deepEqual(f.calls, ['health', 'review', 'stage']);
+});
+
+test('review isolates resources and refuses a public or mutable deployment URL', async () => {
+  const environment = { ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN: 'test-credential' };
+  const config = appReviewConfig();
+  assert.equal(config.assets.run_worker_first, true);
+  assert.equal(config.previews.d1_databases, undefined);
+  assert.equal(config.previews.services, undefined);
+  assert.equal(config.previews.vars.ARKPEDIA_ACCOUNTS_ENABLED, undefined);
+  assert.equal(config.previews.r2_buckets[0].bucket_name, 'arkpedia-preview-cache');
+  const origin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
+  const run = () => JSON.stringify({ preview: { name: 'release-' + source.slice(0, 12), urls: [] },
+    deployment: { id: '11111111-2222-3333-4444-555555555555', urls: [origin] } });
+  const options = { environment, run };
+  await assert.rejects(uploadAppReview(source, { ...options, request: async () => new Response('public', { status: 200 }) }), /did not block anonymous/);
+  assert.equal(await uploadAppReview(source, { ...options, request: async () => new Response(null, { status: 403 }) }), origin);
+  const key = reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, source);
+  const ticket = await signReview(key, origin, 'ticket', '/schedule', 60);
+  assert.equal(await verifyReview(ticket, key, origin, 'ticket'), '/schedule');
+  assert.equal(await verifyReview(ticket, key, 'https://somewhere-else.invalid', 'ticket'), null);
+  assert.equal(await verifyReview(ticket, key, origin, 'session'), null);
+  assert.equal(await verifyReview(ticket, reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, 'other'), origin, 'ticket'), null);
 });
 
 for (const [name, mutate] of [

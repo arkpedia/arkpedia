@@ -2,7 +2,11 @@
 // secret writes, resource creation, edge/relay or content-pointer operations.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { latestWorkerVersion, providerEnvironment } from './worker-provider-utils.mjs';
+import { releaseMessage, releaseReceipt } from './staged-release.mjs';
 
 export const PILOT = Object.freeze({
   worker: 'arkpedia', origin: 'https://www.arkpedia.net',
@@ -46,25 +50,31 @@ export const PATREON_SECRET_UPDATE = Object.freeze({
 });
 // Exact serving version observed before the approved public-domain cutover.
 export const PRE_CUTOVER_VERSION = 'd2514887-c0c3-4575-997a-45a8eaa8483b';
+const SKIN_REFRESH_SECRET_UPDATE = Object.freeze({
+  version: '8414bfba-5b86-4f67-b9a4-b5f8a6391e72',
+  etag: '62885c771a10b2f376427bd36ec2445926175dc69cce7545a7156919222df0ea',
+  source: 'b0aae3ee3a3b1b79ed6cfd5f8f42708d1a7b9ff1',
+  fingerprint: '72f9531ae77ec006ad168bcd99979abd51eca0b5d5917b8ccb86c19d03a31420',
+  checkRun: 46203739108, previousVersion: 'acc28f86-e89f-489a-9331-07ac3c7bdddc',
+});
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const SHA = /^[a-f0-9]{40}$/;
 const HASH = /^[a-f0-9]{64}$/;
-const PREFIX = 'arkpedia-main-release-v1:';
 const ACTIVATION_POLL_MS = 5_000;
 const ACTIVATION_RETRIES = 24;
 const requireValue = (value, message) => { if (!value) throw new Error(`Pilot provider refused: ${message}`); };
 const config = fileURLToPath(new URL('../../wrangler.jsonc', import.meta.url));
 const wrangler = fileURLToPath(new URL('../../node_modules/wrangler/bin/wrangler.js', import.meta.url));
 
-export function pilotReleaseMessage(owner) {
-  requireValue(SHA.test(owner?.source ?? '') && HASH.test(owner?.fingerprint ?? '')
-    && Number.isSafeInteger(owner?.checkRun) && owner.checkRun > 0 && UUID.test(owner?.previousVersion ?? ''),
-  'invalid release ownership');
-  return PREFIX + JSON.stringify({ source: owner.source, fingerprint: owner.fingerprint,
-    checkRun: owner.checkRun, previousVersion: owner.previousVersion });
-}
+export const pilotReleaseMessage = releaseMessage;
 
 function releaseOwner(version) {
+  if (version.id === SKIN_REFRESH_SECRET_UPDATE.version) {
+    requireValue(version.resources.script?.etag === SKIN_REFRESH_SECRET_UPDATE.etag
+      && version.annotations?.['workers/triggered_by'] === 'secret'
+      && !version.annotations?.['workers/message'], 'Skin Planner refresh secret update code/provenance changed');
+    return SKIN_REFRESH_SECRET_UPDATE;
+  }
   if (version.id === PATREON_SECRET_UPDATE.version) {
     requireValue(version.resources.script?.etag === PATREON_SECRET_UPDATE.etag
       && version.annotations?.['workers/triggered_by'] === 'version_upload'
@@ -79,10 +89,8 @@ function releaseOwner(version) {
     return { source: MEDIA_SECRET_UPDATE.source, fingerprint: MEDIA_SECRET_UPDATE.fingerprint,
       checkRun: 40208662540, previousVersion: MEDIA_SECRET_UPDATE.baseline };
   }
-  const message = version.annotations?.['workers/message'];
-  requireValue(typeof message === 'string' && message.startsWith(PREFIX), 'unrecognized pilot release owner');
-  const owner = JSON.parse(message.slice(PREFIX.length));
-  requireValue(pilotReleaseMessage(owner) === message, 'noncanonical pilot release owner');
+  const owner = releaseReceipt(version.annotations?.['workers/message']);
+  requireValue(owner, 'unrecognized pilot release owner');
   return owner;
 }
 
@@ -94,12 +102,15 @@ export function assertPilotBindings(version, { requireDashboard = false } = {}) 
   const patreon = bindings.some(b => PATREON_SECRETS.includes(b.name));
   const dashboard = requireDashboard || bindings.some(b => Object.hasOwn(DASHBOARD_VARS, b.name));
   const releaseQueue = dashboard && bindings.some(b => b.name === 'ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN');
+  const releaseSecrets = ['ARKPEDIA_RELEASE_REFRESH_SECRET', 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN']
+    .filter(name => dashboard && bindings.some(binding => binding.name === name));
   const names = ['ARKPEDIA_ACCOUNTS_DB', 'ARKPEDIA_AUTH_URL', 'ASSETS', 'BETTER_AUTH_SECRET',
     'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET',
     'NEXT_CACHE_DO_QUEUE', 'NEXT_INC_CACHE_R2_BUCKET', 'WORKER_SELF_REFERENCE',
     ...(legacy || version.id === MEDIA_SECRET_UPDATE.baseline ? [] : MEDIA_SECRETS),
     ...(dashboard ? Object.keys(DASHBOARD_VARS) : []),
     ...(releaseQueue ? ['ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN'] : []),
+    ...releaseSecrets,
     ...(patreon && !legacy ? PATREON_SECRETS : []),
     ...(legacy ? [] : ['ARKPEDIA_CONTENT_CHANNEL', 'ARKPEDIA_DEPLOYMENT_ROLE']),
     ...(accounts ? ['ARKPEDIA_ACCOUNTS_ENABLED', 'ACCOUNT_TRAFFIC_LIMIT', 'ACCOUNT_IP_LIMIT'] : [])];
@@ -133,6 +144,7 @@ export function assertPilotBindings(version, { requireDashboard = false } = {}) 
   }
   if (patreon) for (const name of PATREON_SECRETS) binding(name, 'secret_text');
   if (releaseQueue) binding('ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN', 'secret_text');
+  for (const name of releaseSecrets) binding(name, 'secret_text');
   binding('ASSETS', 'assets');
   const queue = binding('NEXT_CACHE_DO_QUEUE', 'durable_object_namespace');
   requireValue(queue.namespace_id === PILOT.queue && queue.class_name === 'DOQueueHandler', 'queue changed');
@@ -187,6 +199,13 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
       ...(json ? ['--json'] : [])], { encoding: 'utf8', env: providerEnvironment(environment), timeout, maxBuffer: 16_000_000 });
     return json ? JSON.parse(output) : output;
   };
+  const assertNoPublicVersionUrls = async () => {
+    const response = await request('https://api.cloudflare.com/client/v4/accounts/1ff51c10571eaa9934bc451e1bfdb361/workers/scripts/arkpedia/subdomain', {
+      headers: { Authorization: `Bearer ${environment.CLOUDFLARE_API_TOKEN}` }, redirect: 'error', signal: AbortSignal.timeout(10_000),
+    });
+    const { success, result } = await response.json();
+    requireValue(response.ok && success && result?.previews_enabled === false, 'public production Version URLs must be disabled before staging');
+  };
   const activeVersionId = () => latestWorkerVersion(invoke(['deployments', 'list'], { json: true }));
   const readVersion = id => {
     const version = invoke(['versions', 'view', id], { json: true });
@@ -228,7 +247,19 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
     const message = pilotReleaseMessage(owner);
     requireValue(environment.CLOUDFLARE_API_TOKEN, 'explicit Worker-scoped deployment credential required');
     requireValue(observe().id === owner.previousVersion, 'pilot changed before upload');
-    const output = invoke(['deploy', '--tag', `main-${owner.source.slice(0, 12)}`, '--message', message], { timeout: 300_000 });
+    const command = ['deploy', '--tag', `main-${owner.source.slice(0, 12)}`, '--message', message];
+    const credential = environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN;
+    let output;
+    if (credential) {
+      // Initial handoff through the trusted build owner. Only Wrangler receives
+      // the file, and failed commands never print its contents.
+      const directory = mkdtempSync(join(tmpdir(), 'arkpedia-release-secret-'));
+      try {
+        const file = join(directory, 'secrets.json');
+        writeFileSync(file, JSON.stringify({ ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN: credential }), { mode: 0o600 });
+        output = invoke([...command, '--secrets-file', file], { timeout: 300_000 });
+      } finally { rmSync(directory, { recursive: true, force: true }); }
+    } else output = invoke(command, { timeout: 300_000 });
     const ids = [...output.matchAll(/^Current Version ID: ([a-f0-9-]+)\s*$/gm)].map(match => match[1]);
     requireValue(ids.length === 1 && UUID.test(ids[0]), 'deploy returned no unique provider version');
     const [expectedVersion] = ids;
@@ -249,6 +280,7 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
         if (actual) {
           assertPilotBindings(actual, { requireDashboard: true });
           requireValue(actual.annotations?.['workers/message'] === message, 'deployed pilot version/owner differs');
+          requireValue(!credential || actual.resources.bindings.some(binding => binding.name === 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN'), 'release credential binding was not installed');
           return actual;
         }
       }
@@ -260,6 +292,24 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
       }
       await sleep(ACTIVATION_POLL_MS);
     }
+  };
+  const stage = async owner => {
+    const message = pilotReleaseMessage(owner);
+    requireValue(owner.reviewOrigin, 'missing private review deployment');
+    requireValue(environment.CLOUDFLARE_API_TOKEN, 'explicit Worker-scoped deployment credential required');
+    const previous = observe();
+    requireValue(previous.id === owner.previousVersion, 'production changed before upload');
+    await assertNoPublicVersionUrls();
+    requireValue(previous.resources.bindings.some(binding => binding.name === 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN'), 'Admin promotion credential is missing from the deployed Worker');
+    const output = invoke(['versions', 'upload', '--tag', `main-${owner.source.slice(0, 12)}`, '--message', message], { timeout: 300_000 });
+    const ids = [...output.matchAll(/^(?:Worker|Current) Version ID: ([a-f0-9-]+)\s*$/gm)].map(match => match[1]);
+    requireValue(ids.length === 1 && UUID.test(ids[0]), 'upload returned no unique provider version');
+    const version = assertPilotBindings(readVersion(ids[0]), { requireDashboard: true });
+    requireValue(version.annotations?.['workers/message'] === message, 'uploaded version owner differs');
+    const secretNames = version => version.resources.bindings.filter(binding => binding.type === 'secret_text').map(binding => binding.name).sort();
+    requireValue(JSON.stringify(secretNames(previous)) === JSON.stringify(secretNames(version)), 'staged version would change production secrets');
+    requireValue(activeVersionId() === owner.previousVersion, 'production changed during staging');
+    return version;
   };
   // Recover even when upload succeeded but the deploy response was lost. Read raw
   // identity first: never roll back somebody else's change or guess its version.
@@ -281,5 +331,5 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
     assertPilotBindings(version);
     return version.id === PILOT.legacyVersion ? null : releaseOwner(version);
   };
-  return { observe, activeVersionId, identity, health, deploy, recover, owner };
+  return { observe, activeVersionId, identity, health, deploy, stage, recover, owner };
 }
