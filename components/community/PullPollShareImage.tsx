@@ -7,6 +7,7 @@ import {assetUrl,encodeAssetPath} from '@/lib/assets/assetUrl';
 import {loadAssetImage} from '@/lib/assets/assetRetry';
 import {bannerChoice,pullIntent,stampKey,STAMP_LABELS,type Stamp,type Ballot,type PollBanner,type PollPortrait,type OwnedPotentials,type PullPollResults} from '@/lib/polls/pull-poll';
 import {shareOperatorInterests} from '@/lib/polls/pull-poll-share';
+import {ownedSkipIds} from '@/lib/polls/pull-poll-owned';
 import {bannerTitle,VerdictStamp} from './PullPollVisuals';
 import {drawSocialResult,socialResultCards,drawResultPanel,resultImageRows,resultPanelHeight} from './pullPollResultImage';
 import styles from './PullPoll.module.css';
@@ -22,6 +23,7 @@ export default function PullPollShareImage(props:ShareProps){
   const [{banners,ballot={},portraits,owned={},results}]=useState(props);
   const canvas=useRef<HTMLCanvasElement>(null),preview=useRef<HTMLDivElement>(null),stampStyles=useRef<HTMLDivElement>(null),url=useContentUrl(),descriptionId=useId();
   const [ready,setReady]=useState(false),[message,setMessage]=useState(''),[retry,setRetry]=useState(0),[display,setDisplay]=useState(props.initialDetailed?'detailed':'simple'),[bannerStamps,setBannerStamps]=useState(false),[includeOffBanner,setIncludeOffBanner]=useState(true),[showLegend,setShowLegend]=useState(true);
+  const [showOwned,setShowOwned]=useState(false);
   const endfieldPlan = !results && !!banners[0]?.artwork;
   const detailed=!endfieldPlan && display==='detailed';
   const resultRows=results?resultImageRows(banners,results,detailed,includeOffBanner):[];
@@ -33,7 +35,9 @@ export default function PullPollShareImage(props:ShareProps){
   const stamped=!endfieldPlan&&!results&&!detailed&&bannerStamps,artWidth=stamped?1200:600;
   const planned=(b:PollBanner)=>shareOperatorInterests(b,ballot[b.id],owned).filter(op=>!detailed||includeOffBanner||!b.returningOperators?.includes(op.name));
   const tags=stamped||detailed;
-  const description=results?shownResults.map(r=>[bannerTitle(r.banner),r.answers,...r.split.map(v=>v.label+' '+v.value),...r.operators.map(op=>op.name+' want a copy '+op.value)].join(', ')).join('. '):answered.map(b=>`${bannerTitle(b)}: ${tags&&!b.artwork?STAMP_LABELS[stampKey(ballot[b.id],b,portraits,owned) as Stamp]:pullIntent(ballot[b.id])}${detailed&&!b.artwork?`; ${planned(b).map(op=>op.interest==='maybe'?`Maybe ${op.label}`:op.label).join(', ')}`:''}`).join('. ');
+  const ownedSkips=new Set(results?[]:ownedSkipIds(answered,ballot,owned));
+  const displayOwned=(b:PollBanner)=>showOwned&&ownedSkips.has(b.id);
+  const description=results?shownResults.map(r=>[bannerTitle(r.banner),r.answers,...r.split.map(v=>v.label+' '+v.value),...r.operators.map(op=>op.name+' want a copy '+op.value)].join(', ')).join('. '):answered.map(b=>`${bannerTitle(b)}: ${displayOwned(b)?'Owned':tags&&!b.artwork?STAMP_LABELS[stampKey(ballot[b.id],b,portraits,owned) as Stamp]:pullIntent(ballot[b.id])}${detailed&&!b.artwork?`; ${planned(b).map(op=>op.interest==='maybe'?`Maybe ${op.label}`:op.label).join(', ')}`:''}`).join('. ');
 
   useLayoutEffect(()=>{
     const element=preview.current,body=element?.parentElement,dialog=element?.closest('dialog'),header=dialog?.querySelector('header');
@@ -89,7 +93,7 @@ export default function PullPollShareImage(props:ShareProps){
       const label=(textValue:string,x:number,y:number,font:string,color:string,width?:number)=>{c.font=font;c.fillStyle=color;c.fillText(width?fit(textValue,width):textValue,x,y);};
       const centeredLabel=(value:string,x:number,y:number,font:string,color:string)=>{c.save();c.textAlign='center';c.textBaseline='middle';label(value,x,y,font,color);c.restore();};
       const verdict=(value:string,x:number,y:number,size:number,color:string)=>{
-        if(value==='PULL'){centeredLabel(value,x,y,`700 ${size}px Rajdhani`,color);return;}
+        if(value==='PULL'||value==='OWNED'){centeredLabel(value,x,y,`700 ${size}px Rajdhani`,color);return;}
         c.save();c.font=`700 ${value==='X'?size*.75:size}px Rajdhani`;c.fillStyle=color;c.textAlign='left';c.textBaseline='alphabetic';
         const bounds=c.measureText(value);c.fillText(value,x+(bounds.actualBoundingBoxLeft-bounds.actualBoundingBoxRight)/2,y+(bounds.actualBoundingBoxAscent-bounds.actualBoundingBoxDescent)/2);c.restore();
       };
@@ -101,7 +105,7 @@ export default function PullPollShareImage(props:ShareProps){
         }
       };
       const drawStamp=(banner:PollBanner,y:number,rowHeight:number)=>{
-        const key=stampKey(ballot[banner.id],banner,portraits,owned),element=stampStyles.current?.querySelector<HTMLElement>(`[data-stamp="${key}"]`);
+        const key=displayOwned(banner)?'owned':stampKey(ballot[banner.id],banner,portraits,owned),element=stampStyles.current?.querySelector<HTMLElement>(`[data-stamp="${key}"]`);
         if(!key||!element)return;
         const paint=getComputedStyle(element),scale=artWidth/400,fontSize=parseFloat(paint.fontSize)*scale,font=`${paint.fontWeight} ${fontSize}px ${paint.fontFamily}`,value=STAMP_LABELS[key].toUpperCase();
         c.font=font;
@@ -115,7 +119,7 @@ export default function PullPollShareImage(props:ShareProps){
       };
       const danger=ink('--danger'),line=ink('--line');
       if(social){
-        drawSocialResult(c,social,bannerTitle(social.banner),images.get(artPath(social.banner)??''),`${index+1} / ${cards.length}`,{bg,text,dim,pull:teal,maybe:amber,skip:danger,panel},drawPortrait);
+        drawSocialResult(c,social,bannerTitle(social.banner),images.get(artPath(social.banner)??''),`${index+1} / ${cards.length}`,{bg,text,dim,pull:teal,maybe:amber,skip:danger,owned:text,panel},drawPortrait);
         abort.abort();setReady(true);setMessage('1080 × 1080 · '+bannerTitle(social.banner));return;
       }
       c.fillStyle=bg;c.fillRect(0,0,1200,height);
@@ -133,12 +137,13 @@ export default function PullPollShareImage(props:ShareProps){
       let rowTop=headerHeight;
       rows.forEach(({banner:b,resultRow,operators,slotHeight,rowHeight})=>{
         const y=rowTop;rowTop+=rowHeight;
-        const v=pullIntent(ballot[b.id]),choice=v==='maybe'?'~':v==='skip'?'X':'PULL',accent=v==='maybe'?amber:v==='skip'?danger:pullInk;
+        const v=pullIntent(ballot[b.id]),ownedLabel=displayOwned(b);
+        const choice=ownedLabel?'OWNED':v==='maybe'?'~':v==='skip'?'X':'PULL',accent=ownedLabel?text:v==='maybe'?amber:v==='skip'?danger:pullInk;
         c.fillStyle=panel;c.fillRect(0,y,1200,rowHeight);c.strokeRect(1,y,1198,rowHeight);if(!stamped){c.beginPath();c.moveTo(artWidth,y);c.lineTo(artWidth,y+rowHeight);c.stroke();}
         if(!draw(artPath(b),4,y+4,artWidth-8,rowHeight-8,v==='skip'&&tags))label(bannerTitle(b),20,y+rowHeight/2,'700 25px Rajdhani',dim,artWidth-40);
-        if(resultRow){drawResultPanel(c,resultRow,bannerTitle(b),y,rowHeight,{text,dim,pull:teal,maybe:amber,skip:danger},label,drawPortrait);return;}
+        if(resultRow){drawResultPanel(c,resultRow,bannerTitle(b),y,rowHeight,{text,dim,pull:teal,maybe:amber,skip:danger,owned:text},label,drawPortrait);return;}
         if(stamped){drawStamp(b,y,rowHeight);return;}
-        if(!detailed){verdict(choice,(artWidth+1200)/2,y+rowHeight/2,v==='pull'?80:v==='maybe'?Math.min(240,rowHeight*1.15):Math.min(180,rowHeight*.9),accent);return;}
+        if(!detailed){verdict(choice,(artWidth+1200)/2,y+rowHeight/2,ownedLabel||v==='pull'?80:v==='maybe'?Math.min(240,rowHeight*1.15):Math.min(180,rowHeight*.9),accent);return;}
         drawStamp(b,y,rowHeight);
         const cols=3,size=128;
         operators.forEach((op,j)=>{
@@ -160,7 +165,7 @@ export default function PullPollShareImage(props:ShareProps){
     return()=>{disposed=true;abort.abort();};
   // Rebuild for the selected image format or an explicit retry; the dialog owns this snapshot.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[retry,display,bannerStamps,includeOffBanner,showLegend,layout,index]);
+  },[retry,display,bannerStamps,includeOffBanner,showLegend,showOwned,layout,index]);
   const blob=()=>new Promise<Blob>((resolve,reject)=>canvas.current?.toBlob(value=>value?resolve(value):reject(Error('Image export is unavailable.')),'image/png'));
   async function save(copy:boolean){try{
     if(copy){if(!navigator.clipboard?.write||typeof ClipboardItem==='undefined')throw Error('Copy image is unavailable in this browser. Download the PNG instead.');await navigator.clipboard.write([new ClipboardItem({'image/png':blob()})]);setMessage('Image copied.');}
@@ -179,6 +184,7 @@ export default function PullPollShareImage(props:ShareProps){
     {(!results||detailed)&&<div className={styles.imageOptions}>
       {detailed?<label className="check"><input type="checkbox" checked={includeOffBanner} onChange={e=>setIncludeOffBanner(e.target.checked)}/>Include off-banner limited operators</label>:!results&&!endfieldPlan&&<label className="check"><input type="checkbox" checked={bannerStamps} onChange={e=>setBannerStamps(e.target.checked)}/>Banner art with stamps</label>}
       {!results&&<label className="check"><input type="checkbox" checked={showLegend} onChange={e=>setShowLegend(e.target.checked)}/>Show legend</label>}
+      {ownedSkips.size>0&&<label className="check"><input type="checkbox" checked={showOwned} onChange={e=>setShowOwned(e.target.checked)}/>Show Owned for skipped banners</label>}
     </div>}
     {!results&&!endfieldPlan&&<div ref={stampStyles} className="visually-hidden" aria-hidden="true">{(Object.keys(STAMP_LABELS) as Stamp[]).map(value=><VerdictStamp key={value} value={value}/>)}</div>}
     <div className={styles.imagePreview} ref={preview} aria-busy={!ready}>

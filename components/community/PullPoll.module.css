@@ -59,6 +59,7 @@
 .resultLegend [data-choice="skip"] { background:var(--danger); }
 .resultLegend [data-choice="pull"] { background:var(--teal); }
 .resultLegend [data-choice="maybe"] { background:var(--amber); }
+.resultLegend [data-choice="owned"] { background:var(--text-bright); }
 .resultOperators { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); gap:8px 22px; }
 .resultOperator { display:flex; width:100%; text-align:left; align-items:center; gap:10px; min-width:0; }
 .resultOperator > div { flex:1; min-width:0; }

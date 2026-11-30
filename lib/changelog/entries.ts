@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-11-30T11:27:07Z',
+    added: [{
+      title: 'Owned votes in Pull or Skip',
+      detail: 'Fully owned banners count separately from skips, and you can label them Owned on your pull plan image.',
+      href: '/polls/pull-or-skip',
+    }],
+  },
+  {
     at: '2026-11-30T11:00:00Z',
     fixed: [{ title: 'Themed squad runs in Stage Clears', detail: 'Arknights Theme Play videos appear in Stage Clears, including the Monster Hunter squad run.', href: '/world/videos?videoTopic=clears' }],
   },

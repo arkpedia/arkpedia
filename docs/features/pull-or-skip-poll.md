@@ -18,10 +18,10 @@ operator goals. The catalogue reuses published planner windows and simulator
 rosters, with estimates labelled.
 
 Drafts stay in browser storage. Copy poll link copies the plain poll URL, without choices, query parameters or fragments. Existing shared-draft URLs remain readable. PNG/clipboard export renders one complete 1200px-wide bitmap shown
-in the fitted preview. The reference-style sheet places each banner on the left and Pull/Maybe/Skip on the right. Detailed adds larger operator portraits and additional-copy labels such as `1× Orchid`, subtracting owned copies from the target potential. Planned acquisitions and Maybe operators appear; current ownership and final P1–P6 targets are omitted from the image. Maybe portraits use name-only amber labels. Skipped banner art is desaturated and faded only in stamped export styles; regular X rows keep the artwork in full colour; X and ~ use larger optically centered glyphs. Detailed exports use banner stamps by default in place of PULL/X/~ headings. Its only two toggles include off-banner limited operators and show the legend. Both Simple and Detailed offer the compact header legend (on by default), with turquoise, yellow and red square swatches for Pull, Maybe and Skip. The shared legend preference persists when switching formats. Simple retains PULL/~ /X unless its banner-art stamp option is selected. These presentation controls preserve all ballot choices. Row heights fit each banner’s artwork and operator content, with only a small inset. Simple and Detailed share a fixed 1200px sheet and 600px banner column, reserving three operator slots across. Simple also offers an art-only sheet with the existing Pulling/Tempted/Dolphin/Whale/Leviathan stamps; stamp paint is read from the shared CSS and kept inside each banner. The enlarged title and Arkpedia URL identify the source; the footer says Arkpedia without a region. Both formats offer the optional compact header legend. Simple verdicts use centered PULL, ~ and X; operator labels are centered beneath their portraits. Artwork is enlarged, and the fitted preview has matching gaps above and below the image. Longer plans grow taller to include every answered banner
+in the fitted preview. The reference-style sheet places each banner on the left and Pull/Maybe/Skip on the right. Detailed adds larger operator portraits and additional-copy labels such as `1× Orchid`, subtracting owned copies from the target potential. Planned acquisitions and Maybe operators appear; current ownership and final P1–P6 targets are omitted from the image. Maybe portraits use name-only amber labels. Skipped banner art is desaturated and faded only in stamped export styles; regular X rows keep the artwork in full colour; X and ~ use larger optically centered glyphs. Detailed exports use banner stamps by default in place of PULL/X/~ headings. Detailed offers controls for off-banner limited operators and the legend. Both Simple and Detailed offer the compact header legend (on by default), with turquoise, yellow and red square swatches for Pull, Maybe and Skip. The shared legend preference persists when switching formats. Simple retains PULL/~ /X unless its banner-art stamp option is selected. With an imported roster and an eligible skip, both formats offer **Show Owned for skipped banners**. It starts off and replaces the skip symbol or stamp with **Owned** when every featured operator is in the roster. Off-banner returning limited operators do not affect eligibility. These presentation controls preserve all ballot choices. Row heights fit each banner’s artwork and operator content, with only a small inset. Simple and Detailed share a fixed 1200px sheet and 600px banner column, reserving three operator slots across. Simple also offers an art-only sheet with the existing Pulling/Tempted/Dolphin/Whale/Leviathan stamps; stamp paint is read from the shared CSS and kept inside each banner. The enlarged title and Arkpedia URL identify the source; the footer says Arkpedia without a region. Both formats offer the optional compact header legend. Simple verdicts use centered PULL, ~ and X; operator labels are centered beneath their portraits. Artwork is enlarged, and the fitted preview has matching gaps above and below the image. Longer plans grow taller to include every answered banner
 in the same image; no pagination or silently omitted banners. Failed artwork retains the names and choices.
 
-The Results tab offers **Export results** when a visible banner has answers. The PNG includes one row per answered, visible banner with its answer count and Pull, Maybe and Skip percentages. Detailed shows each operator’s portrait and want percentage among that operator’s respondents. The Single Banner layout fits one banner in 1080 × 1080 pixels and splits longer operator lists over numbered cards. Opening the preview takes a snapshot so the download and clipboard copy use the figures shown even if results refresh.
+The Results tab offers **Export results** when a visible banner has answers. The PNG includes one row per answered, visible banner with its answer count and Pull, Maybe, Skip and Owned percentages. Detailed shows each operator’s portrait and want percentage among that operator’s respondents. The Single Banner layout fits one banner in 1080 × 1080 pixels and splits longer operator lists over numbered cards. Opening the preview takes a snapshot so the download and clipboard copy use the figures shown even if results refresh.
 
 Importing a browser or exported Pull Planner plan remains a one-time import.
 Optional **Yes, sync** links acquisition goals in both directions on this browser,
@@ -34,14 +34,13 @@ cascades account ballots. Existing same-origin/ingress protections and guest wri
 limits apply. Conflicts refresh in place without reloading the application.
 
 Results contain aggregates only. A banner with any wanted operator counts as Pull;
-otherwise Good to have counts as Maybe, and remaining answers count as Skip.
-Percentages use answers for each banner/operator, not fabricated sample totals.
+otherwise Good to have counts as Maybe. A fully skipped banner counts as Owned on submission when the imported roster includes all featured operators. Its featured operator answers count as Owned too. Off-banner returning limited answers keep their individual choices. Skip and Owned are separate percentages of all answers for each banner or operator. Historical ballots keep their original classification until explicitly updated. The image toggle changes personal export labels only.
 Potential averages include positive copy goals only. Visible results refresh every
 30 seconds and on focus. Empty and unavailable results are labelled.
 
 Migration `0021_pull_poll.sql` is additive and uses the deployment’s accounts DB.
 Native Preview’s existing recovery/migration workflow applies it only to isolated
-Preview. Worker fallbacks read shipped static catalogues, preserving bundle limits.
+Preview. Migration `0037_pull_poll_owned.sql` adds the ownership outcome to the same ballot row. Submissions send only the eligible banner IDs and store the featured lineup for those banners with the ballot revision. Worker fallbacks read shipped static catalogues, preserving bundle limits.
 The two illustrations in `config/pull-poll-art.json` use the reference mockup’s
 immutable asset pins while their live catalogue artwork is pending.
 
@@ -51,10 +50,9 @@ is planned, when the planned potential is teal. Positive targets at or below the
 potential are disabled; P6 owners can still choose Don’t Want or Nice to have. Planner
 sync converts between target potentials and additional copies without changing the roster.
 
-Detailed Results “You” badges use the same stamp classification and shared colours as the plan tags: Pull green, Maybe yellow, Skip red, with the matching higher-copy tier colours. Detailed result operator bars use Pull/Maybe/Skip segments. Each operator opens an
+Detailed Results “You” badges use the same stamp classification and shared colours as the plan tags: Pull green, Maybe yellow, Skip red, with the matching higher-copy tier colours. Detailed result operator bars use Pull/Maybe/Skip/Owned segments. Each operator opens an
 artwork-and-pie-chart dialog with aggregate P1–P6 slices and independent Skip/Maybe
-filters. Counts come directly from ballot JSON aggregates; no voter identity is exposed
-and no database migration is needed.
+filters. Counts come directly from ballot JSON aggregates without exposing voter identities.
 
 ## Endfield edition
 
