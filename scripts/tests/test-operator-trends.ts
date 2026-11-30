@@ -5,6 +5,8 @@ import { calculate, createBuild, initialTarget, type Profile } from '../../lib/d
 import { damageTimeline } from '../../lib/dps/damageTimeline';
 import { operatorRelease } from '../../lib/operators/operatorAvailability';
 import { effectiveRosterStat } from '../../lib/operators/rosterSort';
+import { placePortraits } from '../../lib/operator-trends/chartLayout';
+
 import { trendPoints, type TrendsOperator } from '../../lib/operator-trends/metrics';
 
 const profiles = archive.operators as unknown as Profile[];
@@ -65,4 +67,16 @@ test('a regeneration aura scales to allies but a permanent skill has no finite t
   assert.equal(point.y.value, calculate(build('skadi2', 2), initialTarget).hps! * 5);
   assert.equal(point.y.targets, 5);
   assert.deepEqual(trendPoints([op], profiles, { ...pick, y: 'total-skill-healing' }), []);
+});
+
+test('portrait labels use available space without drawing twice at the same plot position', () => {
+  const points = [
+    { name: 'Ansel', x: 0.1, y: 0.4 },
+    { name: 'Hibiscus', x: 0.1, y: 0.4 },
+    { name: 'Ptilopsis', x: 0.85, y: 0.7 },
+  ];
+  const laidOut = placePortraits(points, 360, 250, 40, 24);
+  assert.deepEqual([...laidOut.keys()], ['Ansel', 'Ptilopsis']);
+  assert.equal(laidOut.get('Ansel'), 'right');
+  assert.equal(laidOut.get('Ptilopsis'), 'left');
 });

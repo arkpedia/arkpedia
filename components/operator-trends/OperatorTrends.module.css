@@ -117,39 +117,84 @@
   white-space: nowrap;
 }
 
-.dot {
+.marker {
   position: absolute;
   translate: -50% 50%;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  inline-size: 24px;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
 }
 
-.dot::after {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1px solid var(--panel-grad);
-  background: var(--point-color);
-  opacity: 0.8;
+.marker img {
+  display: block;
+  object-fit: cover;
+  border-block-end: 2px solid var(--point-color);
+  border-radius: var(--radius);
+  background: var(--row-grad);
 }
 
-.dot:hover,
-.dot[aria-pressed='true'] {
+.marker:hover,
+.marker[aria-pressed='true'] {
   z-index: 1;
 }
 
-.dot:hover::after,
-.dot[aria-pressed='true']::after {
+.marker:hover img,
+.marker[aria-pressed='true'] img {
   outline: 2px solid var(--teal);
   outline-offset: 1px;
-  opacity: 1;
+}
+
+.markerName {
+  display: none;
+  position: absolute;
+  max-inline-size: 172px;
+  padding-inline: 4px;
+  overflow: hidden;
+  background: var(--panel-grad);
+  color: var(--text);
+  font: 11px / 16px var(--font-mono);
+  letter-spacing: normal;
+  text-transform: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.marker:is([data-show-label='true'], [aria-pressed='true'], :hover) .markerName {
+  display: block;
+}
+
+.marker[data-label='right'] .markerName,
+.marker[data-label='left'] .markerName {
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+.marker[data-label='right'] .markerName {
+  inset-inline-start: calc(50% + var(--portrait-size) / 2 + 5px);
+}
+
+.marker[data-label='left'] .markerName {
+  inset-inline-end: calc(50% + var(--portrait-size) / 2 + 5px);
+}
+
+.marker[data-label='above'] .markerName,
+.marker[data-label='below'] .markerName {
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+
+.marker[data-label='above'] .markerName {
+  inset-block-end: calc(50% + var(--portrait-size) / 2 + 5px);
+}
+
+.marker[data-label='below'] .markerName {
+  inset-block-start: calc(50% + var(--portrait-size) / 2 + 5px);
 }
 
 .detail {

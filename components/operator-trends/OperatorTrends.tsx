@@ -200,7 +200,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           {community && ranking?.roster && ` · ${ranking.contributors.toLocaleString('en-US')} opted-in accounts`}
         </p>
         <InfoPopover label="How Operator Trends works">
-          <p>Point colors show rarity. Release dates use the Global calendar, and stats match Operators.</p>
+          <p>Portrait borders show rarity. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar, and stats match Operators.</p>
           <p>Combat uses the <Link href="/dps-calculator">DPS Calculator</Link> at max promotion, level and available skill rank, with full trust, potential 1 and no module.</p>
           <p>Best modeled picks the highest value on the skill axis, preferring Y when both axes use skills. Both values come from the same skill.</p>
           <p>Per-hit damage averages the modeled strikes and sums damage across affected enemies. Healing assumes allies in range have enough missing HP. Totals estimate one finite activation, including modeled opening damage.</p>
