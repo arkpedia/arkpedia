@@ -1,4 +1,4 @@
-import type { GetStaticProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
@@ -9,6 +9,7 @@ import { releaseQueueDemo } from '@/components/dashboard/releaseQueueDemo';
 import type { Catalog } from '@/components/dashboard/CampaignEditor';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
 import type { UpdateContent, UpdateDraft } from '@/lib/site-updates/types';
+import { dashboardEnv } from '@/lib/dashboard/access';
 import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigationSettings';
 import { defaultPageVisibility, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
 
@@ -85,6 +86,11 @@ export default function AdminPreview() {
   </DashboardRequest.Provider>;
 }
 
-export const getStaticProps: GetStaticProps = () =>
-  process.env.ARKPEDIA_PREVIEW === '1' || process.env.NODE_ENV === 'development'
+export const getServerSideProps: GetServerSideProps = async ({ res }) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const env = dashboardEnv();
+  // The private Worker authenticates all requests before forwarding them to Next.
+  const privateReview = env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging' && !!env.ARKPEDIA_APP_REVIEW_KEY;
+  return privateReview || process.env.ARKPEDIA_PREVIEW === '1' || process.env.NODE_ENV === 'development'
     ? { props: {} } : { notFound: true };
+};
