@@ -70,6 +70,7 @@ import EventModeOverview from '@/components/events/EventModeOverview';
 import type { EventVideo, EventVideosFile } from '@/lib/events/eventVideos';
 import { RewardTile } from '@/components/events/RewardTile';
 import { rewardSkin } from '@/lib/events/rewardArtwork';
+import { outfitRewardName } from '@/lib/events/outfitRewardName.mjs';
 import { rewardSummary, type RewardSummary } from '@/lib/events/rewardSummary';
 import { getAllOperators } from '@/lib/operators/operators';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
@@ -676,7 +677,11 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   const artAspect = cgImages.length > 0 ? CG_ASPECT : POSTER_ASPECT;
 
   const skinImageByName = new Map(allSkins.filter((s) => s.image).map((s) => [s.name, s.image as string]));
-  const skinNameById = new Map(allSkins.filter((s) => s.skinId && s.name).map((s) => [s.skinId as string, s.name]));
+  const skinById = new Map(allSkins.filter((s) => s.skinId && s.name).map((s) => [s.skinId as string, s]));
+  const outfitIcon = (name: string, id?: string) => {
+    const canonicalName = (id && skinById.get(id)?.name) || outfitRewardName(name);
+    return findSkinIconPath(canonicalName) ?? skinImageByName.get(canonicalName) ?? null;
+  };
   const eventRewards = await readShippedTable<CosmeticRewardData>('event-rewards.json');
   const videos = ((await import('@/data/event-videos.json')).default as EventVideosFile).events[event.name] ?? [];
   // The store's Chinese item names in English, where the Global tables have them.
@@ -691,9 +696,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // stage; a rerun's from its /Rerun page), else the event record's one-off wiki import.
   const storeEntry = ((await import('@/data/event-stores.json')).default as EventStoresFile).events[event.name];
   const wikiStores = storeEntry?.stores;
-  const rawStores: EventRewardBlock[] = wikiStores?.length
+  const sourceStores: EventRewardBlock[] = wikiStores?.length
     ? wikiStoreBlocks(wikiStores, storeEntry?.region)
     : getEventRewards(event.name).map((store) => ({ ...store, items: store.items.map((item) => ({ ...item, name: storeNames[item.name] ?? item.name })) }));
+  const rawStores = sourceStores.map(store => ({ ...store, items: store.items.map(item => {
+    const skin = item.type === 'skin' && item.id ? skinById.get(item.id) : null;
+    return skin?.model && skin.name === item.name ? { ...item, name: `${skin.model} / ${skin.name}` } : item;
+  }) }));
   const fromOriginal = !!rewardEntry?.inheritsFrom && (rewardEntry.groups ?? []).some((g) => g.inherited);
   const fromCn = storeEntry?.region === 'CN' || rewardEntry?.region === 'CN' || (rewardEntry?.groups ?? []).some((g) => g.region === 'CN');
   const rewardNote = fromOriginal
@@ -729,7 +738,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       stock: item.stock ?? '1',
       // Null while the image repository has not published the icon: the row keeps its
       // box without a broken image, and the release quarantines it (rewardIconPath).
-      iconPath: rewardIconPath({ ...item, id: item.id ?? (item.type === 'furniture' ? furnitureIds.get(furnitureKey(item.name)) ?? null : null) }, (skinName) => findSkinIconPath(skinName) || skinImageByName.get(skinName) || null, publicFileExists),
+      iconPath: rewardIconPath({ ...item, id: item.id ?? (item.type === 'furniture' ? furnitureIds.get(furnitureKey(item.name)) ?? null : null) }, name => outfitIcon(name, item.id), publicFileExists),
     })),
   }));
   // The rewards the game tables list beyond the store: sign-in events, gifts, missions and
@@ -747,9 +756,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     if (item.kind === 'free-roll') return rewardIconPath({ name: 'Headhunting Permit', type: 'material', id: null }, () => null, publicFileExists);
     return rewardIconPath(
       { name: item.name, iconName: item.iconName, type: item.kind === 'outfit' ? 'skin' : 'material', id: item.id ?? null },
-      // By the skin id first: a CN reward names its outfit in Chinese ("阿罗玛 / 舒心野趣"),
-      // and the icon is under the English name the outfit record gives that id.
-      (skinName) => findSkinIconPath((item.id && skinNameById.get(item.id)) || (skinName.split(' / ').pop() ?? skinName)) || null,
+      name => outfitIcon(name, item.id),
       publicFileExists,
     );
   };
@@ -844,10 +851,19 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // Each page keeps only its own event's and banner's regional windows (regionalScheduleSlice).
   finalize: async (props) => {
     const skins = getAllSkins();
-    props = { ...props, summary: props.summary ? { ...props.summary, rows: props.summary.rows.map(row => row.label !== 'Outfits' ? row : { ...row, items: row.items.map(item => {
+    const outfitIcons = new Map<string, string>();
+    const summary = props.summary ? { ...props.summary, rows: props.summary.rows.map(row => row.label !== 'Outfits' ? row : { ...row, items: row.items.map(item => {
       const skin = rewardSkin(item.name, skins, item.iconPath);
-      return skin?.image ? { ...item, artwork: skin.image } : item;
-    }) }) } : null };
+      const iconPath = item.iconPath ?? rewardIconPath({ name: item.name, type: 'skin', id: skin?.skinId ?? null },
+        name => findSkinIconPath(skin?.name ?? outfitRewardName(name)) ?? skin?.image ?? null, publicFileExists);
+      if (iconPath) outfitIcons.set(item.name, iconPath);
+      return { ...item, iconPath, ...(skin?.image ? { artwork: skin.image } : {}) };
+    }) }) } : null;
+    const rewardStores = outfitIcons.size ? props.rewardStores.map(store => ({ ...store, items: store.items.map(item => {
+      const iconPath = outfitIcons.get(item.name);
+      return !item.iconPath && iconPath ? { ...item, iconPath } : item;
+    }) })) : props.rewardStores;
+    props = { ...props, summary, rewardStores };
     if (!props.bannerName && props.name === TALULAH_EVENT) {
       const [pulls, gacha] = await Promise.all([
         readPublishedContentPageProps<{ scheduledBanners?: { name: string; poolId?: string }[] }>('/pulls'),

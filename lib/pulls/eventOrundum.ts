@@ -42,11 +42,11 @@ export function eventOrundumExtras(events: readonly PullEventReward[], grants: r
     const start = Date.parse(event.startAt ?? '');
     const end = Date.parse(event.shopEndAt ?? event.endAt ?? '');
     if (!event.rerun || !Number.isFinite(start) || !(end > +now)) return [];
-    return [{ id: purpleKey(event), title: event.name.replace(/^\[[^\]]+\]\s*/, ''), amount: PURPLE_CERT_ORUNDUM, start, source: null,
+    return [{ id: purpleKey(event), kind: 'rerun' as const, title: event.name.replace(/^\[[^\]]+\]\s*/, ''), amount: PURPLE_CERT_ORUNDUM, start, source: null,
       eligibility: 'Select if you expect to redeem the full stock with Intelligence Certificates.' }];
   });
   const announced = grants.filter(grant => grant.server === server && Date.parse(grant.endAt ?? grant.startAt) > +now).map(grant => ({
-    id: `mail:${grant.id}`, title: grant.title, amount: grant.amount, start: Date.parse(grant.startAt), source: grant.source, eligibility: grant.eligibility,
+    id: `mail:${grant.id}`, kind: grant.kind, title: grant.title, amount: grant.amount, start: Date.parse(grant.startAt), source: grant.source, eligibility: grant.eligibility,
   }));
   return [...reruns, ...announced].sort((a, b) => a.start - b.start);
 }
