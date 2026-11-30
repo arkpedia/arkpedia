@@ -13,6 +13,17 @@ export interface LoginOrundum {
   singleClaim?: boolean;
 }
 
+export interface EventRewardNotice {
+  global?: string;
+  cn?: string;
+}
+
+export function selectEventRewardNotice(notice: EventRewardNotice | undefined, server: GameServer) {
+  if (server === 'en' && notice?.global) return { url: notice.global, region: 'Global' };
+  if (notice?.cn) return { url: notice.cn, region: 'CN' };
+  return null;
+}
+
 export interface AnnouncedOrundum {
   id: string;
   kind: 'questionnaire' | 'maintenance';
@@ -37,16 +48,18 @@ export function validAnnouncedOrundum(grant: AnnouncedOrundum): boolean {
 export const purpleKey = (event: PullEventReward) => `purple:${event.cnAct ?? event.name}`;
 export const PURPLE_CERT_ORUNDUM = 2_000;
 
-export function eventOrundumExtras(events: readonly PullEventReward[], grants: readonly AnnouncedOrundum[], now: Date, server: GameServer) {
+export function eventOrundumExtras(events: readonly PullEventReward[], grants: readonly AnnouncedOrundum[], now: Date, server: GameServer, notices?: Record<string, EventRewardNotice>) {
   const reruns = events.flatMap(event => {
     const start = Date.parse(event.startAt ?? '');
     const end = Date.parse(event.shopEndAt ?? event.endAt ?? '');
     if (!event.rerun || !Number.isFinite(start) || !(end > +now)) return [];
-    return [{ id: purpleKey(event), kind: 'rerun' as const, title: event.name.replace(/^\[[^\]]+\]\s*/, ''), amount: PURPLE_CERT_ORUNDUM, start, source: null,
+    const notice = selectEventRewardNotice(notices?.[event.event ?? event.name], server);
+    return [{ id: purpleKey(event), kind: 'rerun' as const, title: event.name.replace(/^\[[^\]]+\]\s*/, ''), amount: PURPLE_CERT_ORUNDUM, start,
+      source: notice?.url ?? null, sourceRegion: notice?.region ?? null,
       eligibility: 'Select if you expect to redeem the full stock with Intelligence Certificates.' }];
   });
   const announced = grants.filter(grant => grant.server === server && Date.parse(grant.endAt ?? grant.startAt) > +now).map(grant => ({
-    id: `mail:${grant.id}`, kind: grant.kind, title: grant.title, amount: grant.amount, start: Date.parse(grant.startAt), source: grant.source, eligibility: grant.eligibility,
+    id: `mail:${grant.id}`, kind: grant.kind, title: grant.title, amount: grant.amount, start: Date.parse(grant.startAt), source: grant.source, sourceRegion: null, eligibility: grant.eligibility,
   }));
   return [...reruns, ...announced].sort((a, b) => a.start - b.start);
 }

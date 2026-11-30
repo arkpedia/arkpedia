@@ -8,7 +8,7 @@ import { eventCalendarWindow } from '@/lib/schedule/eventCalendarWindow';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { DAY_MS, parseInstant, serverCalendarTime, serverDayBoundary } from '@/lib/time/servers.mjs';
-import { validAnnouncedOrundum, type AnnouncedOrundum, type LoginOrundum } from './eventOrundum';
+import { validAnnouncedOrundum, type AnnouncedOrundum, type EventRewardNotice, type LoginOrundum } from './eventOrundum';
 
 const amount = (items: readonly TableRewardItem[]) => items.reduce((sum, item) =>
   item.id === '4003' && Number.isSafeInteger(item.count) && item.count > 0 ? sum + item.count : sum, 0);
@@ -45,12 +45,36 @@ export function compileLoginOrundum(events: readonly ScheduleEvent[], file: Even
   }).filter((reward, index, all) => all.findIndex(other => other.activity === reward.activity && other.startAt === reward.startAt) === index);
 }
 
+// Archived official posts for two reruns whose CN schedule entries predate timingSource.
+const archivedRerunNotices: Record<string, string> = {
+  '[Rerun] Act or Die Rerun': 'https://ak.hypergryph.com/news/5107',
+  '[Rerun] Ato Rerun': 'https://ak.hypergryph.com/news/7369',
+};
+
+const globalNotice = /^https:\/\/(?:www\.)?arknights\.global\/news\/\d+\/?$/;
+const cnNotice = /^https:\/\/ak\.hypergryph\.com\/news\/\d+(?:\.html|\/)?$/;
+
+export function compileEventRewardNotices(events: readonly ScheduleEvent[], file: EventRewardsFile, loginOrundum: readonly LoginOrundum[]) {
+  const loginEvents = new Set(loginOrundum.map(reward => reward.event));
+  const notices: Record<string, EventRewardNotice> = {};
+  for (const event of events) {
+    if (!loginEvents.has(event.name) && !/rerun/i.test(event.name)) continue;
+    const groups = file.events[event.name]?.groups ?? [];
+    const sources = groups.filter(group => !group.inherited).map(group => group.source);
+    const global = [event.global.timingSource, ...sources].find(url => url && globalNotice.test(url));
+    const cn = [event.cn.timingSource, ...sources, archivedRerunNotices[event.name]].find(url => url && cnNotice.test(url));
+    if (global || cn) notices[event.name] = { ...(global ? { global } : {}), ...(cn ? { cn } : {}) };
+  }
+  return notices;
+}
+
 /** The nightly compiler imports these reviewed, dated records from the same source as event supplements. */
 export async function compileEventOrundum(events = getAllEvents()) {
   const file = await readShippedTable<EventRewardsFile>('event-rewards.json');
   const grants = [...launchGrants as AnnouncedOrundum[], ...((announcements as { orundumGrants?: AnnouncedOrundum[] }).orundumGrants ?? [])].filter(validAnnouncedOrundum);
   const byId = new Map(grants.map(grant => [grant.id, grant]));
-  return { loginOrundum: compileLoginOrundum(events, file), announcedOrundum: [...byId.values()] };
+  const loginOrundum = compileLoginOrundum(events, file);
+  return { loginOrundum, announcedOrundum: [...byId.values()], eventRewardNotices: compileEventRewardNotices(events, file, loginOrundum) };
 }
 
 /** New deployments can render a previous content release while the next nightly export runs. */

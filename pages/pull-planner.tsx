@@ -1,4 +1,4 @@
-import { eventOrundumExtras, loginOrundumByDate, type LoginOrundum, type AnnouncedOrundum } from '@/lib/pulls/eventOrundum';
+import { eventOrundumExtras, loginOrundumByDate, selectEventRewardNotice, type EventRewardNotice, type LoginOrundum, type AnnouncedOrundum } from '@/lib/pulls/eventOrundum';
 import { compileEventOrundum, compatibleEventOrundum } from '@/lib/pulls/eventOrundumServer';
 import { applyShopReview, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
 import { compileShopReview } from '@/lib/skin-shop-review/compile';
@@ -131,7 +131,16 @@ function ReportRow({ what, how, pulls, off }: { what: string; how: ReactNode; pu
   );
 }
 
-function LoginOrundumRow({ rewards }: { rewards: readonly (LoginOrundum & { amount: number })[] }) {
+function RewardNoticeLink({ url, region }: { url: string; region?: string | null }) {
+  return <a className="ghost btn-sm" href={url} target="_blank" rel="noreferrer">
+    {region ? `Official ${region} notice` : 'Official notice'} <ExternalLinkIcon />
+  </a>;
+}
+
+function LoginOrundumRow({ rewards, notices }: {
+  rewards: readonly (LoginOrundum & { amount: number })[];
+  notices?: Record<string, EventRewardNotice>;
+}) {
   if (!rewards.length) return null;
 
   const events = new Map<string, { amount: number; estimated: number }>();
@@ -149,13 +158,20 @@ function LoginOrundumRow({ rewards }: { rewards: readonly (LoginOrundum & { amou
       <details>
         <summary><span>Login Orundum</span><RewardAmount resource="orundum" amount={total} iconOnly /></summary>
         <ul className="reading-copy">
-          {Array.from(events, ([name, reward]) => <li key={name}>
-            <span>
-              <Link href={`/events/${encodeURIComponent(name)}#rewards/login-event`} prefetch={false}>{name.replace(/^\[[^\]]+\]\s*/, '')}</Link>
-              {reward.estimated > 0 && <small className="hint">{reward.estimated === reward.amount ? 'CN estimate' : `${formatNumber(reward.estimated)} from CN estimates`}</small>}
-            </span>
-            <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
-          </li>)}
+          {Array.from(events, ([name, reward]) => {
+            const title = name.replace(/^\[[^\]]+\]\s*/, '');
+            const notice = selectEventRewardNotice(notices?.[name], 'en');
+            return <li key={name}>
+              <span>
+                <Link href={`/events/${encodeURIComponent(name)}#rewards/login-event`} prefetch={false}>{title}</Link>
+                {reward.estimated > 0 && <small className="hint">{reward.estimated === reward.amount ? 'CN estimate' : `${formatNumber(reward.estimated)} from CN estimates`}</small>}
+              </span>
+              <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
+              {notice && <InfoPopover label={`Login reward notice for ${title}`}>
+                <RewardNoticeLink {...notice} />
+              </InfoPopover>}
+            </li>;
+          })}
         </ul>
       </details>
     </td>
@@ -166,9 +182,9 @@ function IntelligenceCertificateIcon() {
   return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
 }
 
-type PullsProps = { loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
+type PullsProps = { loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
 
-export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, backlogSources, loginOrundum = [], announcedOrundum = [] }: PullsProps) {
+export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [selectedOrundumExtras, setSelectedOrundumExtras] = useState<string[]>([]);
@@ -345,7 +361,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
 
   const banners = useMemo(() => (now ? scheduledBanners.filter(b => planningWindowEnd(b) > now.getTime()).sort((a, b) => a.start.localeCompare(b.start)) : []), [now, scheduledBanners]);
   const rewardEvents = useMemo(() => now ? scheduledEvents.filter(event => eventRewardsEnd(event) > now.getTime()) : [], [now, scheduledEvents]);
-  const extraRewards = useMemo(() => now ? eventOrundumExtras(scheduledEvents, announcedOrundum, now, server) : [], [scheduledEvents, announcedOrundum, now, server]);
+  const extraRewards = useMemo(() => now ? eventOrundumExtras(scheduledEvents, announcedOrundum, now, server, eventRewardNotices) : [], [scheduledEvents, announcedOrundum, now, server, eventRewardNotices]);
   const claims = account?.server === server ? account.rewardClaims : undefined;
   const openEventShops = rewardEvents.filter(event => eventShopPermits(event) > 0 && now && Date.parse(event.startAt ?? event.start) <= now.getTime());
   const picked = useMemo(
@@ -622,10 +638,10 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                   <span className={workspace.rewardTitle}>{reward.title}</span>
                   <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
                 </label>
-                {reward.source && <InfoPopover label={`Eligibility and notice for ${reward.title}`}>
+                <InfoPopover label={`Eligibility and notice for ${reward.title}`}>
                   <p>{reward.eligibility}</p>
-                  <a className="ghost btn-sm" href={reward.source} target="_blank" rel="noreferrer">Official notice <ExternalLinkIcon /></a>
-                </InfoPopover>}
+                  {reward.source && <RewardNoticeLink url={reward.source} region={reward.sourceRegion} />}
+                </InfoPopover>
               </li>)}
             </ul>
           </section>}
@@ -704,7 +720,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 </td>
                 <td>{formatOneDecimal(haul.wishOrundum / ORUNDUM_PER_PULL)}</td>
               </tr>
-              {at && <LoginOrundumRow rewards={at.login} />}
+              {at && <LoginOrundumRow rewards={at.login} notices={eventRewardNotices} />}
               {at?.selectedExtras.map(reward => <ReportRow key={reward.id} what={reward.title}
                 how={<span className={workspace.rewardSource}>{reward.kind === 'rerun' && <span title="Intelligence Certificate shop"><IntelligenceCertificateIcon /><span className="visually-hidden">Intelligence Certificate shop</span></span>}
                   <RewardAmount resource="orundum" amount={reward.amount} /></span>} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
@@ -755,11 +771,12 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
   const skinCatalogue = pullSkinCatalogue(skins, skinReleaseDates(events, skins), pointers);
   const predicted = new Set(getEventCalendar().filter(event => event.isPredicted).map(event => event.name));
   const skinCollections = pullSkinCollections(events, skins, skinCatalogue, predicted);
-  return { props: { ...await compileEventOrundum(), scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
+  return { props: { ...await compileEventOrundum(events), scheduledEvents: getPullEventSchedule(backlogSources), backlogSources, skinCatalogue, skinCollections, cnShopReview: compileShopReview(events, skins, skinCatalogue, predicted, pointers), scheduledBanners, bannerOdds: getBannerOdds(scheduledBanners) } };
 }, { finalize: async ({ cnShopReview, ...released }) => {
   const active = applyShopReview(released.skinCatalogue, released.skinCollections, await liveShopReview(cnShopReview ?? null, released.skinCatalogue));
-  const grants = released.loginOrundum === undefined ? await compatibleEventOrundum() : {};
-  const props = withLightRegionalTable({ ...released, ...grants, skinCatalogue: active.catalogue, skinCollections: active.collections });
+  const grants = released.loginOrundum === undefined || released.eventRewardNotices === undefined
+    ? await compatibleEventOrundum() : undefined;
+  const props = withLightRegionalTable({ ...grants, ...released, skinCatalogue: active.catalogue, skinCollections: active.collections });
   const current = await withPullPlannerDynamicArt(currentPullPlan({ ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents) }, Date.now()));
   if (current.backlogSources) return { ...current, backlogSources: fillFromDeployment(current.backlogSources, bundledBacklogSources()) };
   // A release exported before backlogSources joined the props. The first content
