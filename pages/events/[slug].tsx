@@ -878,6 +878,10 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       return !item.iconPath && iconPath ? { ...item, iconPath } : item;
     }) })) : props.rewardStores;
     props = { ...props, summary, rewardStores };
+    if (process.env.ARKPEDIA_PREVIEW === '1') {
+      const { withPreviewEventMail } = await import('@/lib/events/previewMail');
+      props = withPreviewEventMail(props);
+    }
     if (!props.bannerName && props.name === TALULAH_EVENT) {
       const [pulls, gacha] = await Promise.all([
         readPublishedContentPageProps<{ scheduledBanners?: { name: string; poolId?: string }[] }>('/pulls'),

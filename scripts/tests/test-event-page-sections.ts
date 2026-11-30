@@ -10,6 +10,7 @@ import { imageConfigDefault } from 'next/dist/shared/lib/image-config';
 import EventDetailPage from '../../pages/events/[slug]';
 import { tableRewardStores } from '../../lib/events/tableRewards';
 import { totalRewards } from '../../lib/events/rewardTotals';
+import { withPreviewEventMail } from '../../lib/events/previewMail';
 
 /*
  * /events/[slug] with nothing linked, or with less than every section.
@@ -117,6 +118,20 @@ test('mail-only notices open directly and shared login inventory is counted once
   const login = { kind: 'login' as const, title: 'Sign-in', source, items: [item] };
   const repeated = tableRewardStores([login, { ...mail, includedInLogin: true }], () => null);
   assert.deepEqual(totalRewards(repeated), totalRewards(stores));
+});
+
+test('Preview can review the Persona 3 mail once without overriding published mail', () => {
+  const props = {
+    name: '[Side Story ‐ Crossover] Sur le lac lune vivante',
+    rewardStores: tableRewardStores([], () => null),
+    summary: { sources: ['Login event'], rows: [{ label: 'Headhunting', items: [{ name: 'Full Moon ten-roll', count: 2, iconPath: null }] }] },
+  };
+  const preview = withPreviewEventMail(props);
+  assert.deepEqual(preview.summary.sources, ['Login event', 'Mail']);
+  assert.deepEqual(preview.summary.rows[0].items.map(item => item.count), [2, 10]);
+  assert.equal(withPreviewEventMail(preview), preview);
+  const otherEvent = { ...props, name: 'Another event' };
+  assert.equal(withPreviewEventMail(otherEvent), otherEvent);
 });
 
 test('an event with announced news has a News tab after its other sections; one without has none', () => {
