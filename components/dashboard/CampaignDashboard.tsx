@@ -11,6 +11,7 @@ import PageMaintenance from '@/components/dashboard/PageMaintenance';
 import PageVisibility from '@/components/dashboard/PageVisibility';
 import NavigationEditor from '@/components/dashboard/NavigationEditor';
 import SkinShopReview from '@/components/dashboard/SkinShopReview';
+import OfflineEvents from '@/components/dashboard/OfflineEvents';
 import SiteUpdates from '@/components/dashboard/SiteUpdates';
 import ReleaseQueue, { type ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
 import styles from '@/components/dashboard/CampaignEditor.module.css';
@@ -38,6 +39,7 @@ const releaseViews = [
   { value: 'queue', label: 'Queue' },
   { value: 'announcements', label: 'Announcements' },
   { value: 'skin-planner', label: 'Skin Planner' },
+  { value: 'offline-events', label: 'Offline events' },
 ] as const;
 
 const navigationViews = [{ value: 'menu', label: 'Menu layout' }, { value: 'unlisted', label: 'Unlisted pages' }] as const;
@@ -55,6 +57,8 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
   const queueActive = tab === 'releases' && releaseView === 'queue';
   const [openedGuides, setOpenedGuides] = useState(tab === 'guides');
   const [openedAnnouncements, setOpenedAnnouncements] = useState(announcementsActive);
+  const offlineEventsActive = tab === 'releases' && releaseView === 'offline-events';
+  const [openedOfflineEvents, setOpenedOfflineEvents] = useState(offlineEventsActive);
   const [openedQueue, setOpenedQueue] = useState(queueActive);
   const [openedMaintenance, setOpenedMaintenance] = useState(tab === 'maintenance');
   const [openedNavigation, setOpenedNavigation] = useState(tab === 'navigation' && navigationView === 'menu');
@@ -63,6 +67,7 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     // Keep in-progress drafts and release notes when switching sections.
     if (announcementsActive) setOpenedAnnouncements(true);
     if (queueActive) setOpenedQueue(true);
+    if (offlineEventsActive) setOpenedOfflineEvents(true);
     if (tab === 'navigation' && navigationView === 'menu') setOpenedNavigation(true);
     const query = subview && subview !== 'queue' ? { tab: value, view: subview } : { tab: value };
     void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
@@ -114,6 +119,9 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       </div>
       <div {...tabPanelProps('dashboard-releases', 'skin-planner')} hidden={releaseView !== 'skin-planner'}>
         {tab === 'releases' && releaseView === 'skin-planner' && <SkinShopReview />}
+      </div>
+      <div {...tabPanelProps('dashboard-releases', 'offline-events')} hidden={releaseView !== 'offline-events'}>
+        {(offlineEventsActive || openedOfflineEvents) && <OfflineEvents demo={sample} />}
       </div>
       <div {...tabPanelProps('dashboard-releases', 'announcements')} hidden={releaseView !== 'announcements'}>
         {(announcementsActive || openedAnnouncements) && <SiteUpdates active={announcementsActive} />}

@@ -49,6 +49,7 @@ import { loadVideoArchive } from '@/lib/music/youtubeArchiveServer';
 import type { VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
 import type { TwitchStream } from '@/lib/community/twitch';
 import { EVENTS } from '@/lib/schedule/eventsConfig';
+import { withPublishedOfflineEvents } from '@/lib/offline-events/server';
 import { CommunityEvent } from '@/lib/schedule/eventTypes';
 
 // Serialized variants -- getStaticProps can only return JSON-safe data,
@@ -190,7 +191,7 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   const enrichedVideos = await enrichWithLiveStatus(rawVideos, process.env.YOUTUBE_API_KEY);
   const [videoContext, archivedVideos] = await Promise.all([loadVideoDiscoveryContext(props.now), loadVideoArchive()]);
   const videos = featuredChannelVideos([...enrichedVideos, ...archivedVideos], props.now, videoContext);
-  const communityEvent = [...EVENTS].filter(event => {
+  const communityEvent = (await withPublishedOfflineEvents(EVENTS)).filter(event => {
     const end = event.endTime ? new Date(event.endTime) : new Date(new Date(event.startTime).getTime() + 86400000);
     return end.getTime() >= now.getTime();
   }).sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())[0] || null;

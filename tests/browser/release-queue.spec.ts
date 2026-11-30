@@ -76,3 +76,45 @@ test('review existing pages, save an optional major note, and approve a release'
   await expect(page.getByRole('region', { name: 'Active releases' }).getByRole('button')).toHaveCount(0);
   expect(entry.note?.major).toBe(true);
 });
+
+test('import offline event drafts and publish only the reviewed entry', async ({ page }, info) => {
+  const event = {
+    name: 'Sample Endfield exhibition', country: 'Japan', lat: 35.67, lng: 139.76,
+    startTime: '2026-12-16T10:00:00+09:00', endTime: '2026-12-21T18:00:00+09:00',
+    url: 'https://example.org/exhibition', kind: 'collab',
+  };
+  await page.goto('/admin-preview?tab=releases&view=offline-events');
+  await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
+  const section = page.getByRole('region', { name: 'Offline events' });
+  await expect(section.getByText('No drafts to review.')).toBeVisible();
+  await section.getByRole('button', { name: 'Import drafts', exact: true }).click();
+  const importer = page.getByRole('dialog', { name: 'Import offline event drafts' });
+  const field = importer.getByRole('textbox', { name: 'Draft batch from the weekly report' });
+  await field.fill('invalid draft batch');
+  await importer.getByRole('button', { name: 'Import as drafts' }).click();
+  await expect(importer.getByRole('alert')).toHaveText('Paste a valid JSON batch from the weekly report.');
+  await field.fill(JSON.stringify({ events: [event, event] }));
+  await importer.getByRole('button', { name: 'Import as drafts' }).click();
+  await expect(section.getByRole('status')).toHaveText('Imported 1 draft. Skipped 1 duplicate.');
+  await expect(section.getByText('Published from Admin')).not.toBeVisible();
+  const drafts = section.getByRole('list', { name: 'Draft events' });
+  await expect(drafts.getByRole('link', { name: 'Source' })).toHaveAttribute('href', event.url);
+  await drafts.getByRole('button', { name: 'Edit' }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit offline event draft' });
+  await editor.getByRole('textbox', { name: 'Name', exact: true }).fill('Reviewed Endfield exhibition');
+  await expect(editor.getByRole('textbox', { name: 'Start time with UTC offset' })).toHaveValue(event.startTime);
+  await editor.getByRole('button', { name: 'Save draft' }).click();
+  await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
+
+  await drafts.getByRole('button', { name: 'Publish', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Publish to World?' });
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
+  await drafts.getByRole('button', { name: 'Publish', exact: true }).click();
+  await confirm.getByRole('button', { name: 'Publish event' }).click();
+  await expect(section.getByRole('status')).toHaveText('Sample event published.');
+  await expect(drafts).not.toBeVisible();
+  await section.getByText('Published from Admin').click();
+  await expect(section.getByText('Reviewed Endfield exhibition')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
