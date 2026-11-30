@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import type { PullEventReward, UpcomingBanner } from '../../lib/pulls/pulls';
+import { fixturePageProps } from './census-routes';
 
 async function fits(dialog: Locator) {
   const overflow = await dialog.evaluate(root => [...root.querySelectorAll<HTMLElement>('*'), root as HTMLElement]
@@ -12,27 +13,24 @@ async function fits(dialog: Locator) {
 
 test('banner deadline, Income, calculation and plan balance use the same rewards and OP setting', async ({ page }) => {
   test.setTimeout(90000);
+  const day = 86_400_000;
+  const now = Date.now();
+  const startAt = new Date(now - day).toISOString();
+  const endAt = new Date(now + 7 * day).toISOString();
   const event: PullEventReward = {
-    name: 'Planner test event', event: 'Planner test event',
-    start: '2026-12-01', end: '2026-12-08',
-    startAt: '2026-12-01T15:00:00Z', endAt: '2026-12-08T11:00:00Z',
-    rerun: false, inBacklog: false, op: 12, opSource: 'global', hasShop: true,
+    name: 'Deadline test event', event: 'Deadline test event',
+    start: startAt.slice(0, 10), end: endAt.slice(0, 10), startAt, endAt,
+    rerun: false, op: 23, opSource: 'global', inBacklog: false, hasShop: true,
     wishActId: null, wishDays: 0, wishOrundum: 0,
   };
   const banner: UpcomingBanner = {
-    ...event, name: 'Planner test banner', category: 'Event', days: 7,
+    ...event, name: 'Deadline test banner', category: 'limited', days: 8,
     sixStars: [], alsoRatedUp: [], image: null, cnAct: null, poolId: null, ruleType: null,
     freeDaily: 0, freeTicket: 0, freePulls: 0,
   };
-  await page.clock.setFixedTime(new Date('2026-12-02T16:00:00Z'));
-  // Supply the shared deadline even after the live catalogue has retired its matching banners.
-  await page.route('**/pull-planner', async route => {
-    const response = await route.fetch();
-    const html = await response.text();
-    const match = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html)!;
-    const data = JSON.parse(match[1]);
-    Object.assign(data.props.pageProps, { scheduledEvents: [event], scheduledBanners: [banner] });
-    await route.fulfill({ response, body: html.replace(match[1], JSON.stringify(data).replace(/</g, '\\u003c')) });
+  await fixturePageProps(page, '/pull-planner', (props: { scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[] }) => {
+    props.scheduledEvents = [event];
+    props.scheduledBanners = [banner];
   });
   await page.goto('/pull-planner');
   const plan = {version: 1, orundum: '60300', originite: '60', permits: '10', reservedOP: '18', until: banner.end,

@@ -42,16 +42,21 @@ export function fullFightDamageTimeline(build: Build, phases: DamageTargetPhase[
   return { ...timeline[0].model, phases: timeline };
 }
 
-export function damageTimeline(build: Build, target: Target, active = calculate(build, target)): DamageTimeline | null {
+export function damageTimeline(
+  build: Build, target: Target, active = calculate(build, target), primaryOnly = false,
+): DamageTimeline | null {
   const b = normalize(build);
   const skill = b.character.skills.find(s => s.slot === b.skill);
-  if (skill?.token || b.plotSummon || active.hps !== null || active.damage <= 0) return null;
+  const damage = primaryOnly ? active.primaryDamage : active.damage;
+  const dps = active.interval ? damage / active.interval : null;
+  if (active.custom || skill?.token || b.plotSummon || active.hps !== null || active.damage <= 0) return null;
   if (!skill) {
-    if (active.dps === null) return null;
-    return { attackDps: active.dps, attackInterval: active.attackInterval, skill: null, opening: null };
+    if (dps === null) return null;
+    return { attackDps: dps, attackInterval: active.attackInterval, skill: null, opening: null };
   }
 
   const rank = skill.ranks[b.rank - 1];
+  if (skill.useArchiveAction && rank.downtime) return null;
   const retreats = b.operator === 'amiya' && b.skill === 3;
   const timing = b.character.skillTiming?.[b.skill];
   const recovery: DamageRecovery | undefined = !retreats && (skill.eventRecovery || timing || skill.manual) && !(rank.charges > 1)
@@ -60,7 +65,7 @@ export function damageTimeline(build: Build, target: Target, active = calculate(
       ...(skill.eventRecovery ?? { kind: 'time', automatic: timing === 'auto' }) }
     : undefined;
   const normal = calculate({ ...b, skill: 0 }, target);
-  const attackDps = normal.dps ?? 0;
+  const attackDps = normal.interval ? (primaryOnly ? normal.primaryDamage : normal.damage) / normal.interval : 0;
   const attackInterval = normal.damage > 0 ? normal.attackInterval : 0;
   const base = { attackDps, attackInterval, recovery };
   if (skill.eventRecovery?.nextAttack && active.empowered) {
@@ -70,20 +75,21 @@ export function damageTimeline(build: Build, target: Target, active = calculate(
   }
   if (active.dps === null && ['attack', 'volley', 'cast'].includes(active.damageUnit)) {
     return { ...base, skill: null, opening: {
-      label: active.source, damage: active.damage, replacesAttack: skill.eventRecovery?.nextAttack,
+      label: active.source, damage, replacesAttack: skill.eventRecovery?.nextAttack ?? skill.archive?.actions[b.rank - 1]?.nextAttack,
     } };
   }
-  const permanent = b.operator === 'hsgma2' && b.skill === 1 && rank.duration === -1;
+  const permanent = b.operator === 'hsgma2' && b.skill === 1 && rank.duration === -1
+    || skill.useArchiveAction && skill.archive?.actions[b.rank - 1]?.permanent;
   const duration = permanent ? Infinity : rank.duration > 0 ? rank.duration : rank.max_duration;
-  if (!(duration > 0) || active.dps === null) return null;
+  if (!(duration > 0) || dps === null) return null;
 
   return {
     ...base,
-    skill: { duration, dps: active.dps, retreats },
+    skill: { duration, dps, retreats },
     // S3 applies the ATK buff before launching the anchor. The throw uses the
     // rank's atk_scale and is separate from the attacks during the stance.
     opening: b.operator === 'ulpia' && b.skill === 3
-      ? { label: 'Anchor throw', damage: mitigate(active.atk * rank.atk_scale, 'Physical', target) }
+      ? { label: 'Anchor throw', damage: mitigate(active.atk * rank.atk_scale, 'Physical', target) * (primaryOnly ? 1 : active.openingTargets) }
       : null,
   };
 }
@@ -161,7 +167,7 @@ export function simulateEnemyHp({
   hitInterval?: number;
 }) {
   const frames = fight ?? [{ name: '', def: target.def, res: target.res }];
-  const timingModel = damageTimeline(build, target);
+  const timingModel = damageTimeline(build, target, undefined, true);
   if (!timingModel) return null;
   const clock = damageEventClock(timingModel, activation, repeat, hitInterval);
   const casts = clock?.casts ?? damageCasts(timingModel, activation, duration, repeat, hitInterval);
@@ -175,7 +181,7 @@ export function simulateEnemyHp({
 
   for (const [index, form] of frames.entries()) {
     const phaseTarget = { ...target, def: form.def, res: form.res };
-    const model = damageTimeline(build, phaseTarget);
+    const model = damageTimeline(build, phaseTarget, undefined, true);
     if (!model) return null;
     const state = form.invulnerable ? 'invulnerable' : 'active';
     phases.push({ start: time, name: form.name, target: phaseTarget, state });
