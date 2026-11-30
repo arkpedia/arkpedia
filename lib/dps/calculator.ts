@@ -33,6 +33,7 @@ export interface Profile {
     token: null | { id: string; name: string; phases: Profile['phases'] };
     slot: number;
     name: string;
+    icon?: string;
     elite: number;
     ranks: Values[];
     archive?: SkillReference;

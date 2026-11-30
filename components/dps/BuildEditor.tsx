@@ -1,5 +1,8 @@
 import { buildTargetLimit, defaultSource, normalize, profile, rankLabel, selectedModule, type Build, type Profile } from '@/lib/dps/calculator';
 import { isHealingProfile } from '@/lib/dps/healing';
+import { ContentImg } from '@/components/content/ContentImage';
+import InfoPopover from '@/components/ui/InfoPopover';
+import { getSkillIconPath } from '@/lib/operators/operatorIconPaths';
 import { Pick } from './ComparisonPlot';
 import css from './Dps.module.css';
 
@@ -47,24 +50,63 @@ function updateBuild(b: Build, changes: Partial<Build>, survival?: boolean) {
     next.skill = p.skills.find((s) => !s.useArchiveAction && s.elite <= next.elite)?.slot ?? 0;
   return normalize(next);
 }
+type SkillChoice = { slot: number; name: string; icon?: string | null; shortLabel?: string };
+
+export function SkillButtons({ label, choices, selected, onSelect }: {
+  label: string; choices: SkillChoice[]; selected: number; onSelect: (slot: number) => void;
+}) {
+  return <div className={css.skillButtons} role="group" aria-label={label}>
+    {choices.map(({ slot, name, icon, shortLabel }) => {
+      const short = slot ? 'S' + slot : shortLabel ?? name;
+      const fullName = slot ? short + ' · ' + name : name;
+      return <button key={slot} type="button" className={'filter-chip ' + css.skillButton}
+        aria-label={fullName} title={fullName} aria-pressed={selected === slot} onClick={() => onSelect(slot)}>
+        {icon && <ContentImg src={icon} alt="" width={26} height={26} onError={event => {
+          event.currentTarget.hidden = true;
+        }} />}
+        {short}
+      </button>;
+    })}
+  </div>;
+}
+
 export function DamageSource({ b, update, survival }: { b: Build; update: (v: Build) => void; survival?: boolean }) {
   const p = profile(b);
   if (!p.skills.length) return null;
-  const options = p.skills
+  const options: SkillChoice[] = p.skills
     .filter(s => s.elite <= b.elite && (!survival || (p.id !== 'skadi2' || s.slot !== 3)
       && (!s.useArchiveAction || s.archive?.actions[b.rank - 1]?.kind === 'attack')))
     .map((s) => ({
-      label: 'S' + s.slot + ' · ' + (cnSkills[p.id]?.[s.slot - 1] || s.name)
-        + (s.useArchiveAction && !s.archive?.actions[Math.min(b.rank, s.ranks.length) - 1] ? ' · Unmodeled' : ''),
-      value: String(s.slot),
+      slot: s.slot,
+      name: cnSkills[p.id]?.[s.slot - 1] || s.name,
+      icon: s.icon ?? getSkillIconPath(p.name, s.name),
     }));
-  if (allowsNormal(p, survival))
-    options.unshift({
-      value: '0',
-      label: defaultSource(b),
-    });
-  return <Pick label={isHealingProfile(p) ? 'Source' : 'Damage source'} value={b.skill} options={options}
-    change={v => update(updateBuild(b, { skill: +v, targetCount: 1, customDamage: undefined }, survival))} />;
+  const basic = defaultSource(b);
+  if (allowsNormal(p, survival)) options.unshift({
+    slot: 0,
+    name: basic,
+    shortLabel: basic.endsWith('aura') ? 'Aura' : basic === 'Normal heal' ? 'Heal' : 'Basic',
+  });
+  const skill = p.skills.find(s => s.slot === b.skill);
+  const current = options.find(option => option.slot === b.skill);
+  const description = skill?.archive?.descriptions[b.rank - 1];
+  const note = skill?.useArchiveAction && (skill.archive?.actions[b.rank - 1]
+    ? 'Partial model. Special effects may be excluded.'
+    : 'No automatic model. Enter custom damage to compare.');
+  return <div className={css.skillPicker}>
+    <SkillButtons label={isHealingProfile(p) ? 'Source' : 'Damage source'} choices={options} selected={b.skill}
+      onSelect={slot => {
+        if (slot !== b.skill) update(updateBuild(b, { skill: slot, targetCount: 1, customDamage: undefined }, survival));
+      }} />
+    {current && <div className={css.skillCaption}>
+      <span>{current.name}{b.skill > 0 && <small>{rankLabel(b.rank)}</small>}</span>
+      {(description || note) && <InfoPopover label="Skill details">
+        <strong>{current.name}</strong>
+        {description?.split('\n').filter(Boolean).map((line, index) => <p key={index}>{line}</p>)}
+        {note && <p>{note}</p>}
+      </InfoPopover>}
+    </div>}
+  </div>;
 }
 
 export function CustomSkillDamage({ b, update }: { b: Build; update: (v: Build) => void }) {
@@ -97,15 +139,17 @@ export function CustomSkillDamage({ b, update }: { b: Build; update: (v: Build) 
 export function TargetsHit({ b, update }: { b: Build; update: (v: Build) => void }) {
   const { maximum, hit, opening, assumptionLimit, clustered } = buildTargetLimit(b);
   if (maximum <= 1) return null;
-  return <div className={css.quickSource}>
-    <label className={css.field}>
+  return <div className={css.targetCount}>
+    <label>
       Targets hit
       <input type="number" min={1} max={maximum} step={1} value={b.targetCount ?? 1}
         onChange={event => update(normalize({ ...b, targetCount: event.currentTarget.valueAsNumber }))} />
     </label>
-    {!assumptionLimit && <small>Up to {maximum} enemies</small>}
-    {clustered && <small>Assumes all enemies are within each blast.</small>}
-    {opening > hit && <small>Opening hit uses this count. Skill attacks hit up to {hit} blocked enemies.</small>}
+    {!assumptionLimit && <small>Max {maximum}</small>}
+    {(clustered || opening > hit) && <InfoPopover label="Target count assumptions">
+      {clustered && <p>All enemies are within each blast.</p>}
+      {opening > hit && <p>The opening hit uses this count. Skill attacks hit up to {hit} blocked enemies.</p>}
+    </InfoPopover>}
   </div>;
 }
 export default function BuildEditor({ b, update, hideSource, survival, cycle }: { b: Build; update: (v: Build) => void; hideSource?: boolean; survival?: boolean; cycle?: boolean }) {
