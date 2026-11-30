@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import type { PullEventReward, UpcomingBanner } from '../../lib/pulls/pulls';
 
 async function fits(dialog: Locator) {
   const overflow = await dialog.evaluate(root => [...root.querySelectorAll<HTMLElement>('*'), root as HTMLElement]
@@ -11,18 +12,33 @@ async function fits(dialog: Locator) {
 
 test('banner deadline, Income, calculation and plan balance use the same rewards and OP setting', async ({ page }) => {
   test.setTimeout(90000);
-  await page.goto('/pull-planner');
-  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps;
-  const event = data.scheduledEvents.find((event: {name: string; op: number; endAt: string; inBacklog: boolean}) => !event.inBacklog && event.op > 0
-    && Date.parse(event.endAt) > Date.now() && data.scheduledBanners.some((banner: {event: string; endAt: string}) => banner.event === event.name && banner.endAt === event.endAt));
-  expect(event, 'an event ending with its banner').toBeTruthy();
-  const banner = data.scheduledBanners.find((banner: {event: string}) => banner.event === event.name);
+  const event: PullEventReward = {
+    name: 'Deadline reward fixture', event: 'Deadline reward fixture', start: '2030-10-17', end: '2030-10-31',
+    startAt: '2030-10-17T11:00:00Z', endAt: '2030-10-31T11:00:00Z', rerun: false,
+    op: 20, opSource: 'global', inBacklog: false, hasShop: true, wishActId: null, wishDays: 0, wishOrundum: 0,
+  };
+  const banner: UpcomingBanner = {
+    ...event, name: 'Deadline banner fixture', event: event.name, category: 'Limited', days: 14,
+    sixStars: ['Saria'], alsoRatedUp: [], image: null, cnAct: null, poolId: null, ruleType: null,
+    freeDaily: 1, freeTicket: 10, freePulls: 24,
+  };
+  // Pin the paired closing instant. The deployed catalogue does not always contain an
+  // active event with rewards that end at the exact same instant as its banner.
+  const response = await page.request.get('/pull-planner');
+  expect(response.ok()).toBeTruthy();
+  const { props } = JSON.parse((await response.text()).match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/)![1]);
+  Object.assign(props.pageProps, { scheduledEvents: [event], scheduledBanners: [banner], bannerOdds: {} });
+  await page.route(/\/_next\/data\/[^/]+\/(?:pull-planner|pulls)\.json(?:\?|$)/, route => route.fulfill({ json: props }));
   const plan = {version: 1, orundum: '60300', originite: '60', permits: '10', reservedOP: '18', until: banner.end,
     manualEventDate: '', bannerName: banner.name, monthlyCard: true, includeBacklog: false, annihilationDone: false,
     doneEvents: [], doneKeys: [], clearedReruns: [], future: {},
     goals: [{banner: banner.name, spendOn: banner.end, bannerEndAt: banner.endAt, pulls: 40}]};
-  await page.evaluate(plan => localStorage.setItem('arkpedia.pull-plan.v1', JSON.stringify(plan)), plan);
-  await page.reload();
+  await page.clock.setFixedTime(new Date('2030-10-20T12:00:00Z'));
+  await page.goto('/stages/supplies');
+  await page.evaluate(async plan => {
+    localStorage.setItem('arkpedia.pull-plan.v1', JSON.stringify(plan));
+    await (window as unknown as { next: { router: { push: (path: string) => Promise<boolean> } } }).next.router.push('/pull-planner');
+  }, plan);
   const row = page.locator('article').filter({has: page.getByRole('button', {name: `Edit ${banner.name}`, exact: true})});
   const available = row.getByRole('button', {name: /available pulls.*show breakdown/});
   const number = (value: string) => Number(value.replace(/[,\s]/g, '').replace('−', '-').replace(/pulls$/, ''));

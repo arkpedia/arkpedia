@@ -455,20 +455,34 @@ test.describe('cards lift, and only by paint', () => {
   for (const [route, least] of Object.entries(LIFT_ROUTES)) {
     test(`${route}: every picture card rises on hover and keyboard focus, moves no layout box, and does not shrink when pressed`, async ({ page }) => {
       await readOnly(page);
-      await page.goto(route);
-      if (route === "/world") await page.getByRole('tab', { name: 'YouTube', exact: true }).click();
-      // The first banner follows today's schedule and may have no published art yet.
-      // Exercise the poster card using an illustrated banner, not its empty fallback.
       if (route === '/') {
-        await page.locator('.front-gacha-thumb:has(img)').first().click();
+        // The poster should be exercised even when the current schedule has no illustrated banner.
+        const response = await page.request.get('/');
+        expect(response.ok()).toBeTruthy();
+        const { props } = JSON.parse((await response.text()).match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/)![1]);
+        const now = props.pageProps.now ?? Date.now();
+        const start = new Date(now - 86_400_000).toISOString(), end = new Date(now + 86_400_000).toISOString();
+        props.pageProps.ongoingBanners = [{
+          name: 'Illustrated banner fixture', category: 'standard_pool', pull_type: 'standard',
+          start, end, global_window: { startAt: start, endAt: end }, six_stars: [], five_stars: [],
+          banner_image: '/site-updates/tools-menu-desktop.png',
+        }];
+        await page.route(/\/_next\/data\/[^/]+\/index\.json(?:\?|$)/, request => request.fulfill({ json: props }));
+        await page.goto('/stages/supplies');
+        await page.evaluate(async () => {
+          await (window as unknown as { next: { router: { push: (path: string) => Promise<boolean> } } }).next.router.push('/');
+        });
         await expect(page.locator('.front-gacha-poster-wrap img')).toBeVisible();
-      }
+      } else await page.goto(route);
+      if (route === "/world") await page.getByRole('tab', { name: 'YouTube', exact: true }).click();
       await settle(page);
       const cards = await pictureCards(page);
       const kinds = [...new Map(cards.filter((c) => !NO_LIFT[c.kind]).map((c) => [c.kind, c])).values()];
       expect(kinds.length, `${route} shows at least ${least} kinds of picture card`).toBeGreaterThanOrEqual(least);
       for (const card of kinds) {
         const el = page.locator(`[data-motion-card="${card.id}"]`);
+        // The shelf pauses on focus. Hold its position before hovering a specific card.
+        await el.evaluate(element => element.closest<HTMLElement>('.skin-shelf-viewport')?.focus({ preventScroll: true }));
         await el.scrollIntoViewIfNeeded();
         await page.mouse.move(0, 0);
         const rest = await el.evaluate((e) => ({ box: `${(e as HTMLElement).offsetLeft},${(e as HTMLElement).offsetTop},${(e as HTMLElement).offsetWidth},${(e as HTMLElement).offsetHeight}`, shadow: getComputedStyle(e).boxShadow, height: document.documentElement.scrollHeight }));
