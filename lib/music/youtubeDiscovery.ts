@@ -15,9 +15,16 @@ export const VIDEO_TOPICS = [
   { value: 'other', label: 'Other' },
 ] as const;
 export type VideoTopic = typeof VIDEO_TOPICS[number]['value'];
+const ARKNIGHTS_THEME_PLAY = /\barknights\s+theme\s+play\b/i;
+
 export const discoveryVideoTopic = (video: YouTubeVideo): VideoTopic => {
+  // Theme Play is a squad restriction and takes precedence over saved model categories.
+  const themedRunTopic = ARKNIGHTS_THEME_PLAY.test(video.title) ? 'clears' : undefined;
   // Old published pages can still carry the retired combined gameplay category.
-  for (const topic of [video.topicHint, video.classifiedTopic]) if (VIDEO_TOPICS.some(item => item.value === topic)) return topic as VideoTopic;
+  for (const topic of [video.topicHint, themedRunTopic, video.classifiedTopic]) {
+    const category = VIDEO_TOPICS.find(item => item.value === topic);
+    if (category) return category.value;
+  }
   return videoTopic(video.title);
 };
 export const filterDiscoveryVideos = (videos: YouTubeVideo[]) => videos.filter(video => !isBannedContent(video.title)
@@ -26,6 +33,7 @@ export const filterDiscoveryVideos = (videos: YouTubeVideo[]) => videos.filter(v
 /** Conservative title rules, most specific first. A creator is never assigned a
  * permanent topic: the same channel can publish a guide, a song and an opinion. */
 export function videoTopic(title: string): VideoTopic {
+  if (ARKNIGHTS_THEME_PLAY.test(title)) return 'clears';
   if (/\b(skins?|outfits?|costumes?|live\s?2d|l2d)\b|皮肤|時装|スキン|스킨/i.test(title)) return 'skins';
   if (/\b(song|music|bgm|ost|soundtrack|theme|cover|remix|voice[\s-]?lines?|amv|mmd|animation|animated|animatic|pv|ep|trailer|teaser)\b|音楽|歌曲|音乐|ボイス集|语音|語音|애니메이션/i.test(title)) return 'media';
   const stage = /\b[a-z]{1,4}(?:-[a-z]{1,3})?-\d+(?:-\d+)?\b|(?<![\d-])\b\d{1,2}-\d+\b(?!-\d)/i.test(title);
