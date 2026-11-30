@@ -7,12 +7,13 @@ import type { EnemyLevel } from '../../lib/enemies/enemyTypes';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
 import type { DamageRecovery } from '../../lib/dps/skillCasts';
-import { survivalRosterVersion } from '../../lib/dps/survivalRoster';
+import { calculatorRosterVersion, survivalRosterVersion } from '../../lib/dps/survivalRoster';
 import type { AttackType, Attacker, CalculatorRoster, DefenderSkillRank, EnemyAbility, PatriotStances, SurvivalRoster } from '../../lib/dps/survivalRoster';
 
 const catalogue = getEnemyBundles().flatMap(bundle => bundle.enemies);
 const targets = enemyTargets();
 writeFileSync('public/dps-roster.json', JSON.stringify({
+  version: calculatorRosterVersion,
   operators: deploymentAllies(),
   enemyIcons: Object.fromEntries(catalogue.flatMap(enemy => enemy.icon ? [[enemy.id, enemy.icon]] : [])),
 } satisfies CalculatorRoster) + '\n');
