@@ -47,6 +47,7 @@ export function sourceAction({
   parts: Record<DamageType, number>;
   injury: number;
   cadence: number | null;
+  strikes: number;
   unit: DamageUnit;
   name: string;
   note: string;
@@ -61,9 +62,11 @@ export function sourceAction({
     focus = false;
   let unit: DamageUnit = 'attack';
   let injuryAmp = 1;
+  let strikes = 1;
   const amount = (type: DamageType, scale: number) => mitigate(atk * scale, type, t);
   const hit = (type: DamageType, scale = 1, count = 1) => {
     parts[type] += amount(type, scale) * count;
+    strikes = Math.max(strikes, count);
   };
   const art = () => hit('Arts');
   const trigger = (label: string, damageUnit: DamageUnit) => {
@@ -114,6 +117,7 @@ export function sourceAction({
       const shots = s['attack@times'] ?? s.times ?? 1;
       const scale = (s['attack@atk_scale'] ?? s.atk_scale ?? 1) * (traitActive ? (m.atk_scale ?? 1) : 1);
       const ignore = (a.def_penetrate_fixed ?? 0) * Math.min(penetrationStacks, a.max_stack_cnt ?? 0);
+      strikes = shots;
       parts.Physical = shots * mitigate(atk * scale, 'Physical', { ...t, def: Math.max(0, t.def - ignore) });
       if (slot) {
         name = shots + '-shot volley';
@@ -398,8 +402,9 @@ export function sourceAction({
           (id === 'doroth' && slot === 1) || (id === 'wulfen' && slot === 2)
             ? { ...t, def: t.def * (1 + s.def) }
             : t;
+        strikes = id === 'wulfen' && slot === 2 ? 2 : 1;
         parts[id === 'doroth' && slot === 3 ? 'Arts' : 'Physical'] =
-          (id === 'wulfen' && slot === 2 ? 2 : 1) *
+          strikes *
           mitigate(
             atk * (s.trap_atk_scale ?? s.atk_scale) * (proc ? (m.atk_scale ?? 1) : 1),
             id === 'doroth' && slot === 3 ? 'Arts' : 'Physical',
@@ -410,6 +415,7 @@ export function sourceAction({
         'One ground target, one trap, owner ATK at placement. No chained explosions or previous trap stacks.';
       if (id === 'rfrost' && slot === 2 && inRange) {
         hit('Physical', s.atk_scale, s.times);
+        strikes = 1 + s.times;
         name = 'Welcome Mat and follow-up shots';
         note =
           'The enemy triggers one trap inside Frost’s attack range. Each follow-up shot applies DEF independently.';
@@ -438,6 +444,7 @@ export function sourceAction({
         parts,
         injury: locked ? 0 : rawInjury * injuryAmp * Math.max(0.05, 1 - t.injuryRes / 100),
         cadence,
+        strikes,
         unit,
         name,
         note,

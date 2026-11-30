@@ -94,6 +94,16 @@ export function damageTimeline(
   };
 }
 
+/** Total modeled output for one activation. Permanent stances and effects
+ * without a supported activation window have no finite total. */
+export function damagePerActivation(build: Build, target: Target, active: ReturnType<typeof calculate>) {
+  const model = damageTimeline(build, target, active);
+  if (!model) return null;
+  if (!model.skill) return model.opening?.damage ?? null;
+  if (!Number.isFinite(model.skill.duration)) return null;
+  return model.skill.dps * model.skill.duration + (model.opening?.damage ?? 0);
+}
+
 function damageEventClock(timeline: DamageTimeline, start: number, repeat: boolean, hitInterval: number) {
   const recovery = timeline.recovery;
   return repeat && recovery && recovery.kind !== 'time'

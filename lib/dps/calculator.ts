@@ -437,7 +437,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     parts[custom.type] = boundedCount(custom.hits, 100) * mitigate(base * Math.min(10000, custom.percent) / 100, custom.type, t);
     const cadence = custom.interval && Number.isFinite(custom.interval) && custom.interval > 0
       ? Math.max(0.1, Math.min(1200, custom.interval)) : null;
-    source = { parts, cadence, injury: 0, name: selected!.name, unit: cadence ? 'attack' : 'cast',
+    source = { parts, cadence, strikes: boundedCount(custom.hits, 100), injury: 0, name: selected!.name, unit: cadence ? 'attack' : 'cast',
       note: 'Custom estimate using the build’s base ATK and the entered damage values.' };
   }
   if (archiveAction) {
@@ -448,11 +448,12 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     const damageTarget = type === 'Physical' && skill.def_ignore
       ? { ...t, def: Math.max(0, t.def - skill.def_ignore) } : t;
     const parts: Record<DamageType, number> = { Physical: 0, Arts: 0, True: 0, Elemental: 0 };
+    const repeats = skill.hits ?? (archiveAction.kind === 'attack' && !skill.atk_scale ? hits : 1);
+    const bombs = skill.bombs ? Math.min(skill.bombs, targetCount) : 1;
     if (archiveAction.kind !== 'attack' || p.basicAttack !== 'None' || ['Liberator', 'Phalanx Caster'].includes(branch)) {
-      const repeats = skill.hits ?? (archiveAction.kind === 'attack' && !skill.atk_scale ? hits : 1);
       parts[type] = repeats * mitigate(atk * scale * rangeScale, type, damageTarget);
       if (skill.followup_hits) parts[type] += skill.followup_hits * mitigate(atk * skill.followup_scale, type, damageTarget);
-      if (skill.bombs) parts[type] *= Math.min(skill.bombs, targetCount);
+      parts[type] *= bombs;
       if (archiveAction.splashScale) {
         secondaryDamage = repeats * mitigate(atk * scale * rangeScale * archiveAction.splashScale, type, damageTarget);
       }
@@ -461,6 +462,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
       parts,
       cadence: archiveAction.kind === 'cast' || archiveAction.kind === 'trigger' ? null
         : archiveAction.kind === 'tick' ? skill.period : interval,
+      strikes: (repeats + (skill.followup_hits ?? 0)) * bombs,
       unit: archiveAction.kind,
       name: selected!.name,
       injury: 0,
@@ -481,6 +483,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
       name: 'Blood’s Whisper tick',
       cadence: skill.interval_damage,
       unit: 'tick',
+      strikes: 1,
       note: 'Tick rate only during the summon’s active damage window. Redeployment and lure travel are excluded.',
     };
     splash = 0;
@@ -514,6 +517,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
       name: token.name + (oneUse ? ' activation' : usesOwner ? ' aura' : ' attack'),
       injury: 0,
       cadence: oneUse ? null : usesOwner ? skill.interval : tokenInterval,
+      strikes: 1,
       unit: oneUse ? (p.id === 'otter' ? 'detonation' : 'activation') : usesOwner ? 'tick' : 'attack',
       note:
         'One summon. ' +
@@ -567,6 +571,9 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     element: elements[p.id],
     components,
     damage,
+    // Mean damage of one strike across all affected enemies. Secondary damage
+    // components on the same strike are included in that strike.
+    damagePerHit: empowered ? empowered.damagePerHit * targetCount : damage / (source?.strikes ?? hits),
     dps: cadence ? damage / cadence : null,
     healing,
     hps: healing?.hps ?? null,

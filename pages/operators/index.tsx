@@ -41,7 +41,7 @@ import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import {
   compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBirthdayLabel, rosterCommunityValue, rosterMetadata,
-  rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_STAT_SORTS, type RosterOperator, type RosterSort,
+  rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type RosterOperator, type RosterSort,
 } from '@/lib/operators/rosterSort';
 import type { CommunityRosterRankings } from '@/lib/community/rankings';
 
@@ -57,17 +57,8 @@ interface Props {
 }
 
 type SortDir = 'asc' | 'desc';
-const SORTS = [
-  { value: 'rarity', label: 'Rarity' },
-  { value: 'releaseDate', label: 'Release date' },
-  { value: 'birthday', label: 'Next birthday' },
-  ...ROSTER_STAT_SORTS.map(option => ({ ...option, group: 'Stats' })),
-  ...ROSTER_PROFILE_SORTS.map(option => ({ ...option, group: 'Profile' })),
-  ...ROSTER_COMMUNITY_SORTS.map(option => ({ ...option, group: 'Community' })),
-] as const;
-
 function sortOption(value: string) {
-  return SORTS.find(option => option.value === value) ?? SORTS[0];
+  return ROSTER_SORT_OPTIONS.find(option => option.value === value) ?? ROSTER_SORT_OPTIONS[0];
 }
 
 function defaultSortDirection(field: string): SortDir {
@@ -557,7 +548,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
           </div>
 
           <div className="roster-sort-row" role="group" aria-label="Sort operators">
-            <StyledSelect className="roster-sort-picker" label="Sort by" value={sortField} options={SORTS} menuMaxHeight={720} onChange={value => {
+            <StyledSelect className="roster-sort-picker" label="Sort by" value={sortField} options={ROSTER_SORT_OPTIONS} menuMaxHeight={720} onChange={value => {
               setSortField(value);
               if (value === 'birthday' || defaultSortDirection(value) !== defaultSortDir) setSortDir('');
             }} />

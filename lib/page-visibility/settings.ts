@@ -8,6 +8,11 @@ export const managedPages = {
     title: 'Contingency Contract Battleplan',
     terms: ['CCB', 'Contingency Contract'],
   },
+  'operator-trends': {
+    href: '/guides/operator-trends',
+    title: 'Operator Trends',
+    terms: ['Powercreep', 'Operator stats', 'Damage', 'Healing'],
+  },
   dps: {
     href: '/dps-calculator',
     title: 'DPS Calculator',

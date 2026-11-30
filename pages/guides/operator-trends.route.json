@@ -1,0 +1,12 @@
+{
+  "sitemap": "static",
+  "outsideRelease": "Uses the published Operators page data and DPS Calculator catalogue without exporting a duplicate roster.",
+  "nav": [
+    {
+      "group": "guides",
+      "order": 80,
+      "label": "Operator Trends",
+      "icon": "calculator"
+    }
+  ]
+}

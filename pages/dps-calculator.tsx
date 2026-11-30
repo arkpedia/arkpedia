@@ -1,6 +1,5 @@
 import { withContentPage } from '@/lib/content/server';
-import { useContentUrl } from '@/lib/content/context';
-import { Fragment, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Fragment, useMemo, useRef, useState, type RefObject } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import BetaLabel from '@/components/ui/BetaLabel';
 import ActionPopover from '@/components/ui/ActionPopover';
@@ -29,7 +28,7 @@ import SurvivalWorkspace from '@/components/dps/SurvivalWorkspace';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import type { EnemyPreset, EnemyLevel } from '@/lib/dps/enemyTargets';
-import { calculatorRosterVersion, loadDpsCatalogue, mergeCalculatorProfiles, type CalculatorRoster } from '@/lib/dps/survivalRoster';
+import { useCalculatorRoster } from '@/lib/dps/useCalculatorRoster';
 import { deploymentSequence } from '@/lib/dps/deployment';
 import { targetControls } from '@/lib/dps/controls';
 import { damageBasis, dpsLabel } from '@/lib/dps/damageLabels';
@@ -404,19 +403,7 @@ export default function DpsCalculator(props: CalculatorProps) {
   const [mode, setMode] = useState<(typeof modes)[number]['value']>('comparison');
   const [visitedSurvival, setVisitedSurvival] = useState(false);
   const hold = useSwitchHold(modeId);
-  const [roster, setRoster] = useState<CalculatorRoster>();
-  const [rosterError, setRosterError] = useState(false);
-  const [retryRoster, setRetryRoster] = useState(0);
-  const contentUrl = useContentUrl();
-  useEffect(() => {
-    const controller = new AbortController();
-    const path = '/dps-roster.json';
-    loadDpsCatalogue<CalculatorRoster>(contentUrl(path), path, controller.signal, value => value?.version === calculatorRosterVersion).then(value => {
-      if (!controller.signal.aborted) { setRoster(value); setRosterError(false); }
-    }).catch(() => { if (!controller.signal.aborted) setRosterError(true); });
-    return () => controller.abort();
-  }, [retryRoster, contentUrl]);
-  const profiles = useMemo(() => roster ? mergeCalculatorProfiles(roster, props.profiles) : props.profiles, [roster, props.profiles]);
+  const { roster, profiles, error: rosterError, retry: retryRoster } = useCalculatorRoster(props.profiles);
   return (
     <>
       <PageMeta title="DPS Calculator" path="/dps-calculator" noindex={!props.listed}
@@ -430,10 +417,7 @@ export default function DpsCalculator(props: CalculatorProps) {
           setMode(value);
         }} />
         {rosterError && <p role="status">The full roster couldn’t load.{' '}
-          <button type="button" className="ghost btn-sm" onClick={() => {
-            setRosterError(false);
-            setRetryRoster(count => count + 1);
-          }}>Retry</button>
+          <button type="button" className="ghost btn-sm" onClick={retryRoster}>Retry</button>
         </p>}
         <div ref={hold.ref} style={hold.style}>
           <div {...tabPanelProps(modeId, 'comparison')} hidden={mode !== 'comparison'} className={css.modePanel}>

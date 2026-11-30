@@ -34,6 +34,15 @@ type ProfileSort = typeof ROSTER_PROFILE_SORTS[number]['value'];
 type CommunitySort = typeof ROSTER_COMMUNITY_SORTS[number]['value'];
 export type RosterSort = 'rarity' | 'releaseDate' | 'birthday' | StatKey | ProfileSort | CommunitySort;
 
+export const ROSTER_SORT_OPTIONS = [
+  { value: 'rarity', label: 'Rarity' },
+  { value: 'releaseDate', label: 'Release date' },
+  { value: 'birthday', label: 'Next birthday' },
+  ...ROSTER_STAT_SORTS.map(option => ({ ...option, group: 'Stats' })),
+  ...ROSTER_PROFILE_SORTS.map(option => ({ ...option, group: 'Profile' })),
+  ...ROSTER_COMMUNITY_SORTS.map(option => ({ ...option, group: 'Community' })),
+] as const;
+
 export const ROSTER_GENDERS = ['Female', 'Male', 'Other', 'Unknown'] as const;
 
 export interface RosterMetadata {
@@ -68,15 +77,15 @@ export function rosterStats(stats: OperatorStats | null | undefined): (number | 
   return STAT_KEYS.map(key => Number.isFinite(values[key]) ? values[key] : null);
 }
 
-export function rosterStatValue(operator: RosterOperator, field: StatKey): number | undefined {
+export function rosterStatValue(operator: Partial<RosterMetadata>, field: StatKey): number | undefined {
   return operator.stats?.[STAT_KEYS.indexOf(field)] ?? undefined;
 }
 
-export function rosterStatBonuses(operator: RosterOperator, field: StatKey) {
+export function rosterStatBonuses(operator: Partial<RosterMetadata>, field: StatKey) {
   return field === 'block' || field === 'redeploy' ? operator.combatBonuses?.[field] : undefined;
 }
 
-export function effectiveRosterStat(operator: RosterOperator, field: StatKey): number | undefined {
+export function effectiveRosterStat(operator: Partial<RosterMetadata>, field: StatKey): number | undefined {
   const base = rosterStatValue(operator, field);
   if (base === undefined) return undefined;
   return Object.values(rosterStatBonuses(operator, field) ?? {}).reduce((total, bonus) => total + bonus, base);
@@ -101,7 +110,7 @@ export function rosterBirthdayLabel(date: number | undefined, today: number): st
   return `${birthdayFormat.format(date)} · ${days === 0 ? 'Today' : days === 1 ? 'In 1 day' : `In ${days} days`}`;
 }
 
-export function rosterCommunityValue(field: CommunitySort, operator: RosterOperator, row: RosterRanking | undefined, contributors: number): number | undefined {
+export function rosterCommunityValue(field: CommunitySort, operator: { isFuture?: boolean; hasUpgradeModule?: boolean }, row: RosterRanking | undefined, contributors: number): number | undefined {
   switch (field) {
     case 'community-owned': return contributors && (row || !operator.isFuture) ? (row?.owned ?? 0) * 100 / contributors : undefined;
     case 'community-built': return row?.progress?.built ?? undefined;

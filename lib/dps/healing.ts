@@ -83,3 +83,12 @@ export function healingOutput(
     note,
   };
 }
+
+/** Direct heals stop at their target cap. A modeled regeneration aura applies
+ * to each requested ally in range. Conditional heals have no assumed frequency. */
+export function healingForTargets(healing: HealingOutput, allies: number) {
+  const directTargets = healing.direct ? Math.min(healing.direct.targets, allies) : 0;
+  const perHeal = (healing.direct?.amount ?? 0) * directTargets;
+  const perSecond = (healing.direct ? perHeal / healing.direct.interval : 0) + healing.regeneration * allies;
+  return { perHeal, perSecond, targets: healing.regeneration > 0 ? allies : directTargets };
+}

@@ -1,0 +1,11 @@
+# Operator Trends
+
+`/guides/operator-trends` is a direct-link guide. Admin Navigation can list it under Guides. In its default unlisted state, public navigation, search and the sitemap omit it, and the page sends a noindex directive.
+
+The default scatter plot uses Global release date and HP. Either axis can use any Operators roster sort or a calculator metric. Class, branch and rarity filters apply to both the chart and the searchable results table. The URL preserves the chosen axes, filters and combat scenario. Choose a point with the pointer, or focus the plot and use Left and Right to move between points. Operators with both requested values appear. The coverage count shows how many made it through that check.
+
+The guide reads the current content release's Operators payload and loads the same reviewed and archived profiles as the DPS Calculator. Roster stats follow the roster's maximum-promotion base stat and combat bonus rules. Combat builds use maximum promotion, level and available rank, full trust, potential 1 and no module. Enemy DEF and RES default to the calculator's settings. The requested enemy and ally counts are independently capped by the modeled attack or heal. Modeled regeneration applies to each requested ally in range. Output assumes each affected enemy has the same defenses and each affected ally can receive the full heal.
+
+Per-hit damage is the mean modeled strike across all affected enemies, including its immediate damage components. Skill DPS and HPS show active modeled output without recharge downtime. Total skill damage uses the calculator timeline estimate for one activation, including a modeled opening attack when present. Total skill healing uses modeled output over one finite activation. Permanent skills and unsupported activation windows have no total. Conditional healing and post-burst fallout are outside the plotted models.
+
+A fixed skill slot compares that slot wherever a model exists. Best modeled skill picks the highest value on the skill axis (Y first when both are skill metrics) among skills with values for both axes. Each point records which skill was used. Archived models can omit unique effects and may have uneven coverage across release years.
