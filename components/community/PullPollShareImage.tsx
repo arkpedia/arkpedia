@@ -13,14 +13,14 @@ import {drawSocialResult,socialResultCards,drawResultPanel,resultImageRows,resul
 import styles from './PullPoll.module.css';
 
 type ShareProps={banners:PollBanner[];portraits:Record<string,PollPortrait>;onClose:()=>void} & (
-  {ballot:Ballot;owned?:OwnedPotentials;results?:never;initialDetailed?:never} |
-  {results:PullPollResults;initialDetailed:boolean;ballot?:never;owned?:never}
+  {ballot:Ballot;owned?:OwnedPotentials;ownedBanners?:string[];results?:never;initialDetailed?:never} |
+  {results:PullPollResults;initialDetailed:boolean;ballot?:never;owned?:never;ownedBanners?:never}
 );
 
 /** Preview, download and clipboard all use the same snapshot and full-resolution bitmap. */
 export default function PullPollShareImage(props:ShareProps){
   const {onClose}=props;
-  const [{banners,ballot={},portraits,owned={},results}]=useState(props);
+  const [{banners,ballot={},portraits,owned={},ownedBanners=[],results}]=useState(props);
   const canvas=useRef<HTMLCanvasElement>(null),preview=useRef<HTMLDivElement>(null),stampStyles=useRef<HTMLDivElement>(null),url=useContentUrl(),descriptionId=useId();
   const [ready,setReady]=useState(false),[message,setMessage]=useState(''),[retry,setRetry]=useState(0),[display,setDisplay]=useState(props.initialDetailed?'detailed':'simple'),[bannerStamps,setBannerStamps]=useState(false),[includeOffBanner,setIncludeOffBanner]=useState(true),[showLegend,setShowLegend]=useState(true);
   const [showOwned,setShowOwned]=useState(false);
@@ -35,7 +35,7 @@ export default function PullPollShareImage(props:ShareProps){
   const stamped=!endfieldPlan&&!results&&!detailed&&bannerStamps,artWidth=stamped?1200:600;
   const planned=(b:PollBanner)=>shareOperatorInterests(b,ballot[b.id],owned).filter(op=>!detailed||includeOffBanner||!b.returningOperators?.includes(op.name));
   const tags=stamped||detailed;
-  const ownedSkips=new Set(results?[]:ownedSkipIds(answered,ballot,owned));
+  const ownedSkips=new Set(results?[]:ownedSkipIds(answered,ballot,owned,ownedBanners));
   const displayOwned=(b:PollBanner)=>showOwned&&ownedSkips.has(b.id);
   const description=results?shownResults.map(r=>[bannerTitle(r.banner),r.answers,...r.split.map(v=>v.label+' '+v.value),...r.operators.map(op=>op.name+' want a copy '+op.value)].join(', ')).join('. '):answered.map(b=>`${bannerTitle(b)}: ${displayOwned(b)?'Owned':tags&&!b.artwork?STAMP_LABELS[stampKey(ballot[b.id],b,portraits,owned) as Stamp]:pullIntent(ballot[b.id])}${detailed&&!b.artwork?`; ${planned(b).map(op=>op.interest==='maybe'?`Maybe ${op.label}`:op.label).join(', ')}`:''}`).join('. ');
 
