@@ -77,6 +77,30 @@ test('repeats attack and hit recovery with the selected enemy’s cadence or a c
   await expect(interval).toHaveCount(0);
 });
 
+test('lists every skill for a build and updates its damage with the effective target count', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  await add.fill('SilverAsh');
+  await page.getByRole('option', { name: 'SilverAsh', exact: true }).click();
+  const source = page.getByRole('combobox', { name: 'Damage source', exact: true });
+  await source.press('Enter');
+  await expect(page.getByRole('option', { name: /S1.*Power Strike/ })).toBeVisible();
+  await expect(page.getByRole('option', { name: /S2.*Rules of Survival/ })).toBeVisible();
+  await page.getByRole('option', { name: /S3.*Truesilver Slash/ }).click();
+  const targets = page.getByRole('spinbutton', { name: 'Targets hit', exact: true });
+  await expect(targets).toHaveAttribute('max', '6');
+  const dps = page.getByRole('row').filter({ hasText: '#1 SilverAsh' }).getByRole('cell').nth(1);
+  const singleTarget = Number((await dps.innerText()).replaceAll(',', ''));
+  await targets.fill('6');
+  await expect.poll(async () => Math.abs(Number((await dps.innerText()).replaceAll(',', '')) - singleTarget * 6))
+    .toBeLessThan(0.04);
+  await source.press('Enter');
+  await page.getByRole('option', { name: /S1.*Power Strike/ }).click();
+  await expect(targets).toHaveCount(0);
+  await page.getByText('Skill description', { exact: true }).click();
+  await expect(page.getByText(/Increases the ATK of next attack/)).toBeVisible();
+});
+
 test('inspects the opening hit and skill window against custom stats and an enemy preset', async ({ page }) => {
   await page.goto('/dps-calculator');
   await page.getByRole('combobox', { name: 'Add operator' }).fill('Ulpianus');

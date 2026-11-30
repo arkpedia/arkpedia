@@ -1,6 +1,7 @@
 import { elements, sourceAction } from './sources';
 import { additionalEffects } from './effects';
 import { healingAtkBonus, healingOutput } from './healing';
+import type { SkillReference, TargetRule } from './archivedSkills';
 
 type Values = Record<string, number>;
 interface Candidate {
@@ -19,10 +20,11 @@ export interface Profile {
   icon?: string;
   aliases?: string[];
   basicAttack?: 'Physical' | 'Arts' | 'Healing' | 'None';
+  normalTargets?: TargetRule;
   skillTiming?: Record<number, 'manual' | 'auto'>;
   trust: number;
   healingTrait?: Values;
-  phases: { maxLevel: number; start: number; end: number; interval: number }[];
+  phases: { maxLevel: number; start: number; end: number; interval: number; block?: number }[];
   potential: Values[];
   talents: Candidate[][];
   skills: {
@@ -33,6 +35,8 @@ export interface Profile {
     name: string;
     elite: number;
     ranks: Values[];
+    archive?: SkillReference;
+    useArchiveAction?: true;
   }[];
   alternateModule: Profile['module'];
   module: null | {
@@ -71,6 +75,13 @@ export interface Build {
   twoAlliesInRange?: boolean;
   lowCostHealingTarget?: boolean;
   healingTargetBelowHalf?: boolean;
+  targetCount?: number;
+  customDamage?: {
+    type: DamageType;
+    percent?: number;
+    hits?: number;
+    interval?: number;
+  };
 }
 export interface Target {
   def: number;
@@ -94,6 +105,9 @@ export function profile(b: Build) {
 }
 export function createBuild(p: Profile, id: number): Build {
   const operator = p.id;
+  const rank = [4, 7, 10][p.phases.length - 1];
+  const recommendedSkill = p.skills.findLast(s => !s.useArchiveAction) ?? p.skills.findLast(s =>
+    s.archive?.actions[Math.min(rank, s.ranks.length) - 1]);
   return {
     id,
     character: p,
@@ -101,8 +115,8 @@ export function createBuild(p: Profile, id: number): Build {
     elite: p.phases.length - 1,
     level: p.phases.at(-1)!.maxLevel,
     potential: 1,
-    skill: ['phatm2', 'phatom', 'skadi2', 'haruka'].includes(operator) ? 2 : (p.skills.at(-1)?.slot ?? 0),
-    rank: [4, 7, 10][p.phases.length - 1],
+    skill: ['phatm2', 'phatom', 'skadi2', 'haruka'].includes(operator) ? 2 : (recommendedSkill?.slot ?? 0),
+    rank,
     stage: ['mlyss', 'ifrit', 'logos', 'ebnhlz', 'thorns', 'vvana'].includes(operator) ? 3 : 0,
     tenacity: false,
     lastStand: false,
@@ -121,13 +135,53 @@ export function normalize(b: Build): Build {
   const p = profile(b);
   const level = Math.min(p.phases[b.elite].maxLevel, Math.max(1, Math.round(b.level)));
   const sk = p.skills.find((s) => s.slot === b.skill && s.elite <= b.elite);
-  return {
+  const next = {
     ...b,
     level,
     skill: sk?.slot ?? 0,
     rank: Math.min(b.rank, [4, 7, 10][b.elite], sk?.ranks.length ?? 10),
     stage: b.elite === 2 && level >= (selectedModule(b)?.level ?? Infinity) ? b.stage : 0,
   };
+  if (next.targetCount !== undefined) next.targetCount = boundedCount(next.targetCount, limits(next).maximum);
+  return next;
+}
+
+const reviewedTargets: Record<string, TargetRule | 'rank'> = {
+  'chen:2': 'rank', 'caledo:1': 'block', 'caledo:2': 'block',
+  'ifrit:1': 'area', 'skadi2:3': 'area', 'hsgma2:3': 'rank',
+  'doroth:2': 'area', 'doroth:3': 'area', 'warmy:2': 2,
+};
+const rankTargets = (rank: Values) => rank.max_target ?? rank['attack@max_target'];
+const areaLimit = 100;
+const maxForRule = (rule: TargetRule | undefined, block: number) => rule === 'area' ? areaLimit : rule === 'block' ? block : rule ?? 1;
+const boundedCount = (value = 1, maximum: number) =>
+  Number.isFinite(value) ? Math.max(1, Math.min(maximum, Math.floor(value))) : 1;
+
+function limits(b: Build) {
+  const skill = b.character.skills.find(s => s.slot === b.skill);
+  const action = skill?.archive?.actions[b.rank - 1];
+  const rank = skill?.ranks[b.rank - 1] ?? {};
+  const block = Math.max(1, (b.character.phases[b.elite].block ?? 1) + (rank.block ?? 0));
+  const normal = b.character.normalTargets;
+  const reviewed = reviewedTargets[b.operator + ':' + b.skill];
+  const rule = !skill ? normal : skill.useArchiveAction
+    ? action?.targets ?? (action?.kind === 'attack' || action?.nextAttack ? normal : undefined)
+    : reviewed === 'rank' ? rankTargets(rank) : reviewed ?? (b.operator === 'ulpia' && b.skill === 3 ? normal : undefined);
+  const custom = skill?.useArchiveAction && !action && usableCustomDamage(b);
+  const hit = Math.max(1, maxForRule(custom ? 'area' : rule, block));
+  const opening = b.operator === 'ulpia' && b.skill === 3 ? areaLimit : 1;
+  return { hit, opening, maximum: Math.max(hit, opening),
+    assumptionLimit: !!custom || rule === 'area' || opening === areaLimit, clustered: !!action?.cluster };
+}
+
+export function buildTargetLimit(build: Build) {
+  return limits(normalize(build));
+}
+
+function usableCustomDamage(build: Build) {
+  const source = build.customDamage;
+  if (!source || source.percent === undefined || !Number.isFinite(source.percent) || source.percent <= 0) return undefined;
+  return { ...source, percent: source.percent };
 }
 export const rankLabel = (n: number) => (n > 7 ? 'M' + (n - 7) : 'Lv ' + n);
 export function buildLabel(b: Build) {
@@ -136,7 +190,8 @@ export function buildLabel(b: Build) {
     'P' + b.potential,
     b.skill ? 'S' + b.skill + ' ' + rankLabel(b.rank) : defaultSource(b),
     b.stage ? selectedModule(b)!.name + b.stage : 'No module',
-  ].join(' · ');
+    (b.targetCount ?? 1) > 1 ? b.targetCount + ' targets' : '',
+  ].filter(Boolean).join(' · ');
 }
 export function defaultSource(b: Build) {
   if (b.operator === 'skadi2') return 'Regeneration aura';
@@ -245,7 +300,11 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
   }
   const first = talent(0),
     second = talent(1);
-  const skill = p.skills.find((s) => s.slot === b.skill)?.ranks[b.rank - 1] ?? {};
+  const selected = p.skills.find((s) => s.slot === b.skill);
+  const archiveAction = selected?.useArchiveAction ? selected.archive?.actions[b.rank - 1] : undefined;
+  const custom = selected?.useArchiveAction && !archiveAction ? usableCustomDamage(b) : undefined;
+  const available = !selected?.useArchiveAction || !!archiveAction || !!custom;
+  const skill = available && !custom ? selected?.ranks[b.rank - 1] ?? {} : {};
   let buff = ['philae', 'deepcl', 'folivo', 'lasher'].includes(p.id) ? 0 : healingAtkBonus(b, skill, second, mod?.trait ?? {});
   if (['skadi', 'graceb'].includes(p.id)) buff += first.atk ?? 0;
   if (p.id === 'phatom' && b.skill === 2) buff += (skill.times - 1) * skill.atk;
@@ -351,9 +410,10 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     }
     if (b.skill === 3) periodic = buildup(atk * skill.ep_damage_ratio) / skill.interval;
   }
-  const token = p.skills.find((s) => s.slot === b.skill)?.token;
+  const token = selected?.token;
   let sourceAtk = atk;
-  let source = sourceAction({
+  let secondaryDamage: number | undefined;
+  let source = available && !archiveAction && !custom ? sourceAction({
     id: p.id,
     slot: b.skill,
     atk,
@@ -367,7 +427,52 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     inRange: b.trapInRange,
     traitActive: b.traitActive,
     penetrationStacks: b.penetrationStacks ?? 0,
-  });
+  }) : null;
+  const targetLimits = limits(b);
+  const targetCount = boundedCount(b.targetCount, targetLimits.hit);
+  const openingTargets = boundedCount(b.targetCount, targetLimits.opening);
+  if (custom) {
+    const parts: Record<DamageType, number> = { Physical: 0, Arts: 0, True: 0, Elemental: 0 };
+    parts[custom.type] = boundedCount(custom.hits, 100) * mitigate(base * Math.min(10000, custom.percent) / 100, custom.type, t);
+    const cadence = custom.interval && Number.isFinite(custom.interval) && custom.interval > 0
+      ? Math.max(0.1, Math.min(1200, custom.interval)) : null;
+    source = { parts, cadence, injury: 0, name: selected!.name, unit: cadence ? 'attack' : 'cast',
+      note: 'Custom estimate using the build’s base ATK and the entered damage values.' };
+  }
+  if (archiveAction) {
+    const branch = p.subclass ?? p.branch;
+    const type = archiveAction.type ?? (branch === 'Phalanx Caster' ? 'Arts' : primary);
+    const scale = (targetCount === 1 ? skill.single_target_scale : undefined) ?? skill.atk_scale ?? 1;
+    const rangeScale = branch === 'Lord' && !archiveAction.melee ? 0.8 : 1;
+    const damageTarget = type === 'Physical' && skill.def_ignore
+      ? { ...t, def: Math.max(0, t.def - skill.def_ignore) } : t;
+    const parts: Record<DamageType, number> = { Physical: 0, Arts: 0, True: 0, Elemental: 0 };
+    if (archiveAction.kind !== 'attack' || p.basicAttack !== 'None' || ['Liberator', 'Phalanx Caster'].includes(branch)) {
+      const repeats = skill.hits ?? (archiveAction.kind === 'attack' && !skill.atk_scale ? hits : 1);
+      parts[type] = repeats * mitigate(atk * scale * rangeScale, type, damageTarget);
+      if (skill.followup_hits) parts[type] += skill.followup_hits * mitigate(atk * skill.followup_scale, type, damageTarget);
+      if (skill.bombs) parts[type] *= Math.min(skill.bombs, targetCount);
+      if (archiveAction.splashScale) {
+        secondaryDamage = repeats * mitigate(atk * scale * rangeScale * archiveAction.splashScale, type, damageTarget);
+      }
+    }
+    source = {
+      parts,
+      cadence: archiveAction.kind === 'cast' || archiveAction.kind === 'trigger' ? null
+        : archiveAction.kind === 'tick' ? skill.period : interval,
+      unit: archiveAction.kind,
+      name: selected!.name,
+      injury: 0,
+      note: [
+        archiveAction.splashScale && 'Nearby enemies take half the primary attack’s raw damage. Uses defenses before the RES debuff.',
+        archiveAction.cluster && 'Assumes enemies are grouped within every blast.',
+        p.id === 'mlynr' && 'Full trait stacks at activation, before kills. Kazimierz follow-up damage is separate.',
+        p.id === 'amiya' && b.skill === 2 && 'All projectiles hit one enemy.',
+        branch === 'Lord' && !archiveAction.melee && 'Assumes ranged attacks.',
+        branch === 'Spreadshooter' && 'Assumes enemies outside the boosted row.',
+      ].filter(Boolean).join(' '),
+    };
+  }
   if (summon && b.plotSummon) {
     source = {
       parts: { Physical: 0, Arts: summon.damage / summon.ticks, True: 0, Elemental: 0 },
@@ -429,25 +534,33 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
           Math.max(0.05, 1 - t.injuryRes / 100)
         : 0;
   }
-  const healing = healingOutput(b, atk, interval, skill, first, second, mod?.trait ?? {});
+  const healing = available && !custom ? healingOutput(b, atk, interval, skill, first, second, mod?.trait ?? {}) : null;
   const healingOnly = healing?.hps != null;
-  if (healingOnly) {
+  if (!available || healingOnly) {
     components.Physical = 0;
     components.Arts = 0;
     components.True = 0;
     components.Elemental = 0;
   }
-  const cadence = healingOnly ? null : source ? source.cadence : interval;
-  const damage = Object.values(components).reduce((sum, amount) => sum + amount, 0);
+  const cadence = !available || healingOnly ? null : source ? source.cadence : interval;
+  const primaryDamage = Object.values(components).reduce((sum, amount) => sum + amount, 0);
+  const damage = primaryDamage + (secondaryDamage ?? primaryDamage) * (targetCount - 1);
+  const totalScale = primaryDamage > 0 ? damage / primaryDamage : 1;
+  for (const type of Object.keys(components) as DamageType[]) components[type] *= totalScale;
   return {
+    available,
+    custom: !!custom,
+    targetCount,
+    openingTargets,
+    primaryDamage,
     base,
     firstTalent: first,
     atk,
     sourceAtk,
-    effects: additionalEffects(p.id, b.skill, atk, skill, first, mod?.trait ?? {}, t),
+    effects: available && !archiveAction && !custom ? additionalEffects(p.id, b.skill, atk, skill, first, mod?.trait ?? {}, t) : [],
     interval: cadence,
     attackInterval: interval,
-    source: healingOnly ? (healing.direct ? 'Direct healing' : 'Regeneration aura') : source?.name ?? (b.skill ? 'Skill attacks' : defaultSource(b)),
+    source: !available ? selected!.name : healingOnly ? (healing.direct ? 'Direct healing' : 'Regeneration aura') : source?.name ?? (b.skill ? 'Skill attacks' : defaultSource(b)),
     damageUnit: source?.unit ?? 'attack',
     note: source?.note ?? '',
     element: elements[p.id],
@@ -456,12 +569,12 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     dps: cadence ? damage / cadence : null,
     healing,
     hps: healing?.hps ?? null,
-    injury,
-    splash,
+    injury: available ? injury : 0,
+    splash: available ? splash : 0,
     injuryRate: cadence ? injury / cadence + periodic : null,
-    periodic,
-    summon,
-    empowered,
-    attacks: empowered ? null : hitsRequired(burstThreshold(t), injury),
+    periodic: available ? periodic : 0,
+    summon: available ? summon : null,
+    empowered: available ? empowered : null,
+    attacks: !available || empowered ? null : hitsRequired(burstThreshold(t), injury),
   };
 }
