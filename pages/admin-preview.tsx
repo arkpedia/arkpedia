@@ -8,7 +8,6 @@ import { skinShopReviewDemo } from '@/components/dashboard/skinShopReviewDemo';
 import { releaseQueueDemo } from '@/components/dashboard/releaseQueueDemo';
 import type { Catalog } from '@/components/dashboard/CampaignEditor';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
-import { offlineEventKey, parseOfflineEvent, parseOfflineEventBatch, type OfflineEventDraft } from '@/lib/offline-events/drafts';
 import type { UpdateContent, UpdateDraft } from '@/lib/site-updates/types';
 import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigationSettings';
 import { defaultPageVisibility, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
@@ -34,7 +33,6 @@ function createSampleRequest(): typeof fetch {
     (['ccb', 'dps'] as const).map(id => [id, defaultPageVisibility(id)]));
   const drafts: UpdateDraft[] = [{ id: 'sample-update', revision: 1, publishedAt: null, images: [], major: false,
     title: 'Sample site update', body: 'Review the draft and open its preview before publishing.' }];
-  let offlineEvents: OfflineEventDraft[] = [];
   return async (input, init) => {
     const url = new URL(String(input), 'https://preview.arkpedia.net');
     if (url.pathname === '/api/dashboard/navigation') {
@@ -52,34 +50,6 @@ function createSampleRequest(): typeof fetch {
         return Response.json(saved);
       }
       return Response.json([...visibility.values()]);
-    }
-    if (url.pathname === '/api/dashboard/offline-events') {
-      if (init?.method !== 'POST') return Response.json({ entries: offlineEvents });
-      const command = JSON.parse(String(init.body));
-      try {
-        if (command.action === 'import') {
-          const batch = parseOfflineEventBatch(command.content);
-          const keys = new Set(offlineEvents.map(entry => offlineEventKey(entry.event)));
-          let added = 0;
-          for (const event of batch) {
-            const key = offlineEventKey(event);
-            if (keys.has(key)) continue;
-            keys.add(key);
-            offlineEvents.push({ id: crypto.randomUUID(), event, revision: 1, publishedAt: null });
-            added++;
-          }
-          return Response.json({ entries: offlineEvents, added, skipped: batch.length - added });
-        }
-        const entry = offlineEvents.find(draft => draft.id === command.id && draft.revision === command.revision && draft.publishedAt === null);
-        if (!entry) return Response.json({ error: 'This draft changed.' }, { status: 409 });
-        if (command.action === 'save') entry.event = parseOfflineEvent(command.content);
-        if (command.action === 'publish') entry.publishedAt = Date.now();
-        if (command.action === 'discard') offlineEvents = offlineEvents.filter(draft => draft.id !== entry.id);
-        entry.revision++;
-        return Response.json({ entries: offlineEvents, refreshed: true });
-      } catch (error) {
-        return Response.json({ error: (error as Error).message }, { status: 400 });
-      }
     }
     if (url.pathname === '/api/dashboard/skin-shop-review') return skinShopReviewDemo(init);
     if (url.pathname === '/api/dashboard/site-updates') {

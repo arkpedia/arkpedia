@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { ContentContext } from '@/lib/content/context';
@@ -11,12 +12,13 @@ import PageMaintenance from '@/components/dashboard/PageMaintenance';
 import PageVisibility from '@/components/dashboard/PageVisibility';
 import NavigationEditor from '@/components/dashboard/NavigationEditor';
 import SkinShopReview from '@/components/dashboard/SkinShopReview';
-import OfflineEvents from '@/components/dashboard/OfflineEvents';
 import SiteUpdates from '@/components/dashboard/SiteUpdates';
 import ReleaseQueue, { type ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
 import styles from '@/components/dashboard/CampaignEditor.module.css';
 import CampaignEditor, { type Catalog } from '@/components/dashboard/CampaignEditor';
 import PageHeader from '@/components/ui/PageHeader';
+
+const OfflineEvents = dynamic(() => import('@/components/dashboard/OfflineEvents'), { ssr: false });
 
 export interface DashboardProps { catalog: Catalog | null; historyId?: string; sample?: boolean; sampleReleases?: ReleaseQueueClient }
 

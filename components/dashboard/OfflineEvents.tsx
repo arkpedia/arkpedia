@@ -5,6 +5,7 @@ import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import type { OfflineEventDraft } from '@/lib/offline-events/drafts';
 import type { CommunityEvent, CommunityEventKind } from '@/lib/schedule/eventTypes';
 import { useDashboardRequest } from './DashboardRequest';
+import { offlineEventsDemo } from './offlineEventsDemo';
 import styles from './ReleaseQueue.module.css';
 
 const eventDecisions = {
@@ -59,7 +60,9 @@ function EventEditor({ draft, busy, save, close }: {
 }
 
 export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
-  const request = useDashboardRequest();
+  const dashboardRequest = useDashboardRequest();
+  const [sampleRequest] = useState(() => demo ? offlineEventsDemo() : undefined);
+  const request = sampleRequest ?? dashboardRequest;
   const [entries, setEntries] = useState<OfflineEventDraft[]>();
   const [modal, setModal] = useState<'import' | { action: 'edit' | Decision; draft: OfflineEventDraft }>();
   const [batch, setBatch] = useState('');

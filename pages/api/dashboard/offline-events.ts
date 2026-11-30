@@ -50,9 +50,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     let refreshed = false;
     if (action === 'publish' && origin) {
       try {
-        // This helper temporarily changes the request host. Calls must be sequential.
         await revalidatePublicPath('/world', origin, req, res.revalidate);
-        await revalidatePublicPath('/', origin, req, res.revalidate);
         refreshed = true;
       } catch { /* ISR will refresh the page if immediate regeneration is unavailable. */ }
     }

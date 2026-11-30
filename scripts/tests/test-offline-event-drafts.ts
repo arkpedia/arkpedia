@@ -51,7 +51,7 @@ test('duplicates and stale decisions are safe and World only receives approved e
     },
   } as unknown as D1Database;
   try {
-    sqlite.exec(readFileSync('migrations/accounts/0038_offline_events.sql', 'utf8'));
+    sqlite.exec(readFileSync('migrations/accounts/0039_offline_events.sql', 'utf8'));
     const candidate = parseOfflineEvent(event);
     assert.equal(await importOfflineEventDrafts(db, [candidate, { ...candidate, name: candidate.name.toUpperCase() }], editor), 1);
     assert.equal(await importOfflineEventDrafts(db, [candidate], editor), 0);

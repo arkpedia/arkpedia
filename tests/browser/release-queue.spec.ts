@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { ReleaseCommand, ReleaseEntry } from '@/lib/release-queue/types';
+import { offlineEventsDemo } from '@/components/dashboard/offlineEventsDemo';
 import { setTheme } from './overlay-checks';
 
 test('review existing pages, save an optional major note, and approve a release', async ({ page }, info) => {
@@ -83,8 +84,16 @@ test('import offline event drafts and publish only the reviewed entry', async ({
     startTime: '2026-12-16T10:00:00+09:00', endTime: '2026-12-21T18:00:00+09:00',
     url: 'https://example.org/exhibition', kind: 'collab',
   };
-  await page.goto('/admin-preview?tab=releases&view=offline-events');
+  const request = offlineEventsDemo();
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/offline-events', async route => {
+    const result = await request('/api/dashboard/offline-events', { method: route.request().method(), body: route.request().postData() });
+    return route.fulfill({ status: result.status, json: await result.json() });
+  });
+  await page.goto('/game-modes');
   await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
+    .next.router.push('/dashboard/campaigns?tab=releases&view=offline-events'));
   const section = page.getByRole('region', { name: 'Offline events' });
   await expect(section.getByText('No drafts to review.')).toBeVisible();
   await section.getByRole('button', { name: 'Import drafts', exact: true }).click();
@@ -112,7 +121,7 @@ test('import offline event drafts and publish only the reviewed entry', async ({
   await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
   await drafts.getByRole('button', { name: 'Publish', exact: true }).click();
   await confirm.getByRole('button', { name: 'Publish event' }).click();
-  await expect(section.getByRole('status')).toHaveText('Sample event published.');
+  await expect(section.getByRole('status')).toHaveText('Event published. World was refreshed.');
   await expect(drafts).not.toBeVisible();
   await section.getByText('Published from Admin').click();
   await expect(section.getByText('Reviewed Endfield exhibition')).toBeVisible();
