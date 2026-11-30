@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { CommunityEvent, CommunityEventKind } from '@/lib/schedule/eventTypes';
-import { getEventStatus, formatCountdown } from '@/lib/maps/mapProjection';
+import { eventEndTime, getEventStatus, formatCountdown } from '@/lib/maps/mapProjection';
 
 /** The micro-label each kind of event carries in the list; an official presence carries none. */
 const KIND_LABELS: Record<CommunityEventKind, string> = { collab: 'Collab', guest: 'Guest', fan: 'Fan' };
@@ -14,7 +14,7 @@ function formatRange(startTime: string, endTime: string | undefined, timeZone: '
   const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone });
   const a = new Date(startTime);
   // Same default the rest of the schedule uses when an event has no end: a day.
-  const b = endTime ? new Date(endTime) : new Date(a.getTime() + 24 * 60 * 60 * 1000);
+  const b = new Date(eventEndTime(startTime, endTime));
   if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return '';
   const from = fmt(a);
   const to = fmt(b);
@@ -39,15 +39,16 @@ export default function EventListPanel({ events, now: renderedAt }: { events: Co
     return () => clearInterval(interval);
   }, []);
 
-  // Live first, then upcoming soonest-first, then ended last -- "the
-  // incoming event at the top, the furthest event below." Ended events
-  // aren't "incoming" at all, so they sink to the bottom regardless of
-  // how recently they ended.
+  // Live first, then upcoming soonest-first. The archive starts with the latest finish.
   const sorted = useMemo(() => {
     const withStatus = events.map((ev) => ({ ...ev, status: getEventStatus(ev.startTime, ev.endTime, now) }));
     return withStatus.sort((a, b) => {
       if (STATUS_PRIORITY[a.status] !== STATUS_PRIORITY[b.status]) return STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status];
-      return new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
+      if (a.status === 'ended') {
+        return eventEndTime(b.startTime, b.endTime) - eventEndTime(a.startTime, a.endTime)
+          || Date.parse(b.startTime) - Date.parse(a.startTime);
+      }
+      return Date.parse(a.startTime) - Date.parse(b.startTime);
     });
   }, [events, now]);
 
@@ -59,27 +60,32 @@ export default function EventListPanel({ events, now: renderedAt }: { events: Co
     );
   }
 
+  const firstPast = sorted.find(event => event.status === 'ended');
+
   /* One column of event links. It does not scroll itself: the panel that holds it
      is the one scroller (a second one inside it left two thumbs on one list). */
   return (
     <div className="community-event-list">
-      {sorted.map((ev, i) => (
-        <a key={i} href={ev.url || undefined} target="_blank" rel="noreferrer" className="panel community-event-item">
-          <span className="community-event-name">
-            <span className={`event-status-dot event-status-${ev.status}`} />
-            <span>{ev.name}</span>
-          </span>
-          <span className="hint">{ev.country}</span>
-          {ev.kind && <span className="label-tag">{KIND_LABELS[ev.kind]}</span>}
-          <span className="hint">
-            {ev.status === 'live' && 'Live now'}
-            {ev.status === 'upcoming' && `In ${formatCountdown(ev.startTime, now)}`}
-            {ev.status === 'ended' && 'Ended'}
-          </span>
-          {/* "Live now" says WHEN in the loosest possible sense. The actual
-              window is the thing a reader is planning around. */}
-          <span className="hint event-list-range">{formatRange(ev.startTime, ev.endTime, timeZone)}</span>
-        </a>
+      {sorted.map(ev => (
+        <Fragment key={JSON.stringify([ev.name, ev.country, ev.startTime, ev.lat, ev.lng, ev.url])}>
+          {ev === firstPast && <h3 className="community-event-divider">Past events</h3>}
+          <a href={ev.url || undefined} target="_blank" rel="noreferrer" className="panel community-event-item">
+            <span className="community-event-name">
+              <span className={`event-status-dot event-status-${ev.status}`} />
+              <span>{ev.name}</span>
+            </span>
+            <span className="hint">{ev.country}</span>
+            {ev.kind && <span className="label-tag">{KIND_LABELS[ev.kind]}</span>}
+            <span className="hint">
+              {ev.status === 'live' && 'Live now'}
+              {ev.status === 'upcoming' && `In ${formatCountdown(ev.startTime, now)}`}
+              {ev.status === 'ended' && 'Ended'}
+            </span>
+            {/* "Live now" says WHEN in the loosest possible sense. The actual
+                window is the thing a reader is planning around. */}
+            <span className="hint event-list-range">{formatRange(ev.startTime, ev.endTime, timeZone)}</span>
+          </a>
+        </Fragment>
       ))}
     </div>
   );
