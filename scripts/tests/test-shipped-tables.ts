@@ -82,3 +82,20 @@ test('event rewards remain intact through build copying and the Worker ASSETS fa
   assert.doesNotMatch(page, /import\(['"]@\/data\/event-rewards\.json/);
   assert.match(page, /readShippedTable<CosmeticRewardData>\('event-rewards.json'\)/);
 });
+
+test('event store fallbacks read the same shipped records instead of bundling the catalogue', async () => {
+  const stores = { events: { collab: { region: 'CN', stores: [] } } };
+  const bytes = JSON.stringify(stores);
+  const root = tempRoot(Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-stores.json' ? bytes : '[]'])));
+  shipTables(root);
+  assert.equal(fs.readFileSync(path.join(root, 'public/_tables/event-stores.json'), 'utf8'), bytes);
+  fs.rmSync(path.join(root, 'data'), { recursive: true });
+  const actual = await readShippedTable('event-stores.json', { root, assets: { fetch: async request => {
+    assert.equal(new URL(request.url).pathname, '/_tables/event-stores.json');
+    return new Response(bytes);
+  } } });
+  assert.deepEqual(actual, stores);
+  const page = fs.readFileSync('pages/events/[slug].tsx', 'utf8');
+  assert.doesNotMatch(page, /import\(['"]@\/data\/event-stores\.json/);
+  assert.match(page, /readShippedTable<EventStoresFile>\('event-stores.json'\)/);
+});
