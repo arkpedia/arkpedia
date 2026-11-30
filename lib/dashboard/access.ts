@@ -5,6 +5,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 interface DashboardEnv {
+  ARKPEDIA_APP_REVIEW_KEY?: string;
   ARKPEDIA_ACCOUNTS_DB?: D1Database;
   ARKPEDIA_DEPLOYMENT_ROLE?: string;
   ARKPEDIA_AUTH_URL?: string;
@@ -13,6 +14,7 @@ interface DashboardEnv {
   ARKPEDIA_DASHBOARD_ACCESS_ISSUER?: string;
   ARKPEDIA_DASHBOARD_ACCESS_AUD?: string;
   ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN?: string;
+  ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN?: string;
 }
 
 export function dashboardEnv(): DashboardEnv {

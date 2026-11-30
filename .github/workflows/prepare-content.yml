@@ -47,6 +47,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Use disk-backed temporary storage
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
@@ -65,8 +67,15 @@ jobs:
       # step asks production (one GET of its /build-info.json) and holds anything else
       # (scripts/content/deploy-gate.mjs). Asked here too, so a run that could not publish
       # stops now instead of after the compile; the report at the end says why.
-      - name: Hold the release while production runs other code
-        run: node scripts/content/deploy-gate.mjs --ref HEAD --held-file "$RUNNER_TEMP/release-held.md"
+      - name: Compile with the checked code already serving production
+        id: compiler
+        run: |
+          set -euo pipefail
+          node scripts/content/deploy-gate.mjs --select-live "$RUNNER_TEMP/content-compiler" --held-file "$RUNNER_TEMP/release-held.md"
+          source=$(cat "$RUNNER_TEMP/content-compiler")
+          git checkout --detach "$source"
+          node scripts/content/deploy-gate.mjs --ref HEAD --held-file "$RUNNER_TEMP/release-held.md"
+          echo "source=$source" >> "$GITHUB_OUTPUT"
       # The release compiles the imports branch that arkpedia-data's nightly import leaves, and that
       # import waits for the asset repositories' syncs before it pins them. GitHub starts every
       # scheduled run hours late, by different amounts, so the order is kept by waits, not by the
@@ -119,7 +128,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .cache/prepared-inputs
-          key: prepared-content-v1-${{ steps.upstream.outputs.fingerprint }}${{ steps.imports.outputs.head && format('-imports-{0}', steps.imports.outputs.head) || '' }}
+          key: prepared-content-v2-${{ steps.compiler.outputs.source }}-${{ steps.upstream.outputs.fingerprint }}${{ steps.imports.outputs.head && format('-imports-{0}', steps.imports.outputs.head) || '' }}
       - name: Load public source records
         id: source
         if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
@@ -235,7 +244,9 @@ jobs:
           stage story-art -- env STAGED_ART_STAGE=story-art bash scripts/sync/publish-catalogue-assets.sh --staged
           # The pull planner's sources and first clears, built with its own code (lib/pulls) from
           # the records the import left and the EN tables.
+          stage banner-event-links -- node scripts/sync/sync-banner-event-links.mjs
           stage pulls -- npm run pulls:refresh
+          stage announced-orundum -- node scripts/sync/sync-announced-orundum.mjs
           # A scheduled limited, crossover or Orienteering banner whose announcement nobody has
           # read shows no odds in the pull planner. Each is listed in the daily issue until its
           # rules are in data/pull-odds-rules.json (scripts/content/check-pull-odds.ts). It reads

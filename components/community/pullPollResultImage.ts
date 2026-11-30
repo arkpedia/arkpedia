@@ -1,14 +1,13 @@
 import type {PollBanner,PullPollResults} from '@/lib/polls/pull-poll';
-import {pollPercent} from '@/lib/polls/pull-poll-share';
+import {pollPercent,resultChoices,type PollResultChoice} from '@/lib/polls/pull-poll-share';
 
 export function resultImageRows(banners:PollBanner[],results:PullPollResults,detailed:boolean,includeOffBanner:boolean){
   const rows=new Map(results.banners.map(row=>[row.id,row]));
   return banners.flatMap(banner=>{
     const row=rows.get(banner.id);
     if(!row?.answers)return [];
-    const split=(['pull','maybe','skip'] as const).map(choice=>({
-      choice,label:choice[0].toUpperCase()+choice.slice(1),fraction:row[choice]/row.answers,
-      value:pollPercent(row[choice],row.answers)+'%',
+    const split=resultChoices(row).map(({choice,count,label})=>({
+      choice,label,fraction:count/row.answers,value:pollPercent(count,row.answers)+'%',
     }));
     const operators=detailed?banner.operators.filter(name=>includeOffBanner||!banner.returningOperators?.includes(name)).map(name=>{
       const op=results.operators.find(entry=>entry.banner===banner.id&&entry.name===name);
@@ -20,17 +19,18 @@ export function resultImageRows(banners:PollBanner[],results:PullPollResults,det
 
 type ImageRow=ReturnType<typeof resultImageRows>[number];
 type DrawPortrait=(name:string,x:number,y:number,size:number)=>void;
+type ResultColors=Record<PollResultChoice,string>&{text:string;dim:string};
 export const resultPanelHeight=(row:ImageRow)=>200+(row.operators.length?45+row.operators.length*57:0);
 
 export function drawResultPanel(c:CanvasRenderingContext2D,row:ImageRow,title:string,top:number,height:number,
-  colors:{text:string;dim:string;pull:string;maybe:string;skip:string},label:(value:string,x:number,y:number,font:string,color:string,width?:number)=>void,drawPortrait:DrawPortrait){
+  colors:ResultColors,label:(value:string,x:number,y:number,font:string,color:string,width?:number)=>void,drawPortrait:DrawPortrait){
   const x=626,width=548;
   const y=top+(height-resultPanelHeight(row))/2;
   label(title,x,y+44,'700 36px Rajdhani',colors.text,width);
   label(row.answers,x,y+75,'21px "JetBrains Mono"',colors.dim);
   let barX=x;
   row.split.forEach(({choice,label:choiceLabel,value,fraction},i)=>{
-    const slot=x+i*184;
+    const slot=x+i*width/row.split.length;
     label(choiceLabel,slot,y+126,'600 26px Rajdhani',colors[choice]);
     label(value,slot,y+164,'700 38px Rajdhani',colors.text);
     c.fillStyle=colors[choice];c.fillRect(barX,y+180,width*fraction,10);barX+=width*fraction;
@@ -53,7 +53,7 @@ export function socialResultCards(rows:ImageRow[]){
 }
 
 export function drawSocialResult(c:CanvasRenderingContext2D,row:ImageRow,title:string,art:HTMLImageElement|undefined,
-  position:string,colors:{bg:string;text:string;dim:string;pull:string;maybe:string;skip:string;panel:string},drawPortrait:DrawPortrait){
+  position:string,colors:ResultColors&{bg:string;panel:string},drawPortrait:DrawPortrait){
   const side=1080,inset=50,usable=side-inset*2;
   function text(value:string,x:number,y:number,size:number,color:string,mono=false,maxWidth=usable){
     c.font=mono?`500 ${size}px "JetBrains Mono"`:`700 ${size}px Rajdhani`;
@@ -76,7 +76,7 @@ export function drawSocialResult(c:CanvasRenderingContext2D,row:ImageRow,title:s
   text(row.answers,inset,y+119,36,colors.dim,true);
   let barX=inset;
   row.split.forEach(({choice,label,value,fraction},index)=>{
-    const x=inset+index*usable/3;
+    const x=inset+index*usable/row.split.length;
     text(label,x,y+189,44,colors[choice]);
     text(value,x,y+277,90,colors.text);
     c.fillStyle=colors[choice];c.fillRect(barX,y+301,usable*fraction,18);barX+=usable*fraction;

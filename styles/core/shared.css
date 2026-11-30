@@ -1633,3 +1633,13 @@ a.primary:where(:has(~ :is(button, a).ghost)),
 .image-viewport:active { cursor: grabbing; }
 .image-viewport:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
 .image-viewport img { pointer-events: none; transform-origin: center; }
+.release-status-panel[data-release-status] {
+  --release-status-colour: var(--cat-grey);
+  border-inline-start: 3px solid var(--release-status-colour);
+  background: color-mix(in srgb, var(--release-status-colour) 8%, var(--panel));
+}
+.release-status-panel[data-release-status='published'] { --release-status-colour: var(--cat-green); }
+.release-status-panel[data-release-status='ready'] { --release-status-colour: var(--teal); }
+.release-status-panel:is([data-release-status='checking'], [data-release-status='staging'], [data-release-status='publishing']) { --release-status-colour: var(--cat-blue); }
+.release-status-panel:is([data-release-status='needs_review'], [data-release-status='queued']) { --release-status-colour: var(--cat-orange); }
+.release-status-label { color: var(--text-dim); }

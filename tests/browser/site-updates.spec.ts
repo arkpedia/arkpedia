@@ -14,7 +14,8 @@ async function openMenu(page: Page, name: string) {
 }
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`the Intro and both menus explain the new navigation (${theme})`, async ({ page }) => {
+  test(`the Intro explains the new navigation on Preview (${theme})`, async ({ page }) => {
+    test.skip(process.env.ARKPEDIA_DEPLOYMENT_ROLE !== 'staging', 'Requires a Preview build');
     await page.goto('/intro');
     await setTheme(page, theme);
     await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -32,6 +33,13 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(page.getByRole('link', { name: 'Finish Intro', exact: true })).toHaveAttribute('href', '/');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Plan pulls and try game modes' })).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test(`Guides and Tools list the right destinations (${theme})`, async ({ page }) => {
+    await page.goto('/whats-new');
+    await setTheme(page, theme);
     await openMenu(page, 'Guides');
     await expect(page.getByRole('link', { name: 'Farming', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Gacha Simulator', exact: true })).toHaveCount(0);
@@ -42,12 +50,10 @@ for (const theme of ['dark', 'light'] as const) {
     await page.getByRole('link', { name: 'Game Modes', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Game Modes', exact: true })).toBeVisible();
     await page.goBack();
-    await expect(page).toHaveURL(/\/intro$/);
-    await expect(page.getByRole('heading', { name: 'Intro', exact: true })).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    await expect(page).toHaveURL(/\/whats-new$/);
+    await expect(page.getByRole('heading', { name: "What's new", exact: true })).toBeVisible();
     await openMenu(page, 'About');
     await expect(page.getByRole('link', { name: 'About Arkpedia', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Intro', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   });
 
@@ -57,7 +63,7 @@ for (const theme of ['dark', 'light'] as const) {
       title: 'The Planner menu is now Tools',
       body: 'Game Modes and Gacha Simulator are under Tools.\n\nThe previous Tools menu is now Guides.',
       major: true,
-      publishedAt: Date.now() - 1_000,
+      publishedAt: Date.parse('2026-11-27T12:00:00Z'),
       images: [
         { src: '/site-updates/tools-menu-desktop.png', alt: 'Desktop navigation example', device: 'desktop' },
         { src: '/site-updates/tools-menu-mobile.png', alt: 'Mobile navigation example', device: 'mobile' },
@@ -77,7 +83,15 @@ for (const theme of ['dark', 'light'] as const) {
     await Promise.all([page.waitForResponse('**/api/site-updates?latest=1'), page.reload()]);
     await expect(notice).toHaveCount(0);
     await page.goto('/whats-new');
-    await expect(page.getByRole('region', { name: 'Published site updates' }).getByRole('heading', { name: update.title })).toBeVisible();
+    const entry = page.locator('main .changelog-entry').filter({ hasText: update.title });
+    await expect(entry.getByRole('heading', { name: 'Changed' })).toBeVisible();
+    const item = entry.getByRole('listitem').filter({ hasText: update.title });
+    await expect(item.getByText(update.title, { exact: true })).toBeVisible();
+    await expect(item).toContainText('The previous Tools menu is now Guides.');
+    await expect(item.getByRole('img')).toHaveCount(0);
+    await expect(entry.locator('time')).toHaveAttribute('datetime', new Date(update.publishedAt).toISOString());
+    const dates = await page.locator('main .changelog-entry time').evaluateAll(items => items.map(item => (item as HTMLTimeElement).dateTime));
+    expect(dates).toEqual([...dates].sort().reverse());
   });
 }
 
@@ -85,6 +99,7 @@ test.describe('first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test('the first visit keeps the unfinished Intro hidden', async ({ page, request }) => {
+    test.skip(process.env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging', 'Requires a production build');
     await page.goto('/');
     await page.getByRole('region', { name: 'Music playback choice' }).getByRole('button', { name: 'No thanks', exact: true }).click();
     await page.getByRole('region', { name: 'Usage statistics choice' }).getByRole('button', { name: 'No thanks', exact: true }).click();
@@ -92,6 +107,7 @@ test.describe('first visit', () => {
     await expect(page.getByRole('link', { name: 'About Arkpedia', exact: true })).toBeVisible();
     await expect(page.getByRole('dialog', { name: 'Welcome to Arkpedia' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Intro', exact: true })).toHaveCount(0);
+    expect((await request.get('/intro')).status()).toBe(404);
     const sitemap = await request.get('/sitemap.xml');
     expect(sitemap.ok()).toBe(true);
     expect(await sitemap.text()).not.toContain('/intro</loc>');
@@ -159,7 +175,7 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await expect(queue.getByRole('button', { name: title })).toHaveAttribute('aria-pressed', 'true');
 
   await whatsNew();
-  await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
+  await expect(page.getByText(title, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: original.title })).toHaveCount(0);
   await openDashboard('tab=updates');
   await expect(announcements).toHaveAttribute('aria-selected', 'true');
@@ -187,6 +203,6 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   await whatsNew();
-  await expect(page.getByRole('heading', { name: title })).toBeVisible();
-  await expect(page.getByRole('heading', { name: original.title })).toHaveCount(0);
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await expect(page.getByText(original.title, { exact: true })).toHaveCount(0);
 });

@@ -6,13 +6,15 @@ import { getEnemyBundles } from '../../lib/enemies/enemies';
 import type { EnemyLevel } from '../../lib/enemies/enemyTypes';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
+import { getSkillIconPath } from '../../lib/operators/operatorIconPaths';
 import type { DamageRecovery } from '../../lib/dps/skillCasts';
-import { survivalRosterVersion } from '../../lib/dps/survivalRoster';
+import { calculatorRosterVersion, survivalRosterVersion } from '../../lib/dps/survivalRoster';
 import type { AttackType, Attacker, CalculatorRoster, DefenderSkillRank, EnemyAbility, PatriotStances, SurvivalRoster } from '../../lib/dps/survivalRoster';
 
 const catalogue = getEnemyBundles().flatMap(bundle => bundle.enemies);
 const targets = enemyTargets();
 writeFileSync('public/dps-roster.json', JSON.stringify({
+  version: calculatorRosterVersion,
   operators: deploymentAllies(),
   enemyIcons: Object.fromEntries(catalogue.flatMap(enemy => enemy.icon ? [[enemy.id, enemy.icon]] : [])),
 } satisfies CalculatorRoster) + '\n');
@@ -128,7 +130,7 @@ const operators = getAllOperators().flatMap(op => {
     return ranks.length && ranks.every(rank => rank.healOnAttack && rank.sp
       || (rank.def || rank.res || rank.hp || rank.regeneration || rank.regenerationRatio)
         && (rank.duration === null || Number.isFinite(rank.duration) && rank.duration > 0))
-      ? [{ slot, name: skill.name, ranks }] : [];
+      ? [{ slot, name: skill.name, icon: skill.icon || getSkillIconPath(op.name, skill.name) || undefined, ranks }] : [];
   });
   return [{ id: op.internalName, name: op.name, stats: op.stats, potential, blocksDirectHealing,
     ranged: op.position === 'Ranged' || undefined, ...(skills.length ? { skills } : {}) }];

@@ -1,4 +1,5 @@
-import type {OwnedPotentials,PollBanner,Want} from './pull-poll';
+import type {OwnedPotentials,PollBanner,PollBannerResult,Want} from './pull-poll';
+
 /** Compact names keep collaboration titles and alter epithets out of copy labels. */
 export function shareOperatorName(name:string):string{
   return name.replace(/^(Violet Mizutsune|Kirin R|Zinogre S|Rathalos S)\s+/,'').split(' the ')[0];
@@ -18,3 +19,11 @@ export function shareOperatorInterests(banner:PollBanner,choices:Record<string,W
 }
 
 export const pollPercent=(count:number,total:number)=>total?Math.round(count/total*100):0;
+
+export type PollResultChoice='pull'|'maybe'|'skip'|'owned';
+export function resultChoices(row:PollBannerResult){
+  const counts:Record<PollResultChoice,number>={pull:row.pull,maybe:row.maybe,skip:row.skip,owned:row.owned??0};
+  return (Object.keys(counts) as PollResultChoice[]).filter(choice=>choice!=='owned'||row.owned!==undefined).map(choice=>({
+    choice,count:counts[choice],label:choice[0].toUpperCase()+choice.slice(1),
+  }));
+}

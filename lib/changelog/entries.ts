@@ -34,6 +34,30 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-11-30T15:02:31Z',
+    added: [{
+      title: 'Mark operators as owned in Pull or Skip',
+      detail: 'Mark skipped operators as already owned when submitting, and toggle Owned votes in each operator’s results chart.',
+      href: '/polls/pull-or-skip',
+    }],
+  },
+  {
+    at: '2026-11-30T11:27:07Z',
+    added: [{
+      title: 'Owned votes in Pull or Skip',
+      detail: 'Fully owned banners count separately from skips, and you can label them Owned on your pull plan image.',
+      href: '/polls/pull-or-skip',
+    }],
+  },
+  {
+    at: '2026-11-30T11:00:00Z',
+    fixed: [{ title: 'Themed squad runs in Stage Clears', detail: 'Arknights Theme Play videos appear in Stage Clears, including the Monster Hunter squad run.', href: '/world/videos?videoTopic=clears' }],
+  },
+  {
+    at: '2026-11-29T00:00:00Z',
+    fixed: [{ title: 'Outfit shops follow the event calendar', detail: 'The Skin Planner and Pull Planner now use the same CN-based Global estimates as Schedule and event pages.', href: '/skin-planner' }],
+  },
+  {
     at: '2026-11-26T15:45:15Z',
     title: 'More event home previews',
     added: [{ title: 'Dahuang and more home themes', detail: 'Explore more in-game themes, room effects, and music from event pack previews.', href: '/schedule' }],

@@ -9,7 +9,32 @@ function matchesReview(entry: ReleaseEntry, candidate: ReleaseCandidate) {
 }
 
 export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
+  async function archiveIncludedBuilds(entries: ReleaseEntry[], current?: string): Promise<ReleaseEntry[]> {
+    const stale = entries.filter(row => row.source !== current && ['queued', 'needs_review'].includes(row.state)).slice(0, 8);
+    if (!stale.length) return entries;
+    const live = await gateway.identity('production').catch(() => null);
+    if (!live) return entries;
+    const included = await Promise.all(stale.map(async row => {
+      const isLive = (source: string) => gateway.includesRelease(source, live.source).catch(() => false);
+      if (await isLive(row.source)) return row.source;
+      return row.target && row.target !== row.source && await isLive(row.target) ? row.source : null;
+    }));
+    return entries.map(row => included.includes(row.source) ? { ...row, state: 'superseded' } : row);
+  }
+
   async function snapshot(): Promise<ReleaseQueueData> {
+    if (gateway.staged) {
+      const [entries, ready] = await Promise.all([store.list(), gateway.staged.ready().catch(() => null)]);
+      const pending = entries.find(entry => entry.state === 'publishing');
+      const readySource = !pending && ready
+        ? entries.find(entry => entry.state === 'queued' && entry.version === ready.version && entry.source === ready.source)?.source ?? null
+        : null;
+      const [visible, build] = await Promise.all([
+        archiveIncludedBuilds(entries, ready?.source),
+        ready ? undefined : gateway.staged.buildStatus().catch(() => undefined),
+      ]);
+      return { entries: visible, previewSource: ready?.source ?? null, readySource, publicationEnabled: true, staged: true, build };
+    }
     const [entries, previewSource] = await Promise.all([
       store.list(), gateway.identity('staging').then(info => info.source).catch(() => null),
     ]);
@@ -27,6 +52,12 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
 
   async function refresh(entry: ReleaseEntry) {
     if (entry.state !== 'publishing' || !entry.target) return;
+    if (entry.version) {
+      const deployment = await gateway.staged?.verify(entry);
+      if (deployment === 'success') await store.finish(entry);
+      else if (deployment === 'failed') await store.needsReview(entry);
+      return;
+    }
     const [live, deployment] = await Promise.all([
       gateway.identity('production').catch(() => null),
       gateway.deployment(entry.target).catch(() => 'pending'),
@@ -43,6 +74,25 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
 
   async function publish(entry: ReleaseEntry, actor: string) {
     if (!gateway.enabled) throw new ReleaseConflict('Production publication is unavailable.');
+    if (gateway.staged) {
+      const published = gateway.staged;
+      if (entry.state === 'publishing' && entry.version) return refresh(entry);
+      if (entry.state !== 'queued' || !entry.version) throw new ReleaseConflict('Queue the checked version for review.');
+      const pending = await published.ready();
+      if (!pending || pending.version !== entry.version || pending.source !== entry.source || pending.fingerprint !== entry.fingerprint
+        || pending.reviewOrigin !== entry.reviewOrigin) throw new ReleaseConflict('The staged build or its production base changed. Review the current build.');
+      if (!await store.start(entry, entry.source, actor)) throw new ReleaseConflict('The draft changed or another release is publishing.');
+      try {
+        await published.activate(pending.version, pending.previousVersion);
+      } catch (error) {
+        const current = await store.read(entry.source);
+        if (current && gateway.rejected(error)) await store.returnToQueue(current);
+        throw Error('Cloudflare did not confirm publication. Check status before retrying.');
+      }
+      const current = await store.read(entry.source);
+      if (current) await refresh(current).catch(() => undefined);
+      return;
+    }
     if (entry.state !== 'queued' && entry.state !== 'publishing') throw new ReleaseConflict('This release needs a fresh Preview.');
     if (entry.state === 'publishing' && await gateway.main() !== entry.base) {
       await refresh(entry);
@@ -72,7 +122,8 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
 
   async function run(command: ReleaseCommand, actor: string) {
     if (command.action === 'queue') {
-      const { candidate } = await gateway.review(command.pullRequest, command.paths);
+      const candidate = gateway.staged ? await gateway.staged.review(command.pullRequest, command.paths)
+        : (await gateway.review(command.pullRequest, command.paths)).candidate;
       await store.queue(candidate, actor);
       return snapshot();
     }

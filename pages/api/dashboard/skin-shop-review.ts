@@ -1,0 +1,26 @@
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
+import { shopReviewSnapshot, updateShopReview } from '@/lib/skin-shop-review/server';
+import { validReviewId } from '@/lib/skin-shop-review/model';
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const session = await dashboardRequest(req, res);
+  if (!session) return;
+  const db = dashboardDatabase(session.env);
+  if (!db || session.env.ARKPEDIA_DEPLOYMENT_ROLE !== 'production') return res.status(503).json({ error: 'Skin Planner review is unavailable.' });
+  try {
+    if (req.method === 'GET') return res.json(await shopReviewSnapshot(db));
+    if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).end(); }
+    if (!acceptDashboardWrite(session.env, req, res)) return;
+    const { action, id } = req.body ?? {};
+    if (!validReviewId(id) || (action !== 'hold' && action !== 'resume' && action !== 'publish')) {
+      return res.status(400).json({ error: 'Choose a valid Skin Planner release action.' });
+    }
+    const result = await updateShopReview(db, action, id);
+    if (!result) return res.status(409).json({ error: 'This candidate changed. Refresh to see the current release.' });
+    if (action === 'publish') await Promise.allSettled(['/skin-planner', '/pull-planner'].map(path => res.revalidate(path)));
+    return res.json(result);
+  } catch {
+    return res.status(503).json({ error: 'Skin Planner review is unavailable.' });
+  }
+}

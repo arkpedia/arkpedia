@@ -8,6 +8,7 @@ assert.equal(config.name, 'arkpedia');
 assert.equal(config.main, 'scripts/deploy/preview-worker.mjs');
 assert.equal(config.previews.vars.ARKPEDIA_DEPLOYMENT_ROLE, 'staging');
 assert.equal(config.previews.vars.ARKPEDIA_CONTENT_CHANNEL, 'live');
+assert.equal(config.preview_urls, false);
 assert.equal(config.previews.vars.ARKPEDIA_AUTH_URL, 'https://preview.arkpedia.net');
   assert.equal(config.ratelimits, undefined);
   assert.deepEqual(config.previews.ratelimits, [
@@ -30,7 +31,8 @@ if (action === 'publish') {
 }
 const args = action === 'build'
   ? ['node_modules/@opennextjs/cloudflare/dist/cli/index.js','build','--config','wrangler.preview.jsonc','--openNextConfigPath','open-next.preview.config.ts']
-  : ['node_modules/wrangler/bin/wrangler.js','preview','--config','wrangler.preview.jsonc','--worker-name','arkpedia','--name','arkpedia'];
+  : ['scripts/deploy/shared-preview.mjs'];
+if (action === 'publish') env.SOURCE = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 const result = spawnSync(process.execPath,args,{env,stdio:'inherit'});
 if(result.error) throw result.error;
 process.exitCode = result.status ?? 1;

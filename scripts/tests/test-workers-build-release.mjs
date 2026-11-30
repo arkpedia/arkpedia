@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkedWorkersBuild, deployWorkersBuild, githubReader, workersBuildSource } from '../deploy/workers-build-release.mjs';
+import { writeFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { checkedWorkersBuild, deployWorkersBuild, githubReader, stageWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
+import { appReviewConfig, uploadAppReview } from '../deploy/app-review-upload.mjs';
+import { REVIEW_COOKIE, reviewKey, signReview, verifyReview } from '../deploy/app-review-session.mjs';
 
 const source = 'a'.repeat(40);
 const prefix = 'repos/arkpedia/arkpedia';
@@ -51,6 +56,96 @@ test('release requires the replacement repository and a fully checked current ma
   assert.equal((await checkedWorkersBuild(source, f.github)).checkRun, 123);
   assert.equal((await deployWorkersBuild({ source, ...f })).action, 'published');
   assert.deepEqual(f.calls, ['health', 'deploy', 'health']);
+});
+
+test('a checked main build uploads a private review and an inactive version without deploying', async () => {
+  const f = fixture();
+  const reviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
+  f.provider.stage = owner => {
+    assert.deepEqual(owner, { source, checkRun: 123, previousVersion: 'previous', reviewOrigin, fingerprint: f.build.codeFingerprint });
+    f.calls.push('stage');
+    return { id: 'new' };
+  };
+  const review = async sha => { assert.equal(sha, source); f.calls.push('review'); return reviewOrigin; };
+  const staged = await stageWorkersBuild({ source, ...f, review });
+  assert.deepEqual([staged.action, staged.version, f.provider.activeVersionId()], ['staged', 'new', 'previous']);
+  assert.deepEqual(f.calls, ['health', 'review', 'stage']);
+});
+
+test('review isolates resources and refuses a public or mutable deployment URL', async () => {
+  const environment = { ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN: 'test-credential' };
+  const config = appReviewConfig();
+  assert.equal(config.name, 'release-review-arkpedia');
+  assert.equal(config.workers_dev, false);
+  assert.equal(config.preview_urls, true);
+  assert.equal(config.assets.run_worker_first, true);
+  assert.equal(config.previews.d1_databases, undefined);
+  assert.equal(config.previews.services, undefined);
+  assert.equal(config.previews.vars.ARKPEDIA_ACCOUNTS_ENABLED, undefined);
+  assert.equal(config.previews.r2_buckets[0].bucket_name, 'arkpedia-preview-cache');
+  const origin = 'https://immutable-release-review-arkpedia.cloudflare-1ff.workers.dev';
+  const run = (_command, _args, { env }) => {
+    writeFileSync(env.WRANGLER_OUTPUT_FILE_PATH, JSON.stringify({
+      type: 'preview', version: 1, worker_name: 'release-review-arkpedia', preview_name: 'release-' + source.slice(0, 12),
+      preview_urls: ['https://mutable-release-review-arkpedia.cloudflare-1ff.workers.dev'],
+      deployment_id: '11111111-2222-3333-4444-555555555555', deployment_urls: [origin],
+    }) + '\n');
+    return '🌀 Building list of assets…\n';
+  };
+  const options = { environment, run };
+  await assert.rejects(uploadAppReview(source, { ...options, request: async () => new Response('public', { status: 200 }) }), /did not block anonymous/);
+  const key = reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, source);
+  const request = async (url, init) => {
+    assert.equal(url, origin + '/build-info.json');
+    assert.equal(init.redirect, 'manual');
+    if (!init.headers) return new Response(null, { status: 403 });
+    assert.equal(await verifyReview(init.headers.cookie.slice(REVIEW_COOKIE.length + 1), key, origin, 'session'), '/');
+    return Response.json({ commit: source, dirty: false });
+  };
+  assert.equal(await uploadAppReview(source, { ...options, request }), origin);
+  await assert.rejects(uploadAppReview(source, { ...options, request: async () => new Response(null, { status: 403 }) }), /could not serve the checked build assets/);
+  const ticket = await signReview(key, origin, 'ticket', '/schedule', 60);
+  assert.equal(await verifyReview(ticket, key, origin, 'ticket'), '/schedule');
+  assert.equal(await verifyReview(ticket, key, 'https://somewhere-else.invalid', 'ticket'), null);
+  assert.equal(await verifyReview(ticket, key, origin, 'session'), null);
+  assert.equal(await verifyReview(ticket, reviewKey(environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, 'other'), origin, 'ticket'), null);
+});
+
+test('private review serves static assets only after authenticating and keeps dynamic routes working', async () => {
+  const { outputFiles } = await build({
+    entryPoints: ['scripts/deploy/app-review-worker.mjs'],
+    bundle: true, platform: 'node', format: 'esm', write: false,
+    plugins: [{ name: 'isolated-next-server-fixture', setup(builder) {
+      builder.onResolve({ filter: /^\.\/preview-worker\.mjs$/ }, () => ({ path: 'next-server', namespace: 'review-fixture' }));
+      builder.onLoad({ filter: /.*/, namespace: 'review-fixture' }, () => ({ contents: `
+        export class DOQueueHandler {}
+        export class PreviewSelf {}
+        export default { fetch: request => new Response('Next page: ' + new URL(request.url).pathname) };` }));
+    } }],
+  });
+  const origin = 'http://localhost';
+  const key = reviewKey('fixture-token', source);
+  const assetPath = '/_next/static/chunks/fixture.js';
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true, compatibilityDate: '2026-10-19', compatibilityFlags: ['nodejs_compat'], script: outputFiles[0].text,
+    bindings: { ARKPEDIA_APP_REVIEW_KEY: key },
+    serviceBindings: { ASSETS: async request => new URL(request.url).pathname === assetPath
+      ? new Response('/* browser script */', { headers: { 'content-type': 'application/javascript' } })
+      : new Response(null, { status: 404 }) },
+  }));
+  try {
+    assert.equal((await mf.dispatchFetch(origin + assetPath)).status, 403);
+    const cookie = REVIEW_COOKIE + '=' + await signReview(key, origin, 'session', '/', 60);
+    const options = { headers: { cookie } };
+    const asset = await mf.dispatchFetch(origin + assetPath, options);
+    assert.equal(asset.status, 200);
+    assert.equal(asset.headers.get('content-type'), 'application/javascript');
+    assert.equal(asset.headers.get('cache-control'), 'private, no-store');
+    assert.equal(await asset.text(), '/* browser script */');
+    const page = await mf.dispatchFetch(origin + '/skin-planner', options);
+    assert.equal(page.status, 200);
+    assert.equal(await page.text(), 'Next page: /skin-planner');
+  } finally { await mf.dispose(); }
 });
 
 for (const [name, mutate] of [

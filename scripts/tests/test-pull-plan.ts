@@ -19,6 +19,7 @@ test('every planner resource icon is published', () => {
     '/material-icons/Originite Prime.webp',
     '/material-icons/Headhunting Permit.webp',
     '/material-icons/Distinction Certificate.webp',
+    '/material-icons/Intelligence Certificate.webp',
   ]) assert.ok(publicFileExists(path), `Missing pull planner asset: ${path}`);
 });
 test('saved plans round trip all resource, content, and goal settings', () => {
@@ -235,7 +236,9 @@ test('only explicitly listed shop outfits are offered, never inferred Fashion Re
   const skin = (name: string) => ({ name, model: name, release:'Event', fashionReviewDate:'2020/01/01', howToObtain:'Outfit Store ( 18 Originite Prime )', image:null, series:'', seriesImage:null, code:null, illustrator:null, description:null });
   const skins = [skin('New'), skin('Return'), skin('Unlisted')];
   const event = (name: string, dateRange: string | null) => ({name,year:2026,poster:null,cn:{dateRange:'2026/01/10–2026/01/20',note:null},global:{dateRange,note:null},tw:{dateRange:null,note:null},hasFashionReview:true});
-  const events = [event('Event','2026/09/10–2026/09/20'), event('Event Rerun','2026/10/10–2026/10/20'), event('Unknown',null)];
+  const cnOnly = event('CN only', null);
+  const unknown = { ...event('Unknown', null), cn: { dateRange: null, note: null } };
+  const events = [event('Event','2026/09/10–2026/09/20'), event('Event Rerun','2026/10/10–2026/10/20'), cnOnly, unknown];
   const source = {event:'Event',source:'fixture',sourceRegion:'cn',eventStart:'2026-01-10',rotations:[
     {label:'Shop',start:'2026-01-08',end:'2026-01-25',dateBasis:'shop',new:['New / New'],returning:['Return / Return']},
   ]};
@@ -250,6 +253,12 @@ test('only explicitly listed shop outfits are offered, never inferred Fashion Re
   assert.deepEqual(openSkinCollections(pullSkinCollections(events,skins,catalogue,new Set(),[source], []),'2026-09-26'), []);
   assert.deepEqual(openSkinCollections(pullSkinCollections(events,skins,catalogue,new Set(),[], []),'2026-09-01'), []);
   assert.deepEqual(openSkinCollections(pullSkinCollections(events,skins,catalogue,new Set(),[{...source,event:'Unknown'}], []),'2026-09-01'), []);
+  const { eventCalendarWindow } = await import('../../lib/schedule/eventCalendarWindow');
+  const calendar = eventCalendarWindow(cnOnly.global, cnOnly.cn)!;
+  const [estimated] = pullSkinCollections(events, skins, catalogue, new Set(), [{ ...source, event: cnOnly.name }], []);
+  const calendarOpening = +calendar.start;
+  const iso = (offset: number) => new Date(calendarOpening + offset * 86_400_000).toISOString().slice(0, 10);
+  assert.deepEqual([estimated.start, estimated.end, estimated.estimated], [iso(-2), iso(15), true]);
   assert.throws(() => openSkinCollections(pullSkinCollections(events,skins,[],new Set(),[source], []), '2026-09-01'), /missing OP metadata/);
   const confirmed = {...source,sourceRegion:'global'};
   assert.equal(openSkinCollections(pullSkinCollections(events,skins,catalogue,new Set(),[confirmed], []),'2026-09-01')[0].estimated,false);

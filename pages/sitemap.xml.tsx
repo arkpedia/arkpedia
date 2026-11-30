@@ -17,7 +17,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const [loaded, visibility] = await Promise.all([loadRelease(), readPublicPageVisibility()]);
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
-  res.write(sitemapXml(sitemapRoutes(loaded ? Object.keys(loaded.manifest.pages) : null, visibility.listed)));
+  res.write(sitemapXml(sitemapRoutes(loaded ? Object.keys(loaded.manifest.pages) : null, visibility.listed, visibility.unlisted)));
   res.end();
   return { props: {} };
 };

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculate,
+  buildTargetLimit,
   createBuild as buildFromProfile,
   type Profile,
   initialTarget,
@@ -18,12 +19,94 @@ import { damageAtTime, damageCasts, damageTimeline, fullFightDamageTimeline, sim
 import type { EnemyFightPhase } from '../../lib/dps/enemyFightPhases';
 import { frame } from '../../lib/dps/skillCasts';
 import { hpAt, patriotAttack, patriotFight, simulateSurvival, type Defense } from '../../lib/dps/survival';
-import { loadDpsCatalogue, survivalRosterVersion, type PatriotStances, type SurvivalRoster } from '../../lib/dps/survivalRoster';
+import { calculatorRosterVersion, loadDpsCatalogue, mergeCalculatorProfiles, survivalRosterVersion, type PatriotStances, type SurvivalRoster } from '../../lib/dps/survivalRoster';
+import { deploymentAllies } from '../../lib/dps/deploymentAllies';
+import { getAllOperators } from '../../lib/operators/operators';
+import { getSkillList } from '../../lib/operators/operatorTypes';
 const profiles = archive.operators as unknown as Profile[];
 const createBuild = (id: string, number: number) =>
   buildFromProfile(profiles.find((p) => p.id === id)!, number);
 const dummy = { ...initialTarget, def: 0, res: 0 };
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.00001, a + ' vs ' + b);
+
+const fullProfiles = () => mergeCalculatorProfiles({ version: calculatorRosterVersion, operators: deploymentAllies(), enemyIcons: {} }, profiles);
+
+test('every archived operator skill and rank reaches the calculator alongside reviewed models', () => {
+  const roster = fullProfiles();
+  const byId = new Map(roster.map(p => [p.id, p]));
+  for (const op of getAllOperators()) {
+    if (!op.internalName || !op.stats?.phases.length) continue;
+    const p = byId.get(op.internalName.split('_').at(-1)!)!;
+    assert.ok(p, op.name);
+    for (const [index, skill] of getSkillList(op).entries()) {
+      const entry = p.skills.find(s => s.slot === index + 1);
+      assert.ok(entry, op.name + ' S' + (index + 1));
+      assert.equal(entry.archive?.descriptions.length, skill.levels.length);
+      assert.equal(entry.ranks.length, skill.levels.length);
+    }
+  }
+  const ulpianus = byId.get('ulpia')!;
+  assert.deepEqual(ulpianus.skills.map(s => s.slot), [1, 2, 3]);
+  assert.equal(ulpianus.skills[2].useArchiveAction, undefined);
+  assert.equal(buildFromProfile(byId.get('svash2')!, 1).skill, 2);
+});
+
+test('multi-target damage respects rank caps, separate splash packets and single-target bonuses', () => {
+  const roster = fullProfiles();
+  const build = (id: string, slot: number) => ({ ...buildFromProfile(roster.find(p => p.id === id)!, 1), skill: slot });
+  const slash = build('svrash', 3);
+  const one = calculate(slash, initialTarget);
+  const six = calculate({ ...slash, targetCount: 50 }, initialTarget);
+  assert.equal(buildTargetLimit(slash).maximum, 6);
+  near(one.primaryDamage, Math.max(one.atk * 0.05, one.atk - initialTarget.def));
+  assert.equal(six.targetCount, 6);
+  near(six.damage, one.damage * 6);
+  near(six.dps!, one.dps! * 6);
+
+  const ignition = build('amgoat', 2);
+  const splash = calculate({ ...ignition, targetCount: 3 }, initialTarget);
+  near(splash.damage, calculate(ignition, initialTarget).damage * 2);
+  assert.equal(splash.dps, null);
+  const volcano = calculate({ ...build('amgoat', 3), targetCount: 9 }, initialTarget);
+  assert.equal(volcano.targetCount, 6);
+  assert.equal(volcano.attackInterval, 0.5);
+
+  const bombs = build('cqbw', 3);
+  assert.equal(buildTargetLimit(bombs).clustered, true);
+  near(calculate({ ...bombs, targetCount: 6 }, initialTarget).damage, calculate(bombs, initialTarget).damage * 4 * 6);
+
+  const surtr = build('surtr', 2);
+  near(calculate(surtr, dummy).primaryDamage / calculate({ ...surtr, targetCount: 2 }, dummy).primaryDamage, 1.6);
+  assert.equal(buildTargetLimit(build('popka', 1)).maximum, 2);
+});
+
+test('group DPS and an enemy HP bar use the same attacks with different target totals', () => {
+  const profile = fullProfiles().find(p => p.id === 'svrash')!;
+  const build = { ...buildFromProfile(profile, 1), skill: 3, targetCount: 6 };
+  const one = { ...build, targetCount: 1 };
+  const setup = { target: initialTarget, maxHp: 1_000_000, activation: 0, duration: 20 };
+  const timeline = damageTimeline(build, initialTarget)!;
+  near(timeline.skill!.dps, damageTimeline(one, initialTarget)!.skill!.dps * 6);
+  assert.deepEqual(simulateEnemyHp({ ...setup, build })!.points, simulateEnemyHp({ ...setup, build: one })!.points);
+  const ulpianus = buildFromProfile(fullProfiles().find(p => p.id === 'ulpia')!, 1);
+  const groupAnchor = damageTimeline({ ...ulpianus, targetCount: 5 }, initialTarget)!;
+  const singleAnchor = damageTimeline(ulpianus, initialTarget)!;
+  near(groupAnchor.opening!.damage, singleAnchor.opening!.damage * 5);
+  near(groupAnchor.skill!.dps, singleAnchor.skill!.dps * 2);
+});
+
+test('unmodeled actions require explicit damage values before entering the comparison', () => {
+  const p = fullProfiles().find(p => p.name === 'Goldenglow')!;
+  const build = { ...buildFromProfile(p, 1), skill: 3 };
+  const unknown = calculate(build, initialTarget);
+  assert.equal(unknown.available, false);
+  assert.equal(unknown.dps, null);
+  const configured = { ...build, customDamage: { type: 'Arts', percent: 200, hits: 2 }, targetCount: 3 } as const;
+  const r = calculate(configured, initialTarget);
+  near(r.damage, mitigate(r.base * 2, 'Arts', initialTarget) * 6);
+  assert.equal(r.custom, true);
+  assert.equal(damageTimeline(configured, initialTarget), null);
+});
 
 test('Survival uses the bundled roster until published content understands event recovery', async t => {
   const path = '/dps-survival.json';

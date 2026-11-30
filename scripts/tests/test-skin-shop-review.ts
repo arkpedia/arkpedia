@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+// @ts-expect-error Available in the supported Node runtime.
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import type { D1Database } from '@cloudflare/workers-types';
+import { applyShopReview, nextZurichNoon, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
+import { observeShopReview, updateShopReview } from '@/lib/skin-shop-review/server';
+
+const time = (value: string) => Date.parse(value);
+
+test('the review schedule follows Zurich noon through both daylight saving transitions', () => {
+  assert.equal(nextZurichNoon(time('2026-03-28T20:00:00Z')), time('2026-03-29T10:00:00Z'));
+  assert.equal(nextZurichNoon(time('2026-10-24T20:00:00Z')), time('2026-10-25T11:00:00Z'));
+  assert.equal(nextZurichNoon(time('2026-11-28T10:59:59Z')), time('2026-11-28T11:00:00Z'));
+  assert.equal(nextZurichNoon(time('2026-11-28T11:00:00Z')), time('2026-11-29T11:00:00Z'));
+});
+
+const first: ShopReviewCandidate = {
+  id: 'a'.repeat(64), preparedAt: '2026-11-27T21:00:00Z', prices: [], entries: [], collections: [],
+  catalogue: [{ id: 'Tragodia / 真我自扼', skinId: 'char_fixture@1', operator: 'Tragodia', name: '真我自扼', op: 21, image: null }],
+};
+const later = { ...first, id: 'b'.repeat(64), preparedAt: '2026-11-28T21:00:00Z' };
+
+test('a hold survives noon and superseding imports and preserves the last public snapshot', async t => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  sqlite.exec(readFileSync('migrations/accounts/0035_skin_shop_review.sql', 'utf8'));
+  function prepare(sql: string, args: string[] = []) {
+    const stmt = sqlite.prepare(sql);
+    return {
+      bind: (...values: string[]) => prepare(sql, values),
+      first: async () => stmt.get(...args) ?? null,
+      run: async () => ({ meta: stmt.run(...args) }),
+    };
+  }
+  const db = { prepare } as unknown as D1Database;
+  const at = time('2026-11-28T10:59:00Z');
+  const noon = time('2026-11-28T11:00:00Z');
+  const nextNoon = time('2026-11-29T11:00:00Z');
+  const newReady = time(later.preparedAt);
+  const reader = async () => ({ candidate: later, readyAt: newReady });
+  const initial = await observeShopReview(db, first, 0, at);
+  assert.equal(initial.publish_at, noon);
+  assert.equal(initial.live_id, null);
+  assert.equal((await observeShopReview(db, first, 0, noon)).live_id, first.id);
+  assert.equal((await observeShopReview(db, later, newReady, newReady)).live_id, first.id);
+  assert.equal(await updateShopReview(db, 'hold', first.id, newReady, reader), null);
+  assert.equal((await updateShopReview(db, 'hold', later.id, newReady, reader))?.held, true);
+
+  const newest = { ...later, id: 'c'.repeat(64), preparedAt: '2026-11-29T21:00:00Z' };
+  const newestReady = time(newest.preparedAt);
+  const newestReader = async () => ({ candidate: newest, readyAt: newestReady });
+  assert.equal((await observeShopReview(db, later, newReady, nextNoon)).live_id, first.id);
+  assert.equal((await observeShopReview(db, newest, newestReady, newestReady)).held, 1);
+  const afterHold = time('2026-11-30T11:10:00Z');
+  const resumed = await updateShopReview(db, 'resume', newest.id, afterHold, newestReader);
+  assert.equal(resumed?.liveId, first.id);
+  assert.equal(resumed?.publishAt, time('2026-12-01T11:00:00Z'));
+  await updateShopReview(db, 'hold', newest.id, afterHold, newestReader);
+  const manual = await updateShopReview(db, 'publish', newest.id, afterHold, newestReader);
+  assert.equal(manual?.liveId, newest.id);
+  assert.equal(manual?.held, false);
+  assert.equal((await observeShopReview(db, later, newReady, afterHold)).live_id, newest.id);
+  const late = { ...later, id: 'd'.repeat(64), preparedAt: '2026-12-01T08:00:00Z' };
+  const firstSeen = time('2026-12-01T11:01:00Z');
+  const observed = await observeShopReview(db, late, time(late.preparedAt), firstSeen);
+  assert.equal(observed.live_id, newest.id);
+  assert.equal(observed.publish_at, time('2026-12-02T11:00:00Z'));
+
+});
+
+test('the shared planner overlay only adds active outfits and preserves the Global catalogue', () => {
+  assert.deepEqual(applyShopReview([], [], null).catalogue, []);
+  assert.deepEqual(applyShopReview([], [], first).catalogue.map(skin => skin.op), [21]);
+  const localized = { ...first.catalogue[0], id: 'Tragodia / Global name', op: 18 };
+  assert.deepEqual(applyShopReview([localized], [], first).catalogue, [localized]);
+});

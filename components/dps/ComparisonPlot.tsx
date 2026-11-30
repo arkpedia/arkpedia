@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
+import InfoPopover from '@/components/ui/InfoPopover';
 import { downloadBlob } from '@/lib/ui/downloadBlob';
 import { ContentImg } from '@/components/content/ContentImage';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -68,7 +69,7 @@ const labels: Record<DefenseAxis, string> = {
   elementalRes: 'Elemental resistance',
 };
 function resultValue(result: ReturnType<typeof calculate>, metric: Exclude<Metric, 'seconds' | 'repeat'>) {
-  return metric === 'damage' && result.hps !== null ? null : result[metric];
+  return !result.available || metric === 'damage' && result.hps !== null ? null : result[metric];
 }
 function measure(b: Build, t: Target, metric: Metric) {
   return metric === 'seconds' || metric === 'repeat'
@@ -90,6 +91,7 @@ function seriesLabels(builds: Build[]) {
     const differences = descriptions[i].filter((value, k) => peers.some((peer) => peer[k] !== value));
     return [
       profile(b).name + (b.skill ? ' S' + b.skill + ' ' + rankLabel(b.rank) : ' · ' + defaultSource(b)),
+      (b.targetCount ?? 1) > 1 ? b.targetCount + ' targets' : '',
       ...differences,
     ]
       .filter(Boolean)
@@ -141,7 +143,7 @@ export default function ComparisonPlot({
   const [chosenAxis, setAxis] = useState<DefenseAxis>();
   const [chosenMetric, setMetric] = useState<Metric>();
   const results = useMemo(() => builds.map((b) => calculate(b, target)), [builds, target]);
-  const basis = sharedDamageBasis(results.filter(result => result.hps === null || result.damage > 0));
+  const basis = sharedDamageBasis(results.filter(result => result.available && (result.hps === null || result.damage > 0)));
   const metrics: Record<Metric, string> = {
     seconds: 'Time to first burst (s)',
     repeat: 'First to second burst (s)',
@@ -152,10 +154,11 @@ export default function ComparisonPlot({
     injury: 'Injury ' + basis,
   };
   const setup = useMemo(() => chartControls(builds, target, chosenMetric), [builds, target, chosenMetric]);
+  const timelineModels = useMemo(() => builds.map((b, i) => damageTimeline(b, target, results[i])), [builds, target, results]);
   const { metric, defaultMetric, axes } = setup;
   const views = chartViews.filter(option => option.value === 'bars'
     || (option.value === 'curve' && axes.length > 0)
-    || (option.value === 'damage-time' && results.some(r => r.damage > 0))
+    || (option.value === 'damage-time' && timelineModels.some(Boolean))
     || (option.value === 'timeline' && metric !== 'hps' && setup.burstTimeline));
   const view = views.some(option => option.value === chosenView) ? chosenView : 'bars';
   const showingDamageTime = view === 'damage-time';
@@ -279,9 +282,7 @@ export default function ComparisonPlot({
   const duration = fullFight ? Math.max(lengthOptions[0], fightDuration) : fixedDuration;
   const activation = Math.min(duration - 1, activationTime);
   const time = Math.min(duration, inspectedTime);
-  const fixedModels = useMemo(() => showingDamageTime
-    ? builds.map((b, i) => damageTimeline(b, target, results[i]))
-    : [], [showingDamageTime, builds, target, results]);
+  const fixedModels = useMemo(() => showingDamageTime ? timelineModels : [], [showingDamageTime, timelineModels]);
   const canRepeat = fixedModels.some(model => model?.recovery);
   const showHitInterval = repeatSkills && fixedModels.some(model => model?.recovery?.kind === 'hit');
   const hitInterval = hitIntervalInput === '' ? enemyAttackInterval ?? 0
@@ -355,7 +356,9 @@ export default function ComparisonPlot({
     }
     if (timeline?.opening && cast) {
       const opening = damageAtTime(timeline, cast.start, casts);
-      const amount = i === hpIndex ? hpRun?.openingHits.get(cast.start) ?? opening.openingDamage : opening.openingDamage;
+      const result = results[i];
+      const multiple = result.targetCount > 1 || result.openingTargets > 1;
+      const amount = i === hpIndex && !multiple ? hpRun?.openingHits.get(cast.start) ?? opening.openingDamage : opening.openingDamage;
       const blocked = amount === 0 && opening.invulnerable;
       details.push(`${timeline.opening.label} at ${fmt(cast.start)} s · ${fmt(amount)} damage${blocked ? ' (invulnerable)' : ''}`);
     }
@@ -414,7 +417,19 @@ export default function ComparisonPlot({
   return (
     <section id="damage-comparison" tabIndex={-1} ref={panel} className={css.panel}>
       <div className={css.heading}>
-        <h2 className="section-title">{showingHealing ? 'Healing comparison' : 'Damage comparison'}</h2>
+        <div className={css.chartHeading}>
+          <h2 className="section-title">{showingHealing ? 'Healing comparison' : 'Damage comparison'}</h2>
+          <InfoPopover label="How to read the chart">
+            {showingDamageTime ? <p>DPS follows skill casts and basic attacks over time. The dashed line shows enemy HP when available.</p>
+              : view === 'timeline' ? <p>Dots mark elemental bursts. The dotted interval shows recovery before injury builds again.</p>
+              : timing ? <p>Burst timing starts at first contact. A dash means the burst is outside the active window or its timing is unknown.</p>
+              : showingHealing ? <p>HPS measures healing per second for one ally in range while the source is active.</p>
+              : isPerSource(metric) ? <p>The total includes all modeled hits from the attack, tick, or cast, across the selected targets.</p>
+              : <p>Skill DPS averages damage while the skill is active. For a single cast, choose its total damage.</p>}
+            {(view === 'timeline' || timing) && builds.some(b => b.operator === 'cello' && b.skill === 1) &&
+              <p>Virtuosa S1 assumes full opening charges, one target in her aura, and uninterrupted SP recovery.</p>}
+          </InfoPopover>
+        </div>
         {views.length > 1 && <SegmentedControl
           label="Chart view"
           options={views}
@@ -516,6 +531,8 @@ export default function ComparisonPlot({
               {hasOpening && (hpRun
                 ? ' Spikes mark burst damage. The HP line applies it at activation.'
                 : ' Spikes mark burst damage at activation.')}
+              {hpRun && results.some(result => result.targetCount > 1 || result.openingTargets > 1)
+                && ' DPS totals the targets hit. HP tracks one enemy.'}
               {hpRun && hpCandidates.length > 1 && ' All DPS traces use the selected HP source’s encounter timing.'}
             </small>
           )}
@@ -524,7 +541,7 @@ export default function ComparisonPlot({
           )}
         </>
       ) : <>
-      {(view === 'curve' || (setup.metrics.length > 1 && (view !== 'timeline' || setup.metrics.includes('hps')))) && (
+      {((view === 'curve' && axes.length > 1) || (setup.metrics.length > 1 && (view !== 'timeline' || setup.metrics.includes('hps')))) && (
         <div className={css.heading}>
           <div className={css.controls}>
             {setup.metrics.length > 1 && <Pick
@@ -539,7 +556,7 @@ export default function ComparisonPlot({
                 if (view === 'timeline') setView('curve');
               }}
             />}
-            {view === 'curve' && (
+            {view === 'curve' && axes.length > 1 && (
               <Pick
                 label="Vary"
                 value={manualAxis ?? 'auto'}
@@ -759,12 +776,6 @@ export default function ComparisonPlot({
             ))}
         </svg>
       )}
-      {view === 'timeline' && (
-        <small>
-          Dots mark bursts. The dotted interval shows recovery before injury can build again. Each source
-          starts with an empty gauge.
-        </small>
-      )}
       {view === 'curve' && (
         <details className={css.chartSettings}>
           <summary>Chart settings</summary>
@@ -786,30 +797,6 @@ export default function ComparisonPlot({
             }}>Reset probe to target</button>}
           </div>
         </details>
-      )}
-      {view !== 'timeline' && timing && (
-        <small>
-          Measured from first contact against an empty gauge. The second burst includes recovery and refill. A
-          dash in the legend means the burst falls outside the source’s active window or its trigger timing is
-          unknown.
-        </small>
-      )}
-      {view !== 'timeline' && (metric === 'dps' || metric === 'injuryRate') && (
-        <small>{metric === 'dps' ? 'DPS' : 'Injury per second'} averages the source while it is active.
-          {series.some(row => row.selected === null && row.result.hps === null) && ' For a single cast or trigger, choose its damage or injury total.'}
-        </small>
-      )}
-      {showingHealing && (
-        <small>HPS is healing per second for one ally in range with HP to restore. It uses the selected source while active.</small>
-      )}
-      {view !== 'timeline' && isPerSource(metric) && (
-        <small>Each value covers all modeled hits from the listed attack, tick or use against one target.</small>
-      )}
-      {(view === 'timeline' || timing) && builds.some((b) => b.operator === 'cello' && b.skill === 1) && (
-        <small>
-          Virtuosa S1 timing assumes full opening charges, one target in her aura, and uninterrupted SP
-          recovery.
-        </small>
       )}
       {(view === 'timeline' || (view === 'curve' && probe !== target[axis])) && (
         <div className={css.legend}>

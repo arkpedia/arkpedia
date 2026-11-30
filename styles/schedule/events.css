@@ -407,9 +407,7 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 .event-reward-panel-name {
   font-weight: 600;
   font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 /* "500 Broken Poetry Verse" ran 14px past its card: it ellipsizes now, and the
    full text is on the panel's title. */

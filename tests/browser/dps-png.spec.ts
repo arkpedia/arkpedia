@@ -40,15 +40,13 @@ import { readFile } from 'node:fs/promises';
 test('repeats attack and hit recovery with the selected enemy’s cadence or a custom interval', async ({ page }) => {
   await page.goto('/dps-calculator');
   const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
-  const source = page.getByRole('combobox', { name: 'Damage source', exact: true });
   const chart = page.locator('#damage-comparison');
   const timing = chart.getByRole('combobox', { name: 'Skill timing', exact: true });
   const interval = chart.getByRole('spinbutton', { name: 'Hit interval (s)', exact: true });
   const results = chart.getByRole('group', { name: 'Damage timeline results' });
   await add.fill('Exusiai');
   await page.getByRole('option', { name: 'Exusiai', exact: true }).click();
-  await source.click();
-  await page.getByRole('option', { name: /^S1.*Charging Mode/ }).click();
+  await page.getByRole('button', { name: /^S1.*Charging Mode/ }).click();
   await chart.getByRole('button', { name: 'Timeline', exact: true }).click();
   await timing.press('Enter');
   await page.getByRole('option', { name: 'Repeat when ready', exact: true }).click();
@@ -57,8 +55,7 @@ test('repeats attack and hit recovery with the selected enemy’s cadence or a c
 
   await add.fill('Hoshiguma the Breacher');
   await page.getByRole('option', { name: 'Hoshiguma the Breacher', exact: true }).click();
-  await source.last().click();
-  await page.getByRole('option', { name: /^S1.*Bitter Karma/ }).click();
+  await page.getByRole('button', { name: /^S1.*Bitter Karma/ }).click();
   await expect(results).toContainText('0 activations · 0 initial SP · 15 SP per cast');
   await interval.fill('1');
   await expect(results).toContainText('Next cast at 15 s');
@@ -75,6 +72,36 @@ test('repeats attack and hit recovery with the selected enemy’s cadence or a c
   await timing.click();
   await page.getByRole('option', { name: 'One activation', exact: true }).click();
   await expect(interval).toHaveCount(0);
+});
+
+test('lists every skill for a build and updates its damage with the effective target count', async ({ page }) => {
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  await add.fill('SilverAsh');
+  await page.getByRole('option', { name: 'SilverAsh', exact: true }).click();
+  const powerStrike = page.getByRole('button', { name: /S1.*Power Strike/ });
+  const slash = page.getByRole('button', { name: /S3.*Truesilver Slash/ });
+  await expect(powerStrike).toBeVisible();
+  await expect(page.getByRole('button', { name: /S2.*Rules of Survival/ })).toBeVisible();
+  await expect(slash.locator('img')).toHaveAttribute('src', /Truesilver/);
+  await slash.press('Enter');
+  await expect(slash).toHaveAttribute('aria-pressed', 'true');
+  const targets = page.getByRole('spinbutton', { name: 'Targets hit', exact: true });
+  await expect(targets).toHaveAttribute('max', '6');
+  const dps = page.getByRole('row').filter({ hasText: '#1 SilverAsh' }).getByRole('cell').nth(1);
+  const singleTarget = Number((await dps.innerText()).replaceAll(',', ''));
+  await targets.fill('6');
+  await expect.poll(async () => Math.abs(Number((await dps.innerText()).replaceAll(',', '')) - singleTarget * 6))
+    .toBeLessThan(0.04);
+  await slash.click();
+  await expect(targets).toHaveValue('6');
+  await powerStrike.click();
+  await expect(targets).toHaveCount(0);
+  const skillDetails = page.getByRole('button', { name: 'Skill details', exact: true });
+  await skillDetails.press('Enter');
+  await expect(page.getByRole('region', { name: 'Skill details' }).getByText(/Increases the ATK of next attack/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(skillDetails).toBeFocused();
 });
 
 test('inspects the opening hit and skill window against custom stats and an enemy preset', async ({ page }) => {
@@ -129,8 +156,7 @@ test('applies selectable RES states for other enemies and identifies base-only r
   await page.goto('/dps-calculator');
   await page.getByRole('combobox', { name: 'Add operator' }).fill('Amiya');
   await page.getByRole('option', { name: 'Amiya', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Damage source', exact: true }).click();
-  await page.getByRole('option', { name: /^S1/ }).click();
+  await page.getByRole('button', { name: /^S1/ }).click();
   await page.getByRole('button', { name: 'Timeline', exact: true }).click();
   const enemy = page.getByRole('combobox', { name: 'Find enemy', exact: true });
   const form = page.getByRole('combobox', { name: 'Enemy form', exact: true });
@@ -241,9 +267,11 @@ test('downloads the zoomed comparison as condensed and detailed PNGs', async ({ 
   await search.fill('Tragodia');
   await search.press('ArrowDown');
   await search.press('Enter');
-  const cards = page.getByRole('article').filter({ has: page.getByRole('button', { name: 'Duplicate' }) });
+  const cards = page.getByRole('article').filter({ has: page.getByRole('button', { name: 'More build actions' }) });
   await expect(cards.first()).toContainText('#1 ·');
-  await cards.first().getByRole('button', { name: 'Duplicate' }).click();
+  await cards.first().getByRole('button', { name: 'More build actions' }).click();
+  await page.getByRole('button', { name: 'Duplicate' }).click();
+  await page.keyboard.press('Escape');
   await expect(cards.nth(1)).toContainText('#2 ·');
   await cards.first().getByRole('button', { name: 'Remove' }).click();
   await expect(cards.first()).toContainText('#1 ·');
@@ -351,8 +379,7 @@ test('Chen is searchable without punctuation and zoom follows Virtuosa’s burst
   await page.getByRole('combobox', { name: 'Measure', exact: true }).click();
   await page.getByRole('option', { name: 'Time to first burst (s)', exact: true }).click();
   for (const slot of [3, 2, 1]) {
-    await page.getByRole('combobox', { name: 'Damage source', exact: true }).click();
-    await page.getByRole('option', { name: new RegExp('^S' + slot) }).click();
+    await page.getByRole('button', { name: new RegExp('^S' + slot) }).click();
     await expect(page.getByRole('cell').filter({ hasText: /First at .* s/ }).first()).toBeVisible();
   }
   await page.getByText('Chart settings', { exact: true }).click();
@@ -373,9 +400,11 @@ test('compares Virtuosa modules at the target independently of the probe', async
   await expect(page.getByRole('combobox', { name: 'Measure', exact: true })).toContainText('Time to first burst');
   const slider = page.getByRole('slider', { name: 'Inspect Injury resistance' });
   const results = page.getByRole('group', { name: 'Selected target results' });
-  const cards = page.getByRole('article').filter({ has: page.getByRole('button', { name: 'Duplicate' }) });
+  const cards = page.getByRole('article').filter({ has: page.getByRole('button', { name: 'More build actions' }) });
   await expect(results).toContainText(/#1 Virtuosa S3 M3/);
+  await cards.first().getByRole('button', { name: 'More build actions' }).click();
   await page.getByRole('button', { name: 'Duplicate' }).click();
+  await page.keyboard.press('Escape');
   await expect(results).toContainText('Same as #1');
   await cards.nth(1).getByRole('button', { name: 'Edit build' }).click();
   await page.getByRole('combobox', { name: 'Module', exact: true }).click();
@@ -389,8 +418,10 @@ test('compares Virtuosa modules at the target independently of the probe', async
   await page.getByRole('combobox', { name: 'Measure', exact: true }).click();
   await page.getByRole('option', { name: 'Injury per second', exact: true }).click();
   await expect(results).toContainText('injury/s vs #1');
-  await cards.nth(1).getByRole('button', { name: 'Baseline', exact: true }).click();
-  await expect(cards.nth(1).getByRole('button', { name: 'Baseline', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await cards.nth(1).getByRole('button', { name: 'More build actions' }).click();
+  const baseline = page.getByRole('button', { name: 'Baseline', exact: true });
+  await baseline.click();
+  await expect(baseline).toHaveAttribute('aria-pressed', 'true');
   await expect(results).toContainText('injury/s vs #2');
   await page.getByRole('button', { name: 'Duplicate' }).last().click();
   await expect(page.getByRole('combobox', { name: 'Measure', exact: true })).toContainText('Injury per second');
@@ -404,8 +435,7 @@ test('defenses and chart choices follow the selected damage source', async ({ pa
     await page.getByRole('option', { name, exact: true }).click();
   };
   const selectSkill = async (skill: RegExp) => {
-    await page.getByRole('combobox', { name: 'Damage source', exact: true }).click();
-    await page.getByRole('option', { name: skill }).click();
+    await page.getByRole('button', { name: skill }).click();
   };
   const axis = page.getByRole('combobox', { name: 'Vary', exact: true });
   const def = page.getByRole('spinbutton', { name: 'DEF', exact: true });
@@ -414,7 +444,8 @@ test('defenses and chart choices follow the selected damage source', async ({ pa
   const remove = page.getByRole('button', { name: 'Remove', exact: true });
 
   await add('Skadi');
-  await expect(axis).toContainText('Auto · DEF');
+  await expect(axis).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: 'Inspect DEF' })).toBeVisible();
   await expect(def).toBeVisible();
   await expect(res).toHaveCount(0);
   await expect(elementalView).toHaveCount(0);
@@ -433,7 +464,8 @@ test('defenses and chart choices follow the selected damage source', async ({ pa
   await add('Amiya');
   await expect(page.getByRole('img', { name: /at the selected target/ })).toBeVisible();
   await selectSkill(/^S1/);
-  await expect(axis).toContainText('Auto · RES');
+  await expect(axis).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: 'Inspect RES' })).toBeVisible();
   await expect(res).toBeVisible();
   await expect(def).toHaveCount(0);
   await remove.click();
@@ -450,7 +482,7 @@ test('defenses and chart choices follow the selected damage source', async ({ pa
   await remove.click();
 
   await add('Virtuosa');
-  await expect(axis).toContainText('Auto · Injury resistance');
+  await expect(page.getByRole('slider', { name: 'Inspect Injury resistance' })).toBeVisible();
   await expect(elementalView).toBeVisible();
   await page.getByText('Elemental scenario', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Active burst', exact: true }).click();
@@ -578,8 +610,7 @@ test('compares Faust’s special bolt with and without Cuora’s Shell Defense',
   await expect(page.getByText('Defeated at 25 s', { exact: true })).toBeVisible();
   await page.getByRole('combobox', { name: 'Enemy skill', exact: true }).click();
   await page.getByRole('option', { name: 'Special bolt', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Defender skill', exact: true }).click();
-  await page.getByRole('option', { name: /Shell Defense/ }).click();
+  await page.getByRole('button', { name: /Shell Defense/ }).click();
   await expect(page.getByText('Survives 30 s', { exact: true })).toBeVisible();
   await expect(page.getByText(/Special bolt at 20 s · 240\.5 damage/)).toBeVisible();
   await page.getByRole('spinbutton', { name: 'Defender skill start (seconds)' }).fill('22');
@@ -600,7 +631,7 @@ test('times Survival skills from the defender’s attacks and Patriot’s indivi
   await page.getByText('Defender settings', { exact: true }).click();
   await page.getByRole('spinbutton', { name: 'Max HP', exact: true }).fill('200000');
   await page.getByText('Defender settings', { exact: true }).click();
-  await choose('Defender skill', /Desperate Resistance/);
+  await page.getByRole('button', { name: /Desperate Resistance/ }).click();
   await choose('Time window', /^60 s$/);
   const results = page.getByRole('group', { name: 'HP at inspected time' });
   await expect(page.getByText('Defensive Recovery · 1 SP per hit taken')).toBeVisible();
@@ -608,7 +639,7 @@ test('times Survival skills from the defender’s attacks and Patriot’s indivi
 
   await choose('Choose enemy', /^Faust FA$/, 'Faust');
   await choose('Choose defender', /^Hoederer$/, 'Hoederer');
-  await choose('Defender skill', /Unquenchable Front/);
+  await page.getByRole('button', { name: /Unquenchable Front/ }).click();
   await choose('Time window', /^30 s$/);
   await expect(page.getByText('Offensive Recovery · 1 SP per attack · 2.5 s attack interval')).toBeVisible();
   await expect(results).toContainText('Unquenchable Front · 7.5 s, 15 s, 22.5 s, 30 s');

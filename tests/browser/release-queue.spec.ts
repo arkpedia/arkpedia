@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { ReleaseCommand, ReleaseEntry } from '@/lib/release-queue/types';
+import { offlineEventsDemo } from '@/components/dashboard/offlineEventsDemo';
 import { setTheme } from './overlay-checks';
 
 test('review existing pages, save an optional major note, and approve a release', async ({ page }, info) => {
@@ -23,16 +24,25 @@ test('review existing pages, save an optional major note, and approve a release'
       }
       if (command.action === 'refresh') entry = { ...entry, state: 'published', revision: entry.revision + 1 };
     }
-    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: ready ? source : null, publicationEnabled: true } });
+    const older = { ...entry, source: 'f'.repeat(40), title: 'Earlier planner build', state: 'superseded' };
+    return route.fulfill({ json: { entries: [entry, older], previewSource: source, readySource: ready ? source : null, publicationEnabled: true } });
   });
   await page.goto('/game-modes');
   await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
   await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
     .next.router.push('/dashboard/campaigns?tab=releases'));
   const row = page.getByRole('button', { name: /Planner and schedule update/ });
+  const archived = page.getByRole('button', { name: /Earlier planner build Superseded/ });
+  await expect(row).toHaveAttribute('aria-pressed', 'true');
+  await expect(archived).not.toBeVisible();
+  await page.getByText('Release history', { exact: true }).click();
+  await expect(archived).toBeVisible();
+  await expect(archived).toHaveAttribute('data-release-status', 'superseded');
+  await page.getByText('Release history', { exact: true }).click();
   await row.focus();
   await row.press('Enter');
   const details = page.getByRole('region', { name: 'Release details' });
+  if (info.project.name === 'mobile') await expect(details.getByRole('heading', { name: 'Planner and schedule update' })).toBeFocused();
   await expect(details.getByRole('link', { name: 'Preview /pulls' })).toHaveAttribute('href', 'https://preview.arkpedia.net/pulls');
   await expect(details.getByRole('link', { name: 'Live /schedule?view=calendar' })).toHaveAttribute('href', 'https://www.arkpedia.net/schedule?view=calendar');
   await expect(details.getByRole('button', { name: 'Publish release' })).toHaveCount(0);
@@ -40,6 +50,7 @@ test('review existing pages, save an optional major note, and approve a release'
   ready = true;
   await page.getByRole('button', { name: 'Refresh queue' }).click();
   await expect(details.getByRole('button', { name: 'Publish release' })).toBeEnabled();
+  await expect(row).toHaveAttribute('data-release-status', 'ready');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await details.getByRole('checkbox', { name: 'Include an update note' }).check();
   await details.getByRole('textbox', { name: 'Note title' }).fill('The new planner');
@@ -62,5 +73,57 @@ test('review existing pages, save an optional major note, and approve a release'
   expect(confirmed).toBe(1);
   await details.getByRole('button', { name: 'Check status' }).click();
   await expect(details.getByRole('status')).toHaveText('Published');
+  await expect(details.getByRole('heading', { name: 'Release pages' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Active releases' }).getByRole('button')).toHaveCount(0);
   expect(entry.note?.major).toBe(true);
+});
+
+test('import offline event drafts and publish only the reviewed entry', async ({ page }, info) => {
+  const event = {
+    name: 'Sample Endfield exhibition', country: 'Japan', lat: 35.67, lng: 139.76,
+    startTime: '2026-12-16T10:00:00+09:00', endTime: '2026-12-21T18:00:00+09:00',
+    url: 'https://example.org/exhibition', kind: 'collab',
+  };
+  const request = offlineEventsDemo();
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/offline-events', async route => {
+    const result = await request('/api/dashboard/offline-events', { method: route.request().method(), body: route.request().postData() });
+    return route.fulfill({ status: result.status, json: await result.json() });
+  });
+  await page.goto('/game-modes');
+  await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
+    .next.router.push('/dashboard/campaigns?tab=releases&view=offline-events'));
+  const section = page.getByRole('region', { name: 'Offline events' });
+  await expect(section.getByText('No drafts to review.')).toBeVisible();
+  await section.getByRole('button', { name: 'Import drafts', exact: true }).click();
+  const importer = page.getByRole('dialog', { name: 'Import offline event drafts' });
+  const field = importer.getByRole('textbox', { name: 'Draft batch from the weekly report' });
+  await field.fill('invalid draft batch');
+  await importer.getByRole('button', { name: 'Import as drafts' }).click();
+  await expect(importer.getByRole('alert')).toHaveText('Paste a valid JSON batch from the weekly report.');
+  await field.fill(JSON.stringify({ events: [event, event] }));
+  await importer.getByRole('button', { name: 'Import as drafts' }).click();
+  await expect(section.getByRole('status')).toHaveText('Imported 1 draft. Skipped 1 duplicate.');
+  await expect(section.getByText('Published from Admin')).not.toBeVisible();
+  const drafts = section.getByRole('list', { name: 'Draft events' });
+  await expect(drafts.getByRole('link', { name: 'Source' })).toHaveAttribute('href', event.url);
+  await drafts.getByRole('button', { name: 'Edit' }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit offline event draft' });
+  await editor.getByRole('textbox', { name: 'Name', exact: true }).fill('Reviewed Endfield exhibition');
+  await expect(editor.getByRole('textbox', { name: 'Start time with UTC offset' })).toHaveValue(event.startTime);
+  await editor.getByRole('button', { name: 'Save draft' }).click();
+  await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
+
+  await drafts.getByRole('button', { name: 'Publish', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Publish to World?' });
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
+  await drafts.getByRole('button', { name: 'Publish', exact: true }).click();
+  await confirm.getByRole('button', { name: 'Publish event' }).click();
+  await expect(section.getByRole('status')).toHaveText('Event published. World was refreshed.');
+  await expect(drafts).not.toBeVisible();
+  await section.getByText('Published from Admin').click();
+  await expect(section.getByText('Reviewed Endfield exhibition')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

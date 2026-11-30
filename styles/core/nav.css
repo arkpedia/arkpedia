@@ -275,6 +275,7 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .site-nav-trigger:hover { color: var(--text); background: var(--panel-2); }
+.site-nav-menu-label { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; }
 /* Lit while the page being read lives in this menu, so the bar still answers "where am
    I" without having to be opened. */
 .site-nav-trigger.active {

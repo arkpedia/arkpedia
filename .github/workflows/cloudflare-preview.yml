@@ -1,5 +1,5 @@
 name: Build and publish Cloudflare Preview
-run-name: Native Preview ${{ inputs.source || github.sha }}
+run-name: Shared Preview ${{ inputs.source || github.sha }}
 
 on:
   workflow_dispatch:
@@ -131,7 +131,7 @@ jobs:
           node scripts/deploy/native-preview.mjs check
           node scripts/deploy/preview-account-recovery.mjs
           node node_modules/wrangler/bin/wrangler.js d1 migrations apply arkpedia-preview-accounts --config "$RUNNER_TEMP/preview-accounts.json" --remote
-      - name: Publish the native Preview only
+      - name: Publish the shared Preview Worker only
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.ARKPEDIA_PREVIEW_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 1ff51c10571eaa9934bc451e1bfdb361
@@ -140,7 +140,7 @@ jobs:
           SOURCE: ${{ inputs.source }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
-          node node_modules/wrangler/bin/wrangler.js preview --config wrangler.preview.jsonc --worker-name arkpedia --name arkpedia --message "Redesign Preview $SOURCE"
+          node scripts/deploy/shared-preview.mjs
       - name: Verify the served Preview source
         env:
           SOURCE: ${{ inputs.source }}

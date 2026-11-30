@@ -1,5 +1,6 @@
-import { approvePreviewSource } from '../../scripts/deploy/release-approval.mjs';
+import { approvePilotRelease, approvePreviewSource } from '../../scripts/deploy/release-approval.mjs';
 import { LIVE_ORIGIN, PREVIEW_ORIGIN, validCommit, type ReleaseCandidate } from './types';
+import { cloudflareReleases, ReleaseProviderError } from './cloudflare';
 
 const repo = 'arkpedia/arkpedia';
 const repositoryId = 1455377998;
@@ -14,6 +15,7 @@ interface PullRequest {
   number: number;
   state: string;
   draft: boolean;
+  merged?: boolean;
   title: string;
   mergeable: boolean | null;
   merge_commit_sha: string | null;
@@ -23,7 +25,7 @@ interface PullRequest {
 
 interface GitCommit { sha: string; tree: { sha: string }; parents: { sha: string }[] }
 
-export function releaseGateway(token?: string, request: typeof fetch = fetch) {
+export function releaseGateway(token?: string, request: typeof fetch = fetch, cloudflareToken?: string) {
   async function github<T>(path: string, init?: RequestInit, credential = token): Promise<T> {
     if (!path.startsWith(prefix + '/')) throw Error('Unexpected release repository.');
     const response = await request('https://api.github.com/' + path, {
@@ -54,6 +56,13 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch) {
     const result = await github<{ commit: { sha: string } }>(prefix + '/branches/main');
     if (!validCommit(result.commit.sha)) throw Error('Could not verify main.');
     return result.commit.sha;
+  }
+
+  async function includesRelease(source: string, live: string) {
+    if (!validCommit(source) || !validCommit(live)) return false;
+    if (source === live) return true;
+    const compared = await github<{ status: string; merge_base_commit: { sha: string } }>(`${prefix}/compare/${source}...${live}?per_page=1`);
+    return compared.status === 'ahead' && compared.merge_base_commit?.sha === source;
   }
 
   async function review(pullRequest: number, paths: string[]) {
@@ -108,8 +117,48 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch) {
     return latest.conclusion === 'success' ? 'success' : 'failed';
   }
 
-  const rejected = (error: unknown) => error instanceof GitHubError && [401, 403, 404, 409, 422].includes(error.status);
-  return { review, advance, deployment, rejected, main, identity, enabled: !!token };
+  const ownsRepository = (entry: GitRepository | null) => entry?.id === repositoryId && entry.full_name === repo;
+  const cloudflare = cloudflareToken ? cloudflareReleases(cloudflareToken, request) : null;
+  const staged = cloudflare && {
+    async buildStatus() {
+      const source = await main();
+      const { workflow_runs: runs } = await github<{ workflow_runs: { status: string; conclusion: string }[] }>(
+        `${prefix}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`);
+      const run = runs[0];
+      if (!run || run.status !== 'completed') return { source, state: 'checking' as const };
+      if (run.conclusion !== 'success') return { source, state: 'needs_review' as const };
+      const status = await deployment(source);
+      if (status === 'pending') return { source, state: 'staging' as const };
+      if (status === 'failed') return { source, state: 'needs_review' as const };
+    },
+    async ready() {
+      const source = await main();
+      const { workflow_runs: runs } = await github<{ workflow_runs: { id: number; head_sha: string; conclusion: string }[] }>(
+        `${prefix}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`);
+      const run = runs[0];
+      if (run?.head_sha !== source || run.conclusion !== 'success') return null;
+      const candidate = await cloudflare.current(source, run.id);
+      if (!candidate || await deployment(source) !== 'success') return null;
+      await approvePilotRelease({ repository: repo, runId: run.id, source, github: path => github(path) });
+      return candidate;
+    },
+    async review(pullRequest: number, paths: string[]) {
+      const [pr, build, live] = await Promise.all([
+        github<PullRequest>(prefix + '/pulls/' + pullRequest), staged?.ready(), identity('production'),
+      ]);
+      if (!build || !pr.merged || pr.number !== pullRequest || pr.base.ref !== 'main' || !ownsRepository(pr.base.repo)
+        || !ownsRepository(pr.head.repo) || pr.merge_commit_sha !== build.source) {
+        throw Error('Queue the merged pull request whose checked build is staged for release.');
+      }
+      const { source, fingerprint, reviewOrigin, version } = build;
+      return { source, fingerprint, reviewOrigin, version, base: live.source, pullRequest, title: pr.title, paths };
+    },
+    activate: cloudflare.activate,
+    verify: cloudflare.verify,
+  };
+
+  const rejected = (error: unknown) => (error instanceof GitHubError || error instanceof ReleaseProviderError) && [401, 403, 404, 409, 422].includes(error.status);
+  return { review, advance, deployment, rejected, main, identity, includesRelease, enabled: !!(token || cloudflareToken), ...(staged && { staged }) };
 }
 
 export type ReleaseGateway = ReturnType<typeof releaseGateway>;

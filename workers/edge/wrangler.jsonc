@@ -17,6 +17,9 @@
   ],
   // The site Worker (the repository's wrangler.jsonc name). Calls through a service binding
   // aren't billed as requests of their own.
-  "services": [{ "binding": "SITE", "service": "arkpedia" }],
+  "services": [
+    { "binding": "SITE", "service": "arkpedia" },
+    { "binding": "SHARED_PREVIEW", "service": "arkpedia-shared-preview" }
+  ],
   "observability": { "enabled": true }
 }

@@ -1,3 +1,6 @@
+import { publishedEventShopInventory } from '@/lib/events/eventShopInventory';
+import type { SkinCollection } from '@/lib/pulls/skinCollections';
+import { skinKey } from '@/lib/skins/skinAvailability';
 import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { communityOperators } from '@/lib/community/catalogues';
 import PageAudio from '@/components/music/PageAudio';
@@ -10,7 +13,7 @@ import { permanentEventListing, modeDetails, type ModeDetails } from '@/lib/even
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { eventReleaseTiming, sourcedTiming, timingQualifier, type ReleaseTiming } from '@/lib/time/releaseTiming';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
-import { regionalArt, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
+import { regionalArt, regionalSkinCollections, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
@@ -19,7 +22,8 @@ import { GetStaticPaths, GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { getEventCalendar, PREDICTED_GAP_DAYS } from '@/lib/home/frontPageContent';
-import { getBannerForEvent } from '@/lib/gacha/headhuntingBanners';
+import { getBannerForEvent, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
+import { linkedBannerEvent, TALULAH_EVENT } from '@/lib/gacha/banner-event-links.mjs';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { isLineupPending, lineupPendingNote, RETURNING_LIMITED_NOTE } from '@/lib/gacha/bannerLineup';
 import { getFeaturedOperatorRates, splitEventBannerRates, FeaturedOperatorRate } from '@/lib/gacha/eventBannerRates';
@@ -53,7 +57,7 @@ import { LazyOperatorPreview } from '@/components/operators/LazyOperatorPreview'
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import { allFreeRewards, canonicalEventWelfare, eventRewardOperators, eventWelfareOperators, withWelfareEventLinks, type EventWelfareOperator, type FreeReward } from '@/lib/pulls/freeRewards';
 import { computeRewardTotals, stockLimit, type ResolvedRewardItem, type ResolvedRewardStore, type RewardTotal } from '@/lib/events/rewardTotals';
-import { eventExtras, furniturePieceSource, NO_EXTRAS, tableRewardStores } from '@/lib/events/tableRewards';
+import { eventExtras, furniturePieceSource, NO_EXTRAS, tableRewardStores, TABLE_REWARD_LABEL } from '@/lib/events/tableRewards';
 import { ALL_TAB, eventLink, EXTRA_TABS, readEventLink, rewardTabsFor, shownRewardTab } from '@/lib/events/rewardTabs';
 import { eventTitle, isRerun } from '@/lib/events/eventName.mjs';
 import { furnitureKey } from '@/lib/events/furnitureName.mjs';
@@ -66,6 +70,7 @@ import EventModeOverview from '@/components/events/EventModeOverview';
 import type { EventVideo, EventVideosFile } from '@/lib/events/eventVideos';
 import { RewardTile } from '@/components/events/RewardTile';
 import { rewardSkin } from '@/lib/events/rewardArtwork';
+import { outfitRewardName } from '@/lib/events/outfitRewardName.mjs';
 import { rewardSummary, type RewardSummary } from '@/lib/events/rewardSummary';
 import { getAllOperators } from '@/lib/operators/operators';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
@@ -101,6 +106,7 @@ interface Props {
    *  each with the reward list it is in. Absent from a release compiled before them. */
   rewardOperators?: EventWelfareOperator[];
   skins: Skin[];
+  outfitShops?: SkinCollection[];
   rewardStores: ResolvedRewardStore[];
   /** Packs, furniture sets and announced gifts. Absent from a release compiled before them. */
   extras?: CosmeticEventExtras;
@@ -227,6 +233,7 @@ export default function EventDetailPage({
   welfareOperators = [],
   rewardOperators = [],
   skins,
+  outfitShops = [],
   rewardStores,
   materialOrder,
   extras = NO_EXTRAS,
@@ -309,7 +316,7 @@ export default function EventDetailPage({
 
   const rewardTypes = Array.from(new Set(rewardStores.map((s) => s.type)));
   // One list for the Tabs and for reading a link: All only when there are blocks to total.
-  const rewardTabs = rewardTabsFor(rewardTypes, extras);
+  const rewardTabs = rewardTabsFor(rewardTypes, extras, rewardStores.some(store => store.items.length > 0 && !store.mail?.includedInLogin));
   const [chosenRewardTab, setRewardTab] = useState<string>(ALL_TAB);
   /* The reward tab on screen, derived like the section: an event whose rewards are only
      an announcement has no All and opens on its first tab. */
@@ -352,6 +359,36 @@ export default function EventDetailPage({
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const [previewSceneOpen, setPreviewSceneOpen] = useState(false);
   const closePreview = useCallback(() => setPreview(null), []);
+  const visibleShops = regionalSkinCollections(outfitShops, schedule, server);
+  const shopKeys = new Set(visibleShops.flatMap(shop => shop.skinIds));
+  const skinCards = (items: Skin[]) => (
+    <div className="event-detail-skins">
+      {items.map((skin) => {
+        const prices = parsePrices(skin.howToObtain);
+        return (
+          <button
+            type="button"
+            key={skinKey(skin)}
+            className="btn-bare event-detail-skin-item"
+            onClick={() => setActiveSkin(skin)}
+          >
+            {skin.image && (
+              <Image src={skin.image} alt={skin.name} width={120} height={160} style={{ objectFit: 'cover' }} />
+            )}
+            <span>{skin.model ? `${skin.model} - ${skin.name}` : skin.name}</span>
+            {prices.length > 0 ? (
+              <span className="hint">
+                <PriceDisplay prices={prices} />
+              </span>
+            ) : skin.howToObtain ? (
+              <span className="hint">{skin.howToObtain}</span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   /* The banner card's title: its name, its leading tag ("[Celebration]") apart on the right. */
   const bannerTag = bannerName ? /^\[([^\]]+)\]\s*/.exec(bannerName) : null;
   const bannerTitle = { title: bannerName ? bannerName.slice(bannerTag?.[0].length ?? 0) : '', tag: bannerTag?.[1] ?? null };
@@ -472,6 +509,16 @@ export default function EventDetailPage({
                     summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={shownImages[0] ?? regionalArt(regionalWindow, poster, server) ?? shownBannerImage} rewardNote={rewardNote?.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation')} /> : <RewardTotalsRow totals={rewardTotals} />
                   ) : activeRewardTab === EXTRA_TABS.notices ? (
                     <EventNotices notices={extras.notices} />
+                  ) : activeRewardTab === TABLE_REWARD_LABEL.mail ? (
+                    activeStores.map(store => <div key={store.name} className="event-reward-block">
+                      <h3 className="event-reward-block-title">{store.name}</h3>
+                      {store.mail && <p className="hint">
+                        {store.mail.region === 'CN' ? 'CN rewards · Global rewards await confirmation' : 'Global rewards'} · <a href={store.mail.source} target="_blank" rel="noreferrer">Official notice ↗</a>
+                      </p>}
+                      {store.mail?.includedInLogin && <p className="hint">Included in the login rewards total.</p>}
+                      {store.mail?.lines.map(line => <p className="hint" key={line}>{line}</p>)}
+                      {store.items.length > 0 && <RewardStorePanelGrid items={store.items} />}
+                    </div>)
                   ) : (
                     activeStores.length > 1
                       ? activeStores.map((store) => (
@@ -494,31 +541,17 @@ export default function EventDetailPage({
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">Skins</h3></div>
                 {globalPredicted && <p className="hint">CN outfit inventory; Global availability awaits confirmation.</p>}
-                <div className="event-detail-skins">
-                  {skins.map((skin) => {
-                    const prices = parsePrices(skin.howToObtain);
-                    return (
-                      <button
-                        type="button"
-                        key={skin.name}
-                        className="btn-bare event-detail-skin-item"
-                        onClick={() => setActiveSkin(skin)}
-                      >
-                        {skin.image && (
-                          <Image src={skin.image} alt={skin.name} width={120} height={160} style={{ objectFit: 'cover' }} />
-                        )}
-                        <span>{skin.model ? `${skin.model} - ${skin.name}` : skin.name}</span>
-                        {prices.length > 0 ? (
-                          <span className="hint">
-                            <PriceDisplay prices={prices} />
-                          </span>
-                        ) : skin.howToObtain ? (
-                          <span className="hint">{skin.howToObtain}</span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
+                {visibleShops.map(shop => (
+                  <section key={shop.id}>
+                    <h3>{shop.name.slice(name.length + 3)}</h3>
+                    <p className="hint">
+                      {shop.start} – {shop.end}{shop.estimated && (shop.sourceRegion === 'cn' ? ' · CN estimate' : ' · Estimated')}
+                      {shop.source && <> · <a href={shop.source} target="_blank" rel="noreferrer">Shop notice ↗</a></>}
+                    </p>
+                    {skinCards(skins.filter(skin => shop.skinIds.includes(skinKey(skin))))}
+                  </section>
+                ))}
+                {skinCards(skins.filter(skin => !shopKeys.has(skinKey(skin))))}
               </div>
             </section>
           )}
@@ -640,7 +673,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   const event = listings.find((e) => e.name === name);
   if (!event) return { notFound: true };
 
-  const banner = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners());
+  const banner = getBannerForEvent(event.name, event.isPredicted ? null : event.dateRange, getAllHeadhuntingBanners().map(banner => ({ ...banner, linked_event: linkedBannerEvent(banner) })));
   const featuredOperators = banner ? getFeaturedOperatorRates(banner) : [];
   const free = (await import('@/data/free-rewards.json')).default as unknown as { rewards: FreeReward[]; beginnerRewards?: FreeReward[] };
   const freeRewards = allFreeRewards(free);
@@ -654,7 +687,11 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   const artAspect = cgImages.length > 0 ? CG_ASPECT : POSTER_ASPECT;
 
   const skinImageByName = new Map(allSkins.filter((s) => s.image).map((s) => [s.name, s.image as string]));
-  const skinNameById = new Map(allSkins.filter((s) => s.skinId && s.name).map((s) => [s.skinId as string, s.name]));
+  const skinById = new Map(allSkins.filter((s) => s.skinId && s.name).map((s) => [s.skinId as string, s]));
+  const outfitIcon = (name: string, id?: string) => {
+    const canonicalName = (id && skinById.get(id)?.name) || outfitRewardName(name);
+    return findSkinIconPath(canonicalName) ?? skinImageByName.get(canonicalName) ?? null;
+  };
   const eventRewards = await readShippedTable<CosmeticRewardData>('event-rewards.json');
   const videos = ((await import('@/data/event-videos.json')).default as EventVideosFile).events[event.name] ?? [];
   // The store's Chinese item names in English, where the Global tables have them.
@@ -667,11 +704,15 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // from the original run's: only the missions, first clears and furniture a rerun repeats are.
   // The store as the wiki lists it now (data/event-stores.json, refreshed by the event-stores
   // stage; a rerun's from its /Rerun page), else the event record's one-off wiki import.
-  const storeEntry = ((await import('@/data/event-stores.json')).default as EventStoresFile).events[event.name];
+  const storeEntry = (await readShippedTable<EventStoresFile>('event-stores.json')).events[event.name];
   const wikiStores = storeEntry?.stores;
-  const rawStores: EventRewardBlock[] = wikiStores?.length
+  const sourceStores: EventRewardBlock[] = wikiStores?.length
     ? wikiStoreBlocks(wikiStores, storeEntry?.region)
     : getEventRewards(event.name).map((store) => ({ ...store, items: store.items.map((item) => ({ ...item, name: storeNames[item.name] ?? item.name })) }));
+  const rawStores = sourceStores.map(store => ({ ...store, items: store.items.map(item => {
+    const skin = item.type === 'skin' && item.id ? skinById.get(item.id) : null;
+    return skin?.model && skin.name === item.name ? { ...item, name: `${skin.model} / ${skin.name}` } : item;
+  }) }));
   const fromOriginal = !!rewardEntry?.inheritsFrom && (rewardEntry.groups ?? []).some((g) => g.inherited);
   const fromCn = storeEntry?.region === 'CN' || rewardEntry?.region === 'CN' || (rewardEntry?.groups ?? []).some((g) => g.region === 'CN');
   const rewardNote = fromOriginal
@@ -707,7 +748,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       stock: item.stock ?? '1',
       // Null while the image repository has not published the icon: the row keeps its
       // box without a broken image, and the release quarantines it (rewardIconPath).
-      iconPath: rewardIconPath({ ...item, id: item.id ?? (item.type === 'furniture' ? furnitureIds.get(furnitureKey(item.name)) ?? null : null) }, (skinName) => findSkinIconPath(skinName) || skinImageByName.get(skinName) || null, publicFileExists),
+      iconPath: rewardIconPath({ ...item, id: item.id ?? (item.type === 'furniture' ? furnitureIds.get(furnitureKey(item.name)) ?? null : null) }, name => outfitIcon(name, item.id), publicFileExists),
     })),
   }));
   // The rewards the game tables list beyond the store: sign-in events, gifts, missions and
@@ -723,13 +764,15 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     }
     // A daily free roll is a headhunting roll: the permit's picture.
     if (item.kind === 'free-roll') return rewardIconPath({ name: 'Headhunting Permit', type: 'material', id: null }, () => null, publicFileExists);
-    return rewardIconPath(
+    const icon = rewardIconPath(
       { name: item.name, iconName: item.iconName, type: item.kind === 'outfit' ? 'skin' : 'material', id: item.id ?? null },
-      // By the skin id first: a CN reward names its outfit in Chinese ("阿罗玛 / 舒心野趣"),
-      // and the icon is under the English name the outfit record gives that id.
-      (skinName) => findSkinIconPath((item.id && skinNameById.get(item.id)) || (skinName.split(' / ').pop() ?? skinName)) || null,
+      name => outfitIcon(name, item.id),
       publicFileExists,
     );
+    if (!icon && item.kind === 'permit' && /^LINKAGE_TKT_GACHA_\d+$/.test(item.id)) {
+      return rewardIconPath({ name: 'Headhunting Permit', type: 'material', id: null }, () => null, publicFileExists);
+    }
+    return icon;
   };
   rewardStores.push(...tableRewardStores(tableRewards, tableIcon));
 
@@ -822,11 +865,35 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // Each page keeps only its own event's and banner's regional windows (regionalScheduleSlice).
   finalize: async (props) => {
     const skins = getAllSkins();
-    props = { ...props, summary: props.summary ? { ...props.summary, rows: props.summary.rows.map(row => row.label !== 'Outfits' ? row : { ...row, items: row.items.map(item => {
+    const outfitIcons = new Map<string, string>();
+    const summary = props.summary ? { ...props.summary, rows: props.summary.rows.map(row => row.label !== 'Outfits' ? row : { ...row, items: row.items.map(item => {
       const skin = rewardSkin(item.name, skins, item.iconPath);
-      return skin?.image ? { ...item, artwork: skin.image } : item;
-    }) }) } : null };
+      const iconPath = item.iconPath ?? rewardIconPath({ name: item.name, type: 'skin', id: skin?.skinId ?? null },
+        name => findSkinIconPath(skin?.name ?? outfitRewardName(name)) ?? skin?.image ?? null, publicFileExists);
+      if (iconPath) outfitIcons.set(item.name, iconPath);
+      return { ...item, iconPath, ...(skin?.image ? { artwork: skin.image } : {}) };
+    }) }) } : null;
+    const rewardStores = outfitIcons.size ? props.rewardStores.map(store => ({ ...store, items: store.items.map(item => {
+      const iconPath = outfitIcons.get(item.name);
+      return !item.iconPath && iconPath ? { ...item, iconPath } : item;
+    }) })) : props.rewardStores;
+    props = { ...props, summary, rewardStores };
+    if (process.env.ARKPEDIA_PREVIEW === '1') {
+      const { withPreviewEventMail } = await import('@/lib/events/previewMail');
+      props = withPreviewEventMail(props);
+    }
+    if (!props.bannerName && props.name === TALULAH_EVENT) {
+      const [pulls, gacha] = await Promise.all([
+        readPublishedContentPageProps<{ scheduledBanners?: { name: string; poolId?: string }[] }>('/pulls'),
+        readPublishedContentPageProps<{ banners?: HeadhuntingBanner[] }>('/gacha'),
+      ]);
+      const pool = pulls?.scheduledBanners?.find(row => linkedBannerEvent({ cnPoolId: row.poolId }) === props.name);
+      const banner = gacha?.banners?.find(row => row.name === pool?.name);
+      if (banner) props = { ...props, bannerName: banner.name, bannerImage: banner.banner_image ?? null,
+        featuredOperators: getFeaturedOperatorRates(banner), lineupPending: isLineupPending(banner) ? lineupPendingNote(banner) : null };
+    }
     const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
-    return withRegionalSlice(withLegacyLaunchTiming(withNewsArt(await withEventOperators({ ...ordered, skins: await withSkinArtwork(ordered.skins), mode: modeDetails(props.name) ?? props.mode ?? null }))));
+    const { skins: eventOutfits, shops } = await publishedEventShopInventory(props.name, skins, props.skins);
+    return withRegionalSlice(withLegacyLaunchTiming(withNewsArt(await withEventOperators({ ...ordered, outfitShops: shops, skins: await withSkinArtwork(eventOutfits), mode: modeDetails(props.name) ?? props.mode ?? null }))));
   },
 });

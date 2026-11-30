@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { isManagedPage, type ManagedPage, type PublicPageVisibility } from './settings';
 
-const UNLISTED: ManagedPage[] = [];
+const DEFAULT: PublicPageVisibility = { listed: [], refreshAfterMs: 60_000 };
 
-export function usePageVisibility(enabled = true): readonly ManagedPage[] {
-  const [listed, setListed] = useState<ManagedPage[]>(UNLISTED);
+export function usePageDiscovery(enabled = true): PublicPageVisibility {
+  const [settings, setSettings] = useState(DEFAULT);
   useEffect(() => {
-    if (!enabled) { setListed(UNLISTED); return; }
+    if (!enabled) return;
     const controller = new AbortController();
     let timer: number;
     let loading = false;
@@ -20,12 +20,11 @@ export function usePageVisibility(enabled = true): readonly ManagedPage[] {
         if (!response.ok) throw new Error('Page visibility could not be loaded');
         const next: PublicPageVisibility = await response.json();
         if (controller.signal.aborted) return;
-        const pages = next.listed.filter(isManagedPage);
-        setListed(previous =>
-          previous.length === pages.length && previous.every((id, index) => id === pages[index]) ? previous : pages);
+        const pages = { ...next, listed: next.listed.filter(isManagedPage) };
+        setSettings(previous => JSON.stringify(previous) === JSON.stringify(pages) ? previous : pages);
         if (Number.isFinite(next.refreshAfterMs)) delay = Math.max(100, Math.min(delay, next.refreshAfterMs));
       } catch {
-        if (!controller.signal.aborted) setListed(UNLISTED);
+        // Keep the last confirmed listing during a transient refresh failure.
       } finally {
         loading = false;
         if (!controller.signal.aborted) timer = window.setTimeout(read, delay);
@@ -33,13 +32,19 @@ export function usePageVisibility(enabled = true): readonly ManagedPage[] {
     }
     void read();
     window.addEventListener('focus', read);
+    window.addEventListener('arkpedia:navigation-saved', read);
     document.addEventListener('visibilitychange', read);
     return () => {
       controller.abort();
       window.clearTimeout(timer);
       window.removeEventListener('focus', read);
+      window.removeEventListener('arkpedia:navigation-saved', read);
       document.removeEventListener('visibilitychange', read);
     };
   }, [enabled]);
-  return enabled ? listed : UNLISTED;
+  return enabled ? settings : DEFAULT;
+}
+
+export function usePageVisibility(enabled = true): readonly ManagedPage[] {
+  return usePageDiscovery(enabled).listed;
 }

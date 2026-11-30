@@ -80,5 +80,5 @@ test('a refresh compiles the imports branch merged with main, and names the impo
   assert.doesNotMatch(workflow, /ARKPEDIA_IMPORTS_IN_DATA/, 'no switch back to the in-app import');
   assert.match(workflow, /DATA_REF: \$\{\{ inputs\.data_ref \|\| \(\(github\.event_name == 'schedule' \|\| inputs\.refresh_upstream\) && 'imports'\) \|\| 'main' \}\}/);
   assert.match(workflow, /ARKPEDIA_IMPORTED_FROM: \$\{\{ format\('\{0\}\/arkpedia-data\/importer', runner\.temp\) \}\}/);
-  assert.match(workflow, /key: prepared-content-v1-\$\{\{ steps\.upstream\.outputs\.fingerprint \}\}\$\{\{ steps\.imports\.outputs\.head/, 'new imports are never taken for a prepared input set');
+  assert.match(workflow, /key: prepared-content-v2-\$\{\{ steps\.compiler\.outputs\.source \}\}-\$\{\{ steps\.upstream\.outputs\.fingerprint \}\}\$\{\{ steps\.imports\.outputs\.head/, 'compiler changes and new imports are never taken for a prepared input set');
 });

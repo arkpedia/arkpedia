@@ -48,13 +48,13 @@ test('the endpoint takes POST with the secret, and regenerates only its fixed li
   assert.equal(authorized('s3cret', 's3cret'), false);
   assert.equal(authorized('Bearer ', ''), false, 'no secret configured: nothing is authorized');
   assert.equal(authorized(undefined, 's3cret'), false);
-  const call = async (method: string, authorization?: string) => {
+  const call = async (method: string, authorization?: string, scope?: string) => {
     const revalidated: string[] = [];
     let status = 0, body: unknown = null;
     const res = { setHeader() {}, status(code: number) { status = code; return this; }, json(value: unknown) { body = value; return this; }, revalidate: async (route: string) => { revalidated.push(route); } };
     const before = process.env.ARKPEDIA_RELEASE_REFRESH_SECRET;
     process.env.ARKPEDIA_RELEASE_REFRESH_SECRET = 's3cret';
-    try { await handler({ method, headers: authorization ? { authorization } : {} } as never, res as never); }
+    try { await handler({ method, headers: authorization ? { authorization } : {}, query: { scope } } as never, res as never); }
     finally { if (before === undefined) delete process.env.ARKPEDIA_RELEASE_REFRESH_SECRET; else process.env.ARKPEDIA_RELEASE_REFRESH_SECRET = before; }
     return { status, body, revalidated };
   };
@@ -65,6 +65,8 @@ test('the endpoint takes POST with the secret, and regenerates only its fixed li
   assert.deepEqual([ok.status, ok.revalidated], [200, RELEASE_REFRESH_ROUTES.map(canonicalPublicHref)]);
   assert.ok(ok.revalidated.includes('/gacha-simulator'), 'refresh the canonical simulator rather than its redirect');
   assert.ok(!ok.revalidated.includes('/gacha'), 'the legacy content key is not a reader page');
+  const noon = await call('POST', 'Bearer s3cret', 'skin-planner');
+  assert.deepEqual([noon.status, noon.revalidated], [200, ['/skin-planner', '/pull-planner']]);
 });
 
 test('the release asks each live deployment, and a failure only warns', async () => {

@@ -1,5 +1,55 @@
 # Admin release queue
 
+## Staged app builds
+
+In staged mode, merge after CI so the checked main source includes any prerequisite
+changes. Workers Builds packages that source once. It uploads a private, immutable
+review copy on `release-review-arkpedia` and an inactive production version from
+the same OpenNext output. The review Worker has no production routes or bindings.
+Native review URLs are enabled there while production version URLs stay disabled. Admin
+**Queue checked build** takes the merged PR number and the pages to review. The links
+open that candidate's private copy. It has the Preview cache and no account database
+or production credentials.
+
+Publish only activates the recorded Cloudflare version. The API rechecks the latest
+CI run and the exact production baseline before doing so. A new main commit or a
+change to the serving version invalidates an older candidate. The same production
+health and fallback protections still apply. Notes stay private until the serving
+version and public health checks pass.
+
+Nightly data preparation selects the compiler already serving production, so a
+queued app build can wait without delaying data updates. The content publish gate
+still checks the exact deployed compiler again before changing the live pointer.
+
+To enable staged mode after validating the bootstrap build:
+
+1. Verify the production D1 recovery point and apply `0036_staged_app_releases.sql`.
+2. Put an account API token with Editor permission scoped to just the `arkpedia`
+   Worker in the trusted production build environment as the secret
+   `ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN`. Deploy the bootstrap build through its
+   checked owner before enabling staged mode. The bootstrap installs that secret in
+   the Worker and disables public production Version URLs. Subsequent staged uploads
+   preserve the serving version's credential bindings.
+3. Provision `release-review-arkpedia` with Native Preview URLs enabled and a
+   deny-all base with no production routes. The checked build owner needs access
+   to upload isolated review copies. The Admin token remains scoped to `arkpedia`.
+4. Set `ARKPEDIA_APP_RELEASE_MODE=staged` in Workers Builds. Merge a checked candidate,
+   verify the private review site through Admin, and queue it. Leave it pending for
+   the maintainer to publish. Changes to routes, schedules, or database schemas use
+   the applicable configuration or migration procedure.
+
+Admin uses its existing Cloudflare Access sign-in to issue a short-lived ticket for
+the selected immutable review host. The review deployment only gets a derived
+per-source key. Every review request, including static assets, requires a cookie
+issued after opening the build from Admin. The upload checks anonymous access is
+closed before staging the production version.
+
+For changes to Admin itself, queue `/admin-preview` with the relevant `tab` and
+`view` query parameters. The private build renders the Admin demo with sample
+data. Its controls do not write to the production dashboard.
+
+## Preview-based queue during rollout
+
 The release candidate is an open, ready, checked PR in the canonical app repository.
 Keep its code on the PR branch until the editor approves it. Publish that exact commit
 to isolated Preview with the existing Preview workflow. In Admin → Releases, use
@@ -19,6 +69,11 @@ verified and Cloudflare Workers Builds reports success. The queue polls while op
 Check status resumes verification after a reload. The published note is added to
 the Announcements history and public feed in the same database transaction as
 the release completion.
+
+The active queue shows candidates that can still be acted on. Release history
+contains published releases, earlier builds of the same PR, and stale builds
+whose exact commit GitHub confirms is already included in production. Archived
+entries retain their draft notes and metadata.
 
 Releases opens on Queue. Use Releases → Announcements for standalone drafts,
 image attachments, and published history. Saving a draft keeps it private until
@@ -57,3 +112,38 @@ after a lost response. If main or the served build diverges, the queue marks the
 release for review and holds its note. Use the existing Cloudflare recovery runbook
 for code rollback and preserve the live account database. This version uses manual
 publication. Runtime-content updates still use the established content release owner.
+
+## Skin Planner
+
+The nightly data importer stages documented CN OP prices and shop lineups in
+`skin-shop-rotations.json` under `cnReview`. The content compiler prepares the
+checked candidate for both planners. Releases → Skin Planner displays the prices,
+source notices, and their shop batches. The live planners adopt the candidate
+at the next noon in Europe/Zurich. The Worker cron refreshes the two planner
+pages using the existing release-refresh secret. Ordinary revalidation can also
+promote a due candidate. If the ready update is first seen after noon, it waits
+until the next day so it can still be reviewed.
+
+Hold preserves the current live snapshot and pauses subsequent candidate
+publication too. Resume schedules the next Zurich noon. Publish now promotes
+the reviewed candidate and resumes the regular schedule. Publishing changes a
+single D1 record for both planners. New app deployments and confirmed Global
+shop data follow their existing processes.
+
+Admin Preview uses the recorded nightly replay in browser-local state. To enable
+the real controls, deploy the app and apply `0035_skin_shop_review.sql` before
+merging the importer handoff. An old database continues serving the base
+planner catalogue. Preview rehearsal does not require a production migration.
+
+## Navigation and page listing
+
+Admin → Navigation edits the labels and order of the public menus and their
+pages. Listed, Unlisted, and Scheduled remain per-page controls. Unlisted pages
+stay reachable at their original URLs. The Unlisted pages view links directly
+to them. Home, account utilities, and the Preview-only Intro are outside the
+menu editor.
+
+The Preview workflow applies `0037_navigation_settings.sql` to its isolated
+accounts database. Apply the same migration through the production account
+migration workflow before using the editor on production. With an older
+database, the public menu falls back to its built-in layout.

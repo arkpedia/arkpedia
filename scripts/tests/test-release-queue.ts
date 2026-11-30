@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { build } from 'esbuild';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 // @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
@@ -19,9 +21,56 @@ const actor = 'editor@example.invalid';
 const candidate: ReleaseCandidate = { source: A, base: B, fingerprint, pullRequest: 172, title: 'Planner changes', paths: ['/pulls'] };
 const note = { title: 'The new planner', body: 'A smaller layout.', major: true, images: [] };
 
+test('the Worker can read the Cloudflare staging inventory without forwarding credentials through redirects', async () => {
+  const version = 'a0000000-0000-4000-8000-000000000001';
+  const baseline = 'b0000000-0000-4000-8000-000000000001';
+  const reviewOrigin = 'https://review-arkpedia.cloudflare-1ff.workers.dev';
+  const owner = { source: A, fingerprint, checkRun: 123, previousVersion: baseline, reviewOrigin };
+  const { outputFiles } = await build({
+    stdin: { resolveDir: process.cwd(), contents: `
+      import { cloudflareReleases, ReleaseProviderError } from './lib/release-queue/cloudflare.ts';
+      export default { async fetch() {
+        try {
+          return Response.json(await cloudflareReleases('fixture-token').current('${A}', 123));
+        } catch (error) {
+          if (!(error instanceof ReleaseProviderError)) throw error;
+          return Response.json({ providerStatus: error.status }, { status: 503 });
+        }
+      } }` },
+    bundle: true, format: 'esm', write: false,
+  });
+  let redirect = false;
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true, compatibilityDate: '2026-10-19', script: outputFiles[0].text,
+    outboundService: async request => {
+      const url = new URL(request.url);
+      assert.equal(url.origin, 'https://api.cloudflare.com');
+      assert.equal(request.headers.get('authorization'), 'Bearer fixture-token');
+      if (url.pathname.endsWith('/versions')) {
+        if (redirect) return new Response(null, { status: 302, headers: { location: 'https://untrusted.invalid' } });
+        return Response.json({ success: true, result: { items: [{ id: version, annotations: {
+          'workers/message': 'arkpedia-main-release-v1:' + JSON.stringify(owner),
+        } }] } });
+      }
+      assert.ok(url.pathname.endsWith('/deployments'));
+      return Response.json({ success: true, result: { deployments: [{ created_on: '2026-11-29T00:00:00Z',
+        versions: [{ version_id: baseline, percentage: 100 }] }] } });
+    },
+  }));
+  try {
+    const ready = await mf.dispatchFetch('http://localhost');
+    assert.equal(ready.status, 200);
+    assert.deepEqual(await ready.json(), { ...owner, version });
+    redirect = true;
+    const rejected = await mf.dispatchFetch('http://localhost');
+    assert.equal(rejected.status, 503);
+    assert.deepEqual(await rejected.json(), { providerStatus: 302 });
+  } finally { await mf.dispose(); }
+});
+
 function database() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const migration of ['0033_site_updates', '0034_release_queue']) {
+  for (const migration of ['0033_site_updates', '0034_release_queue', '0036_staged_app_releases']) {
     sqlite.exec(readFileSync('migrations/accounts/' + migration + '.sql', 'utf8'));
   }
   function prepare(sql: string, args: unknown[] = []) {
@@ -61,6 +110,7 @@ test('a note is private until the confirmed release fingerprint is live', async 
       review: async () => ({ candidate: reviewed, target: C, reusableCheck }),
       main: async () => main,
       advance: async target => { assert.equal(target, C); writes++; main = target; },
+      includesRelease: async () => false,
       rejected: () => false,
     };
     const queue = releaseQueue(store, gateway);
@@ -102,6 +152,73 @@ test('one release in flight blocks another without dropping either draft', async
     assert.ok(await store.start((await store.read(A))!, C, actor));
     assert.equal(await store.start((await store.read(T))!, C, actor), null);
     assert.equal((await store.read(T))?.state, 'queued');
+  } finally { close(); }
+});
+
+test('publishing a newer build archives earlier copies of the same PR and retains their drafts', async () => {
+  const { db, close } = database();
+  try {
+    const store = releaseStore(db);
+    await store.queue(candidate, actor);
+    await store.saveNote((await store.read(A))!, note, actor);
+    await store.queue({ ...candidate, source: T }, actor);
+    await store.start((await store.read(T))!, C, actor);
+    await store.finish((await store.read(T))!);
+    assert.equal((await store.read(A))?.state, 'superseded');
+    assert.deepEqual((await store.read(A))?.note, note);
+    assert.deepEqual((await store.list()).map(row => row.state).sort(), ['published', 'superseded']);
+  } finally { close(); }
+});
+
+test('staged publication activates the queued Worker version and waits for public health', async () => {
+  const { db, close } = database();
+  try {
+    const store = releaseStore(db);
+    const version = 'a0000000-0000-4000-8000-000000000001';
+    const previousVersion = 'a0000000-0000-4000-8000-000000000002';
+    const reviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
+    const staged = { ...candidate, version, reviewOrigin };
+    let ready: (typeof staged & { previousVersion: string; checkRun: number }) | null = { ...staged, previousVersion, checkRun: 180 };
+    let healthy = false;
+    const activated: string[] = [];
+    const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
+    const gateway: ReleaseGateway = {
+      enabled: true, identity: async role => {
+        assert.equal(role, 'production');
+        return { source: B, fingerprint: candidate.fingerprint };
+      }, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      includesRelease: async (source, live) => source === T && live === B,
+      staged: {
+        buildStatus: async () => ({ source: A, state: 'checking' }),
+        ready: async () => ready,
+        review: async () => staged,
+        activate: async (id, baseline) => { assert.equal(baseline, previousVersion); activated.push(id); },
+        verify: async () => healthy ? 'success' : 'pending',
+      },
+    };
+    const queue = releaseQueue(store, gateway);
+    await store.queue({ ...candidate, source: T, pullRequest: 171 }, actor);
+    await queue.run({ action: 'queue', pullRequest: 172, paths: ['/pulls'] }, actor);
+    assert.equal((await queue.snapshot()).entries.find(row => row.source === T)?.state, 'superseded');
+    assert.equal((await queue.snapshot()).readySource, A);
+    const checked = ready;
+    ready = null;
+    const checking = await queue.snapshot();
+    assert.equal(checking.readySource, null);
+    assert.deepEqual(checking.build, { source: A, state: 'checking' });
+    ready = checked;
+    await queue.run({ action: 'save-note', source: A, revision: 1, note }, actor);
+    ready = { ...ready, version: previousVersion };
+    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /staged build or its production base changed/);
+    assert.deepEqual(activated, []);
+    ready = { ...ready, version };
+    await queue.run({ action: 'publish', source: A, revision: 2 }, actor);
+    assert.deepEqual(activated, [version]);
+    assert.deepEqual(await readPublishedUpdates(db, false), []);
+    healthy = true;
+    await queue.run({ action: 'refresh', source: A, revision: 3 }, actor);
+    assert.equal((await store.read(A))?.state, 'published');
+    assert.deepEqual((await readPublishedUpdates(db, true)).map(update => update.title), [note.title]);
   } finally { close(); }
 });
 
