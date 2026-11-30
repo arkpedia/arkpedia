@@ -456,21 +456,30 @@ test.describe('cards lift, and only by paint', () => {
     test(`${route}: every picture card rises on hover and keyboard focus, moves no layout box, and does not shrink when pressed`, async ({ page }) => {
       await readOnly(page);
       if (route === '/') {
-        // Exercise an illustrated poster even when the pinned catalogue has no live art.
+        // Each card kind needs art after the pinned catalogue's event and banner windows close.
+        await page.route('**/api/home/broadcasts', request => request.fulfill({ status: 503 }));
         await page.route(url => url.pathname === '/', async request => {
           const response = await request.fetch();
           const html = await response.text();
           const match = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html)!;
           const data = JSON.parse(match[1]);
           const props = data.props.pageProps;
-          const [first, ...rest] = props.ongoingBanners;
-          const fallback = {
-            name: 'Standard Pool #180 (Global)', pull_type: 'standard', linked_event: null,
-            six_stars: ['Thorns'], five_stars: [], start: '2026-11-20T11:00:00Z', end: '2026-12-04T11:00:00Z',
-          };
+          const start = new Date(props.now - 86_400_000).toISOString();
+          const end = new Date(props.now + 86_400_000).toISOString();
           props.ongoingBanners = [{
-            ...(first ?? fallback), banner_image: first?.banner_image ?? '/headhunting-banner-images/Standard Pool 180 (Global).webp',
-          }, ...rest];
+            name: 'Standard Pool #180 (Global)', pull_type: 'standard', linked_event: null,
+            six_stars: ['Thorns'], five_stars: [], start, end,
+            banner_image: '/headhunting-banner-images/Standard Pool 180 (Global).webp',
+          }];
+          props.ongoingEvents = [{
+            name: 'Positional Football Championship', year: 2026, start, end, startAt: start, endAt: end,
+            poster: '/event-poster/Positional Football Championship.webp',
+          }];
+          props.upcomingEvent = null;
+          props.ongoingSkins = [{
+            name: 'Scent of the Mist', model: 'Vetochki', skinId: 'char_4207_branch@yun#10',
+            image: '/five-star-skins/Vetochki - Scent of the Mist.webp', howToObtain: 'Outfit Store (18 Originite Prime)',
+          }];
           await request.fulfill({ response, body: html.replace(match[1], JSON.stringify(data).replace(/</g, '\\u003c')) });
         });
       }
