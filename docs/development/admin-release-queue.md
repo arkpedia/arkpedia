@@ -44,6 +44,10 @@ per-source key. Every review request, including static assets, requires a cookie
 issued after opening the build from Admin. The upload checks anonymous access is
 closed before staging the production version.
 
+For changes to Admin itself, queue `/admin-preview` with the relevant `tab` and
+`view` query parameters. The private build renders the Admin demo with sample
+data. Its controls do not write to the production dashboard.
+
 ## Preview-based queue during rollout
 
 The release candidate is an open, ready, checked PR in the canonical app repository.

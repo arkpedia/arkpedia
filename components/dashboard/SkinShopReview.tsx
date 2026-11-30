@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { RewardAmount } from '@/components/pulls/RewardAmount';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { useDashboardRequest } from './DashboardRequest';
 import type { ShopReviewAction, ShopReviewStatus } from '@/lib/skin-shop-review/model';
-import styles from './ReleaseQueue.module.css';
+import releaseStyles from './ReleaseQueue.module.css';
+import styles from './SkinShopReview.module.css';
 
 const formatDate = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Zurich',
@@ -33,48 +36,62 @@ export default function SkinShopReview() {
   const candidate = state?.candidate;
   const live = !!candidate && candidate.id === state?.liveId;
   const action = (name: ShopReviewAction) => { if (candidate) void refresh({ action: name, id: candidate.id }); };
-  return <section className={styles.workspace} aria-labelledby="skin-shop-release-heading">
-    <div className={`panel ${styles.detail} ${styles.review}`}>
-      <div className={styles.row}>
+  const publishAt = state?.publishAt;
+  return <section className={`${releaseStyles.workspace} ${styles.review}`} aria-labelledby="skin-shop-release-heading">
+    <div className={`panel release-status-panel ${styles.header}`}
+      data-release-status={candidate ? live ? 'published' : state.held ? 'needs_review' : 'queued' : undefined}>
+      <div className={styles.summary}>
         <h2 className="section-title" id="skin-shop-release-heading">Skin Planner release</h2>
-        <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => void refresh()}>Refresh</button>
-      </div>
-      {error && <p role="alert">{error}</p>}
-      {!state && !error && <p role="status">Loading Skin Planner release…</p>}
-      {state && !candidate && <p role="status">No CN outfit update is ready for review.</p>}
-      {candidate && <>
-        <div role="status">
+        {!state && !error && <p role="status">Loading Skin Planner release…</p>}
+        {state && !candidate && <p role="status">No CN outfit update is ready for review.</p>}
+        {candidate && <div className={styles.status} role="status">
           <strong>{live ? 'Published' : state.held ? 'On hold' : 'Scheduled'}</strong>
-          {!live && (state.held
-            ? <p>Automatic publication is paused until you resume it.</p>
-            : <p>Automatic publication <time dateTime={new Date(state.publishAt!).toISOString()}>{formatDate.format(state.publishAt!)} Zurich time</time>.</p>)}
-        </div>
-        {!live && <div className={styles.row}>
+          {!live && (state.held ? <span>Auto-publish paused</span> : publishAt != null &&
+            <time dateTime={new Date(publishAt).toISOString()}>Auto-publish at {formatDate.format(publishAt)} Zurich time</time>)}
+        </div>}
+      </div>
+      <div className={styles.actions}>
+        <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => void refresh()}>Refresh</button>
+        {!!candidate && !live && <>
           {state.held
             ? <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => action('resume')}>Resume auto-publish</button>
             : <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => action('hold')}>Hold update</button>}
           {confirm ? <>
-            <button type="button" className="primary btn-sm" disabled={busy} onClick={() => action('publish')}>Confirm publish</button>
             <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
+            <button type="button" className="primary btn-sm" disabled={busy} onClick={() => action('publish')}>Confirm publish</button>
           </> : <button type="button" className="primary btn-sm" disabled={busy} onClick={() => setConfirm(true)}>Publish now</button>}
-        </div>}
-        <h3>CN outfit prices</h3>
-        {candidate.prices.length ? <ul className={styles.pages}>{candidate.prices.map(price => <li key={price.source}>
-          <span>{price.operator} · {price.name}</span>
-          <a className="ghost btn-sm" href={price.source} target="_blank" rel="noreferrer">{price.op} OP <span aria-hidden>↗</span></a>
-        </li>)}</ul> : <p>No new price records.</p>}
-        <h3>CN shop rotations</h3>
-        {candidate.entries.length ? <ul className={styles.pages}>{candidate.entries.map(entry => <li key={entry.source}>
-          <details>
-            <summary>{entry.event.replace(/^\[[^\]]+\]\s*/, '')} · {entry.rotations.length} {entry.rotations.length === 1 ? 'batch' : 'batches'}</summary>
-            <ul>{entry.rotations.map(rotation => <li key={rotation.label}>
-              <strong>{rotation.label}</strong> · {rotation.start} to {rotation.end}
-              <ul>{[...rotation.new, ...rotation.returning].map(outfit => <li key={outfit}>{outfit}</li>)}</ul>
-            </li>)}</ul>
-          </details>
-          <a className="ghost btn-sm" href={entry.source} target="_blank" rel="noreferrer">CN notice <span aria-hidden>↗</span></a>
-        </li>)}</ul> : <p>No shop rotations in this update.</p>}
-      </>}
+        </>}
+      </div>
+      {error && <p role="alert" className={styles.error}>{error}</p>}
     </div>
+    {!!candidate && <div className={styles.data}>
+      <section className={`panel ${styles.panel}`} aria-labelledby="skin-shop-prices">
+        <h3 id="skin-shop-prices">CN outfit prices</h3>
+        {candidate.prices.length ? <ul className={styles.prices}>{candidate.prices.map(price => <li key={price.source}>
+          <span>{price.operator} · {price.name}</span>
+          <a className="ghost btn-sm" href={price.source} target="_blank" rel="noreferrer"
+            aria-label={`${price.operator} · ${price.name}, ${price.op} OP. Open price source`}>
+            <RewardAmount resource="op" amount={price.op} /><ExternalLinkIcon />
+          </a>
+        </li>)}</ul> : <p className="sub">No new price records.</p>}
+      </section>
+      <section className={`panel ${styles.panel}`} aria-labelledby="skin-shop-rotations">
+        <h3 id="skin-shop-rotations">CN shop rotations</h3>
+        {candidate.entries.length ? <ul className={styles.rotations}>{candidate.entries.map(entry => {
+          const title = entry.event.replace(/^\[[^\]]+\]\s*/, '');
+          return <li key={entry.source}>
+            <details>
+              <summary>{title} · {entry.rotations.length} {entry.rotations.length === 1 ? 'batch' : 'batches'}</summary>
+              <ul className={styles.batches}>{entry.rotations.map(rotation => <li key={rotation.label}>
+                <strong>{rotation.label}</strong> <span>{rotation.start} to {rotation.end}</span>
+                <ul>{[...rotation.new, ...rotation.returning].map(outfit => <li key={outfit}>{outfit}</li>)}</ul>
+              </li>)}</ul>
+            </details>
+            <a className="ghost btn-icon" href={entry.source} target="_blank" rel="noreferrer"
+              aria-label={`CN notice for ${title}`} title="Open CN notice"><ExternalLinkIcon /></a>
+          </li>;
+        })}</ul> : <p className="sub">No shop rotations in this update.</p>}
+      </section>
+    </div>}
   </section>;
 }
