@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import type { PullEventReward, UpcomingBanner } from '../../lib/pulls/pulls';
 
 async function fits(dialog: Locator) {
   const overflow = await dialog.evaluate(root => [...root.querySelectorAll<HTMLElement>('*'), root as HTMLElement]
@@ -11,12 +12,29 @@ async function fits(dialog: Locator) {
 
 test('banner deadline, Income, calculation and plan balance use the same rewards and OP setting', async ({ page }) => {
   test.setTimeout(90000);
+  const event: PullEventReward = {
+    name: 'Planner test event', event: 'Planner test event',
+    start: '2026-12-01', end: '2026-12-08',
+    startAt: '2026-12-01T15:00:00Z', endAt: '2026-12-08T11:00:00Z',
+    rerun: false, inBacklog: false, op: 12, opSource: 'global', hasShop: true,
+    wishActId: null, wishDays: 0, wishOrundum: 0,
+  };
+  const banner: UpcomingBanner = {
+    ...event, name: 'Planner test banner', category: 'Event', days: 7,
+    sixStars: [], alsoRatedUp: [], image: null, cnAct: null, poolId: null, ruleType: null,
+    freeDaily: 0, freeTicket: 0, freePulls: 0,
+  };
+  await page.clock.setFixedTime(new Date('2026-12-02T16:00:00Z'));
+  // Supply the shared deadline even after the live catalogue has retired its matching banners.
+  await page.route('**/pull-planner', async route => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const match = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html)!;
+    const data = JSON.parse(match[1]);
+    Object.assign(data.props.pageProps, { scheduledEvents: [event], scheduledBanners: [banner] });
+    await route.fulfill({ response, body: html.replace(match[1], JSON.stringify(data).replace(/</g, '\\u003c')) });
+  });
   await page.goto('/pull-planner');
-  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps;
-  const event = data.scheduledEvents.find((event: {name: string; op: number; endAt: string; inBacklog: boolean}) => !event.inBacklog && event.op > 0
-    && Date.parse(event.endAt) > Date.now() && data.scheduledBanners.some((banner: {event: string; endAt: string}) => banner.event === event.name && banner.endAt === event.endAt));
-  expect(event, 'an event ending with its banner').toBeTruthy();
-  const banner = data.scheduledBanners.find((banner: {event: string}) => banner.event === event.name);
   const plan = {version: 1, orundum: '60300', originite: '60', permits: '10', reservedOP: '18', until: banner.end,
     manualEventDate: '', bannerName: banner.name, monthlyCard: true, includeBacklog: false, annihilationDone: false,
     doneEvents: [], doneKeys: [], clearedReruns: [], future: {},
