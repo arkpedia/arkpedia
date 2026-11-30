@@ -3,6 +3,8 @@ import { axisLabel, formatAxis, type Axis, type TrendPoint } from '@/lib/operato
 import css from './OperatorTrends.module.css';
 
 const position = (value: number, min: number, max: number) => (value - min) / (max - min) * 100;
+const plotLeft = (value: number, min: number, max: number) =>
+  `calc(var(--axis-gutter) + (100% - var(--axis-gutter)) * ${position(value, min, max) / 100})`;
 const spacing = (min: number, max: number, count: number) => Array.from({ length: count }, (_, index) =>
   min + (max - min) * index / (count - 1));
 
@@ -62,14 +64,14 @@ export default function TrendChart({ points, x, y, selected, onSelect }: Props) 
       </div>)}
       {horizontal.ticks.map((value, index) => <div aria-hidden="true" className={css.xTick} key={value}
         data-compact={index % 2 === 1 && index < horizontal.ticks.length - 1}
-        style={{ left: `${position(value, horizontal.min, horizontal.max)}%` }}>
+        style={{ left: plotLeft(value, horizontal.min, horizontal.max) }}>
         <span>{formatAxis(x, value, true)}</span>
       </div>)}
       {points.map(({ operator, x: xp, y: yp }) => <button type="button" key={operator.name}
         className={css.dot} tabIndex={-1} aria-label={operator.name} aria-pressed={selected === operator.name}
         title={`${operator.name} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
         onClick={() => onSelect(operator.name)} style={{
-          left: `${position(xp.value, horizontal.min, horizontal.max)}%`,
+          left: plotLeft(xp.value, horizontal.min, horizontal.max),
           bottom: `${position(yp.value, vertical.min, vertical.max)}%`,
           '--point-color': operator.rarity ? `var(--rarity-${operator.rarity})` : 'var(--text-dim)',
         } as CSSProperties} />)}

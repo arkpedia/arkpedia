@@ -50,8 +50,9 @@
 }
 
 .chart {
+  --axis-gutter: 64px;
   min-inline-size: 0;
-  padding: 12px 20px 0 64px;
+  padding: 12px 20px 0 0;
   color: var(--text-dim);
   font: 11px var(--font-mono);
 }
@@ -64,7 +65,7 @@
 }
 
 .yTitle {
-  margin: 0 0 8px -48px;
+  margin: 0 0 8px;
 }
 
 .xTitle {
@@ -75,6 +76,13 @@
 .plot {
   position: relative;
   min-block-size: clamp(245px, 30vw, 385px);
+}
+
+.plot::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 var(--axis-gutter);
+  pointer-events: none;
   border-inline-start: 1px solid var(--line);
   border-block-end: 1px solid var(--line);
 }
@@ -86,7 +94,7 @@
 }
 
 .yTick {
-  inset-inline: 0;
+  inset-inline: var(--axis-gutter) 0;
   border-block-end: 1px solid var(--line-soft);
 }
 
@@ -274,16 +282,14 @@
 
   .detail {
     min-block-size: 62px;
+    padding-inline: 0;
     border-inline-start: 0;
     border-block-start: 1px solid var(--line-soft);
   }
 
   .chart {
-    padding-inline: 44px 15px;
-  }
-
-  .yTitle {
-    margin-inline-start: -30px;
+    --axis-gutter: 44px;
+    padding-inline-end: 15px;
   }
 
   .xTick[data-compact="true"] span {
