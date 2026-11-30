@@ -2,6 +2,7 @@ import { getAllOperators } from '../operators/operators';
 import { getOperatorIconPath } from '../operators/operatorIcon';
 import { getSkillList, type Operator } from '../operators/operatorTypes';
 import type { Profile } from './calculator';
+import { archiveSkill } from './archivedSkills';
 
 function basicAttack(op: Operator): Profile['basicAttack'] {
   if (['Bard', 'Phalanx Caster', 'Liberator'].includes(op.branch ?? '')) return 'None';
@@ -20,28 +21,16 @@ function skillTiming(op: Operator): Profile['skillTiming'] {
   return entries.length ? Object.fromEntries(entries) : undefined;
 }
 
-// Shared ATK Up skills have one effect that can be verified at every rank.
-function basicSkills(op: Operator): Profile['skills'] {
-  return getSkillList(op).flatMap((skill, i) => {
-    if (!skill.name || !/^(?:ATK|Healing) Up [αβγ]$/.test(skill.name)
-      || skill.recoveryType !== 'Auto Recovery' || skill.activationType !== 'Manual' || !skill.levels.length) return [];
-    const ranks = skill.levels.map(level => {
-      const atk = level.description?.trim().match(/^ATK \+([\d.]+)%\.?$/i)?.[1];
-      const duration = Number(level.duration), sp = Number(level.spCost), initialSp = Number(level.initialSp);
-      return atk !== undefined && duration > 0 && sp > 0 && level.initialSp !== null && Number.isFinite(initialSp)
-        ? { atk: Number(atk) / 100, duration, sp, initialSp } : null;
-    });
-    return ranks.every(rank => rank !== null)
-      ? [{ slot: i + 1, name: skill.name, elite: i, ranks, manual: true, token: null }] : [];
-  });
-}
+const areaBranches = new Set(['Artilleryman', 'Blast Caster', 'Splash Caster', 'Spreadshooter', 'Reaper']);
+const blockBranches = new Set(['Centurion', 'Crusher']);
 
 export function deploymentAllies(): Profile[] {
   return getAllOperators().flatMap((op) => {
     if (!op.internalName || !op.stats?.phases.length) return [];
+    const id = op.internalName.split('_').at(-1)!;
     return [
       {
-        id: op.internalName.split('_').at(-1)!,
+        id,
         name: op.name,
         region: op.sourceRegion === 'CN' ? 'CN' : 'EN',
         rarity: op.rarity ?? 1,
@@ -50,6 +39,7 @@ export function deploymentAllies(): Profile[] {
         icon: getOperatorIconPath(op),
         aliases: op.aliases,
         basicAttack: basicAttack(op),
+        normalTargets: areaBranches.has(op.branch ?? '') ? 'area' : blockBranches.has(op.branch ?? '') ? 'block' : undefined,
         skillTiming: skillTiming(op),
         trust: op.stats.trust.atk,
         phases: op.stats.phases.map((p) => ({
@@ -57,12 +47,13 @@ export function deploymentAllies(): Profile[] {
           start: p.base.atk,
           end: p.max.atk,
           interval: p.base.interval,
+          block: p.base.block,
         })),
         potential: (op.potential?.levels ?? []).map((p): Record<string, number> => {
           const match = p.benefit.match(/^(ATK|ASPD|Attack Speed)\s*\+\s*(\d+)/i);
           return match ? { [match[1].toUpperCase() === 'ATK' ? 'ATK' : 'ATTACK_SPEED']: Number(match[2]) } : {};
         }),
-        skills: basicSkills(op),
+        skills: getSkillList(op).map((skill, index) => archiveSkill(id, skill, index + 1)),
         talents: [],
         module: null,
         alternateModule: null,
