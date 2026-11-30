@@ -56,10 +56,6 @@ test('UI-16: /community shows no developer setup notes', async ({ page }) => {
   expect(text).not.toMatch(/YOUTUBE_API_KEY|TWITCH_CLIENT_ID|TWITCH_CLIENT_SECRET|twitchConfig\.ts/);
 });
 
-/* The world map is /community's feature: it was hidden whenever no community event was
-   upcoming (2026-09-25), and with none upcoming the whole map was gone. It is drawn with
-   the list whatever the page's clock says: here the page data is fetched on a client
-   navigation with its clock moved past the last event, so every event has ended. */
 /* The map's land reads against its sea (maintainer, 2026-09-29: "i can barely make out the
    continents because of the low contrast"). In both themes the coastline is 3:1 or more
    against the sea (WCAG 1.4.11) and the land fill visibly apart from it, and no stroke runs
@@ -106,22 +102,32 @@ test('the /community map draws land that reads against the sea, in both themes',
   expect(spans, 'no coastline segment crosses the map (the date line splits a ring)').toBeLessThan(500);
 });
 
-test('/community always shows the world map and the event list, even when every event has ended', async ({ page }) => {
-  await page.goto("/world");
-  await expect(page.locator('.community-map-row .world-map-svg'), 'the map, at the build\'s clock').toBeVisible();
-  await page.route(/\/_next\/data\/[^/]+\/community\.json/, async (route) => {
-    if (route.request().method() !== 'GET') { await route.continue(); return; }
-    const response = await route.fetch();
-    const json = await response.json();
-    const ends = (json.pageProps.events as { endTime?: string; startTime: string }[]).map((event) => Date.parse(event.endTime ?? event.startTime));
-    if (ends.length) json.pageProps.now = Math.max(...ends) + 86_400_000;
-    await route.fulfill({ response, json });
-  });
-  await page.goto('/');
-  await page.evaluate(() => (window as unknown as { next: { router: { push: (url: string) => Promise<boolean> } } }).next.router.push("/world"));
-  await page.waitForURL("**/world");
-  await expect(page.locator('.community-map-row .world-map-svg'), 'the map, with every event ended').toBeVisible();
-  await expect(page.locator('.community-map-row .community-event-panel'), 'the event list beside it').toBeVisible();
+test('/world separates past events and shows the most recently ended first', async ({ page }) => {
+  await page.goto('/world');
+  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+  const events = (data.props.pageProps.events as { name: string; startTime: string; endTime?: string }[]).map(event => ({
+    name: event.name,
+    start: Date.parse(event.startTime),
+    end: event.endTime ? Date.parse(event.endTime) : Date.parse(event.startTime) + 86_400_000,
+  }));
+  const ending = events.slice().sort((a, b) => b.end - a.end || b.start - a.start);
+  const lastEnd = ending[0].end;
+  const map = page.locator('.community-map-row .world-map-svg');
+  const list = page.locator('.community-event-list');
+  const divider = list.getByRole('heading', { name: 'Past events', exact: true });
+  const archivedNames = list.locator('.community-event-divider ~ .community-event-item .community-event-name > :last-child');
+
+  await page.clock.setFixedTime(lastEnd);
+  await page.reload();
+  await expect(divider).toBeVisible();
+  await expect(archivedNames).toHaveText(ending.filter(event => event.end < lastEnd).map(event => event.name));
+  await expect(list.locator('.event-status-live')).toHaveCount(ending.filter(event => event.end === lastEnd).length);
+
+  await page.clock.setFixedTime(lastEnd + 1);
+  await page.reload();
+  await expect(map).toBeVisible();
+  await expect(archivedNames).toHaveText(ending.map(event => event.name));
+  await expect(map.locator('.map-pin-ended')).toHaveCount(events.length);
 });
 
 test('GE-10/GM-04: the music widget never covers the last row, and stays off /music', async ({ page }, info) => {
