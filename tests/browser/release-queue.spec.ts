@@ -32,6 +32,7 @@ test('review existing pages, save an optional major note, and approve a release'
     .next.router.push('/dashboard/campaigns?tab=releases'));
   const row = page.getByRole('button', { name: /Planner and schedule update/ });
   const archived = page.getByRole('button', { name: /Earlier planner build Superseded/ });
+  await expect(row).toHaveAttribute('aria-pressed', 'true');
   await expect(archived).not.toBeVisible();
   await page.getByText('Release history', { exact: true }).click();
   await expect(archived).toBeVisible();
@@ -40,6 +41,7 @@ test('review existing pages, save an optional major note, and approve a release'
   await row.focus();
   await row.press('Enter');
   const details = page.getByRole('region', { name: 'Release details' });
+  if (info.project.name === 'mobile') await expect(details.getByRole('heading', { name: 'Planner and schedule update' })).toBeFocused();
   await expect(details.getByRole('link', { name: 'Preview /pulls' })).toHaveAttribute('href', 'https://preview.arkpedia.net/pulls');
   await expect(details.getByRole('link', { name: 'Live /schedule?view=calendar' })).toHaveAttribute('href', 'https://www.arkpedia.net/schedule?view=calendar');
   await expect(details.getByRole('button', { name: 'Publish release' })).toHaveCount(0);
@@ -70,5 +72,7 @@ test('review existing pages, save an optional major note, and approve a release'
   expect(confirmed).toBe(1);
   await details.getByRole('button', { name: 'Check status' }).click();
   await expect(details.getByRole('status')).toHaveText('Published');
+  await expect(details.getByRole('heading', { name: 'Release pages' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Active releases' }).getByRole('button')).toHaveCount(0);
   expect(entry.note?.major).toBe(true);
 });
