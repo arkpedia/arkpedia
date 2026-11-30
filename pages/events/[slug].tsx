@@ -704,7 +704,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // from the original run's: only the missions, first clears and furniture a rerun repeats are.
   // The store as the wiki lists it now (data/event-stores.json, refreshed by the event-stores
   // stage; a rerun's from its /Rerun page), else the event record's one-off wiki import.
-  const storeEntry = ((await import('@/data/event-stores.json')).default as EventStoresFile).events[event.name];
+  const storeEntry = (await readShippedTable<EventStoresFile>('event-stores.json')).events[event.name];
   const wikiStores = storeEntry?.stores;
   const sourceStores: EventRewardBlock[] = wikiStores?.length
     ? wikiStoreBlocks(wikiStores, storeEntry?.region)
