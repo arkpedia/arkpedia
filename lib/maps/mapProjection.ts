@@ -11,9 +11,13 @@ export function project(lat: number, lng: number): { x: number; y: number } {
 
 export type EventStatus = 'upcoming' | 'live' | 'ended';
 
+export function eventEndTime(startTime: string, endTime?: string): number {
+  return endTime ? Date.parse(endTime) : Date.parse(startTime) + 24 * 60 * 60 * 1000;
+}
+
 export function getEventStatus(startTime: string, endTime: string | undefined, now: number): EventStatus {
-  const start = new Date(startTime).getTime();
-  const end = endTime ? new Date(endTime).getTime() : start + 24 * 60 * 60 * 1000;
+  const start = Date.parse(startTime);
+  const end = eventEndTime(startTime, endTime);
   if (now < start) return 'upcoming';
   if (now >= start && now <= end) return 'live';
   return 'ended';
