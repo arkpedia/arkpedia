@@ -25,9 +25,9 @@ The canonical style is the `/operators` list page plus `/gacha`, as decided on 2
 
 ## Where things live
 
-Numeric fields can opt into the shared `.number-input` paint with `NumberInput`.
-It follows `--control-h` and preserves editable drafts; existing consumers keep their
-own appearance until migrated. Feature styles may set its width, not its paint.
+Editable text fields can use `.text-input` to share the `--control-h` sizing and
+paint of `.number-input` and `.datetime-input`. `NumberInput` also preserves editable
+numeric drafts. Feature styles may set the field width.
 
 Welfare recommendation cards follow the maintainer's explicit bordered-card pattern:
 use a quiet `--line-soft` resting edge, `.rarity-frame` portraits, and the Selector

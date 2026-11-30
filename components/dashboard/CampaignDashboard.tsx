@@ -15,6 +15,7 @@ import SkinShopReview from '@/components/dashboard/SkinShopReview';
 import SiteUpdates from '@/components/dashboard/SiteUpdates';
 import ReleaseQueue, { type ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
 import styles from '@/components/dashboard/CampaignEditor.module.css';
+import navigationStyles from '@/components/dashboard/NavigationEditor.module.css';
 import CampaignEditor, { type Catalog } from '@/components/dashboard/CampaignEditor';
 import PageHeader from '@/components/ui/PageHeader';
 
@@ -106,10 +107,10 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     <div {...tabPanelProps('dashboard', 'navigation')} hidden={tab !== 'navigation'}>
       <Tabs id="dashboard-navigation" label="Navigation views" className={`${styles.tabStrip} ${styles.subTabs}`}
         options={navigationViews} value={navigationView} onChange={value => selectView('navigation', value)} />
-      <section {...tabPanelProps('dashboard-navigation', 'menu')} className={styles.workspace} hidden={navigationView !== 'menu'}>
+      <section {...tabPanelProps('dashboard-navigation', 'menu')} className={navigationStyles.workspace} hidden={navigationView !== 'menu'}>
         {(tab === 'navigation' && navigationView === 'menu' || openedNavigation) && <NavigationEditor sample={sample} />}
       </section>
-      <section {...tabPanelProps('dashboard-navigation', 'unlisted')} className={styles.workspace} hidden={navigationView !== 'unlisted'}>
+      <section {...tabPanelProps('dashboard-navigation', 'unlisted')} className={navigationStyles.workspace} hidden={navigationView !== 'unlisted'}>
         {tab === 'navigation' && navigationView === 'unlisted' && <PageVisibility sample={sample} />}
       </section>
     </div>
