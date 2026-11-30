@@ -2,6 +2,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserContext, Page } from '@playwright/test';
 
+/** Give a Pages Router journey deterministic props when the live schedule has no suitable rows. */
+export async function fixturePageProps<Props extends object>(page: Page, pathname: string, fixture: (props: Props) => void) {
+  await page.addInitScript(() => {
+    const hide = () => document.head.append(Object.assign(document.createElement('style'), { textContent: 'nextjs-portal { display: none !important; }' }));
+    document.addEventListener('DOMContentLoaded', hide, { once: true });
+  });
+  await page.route(url => url.pathname === pathname, async route => {
+    const response = await route.fetch();
+    const html = await response.text();
+    const body = html.replace(/(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open, json, close) => {
+      const data = JSON.parse(json);
+      fixture(data.props.pageProps);
+      return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
+    });
+    await route.fulfill({ status: response.status(), contentType: 'text/html; charset=utf-8', body });
+  });
+}
+
 /*
  * The addresses and driven states the 2026-09-26 UI census visited, for the browser
  * checks that hold every page to a rule rather than a sample (row-alignment.spec.ts,
