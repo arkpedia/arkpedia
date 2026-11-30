@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import type { PullEventReward, UpcomingBanner } from '../../lib/pulls/pulls';
 
 async function fits(dialog: Locator) {
   const overflow = await dialog.evaluate(root => [...root.querySelectorAll<HTMLElement>('*'), root as HTMLElement]
@@ -13,10 +14,16 @@ test('banner deadline, Income, calculation and plan balance use the same rewards
   test.setTimeout(90000);
   await page.goto('/pull-planner');
   const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps;
-  const event = data.scheduledEvents.find((event: {name: string; op: number; endAt: string; inBacklog: boolean}) => !event.inBacklog && event.op > 0
-    && Date.parse(event.endAt) > Date.now() && data.scheduledBanners.some((banner: {event: string; endAt: string}) => banner.event === event.name && banner.endAt === event.endAt));
-  expect(event, 'an event ending with its banner').toBeTruthy();
-  const banner = data.scheduledBanners.find((banner: {event: string}) => banner.event === event.name);
+  const now = Date.now();
+  const pairs = (data.scheduledEvents as PullEventReward[]).flatMap(event => {
+    const close = Date.parse(event.endAt ?? '');
+    if (event.inBacklog || event.op <= 0 || !(close > now)) return [];
+    const banner = (data.scheduledBanners as UpcomingBanner[]).find(candidate =>
+      candidate.event === event.name && Date.parse(candidate.endAt ?? '') >= close);
+    return banner ? [{ event, banner }] : [];
+  });
+  expect(pairs.length, 'a future event whose rewards count by its banner deadline').toBeGreaterThan(0);
+  const { event, banner } = pairs[0];
   const plan = {version: 1, orundum: '60300', originite: '60', permits: '10', reservedOP: '18', until: banner.end,
     manualEventDate: '', bannerName: banner.name, monthlyCard: true, includeBacklog: false, annihilationDone: false,
     doneEvents: [], doneKeys: [], clearedReruns: [], future: {},
