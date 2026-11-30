@@ -45,8 +45,9 @@ export function compileLoginOrundum(events: readonly ScheduleEvent[], file: Even
   }).filter((reward, index, all) => all.findIndex(other => other.activity === reward.activity && other.startAt === reward.startAt) === index);
 }
 
-// Archived official posts for two reruns whose CN schedule entries predate timingSource.
+// Archived official posts for reruns whose CN schedule entries predate timingSource.
 const archivedRerunNotices: Record<string, string> = {
+  '[Rerun] A Flurry to the Flame Rerun': 'https://ak.hypergryph.com/news/9699',
   '[Rerun] Act or Die Rerun': 'https://ak.hypergryph.com/news/5107',
   '[Rerun] Ato Rerun': 'https://ak.hypergryph.com/news/7369',
 };

@@ -48,6 +48,13 @@ test('event reward notices follow the same event from CN to Global', () => {
   const announced = compileEventRewardNotices([{ ...event, global: { ...event.global, timingSource: global } }], file, [reward]);
   assert.deepEqual(selectEventRewardNotice(announced[event.name], 'en'), { url: global, region: 'Global' });
   assert.deepEqual(selectEventRewardNotice(announced[event.name], 'cn'), { url: cn, region: 'CN' });
+
+  const rerun = { ...event, name: '[Rerun] A Flurry to the Flame Rerun' };
+  const archived = compileEventRewardNotices([rerun], file, []);
+  assert.deepEqual(selectEventRewardNotice(archived[rerun.name], 'en'),
+    { url: 'https://ak.hypergryph.com/news/9699', region: 'CN' });
+  const live = compileEventRewardNotices([{ ...rerun, global: { ...rerun.global, timingSource: global } }], file, []);
+  assert.deepEqual(selectEventRewardNotice(live[rerun.name], 'en'), { url: global, region: 'Global' });
 });
 
 test('Talulah’s source-linked pool survives catalogue refresh and respects explicit links', () => {
