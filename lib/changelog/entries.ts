@@ -34,6 +34,10 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-11-30T11:00:00Z',
+    fixed: [{ title: 'Themed squad runs in Stage Clears', detail: 'Arknights Theme Play videos appear in Stage Clears, including the Monster Hunter squad run.', href: '/world/videos?videoTopic=clears' }],
+  },
+  {
     at: '2026-11-29T00:00:00Z',
     fixed: [{ title: 'Outfit shops follow the event calendar', detail: 'The Skin Planner and Pull Planner now use the same CN-based Global estimates as Schedule and event pages.', href: '/skin-planner' }],
   },
