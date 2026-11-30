@@ -342,3 +342,10 @@
   .optionalRewards .rewardOption { grid-template-columns: auto 20px minmax(0, 1fr) auto; column-gap: 6px; }
   .rewardIcon img { width: 20px; height: 20px; }
 }
+
+tr.loginOrundum > td[colspan] { grid-column: 1 / -1; text-align: left; }
+.loginOrundum summary { min-height: var(--control-h); cursor: pointer; color: var(--text); font-weight: 600; line-height: var(--control-h); }
+.loginOrundum summary > :last-child { float: right; min-height: var(--control-h); }
+.loginOrundum ul { list-style: none; margin: 0; padding: 0; }
+.loginOrundum li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-block: 6px; border-top: 1px solid var(--line-soft); }
+.loginOrundum li small { display: block; margin-top: 2px; }

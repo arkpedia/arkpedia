@@ -131,6 +131,37 @@ function ReportRow({ what, how, pulls, off }: { what: string; how: ReactNode; pu
   );
 }
 
+function LoginOrundumRow({ rewards }: { rewards: readonly (LoginOrundum & { amount: number })[] }) {
+  if (!rewards.length) return null;
+
+  const events = new Map<string, { amount: number; estimated: number }>();
+  let total = 0;
+  for (const reward of rewards) {
+    const event = events.get(reward.event) ?? { amount: 0, estimated: 0 };
+    event.amount += reward.amount;
+    if (reward.estimated) event.estimated += reward.amount;
+    events.set(reward.event, event);
+    total += reward.amount;
+  }
+
+  return <tr className={workspace.loginOrundum}>
+    <td colSpan={3}>
+      <details>
+        <summary><span>Login Orundum</span><RewardAmount resource="orundum" amount={total} iconOnly /></summary>
+        <ul className="reading-copy">
+          {Array.from(events, ([name, reward]) => <li key={name}>
+            <span>
+              <Link href={`/events/${encodeURIComponent(name)}#rewards/login-event`} prefetch={false}>{name.replace(/^\[[^\]]+\]\s*/, '')}</Link>
+              {reward.estimated > 0 && <small className="hint">{reward.estimated === reward.amount ? 'CN estimate' : `${formatNumber(reward.estimated)} from CN estimates`}</small>}
+            </span>
+            <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
+          </li>)}
+        </ul>
+      </details>
+    </td>
+  </tr>;
+}
+
 function IntelligenceCertificateIcon() {
   return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
 }
@@ -673,11 +704,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 </td>
                 <td>{formatOneDecimal(haul.wishOrundum / ORUNDUM_PER_PULL)}</td>
               </tr>
-              {at?.login.map(reward => <tr key={reward.activity}>
-                <th scope="row">Login Orundum</th>
-                <td><Link href={`/events/${encodeURIComponent(reward.event)}#rewards/login-event`} prefetch={false}>{reward.event.replace(/^\[[^\]]+\]\s*/, '')}</Link>{reward.estimated && ' · CN estimate'}</td>
-                <td><RewardAmount resource="orundum" amount={reward.amount} /></td>
-              </tr>)}
+              {at && <LoginOrundumRow rewards={at.login} />}
               {at?.selectedExtras.map(reward => <ReportRow key={reward.id} what={reward.title}
                 how={<span className={workspace.rewardSource}>{reward.kind === 'rerun' && <span title="Intelligence Certificate shop"><IntelligenceCertificateIcon /><span className="visually-hidden">Intelligence Certificate shop</span></span>}
                   <RewardAmount resource="orundum" amount={reward.amount} /></span>} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}

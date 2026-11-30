@@ -8,9 +8,9 @@ export const EXTRA_TABS = { notices: '__notices' } as const;
 export interface RewardTab { value: string; label: string }
 
 /** All (when there are blocks), each block type, then the announced gifts. */
-export function rewardTabsFor(rewardTypes: readonly string[], extras: CosmeticEventExtras): RewardTab[] {
+export function rewardTabsFor(rewardTypes: readonly string[], extras: CosmeticEventExtras, hasTotals = rewardTypes.length > 0): RewardTab[] {
   return [
-    ...(rewardTypes.length ? [{ value: ALL_TAB, label: 'All' }] : []),
+    ...(hasTotals ? [{ value: ALL_TAB, label: 'All' }] : []),
     ...rewardTypes.map((type) => ({ value: type, label: type })),
     ...(extras.notices.length ? [{ value: EXTRA_TABS.notices, label: 'Announced' }] : []),
   ];
