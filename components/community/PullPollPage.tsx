@@ -30,6 +30,7 @@ import { formatDayMonthYear } from '@/lib/pulls/format';
 import { parsePullPlan, PULL_PLAN_KEY, MAX_PLAN_FILE_SIZE } from '@/lib/pulls/plan';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { bannerChoice, decodeBallot, importGoals, currentBallot, constrainOwned, activePollBanners, PULL_POLL_DRAFT, pullIntent, pullWant, setBannerChoice, walletMood, type PollPortrait, type Ballot, type PollBanner, type Want } from '@/lib/polls/pull-poll';
+import {ownedSkipIds} from '@/lib/polls/pull-poll-owned';
 import styles from '@/components/community/PullPoll.module.css';
 
 export interface PullPollProps { banners: PollBanner[]; now: number; portraits?:Record<string,PollPortrait> }
@@ -68,6 +69,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   const [working,setWorking] = useState(false), [prompt,setPrompt] = useState(false), [importing,setImporting] = useState(false);
   const [success,setSuccess]=useState(false);
   const [submitted,setSubmitted] = useState(''),[continuation,setContinuation]=useState<PollSubmissionIntent|null>(null);
+  const [submittedOwned,setSubmittedOwned]=useState<string[]>([]);
   const mounted=useRef(false);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const [expanded,setExpanded]=useState<Record<string,boolean>>({}),[linked,setLinked]=useState(false),[syncDismissed,setSyncDismissed]=useState(false),[imageOpen,setImageOpen]=useState(false);
   const owned=useOwnedPotentials(portraits);
@@ -79,7 +81,8 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   const visible = endfield ? active : [...active].sort((a,b)=>a.start.localeCompare(b.start,'en')||a.id.localeCompare(b.id,'en'));
   const results = policy.results && (!policy.open || filters.view === 'results'), detailed = filters.display === 'detailed';
   const answered = visible.filter(b => Object.keys(ballot[b.id] ?? {}).length).length;
-  const dirty = JSON.stringify(ballot) !== submitted;
+  const ownedBanners = ownedSkipIds(active,ballot,owned,submittedOwned);
+  const dirty = JSON.stringify(ballot) !== submitted || ownedBanners.some(id=>!submittedOwned.includes(id));
   useEffect(() => {
     try {
       const raw = localStorage.getItem(draftKey);
@@ -111,6 +114,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
       if (!response.ok) throw Error(result.error ?? 'Submissions are temporarily unavailable.');
       if (result.owner !== owner) throw Error('Your account changed. Reload the poll.');
       setRevision(result.revision); setReady(true); setSubmitted(JSON.stringify(result.choices));
+      setSubmittedOwned(result.ownedBanners??[]);
       if (!edited.current && !hadDraft.current && Object.keys(result.choices).length) setBallot(currentBallot(result.choices,banners));
     }).catch(e => { if (!abort.signal.aborted) setError(e instanceof Error?e.message:'Could not load your submitted entry.'); });
     return () => abort.abort();
@@ -162,13 +166,14 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   async function submit(choices=ballot) {
     if (!policy.open || request.current || !ready) return;
     request.current = true; setSuccess(false);setContinuation(null);try{sessionStorage.removeItem(submissionKey);}catch{}setWorking(true); setError('');
-    const sent = constrainOwned(currentBallot(choices,activePollBanners(banners)),readPollOwnedPotentials(portraits));
+    const active = activePollBanners(banners), roster = readPollOwnedPotentials(portraits);
+    const sent = constrainOwned(currentBallot(choices,active),roster);
     ballotRef.current=sent;setBallot(sent);
     try {
-      const response = await requestBallot(edition,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,revision,choices:sent})});
+      const response = await requestBallot(edition,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,revision,choices:sent,ownedBanners:ownedSkipIds(active,sent,roster,submittedOwned)})});
       const result = await response.json();
       if (!response.ok) { if(response.status===409){setReady(false);setPrompt(false);} throw Error(result.error ?? 'Your entry could not be submitted.'); }
-      setRevision(result.revision); setSubmitted(JSON.stringify(sent)); setNotice(owner?'Your poll entry has been submitted with your Arkpedia account.':'Your anonymous poll entry has been submitted.'); setPrompt(false);setSuccess(true);if(owner&&router.query[PULL_POLL_SUBMIT_PARAM])void accountActions.close([PULL_POLL_SUBMIT_PARAM]).catch(()=>{});
+      setRevision(result.revision); setSubmitted(JSON.stringify(sent)); setSubmittedOwned(result.ownedBanners??[]); setNotice(owner?'Your poll entry has been submitted with your Arkpedia account.':'Your anonymous poll entry has been submitted.'); setPrompt(false);setSuccess(true);if(owner&&router.query[PULL_POLL_SUBMIT_PARAM])void accountActions.close([PULL_POLL_SUBMIT_PARAM]).catch(()=>{});
     } catch(e) { setError(e instanceof Error?e.message:'Submission failed. Your local draft is still here.'); }
     finally { setWorking(false); request.current = false; }
   }
@@ -213,7 +218,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
       {!policy.open && <p className="notice">Voting is closed.</p>}
       {policy.open && policy.results && <Tabs label="Pull or Skip sections" id="pull-poll" value={results?'results':'vote'} onChange={view=>{hold.capture();setFilters({view});}} options={[{value:'vote',label:'Your picks'},{value:'results',label:'Results'}]}/>}
       {results&&<div className={styles.viewTools}><SegmentedControl label="Results display" value={detailed?'detailed':'simple'} onChange={display=>{hold.capture();setFilters({display});}} options={[{value:'simple',label:'Simple'},{value:'detailed',label:'Detailed'}]}/></div>}
-      {results?<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','results') : {})}><PullPollResults banners={visible} portraits={portraits} ballot={ballot} detailed={detailed} owned={owned} edition={edition}/></section>:<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','vote') : {})}>
+      {results?<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','results') : {})}><PullPollResults banners={visible} portraits={portraits} ballot={ballot} detailed={detailed} owned={owned} ownedBanners={ownedBanners} edition={edition}/></section>:<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','vote') : {})}>
         <div className={styles.key} aria-label="How to vote">
           <span data-choice="pull"><PollItemIcon endfield={endfield} item="permit"/><b>Pull</b>{endfield ? 'I want this operator' : 'One copy of each new operator; featured operators on reruns.'}</span>
           <span data-choice="maybe"><b>Maybe</b>if the pity gods allow</span>

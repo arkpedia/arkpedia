@@ -85,8 +85,8 @@ export function setBannerChoice(ballot: Ballot, banner: PollBanner, choice: stri
   const want: Want = choice === 'pull' ? 1 : choice === 'maybe' ? -1 : 0;
   return constrainOwned({ ...ballot, [banner.id]: Object.fromEntries((banner.operators.length?banner.operators:[BANNER_INTENT]).map(name => [name, choice==='pull'?pullWant(banner,name):want])) },owned);
 }
-export type Stamp = 'pull'|'maybe'|'skip'|'custom'|'dolphin'|'whale'|'levi';
-export const STAMP_LABELS:Record<Stamp,string>={pull:'Pulling!',maybe:'Tempted…',skip:'Skipped',custom:'Picky',dolphin:'Dolphin',whale:'Whale!',levi:'Leviathan!!'};
+export type Stamp = 'pull'|'maybe'|'skip'|'owned'|'custom'|'dolphin'|'whale'|'levi';
+export const STAMP_LABELS:Record<Stamp,string>={pull:'Pulling!',maybe:'Tempted…',skip:'Skipped',owned:'Owned',custom:'Picky',dolphin:'Dolphin',whale:'Whale!',levi:'Leviathan!!'};
 export function stampKey(choices:Record<string,Want>|undefined,banner:PollBanner,portraits:Record<string,PollPortrait>,owned:OwnedPotentials={}):Stamp|''{
   const verdict=bannerChoice(choices,banner,owned);if(!verdict)return '';
   if(pullIntent(choices)==='maybe')return 'maybe';
@@ -104,8 +104,9 @@ export function walletMood(ballot:Ballot,owned:OwnedPotentials={}):string{
   const copies=Object.values(ballot).flatMap(Object.entries).reduce((sum,[name,w])=>sum+Math.max(0,w-(owned[name]??0)),0);
   return copies===0?'Wallet status: untouched':copies<=3?'Wallet status: fine, probably':copies<=7?'Wallet status: nervous':copies<=12?'Wallet status: in danger':copies<=20?'Orundum? Never heard of it':copies<=30?'Wallet status: beached whale':'Selling the landship for pulls';
 }
-export interface PollBannerResult {id:string;answers:number;pull:number;maybe:number;skip:number}
-export interface PollOperatorResult {banner:string;name:string;answers:number;want:number;maybe:number;no:number;totalPotential:number;maxPotential:number;potentials?:number[]}
+// Older result snapshots omit the Owned count.
+export interface PollBannerResult {id:string;answers:number;pull:number;maybe:number;skip:number;owned?:number}
+export interface PollOperatorResult {banner:string;name:string;answers:number;want:number;maybe:number;no:number;owned?:number;totalPotential:number;maxPotential:number;potentials?:number[]}
 export interface PullPollResults {ballots:number;banners:PollBannerResult[];operators:PollOperatorResult[]}
 export function importGoals(goals: readonly BannerGoal[], banners: readonly PollBanner[],owned:OwnedPotentials={}): Ballot {
   const result: Ballot = {};

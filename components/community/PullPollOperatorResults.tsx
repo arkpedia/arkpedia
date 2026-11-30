@@ -8,6 +8,7 @@ const potentialColors=['var(--teal)','var(--rarity-3)','var(--rarity-4)','var(--
 export default function PullPollOperatorResults({row,portrait,onClose}:{row:PollOperatorResult;portrait?:PollPortrait;onClose:()=>void}){
   const [skip,setSkip]=useState(true),[maybe,setMaybe]=useState(true);
   const slices=[...(skip?[{label:"Don't Want",count:row.no,color:'var(--danger)'}]:[]),...(maybe?[{label:'Nice to have',count:row.maybe,color:'var(--amber)'}]:[]),
+    ...(row.owned?[{label:'Owned',count:row.owned,color:'var(--text-bright)'}]:[]),
     ...(row.potentials??[]).map((count,i)=>({label:`P${i+1}`,count,color:potentialColors[i]}))];
   const total=slices.reduce((n,s)=>n+s.count,0);let angle=-Math.PI/2;
   return <ImportDialog title={`${row.name} · Pull plans`} className={styles.operatorDialog} onClose={onClose}>
