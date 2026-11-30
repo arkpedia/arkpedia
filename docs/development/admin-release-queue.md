@@ -66,6 +66,11 @@ Check status resumes verification after a reload. The published note is added to
 the Announcements history and public feed in the same database transaction as
 the release completion.
 
+The active queue shows candidates that can still be acted on. Release history
+contains published releases, earlier builds of the same PR, and stale builds
+whose exact commit GitHub confirms is already included in production. Archived
+entries retain their draft notes and metadata.
+
 Releases opens on Queue. Use Releases → Announcements for standalone drafts,
 image attachments, and published history. Saving a draft keeps it private until
 you choose Publish update. To publish a note with a code release, attach it to
@@ -125,3 +130,16 @@ Admin Preview uses the recorded nightly replay in browser-local state. To enable
 the real controls, deploy the app and apply `0035_skin_shop_review.sql` before
 merging the importer handoff. An old database continues serving the base
 planner catalogue. Preview rehearsal does not require a production migration.
+
+## Navigation and page listing
+
+Admin → Navigation edits the labels and order of the public menus and their
+pages. Listed, Unlisted, and Scheduled remain per-page controls. Unlisted pages
+stay reachable at their original URLs. The Unlisted pages view links directly
+to them. Home, account utilities, and the Preview-only Intro are outside the
+menu editor.
+
+The Preview workflow applies `0037_navigation_settings.sql` to its isolated
+accounts database. Apply the same migration through the production account
+migration workflow before using the editor on production. With an older
+database, the public menu falls back to its built-in layout.

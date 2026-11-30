@@ -2,7 +2,12 @@ import type { D1Database } from '@cloudflare/workers-types';
 import type { ReleaseCandidate, ReleaseEntry } from './types';
 import type { UpdateContent } from '@/lib/site-updates/types';
 
-const fields = 'source, base, fingerprint, pull_request AS pullRequest, title, paths, note, state, target, revision, updated_at AS updatedAt, version, review_origin AS reviewOrigin';
+const superseded = `state IN ('queued', 'needs_review') AND EXISTS (
+  SELECT 1 FROM release_queue published WHERE published.pull_request = release_queue.pull_request
+  AND published.state = 'published' AND published.updated_at >= release_queue.updated_at)`;
+const fields = `source, base, fingerprint, pull_request AS pullRequest, title, paths, note,
+  CASE WHEN ${superseded} THEN 'superseded' ELSE state END AS state,
+  target, revision, updated_at AS updatedAt, version, review_origin AS reviewOrigin`;
 type Row = Omit<ReleaseEntry, 'paths' | 'note'> & { paths: string; note: string | null };
 
 function decode(row: Row): ReleaseEntry {
@@ -13,7 +18,9 @@ export function releaseStore(db: D1Database) {
   return {
     async list() {
       const { results } = await db.prepare(`SELECT ${fields} FROM release_queue
-        ORDER BY state = 'publishing' DESC, updated_at DESC, source LIMIT 50`).all<Row>();
+        ORDER BY CASE WHEN release_queue.state = 'publishing' THEN 0
+          WHEN release_queue.state = 'published' OR (${superseded}) THEN 2 ELSE 1 END,
+          updated_at DESC, source LIMIT 50`).all<Row>();
       return results.map(decode);
     },
     async read(source: string) {

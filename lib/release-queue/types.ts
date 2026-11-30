@@ -16,7 +16,7 @@ export interface ReleaseCandidate {
 
 export interface ReleaseEntry extends ReleaseCandidate {
   note: UpdateContent | null;
-  state: 'queued' | 'publishing' | 'published' | 'needs_review';
+  state: 'queued' | 'publishing' | 'published' | 'needs_review' | 'superseded';
   target: string | null;
   revision: number;
   updatedAt?: number;
@@ -28,6 +28,7 @@ export interface ReleaseQueueData {
   readySource: string | null;
   publicationEnabled: boolean;
   staged?: boolean;
+  build?: { source: string; state: 'checking' | 'staging' | 'needs_review' };
 }
 
 export type ReleaseCommand =

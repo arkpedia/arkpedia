@@ -110,6 +110,7 @@ test('a note is private until the confirmed release fingerprint is live', async 
       review: async () => ({ candidate: reviewed, target: C, reusableCheck }),
       main: async () => main,
       advance: async target => { assert.equal(target, C); writes++; main = target; },
+      includesRelease: async () => false,
       rejected: () => false,
     };
     const queue = releaseQueue(store, gateway);
@@ -154,6 +155,21 @@ test('one release in flight blocks another without dropping either draft', async
   } finally { close(); }
 });
 
+test('publishing a newer build archives earlier copies of the same PR and retains their drafts', async () => {
+  const { db, close } = database();
+  try {
+    const store = releaseStore(db);
+    await store.queue(candidate, actor);
+    await store.saveNote((await store.read(A))!, note, actor);
+    await store.queue({ ...candidate, source: T }, actor);
+    await store.start((await store.read(T))!, C, actor);
+    await store.finish((await store.read(T))!);
+    assert.equal((await store.read(A))?.state, 'superseded');
+    assert.deepEqual((await store.read(A))?.note, note);
+    assert.deepEqual((await store.list()).map(row => row.state).sort(), ['published', 'superseded']);
+  } finally { close(); }
+});
+
 test('staged publication activates the queued Worker version and waits for public health', async () => {
   const { db, close } = database();
   try {
@@ -162,13 +178,18 @@ test('staged publication activates the queued Worker version and waits for publi
     const previousVersion = 'a0000000-0000-4000-8000-000000000002';
     const reviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
     const staged = { ...candidate, version, reviewOrigin };
-    let ready = { ...staged, previousVersion, checkRun: 180 };
+    let ready: (typeof staged & { previousVersion: string; checkRun: number }) | null = { ...staged, previousVersion, checkRun: 180 };
     let healthy = false;
     const activated: string[] = [];
     const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
     const gateway: ReleaseGateway = {
-      enabled: true, identity: legacy, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      enabled: true, identity: async role => {
+        assert.equal(role, 'production');
+        return { source: B, fingerprint: candidate.fingerprint };
+      }, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      includesRelease: async (source, live) => source === T && live === B,
       staged: {
+        buildStatus: async () => ({ source: A, state: 'checking' }),
         ready: async () => ready,
         review: async () => staged,
         activate: async (id, baseline) => { assert.equal(baseline, previousVersion); activated.push(id); },
@@ -176,7 +197,16 @@ test('staged publication activates the queued Worker version and waits for publi
       },
     };
     const queue = releaseQueue(store, gateway);
+    await store.queue({ ...candidate, source: T, pullRequest: 171 }, actor);
     await queue.run({ action: 'queue', pullRequest: 172, paths: ['/pulls'] }, actor);
+    assert.equal((await queue.snapshot()).entries.find(row => row.source === T)?.state, 'superseded');
+    assert.equal((await queue.snapshot()).readySource, A);
+    const checked = ready;
+    ready = null;
+    const checking = await queue.snapshot();
+    assert.equal(checking.readySource, null);
+    assert.deepEqual(checking.build, { source: A, state: 'checking' });
+    ready = checked;
     await queue.run({ action: 'save-note', source: A, revision: 1, note }, actor);
     ready = { ...ready, version: previousVersion };
     await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /staged build or its production base changed/);

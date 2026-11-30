@@ -23,16 +23,25 @@ test('review existing pages, save an optional major note, and approve a release'
       }
       if (command.action === 'refresh') entry = { ...entry, state: 'published', revision: entry.revision + 1 };
     }
-    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: ready ? source : null, publicationEnabled: true } });
+    const older = { ...entry, source: 'f'.repeat(40), title: 'Earlier planner build', state: 'superseded' };
+    return route.fulfill({ json: { entries: [entry, older], previewSource: source, readySource: ready ? source : null, publicationEnabled: true } });
   });
   await page.goto('/game-modes');
   await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
   await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
     .next.router.push('/dashboard/campaigns?tab=releases'));
   const row = page.getByRole('button', { name: /Planner and schedule update/ });
+  const archived = page.getByRole('button', { name: /Earlier planner build Superseded/ });
+  await expect(row).toHaveAttribute('aria-pressed', 'true');
+  await expect(archived).not.toBeVisible();
+  await page.getByText('Release history', { exact: true }).click();
+  await expect(archived).toBeVisible();
+  await expect(archived).toHaveAttribute('data-release-status', 'superseded');
+  await page.getByText('Release history', { exact: true }).click();
   await row.focus();
   await row.press('Enter');
   const details = page.getByRole('region', { name: 'Release details' });
+  if (info.project.name === 'mobile') await expect(details.getByRole('heading', { name: 'Planner and schedule update' })).toBeFocused();
   await expect(details.getByRole('link', { name: 'Preview /pulls' })).toHaveAttribute('href', 'https://preview.arkpedia.net/pulls');
   await expect(details.getByRole('link', { name: 'Live /schedule?view=calendar' })).toHaveAttribute('href', 'https://www.arkpedia.net/schedule?view=calendar');
   await expect(details.getByRole('button', { name: 'Publish release' })).toHaveCount(0);
@@ -40,6 +49,7 @@ test('review existing pages, save an optional major note, and approve a release'
   ready = true;
   await page.getByRole('button', { name: 'Refresh queue' }).click();
   await expect(details.getByRole('button', { name: 'Publish release' })).toBeEnabled();
+  await expect(row).toHaveAttribute('data-release-status', 'ready');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await details.getByRole('checkbox', { name: 'Include an update note' }).check();
   await details.getByRole('textbox', { name: 'Note title' }).fill('The new planner');
@@ -62,5 +72,7 @@ test('review existing pages, save an optional major note, and approve a release'
   expect(confirmed).toBe(1);
   await details.getByRole('button', { name: 'Check status' }).click();
   await expect(details.getByRole('status')).toHaveText('Published');
+  await expect(details.getByRole('heading', { name: 'Release pages' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Active releases' }).getByRole('button')).toHaveCount(0);
   expect(entry.note?.major).toBe(true);
 });

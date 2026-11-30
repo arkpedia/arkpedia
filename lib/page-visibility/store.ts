@@ -1,14 +1,15 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { dashboardEnv } from '@/lib/dashboard/access';
-import { managedPages, publicPageVisibility, type ManagedPage, type PageVisibilitySetting } from './settings';
+import { defaultPageVisibility, managedPages, publicPageVisibility, validPageVisibility, type ManagedPage, type PageVisibilitySetting } from './settings';
+import { readNavigation } from '@/lib/nav/navigationStore';
 
 const fields = 'id, mode, show_at AS showAt, hide_at AS hideAt, revision';
 
 export async function readPageVisibility(db: D1Database) {
   const { results } = await db.prepare(`SELECT ${fields} FROM page_visibility ORDER BY id`).all<PageVisibilitySetting>();
   const saved = new Map(results.map(row => [row.id, row]));
-  return (Object.keys(managedPages) as ManagedPage[]).map((id): PageVisibilitySetting =>
-    saved.get(id) ?? { id, mode: 'unlisted', showAt: null, hideAt: null, revision: 0 });
+  return [...(Object.keys(managedPages) as ManagedPage[]).map(id => saved.get(id) ?? defaultPageVisibility(id)),
+    ...results.filter(row => !Object.hasOwn(managedPages, row.id) && validPageVisibility(row))];
 }
 
 export async function savePageVisibility(db: D1Database, setting: PageVisibilitySetting, actor: string) {
@@ -28,6 +29,6 @@ export async function savePageVisibility(db: D1Database, setting: PageVisibility
 export async function readPublicPageVisibility() {
   const db = dashboardEnv().ARKPEDIA_ACCOUNTS_DB;
   if (!db) return publicPageVisibility([], Date.now());
-  const settings = await readPageVisibility(db).catch(() => []);
-  return publicPageVisibility(settings, Date.now());
+  const [settings, navigation] = await Promise.all([readPageVisibility(db).catch(() => []), readNavigation(db).catch(() => null)]);
+  return { ...publicPageVisibility(settings, Date.now()), ...(navigation?.revision ? { navigation: navigation.layout } : {}) };
 }
