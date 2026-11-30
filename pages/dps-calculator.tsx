@@ -3,12 +3,13 @@ import { useContentUrl } from '@/lib/content/context';
 import { Fragment, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import BetaLabel from '@/components/ui/BetaLabel';
+import ActionPopover from '@/components/ui/ActionPopover';
+import XButton from '@/components/ui/XButton';
 import PageMeta from '@/components/layout/PageMeta';
 import Image from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import ComparisonPlot, { color, fmt, Pick } from '@/components/dps/ComparisonPlot';
 import {
-  buildLabel,
   calculate,
   createBuild as buildFromProfile,
   type Profile,
@@ -532,9 +533,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
           <div className={css.left}>
             <section className={css.panel}>
               <div className={css.heading}>
-                <h2 className="section-title">Builds</h2>
+                <h2 className="section-title">Operators</h2>
                 <div className={css.controls}>
-                  <small>100% trust</small>
                   {hasModeledSource && <a className={'ghost btn-sm ' + css.chartJump} href="#damage-comparison">View chart</a>}
                 </div>
               </div>
@@ -548,52 +548,37 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
               </div>
               {builds.map((b, index) => {
                 const selected = b.character.skills.find(skill => skill.slot === b.skill);
-                const description = selected?.archive?.descriptions[b.rank - 1];
                 const hasArchiveAction = !!selected?.archive?.actions[b.rank - 1];
                 return (
                   <article key={b.id} className={css.build} style={{ borderLeftColor: color(index) }}>
-                    <div className={css.row}>
-                      <Image src={profile(b).icon ?? getOperatorIconPath(profile(b))} alt="" width={48} height={48} />
-                      <div>
-                        <strong>{profile(b).name}</strong>
-                        <small>
-                          #{index + 1} · {buildLabel(b)}
-                        </small>
+                    <div className={css.buildHeader}>
+                      <div className={css.row}>
+                        <Image src={profile(b).icon ?? getOperatorIconPath(profile(b))} alt="" width={40} height={40} />
+                        <div>
+                          <strong>{profile(b).name}</strong>
+                          <small>#{index + 1} · E{b.elite} Lv {b.level}
+                            {b.potential > 1 && ' · P' + b.potential}
+                            {b.stage > 0 && ' · ' + selectedModule(b)!.name + b.stage}</small>
+                        </div>
+                      </div>
+                      <XButton label="Remove" onClick={() => setBuilds(prev => prev.filter(x => x.id !== b.id))} />
+                    </div>
+                    <DamageSource b={b} update={update} />
+                    <div className={css.buildToolbar}>
+                      <TargetsHit b={b} update={update} />
+                      <div className={css.buildActions}>
+                        <button type="button" className="ghost btn-sm" aria-expanded={edit === b.id}
+                          onClick={() => setEdit(edit === b.id ? null : b.id)}>Edit build</button>
+                        <ActionPopover label="More build actions" trigger={<span aria-hidden="true">···</span>} width={180} align="end">
+                          <div className={css.buildMenu}>
+                            <button type="button" className="ghost btn-sm" onClick={() => add([{ ...b, id: next.current++ }])}>Duplicate</button>
+                            {builds.length > 1 && <button type="button" className="filter-chip" aria-pressed={baselineId === b.id}
+                              onClick={() => setBaseline(b.id)}>Baseline</button>}
+                          </div>
+                        </ActionPopover>
                       </div>
                     </div>
-                    <div className={css.quickSource}><DamageSource b={b} update={update} /></div>
-                    <TargetsHit b={b} update={update} />
-                    {!targetResults[index].available && <small>Damage model unavailable for this skill.</small>}
-                    {targetResults[index].custom && <small>Custom damage estimate</small>}
-                    {targetResults[index].available && !targetResults[index].custom && selected?.useArchiveAction &&
-                      <small>Archived damage model · Special effects may be excluded</small>}
-                    {description && <details className={css.quickSource}>
-                      <summary>Skill description</summary>
-                      {description.split('\n').filter(Boolean).map((line, i) => <small key={i}>{line}</small>)}
-                    </details>}
                     {selected?.useArchiveAction && !hasArchiveAction && <CustomSkillDamage b={b} update={update} />}
-                    <div className={css.actions}>
-                      <button
-                        className="ghost btn-sm"
-                        aria-expanded={edit === b.id}
-                        onClick={() => setEdit(edit === b.id ? null : b.id)}
-                      >
-                        {edit === b.id ? 'Close settings' : 'Edit build'}
-                      </button>
-                      <button className="ghost btn-sm" onClick={() => add([{ ...b, id: next.current++ }])}>
-                        Duplicate
-                      </button>
-                      <button
-                        className="ghost btn-sm"
-                        onClick={() => setBuilds((prev) => prev.filter((x) => x.id !== b.id))}
-                      >
-                        Remove
-                      </button>
-                      {builds.length > 1 && (
-                        <button type="button" className="filter-chip" aria-pressed={baselineId === b.id}
-                          onClick={() => setBaseline(b.id)}>Baseline</button>
-                      )}
-                    </div>
                     {edit === b.id && (
                       <BuildEditor
                         b={b}
@@ -608,9 +593,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
             {(!builds.length || hasDamageSource) && <section className={css.panel}>
               <div className={css.heading}>
                 <h2 className="section-title">Target</h2>
-                <strong>
-                  {enemy ? [enemy.name, enemy.code].filter(Boolean).join(' · ') : 'Custom target'}
-                </strong>
+                {enemy && <strong>{[enemy.name, enemy.code].filter(Boolean).join(' · ')}</strong>}
               </div>
               {enemies.length > 0 && (
                 <BuildSearch
@@ -625,8 +608,6 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
               )}
               {enemy && enemyLevel && (
                 <>
-                  <small>{enemyForm ? 'Form defenses' : 'Base combat stats'} · {enemyLevel.tier}</small>
-                  {!enemyLevel.hp && <small>Enemy HP is unavailable for this level.</small>}
                   <div className={css.preset}>
                     {enemy.levels.length > 1 && (
                       <Pick
@@ -676,9 +657,6 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                 ))}
               </div>
               {enemyLevel?.defenseNote && <small>{enemyLevel.defenseNote}</small>}
-              {builds.length > 0 && capabilities.defenses.size === 0 && (
-                <small>The selected sources do not use target defenses.</small>
-              )}
               {(capabilities.bursts.length > 0 || capabilities.buildup) && (
                 <details className={css.chartSettings}>
                   <summary>Elemental scenario</summary>
