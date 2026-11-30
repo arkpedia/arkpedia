@@ -5,13 +5,40 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { bannerChoice, decodeBallot, encodeBallot, importGoals, parseBallot, pollBanners, setBannerChoice, stampKey, constrainOwned, activePollBanners, currentBallot, pullIntent, type PollBanner } from '../../lib/polls/pull-poll';
+import { bannerChoice, decodeBallot, encodeBallot, importGoals, parseBallot, pollBanners, setBannerChoice, stampKey, constrainOwned, activePollBanners, currentBallot, pullIntent, type PollBanner, type Want } from '../../lib/polls/pull-poll';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import { pullPoll } from '../../lib/polls/pull-poll-api';
+import { ownedSkipIds, parseOwnedSkips } from '../../lib/polls/pull-poll-owned';
+import { resultChoices } from '../../lib/polls/pull-poll-share';
 
 const banner:PollBanner={id:'test-pool',name:'Future banner',aliases:['Old title'],start:'2036-12-01',end:'2036-12-15',endAt:null,estimated:true,image:null,operators:['Exusiai','Texas']};
 const banners=[banner];
+test('an explicit zero Owned count remains visible while older result shapes keep three choices',()=>{
+  const legacy={id:banner.id,answers:1,pull:0,maybe:0,skip:1};
+  assert.deepEqual(resultChoices(legacy).map(({choice})=>choice),['pull','maybe','skip']);
+  assert.deepEqual(resultChoices({...legacy,owned:0}).at(-1),{choice:'owned',count:0,label:'Owned'});
+});
+test('Owned export labels require a full skip and ownership of every featured operator',()=>{
+  const limited={...banner,operators:['Exusiai','Texas','W'],returningOperators:['W']};
+  const skipped=setBannerChoice({},limited,'skip');
+  const owned={Exusiai:1,Texas:6};
+  assert.deepEqual(ownedSkipIds([limited],skipped,owned),[limited.id]);
+  assert.deepEqual(ownedSkipIds([limited],skipped,{Exusiai:1,W:6}),[]);
+  assert.deepEqual(ownedSkipIds([limited],skipped,{},[limited.id]),[limited.id]);
+  assert.deepEqual(parseOwnedSkips([limited.id],[limited],skipped),{[limited.id]:['Exusiai','Texas']});
+  const ineligible:Record<string,Want>[]=[{Exusiai:0},{...skipped[limited.id],Texas:-1},{...skipped[limited.id],Exusiai:2}];
+  for(const choices of ineligible){
+    assert.deepEqual(ownedSkipIds([limited],{[limited.id]:choices},owned,[limited.id]),[]);
+  }
+  const unknown={...banner,operators:[]};
+  const artwork={...unknown,artwork:{description:'Illustration',original:'https://example.com/art'}};
+  for(const entry of [unknown,artwork]){
+    const ballot=setBannerChoice({},entry,'skip');
+    assert.deepEqual(ownedSkipIds([entry],ballot,owned),[]);
+    assert.throws(()=>parseOwnedSkips([entry.id],[entry],ballot));
+  }
+});
 test('compact choices apply to all operators; detailed choices survive sharing as custom',()=>{
   let ballot=setBannerChoice({},banner,'pull');
   assert.deepEqual(ballot[banner.id],{Exusiai:1,Texas:1});assert.equal(bannerChoice(ballot[banner.id],banner),'pull');
@@ -53,7 +80,7 @@ test('ballots reject injected operators, unknown banners, nonintegers and oversi
   assert.throws(()=>decodeBallot('a'.repeat(50001),banners));
   assert.deepEqual(parseBallot({[banner.id]:{}},banners),{});
 });
-function harness(){
+function harness(catalogue=banners){
   let scans=0;
   const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
   for(const file of fs.readdirSync('migrations/accounts').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(fs.readFileSync(`migrations/accounts/${file}`,'utf8'));
@@ -62,7 +89,7 @@ function harness(){
   async function call(owner:string|null,method='GET',body?:unknown,cookie='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',query:Record<string,string>={}){
     let status=200,result:any;const headers:Record<string,string>={};
     const response={setHeader:(key:string,value:string)=>{headers[key]=value;},status:(n:number)=>{status=n;return response;},json:(v:unknown)=>{result=v;return response;}};
-    await pullPoll({method,cookies:{'__Host-arkpedia-pull-poll':cookie},body,query} as unknown as NextApiRequest,response as unknown as NextApiResponse,db,owner,{catalogue:async()=>({banners})});
+    await pullPoll({method,cookies:{'__Host-arkpedia-pull-poll':cookie},body,query} as unknown as NextApiRequest,response as unknown as NextApiResponse,db,owner,{catalogue:async()=>({banners:catalogue})});
     return {status,result,headers};
   }
   return {sqlite,call,scans:()=>scans};
@@ -124,9 +151,35 @@ test('public results count mixed choices and potentials without exposing ballot 
     const {result}=await h.call(null,'GET',undefined,'',{view:'results'});
     assert.equal(JSON.stringify((await h.call('another-reader','GET',undefined,'',{view:'results'})).result),JSON.stringify(result));
     assert.equal(h.scans(),2,'both aggregate queries run only on the shared snapshot refresh');
-    assert.equal(result.ballots,3);assert.deepEqual(result.banners.map((r:any)=>({...r})),[{id:banner.id,answers:3,pull:2,maybe:0,skip:1}]);
+    assert.equal(result.ballots,3);assert.deepEqual(result.banners.map((r:any)=>({...r})),[{id:banner.id,answers:3,pull:2,maybe:0,skip:1,owned:0}]);
     const op=result.operators.find((r:any)=>r.name==='Exusiai');assert.equal(op.want,2);assert.equal(op.totalPotential,7);assert.equal(op.maxPotential,1);assert.deepEqual(op.potentials,[1,0,0,0,0,1]);
     assert.ok(!JSON.stringify(result).includes('voter'));assert.ok(!JSON.stringify(result).includes('aaaa'));
+  }finally{h.sqlite.close();}
+});
+test('Owned is counted once alongside Skip and does not reclassify off-banner operators or old ballots',async()=>{
+  const limited={...banner,operators:[...banner.operators,'W'],returningOperators:['W']};
+  const h=harness([limited]);
+  try {
+    const choices=setBannerChoice({},limited,'skip');
+    const ownedBanners=[limited.id];
+    h.sqlite.prepare('INSERT INTO pull_poll_ballot(poll,voter,choices,revision) VALUES(?,?,?,1)')
+      .run('pull-or-skip-v1','guest:bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',JSON.stringify(choices));
+    const body={owner:null,revision:0,choices,ownedBanners};
+    for(const invalid of [{...body,ownedBanners:['missing']},{...body,ownedBanners:{[limited.id]:true}},{...body,choices:setBannerChoice({},limited,'maybe')}]){
+      assert.equal((await h.call(null,'PUT',invalid)).status,400);
+    }
+    assert.deepEqual((await h.call(null,'PUT',body)).result.ownedBanners,ownedBanners);
+    assert.deepEqual((await h.call(null)).result.ownedBanners,ownedBanners);
+    assert.equal((await h.call(null,'PUT',{...body,ownedBanners:[]})).status,409);
+    const results=async()=>JSON.parse(JSON.stringify((await h.call(null,'GET',undefined,'',{view:'results'})).result));
+    const result=await results();
+    assert.deepEqual(result.banners,[{id:limited.id,answers:2,pull:0,maybe:0,skip:1,owned:1}]);
+    assert.deepEqual(result.operators.map(({name,no,owned}: {name:string;no:number;owned:number})=>[name,no,owned]),[
+      ['Exusiai',1,1],['Texas',1,1],['W',2,0],
+    ]);
+    assert.equal((await h.call(null,'PUT',{...body,revision:1,choices:setBannerChoice({},limited,'pull'),ownedBanners:[]})).status,200);
+    h.sqlite.exec('UPDATE poll_result_snapshot SET refreshedAt=0');
+    assert.deepEqual((await results()).banners,[{id:limited.id,answers:2,pull:1,maybe:0,skip:1,owned:0}]);
   }finally{h.sqlite.close();}
 });
 test('classified banners accept an explicit banner vote without inventing operator goals',()=>{

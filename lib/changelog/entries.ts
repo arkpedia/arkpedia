@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-11-30T11:27:07Z',
+    added: [{
+      title: 'Owned votes in Pull or Skip',
+      detail: 'Fully owned banners count separately from skips, and you can label them Owned on your pull plan image.',
+      href: '/polls/pull-or-skip',
+    }],
+  },
+  {
     at: '2026-11-29T00:00:00Z',
     fixed: [{ title: 'Outfit shops follow the event calendar', detail: 'The Skin Planner and Pull Planner now use the same CN-based Global estimates as Schedule and event pages.', href: '/skin-planner' }],
   },
