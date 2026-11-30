@@ -1,5 +1,6 @@
 import { getAllOperators } from '../operators/operators';
 import { getOperatorIconPath } from '../operators/operatorIcon';
+import { getSkillIconPath } from '../operators/operatorIconPaths';
 import { getSkillList, type Operator } from '../operators/operatorTypes';
 import type { Profile } from './calculator';
 import { archiveSkill } from './archivedSkills';
@@ -53,7 +54,10 @@ export function deploymentAllies(): Profile[] {
           const match = p.benefit.match(/^(ATK|ASPD|Attack Speed)\s*\+\s*(\d+)/i);
           return match ? { [match[1].toUpperCase() === 'ATK' ? 'ATK' : 'ATTACK_SPEED']: Number(match[2]) } : {};
         }),
-        skills: getSkillList(op).map((skill, index) => archiveSkill(id, skill, index + 1)),
+        skills: getSkillList(op).map((skill, index) => ({
+          ...archiveSkill(id, skill, index + 1),
+          icon: skill.icon || getSkillIconPath(op.name, skill.name) || undefined,
+        })),
         talents: [],
         module: null,
         alternateModule: null,

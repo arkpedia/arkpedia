@@ -19,7 +19,7 @@ export async function loadDpsCatalogue<T>(url: string, path: string, signal: Abo
   }
 }
 
-export const calculatorRosterVersion = 2;
+export const calculatorRosterVersion = 3;
 
 export interface CalculatorRoster {
   version: typeof calculatorRosterVersion;
@@ -37,7 +37,8 @@ export function mergeCalculatorProfiles(roster: CalculatorRoster, reviewed: Prof
     }
     const skills = new Map(details.skills.map(skill => [skill.slot, skill]));
     for (const skill of profile.skills) {
-      skills.set(skill.slot, { ...skill, archive: skills.get(skill.slot)?.archive });
+      const archived = skills.get(skill.slot);
+      skills.set(skill.slot, { ...skill, icon: archived?.icon, archive: archived?.archive });
     }
     combined.set(profile.id, {
       ...profile,
@@ -86,6 +87,7 @@ export interface DefenderSkillRank {
 export interface DefenderSkill {
   slot: number;
   name: string;
+  icon?: string;
   ranks: DefenderSkillRank[];
 }
 
