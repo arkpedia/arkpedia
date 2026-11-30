@@ -57,7 +57,7 @@ import { LazyOperatorPreview } from '@/components/operators/LazyOperatorPreview'
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import { allFreeRewards, canonicalEventWelfare, eventRewardOperators, eventWelfareOperators, withWelfareEventLinks, type EventWelfareOperator, type FreeReward } from '@/lib/pulls/freeRewards';
 import { computeRewardTotals, stockLimit, type ResolvedRewardItem, type ResolvedRewardStore, type RewardTotal } from '@/lib/events/rewardTotals';
-import { eventExtras, furniturePieceSource, NO_EXTRAS, tableRewardStores } from '@/lib/events/tableRewards';
+import { eventExtras, furniturePieceSource, NO_EXTRAS, tableRewardStores, TABLE_REWARD_LABEL } from '@/lib/events/tableRewards';
 import { ALL_TAB, eventLink, EXTRA_TABS, readEventLink, rewardTabsFor, shownRewardTab } from '@/lib/events/rewardTabs';
 import { eventTitle, isRerun } from '@/lib/events/eventName.mjs';
 import { furnitureKey } from '@/lib/events/furnitureName.mjs';
@@ -316,7 +316,7 @@ export default function EventDetailPage({
 
   const rewardTypes = Array.from(new Set(rewardStores.map((s) => s.type)));
   // One list for the Tabs and for reading a link: All only when there are blocks to total.
-  const rewardTabs = rewardTabsFor(rewardTypes, extras);
+  const rewardTabs = rewardTabsFor(rewardTypes, extras, rewardStores.some(store => store.items.length > 0 && !store.mail?.includedInLogin));
   const [chosenRewardTab, setRewardTab] = useState<string>(ALL_TAB);
   /* The reward tab on screen, derived like the section: an event whose rewards are only
      an announcement has no All and opens on its first tab. */
@@ -509,6 +509,16 @@ export default function EventDetailPage({
                     summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={shownImages[0] ?? regionalArt(regionalWindow, poster, server) ?? shownBannerImage} rewardNote={rewardNote?.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation')} /> : <RewardTotalsRow totals={rewardTotals} />
                   ) : activeRewardTab === EXTRA_TABS.notices ? (
                     <EventNotices notices={extras.notices} />
+                  ) : activeRewardTab === TABLE_REWARD_LABEL.mail ? (
+                    activeStores.map(store => <div key={store.name} className="event-reward-block">
+                      <h3 className="event-reward-block-title">{store.name}</h3>
+                      {store.mail && <p className="hint">
+                        {store.mail.region === 'CN' ? 'CN rewards · Global rewards await confirmation' : 'Global rewards'} · <a href={store.mail.source} target="_blank" rel="noreferrer">Official notice ↗</a>
+                      </p>}
+                      {store.mail?.includedInLogin && <p className="hint">Included in the login rewards total.</p>}
+                      {store.mail?.lines.map(line => <p className="hint" key={line}>{line}</p>)}
+                      {store.items.length > 0 && <RewardStorePanelGrid items={store.items} />}
+                    </div>)
                   ) : (
                     activeStores.length > 1
                       ? activeStores.map((store) => (
@@ -754,11 +764,15 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     }
     // A daily free roll is a headhunting roll: the permit's picture.
     if (item.kind === 'free-roll') return rewardIconPath({ name: 'Headhunting Permit', type: 'material', id: null }, () => null, publicFileExists);
-    return rewardIconPath(
+    const icon = rewardIconPath(
       { name: item.name, iconName: item.iconName, type: item.kind === 'outfit' ? 'skin' : 'material', id: item.id ?? null },
       name => outfitIcon(name, item.id),
       publicFileExists,
     );
+    if (!icon && item.kind === 'permit' && /^LINKAGE_TKT_GACHA_\d+$/.test(item.id)) {
+      return rewardIconPath({ name: 'Headhunting Permit', type: 'material', id: null }, () => null, publicFileExists);
+    }
+    return icon;
   };
   rewardStores.push(...tableRewardStores(tableRewards, tableIcon));
 

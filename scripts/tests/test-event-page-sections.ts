@@ -8,6 +8,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ImageConfigContext } from 'next/dist/shared/lib/image-config-context.shared-runtime';
 import { imageConfigDefault } from 'next/dist/shared/lib/image-config';
 import EventDetailPage from '../../pages/events/[slug]';
+import { tableRewardStores } from '../../lib/events/tableRewards';
+import { totalRewards } from '../../lib/events/rewardTotals';
 
 /*
  * /events/[slug] with nothing linked, or with less than every section.
@@ -97,6 +99,24 @@ test('All is the reward card when the release carries one', () => {
   assert.match(right, /reward-summary-label">Headhunting</);
   assert.match(right, /Free rewards: Login event/);
   assert.doesNotMatch(right, /event-reward-totals/, 'the totals row is only the fallback');
+});
+
+test('mail-only notices open directly and shared login inventory is counted once', () => {
+  const source = 'https://ak.hypergryph.com/news/9681';
+  const notice = { kind: 'mail' as const, title: 'Daily mail rewards', region: 'CN', source, items: [], lines: ['Claim your reward from in-game mail.'] };
+  const right = column(page({ rewardStores: tableRewardStores([notice], () => null) }));
+  assert.match(right, />Mail</);
+  assert.match(right, /Claim your reward from in-game mail/);
+  assert.match(right, /Official notice/);
+  assert.doesNotMatch(right, />All</);
+
+  const item = { name: 'Full Moon Headhunting Permit', id: 'LINKAGE_TKT_GACHA_7701', kind: 'permit', count: 10 };
+  const mail = { ...notice, items: [item] };
+  const stores = tableRewardStores([mail], () => null);
+  assert.deepEqual(totalRewards(stores), [{ name: item.name, total: 10, iconPath: null }]);
+  const login = { kind: 'login' as const, title: 'Sign-in', source, items: [item] };
+  const repeated = tableRewardStores([login, { ...mail, includedInLogin: true }], () => null);
+  assert.deepEqual(totalRewards(repeated), totalRewards(stores));
 });
 
 test('an event with announced news has a News tab after its other sections; one without has none', () => {
