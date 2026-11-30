@@ -460,13 +460,20 @@ test.describe('cards lift, and only by paint', () => {
       // The first banner follows today's schedule and may have no published art yet.
       // Exercise the poster card using an illustrated banner, not its empty fallback.
       if (route === '/') {
-        await page.locator('.front-gacha-thumb:has(img)').first().click();
-        await expect(page.locator('.front-gacha-poster-wrap img')).toBeVisible();
+        const poster = page.locator('.front-gacha-poster-wrap img');
+        // With a single illustrated banner, the poster is already visible and has no thumbnail.
+        if (!await poster.isVisible()) await page.locator('.front-gacha-thumb:has(img)').first().click();
+        await expect(poster).toBeVisible();
       }
       await settle(page);
       const cards = await pictureCards(page);
       const kinds = [...new Map(cards.filter((c) => !NO_LIFT[c.kind]).map((c) => [c.kind, c])).values()];
-      expect(kinds.length, `${route} shows at least ${least} kinds of picture card`).toBeGreaterThanOrEqual(least);
+      let minimum = least;
+      if (route === '/') {
+        expect(kinds.map(card => card.kind)).toContain('a.front-gacha-poster-wrap');
+        if (!(await page.locator('.front-gacha-thumb:has(img)').count())) minimum -= 1;
+      }
+      expect(kinds.length, `${route} shows at least ${minimum} kinds of picture card`).toBeGreaterThanOrEqual(minimum);
       for (const card of kinds) {
         const el = page.locator(`[data-motion-card="${card.id}"]`);
         await el.scrollIntoViewIfNeeded();
