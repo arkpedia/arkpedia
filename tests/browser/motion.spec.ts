@@ -455,12 +455,28 @@ test.describe('cards lift, and only by paint', () => {
   for (const [route, least] of Object.entries(LIFT_ROUTES)) {
     test(`${route}: every picture card rises on hover and keyboard focus, moves no layout box, and does not shrink when pressed`, async ({ page }) => {
       await readOnly(page);
+      if (route === '/') {
+        // Exercise an illustrated poster even when the pinned catalogue has no live art.
+        await page.route(url => url.pathname === '/', async request => {
+          const response = await request.fetch();
+          const html = await response.text();
+          const match = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html)!;
+          const data = JSON.parse(match[1]);
+          const props = data.props.pageProps;
+          const [first, ...rest] = props.ongoingBanners;
+          const fallback = {
+            name: 'Standard Pool #180 (Global)', pull_type: 'standard', linked_event: null,
+            six_stars: ['Thorns'], five_stars: [], start: '2026-11-20T11:00:00Z', end: '2026-12-04T11:00:00Z',
+          };
+          props.ongoingBanners = [{
+            ...(first ?? fallback), banner_image: first?.banner_image ?? '/headhunting-banner-images/Standard Pool 180 (Global).webp',
+          }, ...rest];
+          await request.fulfill({ response, body: html.replace(match[1], JSON.stringify(data).replace(/</g, '\\u003c')) });
+        });
+      }
       await page.goto(route);
       if (route === "/world") await page.getByRole('tab', { name: 'YouTube', exact: true }).click();
-      // The first banner follows today's schedule and may have no published art yet.
-      // Exercise the poster card using an illustrated banner, not its empty fallback.
       if (route === '/') {
-        await page.locator('.front-gacha-thumb:has(img)').first().click();
         await expect(page.locator('.front-gacha-poster-wrap img')).toBeVisible();
       }
       await settle(page);
