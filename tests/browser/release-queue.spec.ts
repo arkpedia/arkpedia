@@ -78,7 +78,7 @@ test('review existing pages, save an optional major note, and approve a release'
   expect(entry.note?.major).toBe(true);
 });
 
-test('import offline event drafts and publish only the reviewed entry', async ({ page }, info) => {
+test('import and create offline event drafts and publish only the reviewed entry', async ({ page }, info) => {
   const event = {
     name: 'Sample Endfield exhibition', country: 'Japan', lat: 35.67, lng: 139.76,
     startTime: '2026-12-16T10:00:00+09:00', endTime: '2026-12-21T18:00:00+09:00',
@@ -111,19 +111,51 @@ test('import offline event drafts and publish only the reviewed entry', async ({
   await drafts.getByRole('button', { name: 'Edit' }).click();
   const editor = page.getByRole('dialog', { name: 'Edit offline event draft' });
   await editor.getByRole('textbox', { name: 'Name', exact: true }).fill('Reviewed Endfield exhibition');
-  await expect(editor.getByRole('textbox', { name: 'Start time with UTC offset' })).toHaveValue(event.startTime);
+  await expect(editor.getByLabel('Starts (local time)')).toHaveValue('2026-12-16T10:00');
+  await expect(editor.getByLabel('Starts UTC offset')).toHaveValue('+09:00');
   await editor.getByRole('button', { name: 'Save draft' }).click();
   await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
 
-  await drafts.getByRole('button', { name: 'Publish', exact: true }).click();
+  const create = section.getByRole('button', { name: 'New draft' });
+  await create.click();
+  const creator = page.getByRole('dialog', { name: 'New offline event draft' });
+  await creator.getByLabel('Name', { exact: true }).fill('Reviewed Endfield exhibition');
+  await creator.getByLabel('Country').fill(event.country);
+  await creator.getByLabel('Latitude').fill(String(event.lat));
+  await creator.getByLabel('Longitude').fill(String(event.lng));
+  await creator.getByLabel('Starts (local time)').fill('2026-12-16T10:00');
+  await creator.getByLabel('Starts UTC offset').fill('+09:00');
+  await creator.getByLabel('Ends (local time)').fill('2026-12-16T18:00:30');
+  await creator.getByLabel('Ends UTC offset').fill('+09:00');
+  await creator.getByLabel('Source link').fill('https://example.org/fan-meetup');
+  await creator.getByRole('combobox', { name: 'Event type' }).click();
+  await creator.getByRole('option', { name: 'Fan event' }).click();
+  const save = creator.getByRole('button', { name: 'Save draft' });
+  await save.click();
+  await expect(creator.getByRole('alert')).toHaveText('An event with this name, country, and start date already exists.');
+  await expect(creator.getByLabel('Source link')).toHaveValue('https://example.org/fan-meetup');
+  await creator.getByLabel('Name', { exact: true }).fill('Arknights fan meetup');
+  const created = page.waitForRequest(req => req.url().endsWith('/api/dashboard/offline-events') && req.method() === 'POST');
+  await save.click();
+  expect((await created).postDataJSON()).toEqual({ action: 'import', content: { events: [{
+    ...event, name: 'Arknights fan meetup', endTime: '2026-12-16T18:00:30+09:00',
+    url: 'https://example.org/fan-meetup', kind: 'fan',
+  }] } });
+  await expect(section.getByRole('status')).toHaveText('Draft created.');
+  await expect(create).toBeFocused();
+  await expect(section.getByText('Published from Admin')).not.toBeVisible();
+  const meetup = drafts.getByRole('listitem').filter({ hasText: 'Arknights fan meetup' });
+  await expect(meetup.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://example.org/fan-meetup');
+  await meetup.getByRole('button', { name: 'Publish', exact: true }).click();
   const confirm = page.getByRole('dialog', { name: 'Publish to World?' });
   await confirm.getByRole('button', { name: 'Cancel' }).click();
-  await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
-  await drafts.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(meetup).toBeVisible();
+  await meetup.getByRole('button', { name: 'Publish', exact: true }).click();
   await confirm.getByRole('button', { name: 'Publish event' }).click();
   await expect(section.getByRole('status')).toHaveText('Event published. World was refreshed.');
-  await expect(drafts).not.toBeVisible();
+  await expect(meetup).not.toBeVisible();
+  await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
   await section.getByText('Published from Admin').click();
-  await expect(section.getByText('Reviewed Endfield exhibition')).toBeVisible();
+  await expect(section.getByText('Arknights fan meetup')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

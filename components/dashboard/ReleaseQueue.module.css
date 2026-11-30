@@ -20,9 +20,13 @@
 .pages li:last-child { border-bottom: 0; }
 .pages code { overflow-wrap: anywhere; }
 .note { margin: 0; padding: 0; border: 0; }
-.note label:not(:global(.check)) { display: grid; gap: 4px; min-width: 0; }
+.note label:not(:global(.check)), .eventField { display: grid; gap: 4px; min-width: 0; }
+.eventFields, .eventTimes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.eventTimes { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.eventFields input, .eventTimes input { width: 100%; min-width: 0; }
 .history { border-top: 1px solid var(--line-soft); }
 .history summary { min-height: var(--control-h); line-height: var(--control-h); cursor: pointer; }
 .buildStatus { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: var(--card-inset); }
 @media (max-width: 720px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .pages li { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+@media (max-width: 380px) { .eventTimes { grid-template-columns: minmax(0, 1fr); } }
