@@ -3,12 +3,13 @@ import fs from 'node:fs/promises';
 import {readOnly} from './census-routes';
 import {setBannerChoice,type Ballot,type PollBanner,type PullPollResults} from '../../lib/polls/pull-poll';
 import {PULL_POLL_SUBMISSION} from '../../lib/polls/pull-poll-submission';
+import type {OwnedOperatorChoices} from '../../lib/polls/pull-poll-owned';
 import {emptyPullPlan,PULL_PLAN_EVENT} from '../../lib/polls/pull-poll-sync';
 
 async function setup(page:Page,theme:string){
   await readOnly(page);await page.addInitScript(theme=>localStorage.setItem('theme',theme),theme);
   const profile={username:'Poll Doctor',friendTag:null,friendServer:null,avatarId:null};
-  const state={choices:{} as Ballot,ownedBanners:[] as string[],revision:0,conflict:false,writes:[] as Ballot[],owners:[] as (string|null)[],signedIn:false,profile:profile as typeof profile|null,reviewed:true,cloudRevision:0,results:{ballots:0,banners:[],operators:[]} as PullPollResults};
+  const state={choices:{} as Ballot,ownedBanners:[] as string[],ownedOperators:{} as OwnedOperatorChoices,revision:0,conflict:false,writes:[] as Ballot[],owners:[] as (string|null)[],signedIn:false,profile:profile as typeof profile|null,reviewed:true,cloudRevision:0,results:{ballots:0,banners:[],operators:[]} as PullPollResults};
   const remote=()=>({user:{id:'poll-user',name:'PRIVATE PROVIDER NAME'},profile:state.profile,linkedProviders:['google','discord'],linkedAccounts:[],syncReviewed:state.reviewed,revision:state.cloudRevision,archiveRevision:0,gameSync:false,personalSync:false,historySync:false,archives:[],paused:false,data:{},providers:['google','discord']});
   await page.route('**/api/cloud-account',async route=>{if(!state.signedIn)return route.fulfill({status:401,json:{providers:['google','discord']}});if(route.request().method()==='PATCH'){state.reviewed=route.request().postDataJSON().syncReviewed===true;state.cloudRevision++;}return route.fulfill({json:remote()});});
   await page.route('**/api/account-profile**',async route=>{if(route.request().method()==='GET')return route.fulfill({json:{available:true}});state.profile={...profile,username:route.request().postDataJSON().username};return route.fulfill({json:{profile:state.profile}});});
@@ -16,9 +17,9 @@ async function setup(page:Page,theme:string){
     if(new URL(route.request().url()).searchParams.get('view')==='results')return route.fulfill({json:state.results});
     if(route.request().method()==='PUT'){
       if(state.conflict){state.conflict=false;state.revision++;return route.fulfill({status:409,json:{error:'Your submitted choices changed on another device.'}});}
-      const body=route.request().postDataJSON();expect(body.owner).toBe(state.signedIn?'poll-user':null);state.owners.push(body.owner);state.writes.push(body.choices);state.choices=body.choices;state.ownedBanners=body.ownedBanners;state.revision++;
+      const body=route.request().postDataJSON();expect(body.owner).toBe(state.signedIn?'poll-user':null);state.owners.push(body.owner);state.writes.push(body.choices);state.choices=body.choices;state.ownedBanners=body.ownedBanners;state.ownedOperators=body.ownedOperators;state.revision++;
     }
-    return route.fulfill({json:{owner:state.signedIn?'poll-user':null,choices:state.choices,ownedBanners:state.ownedBanners,revision:state.revision}});
+    return route.fulfill({json:{owner:state.signedIn?'poll-user':null,choices:state.choices,ownedBanners:state.ownedBanners,ownedOperators:state.ownedOperators,revision:state.revision}});
   });return state;
 }
 async function dismissSubmissionSuccess(page:Page){
@@ -259,8 +260,9 @@ for(const theme of ['dark','light'])test(`simple symbols and default detailed st
   if(process.env.ARKPEDIA_QA_CAPTURE){await fs.mkdir(process.env.ARKPEDIA_QA_CAPTURE,{recursive:true});const png=await canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL().split(',')[1]);await fs.writeFile(`${process.env.ARKPEDIA_QA_CAPTURE}/restored-symbols-${theme}-${info.project.name}.png`,Buffer.from(png,'base64'));await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/restored-dialog-${theme}-${info.project.name}.png`,animations:'disabled'});}
 });
 
-test('updating a legacy skip submits only fully owned banner IDs',async({page})=>{
+test('a signed-in voter can update a legacy skip with roster ownership',async({page})=>{
   const state=await setup(page,'dark');
+  state.signedIn=true;
   await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
   const title=await firstBanner(page).getAttribute('aria-label');
   const entry=await page.evaluate(title=>(JSON.parse(document.getElementById('__NEXT_DATA__')!.textContent!).props.pageProps.banners as PollBanner[]).find(b=>b.name===title)!,title);
@@ -279,10 +281,42 @@ test('updating a legacy skip submits only fully owned banner IDs',async({page})=
   await expect(update).toBeEnabled();
   const put=page.waitForRequest(request=>request.method()==='PUT'&&request.url().includes('/polls/pull-or-skip'));
   await update.click();
-  await page.getByRole('button',{name:'Submit anonymously',exact:true}).click();
-  expect((await put).postDataJSON()).toEqual({owner:null,revision:1,choices:state.choices,ownedBanners:[entry.id]});
+  await page.getByRole('button',{name:'Confirm update',exact:true}).click();
+  expect((await put).postDataJSON()).toEqual({owner:'poll-user',revision:1,choices:state.choices,ownedBanners:[entry.id],
+    ownedOperators:{[entry.id]:entry.operators.filter(name=>!entry.returningOperators?.includes(name))}});
   await dismissSubmissionSuccess(page);
-  await expect(update).toBeDisabled();
+  await update.click();
+  await expect(page.getByRole('button',{name:'Confirm update',exact:true})).toBeDisabled();
+});
+
+for(const theme of ['dark','light'])test(`anonymous voters can mark a skipped operator as owned (${theme})`,async({page})=>{
+  const state=await setup(page,theme);
+  await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
+  const banner=firstBanner(page);
+  await banner.getByRole('button',{name:'Skip',exact:true}).click();
+  await page.getByRole('button',{name:'Send it',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Submit your pull plan'});
+  const checks=dialog.getByRole('checkbox');
+  expect(await checks.count()).toBeGreaterThan(1);
+  const first=checks.first();
+  await first.focus();
+  await page.keyboard.press('Space');
+  await expect(first).toBeChecked();
+  const name=(await first.locator('..').innerText()).trim();
+  expect(state.writes).toHaveLength(0);
+  if(process.env.ARKPEDIA_QA_CAPTURE)await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/poll-owned-submission-${theme}-${page.viewportSize()?.width}.png`});
+  await dialog.getByRole('button',{name:'Submit anonymously'}).click();
+  await dismissSubmissionSuccess(page);
+  expect(state.ownedBanners).toEqual([]);
+  expect(Object.values(state.ownedOperators)).toEqual([[name]]);
+  expect(state.owners).toEqual([null]);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.getByRole('button',{name:'Update entry',exact:true}).click();
+  await expect(dialog.getByRole('checkbox',{name,exact:true})).toBeChecked();
+  await dialog.getByRole('checkbox',{name,exact:true}).uncheck();
+  await dialog.getByRole('button',{name:'Submit anonymously'}).click();
+  await dismissSubmissionSuccess(page);
+  expect(state.ownedOperators).toEqual({});
 });
 
 for(const theme of ['dark','light'])test(`export community results with banner and operator percentages (${theme})`,async({page},info)=>{
@@ -319,6 +353,13 @@ for(const theme of ['dark','light'])test(`export community results with banner a
   await expect(operator.locator('dd').filter({hasText:'1 · 25%'})).toHaveCount(2);
   await operator.getByRole('checkbox',{name:'Include Skip'}).uncheck();
   await expect(operator.locator('dt').getByText('Owned',{exact:true})).toBeVisible();
+  const includeOwned=operator.getByRole('checkbox',{name:'Include Owned',exact:true});
+  await expect(includeOwned).toBeChecked();
+  await includeOwned.uncheck();
+  await expect(operator.locator('dt').getByText('Owned',{exact:true})).toHaveCount(0);
+  await expect(operator.getByRole('img',{name:`${name}: potential distribution, 3 included answers`})).toBeVisible();
+  await includeOwned.check();
+  if(process.env.ARKPEDIA_QA_CAPTURE)await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/poll-owned-chart-${theme}-${page.viewportSize()?.width}.png`});
   await operator.getByRole('button',{name:'Close',exact:true}).click();
   await page.getByRole('button',{name:'Simple',exact:true}).click();
   await exportButton.click();
