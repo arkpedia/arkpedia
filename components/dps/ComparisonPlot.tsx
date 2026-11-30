@@ -68,7 +68,7 @@ const labels: Record<DefenseAxis, string> = {
   elementalRes: 'Elemental resistance',
 };
 function resultValue(result: ReturnType<typeof calculate>, metric: Exclude<Metric, 'seconds' | 'repeat'>) {
-  return metric === 'damage' && result.hps !== null ? null : result[metric];
+  return !result.available || metric === 'damage' && result.hps !== null ? null : result[metric];
 }
 function measure(b: Build, t: Target, metric: Metric) {
   return metric === 'seconds' || metric === 'repeat'
@@ -90,6 +90,7 @@ function seriesLabels(builds: Build[]) {
     const differences = descriptions[i].filter((value, k) => peers.some((peer) => peer[k] !== value));
     return [
       profile(b).name + (b.skill ? ' S' + b.skill + ' ' + rankLabel(b.rank) : ' · ' + defaultSource(b)),
+      (b.targetCount ?? 1) > 1 ? b.targetCount + ' targets' : '',
       ...differences,
     ]
       .filter(Boolean)
@@ -141,7 +142,7 @@ export default function ComparisonPlot({
   const [chosenAxis, setAxis] = useState<DefenseAxis>();
   const [chosenMetric, setMetric] = useState<Metric>();
   const results = useMemo(() => builds.map((b) => calculate(b, target)), [builds, target]);
-  const basis = sharedDamageBasis(results.filter(result => result.hps === null || result.damage > 0));
+  const basis = sharedDamageBasis(results.filter(result => result.available && (result.hps === null || result.damage > 0)));
   const metrics: Record<Metric, string> = {
     seconds: 'Time to first burst (s)',
     repeat: 'First to second burst (s)',
@@ -152,10 +153,11 @@ export default function ComparisonPlot({
     injury: 'Injury ' + basis,
   };
   const setup = useMemo(() => chartControls(builds, target, chosenMetric), [builds, target, chosenMetric]);
+  const timelineModels = useMemo(() => builds.map((b, i) => damageTimeline(b, target, results[i])), [builds, target, results]);
   const { metric, defaultMetric, axes } = setup;
   const views = chartViews.filter(option => option.value === 'bars'
     || (option.value === 'curve' && axes.length > 0)
-    || (option.value === 'damage-time' && results.some(r => r.damage > 0))
+    || (option.value === 'damage-time' && timelineModels.some(Boolean))
     || (option.value === 'timeline' && metric !== 'hps' && setup.burstTimeline));
   const view = views.some(option => option.value === chosenView) ? chosenView : 'bars';
   const showingDamageTime = view === 'damage-time';
@@ -279,9 +281,7 @@ export default function ComparisonPlot({
   const duration = fullFight ? Math.max(lengthOptions[0], fightDuration) : fixedDuration;
   const activation = Math.min(duration - 1, activationTime);
   const time = Math.min(duration, inspectedTime);
-  const fixedModels = useMemo(() => showingDamageTime
-    ? builds.map((b, i) => damageTimeline(b, target, results[i]))
-    : [], [showingDamageTime, builds, target, results]);
+  const fixedModels = useMemo(() => showingDamageTime ? timelineModels : [], [showingDamageTime, timelineModels]);
   const canRepeat = fixedModels.some(model => model?.recovery);
   const showHitInterval = repeatSkills && fixedModels.some(model => model?.recovery?.kind === 'hit');
   const hitInterval = hitIntervalInput === '' ? enemyAttackInterval ?? 0
@@ -355,7 +355,9 @@ export default function ComparisonPlot({
     }
     if (timeline?.opening && cast) {
       const opening = damageAtTime(timeline, cast.start, casts);
-      const amount = i === hpIndex ? hpRun?.openingHits.get(cast.start) ?? opening.openingDamage : opening.openingDamage;
+      const result = results[i];
+      const multiple = result.targetCount > 1 || result.openingTargets > 1;
+      const amount = i === hpIndex && !multiple ? hpRun?.openingHits.get(cast.start) ?? opening.openingDamage : opening.openingDamage;
       const blocked = amount === 0 && opening.invulnerable;
       details.push(`${timeline.opening.label} at ${fmt(cast.start)} s · ${fmt(amount)} damage${blocked ? ' (invulnerable)' : ''}`);
     }
@@ -516,6 +518,8 @@ export default function ComparisonPlot({
               {hasOpening && (hpRun
                 ? ' Spikes mark burst damage. The HP line applies it at activation.'
                 : ' Spikes mark burst damage at activation.')}
+              {hpRun && results.some(result => result.targetCount > 1 || result.openingTargets > 1)
+                && ' DPS totals the targets hit. HP tracks one enemy.'}
               {hpRun && hpCandidates.length > 1 && ' All DPS traces use the selected HP source’s encounter timing.'}
             </small>
           )}

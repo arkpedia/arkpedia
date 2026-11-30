@@ -75,3 +75,12 @@ test('upcoming outfits and Stronghold audio use their specific categories instea
     assert.equal(discoveryVideoTopic(video('fixture', 'RiverV Workshop', 1, { title })), expected, title);
   }
 });
+
+test('Arknights Theme Play is a themed squad clear even with a saved media category', () => {
+  const title = 'Violet Mizutsune, Kirin R Yato & The Monster Hunter Gang | Arknights Theme Play | TD-EX-1 to TD-EX-8';
+  const run = video('theme-play', 'kukkikaze', 1, { title });
+  assert.equal(videoTopic(run.title), 'clears');
+  assert.equal(discoveryVideoTopic({ ...run, classifiedTopic: 'media' }), 'clears');
+  assert.equal(discoveryVideoTopic({ ...run, topicHint: 'operators' }), 'operators');
+  assert.equal(videoTopic('Thunder in the Azure Dream | Arknights Theme Song'), 'media');
+});

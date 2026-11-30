@@ -1,4 +1,4 @@
-import { defaultSource, normalize, profile, rankLabel, selectedModule, type Build, type Profile } from '@/lib/dps/calculator';
+import { buildTargetLimit, defaultSource, normalize, profile, rankLabel, selectedModule, type Build, type Profile } from '@/lib/dps/calculator';
 import { isHealingProfile } from '@/lib/dps/healing';
 import { Pick } from './ComparisonPlot';
 import css from './Dps.module.css';
@@ -39,21 +39,23 @@ const cnSkills: Record<string, string[]> = {
   oxi: ['', '', 'Fire waves'],
 };
 const allowsNormal = (p: Profile, survival?: boolean) => !(survival && p.id === 'haruka')
-  && (baseline.has(p.id) || !p.skills.length || isHealingProfile(p));
+  && (baseline.has(p.id) || !p.skills.length || !!p.basicAttack || isHealingProfile(p));
 function updateBuild(b: Build, changes: Partial<Build>, survival?: boolean) {
   const p = profile(b);
   const next = { ...b, ...changes };
   if (!allowsNormal(p, survival) && !p.skills.some((s) => s.slot === next.skill && s.elite <= next.elite))
-    next.skill = p.skills.find((s) => s.elite <= next.elite)!.slot;
+    next.skill = p.skills.find((s) => !s.useArchiveAction && s.elite <= next.elite)?.slot ?? 0;
   return normalize(next);
 }
 export function DamageSource({ b, update, survival }: { b: Build; update: (v: Build) => void; survival?: boolean }) {
   const p = profile(b);
   if (!p.skills.length) return null;
   const options = p.skills
-    .filter(s => s.elite <= b.elite && !(survival && p.id === 'skadi2' && s.slot === 3))
+    .filter(s => s.elite <= b.elite && (!survival || (p.id !== 'skadi2' || s.slot !== 3)
+      && (!s.useArchiveAction || s.archive?.actions[b.rank - 1]?.kind === 'attack')))
     .map((s) => ({
-      label: 'S' + s.slot + ' · ' + (cnSkills[p.id]?.[s.slot - 1] || s.name),
+      label: 'S' + s.slot + ' · ' + (cnSkills[p.id]?.[s.slot - 1] || s.name)
+        + (s.useArchiveAction && !s.archive?.actions[Math.min(b.rank, s.ranks.length) - 1] ? ' · Unmodeled' : ''),
       value: String(s.slot),
     }));
   if (allowsNormal(p, survival))
@@ -62,7 +64,49 @@ export function DamageSource({ b, update, survival }: { b: Build; update: (v: Bu
       label: defaultSource(b),
     });
   return <Pick label={isHealingProfile(p) ? 'Source' : 'Damage source'} value={b.skill} options={options}
-    change={v => update(updateBuild(b, { skill: +v }, survival))} />;
+    change={v => update(updateBuild(b, { skill: +v, targetCount: 1, customDamage: undefined }, survival))} />;
+}
+
+export function CustomSkillDamage({ b, update }: { b: Build; update: (v: Build) => void }) {
+  const damage = b.customDamage ?? { type: 'Physical' as const };
+  const edit = (value: Partial<NonNullable<Build['customDamage']>>) =>
+    update(normalize({ ...b, customDamage: { ...damage, ...value } }));
+  const numeric = (key: 'percent' | 'hits' | 'interval', label: string, min: number, max: number, step: number) => (
+    <label className={css.field}>
+      {label}
+      <input type="number" min={min} max={max} step={step} value={damage[key] ?? ''}
+        onChange={event => {
+          const value = event.currentTarget.valueAsNumber;
+          edit({ [key]: Number.isFinite(value) && value > 0 ? Math.max(min, Math.min(max, value)) : undefined });
+        }} />
+    </label>
+  );
+  return <details className={css.quickSource}>
+    <summary>Enter custom damage</summary>
+    <div className={css.fields}>
+      <Pick label="Damage type" value={damage.type} options={['Physical', 'Arts', 'True', 'Elemental']}
+        change={type => edit({ type: type as typeof damage.type })} />
+      {numeric('percent', '% of base ATK per hit', 0.1, 10000, 0.1)}
+      {numeric('hits', 'Hits per action', 1, 100, 1)}
+      {numeric('interval', 'Seconds between actions', 0.1, 1200, 0.1)}
+    </div>
+    <small>Leave the interval blank to compare damage per cast.</small>
+  </details>;
+}
+
+export function TargetsHit({ b, update }: { b: Build; update: (v: Build) => void }) {
+  const { maximum, hit, opening, assumptionLimit, clustered } = buildTargetLimit(b);
+  if (maximum <= 1) return null;
+  return <div className={css.quickSource}>
+    <label className={css.field}>
+      Targets hit
+      <input type="number" min={1} max={maximum} step={1} value={b.targetCount ?? 1}
+        onChange={event => update(normalize({ ...b, targetCount: event.currentTarget.valueAsNumber }))} />
+    </label>
+    {!assumptionLimit && <small>Up to {maximum} enemies</small>}
+    {clustered && <small>Assumes all enemies are within each blast.</small>}
+    {opening > hit && <small>Opening hit uses this count. Skill attacks hit up to {hit} blocked enemies.</small>}
+  </div>;
 }
 export default function BuildEditor({ b, update, hideSource, survival, cycle }: { b: Build; update: (v: Build) => void; hideSource?: boolean; survival?: boolean; cycle?: boolean }) {
   const p = profile(b);

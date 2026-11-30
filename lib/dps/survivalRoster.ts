@@ -19,9 +19,35 @@ export async function loadDpsCatalogue<T>(url: string, path: string, signal: Abo
   }
 }
 
+export const calculatorRosterVersion = 2;
+
 export interface CalculatorRoster {
+  version: typeof calculatorRosterVersion;
   operators: Profile[];
   enemyIcons: Record<string, string>;
+}
+
+export function mergeCalculatorProfiles(roster: CalculatorRoster, reviewed: Profile[]) {
+  const combined = new Map(roster.operators.map(profile => [profile.id, profile]));
+  for (const profile of reviewed) {
+    const details = combined.get(profile.id);
+    if (!details) {
+      combined.set(profile.id, profile);
+      continue;
+    }
+    const skills = new Map(details.skills.map(skill => [skill.slot, skill]));
+    for (const skill of profile.skills) {
+      skills.set(skill.slot, { ...skill, archive: skills.get(skill.slot)?.archive });
+    }
+    combined.set(profile.id, {
+      ...profile,
+      icon: details.icon, subclass: details.subclass, aliases: details.aliases,
+      skillTiming: details.skillTiming, normalTargets: details.normalTargets,
+      phases: profile.phases.map((phase, i) => ({ ...phase, block: details.phases[i]?.block })),
+      skills: [...skills.values()].sort((a, b) => a.slot - b.slot),
+    });
+  }
+  return [...combined.values()];
 }
 
 export type AttackType = 'Physical' | 'Arts';

@@ -1,4 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
+import type { PullEventReward, UpcomingBanner } from '../../lib/pulls/pulls';
+import { fixturePageProps } from './census-routes';
 
 async function fits(dialog: Locator) {
   const overflow = await dialog.evaluate(root => [...root.querySelectorAll<HTMLElement>('*'), root as HTMLElement]
@@ -11,12 +13,26 @@ async function fits(dialog: Locator) {
 
 test('banner deadline, Income, calculation and plan balance use the same rewards and OP setting', async ({ page }) => {
   test.setTimeout(90000);
+  const day = 86_400_000;
+  const now = Date.now();
+  const startAt = new Date(now - day).toISOString();
+  const endAt = new Date(now + 7 * day).toISOString();
+  const event: PullEventReward = {
+    name: 'Deadline test event', event: 'Deadline test event',
+    start: startAt.slice(0, 10), end: endAt.slice(0, 10), startAt, endAt,
+    rerun: false, op: 23, opSource: 'global', inBacklog: false, hasShop: true,
+    wishActId: null, wishDays: 0, wishOrundum: 0,
+  };
+  const banner: UpcomingBanner = {
+    ...event, name: 'Deadline test banner', category: 'limited', days: 8,
+    sixStars: [], alsoRatedUp: [], image: null, cnAct: null, poolId: null, ruleType: null,
+    freeDaily: 0, freeTicket: 0, freePulls: 0,
+  };
+  await fixturePageProps(page, '/pull-planner', (props: { scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[] }) => {
+    props.scheduledEvents = [event];
+    props.scheduledBanners = [banner];
+  });
   await page.goto('/pull-planner');
-  const data = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps;
-  const event = data.scheduledEvents.find((event: {name: string; op: number; endAt: string; inBacklog: boolean}) => !event.inBacklog && event.op > 0
-    && Date.parse(event.endAt) > Date.now() && data.scheduledBanners.some((banner: {event: string; endAt: string}) => banner.event === event.name && banner.endAt === event.endAt));
-  expect(event, 'an event ending with its banner').toBeTruthy();
-  const banner = data.scheduledBanners.find((banner: {event: string}) => banner.event === event.name);
   const plan = {version: 1, orundum: '60300', originite: '60', permits: '10', reservedOP: '18', until: banner.end,
     manualEventDate: '', bannerName: banner.name, monthlyCard: true, includeBacklog: false, annihilationDone: false,
     doneEvents: [], doneKeys: [], clearedReruns: [], future: {},
