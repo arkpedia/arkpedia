@@ -34,13 +34,25 @@ cascades account ballots. Existing same-origin/ingress protections and guest wri
 limits apply. Conflicts refresh in place without reloading the application.
 
 Results contain aggregates only. A banner with any wanted operator counts as Pull;
-otherwise Good to have counts as Maybe. A fully skipped banner counts as Owned on submission when the imported roster includes all featured operators. Its featured operator answers count as Owned too. Off-banner returning limited answers keep their individual choices. Skip and Owned are separate percentages of all answers for each banner or operator. Historical ballots keep their original classification until explicitly updated. The image toggle changes personal export labels only.
+otherwise Good to have counts as Maybe. Signed-in and anonymous voters can mark skipped
+featured operators as Owned in the submission dialog. An imported roster prefills
+matches. A fully skipped banner counts as Owned when every featured operator is
+marked Owned. Off-banner returning limited answers keep their individual choices.
+Skip and Owned are separate percentages of all answers for each banner or operator.
+Voters can update earlier entries during open voting. The image toggle changes
+personal export labels only.
 Potential averages include positive copy goals only. Visible results refresh every
 30 seconds and on focus. Empty and unavailable results are labelled.
 
 Migration `0021_pull_poll.sql` is additive and uses the deployment’s accounts DB.
 Native Preview’s existing recovery/migration workflow applies it only to isolated
-Preview. Migration `0037_pull_poll_owned.sql` adds the ownership outcome to the same ballot row. Submissions send only the eligible banner IDs and store the featured lineup for those banners with the ballot revision. Worker fallbacks read shipped static catalogues, preserving bundle limits.
+Preview. Migration `0037_pull_poll_owned.sql` stores ownership with the ballot.
+Submitted ownership is checked against the choices and the featured lineup.
+Worker fallbacks read shipped static catalogues, preserving bundle limits.
+Migration `0038_pull_poll_owned_backfill.sql` supports the one-time correction for
+legacy signed-in skips with a complete, opted-in Global roster from before the
+vote. Withdrawing that sharing removes inferred ownership. Voter-confirmed
+choices survive a sharing withdrawal.
 The two illustrations in `config/pull-poll-art.json` use the reference mockup’s
 immutable asset pins while their live catalogue artwork is pending.
 
@@ -51,7 +63,7 @@ potential are disabled; P6 owners can still choose Don’t Want or Nice to have.
 sync converts between target potentials and additional copies without changing the roster.
 
 Detailed Results “You” badges use the same stamp classification and shared colours as the plan tags: Pull green, Maybe yellow, Skip red, with the matching higher-copy tier colours. Detailed result operator bars use Pull/Maybe/Skip/Owned segments. Each operator opens an
-artwork-and-pie-chart dialog with aggregate P1–P6 slices and independent Skip/Maybe
+artwork-and-pie-chart dialog with aggregate P1–P6 slices and independent Skip, Maybe and Owned
 filters. Counts come directly from ballot JSON aggregates without exposing voter identities.
 
 ## Endfield edition

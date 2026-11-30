@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-11-30T15:02:31Z',
+    added: [{
+      title: 'Mark operators as owned in Pull or Skip',
+      detail: 'Mark skipped operators as already owned when submitting, and toggle Owned votes in each operator’s results chart.',
+      href: '/polls/pull-or-skip',
+    }],
+  },
+  {
     at: '2026-11-30T11:27:07Z',
     added: [{
       title: 'Owned votes in Pull or Skip',

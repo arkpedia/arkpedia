@@ -30,7 +30,7 @@ import { formatDayMonthYear } from '@/lib/pulls/format';
 import { parsePullPlan, PULL_PLAN_KEY, MAX_PLAN_FILE_SIZE } from '@/lib/pulls/plan';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { bannerChoice, decodeBallot, importGoals, currentBallot, constrainOwned, activePollBanners, PULL_POLL_DRAFT, pullIntent, pullWant, setBannerChoice, walletMood, type PollPortrait, type Ballot, type PollBanner, type Want } from '@/lib/polls/pull-poll';
-import {ownedSkipIds} from '@/lib/polls/pull-poll-owned';
+import {ownedBannerIds,selectedOwnedOperators,skippedOperators,type OwnedOperatorChoices} from '@/lib/polls/pull-poll-owned';
 import styles from '@/components/community/PullPoll.module.css';
 
 export interface PullPollProps { banners: PollBanner[]; now: number; portraits?:Record<string,PollPortrait> }
@@ -69,7 +69,8 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   const [working,setWorking] = useState(false), [prompt,setPrompt] = useState(false), [importing,setImporting] = useState(false);
   const [success,setSuccess]=useState(false);
   const [submitted,setSubmitted] = useState(''),[continuation,setContinuation]=useState<PollSubmissionIntent|null>(null);
-  const [submittedOwned,setSubmittedOwned]=useState<string[]>([]);
+  const [submittedOwned,setSubmittedOwned]=useState<OwnedOperatorChoices>({});
+  const [ownership,setOwnership]=useState<OwnedOperatorChoices>({});
   const mounted=useRef(false);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const [expanded,setExpanded]=useState<Record<string,boolean>>({}),[linked,setLinked]=useState(false),[syncDismissed,setSyncDismissed]=useState(false),[imageOpen,setImageOpen]=useState(false);
   const owned=useOwnedPotentials(portraits);
@@ -81,8 +82,12 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   const visible = endfield ? active : [...active].sort((a,b)=>a.start.localeCompare(b.start,'en')||a.id.localeCompare(b.id,'en'));
   const results = policy.results && (!policy.open || filters.view === 'results'), detailed = filters.display === 'detailed';
   const answered = visible.filter(b => Object.keys(ballot[b.id] ?? {}).length).length;
-  const ownedBanners = ownedSkipIds(active,ballot,owned,submittedOwned);
-  const dirty = JSON.stringify(ballot) !== submitted || ownedBanners.some(id=>!submittedOwned.includes(id));
+  const eligibleOwnership = endfield?[]:visible.map(banner=>({banner,names:skippedOperators(banner,ballot[banner.id])})).filter(row=>row.names.length);
+  const currentOwnership = selectedOwnedOperators(active,ballot,owned,submittedOwned);
+  const ownedBanners = ownedBannerIds(active,ballot,currentOwnership);
+  const dirty = JSON.stringify(ballot) !== submitted || Object.entries(currentOwnership).some(([id,names])=>names.some(name=>!submittedOwned[id]?.includes(name)));
+  const ownershipChanged = eligibleOwnership.some(({banner:{id},names})=>
+    names.some(name=>!!ownership[id]?.includes(name)!==!!submittedOwned[id]?.includes(name)));
   useEffect(() => {
     try {
       const raw = localStorage.getItem(draftKey);
@@ -114,7 +119,8 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
       if (!response.ok) throw Error(result.error ?? 'Submissions are temporarily unavailable.');
       if (result.owner !== owner) throw Error('Your account changed. Reload the poll.');
       setRevision(result.revision); setReady(true); setSubmitted(JSON.stringify(result.choices));
-      setSubmittedOwned(result.ownedBanners??[]);
+      setSubmittedOwned(result.ownedOperators??Object.fromEntries(banners.filter(b=>result.ownedBanners?.includes(b.id))
+        .map(b=>[b.id,skippedOperators(b,result.choices[b.id])])));
       if (!edited.current && !hadDraft.current && Object.keys(result.choices).length) setBallot(currentBallot(result.choices,banners));
     }).catch(e => { if (!abort.signal.aborted) setError(e instanceof Error?e.message:'Could not load your submitted entry.'); });
     return () => abort.abort();
@@ -163,17 +169,18 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
       await navigator.clipboard.writeText(url.href); setNotice('Poll link copied. Your draft choices are not included.');
     } catch { setNotice('Could not copy the link. Try again with clipboard access enabled.'); }
   }
-  async function submit(choices=ballot) {
+  async function submit(choices=ballot,selection=ownership) {
     if (!policy.open || request.current || !ready) return;
     request.current = true; setSuccess(false);setContinuation(null);try{sessionStorage.removeItem(submissionKey);}catch{}setWorking(true); setError('');
     const active = activePollBanners(banners), roster = readPollOwnedPotentials(portraits);
     const sent = constrainOwned(currentBallot(choices,active),roster);
+    const ownedOperators=endfield?{}:selectedOwnedOperators(active,sent,roster,selection);
     ballotRef.current=sent;setBallot(sent);
     try {
-      const response = await requestBallot(edition,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,revision,choices:sent,ownedBanners:ownedSkipIds(active,sent,roster,submittedOwned)})});
+      const response = await requestBallot(edition,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,revision,choices:sent,ownedBanners:ownedBannerIds(active,sent,ownedOperators),...(!endfield&&{ownedOperators})})});
       const result = await response.json();
       if (!response.ok) { if(response.status===409){setReady(false);setPrompt(false);} throw Error(result.error ?? 'Your entry could not be submitted.'); }
-      setRevision(result.revision); setSubmitted(JSON.stringify(sent)); setSubmittedOwned(result.ownedBanners??[]); setNotice(owner?'Your poll entry has been submitted with your Arkpedia account.':'Your anonymous poll entry has been submitted.'); setPrompt(false);setSuccess(true);if(owner&&router.query[PULL_POLL_SUBMIT_PARAM])void accountActions.close([PULL_POLL_SUBMIT_PARAM]).catch(()=>{});
+      setRevision(result.revision); setSubmitted(JSON.stringify(sent)); setSubmittedOwned(result.ownedOperators??ownedOperators); setNotice(owner?'Your poll entry has been submitted with your Arkpedia account.':'Your anonymous poll entry has been submitted.'); setPrompt(false);setSuccess(true);if(owner&&router.query[PULL_POLL_SUBMIT_PARAM])void accountActions.close([PULL_POLL_SUBMIT_PARAM]).catch(()=>{});
     } catch(e) { setError(e instanceof Error?e.message:'Submission failed. Your local draft is still here.'); }
     finally { setWorking(false); request.current = false; }
   }
@@ -181,7 +188,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
     setWorking(true); setError('');
     try {
       const choices=constrainOwned(currentBallot(ballotRef.current,activePollBanners(banners)),readPollOwnedPotentials(portraits));
-      const nonce=crypto.randomUUID(),intent:PollSubmissionIntent={nonce,createdAt:clock,choices};
+      const nonce=crypto.randomUUID(),intent:PollSubmissionIntent={nonce,createdAt:clock,choices,ownedOperators:selectedOwnedOperators(active,choices,{},ownership)};
       sessionStorage.setItem(submissionKey,JSON.stringify(intent));localStorage.setItem(draftKey,JSON.stringify(choices));
       const returnPath=submissionReturnPath(router.asPath,nonce);
       const native = nativeAccountAuth();
@@ -206,9 +213,17 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
     if(!continuation||!owner||!hydrated||!ready||!router.isReady||!sync.remote?.profile||!sync.remote.syncReviewed||!['ready','paused'].includes(sync.status))return;
     setContinuation(null);
     if(clock-continuation.createdAt>SUBMISSION_TTL){try{sessionStorage.removeItem(submissionKey);}catch{}setNotice('Your sign-in submission expired. Review your draft and send it again.');return;}
-    void accountActions.close().then(()=>{if(mounted.current)void submitRef.current(continuation.choices);}).catch(()=>setNotice('Your draft is saved. Press Send it to finish submitting.'));
-  },[continuation,owner,hydrated,ready,router.isReady,sync.remote?.profile,sync.remote?.syncReviewed,sync.status,accountActions,clock,submissionKey]);
+    void accountActions.close().then(()=>{if(mounted.current)void submitRef.current(continuation.choices,continuation.ownedOperators??submittedOwned);}).catch(()=>setNotice('Your draft is saved. Press Send it to finish submitting.'));
+  },[continuation,owner,hydrated,ready,router.isReady,sync.remote?.profile,sync.remote?.syncReviewed,sync.status,accountActions,clock,submissionKey,submittedOwned]);
   function closeSubmission(){setPrompt(false);setContinuation(null);try{sessionStorage.removeItem(submissionKey);}catch{}}
+  function openSubmission(){
+    if(owner&&!eligibleOwnership.length){void submit(ballot,currentOwnership);return;}
+    setOwnership(currentOwnership);
+    setPrompt(true);
+  }
+  function markOwned(id:string,name:string,checked:boolean){
+    setOwnership(previous=>({...previous,[id]:checked?[...(previous[id]??[]),name]:(previous[id]??[]).filter(operator=>operator!==name)}));
+  }
   return <>
     {children}
     <PageHeader className={endfield ? 'endfield-poll' : undefined} slim back={{href:'/polls',label:'Community polls'}} eyebrow={endfield ? "Endfield // Community Polls" : "Rhodes Island // Community Polls"} title={pollNames[edition]} sub={endfield ? "Which operators are you pulling for?" : "Doctor, the next banners are lined up. Who gets your Orundum?"}/>
@@ -256,16 +271,29 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
           <span className={styles.saveStatus} role="status">{!hydrated?'Loading draft…':storageError?'Draft needs attention':revision&&!dirty?'Submitted · Draft saved':linked?'Synced with pull planner':'Draft saved on this device'}</span>
           <button className="ghost btn-sm" aria-label="Copy poll link" onClick={()=>void share()} disabled={!hydrated}>⧉ <span>Copy poll link</span></button>
           <button className="ghost btn-sm" aria-label="Save as image" onClick={()=>setImageOpen(true)} disabled={!hydrated||!answered}>▣ <span>Save as image</span></button>
-          <button className="primary btn-sm" disabled={working||sync.status==='loading'||!ready||!answered||!dirty} onClick={()=>{if(owner)void submit();else setPrompt(true);}}>{working?'Sending…':revision?'Update entry':'Send it'}</button>
+          <button className="primary btn-sm" disabled={working||sync.status==='loading'||!ready||!answered||(!dirty&&!eligibleOwnership.length)} onClick={openSubmission}>{working?'Sending…':revision?'Update entry':'Send it'}</button>
         </div></div>
       </section>}
       {success&&<ImportDialog title="Successfully submitted" className={styles.submissionSuccess} onClose={()=>setSuccess(false)}><p>Your pull plan has been submitted.</p><button type="button" className="primary btn-sm" autoFocus onClick={()=>setSuccess(false)}>Done</button></ImportDialog>}
-      {imageOpen&&<PullPollShareImage banners={visible} ballot={ballot} portraits={portraits} owned={owned} onClose={()=>setImageOpen(false)}/>}
+      {imageOpen&&<PullPollShareImage banners={visible} ballot={ballot} portraits={portraits} owned={owned} ownedBanners={ownedBanners} onClose={()=>setImageOpen(false)}/>}
       {policy.open&&importing&&<ImportDialog title="Import pull planner" onClose={()=>setImporting(false)}><p>Import banner and operator goals from your saved Arkpedia pull plan. Matching banners replace their poll choices; other choices stay.</p><div className={styles.actions}><button className="primary btn-sm" onClick={()=>{try{const raw=localStorage.getItem(PULL_PLAN_KEY);if(!raw)throw Error('No pull plan is saved in this browser.');importPlan(raw);}catch(e){setNotice(e instanceof Error?e.message:'Could not read your plan.');}}}>Use this browser’s plan</button><button className="ghost btn-sm" onClick={()=>file.current?.click()}>Choose plan file</button></div><input ref={file} type="file" accept=".json,application/json" hidden onChange={event=>{const chosen=event.target.files?.[0];if(!chosen)return;if(chosen.size>MAX_PLAN_FILE_SIZE){setNotice('This file is too large for a pull plan.');return;}void chosen.text().then(importPlan).catch(()=>setNotice('Could not read this file.'));}}/>{notice&&<p role="status" className="notice">{notice}</p>}<p className="hint">Your pull planner is unchanged. <Link className="ghost btn-sm" href="/pull-planner">Open pull planner</Link>.</p></ImportDialog>}
-      {policy.open&&prompt&&!owner&&<ImportDialog title="Submit your pull plan" onClose={closeSubmission}>
-        <p>How would you like to submit this entry?</p><p className="hint">Sign in or create an account with Google or Discord. You will return to this plan and it will submit with your account after setup.</p>
-        <div className={styles.actions}>{(['google','discord'] as const).filter(provider=>sync.providers.includes(provider)).map(provider=><button key={provider} className="primary btn-sm" disabled={working} onClick={()=>void login(provider)}><ProviderIcon provider={provider}/>Continue with {provider==='google'?'Google':'Discord'}</button>)}</div>
-        <p className="hint">Or confirm an anonymous entry. No account is required.</p><button className="ghost btn-sm" disabled={working} onClick={()=>void submit()}>Submit anonymously</button>
+      {policy.open&&prompt&&<ImportDialog title="Submit your pull plan" onClose={closeSubmission}>
+        {!!eligibleOwnership.length&&<section aria-labelledby="poll-owned-heading">
+          <h3 id="poll-owned-heading">Already owned</h3>
+          <p>Check the operators you already own. They count as Owned in the results.</p>
+          <div className={styles.ownershipList}>{eligibleOwnership.map(({banner,names})=><div key={banner.id} role="group" aria-label={bannerTitle(banner)}>
+            <strong>{bannerTitle(banner)}</strong>
+            <div className={styles.actions}>{names.map(name=><label className="check" key={name}>
+              <input type="checkbox" checked={!!ownership[banner.id]?.includes(name)} disabled={working||(owned[name]??0)>0}
+                onChange={event=>markOwned(banner.id,name,event.target.checked)}/>{name}
+            </label>)}</div>
+          </div>)}</div>
+        </section>}
+        {owner?<button className="primary btn-sm" disabled={working||(!dirty&&!ownershipChanged)} onClick={()=>void submit()}>Confirm update</button>:<>
+          <p className="hint">Sign in to submit this entry after account setup, or submit anonymously.</p>
+          <div className={styles.actions}>{(['google','discord'] as const).filter(provider=>sync.providers.includes(provider)).map(provider=><button key={provider} className="primary btn-sm" disabled={working} onClick={()=>void login(provider)}><ProviderIcon provider={provider}/>Continue with {provider==='google'?'Google':'Discord'}</button>)}
+            <button className="ghost btn-sm" disabled={working||(!dirty&&!ownershipChanged)} onClick={()=>void submit()}>Submit anonymously</button></div>
+        </>}
         {error&&<p role="alert" className="notice notice-danger">{error}</p>}
       </ImportDialog>}
     </main>

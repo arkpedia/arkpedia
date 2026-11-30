@@ -6,7 +6,8 @@ export async function pullPollResults(db:D1Database,pollId=PULL_POLL_ID):Promise
   const results=await db.batch([
     db.prepare('SELECT count(*) ballots FROM pull_poll_ballot WHERE poll=?').bind(pollId),
     db.prepare(`WITH answers AS (
-      SELECT b.voter,j.key id,sum(CAST(o.value AS INTEGER)>0) wants,sum(CAST(o.value AS INTEGER)=-1) nice,max(h.key IS NOT NULL) owns
+      SELECT b.voter,j.key id,sum(CAST(o.value AS INTEGER)>0) wants,sum(CAST(o.value AS INTEGER)=-1) nice,
+        max(CASE WHEN h.type='array' THEN 1 ELSE coalesce(json_extract(h.value,'$.bannerOwned'),0) END) owns
       FROM pull_poll_ballot b,json_each(b.choices) j JOIN json_each(j.value) o
       LEFT JOIN json_each(b.ownedOperators) h ON h.key=j.key
       WHERE b.poll=? GROUP BY b.voter,j.key
@@ -14,7 +15,7 @@ export async function pullPollResults(db:D1Database,pollId=PULL_POLL_ID):Promise
       sum(wants=0 AND nice=0 AND owns=0) skip,sum(wants=0 AND nice=0 AND owns=1) owned FROM answers GROUP BY id`).bind(pollId),
     db.prepare(`WITH answers AS (
       SELECT j.key banner,o.key name,CAST(o.value AS INTEGER) potential,
-        EXISTS(SELECT 1 FROM json_each(h.value) owned WHERE owned.value=o.key) owns
+        EXISTS(SELECT 1 FROM json_each(CASE WHEN h.type='array' THEN h.value ELSE json_extract(h.value,'$.operators') END) owned WHERE owned.value=o.key) owns
       FROM pull_poll_ballot b,json_each(b.choices) j JOIN json_each(j.value) o
       LEFT JOIN json_each(b.ownedOperators) h ON h.key=j.key
       WHERE b.poll=? AND o.key!=?

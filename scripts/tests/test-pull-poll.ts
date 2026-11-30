@@ -182,6 +182,65 @@ test('Owned is counted once alongside Skip and does not reclassify off-banner op
     assert.deepEqual((await results()).banners,[{id:limited.id,answers:2,pull:1,maybe:0,skip:1,owned:0}]);
   }finally{h.sqlite.close();}
 });
+test('a guest can reclassify a legacy skip one operator at a time',async()=>{
+  const limited={...banner,operators:[...banner.operators,'W'],returningOperators:['W']};
+  const h=harness([limited]);
+  try {
+    const body={owner:null,choices:setBannerChoice({},limited,'skip')};
+    const submit=(revision:number,ownedOperators?:Record<string,string[]>)=>h.call(null,'PUT',{...body,revision,ownedOperators});
+    assert.equal((await submit(0)).status,200);
+    for(const invalid of [{[limited.id]:['W']},{[limited.id]:['Unknown']},{missing:['Exusiai']}]){
+      assert.equal((await submit(1,invalid as Record<string,string[]>)).status,400);
+    }
+    const partial={[limited.id]:['Exusiai']};
+    assert.equal((await submit(1,partial)).status,200);
+    const saved=(await h.call(null)).result;
+    assert.deepEqual(saved.ownedOperators,partial);
+    assert.deepEqual(saved.ownedBanners,[]);
+    const results=async()=>{
+      h.sqlite.exec('UPDATE poll_result_snapshot SET refreshedAt=0');
+      return JSON.parse(JSON.stringify((await h.call(null,'GET',undefined,'',{view:'results'})).result));
+    };
+    const counts=await results();
+    assert.deepEqual(counts.banners,[{id:limited.id,answers:1,pull:0,maybe:0,skip:1,owned:0}]);
+    assert.deepEqual(counts.operators.map(({name,no,owned}: {name:string;no:number;owned:number})=>[name,no,owned]),[
+      ['Exusiai',0,1],['Texas',1,0],['W',1,0],
+    ]);
+    assert.equal((await submit(2,{[limited.id]:limited.operators.slice(0,2)})).status,200);
+    assert.deepEqual((await results()).banners,[{id:limited.id,answers:1,pull:0,maybe:0,skip:0,owned:1}]);
+    assert.equal((await submit(3,{})).status,200);
+    assert.deepEqual((await results()).banners,counts.banners);
+  } finally { h.sqlite.close(); }
+});
+test('withdrawing a shared roster reverts inferred ownership and preserves explicit choices',async()=>{
+  const h=harness();
+  try {
+    h.sqlite.exec(`INSERT INTO "user"(id,name,email,emailVerified,createdAt,updatedAt) VALUES('doctor','Doctor','test@example.com',1,0,0);
+      INSERT INTO community_account(userId,listingId,server,importedAt,mutationId,stats,shareTag,openRequests,updatedAt)
+      VALUES('doctor','listing','en','2026-11-01','mutation',1,0,0,'2026-11-01');`);
+    const choices=setBannerChoice({},banner,'skip');
+    assert.equal((await h.call('doctor','PUT',{owner:'doctor',revision:0,choices})).status,200);
+    await h.call(null,'GET',undefined,'',{view:'results'});
+    const seed=()=>h.sqlite.prepare("INSERT INTO pull_poll_owned_backfill VALUES('doctor',?,?)")
+      .run((h.sqlite.prepare("SELECT revision FROM pull_poll_ballot WHERE userId='doctor'").get() as {revision:number}).revision,
+        JSON.stringify({[banner.id]:banner.operators}));
+    seed();
+    assert.deepEqual((await h.call('doctor')).result.ownedBanners,[banner.id]);
+    assert.equal((await h.call(null,'GET',undefined,'',{view:'results'})).result.banners[0].owned,1);
+    h.sqlite.exec("UPDATE community_account SET stats=0 WHERE userId='doctor'");
+    assert.deepEqual((await h.call('doctor')).result.ownedBanners,[]);
+    assert.equal((await h.call(null,'GET',undefined,'',{view:'results'})).result.banners[0].skip,1);
+
+    h.sqlite.exec("UPDATE community_account SET stats=1 WHERE userId='doctor'");
+    seed();
+    const previous=(await h.call('doctor')).result;
+    const confirm=await h.call('doctor','PUT',{owner:'doctor',revision:previous.revision,choices,ownedOperators:{[banner.id]:banner.operators}});
+    assert.equal(confirm.status,200);
+    assert.equal(h.sqlite.prepare('SELECT count(*) n FROM pull_poll_owned_backfill').get()?.n,0);
+    h.sqlite.exec("DELETE FROM community_account WHERE userId='doctor'");
+    assert.deepEqual((await h.call('doctor')).result.ownedBanners,[banner.id]);
+  } finally {h.sqlite.close();}
+});
 test('classified banners accept an explicit banner vote without inventing operator goals',()=>{
   const pending={...banner,operators:[],newOperators:[],sixStars:[]};assert.equal(bannerChoice(setBannerChoice({},pending,'pull')[pending.id],pending),'pull');const ballot=setBannerChoice({},pending,'maybe');
   assert.equal(bannerChoice(ballot[pending.id],pending),'maybe');assert.deepEqual(parseBallot(ballot,[pending]),ballot);
@@ -235,6 +294,9 @@ test('OAuth submission intent is tab-bound, short-lived and tied to the confirme
   const {submissionIntent,submissionReturnPath,SUBMISSION_TTL}=await import('../../lib/polls/pull-poll-submission');
   const nonce='11111111-1111-4111-8111-111111111111',now=Date.parse('2036-12-02T12:00:00Z'),choices=setBannerChoice({},banner,'pull'),raw=JSON.stringify({nonce,createdAt:now,choices});
   assert.deepEqual(submissionIntent(raw,nonce,banners,now)?.choices,choices);
+  const ownedOperators={[banner.id]:['Exusiai']},skip=setBannerChoice({},banner,'skip');
+  assert.deepEqual(submissionIntent(JSON.stringify({nonce,createdAt:now,choices:skip,ownedOperators}),nonce,banners,now)?.ownedOperators,ownedOperators);
+  assert.equal(submissionIntent(JSON.stringify({nonce,createdAt:now,choices,ownedOperators}),nonce,banners,now),null);
   assert.equal(submissionIntent(raw,'22222222-2222-4222-8222-222222222222',banners,now),null);assert.equal(submissionIntent(null,nonce,banners,now),null);assert.equal(submissionIntent(raw,nonce,banners,now+SUBMISSION_TTL+1),null);
   const path=submissionReturnPath('/polls/pull-or-skip?display=detailed#plan=abc',nonce);assert.ok(path.startsWith('/polls/pull-or-skip?'));assert.ok(path.includes(`pollSubmit=${nonce}`));assert.ok(path.endsWith('#plan=abc'));assert.ok(submissionReturnPath('/polls/pull-or-skip',nonce,true).includes('signin=failed'));
 });

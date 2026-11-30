@@ -123,3 +123,5 @@
 
 .imageOptions { display:flex; flex-wrap:wrap; gap:8px 20px; }
 .submissionSuccess { --dialog-w:360px; }
+.ownershipList { display:grid; gap:12px; max-block-size:min(40dvh,20rem); overflow:auto; margin-bottom:16px; padding:2px 4px; }
+.ownershipList .actions { gap:0 16px; }
