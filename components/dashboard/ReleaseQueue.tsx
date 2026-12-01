@@ -105,7 +105,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   }, [client]);
 
   useEffect(() => {
-    if ((!publishingSource && !unconfirmed) || busy || demo) return;
+    if ((!publishingSource && !unconfirmed) || busy) return;
     let valid = true;
     let timer = window.setTimeout(poll, publicationCheckInterval);
     async function poll() {
@@ -128,7 +128,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
       }
     }
     return () => { valid = false; window.clearTimeout(timer); };
-  }, [publishingSource, publishingRevision, unconfirmed, busy, client, demo]);
+  }, [publishingSource, publishingRevision, unconfirmed, busy, client]);
 
   useEffect(() => {
     if (focusDetails.current) detailsHeading.current?.focus();
