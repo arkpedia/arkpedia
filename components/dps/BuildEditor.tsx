@@ -152,12 +152,42 @@ export function TargetsHit({ b, update }: { b: Build; update: (v: Build) => void
     </InfoPopover>}
   </div>;
 }
+export function BuildStatFields({ b, set, firstPromotion = 0 }: {
+  b: Build; set: (changes: Partial<Build>) => void; firstPromotion?: number;
+}) {
+  const p = profile(b);
+  return <>
+    <Pick
+      label="Promotion"
+      value={b.elite}
+      options={range(firstPromotion, p.phases.length - 1).map((v) => ({ label: 'Elite ' + v, value: String(v) }))}
+      change={(v) => set({ elite: +v })}
+    />
+    <Pick
+      label="Level"
+      value={b.level}
+      options={range(1, p.phases[b.elite].maxLevel)}
+      change={(v) => set({ level: +v })}
+    />
+    <Pick
+      label="Potential"
+      value={b.potential}
+      options={range(1, 1 + p.potential.length)}
+      change={(v) => set({ potential: +v })}
+    />
+    <Pick label="Trust" value={b.trust ?? 100}
+      options={range(0, 200).map(value => ({ label: value + '%', value: String(value) }))}
+      change={value => set({ trust: Number(value) })} />
+  </>;
+}
+
 export default function BuildEditor({ b, update, hideSource, hideModule, survival, cycle }: {
   b: Build; update: (v: Build) => void; hideSource?: boolean; hideModule?: boolean;
   survival?: boolean; cycle?: boolean;
 }) {
   const p = profile(b);
   const set = (changes: Partial<Build>) => update(updateBuild(b, changes, survival));
+  const firstPromotion = hideSource || allowsNormal(p, survival) ? 0 : Math.min(...p.skills.map(skill => skill.elite));
   const toggle = (label: string, checked: boolean, fn: (v: boolean) => void) => (
     <label className="check">
       <input type="checkbox" checked={checked} onChange={(e) => fn(e.target.checked)} />
@@ -167,30 +197,7 @@ export default function BuildEditor({ b, update, hideSource, hideModule, surviva
   return (
     <div className={css.editor}>
       <div className={css.fields}>
-        <Pick
-          label="Promotion"
-          value={b.elite}
-          options={range(
-            hideSource || allowsNormal(p, survival) ? 0 : Math.min(...p.skills.map((s) => s.elite)),
-            p.phases.length - 1,
-          ).map((v) => ({ label: 'Elite ' + v, value: String(v) }))}
-          change={(v) => set({ elite: +v })}
-        />
-        <Pick
-          label="Level"
-          value={b.level}
-          options={range(1, p.phases[b.elite].maxLevel)}
-          change={(v) => set({ level: +v })}
-        />
-        <Pick
-          label="Potential"
-          value={b.potential}
-          options={range(1, 1 + p.potential.length)}
-          change={(v) => set({ potential: +v })}
-        />
-        <Pick label="Trust" value={b.trust ?? 100}
-          options={range(0, 200).map(value => ({ label: value + '%', value: String(value) }))}
-          change={value => set({ trust: Number(value) })} />
+        <BuildStatFields b={b} set={set} firstPromotion={firstPromotion} />
         {!hideSource && <DamageSource b={b} update={update} survival={survival} />}
         {b.skill > 0 && (
           <Pick

@@ -1,36 +1,85 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { placePortraits } from '@/lib/operator-trends/chartLayout';
 import { axisLabel, formatAxis, type Axis, type TrendPoint } from '@/lib/operator-trends/metrics';
 import css from './OperatorTrends.module.css';
 
-const position = (value: number, min: number, max: number) => (value - min) / (max - min) * 100;
-const plotLeft = (value: number, min: number, max: number) =>
-  `calc(var(--axis-gutter) + (100% - var(--axis-gutter)) * ${position(value, min, max) / 100})`;
-const spacing = (min: number, max: number, count: number) => Array.from({ length: count }, (_, index) =>
-  min + (max - min) * index / (count - 1));
+const position = (value: number, min: number, max: number) => (value - min) / (max - min);
+const percent = (fraction: number) => `${fraction * 100}%`;
+const plotLeft = (fraction: number) =>
+  `calc(var(--axis-gutter) + (100% - var(--axis-gutter)) * ${fraction})`;
+const isDate = (axis: Axis) => axis === 'releaseDate' || axis === 'birthday';
+const DAY = 86_400_000;
+
+function tickStep(span: number, axis: Axis, count: number) {
+  const raw = span / (count - 1);
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = ([1, 2, 2.5, 5, 10].find(factor => factor * magnitude >= raw) ?? 10) * magnitude;
+  if (axis === 'rarity') return 1;
+  return Math.max(step, isDate(axis) ? DAY : 0.01);
+}
 
 function scale(values: number[], axis: Axis, count: number) {
   const low = Math.min(...values);
   const high = Math.max(...values);
-  const date = axis === 'releaseDate' || axis === 'birthday';
-  if (date) {
-    const margin = Math.max(86400000 * 4, (high - low) * 0.025);
-    const min = low - margin;
-    const max = high + margin;
-    return { min, max, ticks: low === high ? [low] : spacing(low, high, count) };
+  if (isDate(axis)) {
+    const margin = Math.max(DAY * 4, (high - low) * 0.025);
+    return { min: low - margin, max: high + margin };
   }
-  const span = high - low || Math.max(high * 0.15, 1);
-  const raw = span / (count - 1);
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const step = axis === 'rarity' ? 1 : ([1, 2, 2.5, 5, 10].find(factor => factor * magnitude >= raw) ?? 10) * magnitude;
+  const step = tickStep(high - low || Math.max(Math.abs(high) * 0.15, 1), axis, count);
   const first = Math.floor(low / step) * step;
   const last = Math.ceil(high / step) * step;
-  const ticks = Array.from({ length: Math.round((last - first) / step) + 1 }, (_, index) => first + step * index);
-  const pad = Math.max(step * 0.16, (last - first) * 0.018);
-  return { min: first - pad, max: last + pad, ticks };
+  const pad = Math.max(step * 0.25, (last - first) * 0.025);
+  return { min: first - pad, max: last + pad };
 }
+
+function ticks(min: number, max: number, axis: Axis, count: number) {
+  const span = max - min;
+  const values = [];
+  if (isDate(axis) && span >= DAY * 30) {
+    // Evenly space labels along long timelines and show actual dates near the zoomed-in range.
+    for (let index = 0; index < count; index++) {
+      values.push(min + span * (index + 0.2) / (count - 0.6));
+    }
+  } else {
+    const step = tickStep(span, axis, count);
+    const first = Math.ceil(min / step) || 0;
+    for (let tick = first; tick <= Math.floor(max / step); tick++) {
+      values.push(tick * step);
+    }
+    if (!values.length && axis !== 'rarity') values.push((min + max) / 2);
+  }
+  return values.map(value => ({
+    value,
+    label: formatAxis(axis, value, isDate(axis) ? span > 210 * DAY : span >= 500),
+  }));
+}
+
+type Coordinates = { x: number; y: number };
+type View = Coordinates & { span: number };
+// View coordinates are fractions of the unzoomed domains, with y increasing upward.
+const homeView: View = { x: 0, y: 0, span: 1 };
+
+function moveView(view: View, before: Coordinates, after: Coordinates, factor = 1): View {
+  const span = Math.max(1 / 32, Math.min(1, view.span * factor));
+  // Leave part of each visible axis inside its data domain when panning.
+  const limit = (start: number) => Math.min(1 - span * 0.25, Math.max(-span * 0.75, start));
+  return {
+    x: limit(view.x + before.x * view.span - after.x * span),
+    y: limit(view.y + before.y * view.span - after.y * span),
+    span,
+  };
+}
+
+function relativePoint(element: HTMLElement, point: Coordinates): Coordinates {
+  const { left, bottom, width, height } = element.getBoundingClientRect();
+  return { x: (point.x - left) / width, y: (bottom - point.y) / height };
+}
+
+const pointerPosition = (event: { clientX: number; clientY: number }) => ({ x: event.clientX, y: event.clientY });
+const distance = (a: Coordinates, b: Coordinates) => Math.hypot(a.x - b.x, a.y - b.y);
+const midpoint = (a: Coordinates, b: Coordinates) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 interface Props {
   points: TrendPoint[];
@@ -41,52 +90,134 @@ interface Props {
   onClear: () => void;
 }
 
-const initialPlot = { width: 670, height: 310, gutter: 64 };
+const initialPlot = { width: 606, height: 310 };
 
 export default function TrendChart({ points, x, y, selected, onSelect, onClear }: Props) {
   const sorted = useMemo(() => [...points].sort((a, b) => a.x.value - b.x.value || a.y.value - b.y.value ||
     a.operator.name.localeCompare(b.operator.name)), [points]);
   const plot = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState(initialPlot);
+  const [view, setView] = useState(homeView);
+  const [dragging, setDragging] = useState(false);
+  const pointers = useRef(new Map<number, Coordinates>());
+  const suppressClick = useRef(false);
+
   useEffect(() => {
     const element = plot.current;
     if (!element) return;
     const measure = () => {
       const width = element.clientWidth;
       const height = element.clientHeight;
-      const gutter = Number.parseFloat(getComputedStyle(element).getPropertyValue('--axis-gutter'));
-      if (width <= gutter || !height) return;
-      setDimensions(previous => previous.width === width && previous.height === height && previous.gutter === gutter
-        ? previous : { width, height, gutter });
+      if (!width || !height) return;
+      setDimensions(previous => previous.width === width && previous.height === height ? previous : { width, height });
+    };
+    const wheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const anchor = relativePoint(element, pointerPosition(event));
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1;
+      const factor = Math.exp(event.deltaY * unit * 0.002);
+      setView(current => moveView(current, anchor, anchor, factor));
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    observer?.observe(element);
+    element.addEventListener('wheel', wheel, { passive: false });
+    return () => {
+      observer?.disconnect();
+      element.removeEventListener('wheel', wheel);
+    };
   }, []);
 
-  const portraitSize = points.length > 80 ? 16 : 24;
+  const portraitSize = Math.round(Math.min(32, (points.length > 80 ? 16 : 24) / view.span ** 0.22));
+  const domains = useMemo(() => ({
+    x: scale(sorted.map(point => point.x.value), x, 5),
+    y: scale(sorted.map(point => point.y.value), y, 6),
+  }), [sorted, x, y]);
   const model = useMemo(() => {
-    if (!sorted.length) return null;
-    const horizontal = scale(sorted.map(point => point.x.value), x, 5);
-    const vertical = scale(sorted.map(point => point.y.value), y, 6);
-    const coordinates = sorted.map(point => ({
-      name: point.operator.name,
-      x: position(point.x.value, horizontal.min, horizontal.max) / 100,
-      y: position(point.y.value, vertical.min, vertical.max) / 100,
-    }));
-    const labels = placePortraits(coordinates, dimensions.width, dimensions.height, dimensions.gutter, portraitSize);
-    return { horizontal, vertical, labels };
-  }, [sorted, x, y, dimensions, portraitSize]);
-  if (!model) return null;
-  const { horizontal, vertical, labels } = model;
+    const xSpan = domains.x.max - domains.x.min;
+    const ySpan = domains.y.max - domains.y.min;
+    const horizontal = domains.x.min + xSpan * view.x;
+    const vertical = domains.y.min + ySpan * view.y;
+    const xMax = horizontal + xSpan * view.span;
+    const yMax = vertical + ySpan * view.span;
+    const visible = sorted.flatMap(point => {
+      const x = position(point.x.value, horizontal, xMax);
+      const y = position(point.y.value, vertical, yMax);
+      return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [{ point, name: point.operator.name, x, y }] : [];
+    });
+    const labels = placePortraits(visible, dimensions.width, dimensions.height, 0, portraitSize);
+    return {
+      visible, labels,
+      xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5)
+        .map(tick => ({ ...tick, fraction: position(tick.value, horizontal, xMax) })),
+      yTicks: ticks(vertical, yMax, y, 6).map(tick => ({ ...tick, fraction: position(tick.value, vertical, yMax) })),
+    };
+  }, [sorted, x, y, domains, dimensions, portraitSize, view]);
+
+  function begin(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || pointers.current.size >= 2) return;
+    if (!pointers.current.size) suppressClick.current = false;
+    pointers.current.set(event.pointerId, pointerPosition(event));
+    if (pointers.current.size === 2) {
+      suppressClick.current = true;
+      setDragging(true);
+      for (const id of pointers.current.keys()) event.currentTarget.setPointerCapture(id);
+    }
+  }
+
+  function drag(event: PointerEvent<HTMLDivElement>) {
+    const previous = pointers.current.get(event.pointerId);
+    if (!previous) return;
+    const next = pointerPosition(event);
+    const element = event.currentTarget;
+    if (!suppressClick.current) {
+      // A press on an operator stays a click until it moves far enough to pan.
+      if (distance(previous, next) < 4) return;
+      suppressClick.current = true;
+      element.setPointerCapture(event.pointerId);
+      setDragging(true);
+    }
+    const other = [...pointers.current].find(([id]) => id !== event.pointerId)?.[1];
+    const before = relativePoint(element, other ? midpoint(previous, other) : previous);
+    const after = relativePoint(element, other ? midpoint(next, other) : next);
+    const factor = other ? Math.max(1, distance(previous, other)) / Math.max(1, distance(next, other)) : 1;
+    pointers.current.set(event.pointerId, next);
+    setView(current => moveView(current, before, after, factor));
+  }
+
+  function finish(event: PointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId);
+    if (!pointers.current.size) setDragging(false);
+  }
+
+  const zoom = (factor: number) => {
+    const center = { x: 0.5, y: 0.5 };
+    setView(current => moveView(current, center, center, factor));
+  };
+  const zoomIn = () => zoom(0.75);
+  const zoomOut = () => zoom(1 / 0.75);
+  const reset = () => setView(homeView);
 
   return <div className={css.chart} tabIndex={0} role="group" aria-label={`${axisLabel(y)} by ${axisLabel(x)} scatter plot`}
-    aria-describedby="operator-trends-chart-help"
+    aria-describedby="operator-trends-chart-help" data-trends-selection data-time-y={isDate(y)}
     onKeyDown={event => {
       if (event.key === 'Escape') {
         onClear();
+        return;
+      }
+      if (event.currentTarget !== event.target) return;
+      if (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '0') {
+        event.preventDefault();
+        if (event.key === '-') zoomOut();
+        else if (event.key === '0') reset();
+        else zoomIn();
+        return;
+      }
+      if (event.shiftKey && event.key.startsWith('Arrow')) {
+        event.preventDefault();
+        const x = event.key === 'ArrowLeft' ? -0.15 : event.key === 'ArrowRight' ? 0.15 : 0;
+        const y = event.key === 'ArrowDown' ? -0.15 : event.key === 'ArrowUp' ? 0.15 : 0;
+        setView(current => moveView(current, { x, y }, { x: 0, y: 0 }));
         return;
       }
       const index = sorted.findIndex(point => point.operator.name === selected);
@@ -95,36 +226,57 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
       if (next === undefined) return;
       event.preventDefault();
       onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].operator.name);
-  }}>
-    <p id="operator-trends-chart-help" className="visually-hidden">Use Left and Right to move between operators, including overlapping points. Press Escape to clear the selection.</p>
+    }}>
+    <p id="operator-trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between operators, including overlapping points. Press Escape to clear the selection.</p>
+    <div className={css.chartToolbar}>
+      <p className="hint"><span className={css.wheelHelp}>Scroll to zoom</span><span className={css.pinchHelp}>Pinch to zoom</span>. Drag to pan.</p>
+      <button type="button" className="ghost btn-sm" aria-label="Zoom out" onClick={zoomOut}>−</button>
+      <button type="button" className="ghost btn-sm" aria-label="Zoom in" onClick={zoomIn}>+</button>
+      <button type="button" className="ghost btn-sm" onClick={reset}>Reset view</button>
+    </div>
     <div className={css.yTitle}>{axisLabel(y)}</div>
-    <div ref={plot} className={css.plot}>
-      {vertical.ticks.map(value => <div aria-hidden="true" className={css.yTick} key={value}
-        style={{ bottom: `${position(value, vertical.min, vertical.max)}%` }}>
-        <span>{formatAxis(y, value, true)}</span>
+    <div className={css.plot}>
+      {model.yTicks.map(({ value, label, fraction }) => <div aria-hidden="true" className={css.yTick} key={value}
+        style={{ bottom: percent(fraction) }}>
+        <span>{label}</span>
       </div>)}
-      {horizontal.ticks.map((value, index) => <div aria-hidden="true" className={css.xTick} key={value}
-        data-compact={index % 2 === 1 && index < horizontal.ticks.length - 1}
-        style={{ left: plotLeft(value, horizontal.min, horizontal.max) }}>
-        <span>{formatAxis(x, value, true)}</span>
+      {model.xTicks.map(({ value, label, fraction }) => <div aria-hidden="true" className={css.xTick} key={value}
+        data-edge={fraction < 0.06 ? 'start' : fraction > 0.94 ? 'end' : undefined}
+        style={{ left: plotLeft(fraction) }}>
+        <span>{label}</span>
       </div>)}
-      {sorted.filter(({ operator }) => labels.has(operator.name) || selected === operator.name).map(({ operator, x: xp, y: yp }) => {
-        const name = operator.name;
-        const label = labels.get(name);
-        const side = label ?? (position(xp.value, horizontal.min, horizontal.max) > 60 ? 'left' : 'right');
-        return <button data-trends-selection type="button" key={name} className={css.marker} tabIndex={-1}
-          aria-label={name} aria-pressed={selected === name} data-label={side} data-show-label={!!label}
-          title={`${name} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
-          onClick={() => onSelect(name)} style={{
-            left: plotLeft(xp.value, horizontal.min, horizontal.max),
-            bottom: `${position(yp.value, vertical.min, vertical.max)}%`,
-            '--point-color': operator.rarity ? `var(--rarity-${operator.rarity})` : 'var(--text-dim)',
-            '--portrait-size': `${portraitSize}px`,
-          } as CSSProperties}>
-          <ContentImg src={getOperatorIconPath(operator)} alt="" width={portraitSize} height={portraitSize} />
-          <span className={css.markerName} aria-hidden="true">{name}</span>
-        </button>;
-      })}
+      <div ref={plot} className={css.viewport} data-dragging={dragging}
+        onPointerDown={begin} onPointerMove={drag} onPointerUp={finish} onPointerCancel={finish}
+        onLostPointerCapture={event => { if (event.target === event.currentTarget) finish(event); }}
+        onPointerLeave={event => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) finish(event); }}
+        onClickCapture={event => {
+          if (!suppressClick.current) return;
+          event.stopPropagation();
+          suppressClick.current = false;
+        }} onClick={onClear}>
+        {model.visible.map(({ point: { operator, x: xp, y: yp }, name, x: horizontal, y: vertical }) => {
+          const label = model.labels.get(name);
+          const portrait = model.labels.has(name) || selected === name;
+          const side = label ?? (horizontal > 0.6 ? 'left' : 'right');
+          return <button type="button" key={name} className={css.marker} tabIndex={-1}
+            aria-label={name} aria-pressed={selected === name} data-label={side} data-show-label={!!label}
+            data-portrait={portrait} title={`${name} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
+            onClick={event => {
+              event.stopPropagation();
+              onSelect(name);
+            }} style={{
+              left: percent(horizontal),
+              bottom: percent(vertical),
+              '--point-color': operator.rarity ? `var(--rarity-${operator.rarity})` : 'var(--text-dim)',
+              '--portrait-size': `${portraitSize}px`,
+            } as CSSProperties}>
+            <span className={css.dot} aria-hidden="true" />
+            {portrait && <ContentImg src={getOperatorIconPath(operator)} alt="" width={portraitSize} height={portraitSize} draggable={false}
+              onError={event => { event.currentTarget.hidden = true; }} />}
+            <span className={css.markerName} aria-hidden="true">{name}</span>
+          </button>;
+        })}
+      </div>
     </div>
     <div className={css.xTitle}>{axisLabel(x)}</div>
   </div>;

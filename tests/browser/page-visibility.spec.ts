@@ -50,7 +50,12 @@ test('admin can schedule a page to appear and disappear from public discovery', 
   const start = Date.UTC(2026, 11, 1, 16);
   let serverTime = start;
   let setting: PageVisibilitySetting = { id: 'ccb', mode: 'unlisted', showAt: null, hideAt: null, revision: 0 };
-  await page.addInitScript(theme => localStorage.setItem('theme', theme), info.project.name === 'mobile' ? 'light' : 'dark');
+  await page.addInitScript(({ theme, savedAt }) => {
+    localStorage.setItem('theme', theme);
+    localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({
+      version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt,
+    }));
+  }, { theme: info.project.name === 'mobile' ? 'light' : 'dark', savedAt: start });
   await page.clock.install({ time: start });
   await page.route('**/api/page-visibility', route => route.fulfill({ json: publicPageVisibility([setting], serverTime) }));
   await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
