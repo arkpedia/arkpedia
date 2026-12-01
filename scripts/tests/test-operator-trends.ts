@@ -111,6 +111,17 @@ test('portrait labels use available space without drawing twice at the same plot
   assert.equal(laidOut.get('Ptilopsis'), 'left');
 });
 
+test('pinned portraits reserve space before unpinned neighbors and are kept when they overlap', () => {
+  const points = [
+    { name: 'Ansel', x: 0.1, y: 0.4 },
+    { name: 'Hibiscus', x: 0.1, y: 0.4 },
+    { name: 'Ptilopsis', x: 0.12, y: 0.4 },
+    { name: 'Warfarin', x: 0.85, y: 0.7 },
+  ];
+  const laidOut = placePortraits(points, 360, 250, 40, 24, new Set(['Hibiscus', 'Ptilopsis']));
+  assert.deepEqual([...laidOut.keys()], ['Hibiscus', 'Ptilopsis', 'Warfarin']);
+});
+
 test('Eyjafjalla’s pinned S3 and module override use the shared HP and Elemental Injury calculation', () => {
   const op = { ...operator('agoat2'), stats: [1500, 469] };
   const chosen = { ...scenario, x: 'skill-hps', y: 'skill-elemental-per-second', allies: 4,

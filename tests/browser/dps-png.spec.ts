@@ -634,7 +634,7 @@ test('finds operators by typo throughout Trends and dismisses the point by click
   await chart.press('Escape');
   await expect(row).toHaveAttribute('aria-pressed', 'false');
 
-  await page.getByRole('button', { name: 'Compare operators', exact: true }).click();
+  await page.getByRole('button', { name: 'Pin operators', exact: true }).click();
   await page.getByRole('combobox', { name: 'Pin an operator' }).fill('mlynr');
   await page.getByRole('option', { name: 'Młynar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Unpin Młynar' })).toBeVisible();

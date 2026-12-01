@@ -36,6 +36,122 @@ test('offers base and community axes and recovers from unavailable rankings', as
   await expect(page.getByText('20 opted-in accounts')).toBeVisible();
 });
 
+test('enlarges the Aciddrop portrait with zoom and restores its fitted size', async ({ page, context, isMobile }) => {
+  // Portrait delivery is independent of the chart. Measure a decoded image even when the asset CDN is unavailable.
+  await page.route('**/Aciddrop%20-%20Base.webp', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="gray"/></svg>',
+  }));
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?operator=Aciddrop', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
+  const plot = chart.locator('[data-dragging]');
+  const selected = plot.getByRole('button', { name: 'Aciddrop', exact: true });
+  const image = selected.locator('img');
+  const portraitWidth = () => image.evaluate((img: HTMLImageElement) =>
+    img.naturalWidth && !img.hidden ? img.getBoundingClientRect().width : 0);
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(portraitWidth).toBe(16);
+  await expect(plot.locator('[data-portrait="false"]').first()).toBeVisible();
+
+  const portraitCenter = async () => {
+    await image.scrollIntoViewIfNeeded();
+    const box = (await image.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  if (isMobile) {
+    await chart.getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(portraitWidth).toBeGreaterThanOrEqual(20);
+
+    const center = await portraitCenter();
+    const session = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', offsets: number[]) =>
+      session.send('Input.dispatchTouchEvent', {
+        type, touchPoints: offsets.map((offset, id) => ({ x: center.x + offset, y: center.y, id })),
+      });
+    await touch('touchStart', [-10, 10]);
+    await touch('touchMove', [-45, 45]);
+    await touch('touchEnd', []);
+    await session.detach();
+    await expect.poll(portraitWidth).toBeGreaterThanOrEqual(46);
+  } else {
+    const center = await portraitCenter();
+    await page.mouse.move(center.x, center.y);
+    await page.mouse.wheel(0, -120);
+    await expect.poll(portraitWidth).toBeGreaterThanOrEqual(19);
+    await page.mouse.wheel(0, -620);
+    await expect.poll(portraitWidth).toBeGreaterThanOrEqual(48);
+  }
+
+  const size = await portraitWidth();
+  const plotSize = (await plot.boundingBox())!;
+  expect(size).toBeLessThanOrEqual(Math.min(64, Math.floor(Math.min(plotSize.width, plotSize.height) / 5)));
+  await chart.getByRole('button', { name: 'Reset view' }).click();
+  await expect.poll(portraitWidth).toBe(16);
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('keeps every pinned portrait outlined through selection, filtering and unpinning', async ({ page, isMobile }) => {
+  await page.route(/\/(?:Delphine|Ebenholz)%20-%20Base\.webp$/, route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="gray"/></svg>',
+  }));
+  await page.route('**/Aciddrop%20-%20Base.webp', route => route.fulfill({ status: 404 }));
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?y=atk&pins=delphn%3A0%2Cebnhlz%3A0&operator=Ebenholz', { waitUntil: 'domcontentloaded' });
+
+  const chart = page.getByRole('group', { name: 'Attack by Release date scatter plot' });
+  const plot = chart.locator('[data-dragging]');
+  const marker = (name: string) => plot.getByRole('button', { name, exact: true });
+  const delphine = marker('Delphine');
+  const ebenholz = marker('Ebenholz');
+  const assertPinnedPortrait = async (operator: typeof delphine) => {
+    await expect(operator).toHaveAccessibleDescription('Pinned operator');
+    const portrait = operator.locator('img:not([hidden])');
+    await expect(portrait).toBeVisible();
+    await expect(portrait).toHaveCSS('outline-width', '2px');
+    await expect(portrait).toHaveCSS('outline-style', 'solid');
+  };
+  await expect(ebenholz).toHaveAttribute('aria-pressed', 'true');
+  await assertPinnedPortrait(delphine);
+  await assertPinnedPortrait(ebenholz);
+
+  await page.getByRole('button', { name: 'Deselect operator' }).click();
+  await expect(ebenholz).toHaveAttribute('aria-pressed', 'false');
+  await assertPinnedPortrait(delphine);
+  await assertPinnedPortrait(ebenholz);
+  await chart.press('Home');
+  await expect(plot.locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(ebenholz).toHaveAttribute('aria-pressed', 'false');
+  await expect(delphine).toHaveAttribute('aria-pressed', 'false');
+  await assertPinnedPortrait(delphine);
+  await assertPinnedPortrait(ebenholz);
+
+  await page.getByRole('button', { name: 'Pin operators (2)', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Pin an operator' }).fill('Aciddrop');
+  await page.getByRole('option', { name: 'Aciddrop', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pin operators (3)', exact: true })).toBeVisible();
+  const aciddrop = marker('Aciddrop');
+  await expect(aciddrop).toHaveAccessibleDescription('Pinned operator');
+  await expect(aciddrop.locator('img[hidden]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Deselect operator' }).click();
+  await expect(aciddrop).toHaveAttribute('aria-pressed', 'false');
+  await expect(aciddrop.locator('span').first()).toHaveCSS('outline-width', '2px');
+
+  const onlyPinned = page.getByRole('checkbox', { name: 'Only pinned operators' });
+  await onlyPinned.check();
+  await expect(plot.getByRole('button')).toHaveCount(3);
+  await expect(page).toHaveURL(url => url.searchParams.get('pins')?.startsWith('delphn:0,ebnhlz:0,') === true
+    && url.searchParams.get('onlyPinned') === '1');
+  await onlyPinned.uncheck();
+  await page.getByRole('button', { name: 'Unpin Delphine' }).click();
+  await expect(delphine).not.toHaveAttribute('data-pinned', 'true');
+  await expect(delphine.locator('span').first()).toHaveCSS('outline-style', 'none');
+  await page.setViewportSize({ width: isMobile ? 360 : 1000, height: 850 });
+  await assertPinnedPortrait(ebenholz);
+  await expect(aciddrop.locator('span').first()).toHaveCSS('outline-width', '2px');
+});
+
 for (const theme of ['dark', 'light']) {
   test(`pans and zooms Operator Trends (${theme})`, async ({ page, context, isMobile }, info) => {
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);

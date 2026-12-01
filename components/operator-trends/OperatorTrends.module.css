@@ -252,13 +252,19 @@
   border-radius: var(--radius);
 }
 
-.marker:hover,
-.marker[aria-pressed='true'] {
+.marker:is(:hover, :focus-visible, [aria-pressed='true']) {
   z-index: 2;
 }
 
-.marker:is(:hover, [aria-pressed='true']) .dot,
-.marker:is(:hover, [aria-pressed='true']) img {
+.marker[data-pinned='true'] {
+  z-index: 3;
+}
+
+.marker[data-pinned='true']:is(:hover, :focus-visible, [aria-pressed='true']) {
+  z-index: 4;
+}
+
+.marker:is(:hover, :focus-visible, [aria-pressed='true'], [data-pinned='true']) :is(.dot, img) {
   outline: 2px solid var(--teal);
   outline-offset: 1px;
 }

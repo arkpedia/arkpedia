@@ -86,13 +86,14 @@ interface Props {
   x: Axis;
   y: Axis;
   selected?: string;
+  pinnedNames: ReadonlySet<string>;
   onSelect: (name: string) => void;
   onClear: () => void;
 }
 
 const initialPlot = { width: 606, height: 310 };
 
-export default function TrendChart({ points, x, y, selected, onSelect, onClear }: Props) {
+export default function TrendChart({ points, x, y, selected, pinnedNames, onSelect, onClear }: Props) {
   const sorted = useMemo(() => [...points].sort((a, b) => a.x.value - b.x.value || a.y.value - b.y.value ||
     a.operator.name.localeCompare(b.operator.name)), [points]);
   const plot = useRef<HTMLDivElement>(null);
@@ -128,7 +129,10 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
     };
   }, []);
 
-  const portraitSize = Math.round(Math.min(32, (points.length > 80 ? 16 : 24) / view.span ** 0.22));
+  const fitPortraitSize = points.length > 80 ? 16 : 24;
+  // Limit large portraits on short or narrow plots while keeping the fitted roster compact.
+  const portraitLimit = Math.max(fitPortraitSize, Math.min(64, Math.floor(Math.min(dimensions.width, dimensions.height) / 5)));
+  const portraitSize = Math.round(Math.min(portraitLimit, fitPortraitSize / view.span ** 0.8));
   const domains = useMemo(() => ({
     x: scale(sorted.map(point => point.x.value), x, 5),
     y: scale(sorted.map(point => point.y.value), y, 6),
@@ -145,14 +149,14 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
       const y = position(point.y.value, vertical, yMax);
       return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [{ point, name: point.operator.name, x, y }] : [];
     });
-    const labels = placePortraits(visible, dimensions.width, dimensions.height, 0, portraitSize);
+    const labels = placePortraits(visible, dimensions.width, dimensions.height, 0, portraitSize, pinnedNames);
     return {
       visible, labels,
       xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5)
         .map(tick => ({ ...tick, fraction: position(tick.value, horizontal, xMax) })),
       yTicks: ticks(vertical, yMax, y, 6).map(tick => ({ ...tick, fraction: position(tick.value, vertical, yMax) })),
     };
-  }, [sorted, x, y, domains, dimensions, portraitSize, view]);
+  }, [sorted, x, y, domains, dimensions, portraitSize, pinnedNames, view]);
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
@@ -228,6 +232,7 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
       onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].operator.name);
     }}>
     <p id="operator-trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between operators, including overlapping points. Press Escape to clear the selection.</p>
+    <span id="operator-trends-pinned-marker" hidden>Pinned operator</span>
     <div className={css.chartToolbar}>
       <p className="hint"><span className={css.wheelHelp}>Scroll to zoom</span><span className={css.pinchHelp}>Pinch to zoom</span>. Drag to pan.</p>
       <button type="button" className="ghost btn-sm" aria-label="Zoom out" onClick={zoomOut}>−</button>
@@ -255,11 +260,13 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
           suppressClick.current = false;
         }} onClick={onClear}>
         {model.visible.map(({ point: { operator, x: xp, y: yp }, name, x: horizontal, y: vertical }) => {
+          const isPinned = pinnedNames.has(name);
           const label = model.labels.get(name);
           const portrait = model.labels.has(name) || selected === name;
           const side = label ?? (horizontal > 0.6 ? 'left' : 'right');
           return <button type="button" key={name} className={css.marker} tabIndex={-1}
-            aria-label={name} aria-pressed={selected === name} data-label={side} data-show-label={!!label}
+            aria-label={name} aria-describedby={isPinned ? 'operator-trends-pinned-marker' : undefined}
+            aria-pressed={selected === name} data-pinned={isPinned || undefined} data-label={side} data-show-label={!!label}
             data-portrait={portrait} title={`${name} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
             onClick={event => {
               event.stopPropagation();

@@ -7,15 +7,20 @@ function overlaps(a: Rectangle, b: Rectangle) {
 }
 
 /** Keep chart coordinates exact and leave crowded operators reachable with the keyboard or table. */
-export function placePortraits(points: ChartPoint[], width: number, height: number, gutter: number, size: number) {
+export function placePortraits(
+  points: ChartPoint[], width: number, height: number, gutter: number, size: number, pinned?: ReadonlySet<string>,
+) {
   const half = size / 2;
   const icons: Rectangle[] = [];
   const visible: { point: ChartPoint; x: number; y: number }[] = [];
-  for (const point of points) {
+  const ordered = pinned?.size
+    ? [...points.filter(point => pinned.has(point.name)), ...points.filter(point => !pinned.has(point.name))]
+    : points;
+  for (const point of ordered) {
     const x = gutter + point.x * (width - gutter);
     const y = (1 - point.y) * height;
     const icon = { left: x - half, right: x + half, top: y - half, bottom: y + half };
-    if (icons.some(other => overlaps(other, icon))) continue;
+    if (!pinned?.has(point.name) && icons.some(other => overlaps(other, icon))) continue;
     icons.push(icon);
     visible.push({ point, x, y });
   }
