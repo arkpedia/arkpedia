@@ -259,6 +259,41 @@
   object-fit: contain;
 }
 
+.detailHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+}
+
+.buildLabel {
+  margin-block: 8px 0;
+}
+
+.buildLabel small {
+  display: block;
+  color: var(--text-dim);
+}
+
+.buildEditor {
+  width: 100%;
+}
+
+.pinFields button:global(.btn-bare) {
+  min-height: var(--control-h);
+  text-align: start;
+}
+
+.tableOperator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tableOperator img {
+  flex: none;
+}
+
 .operator a,
 .operator span,
 .skill small {
@@ -297,7 +332,36 @@
 }
 
 .skill {
+  margin: 0;
   font-size: 13px;
+}
+
+.detailControls {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-block: var(--heading-gap);
+}
+
+.detailControls > .field {
+  width: 100%;
+}
+
+.skillIcon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.skillIcon > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skillIcon img {
+  flex: none;
 }
 
 .empty {

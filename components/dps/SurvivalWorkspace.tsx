@@ -304,7 +304,7 @@ export default function SurvivalWorkspace({ profiles, enemyIcons }: { profiles: 
             </div>
             <div>
               <h3>Defending operator</h3>
-              <BuildSearch label="Choose defender" placeholder={defender ? 'Change defender…' : 'Search operators…'} choices={operatorChoices}
+              <BuildSearch operators label="Choose defender" placeholder={defender ? 'Change defender…' : 'Search operators…'} choices={operatorChoices}
                 pick={id => {
                   const operator = roster.operators.find(op => op.id === id)!;
                   const elite = operator.stats.phases.length - 1;
@@ -323,7 +323,7 @@ export default function SurvivalWorkspace({ profiles, enemyIcons }: { profiles: 
 
         <section className={css.panel}>
           <h2 className="section-title">Healers</h2>
-          {healerChoices.length > 0 && <BuildSearch label="Add healer" placeholder="Search healers…" choices={healerChoices}
+          {healerChoices.length > 0 && <BuildSearch operators label="Add healer" placeholder="Search healers…" choices={healerChoices}
             pick={id => {
               const build = createBuild(profiles.find(p => p.id === id)!, nextHealer.current++);
               setHealers(previous => [...previous, { build, delay: 0 }]);

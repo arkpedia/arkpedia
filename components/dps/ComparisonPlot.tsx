@@ -20,7 +20,7 @@ import { firstBurst } from '@/lib/dps/breakpoints';
 import { chartControls, isHealingMetric, type ChartMetric as Metric, type DefenseAxis } from '@/lib/dps/controls';
 import { healingMeasures, maxHealingAllies } from '@/lib/dps/healing';
 import { damageBasis, dpsLabel, sharedDamageBasis } from '@/lib/dps/damageLabels';
-import { damageAtTime, damageCasts, damageTimeline, fullFightDamageTimeline, simulateEnemyHp, type DamageEnemy } from '@/lib/dps/damageTimeline';
+import { damageAtTime, damageCasts, damagePerActivation, damageTimeline, fullFightDamageTimeline, simulateEnemyHp, type DamageEnemy } from '@/lib/dps/damageTimeline';
 import { frame, framesPerSecond } from '@/lib/dps/skillCasts';
 import type { EnemyFightPhase } from '@/lib/dps/enemyFightPhases';
 import { renderComparisonImage, type ImageView } from '@/lib/dps/comparisonImage';
@@ -71,15 +71,16 @@ const labels: Record<DefenseAxis, string> = {
   elementalRes: 'Elemental resistance',
 };
 function resultValue(result: ReturnType<typeof calculate>, metric: Exclude<Metric, 'seconds' | 'repeat'>,
-  build: Build, allies = 1) {
-  if (!result.available || metric === 'damage' && result.healing && result.damage === 0) return null;
+  build: Build, target: Target, allies = 1) {
+  if (!result.available || (metric === 'damage' || metric === 'damagePerHit') && result.healing && result.damage === 0) return null;
+  if (metric === 'totalSkillDamage') return build.skill ? damagePerActivation(build, target, result) : null;
   if (isHealingMetric(metric)) return result.healing ? healingMeasures(build, result.healing, allies)[metric] : null;
   return result[metric];
 }
 function measure(b: Build, t: Target, metric: Metric) {
   return metric === 'seconds' || metric === 'repeat'
     ? firstBurst(b, t, 'build')[metric]
-    : resultValue(calculate(b, t), metric, b);
+    : resultValue(calculate(b, t), metric, b, t);
 }
 function seriesLabels(builds: Build[]) {
   const descriptions = builds.map((b) => [
@@ -106,9 +107,15 @@ function seriesLabels(builds: Build[]) {
 const metricUnits: Record<Metric, string> = {
   dps: 'DPS',
   damage: 'damage',
+  damagePerHit: 'damage',
+  totalSkillDamage: 'damage',
   hps: 'HPS',
   healingPerHeal: 'HP',
   totalHealing: 'HP',
+  elementalPerHeal: 'Injury',
+  elementalPerSecond: 'Injury/s',
+  totalElementalRecovery: 'Injury',
+  injuryBarrier: 'Injury capacity',
   injuryRate: 'injury/s',
   injury: 'injury',
   seconds: 's',
@@ -160,9 +167,15 @@ export default function ComparisonPlot({
     repeat: 'First to second burst (s)',
     dps: dpsLabel(builds),
     damage: 'Damage ' + basis,
+    damagePerHit: 'Damage per hit',
+    totalSkillDamage: 'Total skill damage',
     hps: 'HPS',
     healingPerHeal: 'Healing per heal',
     totalHealing: 'Total skill healing',
+    elementalPerHeal: 'Elemental Injury recovery per heal',
+    elementalPerSecond: 'Elemental Injury recovery per second',
+    totalElementalRecovery: 'Total Elemental Injury recovery',
+    injuryBarrier: 'Elemental Injury barrier',
     injuryRate: 'Injury per second',
     injury: 'Injury ' + basis,
   };
@@ -206,7 +219,7 @@ export default function ComparisonPlot({
     [view, timing, builds, target],
   );
   const targetValues = results.map((r, i) =>
-    targetMetric === 'seconds' || targetMetric === 'repeat' ? targetBursts[i][targetMetric] : resultValue(r, targetMetric, builds[i], allies),
+    targetMetric === 'seconds' || targetMetric === 'repeat' ? targetBursts[i][targetMetric] : resultValue(r, targetMetric, builds[i], target, allies),
   );
   const baseline = Math.max(0, builds.findIndex(build => build.id === baselineId));
   const series = builds.map((b, i) => ({

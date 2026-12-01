@@ -2,13 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import archive from '../../config/dps-profiles.json';
 import { calculate, createBuild, initialTarget, type Profile } from '../../lib/dps/calculator';
-import { damageTimeline } from '../../lib/dps/damageTimeline';
+import { damagePerActivation, damageTimeline } from '../../lib/dps/damageTimeline';
+import { deploymentAllies } from '../../lib/dps/deploymentAllies';
 import { healingMeasures } from '../../lib/dps/healing';
+import { calculatorRosterVersion, mergeCalculatorProfiles } from '../../lib/dps/survivalRoster';
 import { operatorRelease } from '../../lib/operators/operatorAvailability';
 import { effectiveRosterStat } from '../../lib/operators/rosterSort';
+import type { Owned } from '../../lib/planner/roster';
 import { placePortraits } from '../../lib/operator-trends/chartLayout';
 
-import { trendPoints, type TrendsOperator } from '../../lib/operator-trends/metrics';
+import { importedTrendModule, trendBuild, trendPoints, trendSkill, type Axis, type TrendsOperator } from '../../lib/operator-trends/metrics';
 
 const profiles = archive.operators as unknown as Profile[];
 const scenario = { x: 'releaseDate', y: 'hp', skill: 'best', target: initialTarget,
@@ -106,4 +109,95 @@ test('portrait labels use available space without drawing twice at the same plot
   assert.deepEqual([...laidOut.keys()], ['Ansel', 'Ptilopsis']);
   assert.equal(laidOut.get('Ansel'), 'right');
   assert.equal(laidOut.get('Ptilopsis'), 'left');
+});
+
+test('Eyjafjalla’s pinned S3 and module override use the shared HP and Elemental Injury calculation', () => {
+  const op = { ...operator('agoat2'), stats: [1500, 469] };
+  const chosen = { ...scenario, x: 'skill-hps', y: 'skill-elemental-per-second', allies: 4,
+    module: 'p2', modules: new Map([['agoat2', 'a3' as const]]), pinnedSkills: new Map([['agoat2', 3]]), injuredAlly: true } as const;
+  const [point] = trendPoints([op], profiles, chosen);
+  const selected = { ...build('agoat2', 3), stage: 3, alternateModule: true, traitActive: true };
+  const measures = healingMeasures(selected, calculate(selected, initialTarget).healing!, 4);
+  assert.equal(point.skill?.slot, 3);
+  assert.equal(point.x.value, measures.hps);
+  assert.equal(point.y.value, measures.elementalPerSecond);
+  const [stat] = trendPoints([op], profiles, { ...chosen, x: 'releaseDate', y: 'atk' });
+  assert.equal(stat.y.value, effectiveRosterStat(op, 'atk')! + 60);
+});
+
+const fullRoster = () => mergeCalculatorProfiles({
+  version: calculatorRosterVersion, operators: deploymentAllies(), enemyIcons: {},
+}, profiles);
+
+test('an imported build supplies both stat and combat axes and editing one skill recalculates its point', () => {
+  const roster = fullRoster();
+  const profile = roster.find(p => p.id === 'agoat2')!;
+  const owned: Owned = { elite: 2, level: 60, potential: 4, trust: 50, skillLevel: 7,
+    masteries: { 0: 2, 2: 1 }, equippedModule: 1, modules: { 1: 1 } };
+  const op = operator('agoat2');
+  const chosen = { ...scenario, x: 'atk', y: 'skill-hps', allies: 4,
+    accountBuilds: { [op.name]: owned }, pinnedSkills: new Map([['agoat2', 3]]) } as const;
+  const module = importedTrendModule(profile, owned);
+  assert.equal(module, 'a2');
+  const base = trendBuild(profile, module, false, owned);
+  const build = trendSkill(base, 3, owned);
+  const normal = calculate({ ...build, skill: 0 }, initialTarget);
+  const result = calculate(build, initialTarget);
+  const [point] = trendPoints([op, operator('lumen')], roster, chosen);
+  assert.equal(build.rank, 8);
+  assert.equal(trendSkill(base, 1, owned).rank, 9);
+  assert.equal(point.x.value, normal.atk);
+  assert.equal(point.y.value, healingMeasures(build, result.healing!, 4).hps);
+  const edits = new Map([['agoat2', { level: 65, ranks: { 3: 10 } }]]);
+  const [edited] = trendPoints([op], roster, { ...chosen, edits });
+  assert.ok(edited.x.value > point.x.value && edited.y.value > point.y.value);
+  assert.equal(owned.level, 60);
+  assert.equal(owned.masteries[2], 1);
+});
+
+test('archived modules use their own flat stats and reviewed modules keep their trait and talent data', () => {
+  const roster = fullRoster();
+  const eunectes = roster.find(profile => profile.id === 'zumama')!;
+  const ops = [{ name: eunectes.name, class: null, branch: eunectes.branch, rarity: 6, stats: [2000, 800],
+    releaseAt: '2020-01-16T16:00:00Z' }];
+  const selected = { ...scenario, y: 'atk', module: 'p1' } as const;
+  assert.equal(eunectes.module?.statsOnly, true);
+  const baseline = trendPoints(ops, roster, { ...selected, module: 'none' })[0].y.value;
+  assert.equal(trendPoints(ops, roster, selected)[0].y.value, baseline + 80);
+  assert.equal(trendPoints(ops, roster, { ...selected, module: 'a1' })[0].y.value, baseline + 70);
+  const ebenholz = roster.find(profile => profile.id === 'ebnhlz')!;
+  assert.equal(ebenholz.module?.name, 'MSC-D');
+  assert.deepEqual(new Set([ebenholz.alternateModule?.name, ebenholz.thirdModule?.name]), new Set(['MSC-X', 'MSC-Y']));
+  assert.equal(ebenholz.module?.statsOnly, undefined);
+  assert.equal(roster.find(profile => profile.id === 'ifrit')!.thirdModule, undefined);
+});
+
+test('all roster slots use the same damage and healing measures as the calculator, including unavailable values', () => {
+  const roster = fullRoster();
+  const ops = roster.map(({ name, branch, rarity }) => ({ name, branch, rarity, class: null,
+    releaseAt: '2020-01-16T16:00:00Z' }));
+  for (const module of ['none', 'p3'] as const) {
+    for (const slot of [0, 1, 2, 3] as const) {
+      const chosen = { ...scenario, module, allies: 4, enemies: 4, skill: slot ? String(slot) as '1' | '2' | '3' : 'best' } as const;
+      const axes: Axis[] = slot ? [
+        'skill-damage-per-hit', 'skill-dps', 'total-skill-damage', 'skill-healing-per-hit', 'skill-hps',
+        'total-skill-healing', 'skill-elemental-per-second', 'skill-injury-barrier',
+      ] : ['damage-per-hit', 'normal-dps', 'healing-per-hit', 'normal-hps', 'normal-elemental-per-second'];
+      const values = axes.map(y => new Map(trendPoints(ops, roster, { ...chosen, y }).map(point => [point.operator.name, point.y.value])));
+      for (const profile of roster) {
+        const build = { ...trendBuild(profile, module), skill: slot, targetCount: chosen.enemies };
+        if (slot && !profile.skills.some(skill => skill.slot === slot && skill.elite <= build.elite)) continue;
+        const result = calculate(build, chosen.target);
+        const healing = result.healing && healingMeasures(build, result.healing, chosen.allies);
+        const expected = [result.damagePerHit, result.dps, ...(slot ? [damagePerActivation(build, chosen.target, result)] : []),
+          healing?.healingPerHeal, healing?.hps, ...(slot ? [healing?.totalHealing] : []),
+          healing?.elementalPerSecond, ...(slot ? [healing?.injuryBarrier] : [])];
+        expected.forEach((amount, i) => {
+          const label = `${profile.name} S${slot} ${module} ${axes[i]}`;
+          if (amount != null) assert.ok(Number.isFinite(amount) && amount >= 0, label);
+          assert.equal(values[i].get(profile.name), amount && amount > 0 ? amount : undefined, label);
+        });
+      }
+    }
+  }
 });

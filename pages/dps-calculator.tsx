@@ -177,29 +177,32 @@ function HealingBreakdown({ builds, results, allies }: { builds: Build[]; result
           <tbody>
             {rows.map(({ healing, index }) => {
               const b = builds[index];
-              const { healingPerHeal, hps, totalHealing, directTargets } = healingMeasures(b, healing, allies);
+              const { healingPerHeal, hps, totalHealing, directTargets, regenerationRate, elementalPerSecond } = healingMeasures(b, healing, allies);
+              const hasNotes = healing.note || healing.conditional || healing.cast || elementalPerSecond !== null || healing.support;
               return (
                 <Fragment key={b.id}>
-                  <tr className={healing.note || healing.conditional || healing.cast ? css.healingWithNotes : undefined}>
+                  <tr className={hasNotes ? css.healingWithNotes : undefined}>
                     <th scope="row">#{index + 1} {profile(b).name} {b.skill ? 'S' + b.skill : ''}</th>
                     <td>
                       {healing.direct ? <>
-                        {fmt(healingPerHeal)} per heal
+                        {fmt(healingPerHeal)} {healing.direct.repeats ? 'per sequence' : 'per heal'}
                         <small>Every {fmt(healing.direct.interval)} s · {directTargets} {directTargets === 1 ? 'ally' : 'allies'} healed</small>
                       </> : healing.cast ? <>
                         {allies === 1 ? `${fmt(healingPerHeal)} per ally on cast` : `${fmt(healingPerHeal)} across ${directTargets} allies on cast`}
                       </> : '—'}
                     </td>
-                    <td>{healing.regeneration ? fmt(healing.regeneration * allies) : '—'}</td>
+                    <td>{regenerationRate ? fmt(regenerationRate) : '—'}</td>
                     <td>{fmt(hps)}
                       {totalHealing !== null && !healing.cast && <small>{fmt(totalHealing)} HP per activation</small>}
                     </td>
                   </tr>
-                  {(healing.note || healing.conditional || healing.cast) && (
+                  {hasNotes && (
                     <tr>
                       <td colSpan={4}>
                         {healing.note && <small>{healing.note}</small>}
                         {healing.cast && <small>Shared barrier · {fmt(healing.cast.barrier.amount)} Elemental Injury · {fmt(healing.cast.barrier.duration)} s</small>}
+                        {elementalPerSecond !== null && <small>Elemental Injury recovery · {fmt(elementalPerSecond)} per second</small>}
+                        {healing.support && <small>Volcanic Ash Remedy · +{fmt(100 * healing.support.maxHp)}% ally max HP · {fmt(100 * healing.support.injuryReduction)}% less Elemental Injury taken</small>}
                         {healing.conditional && (
                           <small>{healing.conditional.label} · {fmt(healing.conditional.amount)} per pop</small>
                         )}
@@ -261,6 +264,7 @@ function Deployment({
       </p>
       <div className={css.add}>
         <BuildSearch
+          operators
           label="Add timeline ally"
           placeholder="Search all operators…"
           choices={choices}
@@ -532,6 +536,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
               </div>
               <div className={css.add}>
                 <BuildSearch
+                  operators
                   label="Add operator"
                   placeholder="Search operators…"
                   choices={pickOps}

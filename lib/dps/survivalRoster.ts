@@ -19,13 +19,15 @@ export async function loadDpsCatalogue<T>(url: string, path: string, signal: Abo
   }
 }
 
-export const calculatorRosterVersion = 3;
+export const calculatorRosterVersion = 5;
 
 export interface CalculatorRoster {
   version: typeof calculatorRosterVersion;
   operators: Profile[];
   enemyIcons: Record<string, string>;
 }
+
+const moduleCode = (module: Profile['module'] | undefined) => module?.name.replace(/-Δ$/, '-D');
 
 export function mergeCalculatorProfiles(roster: CalculatorRoster, reviewed: Profile[]) {
   const combined = new Map(roster.operators.map(profile => [profile.id, profile]));
@@ -40,9 +42,18 @@ export function mergeCalculatorProfiles(roster: CalculatorRoster, reviewed: Prof
       const archived = skills.get(skill.slot);
       skills.set(skill.slot, { ...skill, icon: archived?.icon, archive: archived?.archive });
     }
+    const modules = [details.module, details.alternateModule, details.thirdModule];
+    const primary = profile.module ?? details.module;
+    const alternate = profile.alternateModule ?? modules.find(module => module && moduleCode(module) !== moduleCode(primary)) ?? null;
+    const withImportIndex = (module: Profile['module']) => module && {
+      ...module, importIndex: modules.find(entry => entry && moduleCode(entry) === moduleCode(module))?.importIndex,
+    };
     combined.set(profile.id, {
       ...profile,
-      icon: details.icon, subclass: details.subclass, aliases: details.aliases,
+      module: withImportIndex(primary),
+      alternateModule: withImportIndex(alternate),
+      thirdModule: modules.find(module => module && moduleCode(module) !== moduleCode(primary) && moduleCode(module) !== moduleCode(alternate)),
+      icon: details.icon, subclass: details.subclass, aliases: details.aliases, buildStats: details.buildStats,
       skillTiming: details.skillTiming, normalTargets: details.normalTargets,
       phases: profile.phases.map((phase, i) => ({ ...phase, block: details.phases[i]?.block })),
       skills: [...skills.values()].sort((a, b) => a.slot - b.slot),

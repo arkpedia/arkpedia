@@ -7,6 +7,8 @@ import { getOperatorIconPath, OPERATOR_PORTRAIT_PLACEHOLDER } from '@/lib/operat
 import { getBranchIconPath } from '@/lib/operators/classBranchIcons';
 import type { Profile } from '@/lib/dps/calculator';
 import { normalizeForSearch } from '@/lib/search/searchNormalize';
+import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
+import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import css from './Dps.module.css';
 
 export interface SearchChoice {
@@ -29,26 +31,34 @@ export default function BuildSearch({
   placeholder,
   choices,
   pick,
+  operators = false,
 }: {
   label: string;
   placeholder: string;
   choices: SearchChoice[];
   pick: (id: string) => void;
+  operators?: boolean;
 }) {
   const [query, setQuery] = useState('');
+  const { aliases } = useOperatorSearchCatalogue(operators && !!query.trim());
   const index = useMemo(
     () =>
-      choices.map((choice) => ({
+      operators ? [] : choices.map((choice) => ({
         choice,
         name: normalizeForSearch(choice.name),
         code: normalizeForSearch(choice.code || ''),
         aliases: (choice.aliases ?? []).map(normalizeForSearch),
       })),
-    [choices],
+    [choices, operators],
   );
   const matches = useMemo(() => {
     const term = normalizeForSearch(query.trim());
     if (!term) return choices.slice(0, 50);
+    if (operators) {
+      const rank = operatorSearchMatcher(query, aliases);
+      return choices.filter(choice => Number.isFinite(rank(choice)))
+        .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).slice(0, 50);
+    }
     return index
       .map(({ choice, name, code, aliases }) => ({
         choice,
@@ -65,7 +75,7 @@ export default function BuildSearch({
       .sort((a, b) => a.score - b.score)
       .slice(0, 50)
       .map((row) => row.choice);
-  }, [choices, index, query]);
+  }, [choices, index, query, operators, aliases]);
   return (
     <SearchInput
       label={label}

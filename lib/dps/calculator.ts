@@ -2,6 +2,7 @@ import { elements, sourceAction } from './sources';
 import { additionalEffects } from './effects';
 import { healingAtkBonus, healingForTargets, healingOutput } from './healing';
 import type { SkillReference, TargetRule } from './archivedSkills';
+import { getBaseStats, getTrustBonus, type OperatorStats } from '../operators/operatorStats';
 
 type Values = Record<string, number>;
 interface Candidate {
@@ -23,6 +24,7 @@ export interface Profile {
   normalTargets?: TargetRule;
   skillTiming?: Record<number, 'manual' | 'auto'>;
   trust: number;
+  buildStats?: OperatorStats;
   healingTrait?: Values;
   phases: { maxLevel: number; start: number; end: number; interval: number; block?: number }[];
   potential: Values[];
@@ -40,9 +42,12 @@ export interface Profile {
     useArchiveAction?: true;
   }[];
   alternateModule: Profile['module'];
+  thirdModule?: Profile['module'];
   module: null | {
     name: string;
     level: number;
+    statsOnly?: true;
+    importIndex?: number;
     stages: {
       stats: Values;
       tokenStats: Record<string, Values>;
@@ -59,6 +64,7 @@ export interface Build {
   elite: number;
   level: number;
   potential: number;
+  trust?: number;
   skill: number;
   rank: number;
   stage: number;
@@ -67,6 +73,7 @@ export interface Build {
   plotSummon: boolean;
   trapInRange: boolean;
   alternateModule: boolean;
+  thirdModule?: boolean;
   traitActive: boolean;
   control: 'none' | 'one' | 'both';
   stacked: boolean;
@@ -118,7 +125,7 @@ export function createBuild(p: Profile, id: number): Build {
     elite: p.phases.length - 1,
     level: p.phases.at(-1)!.maxLevel,
     potential: 1,
-    skill: ['phatm2', 'phatom', 'skadi2', 'haruka'].includes(operator) ? 2 : (recommendedSkill?.slot ?? 0),
+    skill: ['phatm2', 'phatom', 'skadi2', 'haruka', 'agoat2'].includes(operator) ? 2 : (recommendedSkill?.slot ?? 0),
     rank,
     stage: ['mlyss', 'ifrit', 'logos', 'ebnhlz', 'thorns', 'vvana'].includes(operator) ? 3 : 0,
     tenacity: false,
@@ -132,6 +139,7 @@ export function createBuild(p: Profile, id: number): Build {
   };
 }
 export function selectedModule(b: Build) {
+  if (b.thirdModule) return b.character.thirdModule;
   return (b.alternateModule && b.character.alternateModule) || b.character.module;
 }
 export function normalize(b: Build): Build {
@@ -164,7 +172,8 @@ function limits(b: Build) {
   const skill = b.character.skills.find(s => s.slot === b.skill);
   const action = skill?.archive?.actions[b.rank - 1];
   const rank = skill?.ranks[b.rank - 1] ?? {};
-  const block = Math.max(1, (b.character.phases[b.elite].block ?? 1) + (rank.block ?? 0));
+  const block = Math.max(1, (b.character.phases[b.elite].block ?? 1) + (rank.block ?? 0)
+    + (selectedModule(b)?.stages[b.stage - 1]?.stats.block_cnt ?? 0));
   const normal = b.character.normalTargets;
   const reviewed = reviewedTargets[b.operator + ':' + b.skill];
   const rule = !skill ? normal : skill.useArchiveAction
@@ -210,6 +219,8 @@ export function buildConditions(b: Build) {
         .filter(Boolean).join(' · ');
     case 'haruka':
       return b.skill === 2 ? (b.firstHealingCast ? 'First activation' : 'Second activation onward') : '';
+    case 'agoat2':
+      return b.stage && b.alternateModule && b.traitActive ? 'Ally with Elemental Injury' : '';
     case 'lumen':
       return [b.skill === 3 && (b.healingTargetHasStatus ? 'Every heal cleanses' : 'No status to cleanse'),
         b.distantHealingTarget && 'Distant ally'].filter(Boolean).join(' · ');
@@ -287,9 +298,12 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
   const mod = selectedModule(b)?.stages[b.stage - 1];
   const potential = p.potential.slice(0, b.potential - 1);
   const potStat = (key: string) => potential.reduce((sum, x) => sum + (x[key] ?? 0), 0);
+  const archivedPhase = p.buildStats?.phases[b.elite];
+  const trust = Math.min(100, b.trust ?? 100);
   const base =
-    Math.round(phase.start + ((phase.end - phase.start) * (b.level - 1)) / Math.max(1, phase.maxLevel - 1)) +
-    p.trust +
+    (archivedPhase ? getBaseStats(archivedPhase, b.level).atk
+      : Math.round(phase.start + ((phase.end - phase.start) * (b.level - 1)) / Math.max(1, phase.maxLevel - 1))) +
+    (p.buildStats ? getTrustBonus(p.buildStats, trust).atk : Math.round(p.trust * Math.floor(trust / 2) / 50)) +
     potStat('ATK') +
     (mod?.stats.atk ?? 0);
   function talent(index: number): Values {
@@ -317,6 +331,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
   if (p.id === 'phatom' && b.traitActive) buff += mod?.trait.atk ?? 0;
   if (p.id === 'angel' || p.id === 'threye' || p.id === 'chen') buff += second.atk ?? 0;
   let speed = 100 + potStat('ATTACK_SPEED') + (mod?.stats.attack_speed ?? 0) + (skill.attack_speed ?? 0);
+  if (p.id === 'agoat2' && b.traitActive) speed += mod?.trait.attack_speed ?? 0;
   if (p.id === 'monstr' && (!b.skill || b.skill === 2)) {
     if (b.skill === 2) buff += first.atk ?? 0;
     speed += (second.attack_speed ?? 0) * (skill.talent_scale ?? 1);
