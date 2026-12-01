@@ -1,6 +1,6 @@
 import type { ReleaseGateway } from './github';
 import type { ReleaseStore } from './store';
-import type { ReleaseCandidate, ReleaseCommand, ReleaseEntry, ReleaseQueueData } from './types';
+import { matchesStagedReview, type ReleaseCandidate, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData } from './types';
 
 export class ReleaseConflict extends Error {}
 
@@ -24,10 +24,11 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
 
   async function snapshot(): Promise<ReleaseQueueData> {
     if (gateway.staged) {
-      const [entries, ready] = await Promise.all([store.list(), gateway.staged.ready().catch(() => null)]);
+      const entries = await store.list();
+      const ready = await gateway.staged.ready(entries).catch(() => null);
       const pending = entries.find(entry => entry.state === 'publishing');
       const readySource = !pending && ready
-        ? entries.find(entry => entry.state === 'queued' && entry.version === ready.version && entry.source === ready.source)?.source ?? null
+        ? entries.find(entry => entry.state === 'queued' && matchesStagedReview(entry, ready))?.source ?? null
         : null;
       const [visible, build] = await Promise.all([
         archiveIncludedBuilds(entries, ready?.source),
@@ -78,9 +79,10 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
       const published = gateway.staged;
       if (entry.state === 'publishing' && entry.version) return refresh(entry);
       if (entry.state !== 'queued' || !entry.version) throw new ReleaseConflict('Queue the checked version for review.');
-      const pending = await published.ready();
-      if (!pending || pending.version !== entry.version || pending.source !== entry.source || pending.fingerprint !== entry.fingerprint
-        || pending.reviewOrigin !== entry.reviewOrigin) throw new ReleaseConflict('The staged build or its production base changed. Review the current build.');
+      const pending = await published.ready([entry]);
+      if (!pending || !matchesStagedReview(entry, pending)) {
+        throw new ReleaseConflict('The staged build or its production base changed. Review the current build.');
+      }
       if (!await store.start(entry, entry.source, actor)) throw new ReleaseConflict('The draft changed or another release is publishing.');
       try {
         await published.activate(pending.version, pending.previousVersion);

@@ -1,5 +1,5 @@
 import { approvePilotRelease, approvePreviewSource } from '../../scripts/deploy/release-approval.mjs';
-import { LIVE_ORIGIN, PREVIEW_ORIGIN, validCommit, type ReleaseCandidate } from './types';
+import { LIVE_ORIGIN, PREVIEW_ORIGIN, matchesStagedReview, validCommit, type ReleaseCandidate, type ReleaseEntry } from './types';
 import { cloudflareReleases, ReleaseProviderError } from './cloudflare';
 
 const repo = 'arkpedia/arkpedia';
@@ -131,14 +131,24 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
       if (status === 'pending') return { source, state: 'staging' as const };
       if (status === 'failed') return { source, state: 'needs_review' as const };
     },
-    async ready() {
+    async ready(reviewed: readonly ReleaseEntry[] = []) {
       const source = await main();
       const { workflow_runs: runs } = await github<{ workflow_runs: { id: number; head_sha: string; conclusion: string }[] }>(
         `${prefix}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`);
       const run = runs[0];
       if (run?.head_sha !== source || run.conclusion !== 'success') return null;
       const candidate = await cloudflare.current(source, run.id);
-      if (!candidate || await deployment(source) !== 'success') return null;
+      if (!candidate) return null;
+      try {
+        if (await deployment(source) !== 'success') return null;
+      } catch (error) {
+        if (!token || !(error instanceof GitHubError) || (error.status !== 403 && error.status !== 429)) throw error;
+        // Queue checked build saves a version only after Workers Builds succeeds.
+        // Reuse that evidence for this exact queued version if the public feed refuses the read.
+        const prior = reviewed.find(entry => entry.state === 'queued' && entry.target === null && matchesStagedReview(entry, candidate));
+        if (!prior) throw error;
+        if ((await identity('production')).source !== prior.base) return null;
+      }
       await approvePilotRelease({ repository: repo, runId: run.id, source, github: path => github(path) });
       return candidate;
     },

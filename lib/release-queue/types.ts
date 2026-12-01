@@ -39,6 +39,11 @@ export type ReleaseCommand =
 export const validCommit = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 
+export function matchesStagedReview(entry: ReleaseEntry, stage: Pick<ReleaseCandidate, 'source' | 'version' | 'fingerprint' | 'reviewOrigin'>) {
+  return entry.source === stage.source && entry.version === stage.version && entry.fingerprint === stage.fingerprint
+    && entry.reviewOrigin === stage.reviewOrigin;
+}
+
 export function reviewPaths(value: unknown): string[] {
   if (!Array.isArray(value) || !value.length || value.length > 12) throw Error('Enter 1–12 page paths to review.');
   const paths = value.map(path => {

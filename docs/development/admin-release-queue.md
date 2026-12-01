@@ -11,11 +11,14 @@ Native review URLs are enabled there while production version URLs stay disabled
 open that candidate's private copy. It has the Preview cache and no account database
 or production credentials.
 
-Publish only activates the recorded Cloudflare version. The API rechecks the latest
-CI run and the exact production baseline before doing so. A new main commit or a
-change to the serving version invalidates an older candidate. The same production
-health and fallback protections still apply. Notes stay private until the serving
-version and public health checks pass.
+Queue checked build requires a successful Workers Builds check before saving the
+queue entry. Publish rechecks main's latest GitHub Check, the Cloudflare staging
+receipt, the exact version, and the production baseline. If the public Workers
+Builds feed returns HTTP 403 or 429, Publish can reuse the successful check
+already verified when that exact version was queued. Explicit pending or failed
+checks block publication. A new main commit or a change to the serving version
+invalidates an older candidate. Notes stay private until the serving version and
+public health checks pass.
 
 Nightly data preparation selects the compiler already serving production, so a
 queued app build can wait without delaying data updates. The content publish gate
