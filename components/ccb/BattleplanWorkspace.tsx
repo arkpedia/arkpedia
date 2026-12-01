@@ -3,6 +3,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
 import BattleplanDialog, { jumpToDialogSection } from './BattleplanDialog';
 import BattleplanStage, { BattleplanStageDetails } from './BattleplanStage';
+import StageView from './StageView';
 import { CcbGlyph } from './art';
 import SeasonHub from './SeasonHub';
 import { CCB_TEXT as T } from './strings';
@@ -21,14 +22,14 @@ const ENEMY_STATS = ['hp', 'atk', 'def', 'res'] as const;
 const RISK_CATEGORIES = 'ccb-risk-categories';
 const riskSection = (id: string) => `ccb-risk-${id}`;
 
-export default function BattleplanWorkspace({ seasons, operators, operatorIcons, source }: BattleplanData) {
+export default function BattleplanWorkspace({ seasons, operators, operatorIcons, source, stageTileLegend }: BattleplanData) {
   const firstSeason = seasons.find(row => row.maps.some(site => site.main && site.details)) ?? seasons[0];
   const [seasonId, setSeason] = useState(firstSeason.id);
   const season = seasons.find(row => row.id === seasonId) ?? firstSeason;
   const [mapId, setMap] = useState((firstSeason.maps.find(row => row.main) ?? firstSeason.maps[0]).id);
   const [selections, setSelections] = useState<Record<string, string[]>>({});
   const [enemyId, setEnemy] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'map' | 'risks' | 'modifiers' | 'enemy' | 'presets' | null>(null);
+  const [dialog, setDialog] = useState<'map' | 'stage' | 'risks' | 'modifiers' | 'enemy' | 'presets' | null>(null);
   const [activeRiskGroup, setActiveRiskGroup] = useState<string | null>(null);
   const [handbook, setHandbook] = useState<BattleplanEnemy | null>(null);
   const squad = useRef<HTMLDivElement>(null);
@@ -149,7 +150,7 @@ export default function BattleplanWorkspace({ seasons, operators, operatorIcons,
       <aside className={`panel ${styles.riskRail}`}>{renderRiskBoard(true)}</aside>
       <div className={styles.results}>
         <div className={styles.overview}>
-          <BattleplanStage map={map} contracts={active} onOpenMap={() => setDialog('map')} />
+          <BattleplanStage map={map} contracts={active} onOpenMap={() => setDialog('map')} onOpenStage={() => setDialog('stage')} />
           <section className={`panel ${styles.enemySection}`} aria-label={T.enemies}>
             <div className={styles.row}><h2 className="section-title">Enemies</h2>
               {enemy && <button className="ghost btn-sm" type="button" aria-haspopup="dialog" onClick={() => setDialog('enemy')}>Enemy stats</button>}
@@ -186,6 +187,9 @@ export default function BattleplanWorkspace({ seasons, operators, operatorIcons,
 
     {dialog === 'map' && details && <BattleplanDialog wide label={`${map.name}: ${T.map}`} onClose={close}>
       <BattleplanStageDetails map={map} contracts={active} />
+    </BattleplanDialog>}
+    {dialog === 'stage' && details && <BattleplanDialog wide label={`${map.name}: ${T.stageView}`} onClose={close}>
+      <StageView slug={map.stage} tileLegend={stageTileLegend} />
     </BattleplanDialog>}
     {dialog === 'risks' && <BattleplanDialog label="Risks" className={styles.risksDialog} onClose={close}
       focusSection={activeRiskGroup === null ? null : riskSection(activeRiskGroup)}

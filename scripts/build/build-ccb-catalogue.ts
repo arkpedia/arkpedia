@@ -16,6 +16,8 @@ const catalogue: BattleplanData = {
   operators: getAllOperators().map(row => row.name).sort((a, b) => a.localeCompare(b)),
   operatorIcons: Object.fromEntries(getAllOperators().map(row => [row.name, getOperatorIconPath(row)])),
   source: archive.source,
+  // The stage view opened from the Stage card reads this table (StageDetailPanel's 'stage-tile-legend').
+  stageTileLegend: JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/stage-tile-legend.json'), 'utf8')),
 };
 const output = path.join(process.cwd(), 'public/_ccb');
 fs.mkdirSync(output, { recursive: true });

@@ -56,4 +56,6 @@ export interface BattleplanData {
   /** Roster icon path per operator name. */
   operatorIcons: Record<string, string>;
   source: string;
+  /** The stage page's tile legend, for the stage view opened from the Stage card. */
+  stageTileLegend: unknown;
 }
