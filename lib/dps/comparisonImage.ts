@@ -1,6 +1,7 @@
 import { buildConditions, buildLabel, burstThreshold, calculate, profile, type Build, type Target } from './calculator';
 import { fallout, firstBurst } from './breakpoints';
 import { damageBasis, dpsLabel } from './damageLabels';
+import { healingMeasures } from './healing';
 
 export type ImageView = 'condensed' | 'detailed';
 interface ExportOptions {
@@ -11,7 +12,7 @@ interface ExportOptions {
   target: Target;
   targetName: string;
   targetNote?: string;
-  healingView: boolean;
+  healingAllies?: number;
   series: { build: Build; value: string; colorToken: string; details?: string[] }[];
   timeline: HTMLTableElement | null;
 }
@@ -43,7 +44,7 @@ function plotImage(svg: SVGSVGElement, chartHeight: number) {
   return image;
 }
 
-function breakdown(b: Build, target: Target) {
+function breakdown(b: Build, target: Target, allies: number) {
   const r = calculate(b, target);
   const basis = damageBasis(r);
   const lines = [
@@ -54,7 +55,7 @@ function breakdown(b: Build, target: Target) {
       .filter(Boolean)
       .join(' · '),
   ];
-  if (r.hps === null) {
+  if (!r.healing || r.damage > 0) {
     lines.push(
       [
         number(r.damage) + ' damage ' + basis,
@@ -69,12 +70,18 @@ function breakdown(b: Build, target: Target) {
     );
   }
   if (r.healing) {
-    const { direct, regeneration, conditional, hps, note } = r.healing;
-    if (direct) lines.push(number(direct.amount) + ' per heal · every ' + seconds(direct.interval)
-      + ' · up to ' + direct.targets + (direct.targets === 1 ? ' ally' : ' allies'));
-    if (regeneration) lines.push(number(regeneration) + ' regeneration per second');
+    const { direct, cast, regeneration, conditional, note } = r.healing;
+    const { healingPerHeal, hps, totalHealing, directTargets } = healingMeasures(b, r.healing, allies);
+    const recipients = directTargets + (directTargets === 1 ? ' ally' : ' allies');
+    if (direct) lines.push(number(healingPerHeal) + ' per heal · every ' + seconds(direct.interval) + ' · ' + recipients);
+    if (cast) {
+      lines.push(number(healingPerHeal) + ' HP on cast · ' + recipients);
+      lines.push(number(cast.barrier.amount) + ' shared Elemental Injury barrier · ' + seconds(cast.barrier.duration));
+    }
+    if (regeneration) lines.push(number(regeneration * allies) + ' regeneration per second');
     if (conditional) lines.push(conditional.label + ' · ' + number(conditional.amount) + ' per pop');
-    if (hps !== null) lines.push(number(hps) + ' HPS per ally');
+    if (hps !== null) lines.push(number(hps) + ' HPS');
+    if (totalHealing !== null && !cast) lines.push(number(totalHealing) + ' HP per activation');
     if (note) lines.push(note);
   }
   if (r.splash) lines.push(number(r.splash) + ' adjacent-target injury ' + basis);
@@ -136,7 +143,7 @@ export async function renderComparisonImage({
   target,
   targetName,
   targetNote,
-  healingView,
+  healingAllies,
   series,
   timeline,
 }: ExportOptions) {
@@ -162,7 +169,7 @@ export async function renderComparisonImage({
     label: [buildLabel(build), calculate(build, target).source, buildConditions(build)]
       .filter(Boolean)
       .join(' · '),
-    details: view === 'detailed' ? details ?? breakdown(build, target) : [],
+    details: view === 'detailed' ? details ?? breakdown(build, target, healingAllies ?? 1) : [],
   }));
   // Capture the actual selected pair, activation delay and event rows on click.
   const deployment =
@@ -211,8 +218,8 @@ export async function renderComparisonImage({
     }
     textLine('ARKPEDIA  /  DPS CALCULATOR', 16, colors.teal, 700);
     textLine(metric, 35, colors.text, 700);
-    if (healingView) {
-      textLine(targetName + ' · Healing per second per ally', 19);
+    if (healingAllies !== undefined) {
+      textLine(targetName, 19);
     } else {
       textLine(
         [
@@ -277,7 +284,9 @@ export async function renderComparisonImage({
     if (view === 'detailed') {
       y += 10;
       textLine(
-        'Builds use 100% trust. DPS averages the source while active. Burst timing starts at first contact with an empty gauge on one surviving target.',
+        healingAllies !== undefined
+          ? 'Builds use 100% trust. Healing assumes the affected allies can receive the full heal. Timed totals estimate one skill activation.'
+          : 'Builds use 100% trust. DPS averages the source while active. Burst timing starts at first contact with an empty gauge on one surviving target.',
         16,
       );
     }

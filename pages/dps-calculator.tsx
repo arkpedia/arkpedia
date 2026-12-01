@@ -1,6 +1,5 @@
 import { withContentPage } from '@/lib/content/server';
-import { useContentUrl } from '@/lib/content/context';
-import { Fragment, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Fragment, useMemo, useRef, useState, type RefObject } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import BetaLabel from '@/components/ui/BetaLabel';
 import ActionPopover from '@/components/ui/ActionPopover';
@@ -23,13 +22,14 @@ import {
   burstThreshold,
 } from '@/lib/dps/calculator';
 import { firstBurst, fallout } from '@/lib/dps/breakpoints';
+import { healingMeasures } from '@/lib/dps/healing';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import BuildEditor, { CustomSkillDamage, DamageSource, TargetsHit } from '@/components/dps/BuildEditor';
 import SurvivalWorkspace from '@/components/dps/SurvivalWorkspace';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import type { EnemyPreset, EnemyLevel } from '@/lib/dps/enemyTargets';
-import { calculatorRosterVersion, loadDpsCatalogue, mergeCalculatorProfiles, type CalculatorRoster } from '@/lib/dps/survivalRoster';
+import { useCalculatorRoster } from '@/lib/dps/useCalculatorRoster';
 import { deploymentSequence } from '@/lib/dps/deployment';
 import { targetControls } from '@/lib/dps/controls';
 import { damageBasis, dpsLabel } from '@/lib/dps/damageLabels';
@@ -129,7 +129,7 @@ function DamageComposition({ builds, target }: { builds: Build[]; target: Target
     Elemental: 'var(--teal)',
   };
   const rows = builds.map((b, index) => ({ b, index, result: calculate(b, target) }))
-    .filter(({ result }) => result.available && (result.hps === null || result.damage > 0));
+    .filter(({ result }) => result.available && (!result.healing || result.damage > 0));
   const max = Math.max(1, ...rows.map((row) => row.result.damage));
   return (
     <details className={css.panel}>
@@ -163,7 +163,7 @@ function DamageComposition({ builds, target }: { builds: Build[]; target: Target
   );
 }
 
-function HealingBreakdown({ builds, results }: { builds: Build[]; results: ReturnType<typeof calculate>[] }) {
+function HealingBreakdown({ builds, results, allies }: { builds: Build[]; results: ReturnType<typeof calculate>[]; allies: number }) {
   const rows = results.flatMap((result, index) => result.healing ? [{ healing: result.healing, index }] : []);
   if (!rows.length) return null;
   return (
@@ -172,28 +172,34 @@ function HealingBreakdown({ builds, results }: { builds: Build[]; results: Retur
       <div className={`${css.scroll} sidescroll`}>
         <table>
           <thead>
-            <tr><th>Build</th><th>Direct heal</th><th>Regen per second</th><th>HPS per ally</th></tr>
+            <tr><th>Build</th><th>Direct heal</th><th>Regen per second</th><th>{allies === 1 ? 'HPS per ally' : 'Combined HPS'}</th></tr>
           </thead>
           <tbody>
             {rows.map(({ healing, index }) => {
               const b = builds[index];
+              const { healingPerHeal, hps, totalHealing, directTargets } = healingMeasures(b, healing, allies);
               return (
                 <Fragment key={b.id}>
-                  <tr className={healing.note || healing.conditional ? css.healingWithNotes : undefined}>
+                  <tr className={healing.note || healing.conditional || healing.cast ? css.healingWithNotes : undefined}>
                     <th scope="row">#{index + 1} {profile(b).name} {b.skill ? 'S' + b.skill : ''}</th>
                     <td>
                       {healing.direct ? <>
-                        {fmt(healing.direct.amount)} per heal
-                        <small>Every {fmt(healing.direct.interval)} s · up to {healing.direct.targets} {healing.direct.targets === 1 ? 'ally' : 'allies'}</small>
+                        {fmt(healingPerHeal)} per heal
+                        <small>Every {fmt(healing.direct.interval)} s · {directTargets} {directTargets === 1 ? 'ally' : 'allies'} healed</small>
+                      </> : healing.cast ? <>
+                        {allies === 1 ? `${fmt(healingPerHeal)} per ally on cast` : `${fmt(healingPerHeal)} across ${directTargets} allies on cast`}
                       </> : '—'}
                     </td>
-                    <td>{healing.regeneration ? fmt(healing.regeneration) : '—'}</td>
-                    <td>{healing.hps === null ? '—' : fmt(healing.hps)}</td>
+                    <td>{healing.regeneration ? fmt(healing.regeneration * allies) : '—'}</td>
+                    <td>{fmt(hps)}
+                      {totalHealing !== null && !healing.cast && <small>{fmt(totalHealing)} HP per activation</small>}
+                    </td>
                   </tr>
-                  {(healing.note || healing.conditional) && (
+                  {(healing.note || healing.conditional || healing.cast) && (
                     <tr>
                       <td colSpan={4}>
                         {healing.note && <small>{healing.note}</small>}
+                        {healing.cast && <small>Shared barrier · {fmt(healing.cast.barrier.amount)} Elemental Injury · {fmt(healing.cast.barrier.duration)} s</small>}
                         {healing.conditional && (
                           <small>{healing.conditional.label} · {fmt(healing.conditional.amount)} per pop</small>
                         )}
@@ -404,19 +410,7 @@ export default function DpsCalculator(props: CalculatorProps) {
   const [mode, setMode] = useState<(typeof modes)[number]['value']>('comparison');
   const [visitedSurvival, setVisitedSurvival] = useState(false);
   const hold = useSwitchHold(modeId);
-  const [roster, setRoster] = useState<CalculatorRoster>();
-  const [rosterError, setRosterError] = useState(false);
-  const [retryRoster, setRetryRoster] = useState(0);
-  const contentUrl = useContentUrl();
-  useEffect(() => {
-    const controller = new AbortController();
-    const path = '/dps-roster.json';
-    loadDpsCatalogue<CalculatorRoster>(contentUrl(path), path, controller.signal, value => value?.version === calculatorRosterVersion).then(value => {
-      if (!controller.signal.aborted) { setRoster(value); setRosterError(false); }
-    }).catch(() => { if (!controller.signal.aborted) setRosterError(true); });
-    return () => controller.abort();
-  }, [retryRoster, contentUrl]);
-  const profiles = useMemo(() => roster ? mergeCalculatorProfiles(roster, props.profiles) : props.profiles, [roster, props.profiles]);
+  const { roster, profiles, error: rosterError, retry: retryRoster } = useCalculatorRoster(props.profiles);
   return (
     <>
       <PageMeta title="DPS Calculator" path="/dps-calculator" noindex={!props.listed}
@@ -430,10 +424,7 @@ export default function DpsCalculator(props: CalculatorProps) {
           setMode(value);
         }} />
         {rosterError && <p role="status">The full roster couldn’t load.{' '}
-          <button type="button" className="ghost btn-sm" onClick={() => {
-            setRosterError(false);
-            setRetryRoster(count => count + 1);
-          }}>Retry</button>
+          <button type="button" className="ghost btn-sm" onClick={retryRoster}>Retry</button>
         </p>}
         <div ref={hold.ref} style={hold.style}>
           <div {...tabPanelProps(modeId, 'comparison')} hidden={mode !== 'comparison'} className={css.modePanel}>
@@ -484,6 +475,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
     return character && character !== build.character ? { ...build, character } : build;
   }), [buildDrafts, profiles]);
   const [baselineChoice, setBaseline] = useState<number>();
+  const [allies, setAllies] = useState(1);
   const timelineRef = useRef<HTMLTableElement>(null);
   const next = useRef(1),
     [targetInput, setTarget] = useState<Target>(initialTarget);
@@ -500,7 +492,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
       forms: enemyLevel.forms, selectedForm: enemyForm?.id } : undefined;
   const targetResults = useMemo(() => builds.map(build => calculate(build, target)), [builds, target]);
   const hasModeledSource = targetResults.some(result => result.available);
-  const hasDamageSource = targetResults.some(result => result.available && (result.hps === null || result.damage > 0));
+  const hasDamageSource = targetResults.some(result => result.available && (!result.healing || result.damage > 0));
   const multipleTargets = targetResults.some(result => result.targetCount > 1 || result.openingTargets > 1);
   const openingResults = useMemo(() => target.burst === 'None'
     ? targetResults : builds.map(build => calculate(build, { ...target, burst: 'None' })), [builds, target, targetResults]);
@@ -708,6 +700,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                   builds={builds}
                   target={target}
                   baselineId={baselineId}
+                  allies={allies}
+                  setAllies={setAllies}
                 /> : <section className={css.panel}><h2 className="section-title">Build comparison</h2>
                   <p>Select a modeled damage or healing source to plot a comparison.</p>
                 </section>}
@@ -726,7 +720,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                       <tbody>
                         {builds.map((b, index) => {
                           const r = targetResults[index];
-                          if (!r.available || r.hps !== null && r.damage === 0) return null;
+                          if (!r.available || r.healing && r.damage === 0) return null;
                           return (
                             <tr key={b.id}>
                               <th>
@@ -755,7 +749,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                     DPS averages repeating damage while the source is active. A single cast or trigger shows its damage total.
                   </small>
                 </section>}
-                <HealingBreakdown builds={builds} results={targetResults} />
+                <HealingBreakdown builds={builds} results={targetResults} allies={allies} />
               </>
             )}
           </div>
@@ -907,16 +901,19 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
   );
 }
 
-export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator', async () => {
+async function reviewedCalculatorData() {
   const { default: archive } = await import('@/config/dps-profiles.json');
+  return { profiles: archive.operators as unknown as Profile[], dataSource: archive.source };
+}
+
+export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator', async () => {
   const enemies = process.env.ARKPEDIA_EXPORT_CONTENT === '1'
     ? (await import('@/lib/dps/enemyTargets')).enemyTargets()
     : (await import('@/data/dps-enemy-presets.json')).default as EnemyPreset[];
   return {
     props: {
       enemies,
-      profiles: archive.operators as unknown as Profile[],
-      dataSource: archive.source,
+      ...await reviewedCalculatorData(),
     },
   };
 }, {
@@ -924,6 +921,8 @@ export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator'
   finalize: async props => {
     const { readPublicPageVisibility } = await import('@/lib/page-visibility/store');
     const visibility = await readPublicPageVisibility();
-    return { ...props, listed: visibility.listed.includes('dps') };
+    // Reviewed profiles belong to the deployed calculator, as in Operator Trends.
+    // The live content release can still carry a snapshot from the previous build.
+    return { ...props, ...await reviewedCalculatorData(), listed: visibility.listed.includes('dps') };
   },
 });

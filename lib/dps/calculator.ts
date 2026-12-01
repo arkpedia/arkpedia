@@ -1,6 +1,6 @@
 import { elements, sourceAction } from './sources';
 import { additionalEffects } from './effects';
-import { healingAtkBonus, healingOutput } from './healing';
+import { healingAtkBonus, healingForTargets, healingOutput } from './healing';
 import type { SkillReference, TargetRule } from './archivedSkills';
 
 type Values = Record<string, number>;
@@ -72,6 +72,8 @@ export interface Build {
   stacked: boolean;
   penetrationStacks?: number;
   firstHealingCast?: boolean;
+  healingTargetHasStatus?: boolean;
+  distantHealingTarget?: boolean;
   abyssalAlly?: boolean;
   twoAlliesInRange?: boolean;
   lowCostHealingTarget?: boolean;
@@ -208,6 +210,9 @@ export function buildConditions(b: Build) {
         .filter(Boolean).join(' · ');
     case 'haruka':
       return b.skill === 2 ? (b.firstHealingCast ? 'First activation' : 'Second activation onward') : '';
+    case 'lumen':
+      return [b.skill === 3 && (b.healingTargetHasStatus ? 'Every heal cleanses' : 'No status to cleanse'),
+        b.distantHealingTarget && 'Distant ally'].filter(Boolean).join(' · ');
     case 'susuro':
       return [b.lowCostHealingTarget && 'Ally costs 10 DP or less', b.healingTargetBelowHalf && b.stage && 'Ally below 50% HP']
         .filter(Boolean).join(' · ');
@@ -312,6 +317,10 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
   if (p.id === 'phatom' && b.traitActive) buff += mod?.trait.atk ?? 0;
   if (p.id === 'angel' || p.id === 'threye' || p.id === 'chen') buff += second.atk ?? 0;
   let speed = 100 + potStat('ATTACK_SPEED') + (mod?.stats.attack_speed ?? 0) + (skill.attack_speed ?? 0);
+  if (p.id === 'monstr' && (!b.skill || b.skill === 2)) {
+    if (b.skill === 2) buff += first.atk ?? 0;
+    speed += (second.attack_speed ?? 0) * (skill.talent_scale ?? 1);
+  }
   if (p.id === 'skadi' && b.traitActive) speed += mod?.trait.attack_speed ?? 0;
   if (p.id === 'angel') {
     speed += first.attack_speed ?? 0;
@@ -437,7 +446,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     parts[custom.type] = boundedCount(custom.hits, 100) * mitigate(base * Math.min(10000, custom.percent) / 100, custom.type, t);
     const cadence = custom.interval && Number.isFinite(custom.interval) && custom.interval > 0
       ? Math.max(0.1, Math.min(1200, custom.interval)) : null;
-    source = { parts, cadence, injury: 0, name: selected!.name, unit: cadence ? 'attack' : 'cast',
+    source = { parts, cadence, strikes: boundedCount(custom.hits, 100), injury: 0, name: selected!.name, unit: cadence ? 'attack' : 'cast',
       note: 'Custom estimate using the build’s base ATK and the entered damage values.' };
   }
   if (archiveAction) {
@@ -448,11 +457,12 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     const damageTarget = type === 'Physical' && skill.def_ignore
       ? { ...t, def: Math.max(0, t.def - skill.def_ignore) } : t;
     const parts: Record<DamageType, number> = { Physical: 0, Arts: 0, True: 0, Elemental: 0 };
+    const repeats = skill.hits ?? (archiveAction.kind === 'attack' && !skill.atk_scale ? hits : 1);
+    const bombs = skill.bombs ? Math.min(skill.bombs, targetCount) : 1;
     if (archiveAction.kind !== 'attack' || p.basicAttack !== 'None' || ['Liberator', 'Phalanx Caster'].includes(branch)) {
-      const repeats = skill.hits ?? (archiveAction.kind === 'attack' && !skill.atk_scale ? hits : 1);
       parts[type] = repeats * mitigate(atk * scale * rangeScale, type, damageTarget);
       if (skill.followup_hits) parts[type] += skill.followup_hits * mitigate(atk * skill.followup_scale, type, damageTarget);
-      if (skill.bombs) parts[type] *= Math.min(skill.bombs, targetCount);
+      parts[type] *= bombs;
       if (archiveAction.splashScale) {
         secondaryDamage = repeats * mitigate(atk * scale * rangeScale * archiveAction.splashScale, type, damageTarget);
       }
@@ -461,6 +471,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
       parts,
       cadence: archiveAction.kind === 'cast' || archiveAction.kind === 'trigger' ? null
         : archiveAction.kind === 'tick' ? skill.period : interval,
+      strikes: (repeats + (skill.followup_hits ?? 0)) * bombs,
       unit: archiveAction.kind,
       name: selected!.name,
       injury: 0,
@@ -481,6 +492,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
       name: 'Blood’s Whisper tick',
       cadence: skill.interval_damage,
       unit: 'tick',
+      strikes: 1,
       note: 'Tick rate only during the summon’s active damage window. Redeployment and lure travel are excluded.',
     };
     splash = 0;
@@ -514,6 +526,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
       name: token.name + (oneUse ? ' activation' : usesOwner ? ' aura' : ' attack'),
       injury: 0,
       cadence: oneUse ? null : usesOwner ? skill.interval : tokenInterval,
+      strikes: 1,
       unit: oneUse ? (p.id === 'otter' ? 'detonation' : 'activation') : usesOwner ? 'tick' : 'attack',
       note:
         'One summon. ' +
@@ -536,7 +549,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
         : 0;
   }
   const healing = available && !custom ? healingOutput(b, atk, interval, skill, first, second, mod?.trait ?? {}) : null;
-  const healingOnly = healing?.hps != null;
+  const healingOnly = !!(healing?.direct || healing?.cast || healing?.regeneration);
   if (!available || healingOnly) {
     components.Physical = 0;
     components.Arts = 0;
@@ -561,14 +574,20 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     effects: available && !archiveAction && !custom ? additionalEffects(p.id, b.skill, atk, skill, first, mod?.trait ?? {}, t) : [],
     interval: cadence,
     attackInterval: interval,
-    source: !available ? selected!.name : healingOnly ? (healing.direct ? 'Direct healing' : 'Regeneration aura') : source?.name ?? (b.skill ? 'Skill attacks' : defaultSource(b)),
+    source: !available ? selected!.name : healingOnly
+      ? (healing.direct ? 'Direct healing' : healing.cast ? 'Instant group heal' : 'Regeneration aura')
+      : source?.name ?? (b.skill ? 'Skill attacks' : defaultSource(b)),
     damageUnit: source?.unit ?? 'attack',
     note: source?.note ?? '',
     element: elements[p.id],
     components,
     damage,
+    // Mean damage of one strike across all affected enemies. Secondary damage
+    // components on the same strike are included in that strike.
+    damagePerHit: empowered ? empowered.damagePerHit * targetCount : damage / (source?.strikes ?? hits),
     dps: cadence ? damage / cadence : null,
     healing,
+    healingPerHeal: healing && (healing.direct || healing.cast) ? healingForTargets(healing, 1).perHeal : null,
     hps: healing?.hps ?? null,
     injury: available ? injury : 0,
     splash: available ? splash : 0,
