@@ -15,7 +15,7 @@ const eventDecisions = {
 type Decision = keyof typeof eventDecisions;
 type Command = { action: 'import'; content: unknown } |
   { action: 'create'; content: CommunityEvent } |
-  { action: 'save'; id: string; revision: number; content: CommunityEvent } |
+  { action: 'save' | 'update'; id: string; revision: number; content: CommunityEvent } |
   { action: Decision; id: string; revision: number };
 
 const kinds = [
@@ -25,8 +25,9 @@ const kinds = [
   { value: 'guest', label: 'Guest appearance' },
 ] as const;
 
-function EventEditor({ event, busy, save, close }: {
+function EventEditor({ event, published = false, busy, save, close }: {
   event?: CommunityEvent;
+  published?: boolean;
   busy: boolean;
   save: (event: CommunityEvent) => void;
   close: () => void;
@@ -71,7 +72,7 @@ function EventEditor({ event, busy, save, close }: {
     <label>Source link<input className="text-input" name="url" required type="url" placeholder="https://" defaultValue={event?.url} /></label>
     <div className={styles.row}>
       <button type="button" className="ghost btn-sm" disabled={busy} onClick={close}>Cancel</button>
-      <button type="submit" className="primary btn-sm" disabled={busy}>Save draft</button>
+      <button type="submit" className="primary btn-sm" disabled={busy}>{published ? 'Save changes' : 'Save draft'}</button>
     </div>
   </form>;
 }
@@ -113,6 +114,10 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
           : 'Event published. It will appear after World refreshes.');
       }
       if (command?.action === 'save') setMessage('Draft saved.');
+      if (command?.action === 'update') {
+        setMessage(demo ? 'Sample event updated.' : result.refreshed ? 'Event updated. World was refreshed.'
+          : 'Event updated. Changes will appear after World refreshes.');
+      }
       if (command?.action === 'discard') setMessage('Draft discarded.');
       if (command) setModal(undefined);
     } catch (cause) {
@@ -135,6 +140,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
   }
 
   const decision = typeof modal === 'object' && modal.action !== 'edit' ? modal.action : undefined;
+  const editingPublished = typeof modal === 'object' && modal.action === 'edit' && modal.draft.publishedAt !== null;
   const drafts = entries?.filter(entry => entry.publishedAt === null);
   const published = entries?.filter(entry => entry.publishedAt !== null);
   const row = (draft: OfflineEventDraft) => {
@@ -146,8 +152,8 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
       </div>
       <div className={styles.row}>
         <a className="ghost btn-sm" href={event.url} target="_blank" rel="noreferrer">Source <ExternalLinkIcon /></a>
+        <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setModal({ action: 'edit', draft })}>Edit</button>
         {publishedAt === null && <>
-          <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setModal({ action: 'edit', draft })}>Edit</button>
           <button type="button" className="primary btn-sm" disabled={busy} onClick={() => setModal({ action: 'publish', draft })}>Publish</button>
           <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setModal({ action: 'discard', draft })}>Discard</button>
         </>}
@@ -171,11 +177,11 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
       {drafts && (drafts.length ? <ul className={styles.pages} aria-label="Draft events">{drafts.map(row)}</ul>
         : <p className="hint">No drafts to review.</p>)}
       {!!published?.length && <details className={styles.history}><summary>Published from Admin</summary>
-        <ul className={styles.pages}>{published.map(row)}</ul>
+        <ul className={styles.pages} aria-label="Published events">{published.map(row)}</ul>
       </details>}
     </div>
     {modal && <ImportDialog title={modal === 'import' ? 'Import offline event drafts'
-      : modal === 'create' ? 'New offline event draft' : modal.action === 'edit' ? 'Edit offline event draft'
+      : modal === 'create' ? 'New offline event draft' : modal.action === 'edit' ? (editingPublished ? 'Edit published event' : 'Edit offline event draft')
       : modal.action === 'publish' ? 'Publish to World?' : 'Discard this draft?'} onClose={close} dismissible={!busy}>
       {error && <p role="alert">{error}</p>}
       {modal === 'import' ? <form className={styles.note} onSubmit={importBatch}>
@@ -185,8 +191,8 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
         <div><button type="submit" className="primary btn-sm" disabled={busy || !batch.trim()}>Import as drafts</button></div>
       </form> : modal === 'create' ? <EventEditor busy={busy} close={close}
         save={content => void refresh({ action: 'create', content })} />
-      : modal.action === 'edit' ? <EventEditor key={modal.draft.id} event={modal.draft.event} busy={busy}
-        close={close} save={content => void refresh({ action: 'save', id: modal.draft.id, revision: modal.draft.revision, content })} />
+      : modal.action === 'edit' ? <EventEditor key={modal.draft.id} event={modal.draft.event} published={editingPublished} busy={busy}
+        close={close} save={content => void refresh({ action: editingPublished ? 'update' : 'save', id: modal.draft.id, revision: modal.draft.revision, content })} />
       : <div className={styles.note}>
         <p>{modal.draft.event.name}</p>
         <div className={styles.row}>

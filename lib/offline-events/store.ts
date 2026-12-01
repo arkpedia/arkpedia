@@ -25,12 +25,12 @@ export async function importOfflineEventDrafts(db: D1Database, events: Community
   return results.reduce((count, result) => count + result.meta.changes, 0);
 }
 
-export async function saveOfflineEventDraft(db: D1Database, id: string, revision: number, event: CommunityEvent, actor: string) {
+export async function saveOfflineEvent(db: D1Database, id: string, revision: number, event: CommunityEvent, actor: string, published: boolean) {
   const key = offlineEventKey(event);
   return db.prepare(`UPDATE offline_events SET event_key = ?, payload = ?, updated_at = ?, actor = ?, revision = revision + 1
-    WHERE id = ? AND revision = ? AND published_at IS NULL
+    WHERE id = ? AND revision = ? AND (published_at IS NOT NULL) = ?
     AND NOT EXISTS (SELECT 1 FROM offline_events WHERE event_key = ? AND id <> ?) RETURNING id`)
-    .bind(key, JSON.stringify(event), Date.now(), actor, id, revision, key, id).first<{ id: string }>();
+    .bind(key, JSON.stringify(event), Date.now(), actor, id, revision, Number(published), key, id).first<{ id: string }>();
 }
 
 export async function decideOfflineEventDraft(db: D1Database, id: string, revision: number, action: 'publish' | 'discard', actor: string) {

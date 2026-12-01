@@ -78,7 +78,7 @@ test('review existing pages, save an optional major note, and approve a release'
   expect(entry.note?.major).toBe(true);
 });
 
-test('import and create offline event drafts and publish only the reviewed entry', async ({ page }, info) => {
+test('import, create, publish and edit offline events in Admin', async ({ page }, info) => {
   const event = {
     name: 'Sample Endfield exhibition', country: 'Japan', lat: 35.67, lng: 139.76,
     startTime: '2026-12-16T10:00:00+09:00', endTime: '2026-12-21T18:00:00+09:00',
@@ -156,6 +156,30 @@ test('import and create offline event drafts and publish only the reviewed entry
   await expect(meetup).not.toBeVisible();
   await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
   await section.getByText('Published from Admin').click();
-  await expect(section.getByText('Arknights fan meetup')).toBeVisible();
+  const published = section.getByRole('list', { name: 'Published events' });
+  const publishedEdit = published.getByRole('button', { name: 'Edit', exact: true });
+  await expect(published.getByText('Arknights fan meetup')).toBeVisible();
+  await expect(published.getByRole('button', { name: 'Publish', exact: true })).toHaveCount(0);
+  await publishedEdit.focus();
+  await publishedEdit.press('Enter');
+  const publishedEditor = page.getByRole('dialog', { name: 'Edit published event' });
+  const source = publishedEditor.getByLabel('Source link');
+  await expect(source).toHaveValue('https://example.org/fan-meetup');
+  await source.fill('https://example.org/cancelled');
+  await source.press('Escape');
+  await expect(publishedEdit).toBeFocused();
+  await expect(published.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://example.org/fan-meetup');
+  await publishedEdit.press('Enter');
+  await source.fill('https://example.org/corrected-source');
+  await publishedEditor.getByLabel('Ends (local time)').fill('2026-12-16T19:00:30');
+  await publishedEditor.getByRole('button', { name: 'Save changes' }).click();
+  await expect(section.getByRole('status')).toHaveText('Event updated. World was refreshed.');
+  await expect(publishedEdit).toBeFocused();
+  await section.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(published.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://example.org/corrected-source');
+  await expect(drafts.getByText('Arknights fan meetup')).toHaveCount(0);
+  await publishedEdit.click();
+  await expect(publishedEditor.getByLabel('Ends (local time)')).toHaveValue('2026-12-16T19:00:30');
+  await publishedEditor.getByRole('button', { name: 'Cancel' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
