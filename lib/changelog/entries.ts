@@ -34,14 +34,6 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    at: '2026-12-01T08:50:29Z',
-    changed: [{
-      title: 'More DPS Calculator measures',
-      detail: 'Compare damage per hit, total skill damage, and Eyjafjalla the Hvít Aska’s healing, regeneration and Elemental Injury recovery.',
-      href: '/dps-calculator',
-    }],
-  },
-  {
     at: '2026-11-30T15:02:31Z',
     added: [{
       title: 'Mark operators as owned in Pull or Skip',
