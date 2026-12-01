@@ -58,4 +58,6 @@ export interface BattleplanData {
   source: string;
   /** The stage page's tile legend, for the stage view opened from the Stage card. */
   stageTileLegend: unknown;
+  /** The Holographic Combat Matrix batches, newest first (lib/ccb/matrix.ts). */
+  matrix: import('./matrix').MatrixCatalogue;
 }

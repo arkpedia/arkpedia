@@ -23,6 +23,4 @@ export const MATRIX_TEXT = {
   trimmed: 'Trimmed medal',
   maximum: (n: number) => `of ${n}`,
   unofficial: 'Global has not run this batch: names and indicator texts are shown in the original Chinese.',
-  chineseTexts: 'Indicator texts are the original Chinese where the page has no summary of its own.',
-  source: 'View the indicator source ↗',
 } as const;

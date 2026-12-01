@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
 import BattleplanDialog, { jumpToDialogSection } from './BattleplanDialog';
@@ -16,13 +16,20 @@ import {
 } from '@/lib/ccb/modifiers';
 import type { BattleplanData, BattleplanEnemy } from '@/lib/ccb/types';
 import type { PresetRisks } from '@/lib/ccb/presets';
+import { baseSelection, matrixScore, matrixSeasons, maximumMatrixScore, toggleIndicator } from '@/lib/ccb/matrix';
+import { MatrixBoard, MatrixHub } from '@/components/matrix/MatrixWorkspace';
+import { MATRIX_TEXT } from '@/components/matrix/strings';
 import styles from './Battleplan.module.css';
 
 const ENEMY_STATS = ['hp', 'atk', 'def', 'res'] as const;
 const RISK_CATEGORIES = 'ccb-risk-categories';
 const riskSection = (id: string) => `ccb-risk-${id}`;
 
-export default function BattleplanWorkspace({ seasons, operators, operatorIcons, source, stageTileLegend }: BattleplanData) {
+/** `mode` 'matrix' shows the Holographic Combat Matrix: its own batch picker and indicator board over the same stage,
+ *  enemy and operator panels. */
+export default function BattleplanWorkspace({ seasons: battleplanSeasons, operators, operatorIcons, source, stageTileLegend, matrix, mode = 'ccb' }: BattleplanData & { mode?: 'ccb' | 'matrix' }) {
+  const matrixMode = mode === 'matrix';
+  const seasons = useMemo(() => matrixMode ? matrixSeasons(matrix) : battleplanSeasons, [matrixMode, matrix, battleplanSeasons]);
   const firstSeason = seasons.find(row => row.maps.some(site => site.main && site.details)) ?? seasons[0];
   const [seasonId, setSeason] = useState(firstSeason.id);
   const season = seasons.find(row => row.id === seasonId) ?? firstSeason;
@@ -44,7 +51,10 @@ export default function BattleplanWorkspace({ seasons, operators, operatorIcons,
   const details = map.details;
   const enemies = details?.enemies ?? [];
   const all = map.groups.flatMap(group => group.contracts);
-  const selected = selections[identity] ?? [];
+  // The Matrix stage behind this map: it starts with its base indicators on.
+  const matrixStage = matrixMode ? matrix.find(row => row.id === season.id)?.stages.find(row => row.id === map.id) : undefined;
+  const initial = matrixStage ? baseSelection(matrixStage) : [];
+  const selected = selections[identity] ?? initial;
   const active = all.filter(contract => selected.includes(contract.id));
   const names = Object.fromEntries([...enemies, ...(details?.variants ?? [])].map(enemy => [enemy.id, enemy.name]));
   const hiddenGroups = new Set(active.flatMap(contract => contract.effects
@@ -55,8 +65,8 @@ export default function BattleplanWorkspace({ seasons, operators, operatorIcons,
   const replacement = replacedId !== enemy?.id ? details?.variants.find(row => row.id === replacedId) : undefined;
   const combatEnemy = replacement ?? enemy;
   const enemyStats = combatEnemy ? modifiedStats(combatEnemy.stats, active, { side: 'enemy', id: combatEnemy.id }) : null;
-  const score = totalRisk(map.groups, selected);
-  const max = maximumRisk(map.groups);
+  const score = matrixStage ? matrixScore(matrixStage, selected) : totalRisk(map.groups, selected);
+  const max = matrixStage ? maximumMatrixScore(matrixStage) : maximumRisk(map.groups);
   const close = () => setDialog(null);
   const openRisks = (groupId: string | null) => {
     if (dialog === 'risks' && groupId !== null && groupId === activeRiskGroup) {
@@ -67,7 +77,7 @@ export default function BattleplanWorkspace({ seasons, operators, operatorIcons,
     setDialog('risks');
   };
   const updateSelection = (update: (current: string[]) => string[]) => {
-    setSelections(current => ({ ...current, [identity]: update(current[identity] ?? []) }));
+    setSelections(current => ({ ...current, [identity]: update(current[identity] ?? initial) }));
   };
   const loadRisks = (risks: PresetRisks) => {
     setSeason(risks.seasonId);
@@ -117,37 +127,43 @@ export default function BattleplanWorkspace({ seasons, operators, operatorIcons,
   }
 
   return <main className={styles.workspace}>
-    <SeasonHub seasons={seasons} season={season} map={map} onMap={value => {
+    {matrixMode ? <MatrixHub batches={matrix} batchId={season.id} stageId={map.id}
+      onStage={value => { setMap(value); setEnemy(null); }}
+      onBatch={value => { if (value === seasonId) return; setSeason(value); setMap(matrix.find(row => row.id === value)!.stages[0].id); setEnemy(null); }} />
+    : <SeasonHub seasons={seasons} season={season} map={map} onMap={value => {
       setMap(value); setEnemy(null);
     }} onSeason={value => {
       const next = seasons.find(row => row.id === value)!;
       if (value === seasonId) return;
       setSeason(value); setMap((next.maps.find(row => row.main) ?? next.maps[0]).id); setEnemy(null);
-    }} />
+    }} />}
     <div className={styles.workspaceBar}>
       <div className={styles.mapIdentity}>
         {map.logo && <CcbGlyph kind="stagelogo" id={map.logo} className={styles.categoryGlyph} />}
         <div>
           <h2 className="entity-title entity-title-sm">{map.name}</h2>
-          <span className={styles.kicker}>{T.seasonLabel(season.number)} · {map.area}</span>
+          <span className={styles.kicker}>{matrixStage ? `${MATRIX_TEXT.batch(season.number)} · ${matrixStage.code}` : T.seasonLabel(season.number)} · {map.area}</span>
         </div>
       </div>
       <div className={styles.workspaceActions}>
-        <a href="#ccb-battlefields" className="ghost btn-sm">Battlefields</a>
+        {!matrixMode && <a href="#ccb-battlefields" className="ghost btn-sm">Battlefields</a>}
         <button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={!details?.preview && !details?.fullPreview && !details?.layout}
           aria-label={T.mapOpen(map.name)} onClick={() => setDialog('map')}>Map</button>
-        <button type="button" className={`ghost btn-sm ${styles.mobileRisks}`} aria-haspopup="dialog" onClick={() => openRisks(null)}>Risks</button>
-        <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => setDialog('presets')}>Presets</button>
+        {!matrixMode && <button type="button" className={`ghost btn-sm ${styles.mobileRisks}`} aria-haspopup="dialog" onClick={() => openRisks(null)}>Risks</button>}
+        {!matrixMode && <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => setDialog('presets')}>Presets</button>}
         <div className={styles.riskReadout}>
-          <span className={styles.kicker}>{T.totalRisk}</span>
-          <output aria-label="Contract score" aria-live="polite">▲ {score}</output>
+          <span className={styles.kicker}>{matrixMode ? MATRIX_TEXT.score : T.totalRisk}</span>
+          <output aria-label="Contract score" aria-live="polite">{matrixMode ? '' : '▲ '}{score}</output>
           <span className={styles.groupScore}> / {max}</span>
         </div>
       </div>
     </div>
 
-    <div className={styles.resultsGrid}>
-      <aside className={`panel ${styles.riskRail}`}>{renderRiskBoard(true)}</aside>
+    {matrixStage && <MatrixBoard stage={matrixStage} selected={selected}
+      onToggle={id => updateSelection(current => toggleIndicator(matrixStage, current, id))}
+      onClear={() => updateSelection(() => initial)} />}
+    <div className={`${styles.resultsGrid} ${matrixMode ? styles.noRail : ''}`}>
+      {!matrixMode && <aside className={`panel ${styles.riskRail}`}>{renderRiskBoard(true)}</aside>}
       <div className={styles.results}>
         <div className={styles.overview}>
           <BattleplanStage map={map} contracts={active} onOpenMap={() => setDialog('map')} onOpenStage={() => setDialog('stage')} />

@@ -5,7 +5,9 @@ import { archive, mapDetails } from '../../lib/ccb/server';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getOperatorIconPath } from '../../lib/operators/operatorIcon';
 import type { BattleplanData } from '../../lib/ccb/types';
+import type { MatrixArchive } from '../../lib/ccb/matrix';
 
+const matrix = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/ccb-matrix.json'), 'utf8')) as MatrixArchive;
 const catalogue: BattleplanData = {
   seasons: [...archive.seasons].reverse().map(season => ({ ...season, maps: season.maps.map(map => {
     const details = mapDetails(map.stage);
@@ -17,6 +19,8 @@ const catalogue: BattleplanData = {
   operatorIcons: Object.fromEntries(getAllOperators().map(row => [row.name, getOperatorIconPath(row)])),
   source: archive.source,
   // The stage view opened from the Stage card reads this table (StageDetailPanel's 'stage-tile-legend').
+  // Newest batch first, as the game opens on it. A stage's map and enemies come once its record is published.
+  matrix: [...matrix.batches].sort((a, b) => b.number - a.number).map(batch => ({ ...batch, stages: batch.stages.map(stage => ({ ...stage, details: mapDetails(stage.id) })) })),
   stageTileLegend: JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/stage-tile-legend.json'), 'utf8')),
 };
 const output = path.join(process.cwd(), 'public/_ccb');

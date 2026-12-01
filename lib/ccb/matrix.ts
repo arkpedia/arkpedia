@@ -1,4 +1,4 @@
-import type { Contract, RuneEffect } from './types';
+import type { BattleplanData, Contract, MapDetails, RuneEffect } from './types';
 
 /** One indicator of a Holographic Combat Matrix stage (the game's recalRune). */
 export interface MatrixIndicator {
@@ -10,7 +10,9 @@ export interface MatrixIndicator {
   exclusion: string | null;
   family: string;
   icon: string | null;
-  description: string;
+  /** The official English, where Global has run the batch. */
+  description: string | null;
+  originalDescription: string;
   effects: RuneEffect[];
 }
 export interface MatrixStage {
@@ -23,7 +25,8 @@ export interface MatrixStage {
   originalOrigin: string;
   originType: string | null;
   originalOriginType: string;
-  description: string;
+  description: string | null;
+  originalDescription: string;
   series: string | null;
   originalSeries: string;
   logo: string;
@@ -32,8 +35,10 @@ export interface MatrixStage {
   platedScore: number;
   indicators: MatrixIndicator[];
 }
-export interface MatrixBatch { id: string; number: number; startTs: number; pic: string; stages: MatrixStage[] }
+export interface MatrixBatch { id: string; number: number; startTs: number; pic: string; /** Global has run it: its texts are the official English. */ official: boolean; stages: MatrixStage[] }
 export interface MatrixArchive { source: string; note: string; batches: MatrixBatch[] }
+/** A batch as the catalogue ships it: each stage with its map and enemy records, once they are published. */
+export type MatrixCatalogue = (Omit<MatrixBatch, 'stages'> & { stages: (MatrixStage & { details: MapDetails | null })[] })[];
 
 /** The indicators in the rows the game draws: alone, or as a group of alternatives ("OR"). */
 export interface IndicatorSlot { key: string; alternatives: MatrixIndicator[]; fixed: boolean }
@@ -70,7 +75,18 @@ export function maximumMatrixScore(stage: MatrixStage): number {
   return indicatorSlots(stage, false).reduce((sum, slot) => sum + Math.max(...slot.alternatives.map(item => item.score)), 0);
 }
 
-/** The same shape the Contingency Contract helpers read, so effects are summarised by the one set of rules. */
+/** The same shape the Contingency Contract helpers read, so effects are applied by the one set of rules. */
 export function asContract(row: MatrixIndicator): Contract {
-  return { id: row.id, runeId: row.id, name: '', description: row.description, score: row.score, icon: row.icon ?? undefined, group: row.family, exclusion: row.exclusion, effects: row.effects, x: 0, y: 0, adjacent: [] };
+  return { id: row.id, runeId: row.id, name: '', description: row.description ?? row.originalDescription, score: row.score, icon: row.icon ?? undefined, group: row.family, exclusion: row.exclusion, effects: row.effects, x: 0, y: 0, adjacent: [] };
+}
+
+type Seasons = BattleplanData['seasons'];
+/** The batches as the Battleplan workspace's seasons and maps, so its stage, enemy and operator panels serve both modes. */
+export function matrixSeasons(batches: MatrixCatalogue): Seasons {
+  return batches.map(batch => ({ id: batch.id, name: `Batch #${batch.number}`, number: batch.number, maps: batch.stages.map(stage => ({
+    id: stage.id, stage: stage.id, name: stage.name ?? stage.originalName, originalName: stage.originalName, area: stage.origin ?? stage.originalOrigin, main: false, logo: stage.logo,
+    details: stage.details,
+    groups: [true, false].map(essential => ({ id: essential ? 'base' : 'extra', name: essential ? 'Base' : 'Extra', originalName: '', x: 0, y: 0, width: 0,
+      contracts: stage.indicators.filter(row => row.essential === essential).map(asContract) })),
+  })) }));
 }
