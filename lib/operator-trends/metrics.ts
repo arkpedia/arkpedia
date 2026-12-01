@@ -1,6 +1,6 @@
 import { calculate, createBuild, normalize, type Build, type Profile, type Target } from '@/lib/dps/calculator';
 import { damagePerActivation } from '@/lib/dps/damageTimeline';
-import { healingForTargets } from '@/lib/dps/healing';
+import { healingDuration, healingForTargets } from '@/lib/dps/healing';
 import {
   effectiveRosterStat, nextRosterBirthday, rosterCommunityValue, ROSTER_COMMUNITY_SORTS,
   ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type RosterMetadata,
@@ -88,23 +88,18 @@ const modeled = (value: number | null | undefined, targets: number): TrendValue 
 function combatValues(build: Build, target: Target, allies: number, axes: Axis[]) {
   const result = calculate(build, target);
   const skill = build.character.skills.find(s => s.slot === build.skill);
-  const rank = skill?.ranks[build.rank - 1];
-  const heals = result.healing && healingForTargets(result.healing, allies);
-  const duration = build.operator === 'haruka' && build.skill === 2 && !build.firstHealingCast
-    ? undefined : rank?.duration;
-  const totalHealing = heals && duration && duration > 0 && !skill?.archive?.actions[build.rank - 1]?.permanent
-    ? heals.perSecond * duration : null;
+  const heals = result.healing && healingForTargets(result.healing, allies, healingDuration(build));
   const values: Measurements = skill ? {
     'skill-damage-per-hit': modeled(result.damagePerHit, result.targetCount),
     'skill-dps': modeled(result.dps, result.targetCount),
     'total-skill-damage': axes.includes('total-skill-damage')
       ? modeled(damagePerActivation(build, target, result), Math.max(result.targetCount, result.openingTargets)) : undefined,
-    'skill-healing-per-hit': heals ? modeled(heals.perHeal, Math.min(allies, result.healing?.direct?.targets ?? 0)) : undefined,
+    'skill-healing-per-hit': heals ? modeled(heals.perHeal, heals.directTargets) : undefined,
     'skill-hps': heals ? modeled(heals.perSecond, heals.targets) : undefined,
-    'total-skill-healing': heals ? modeled(totalHealing, heals.targets) : undefined,
+    'total-skill-healing': heals ? modeled(heals.total, heals.targets) : undefined,
   } : {
     'damage-per-hit': modeled(result.damagePerHit, result.targetCount),
-    'healing-per-hit': heals ? modeled(heals.perHeal, Math.min(allies, result.healing?.direct?.targets ?? 0)) : undefined,
+    'healing-per-hit': heals ? modeled(heals.perHeal, heals.directTargets) : undefined,
   };
   return { values, note: result.healing?.note || result.note };
 }
@@ -113,6 +108,8 @@ interface Scenario {
   x: Axis;
   y: Axis;
   skill: SkillChoice;
+  pinnedSkills?: ReadonlyMap<string, number>;
+  onlyPinned?: boolean;
   target: Target;
   enemies: number;
   allies: number;
@@ -121,7 +118,7 @@ interface Scenario {
 }
 
 export function trendPoints(operators: TrendsOperator[], profiles: Profile[], scenario: Scenario): TrendPoint[] {
-  const { x, y, skill, target, enemies, allies, today, rankings } = scenario;
+  const { x, y, skill, pinnedSkills, onlyPinned, target, enemies, allies, today, rankings } = scenario;
   const axes = [x, y];
   const skillAxis = [y, x].find(usesSkill);
   const combat = axes.some(axis => usesDamage(axis) || usesHealing(axis));
@@ -131,6 +128,8 @@ export function trendPoints(operators: TrendsOperator[], profiles: Profile[], sc
   return operators.flatMap(operator => {
     const profile = combat ? byName.get(operator.name) : undefined;
     if (combat && !profile?.phases.length) return [];
+    const pinned = skillAxis && profile ? pinnedSkills?.get(profile.id) : undefined;
+    if (skillAxis && onlyPinned && pinned === undefined) return [];
     const build = profile && { ...createBuild(profile, 0), stage: 0, targetCount: enemies };
     const base = normal && build ? combatValues({ ...build, skill: 0 }, target, allies, axes).values : {};
     function read(axis: Axis, measured: Measurements): TrendValue | undefined {
@@ -139,8 +138,9 @@ export function trendPoints(operators: TrendsOperator[], profiles: Profile[], sc
       return value !== undefined && Number.isFinite(value) ? { value } : undefined;
     }
     if (skillAxis && build) {
+      const slot = pinned ?? (skill === 'best' ? undefined : Number(skill));
       const picks = build.character.skills.flatMap(entry => {
-        if (entry.elite > build.elite || !entry.ranks.length || skill !== 'best' && entry.slot !== Number(skill)) return [];
+        if (entry.elite > build.elite || !entry.ranks.length || slot !== undefined && entry.slot !== slot) return [];
         const selected = normalize({ ...build, skill: entry.slot });
         const { values, note } = combatValues(selected, target, allies, axes);
         const measured = { ...base, ...values };

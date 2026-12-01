@@ -22,6 +22,7 @@ import {
   burstThreshold,
 } from '@/lib/dps/calculator';
 import { firstBurst, fallout } from '@/lib/dps/breakpoints';
+import { healingDuration, healingForTargets } from '@/lib/dps/healing';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import BuildEditor, { CustomSkillDamage, DamageSource, TargetsHit } from '@/components/dps/BuildEditor';
 import SurvivalWorkspace from '@/components/dps/SurvivalWorkspace';
@@ -128,7 +129,7 @@ function DamageComposition({ builds, target }: { builds: Build[]; target: Target
     Elemental: 'var(--teal)',
   };
   const rows = builds.map((b, index) => ({ b, index, result: calculate(b, target) }))
-    .filter(({ result }) => result.available && (result.hps === null || result.damage > 0));
+    .filter(({ result }) => result.available && (!result.healing || result.damage > 0));
   const max = Math.max(1, ...rows.map((row) => row.result.damage));
   return (
     <details className={css.panel}>
@@ -176,23 +177,27 @@ function HealingBreakdown({ builds, results }: { builds: Build[]; results: Retur
           <tbody>
             {rows.map(({ healing, index }) => {
               const b = builds[index];
+              const { total } = healingForTargets(healing, 1, healingDuration(b));
               return (
                 <Fragment key={b.id}>
-                  <tr className={healing.note || healing.conditional ? css.healingWithNotes : undefined}>
+                  <tr className={healing.note || healing.conditional || healing.cast ? css.healingWithNotes : undefined}>
                     <th scope="row">#{index + 1} {profile(b).name} {b.skill ? 'S' + b.skill : ''}</th>
                     <td>
                       {healing.direct ? <>
                         {fmt(healing.direct.amount)} per heal
                         <small>Every {fmt(healing.direct.interval)} s · up to {healing.direct.targets} {healing.direct.targets === 1 ? 'ally' : 'allies'}</small>
-                      </> : '—'}
+                      </> : healing.cast ? `${fmt(healing.cast.amount)} per ally on cast` : '—'}
                     </td>
                     <td>{healing.regeneration ? fmt(healing.regeneration) : '—'}</td>
-                    <td>{healing.hps === null ? '—' : fmt(healing.hps)}</td>
+                    <td>{healing.hps === null ? '—' : fmt(healing.hps)}
+                      {total !== null && !healing.cast && <small>{fmt(total)} HP per activation</small>}
+                    </td>
                   </tr>
-                  {(healing.note || healing.conditional) && (
+                  {(healing.note || healing.conditional || healing.cast) && (
                     <tr>
                       <td colSpan={4}>
                         {healing.note && <small>{healing.note}</small>}
+                        {healing.cast && <small>Shared barrier · {fmt(healing.cast.barrier.amount)} Elemental Injury · {fmt(healing.cast.barrier.duration)} s</small>}
                         {healing.conditional && (
                           <small>{healing.conditional.label} · {fmt(healing.conditional.amount)} per pop</small>
                         )}
@@ -484,7 +489,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
       forms: enemyLevel.forms, selectedForm: enemyForm?.id } : undefined;
   const targetResults = useMemo(() => builds.map(build => calculate(build, target)), [builds, target]);
   const hasModeledSource = targetResults.some(result => result.available);
-  const hasDamageSource = targetResults.some(result => result.available && (result.hps === null || result.damage > 0));
+  const hasDamageSource = targetResults.some(result => result.available && (!result.healing || result.damage > 0));
   const multipleTargets = targetResults.some(result => result.targetCount > 1 || result.openingTargets > 1);
   const openingResults = useMemo(() => target.burst === 'None'
     ? targetResults : builds.map(build => calculate(build, { ...target, burst: 'None' })), [builds, target, targetResults]);
@@ -710,7 +715,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                       <tbody>
                         {builds.map((b, index) => {
                           const r = targetResults[index];
-                          if (!r.available || r.hps !== null && r.damage === 0) return null;
+                          if (!r.available || r.healing && r.damage === 0) return null;
                           return (
                             <tr key={b.id}>
                               <th>

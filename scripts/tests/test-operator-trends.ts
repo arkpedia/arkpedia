@@ -69,6 +69,20 @@ test('a regeneration aura scales to allies but a permanent skill has no finite t
   assert.deepEqual(trendPoints([op], profiles, { ...pick, y: 'total-skill-healing' }), []);
 });
 
+test('pins override the global slot, retain the whole healing comparison and respect metric availability', () => {
+  const pinnedSkills = new Map([['monstr', 2], ['agoat2', 2], ['lumen', 3], ['haruka', 2]]);
+  const ops = [...pinnedSkills.keys(), 'plosis'].map(operator);
+  const pick = { ...scenario, y: 'skill-healing-per-hit', allies: 4, skill: '1', pinnedSkills, onlyPinned: true } as const;
+  const points = trendPoints(ops, profiles, pick);
+  assert.deepEqual(points.map(point => [point.operator.name, point.skill?.slot, point.y.targets, +point.y.value.toFixed(2)]), [
+    ['Mon3tr', 2, 3, 1483.93], ['Eyjafjalla the Hvít Aska', 2, 4, 1876], ['Lumen', 3, 1, 1813.5], ['Haruka', 2, 2, 1123.5],
+  ]);
+  assert.ok(trendPoints(ops, profiles, { ...pick, onlyPinned: false }).some(point => point.operator.name === operator('plosis').name));
+  assert.deepEqual(trendPoints(ops, profiles, { ...pick, y: 'skill-hps' }).map(point => point.operator.name), ['Mon3tr', 'Lumen', 'Haruka']);
+  assert.deepEqual(trendPoints(ops, profiles, { ...pick, y: 'total-skill-healing' }).map(point => point.operator.name),
+    ['Mon3tr', 'Eyjafjalla the Hvít Aska', 'Lumen']);
+});
+
 test('portrait labels use available space without drawing twice at the same plot position', () => {
   const points = [
     { name: 'Ansel', x: 0.1, y: 0.4 },

@@ -1,6 +1,6 @@
 import { elements, sourceAction } from './sources';
 import { additionalEffects } from './effects';
-import { healingAtkBonus, healingOutput } from './healing';
+import { healingAtkBonus, healingForTargets, healingOutput } from './healing';
 import type { SkillReference, TargetRule } from './archivedSkills';
 
 type Values = Record<string, number>;
@@ -72,6 +72,8 @@ export interface Build {
   stacked: boolean;
   penetrationStacks?: number;
   firstHealingCast?: boolean;
+  healingWithoutStatus?: boolean;
+  distantHealingTarget?: boolean;
   abyssalAlly?: boolean;
   twoAlliesInRange?: boolean;
   lowCostHealingTarget?: boolean;
@@ -208,6 +210,9 @@ export function buildConditions(b: Build) {
         .filter(Boolean).join(' · ');
     case 'haruka':
       return b.skill === 2 ? (b.firstHealingCast ? 'First activation' : 'Second activation onward') : '';
+    case 'lumen':
+      return [b.skill === 3 && (b.healingWithoutStatus ? 'No status to cleanse' : 'Every heal cleanses'),
+        b.distantHealingTarget && 'Distant ally'].filter(Boolean).join(' · ');
     case 'susuro':
       return [b.lowCostHealingTarget && 'Ally costs 10 DP or less', b.healingTargetBelowHalf && b.stage && 'Ally below 50% HP']
         .filter(Boolean).join(' · ');
@@ -312,6 +317,10 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
   if (p.id === 'phatom' && b.traitActive) buff += mod?.trait.atk ?? 0;
   if (p.id === 'angel' || p.id === 'threye' || p.id === 'chen') buff += second.atk ?? 0;
   let speed = 100 + potStat('ATTACK_SPEED') + (mod?.stats.attack_speed ?? 0) + (skill.attack_speed ?? 0);
+  if (p.id === 'monstr' && (!b.skill || b.skill === 2)) {
+    if (b.skill === 2) buff += first.atk ?? 0;
+    speed += (second.attack_speed ?? 0) * (skill.talent_scale ?? 1);
+  }
   if (p.id === 'skadi' && b.traitActive) speed += mod?.trait.attack_speed ?? 0;
   if (p.id === 'angel') {
     speed += first.attack_speed ?? 0;
@@ -540,7 +549,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
         : 0;
   }
   const healing = available && !custom ? healingOutput(b, atk, interval, skill, first, second, mod?.trait ?? {}) : null;
-  const healingOnly = healing?.hps != null;
+  const healingOnly = !!(healing?.direct || healing?.cast || healing?.regeneration);
   if (!available || healingOnly) {
     components.Physical = 0;
     components.Arts = 0;
@@ -565,7 +574,9 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     effects: available && !archiveAction && !custom ? additionalEffects(p.id, b.skill, atk, skill, first, mod?.trait ?? {}, t) : [],
     interval: cadence,
     attackInterval: interval,
-    source: !available ? selected!.name : healingOnly ? (healing.direct ? 'Direct healing' : 'Regeneration aura') : source?.name ?? (b.skill ? 'Skill attacks' : defaultSource(b)),
+    source: !available ? selected!.name : healingOnly
+      ? (healing.direct ? 'Direct healing' : healing.cast ? 'Instant group heal' : 'Regeneration aura')
+      : source?.name ?? (b.skill ? 'Skill attacks' : defaultSource(b)),
     damageUnit: source?.unit ?? 'attack',
     note: source?.note ?? '',
     element: elements[p.id],
@@ -576,6 +587,7 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     damagePerHit: empowered ? empowered.damagePerHit * targetCount : damage / (source?.strikes ?? hits),
     dps: cadence ? damage / cadence : null,
     healing,
+    healingPerHeal: healing && (healing.direct || healing.cast) ? healingForTargets(healing, 1).perHeal : null,
     hps: healing?.hps ?? null,
     injury: available ? injury : 0,
     splash: available ? splash : 0,

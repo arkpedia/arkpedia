@@ -238,6 +238,16 @@ export default function BuildEditor({ b, update, hideSource, survival, cycle }: 
             options={[{ label: 'First activation', value: 'first' }, { label: 'Second activation onward', value: 'later' }]}
             change={value => set({ firstHealingCast: value === 'first' })} />
         )}
+        {p.id === 'lumen' && b.skill === 3 && !survival && (
+          <Pick label="Ally status" value={b.healingWithoutStatus ? 'clear' : 'cleanse'}
+            options={[{ label: 'Every heal cleanses', value: 'cleanse' }, { label: 'No status to cleanse', value: 'clear' }]}
+            change={value => set({ healingWithoutStatus: value === 'clear' })} />
+        )}
+        {p.id === 'lumen' && !survival && (
+          <Pick label="Ally distance" value={b.distantHealingTarget ? 'far' : 'near'}
+            options={[{ label: 'Nearby', value: 'near' }, { label: 'Distant', value: 'far' }]}
+            change={value => set({ distantHealingTarget: value === 'far' })} />
+        )}
       </div>
       {p.id === 'skadi2' && (
         <>

@@ -1,7 +1,15 @@
 import type { Build, Profile } from './calculator';
 
 export interface HealingOutput {
-  direct: { amount: number; interval: number; targets: number } | null;
+  direct: {
+    amount: number;
+    interval: number;
+    targets: number;
+    bounceAmounts?: number[];
+    echoDelay?: number;
+    ammo?: number;
+  } | null;
+  cast?: { amount: number; barrier: { amount: number; duration: number } };
   regeneration: number;
   conditional: { label: string; amount: number } | null;
   hps: number | null;
@@ -42,6 +50,7 @@ export function healingOutput(
   const { character, operator } = build;
   const trait = { ...character.healingTrait, ...moduleTrait };
   let direct: HealingOutput['direct'] = null;
+  let cast: HealingOutput['cast'];
   let regeneration = 0;
   let conditional: HealingOutput['conditional'] = null;
   let note = '';
@@ -63,6 +72,32 @@ export function healingOutput(
     if (secondTalent.heal_scale > 0) {
       conditional = { amount: atk * secondTalent.heal_scale, label: 'Healing when a bubble pops' };
     }
+  } else if (operator === 'monstr' && trait['attack@chain.max_target'] > 0) {
+    const usesReconstruction = build.skill === 2 && !!firstTalent.cnt;
+    const targets = trait['attack@chain.max_target'];
+    const scale = trait['attack@chain.atk_scale'];
+    const fullStrength = usesReconstruction ? 1 + (firstTalent['attack@chain.extra_cnt'] ?? 0) : 1;
+    direct = {
+      amount: atk, interval, targets,
+      bounceAmounts: Array.from({ length: targets - 1 }, (_, i) => atk * scale ** Math.max(0, i + 2 - fullStrength)),
+      ...(usesReconstruction && { echoDelay: 0.6 }),
+    };
+    note = usesReconstruction
+      ? 'Assumes Reconstruction is deployed next to Mon3tr and both chains can reach the same allies. Per heal shows one chain. HPS and total include both chains. Reconstruction’s own healing is excluded.'
+      : 'Assumes the chain starts on an ally. Healing falls off on each bounce.';
+  } else if (operator === 'agoat2' && build.skill === 2 && skill.barrier_duration > 0) {
+    cast = { amount: atk, barrier: { amount: atk * skill['agoat2_s_2[shield].atk_scale'], duration: skill.barrier_duration } };
+    note = 'One cast heals each eligible ally in range. The Elemental Injury barrier is shared across all allies in range.';
+  } else if (operator === 'lumen') {
+    const cleanse = build.skill === 3 && skill['attack@trigger_time'] > 0 && !build.healingWithoutStatus;
+    const rangeScale = build.distantHealingTarget ? trait.heal_scale ?? 1 : 1;
+    direct = {
+      amount: atk * rangeScale * (cleanse ? skill.heal_scale : 1), interval, targets: 1,
+      ...(cleanse && { ammo: skill['attack@trigger_time'] }),
+    };
+    if (build.skill === 3) note = cleanse
+      ? `Each heal cleanses a status and spends one of ${direct.ammo} ammo. Quick Fix heals are excluded.`
+      : 'Ordinary heals spend no ammo. The skill stays active until cancelled or the ammo is spent. Quick Fix heals are excluded.';
   } else if (character.basicAttack === 'Healing' || character.branch === 'physician' || character.branch === 'ringhealer') {
     const talent = operator === 'susuro' && build.lowCostHealingTarget ? firstTalent.heal_scale ?? 1 : 1;
     const moduleMultiplier = operator === 'susuro' && build.healingTargetBelowHalf ? moduleTrait.heal_scale ?? 1 : 1;
@@ -74,21 +109,34 @@ export function healingOutput(
     if (operator === 'flower') regeneration = atk * (firstTalent.atk_to_hp_recovery_ratio ?? 0);
   }
 
-  if (!direct && !regeneration && !conditional) return null;
+  if (!direct && !cast && !regeneration && !conditional) return null;
   return {
     direct,
+    ...(cast && { cast }),
     regeneration,
     conditional,
-    hps: direct || regeneration > 0 ? (direct ? direct.amount / direct.interval : 0) + regeneration : null,
+    hps: direct || regeneration > 0 ? (direct ? direct.amount * (direct.echoDelay ? 2 : 1) / direct.interval : 0) + regeneration : null,
     note,
   };
 }
 
 /** Direct heals stop at their target cap. A modeled regeneration aura applies
  * to each requested ally in range. Conditional heals have no assumed frequency. */
-export function healingForTargets(healing: HealingOutput, allies: number) {
-  const directTargets = healing.direct ? Math.min(healing.direct.targets, allies) : 0;
-  const perHeal = (healing.direct?.amount ?? 0) * directTargets;
-  const perSecond = (healing.direct ? perHeal / healing.direct.interval : 0) + healing.regeneration * allies;
-  return { perHeal, perSecond, targets: healing.regeneration > 0 ? allies : directTargets };
+export function healingForTargets(healing: HealingOutput, allies: number, duration?: number) {
+  const { cast, direct, regeneration } = healing;
+  const directTargets = cast ? allies : direct ? Math.min(direct.targets, allies) : 0;
+  const perHeal = cast ? cast.amount * allies : direct && directTargets > 0
+    ? direct.amount + (direct.bounceAmounts?.slice(0, directTargets - 1).reduce((sum, amount) => sum + amount, 0)
+      ?? direct.amount * (directTargets - 1)) : 0;
+  const perSecond = healing.hps === null ? null
+    : (direct ? perHeal * (direct.echoDelay ? 2 : 1) / direct.interval : 0) + regeneration * allies;
+  const total = cast ? perHeal : direct?.ammo !== undefined ? perHeal * direct.ammo
+    : duration && duration > 0 && perSecond !== null ? perSecond * duration : null;
+  return { perHeal, perSecond, total, directTargets, targets: regeneration > 0 ? allies : directTargets };
+}
+
+export function healingDuration(build: Build) {
+  if (build.operator === 'haruka' && build.skill === 2 && !build.firstHealingCast) return undefined;
+  const skill = build.character.skills.find(s => s.slot === build.skill);
+  return skill?.archive?.actions[build.rank - 1]?.permanent ? undefined : skill?.ranks[build.rank - 1]?.duration;
 }

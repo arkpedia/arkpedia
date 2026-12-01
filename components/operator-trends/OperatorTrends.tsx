@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import ContentImage from '@/components/content/ContentImage';
+import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import InfoPopover from '@/components/ui/InfoPopover';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import SearchInput from '@/components/ui/SearchInput';
-import { initialTarget, type Profile } from '@/lib/dps/calculator';
+import XButton from '@/components/ui/XButton';
+import { createBuild, initialTarget, type Profile } from '@/lib/dps/calculator';
 import { useCalculatorRoster } from '@/lib/dps/useCalculatorRoster';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import type { CommunityRosterRankings } from '@/lib/community/rankings';
@@ -53,7 +55,17 @@ const skills: { value: SkillChoice; label: string }[] = [
 const defaultQuery = {
   x: 'releaseDate', y: 'hp', class: '', branch: '', rarity: '', skill: 'best',
   enemies: '1', allies: '1', def: String(initialTarget.def), res: String(initialTarget.res), operator: '',
+  pins: '', onlyPinned: '',
 };
+
+function readPins(value: string) {
+  const pins = new Map<string, number>();
+  for (const token of value.split(',')) {
+    const match = /^([a-z0-9_]+):([1-3])$/.exec(token);
+    if (match) pins.set(match[1], Number(match[2]));
+  }
+  return pins;
+}
 
 function scenarioNumber(raw: string, min: number, max: number, fallback: number) {
   const value = Number(raw);
@@ -128,6 +140,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const allies = scenarioNumber(query.allies, 1, 100, 1);
   const def = scenarioNumber(query.def, 0, 10000, initialTarget.def);
   const res = scenarioNumber(query.res, 0, 100, initialTarget.res);
+  const [pinsOpen, setPinsOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
   const [ranking, setRanking] = useState<CommunityRosterRankings>();
   const [rankingError, setRankingError] = useState(false);
@@ -166,13 +179,34 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const rarity = rarities.some(option => option.value === query.rarity) ? query.rarity : '';
   const filtered = useMemo(() => released.filter(op => (!className || op.class === className) &&
     (!branch || op.branch === branch) && (!rarity || String(op.rarity) === rarity)), [released, className, branch, rarity]);
+  const pins = useMemo(() => readPins(query.pins), [query.pins]);
+  const idToProfile = useMemo(() => new Map(profiles.map(profile => [profile.id, profile])), [profiles]);
+  const pinChoices = useMemo(() => {
+    if (!hasSkill) return [];
+    const releasedNames = new Set(released.map(op => op.name));
+    return profiles.filter(profile => profile.skills.length > 0 && releasedNames.has(profile.name) && !pins.has(profile.id))
+      .map(operatorChoice).sort((a, b) => a.name.localeCompare(b.name));
+  }, [hasSkill, released, pins, profiles]);
+  const onlyPinned = hasSkill && pins.size > 0 && query.onlyPinned === '1';
   const points = useMemo(() => trendPoints(filtered, profiles, {
-    x, y, skill, target: { ...initialTarget, def, res }, allies, enemies, today, rankings: ranking,
-  }), [filtered, profiles, x, y, skill, def, res, allies, enemies, today, ranking]);
+    x, y, skill, pinnedSkills: pins, onlyPinned, target: { ...initialTarget, def, res }, allies, enemies, today, rankings: ranking,
+  }), [filtered, profiles, x, y, skill, pins, onlyPinned, def, res, allies, enemies, today, ranking]);
   const point = points.find(point => point.operator.name === query.operator);
   const selectOperator = (operator: string) => update({ operator });
   const combatLoading = (damage || healing) && !roster && !error;
   const communityLoading = community && !ranking && !rankingError;
+  function setPin(id: string, slot?: number) {
+    const next = new Map(pins);
+    if (slot) next.set(id, slot);
+    else next.delete(id);
+    update({ pins: [...next].map(([id, slot]) => `${id}:${slot}`).join(','), ...(next.size === 0 && { onlyPinned: '' }) });
+  }
+  function pinOperator(id: string) {
+    const profile = idToProfile.get(id);
+    if (!profile) return;
+    const plotted = points.find(point => point.operator.name === profile.name)?.skill?.slot;
+    setPin(id, plotted || createBuild(profile, 0).skill || profile.skills[0]?.slot);
+  }
 
   return <main>
     <div className={css.controls}>
@@ -191,9 +225,43 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       </>}
       {healing && <NumberField label="Allies" value={allies} change={value => update({ allies: String(value) })} min={1} max={100} />}
     </div>}
+    {hasSkill && <section className={css.pinSection} aria-label="Skill pins">
+      <div className={css.pinToolbar}>
+        <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-skill-pins"
+          onClick={() => setPinsOpen(open => !open)}>Skill pins{pins.size > 0 && ` (${pins.size})`}</button>
+        {pins.size > 0 && <label className="check">
+          <input type="checkbox" checked={onlyPinned} onChange={event => update({ onlyPinned: event.target.checked ? '1' : '' })} />
+          Only pinned operators
+        </label>}
+      </div>
+      <div id="trends-skill-pins" hidden={!pinsOpen} className={css.pinEditor}>
+        {pinsOpen && <div className={css.pinSearch}>
+          <BuildSearch label="Pin an operator" placeholder="Search for an operator…" choices={pinChoices} pick={pinOperator} />
+        </div>}
+        {pinsOpen && pins.size > 0 && <ul className={css.pins}>
+          {[...pins].map(([id, slot]) => {
+            const profile = idToProfile.get(id);
+            const name = profile?.name ?? id;
+            const plotted = points.some(point => point.operator.name === name);
+            const visible = filtered.some(operator => operator.name === name);
+            return <li key={id} className={css.pin}>
+              <div className={css.pinFields}>
+                {profile?.skills.length ? <div className={css.field}>
+                  <span>{name}</span>
+                  <StyledSelect label={`Pinned skill for ${name}`} value={String(slot)} onChange={value => setPin(id, Number(value))}
+                    options={profile.skills.map(skill => ({ value: String(skill.slot), label: `S${skill.slot} · ${skill.name}` }))} />
+                </div> : <span>{name} · S{slot}</span>}
+                <XButton label={`Unpin ${name}`} onClick={() => setPin(id)} />
+              </div>
+              {!plotted && !combatLoading && !communityLoading && <small className="hint">{visible ? 'No value for these axes' : 'Outside the current roster filters'}</small>}
+            </li>;
+          })}
+        </ul>}
+      </div>
+    </section>}
     <section className={`panel ${css.panel}`} aria-label="Operator comparison">
       <div className={css.panelTop}>
-        <p role="status" className="hint">{points.length} of {filtered.length} operators plotted
+        <p role="status" className="hint">{points.length} of {onlyPinned ? pins.size : filtered.length} {onlyPinned ? 'pinned ' : ''}operators plotted
           {combatLoading && ' · Loading full calculator roster…'}
           {communityLoading && ' · Loading community stats…'}
           {community && ranking && !ranking.roster && ' · Waiting for enough community contributors'}
@@ -202,7 +270,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         <InfoPopover label="How Operator Trends works">
           <p>Portrait borders show rarity. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar, and stats match Operators.</p>
           <p>Combat uses the <Link href="/dps-calculator">DPS Calculator</Link> at max promotion, level and available skill rank, with full trust, potential 1 and no module.</p>
-          <p>Best modeled picks the highest value on the skill axis, preferring Y when both axes use skills. Both values come from the same skill.</p>
+          <p>Best modeled picks the highest value on the skill axis, preferring Y when both axes use skills. A pin overrides the shared skill selection for that operator. Both values come from the same skill.</p>
           <p>Per-hit damage averages the modeled strikes and sums damage across affected enemies. Healing assumes allies in range have enough missing HP. Totals estimate one finite activation, including modeled opening damage.</p>
           <p>Unmodeled output, conditional heals and elemental fallout are excluded. Use class, branch and rarity to compare similar operators.</p>
         </InfoPopover>

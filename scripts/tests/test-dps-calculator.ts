@@ -14,6 +14,7 @@ import { deploymentSequence } from '../../lib/dps/deployment';
 import { firstBurst, fallout } from '../../lib/dps/breakpoints';
 import { elements } from '../../lib/dps/sources';
 import { chartControls, targetControls } from '../../lib/dps/controls';
+import { healingDuration, healingForTargets } from '../../lib/dps/healing';
 import { damageBasis, dpsLabel } from '../../lib/dps/damageLabels';
 import { damageAtTime, damageCasts, damageTimeline, fullFightDamageTimeline, simulateEnemyHp } from '../../lib/dps/damageTimeline';
 import type { EnemyFightPhase } from '../../lib/dps/enemyFightPhases';
@@ -566,7 +567,7 @@ test('Haruka S2 compares first and later healing activations per ally', () => {
   near(normal.healing!.conditional!.amount, 133.75);
   const setup = chartControls([b], dummy);
   assert.equal(setup.defaultMetric, 'hps');
-  assert.deepEqual(setup.metrics, ['hps']);
+  assert.deepEqual(setup.metrics, ['hps', 'healingPerHeal']);
   assert.deepEqual(setup.axes, []);
   assert.equal(targetControls([b]).defenses.size, 0);
   const mixed = chartControls([b, createBuild('skadi', 2)], dummy, 'hps');
@@ -586,6 +587,69 @@ test('Skadi uses her own ATK for regeneration and switches to True damage on S3'
   assert.equal(damage.hps, null);
   near(damage.dps!, 310.156);
   near(damage.components.True, damage.dps!);
+});
+
+test('Mon3tr S2 sends two falloff chains through Reconstruction and applies Tactical Coordination', () => {
+  const b = createBuild('monstr', 1);
+  const r = calculate(b, dummy);
+  assert.equal(b.skill, 2);
+  near(r.atk, 558 * 1.15);
+  near(r.attackInterval, 55 / 30);
+  const heal = r.healing!;
+  near(heal.direct!.echoDelay!, 0.6);
+  const combined = healingForTargets(heal, 4, healingDuration(b));
+  assert.equal(combined.directTargets, 3);
+  near(combined.perHeal, r.atk * (1 + 0.75 + 0.75 ** 2));
+  near(combined.perSecond!, combined.perHeal * 2 / r.attackInterval);
+  near(combined.total!, combined.perSecond! * 30);
+  const upgraded = calculate({ ...b, stage: 3 }, dummy);
+  near(healingForTargets(upgraded.healing!, 3).perHeal, upgraded.atk * (2 + 0.85));
+});
+
+test('Eyjafjalla S2 has a group heal and one shared Elemental Injury barrier', () => {
+  const b = createBuild('agoat2', 1);
+  const r = calculate(b, dummy);
+  assert.equal(b.skill, 2);
+  assert.equal(r.available, true);
+  assert.equal(r.damage, 0);
+  assert.equal(r.dps, null);
+  assert.equal(r.hps, null);
+  assert.equal(r.healingPerHeal, 469);
+  assert.deepEqual(r.healing!.cast, { amount: 469, barrier: { amount: 4221, duration: 20 } });
+  assert.deepEqual(healingForTargets(r.healing!, 4, healingDuration(b)), {
+    perHeal: 1876, perSecond: null, total: 1876, directTargets: 4, targets: 4,
+  });
+  assert.equal(calculate({ ...b, rank: 1 }, dummy).healing!.cast!.barrier.duration, 10);
+  assert.equal(chartControls([b], dummy).defaultMetric, 'healingPerHeal');
+  assert.equal(chartControls([b, createBuild('haruka', 2)], dummy).defaultMetric, 'healingPerHeal');
+});
+
+test('Lumen S3 spends ammo only on cleanses and respects the target distance', () => {
+  const b = createBuild('lumen', 1);
+  const r = calculate(b, dummy);
+  assert.equal(b.skill, 3);
+  near(r.attackInterval, 2.2);
+  near(r.healingPerHeal!, 1813.5);
+  assert.equal(r.healing!.direct!.ammo, 8);
+  const combined = healingForTargets(r.healing!, 4, healingDuration(b));
+  assert.equal(combined.directTargets, 1);
+  near(combined.total!, 14508);
+  const ordinary = calculate({ ...b, healingWithoutStatus: true }, dummy);
+  near(ordinary.healingPerHeal!, r.healingPerHeal! / 2);
+  assert.equal(healingForTargets(ordinary.healing!, 1, healingDuration(b)).total, null);
+  near(calculate({ ...b, distantHealingTarget: true }, dummy).healingPerHeal!, r.healingPerHeal! * 0.8);
+  assert.equal(calculate({ ...b, rank: 1 }, dummy).healing!.direct!.ammo, 3);
+});
+
+test('Survival applies Eyjafjalla S2 at cast and Mon3tr’s second heal after its delay', () => {
+  const defender: Defense = { hp: 3000, def: 0, res: 0, dp: 20, blocksDirectHealing: false };
+  const enemy = { atk: 1400, interval: 1, type: 'Physical' } as const;
+  const eyja = simulateSurvival(enemy, defender, [{ build: createBuild('agoat2', 1), delay: 1.5 }], 4);
+  near(hpAt(eyja.healed.points, 1), 1600);
+  near(hpAt(eyja.healed.points, 1.5), 2069);
+  const mon3tr = simulateSurvival(enemy, defender, [{ build: createBuild('monstr', 1), delay: 0 }], 4);
+  near(hpAt(mon3tr.healed.points, 1.9), 2241.7);
+  near(hpAt(mon3tr.healed.points, 2.5), 1483.4);
 });
 
 test('direct-healing Medics account for cadence, target count and regeneration', () => {

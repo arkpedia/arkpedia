@@ -294,9 +294,12 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
 
   const healerCycles: { id: number; name: string; casts: { start: number; end: number | null }[] }[] = [];
   for (const { build, delay, cycle } of healers) {
-    const b = normalize({ ...build, lowCostHealingTarget: defender.dp <= 10, healingTargetBelowHalf: false });
+    const b = normalize({ ...build, lowCostHealingTarget: defender.dp <= 10, healingTargetBelowHalf: false,
+      // The survival encounter does not model cleansable statuses.
+      healingWithoutStatus: true });
     const basic = { ...b, skill: 0 };
-    const duration = b.character.skills.find(s => s.slot === b.skill)?.ranks[b.rank - 1]?.duration ?? 0;
+    const instantHeal = b.skill ? calculate(b, initialTarget).healing?.cast : undefined;
+    const duration = instantHeal ? 0 : b.character.skills.find(s => s.slot === b.skill)?.ranks[b.rank - 1]?.duration ?? 0;
     const sp = cycle ? healerSkillCycle(b) : undefined;
     const harukaS2 = b.operator === 'haruka' && b.skill === 2;
     const permanent = duration < 0 || harukaS2 && !sp && !b.firstHealingCast;
@@ -308,6 +311,9 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
     for (const [i, cast] of casts.entries()) {
       if (cast.start >= end) break;
       phases.push([previousEnd, cast.start, basic]);
+      if (instantHeal && !defender.blocksDirectHealing) {
+        eventAt(attacks, cast.start).heals.push({ amount: instantHeal.amount, belowHalf: instantHeal.amount });
+      }
       const active = sp && harukaS2 ? { ...b, firstHealingCast: i === 0 } : b;
       previousEnd = Math.min(end, cast.end);
       phases.push([cast.start, previousEnd, active]);
@@ -322,13 +328,14 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
         eventAt(attacks, until).regenerationChange -= healing.regeneration;
       }
       if (!healing.direct || defender.blocksDirectHealing) continue;
-      const { amount, interval: healInterval } = healing.direct;
+      const { amount, interval: healInterval, echoDelay } = healing.direct;
       const belowHalf = source.operator === 'susuro' && source.stage > 0
         ? calculate({ ...source, healingTargetBelowHalf: true }, initialTarget).healing?.direct?.amount ?? amount
         : amount;
       const step = Math.max(1, frame(healInterval));
       for (let tick = from + step; tick <= until; tick += step) {
         eventAt(attacks, tick).heals.push({ amount, belowHalf });
+        if (echoDelay && tick + frame(echoDelay) <= end) eventAt(attacks, tick + frame(echoDelay)).heals.push({ amount, belowHalf });
       }
     }
   }

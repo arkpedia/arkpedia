@@ -69,7 +69,7 @@ const labels: Record<DefenseAxis, string> = {
   elementalRes: 'Elemental resistance',
 };
 function resultValue(result: ReturnType<typeof calculate>, metric: Exclude<Metric, 'seconds' | 'repeat'>) {
-  return !result.available || metric === 'damage' && result.hps !== null ? null : result[metric];
+  return !result.available || metric === 'damage' && result.healing && result.damage === 0 ? null : result[metric];
 }
 function measure(b: Build, t: Target, metric: Metric) {
   return metric === 'seconds' || metric === 'repeat'
@@ -102,6 +102,7 @@ const metricUnits: Record<Metric, string> = {
   dps: 'DPS',
   damage: 'damage',
   hps: 'HPS',
+  healingPerHeal: 'HP',
   injuryRate: 'injury/s',
   injury: 'injury',
   seconds: 's',
@@ -143,13 +144,14 @@ export default function ComparisonPlot({
   const [chosenAxis, setAxis] = useState<DefenseAxis>();
   const [chosenMetric, setMetric] = useState<Metric>();
   const results = useMemo(() => builds.map((b) => calculate(b, target)), [builds, target]);
-  const basis = sharedDamageBasis(results.filter(result => result.available && (result.hps === null || result.damage > 0)));
+  const basis = sharedDamageBasis(results.filter(result => result.available && (!result.healing || result.damage > 0)));
   const metrics: Record<Metric, string> = {
     seconds: 'Time to first burst (s)',
     repeat: 'First to second burst (s)',
     dps: dpsLabel(builds),
     damage: 'Damage ' + basis,
     hps: 'HPS',
+    healingPerHeal: 'Healing per heal',
     injuryRate: 'Injury per second',
     injury: 'Injury ' + basis,
   };
@@ -159,7 +161,7 @@ export default function ComparisonPlot({
   const views = chartViews.filter(option => option.value === 'bars'
     || (option.value === 'curve' && axes.length > 0)
     || (option.value === 'damage-time' && timelineModels.some(Boolean))
-    || (option.value === 'timeline' && metric !== 'hps' && setup.burstTimeline));
+    || (option.value === 'timeline' && metric !== 'hps' && metric !== 'healingPerHeal' && setup.burstTimeline));
   const view = views.some(option => option.value === chosenView) ? chosenView : 'bars';
   const showingDamageTime = view === 'damage-time';
   const names = useMemo(() => seriesLabels(builds), [builds]);
@@ -186,7 +188,7 @@ export default function ComparisonPlot({
     [view, builds, points, target, axis, metric],
   );
   const targetMetric = view === 'timeline' ? 'seconds' : metric;
-  const showingHealing = !showingDamageTime && targetMetric === 'hps';
+  const showingHealing = !showingDamageTime && (targetMetric === 'hps' || targetMetric === 'healingPerHeal');
   const scenarioName = showingHealing ? 'One injured ally' : targetName;
   const targetBursts = useMemo(
     () => (view === 'timeline' || timing ? builds.map((b) => firstBurst(b, target, 'build')) : []),
