@@ -11,6 +11,8 @@ test('review existing pages, save an optional major note, and approve a release'
     note: null, state: 'queued', target: null, revision: 1,
   };
   let confirmed = 0;
+  let refreshes = 0;
+  let loadFailures = 0;
   let ready = false;
   await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
   await page.route('**/api/dashboard/releases', route => {
@@ -21,8 +23,20 @@ test('review existing pages, save an optional major note, and approve a release'
       if (command.action === 'publish') {
         confirmed++;
         entry = { ...entry, state: 'publishing', revision: entry.revision + 1 };
+        loadFailures++;
+        return route.abort();
       }
-      if (command.action === 'refresh') entry = { ...entry, state: 'published', revision: entry.revision + 1 };
+      if (command.action === 'refresh') {
+        refreshes++;
+        if (refreshes === 1) {
+          loadFailures++;
+          return route.fulfill({ status: 503, json: { error: 'Verification temporarily unavailable.' } });
+        }
+        entry = { ...entry, state: 'published', revision: entry.revision + 1 };
+      }
+    } else if (loadFailures > 0) {
+      loadFailures--;
+      return route.fulfill({ status: 503, json: { error: 'Queue temporarily unavailable.' } });
     }
     const older = { ...entry, source: 'f'.repeat(40), title: 'Earlier planner build', state: 'superseded' };
     return route.fulfill({ json: { entries: [entry, older], previewSource: source, readySource: ready ? source : null, publicationEnabled: true } });
@@ -68,11 +82,25 @@ test('review existing pages, save an optional major note, and approve a release'
   await confirmation.getByRole('button', { name: 'Cancel' }).click();
   expect(confirmed).toBe(0);
   await details.getByRole('button', { name: 'Publish release' }).click();
+  await page.clock.install();
   await confirmation.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(details.getByRole('status')).toHaveText('Checking publication status…');
+  await expect(details.getByRole('button', { name: 'Publish release' })).toBeDisabled();
+  await expect(details.getByRole('textbox', { name: 'Note title' })).toBeDisabled();
+  await page.clock.fastForward(15_001);
   await expect(details.getByRole('status')).toHaveText('Publishing');
   expect(confirmed).toBe(1);
-  await details.getByRole('button', { name: 'Check status' }).click();
+  const failedLoad = page.waitForResponse(response => response.url().endsWith('/api/dashboard/releases')
+    && response.request().method() === 'GET' && response.status() === 503);
+  await page.clock.fastForward(15_001);
+  await failedLoad;
+  await expect(details.getByRole('status')).toHaveText('Publishing');
+  await expect.poll(async () => {
+    await page.clock.runFor(15_001);
+    return refreshes;
+  }).toBe(2);
   await expect(details.getByRole('status')).toHaveText('Published');
+  expect(confirmed).toBe(1);
   await expect(details.getByRole('heading', { name: 'Release pages' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Active releases' }).getByRole('button')).toHaveCount(0);
   expect(entry.note?.major).toBe(true);
