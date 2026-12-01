@@ -70,15 +70,16 @@ function breakdown(b: Build, target: Target, allies: number) {
     );
   }
   if (r.healing) {
-    const { direct, cast, regeneration, conditional, note } = r.healing;
-    const { healingPerHeal, hps, totalHealing, directTargets } = healingMeasures(b, r.healing, allies);
+    const { direct, cast, conditional, note } = r.healing;
+    const { healingPerHeal, hps, totalHealing, directTargets, regenerationRate, elementalPerSecond } = healingMeasures(b, r.healing, allies);
     const recipients = directTargets + (directTargets === 1 ? ' ally' : ' allies');
-    if (direct) lines.push(number(healingPerHeal) + ' per heal · every ' + seconds(direct.interval) + ' · ' + recipients);
+    if (direct) lines.push(number(healingPerHeal) + (direct.repeats ? ' per sequence' : ' per heal') + ' · every ' + seconds(direct.interval) + ' · ' + recipients);
     if (cast) {
       lines.push(number(healingPerHeal) + ' HP on cast · ' + recipients);
       lines.push(number(cast.barrier.amount) + ' shared Elemental Injury barrier · ' + seconds(cast.barrier.duration));
     }
-    if (regeneration) lines.push(number(regeneration * allies) + ' regeneration per second');
+    if (regenerationRate) lines.push(number(regenerationRate) + ' regeneration per second');
+    if (elementalPerSecond !== null) lines.push(number(elementalPerSecond) + ' Elemental Injury recovery per second');
     if (conditional) lines.push(conditional.label + ' · ' + number(conditional.amount) + ' per pop');
     if (hps !== null) lines.push(number(hps) + ' HPS');
     if (totalHealing !== null && !cast) lines.push(number(totalHealing) + ' HP per activation');

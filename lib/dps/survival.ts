@@ -319,6 +319,9 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
       phases.push([cast.start, previousEnd, active]);
     }
     phases.push([previousEnd, end, basic]);
+    let mistStacks = 0;
+    let mistRate = 0;
+    let mistExpires = 0;
     for (const [from, until, source] of phases) {
       if (from >= until) continue;
       const healing = calculate(source, initialTarget).healing;
@@ -328,16 +331,30 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
         eventAt(attacks, until).regenerationChange -= healing.regeneration;
       }
       if (!healing.direct || defender.blocksDirectHealing) continue;
-      const { amount, interval: healInterval, echoDelay } = healing.direct;
+      const { amount, interval: healInterval, echoDelay, repeats = 1 } = healing.direct;
       const belowHalf = source.operator === 'susuro' && source.stage > 0
         ? calculate({ ...source, healingTargetBelowHalf: true }, initialTarget).healing?.direct?.amount ?? amount
         : amount;
       const step = Math.max(1, frame(healInterval));
       for (let tick = from + step; tick <= until; tick += step) {
-        eventAt(attacks, tick).heals.push({ amount, belowHalf });
+        eventAt(attacks, tick).heals.push({ amount: amount * repeats, belowHalf: belowHalf * repeats });
         if (echoDelay && tick + frame(echoDelay) <= end) eventAt(attacks, tick + frame(echoDelay)).heals.push({ amount, belowHalf });
+        if (healing.mist) {
+          // Approximate each attack sequence as one event and its healing over time as a rate.
+          if (mistRate && mistExpires <= tick) {
+            eventAt(attacks, mistExpires).regenerationChange -= mistRate;
+            mistRate = 0;
+            mistStacks = 0;
+          }
+          mistStacks = Math.min(mistStacks + repeats, healing.mist.stacks);
+          const rate = mistStacks * healing.mist.amount;
+          eventAt(attacks, tick).regenerationChange += rate - mistRate;
+          mistRate = rate;
+          mistExpires = tick + frame(healing.mist.duration);
+        }
       }
     }
+    if (mistRate && mistExpires <= end) eventAt(attacks, mistExpires).regenerationChange -= mistRate;
   }
   const healed = healers.length ? trace(attacks, defender, windows) : alone;
   const defeated = healed.defeatedAt === null ? Infinity : frame(healed.defeatedAt);

@@ -77,7 +77,7 @@ async function generateProfiles() {
     char_128_plosis: [1, 2],
     char_181_flower: [1, 2],
     char_4179_monstr: [2],
-    char_1016_agoat2: [2],
+    char_1016_agoat2: [1, 2, 3],
     char_4042_lumen: [3],
   };
   const rows = (value) => (Array.isArray(value) ? value : []);
@@ -188,7 +188,7 @@ async function generateProfiles() {
       rarity: Number(c.rarity.slice(-1)),
       trust: c.favorKeyFrames.at(-1).data.atk,
       ...(['monstr', 'agoat2', 'lumen'].includes(short) && { basicAttack: 'Healing' }),
-      ...(['skadi2', 'haruka', 'monstr', 'lumen'].includes(short) && {
+      ...(['skadi2', 'haruka', 'monstr', 'lumen', 'agoat2'].includes(short) && {
         healingTrait: board(c.trait.candidates[0].blackboard),
       }),
       phases: c.phases.map(({ maxLevel, attributesKeyFrames: frames }) => ({

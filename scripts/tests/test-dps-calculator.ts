@@ -508,7 +508,8 @@ test('target inputs and chart defaults follow the selected skill and its damage'
   const arts = { ...amiya, skill: 1 };
   const physical = chartControls([skadi], initialTarget, 'seconds');
   assert.deepEqual(physical.axes, ['def']);
-  assert.deepEqual(physical.metrics, ['dps', 'damage']);
+  assert.deepEqual(physical.metrics, ['dps', 'damage', 'damagePerHit']);
+  assert.ok(chartControls([arts], initialTarget).metrics.includes('totalSkillDamage'));
   assert.equal(physical.metric, 'dps');
   assert.equal(physical.burstTimeline, false);
   assert.deepEqual([...targetControls([skadi]).defenses], ['def']);
@@ -616,13 +617,58 @@ test('Eyjafjalla S2 has a group heal and one shared Elemental Injury barrier', (
   assert.equal(r.hps, null);
   assert.equal(r.healingPerHeal, 469);
   assert.deepEqual(r.healing!.cast, { amount: 469, barrier: { amount: 4221, duration: 20 } });
-  assert.deepEqual(healingForTargets(r.healing!, 4, healingDuration(b)), {
-    perHeal: 1876, perSecond: null, total: 1876, directTargets: 4, targets: 4,
-  });
+  const { perHeal, perSecond, total, directTargets } = healingForTargets(r.healing!, 4, healingDuration(b));
+  assert.deepEqual({ perHeal, perSecond, total, directTargets }, { perHeal: 1876, perSecond: null, total: 1876, directTargets: 4 });
+  assert.equal(healingMeasures(b, r.healing!, 4).injuryBarrier, 4221);
   assert.equal(calculate({ ...b, rank: 1 }, dummy).healing!.cast!.barrier.duration, 10);
   assert.equal(chartControls([b], dummy).defaultMetric, 'healingPerHeal');
-  assert.deepEqual(chartControls([b], dummy).metrics, ['healingPerHeal', 'totalHealing']);
+  assert.deepEqual(chartControls([b], dummy).metrics, ['healingPerHeal', 'totalHealing', 'injuryBarrier']);
   assert.equal(chartControls([b, createBuild('haruka', 2)], dummy).defaultMetric, 'healingPerHeal');
+});
+
+test('Eyjafjalla S1 and S3 include Replenishing Mist and independent Elemental Injury recovery', () => {
+  const s1 = { ...createBuild('agoat2', 1), skill: 1 };
+  const first = calculate(s1, dummy);
+  const s1Measures = healingMeasures(s1, first.healing!, 4);
+  const interval = 86 / 30;
+  const boostedAtk = 469 * 1.4;
+  assert.equal(s1Measures.directTargets, 2);
+  assert.equal(s1Measures.elementalTargets, 4);
+  assert.equal(s1Measures.totalHealing, null);
+  near(s1Measures.hps!, 2 * boostedAtk / interval + 2 * 3 * 0.1 * boostedAtk);
+  near(s1Measures.elementalPerSecond!, boostedAtk / interval + 2 * 3 * 0.1 * boostedAtk + 4 * 0.08 * boostedAtk);
+
+  const s3 = { ...s1, skill: 3 };
+  const third = calculate(s3, dummy);
+  const fourAllies = healingMeasures(s3, third.healing!, 4);
+  const oneAlly = healingMeasures(s3, third.healing!, 1);
+  const sequence = 469 * 0.6 * 5;
+  near(fourAllies.healingPerHeal!, sequence);
+  near(oneAlly.healingPerHeal!, sequence);
+  near(fourAllies.hps!, sequence / interval + 4 * 3 * 46.9);
+  near(oneAlly.hps!, sequence / interval + 3 * 46.9);
+  near(fourAllies.totalHealing!, fourAllies.hps! * 50 - 10 * interval * 46.9);
+  near(fourAllies.totalElementalRecovery!, fourAllies.totalHealing! - sequence / interval * 50 * 0.5);
+  near(third.healing!.support!.maxHp, 0.3);
+  near(third.healing!.support!.injuryReduction, 0.6);
+});
+
+test('Eyjafjalla module stages change recovery, talent strength, and conditional cadence', () => {
+  const s3 = { ...createBuild('agoat2', 1), skill: 3, stage: 3 };
+  const x = calculate(s3, dummy);
+  near(x.atk, 513);
+  near(x.healing!.elemental!.ratio, 0.6);
+  near(x.healing!.support!.maxHp, 0.4);
+  near(x.healing!.support!.injuryReduction, 0.7);
+  const alternate = { ...s3, alternateModule: true };
+  const y = calculate(alternate, dummy);
+  near(y.atk, 529);
+  near(y.healing!.mist!.amount, 529 * 0.13);
+  assert.equal(y.healing!.mist!.duration, 8);
+  near(y.attackInterval, 86 / 30);
+  const injured = calculate({ ...alternate, traitActive: true }, dummy);
+  near(injured.attackInterval, 79 / 30);
+  near(injured.hps!, 5 * 529 * 0.6 / (79 / 30) + 3 * 529 * 0.13);
 });
 
 test('Lumen S3 spends ammo only on cleanses and respects the target distance', () => {

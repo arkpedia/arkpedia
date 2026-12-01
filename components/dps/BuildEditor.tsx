@@ -152,7 +152,10 @@ export function TargetsHit({ b, update }: { b: Build; update: (v: Build) => void
     </InfoPopover>}
   </div>;
 }
-export default function BuildEditor({ b, update, hideSource, survival, cycle }: { b: Build; update: (v: Build) => void; hideSource?: boolean; survival?: boolean; cycle?: boolean }) {
+export default function BuildEditor({ b, update, hideSource, hideModule, survival, cycle }: {
+  b: Build; update: (v: Build) => void; hideSource?: boolean; hideModule?: boolean;
+  survival?: boolean; cycle?: boolean;
+}) {
   const p = profile(b);
   const set = (changes: Partial<Build>) => update(updateBuild(b, changes, survival));
   const toggle = (label: string, checked: boolean, fn: (v: boolean) => void) => (
@@ -168,7 +171,7 @@ export default function BuildEditor({ b, update, hideSource, survival, cycle }: 
           label="Promotion"
           value={b.elite}
           options={range(
-            allowsNormal(p, survival) ? 0 : Math.min(...p.skills.map((s) => s.elite)),
+            hideSource || allowsNormal(p, survival) ? 0 : Math.min(...p.skills.map((s) => s.elite)),
             p.phases.length - 1,
           ).map((v) => ({ label: 'Elite ' + v, value: String(v) }))}
           change={(v) => set({ elite: +v })}
@@ -185,6 +188,9 @@ export default function BuildEditor({ b, update, hideSource, survival, cycle }: 
           options={range(1, 1 + p.potential.length)}
           change={(v) => set({ potential: +v })}
         />
+        <Pick label="Trust" value={b.trust ?? 100}
+          options={range(0, 200).map(value => ({ label: value + '%', value: String(value) }))}
+          change={value => set({ trust: Number(value) })} />
         {!hideSource && <DamageSource b={b} update={update} survival={survival} />}
         {b.skill > 0 && (
           <Pick
@@ -197,17 +203,17 @@ export default function BuildEditor({ b, update, hideSource, survival, cycle }: 
             change={(v) => set({ rank: +v })}
           />
         )}
-        {p.module && b.elite === 2 && b.level >= p.module.level && (
+        {!hideModule && p.module && b.elite === 2 && b.level >= p.module.level && (
           <Pick
             label="Module"
             value={b.stage ? selectedModule(b)!.name + '/' + b.stage : 'none'}
             options={[
               { value: 'none', label: 'No module' },
-              ...[p.module, p.alternateModule].flatMap((mod) =>
+              ...[p.module, p.alternateModule, p.thirdModule].flatMap((mod) =>
                 mod
-                  ? range(1, 3).map((stage) => ({
+                  ? range(1, mod.stages.length).map((stage) => ({
                       value: mod.name + '/' + stage,
-                      label: mod.name + ' · Lv ' + stage,
+                      label: mod.name + ' · Lv ' + stage + (mod.statsOnly ? ' · Stats only' : ''),
                     }))
                   : [],
               ),
@@ -216,6 +222,7 @@ export default function BuildEditor({ b, update, hideSource, survival, cycle }: 
               set({
                 stage: v === 'none' ? 0 : Number(v.slice(-1)),
                 alternateModule: v.split('/')[0] === p.alternateModule?.name,
+                thirdModule: v.split('/')[0] === p.thirdModule?.name,
                 traitActive: false,
               })
             }
@@ -267,6 +274,8 @@ export default function BuildEditor({ b, update, hideSource, survival, cycle }: 
         toggle('Plot Blood’s Whisper ticks', b.plotSummon, (v) => set({ plotSummon: v }))}
       {p.id === 'angel' && b.stage > 0 &&
         toggle(b.alternateModule ? 'Ground enemy in range' : 'Attacking an aerial target', b.traitActive, (v) => set({ traitActive: v }))}
+      {!hideModule && p.id === 'agoat2' && b.stage > 0 && b.alternateModule &&
+        toggle('Ally with Elemental Injury in range', b.traitActive, value => set({ traitActive: value }))}
       {p.id === 'angel' && b.alternateModule && b.stage >= 2 && (
         <Pick label="DEF ignore stacks" value={b.penetrationStacks ?? 0}
           options={range(0, selectedModule(b)!.stages[b.stage - 1].talents[0][0].values.max_stack_cnt)}

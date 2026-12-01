@@ -19818,6 +19818,9 @@
    "rarity": 6,
    "trust": 45,
    "basicAttack": "Healing",
+   "healingTrait": {
+    "ep_heal_ratio": 0.5
+   },
    "phases": [
     {
      "maxLevel": 50,
@@ -19899,6 +19902,85 @@
    ],
    "skills": [
     {
+     "slot": 1,
+     "manual": false,
+     "token": null,
+     "name": "Soundless Sustenance",
+     "elite": 0,
+     "ranks": [
+      {
+       "atk": 0.1,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.02,
+       "sp": 80,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.1,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.03,
+       "sp": 78,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.1,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.04,
+       "sp": 76,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.2,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.04,
+       "sp": 74,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.2,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.05,
+       "sp": 72,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.2,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.06,
+       "sp": 70,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.3,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.06,
+       "sp": 68,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.3,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.07,
+       "sp": 64,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.3,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.08,
+       "sp": 62,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.4,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.08,
+       "sp": 60,
+       "initialSp": 0,
+       "duration": -1
+      }
+     ]
+    },
+    {
      "slot": 2,
      "manual": true,
      "token": null,
@@ -19974,6 +20056,85 @@
        "barrier_duration": 20,
        "sp": 20,
        "initialSp": 0
+      }
+     ]
+    },
+    {
+     "slot": 3,
+     "manual": true,
+     "token": null,
+     "name": "Volcanic Echoes",
+     "elite": 2,
+     "ranks": [
+      {
+       "attack@heal_scale": 0.25,
+       "talent_scale": 2,
+       "sp": 80,
+       "initialSp": 20,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.25,
+       "talent_scale": 2.3,
+       "sp": 79,
+       "initialSp": 20,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.25,
+       "talent_scale": 2.6,
+       "sp": 78,
+       "initialSp": 20,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.35,
+       "talent_scale": 2.9,
+       "sp": 75,
+       "initialSp": 30,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.35,
+       "talent_scale": 3.2,
+       "sp": 74,
+       "initialSp": 30,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.35,
+       "talent_scale": 3.5,
+       "sp": 73,
+       "initialSp": 30,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.45,
+       "talent_scale": 3.8,
+       "sp": 70,
+       "initialSp": 40,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.5,
+       "talent_scale": 4.2,
+       "sp": 66,
+       "initialSp": 40,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.55,
+       "talent_scale": 4.6,
+       "sp": 63,
+       "initialSp": 40,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.6,
+       "talent_scale": 5,
+       "sp": 60,
+       "initialSp": 40,
+       "duration": 50
       }
      ]
     }

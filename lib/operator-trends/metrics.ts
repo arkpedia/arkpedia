@@ -1,28 +1,37 @@
-import { calculate, createBuild, normalize, type Build, type Profile, type Target } from '@/lib/dps/calculator';
+import { calculate, createBuild, normalize, selectedModule, type Build, type Profile, type Target } from '@/lib/dps/calculator';
 import { damagePerActivation } from '@/lib/dps/damageTimeline';
 import { healingMeasures } from '@/lib/dps/healing';
 import {
-  effectiveRosterStat, nextRosterBirthday, rosterCommunityValue, ROSTER_COMMUNITY_SORTS,
+  effectiveRosterStat, nextRosterBirthday, rosterCommunityValue, rosterStatBonuses, ROSTER_COMMUNITY_SORTS,
   ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type RosterMetadata,
 } from '@/lib/operators/rosterSort';
 import { operatorRelease, type ReleaseOperator } from '@/lib/operators/operatorAvailability';
 import { SERVER_TIME } from '@/lib/time/servers.mjs';
 import type { CommunityRosterRankings, RosterRanking } from '@/lib/community/rankings';
+import { getBaseStats, getTrustBonus } from '@/lib/operators/operatorStats';
+import type { Owned, Roster } from '@/lib/planner/roster';
 
 export type TrendsOperator = Pick<Partial<RosterMetadata>, 'stats' | 'bio' | 'combatBonuses' | 'hasUpgradeModule'> &
   ReleaseOperator & { name: string; rarity: number | null; class: string | null; branch: string | null; portraitPending?: boolean; isFuture?: boolean };
 
 const DAMAGE_AXES = [
   { value: 'damage-per-hit', label: 'Damage per hit', group: 'Damage', skill: false },
+  { value: 'normal-dps', label: 'Normal DPS', group: 'Damage', skill: false },
   { value: 'skill-damage-per-hit', label: 'Skill damage per hit', group: 'Damage', skill: true },
   { value: 'skill-dps', label: 'Skill DPS', group: 'Damage', skill: true },
   { value: 'total-skill-damage', label: 'Total skill damage', group: 'Damage', skill: true },
 ] as const;
 const HEALING_AXES = [
   { value: 'healing-per-hit', label: 'Healing per heal', group: 'Healing', skill: false },
+  { value: 'normal-hps', label: 'Normal HPS', group: 'Healing', skill: false },
   { value: 'skill-healing-per-hit', label: 'Skill healing per heal', group: 'Healing', skill: true },
   { value: 'skill-hps', label: 'Skill HPS', group: 'Healing', skill: true },
   { value: 'total-skill-healing', label: 'Total skill healing', group: 'Healing', skill: true },
+  { value: 'normal-elemental-per-second', label: 'Normal Elemental Injury recovery per second', group: 'Elemental Injury', skill: false },
+  { value: 'skill-elemental-per-heal', label: 'Skill Elemental Injury recovery per heal', group: 'Elemental Injury', skill: true },
+  { value: 'skill-elemental-per-second', label: 'Skill Elemental Injury recovery per second', group: 'Elemental Injury', skill: true },
+  { value: 'total-skill-elemental-recovery', label: 'Total skill Elemental Injury recovery', group: 'Elemental Injury', skill: true },
+  { value: 'skill-injury-barrier', label: 'Skill Elemental Injury barrier', group: 'Elemental Injury', skill: true },
 ] as const;
 export const AXES = [...ROSTER_SORT_OPTIONS, ...DAMAGE_AXES, ...HEALING_AXES];
 export type Axis = typeof AXES[number]['value'];
@@ -33,6 +42,78 @@ export const usesDamage = (axis: Axis) => DAMAGE_AXES.some(option => option.valu
 export const usesHealing = (axis: Axis) => HEALING_AXES.some(option => option.value === axis);
 export const usesSkill = (axis: Axis) => [...DAMAGE_AXES, ...HEALING_AXES].some(option => option.value === axis && option.skill);
 export const usesCommunity = (axis: Axis) => ROSTER_COMMUNITY_SORTS.some(option => option.value === axis);
+export const usesStats = (axis: Axis) => ROSTER_STAT_SORTS.some(option => option.value === axis);
+
+export type TrendModule = 'none' | `${'p' | 'a' | 't'}${1 | 2 | 3}`;
+export const moduleStages = [1, 2, 3] as const;
+
+const editKeys = ['elite', 'level', 'potential', 'trust', 'tenacity', 'lastStand', 'plotSummon', 'trapInRange',
+  'traitActive', 'control', 'stacked', 'penetrationStacks', 'firstHealingCast', 'healingTargetHasStatus',
+  'distantHealingTarget', 'abyssalAlly', 'twoAlliesInRange', 'lowCostHealingTarget', 'healingTargetBelowHalf'] as const;
+export type TrendBuildEdit = Partial<Pick<Build, typeof editKeys[number]>> & { ranks?: Record<number, number> };
+
+export function editTrendBuild(before: Build, after: Build, previous: TrendBuildEdit = {}): TrendBuildEdit {
+  const next = { ...previous };
+  for (const key of editKeys) {
+    if (before[key] !== after[key]) Object.assign(next, { [key]: after[key] });
+  }
+  if (before.skill && before.elite === after.elite && before.rank !== after.rank)
+    next.ranks = { ...next.ranks, [before.skill]: after.rank };
+  return next;
+}
+
+export function importedTrendModule(profile: Profile, owned: Owned): TrendModule {
+  const equipped = owned.equippedModule;
+  if (equipped == null) return 'none';
+  const index = [profile.module, profile.alternateModule, profile.thirdModule]
+    .findIndex(module => module?.importIndex === equipped);
+  const stage = (owned.modules?.[equipped] ?? -1) + 1;
+  return index >= 0 && stage >= 1 && stage <= 3 ? `${'pat'[index]}${stage}` as TrendModule : 'none';
+}
+
+export function trendBuild(profile: Profile, module: TrendModule = 'none', injuredAlly = false,
+  owned?: Owned, edits?: TrendBuildEdit): Build {
+  const alternateModule = module[0] === 'a';
+  const thirdModule = module[0] === 't';
+  const selected = thirdModule ? profile.thirdModule : alternateModule ? profile.alternateModule : profile.module;
+  const stage = module === 'none' ? 0 : Number(module[1]);
+  const base = createBuild(profile, 0);
+  const elite = Math.min(owned?.elite ?? base.elite, base.elite);
+  return normalize({ ...base, elite, level: owned?.level ?? base.level,
+    potential: Math.min(owned?.potential ?? 1, profile.potential.length + 1), trust: owned?.trust ?? 100,
+    stage: selected?.stages[stage - 1] ? stage : 0, alternateModule, thirdModule,
+    traitActive: injuredAlly && profile.id === 'agoat2', ...edits });
+}
+
+export function trendSkill(build: Build, slot: number, owned?: Owned, edits?: TrendBuildEdit) {
+  const { elite } = build;
+  const rank = owned ? owned.skillLevel + (elite === 2 && owned.skillLevel === 7 ? owned.masteries[slot - 1] ?? 0 : 0)
+    : [4, 7, 10][elite];
+  return normalize({ ...build, skill: slot, rank: edits?.ranks?.[slot] ?? rank });
+}
+
+const moduleStats: Partial<Record<Axis, string>> = {
+  hp: 'max_hp', atk: 'atk', def: 'def', res: 'magic_resistance',
+  dp: 'cost', block: 'block_cnt', redeploy: 'respawn_time', interval: 'base_attack_time',
+};
+const potentialStats: Record<string, string> = {
+  max_hp: 'MAX_HP', atk: 'ATK', def: 'DEF', magic_resistance: 'MAGIC_RESISTANCE',
+  cost: 'COST', block_cnt: 'BLOCK_CNT', respawn_time: 'RESPAWN_TIME', attack_speed: 'ATTACK_SPEED',
+};
+
+function builtStat(build: Build, axis: Axis, stat: string) {
+  const data = build.character.buildStats;
+  const phase = data?.phases[build.elite];
+  const key = ROSTER_STAT_SORTS.find(option => option.value === axis)?.value;
+  if (!data || !phase || !key) return undefined;
+  const base = getBaseStats(phase, build.level)[key];
+  const trust = key === 'atk' || key === 'def' || key === 'hp' ? getTrustBonus(data, build.trust ?? 100)[key] : 0;
+  const equipped = selectedModule(build)?.stages[build.stage - 1]?.stats;
+  const potential = (key: string) => build.character.potential.slice(0, build.potential - 1)
+    .reduce((sum, entry) => sum + (entry[potentialStats[key]] ?? 0), 0);
+  if (key === 'interval') return (base + (equipped?.[stat] ?? 0)) * 100 / (100 + potential('attack_speed') + (equipped?.attack_speed ?? 0));
+  return base + trust + potential(stat) + (equipped?.[stat] ?? 0);
+}
 
 export function axisLabel(axis: Axis) {
   return AXES.find(option => option.value === axis)!.label;
@@ -78,7 +159,8 @@ export interface TrendPoint {
   operator: TrendsOperator;
   x: TrendValue;
   y: TrendValue;
-  skill?: { slot: number; name: string; archive: boolean; note: string };
+  skill?: { slot: number; name: string; icon?: string; archive: boolean; note: string };
+  healing?: { directHps: number; regenerationHps: number; note: string };
 }
 
 type Measurements = Partial<Record<CombatAxis, TrendValue>>;
@@ -97,11 +179,23 @@ function combatValues(build: Build, target: Target, allies: number, axes: Axis[]
     'skill-healing-per-hit': heals ? modeled(heals.healingPerHeal, heals.directTargets) : undefined,
     'skill-hps': heals ? modeled(heals.hps, heals.targets) : undefined,
     'total-skill-healing': heals ? modeled(heals.totalHealing, heals.targets) : undefined,
+    'skill-elemental-per-heal': heals ? modeled(heals.elementalPerHeal, heals.directTargets) : undefined,
+    'skill-elemental-per-second': heals ? modeled(heals.elementalPerSecond, heals.elementalTargets) : undefined,
+    'total-skill-elemental-recovery': heals ? modeled(heals.totalElementalRecovery, heals.elementalTargets) : undefined,
+    'skill-injury-barrier': heals ? modeled(heals.injuryBarrier, heals.targets) : undefined,
   } : {
     'damage-per-hit': modeled(result.damagePerHit, result.targetCount),
+    'normal-dps': modeled(result.dps, result.targetCount),
     'healing-per-hit': heals ? modeled(heals.healingPerHeal, heals.directTargets) : undefined,
+    'normal-hps': heals ? modeled(heals.hps, heals.targets) : undefined,
+    'normal-elemental-per-second': heals ? modeled(heals.elementalPerSecond, heals.elementalTargets) : undefined,
   };
-  return { values, note: result.healing?.note || result.note };
+  const healing = heals?.hps != null && heals.regenerationRate > 0 ? {
+    directHps: heals.hps - heals.regenerationRate,
+    regenerationHps: heals.regenerationRate,
+    note: result.healing?.note ?? '',
+  } : undefined;
+  return { values, note: result.healing?.note || result.note, healing };
 }
 
 interface Scenario {
@@ -110,6 +204,11 @@ interface Scenario {
   skill: SkillChoice;
   pinnedSkills?: ReadonlyMap<string, number>;
   onlyPinned?: boolean;
+  module?: TrendModule;
+  modules?: ReadonlyMap<string, TrendModule>;
+  injuredAlly?: boolean;
+  accountBuilds?: Roster;
+  edits?: ReadonlyMap<string, TrendBuildEdit>;
   target: Target;
   enemies: number;
   allies: number;
@@ -118,41 +217,57 @@ interface Scenario {
 }
 
 export function trendPoints(operators: TrendsOperator[], profiles: Profile[], scenario: Scenario): TrendPoint[] {
-  const { x, y, skill, pinnedSkills, onlyPinned, target, enemies, allies, today, rankings } = scenario;
+  const { x, y, skill, pinnedSkills, onlyPinned, module, modules, injuredAlly, accountBuilds, edits, target, enemies, allies, today, rankings } = scenario;
   const axes = [x, y];
   const skillAxis = [y, x].find(usesSkill);
   const combat = axes.some(axis => usesDamage(axis) || usesHealing(axis));
   const normal = axes.some(axis => !usesSkill(axis) && (usesDamage(axis) || usesHealing(axis)));
+  const skillHealing = axes.some(axis => usesSkill(axis) && usesHealing(axis));
   const byName = new Map(profiles.map(profile => [profile.name, profile]));
   const rankingByName = new Map(rankings?.roster?.map(row => [row.operator, row]));
   return operators.flatMap(operator => {
-    const profile = combat ? byName.get(operator.name) : undefined;
+    const profile = byName.get(operator.name);
+    const owned = accountBuilds?.[operator.name];
+    if (accountBuilds && !owned) return [];
     if (combat && !profile?.phases.length) return [];
-    const pinned = skillAxis && profile ? pinnedSkills?.get(profile.id) : undefined;
-    if (skillAxis && onlyPinned && pinned === undefined) return [];
-    const build = profile && { ...createBuild(profile, 0), stage: 0, targetCount: enemies };
-    const base = normal && build ? combatValues({ ...build, skill: 0 }, target, allies, axes).values : {};
+    const pinned = pinnedSkills?.get(profile?.id ?? operator.name);
+    if (onlyPinned && pinned === undefined) return [];
+    const edit = profile && edits?.get(profile.id);
+    const build = profile && (combat || axes.some(usesStats))
+      ? { ...trendBuild(profile, modules?.get(profile.id) ?? (owned ? importedTrendModule(profile, owned) : module), injuredAlly, owned, edit),
+        targetCount: enemies } : undefined;
+    if (owned && axes.some(usesStats) && !build?.character.buildStats) return [];
+    const stats = build?.stage ? selectedModule(build)?.stages[build.stage - 1]?.stats : undefined;
+    const base = normal && build ? combatValues({ ...build, skill: 0 }, target, allies, axes) : undefined;
     function read(axis: Axis, measured: Measurements): TrendValue | undefined {
       if (usesDamage(axis) || usesHealing(axis)) return measured[axis as CombatAxis];
+      const stat = moduleStats[axis];
+      const configured = build && stat ? builtStat(build, axis, stat) : undefined;
+      if (configured !== undefined) return { value: configured };
       const value = rosterAxisValue(axis, operator, today, rankingByName.get(operator.name), rankings?.contributors);
-      return value !== undefined && Number.isFinite(value) ? { value } : undefined;
+      if (value === undefined || !Number.isFinite(value)) return undefined;
+      if (!stat) return { value };
+      const rosterModule = (axis === 'block' || axis === 'redeploy') && (module !== undefined || modules?.size)
+        ? rosterStatBonuses(operator, axis)?.module ?? 0 : 0;
+      const adjusted = value - rosterModule + (stats?.[stat] ?? 0);
+      return { value: axis === 'interval' ? adjusted * 100 / (100 + (stats?.attack_speed ?? 0)) : adjusted };
     }
     if (skillAxis && build) {
-      const slot = pinned ?? (skill === 'best' ? undefined : Number(skill));
+      const slot = pinned || (skill === 'best' ? undefined : Number(skill));
       const picks = build.character.skills.flatMap(entry => {
         if (entry.elite > build.elite || !entry.ranks.length || slot !== undefined && entry.slot !== slot) return [];
-        const selected = normalize({ ...build, skill: entry.slot });
-        const { values, note } = combatValues(selected, target, allies, axes);
-        const measured = { ...base, ...values };
+        const selected = trendSkill(build, entry.slot, owned, edit);
+        const { values, note, healing } = combatValues(selected, target, allies, axes);
+        const measured = { ...base?.values, ...values };
         const xv = read(x, measured), yv = read(y, measured);
-        return xv && yv ? [{ operator, x: xv, y: yv, skill: {
-          slot: entry.slot, name: entry.name, archive: !!entry.useArchiveAction, note,
+        return xv && yv ? [{ operator, x: xv, y: yv, healing: skillHealing ? healing : base?.healing, skill: {
+          slot: entry.slot, name: entry.name, icon: entry.icon, archive: !!entry.useArchiveAction, note,
         } }] : [];
       });
       picks.sort((a, b) => (skillAxis === y ? b.y.value - a.y.value : b.x.value - a.x.value) || a.skill.slot - b.skill.slot);
       return picks.slice(0, 1);
     }
-    const xv = read(x, base), yv = read(y, base);
-    return xv && yv ? [{ operator, x: xv, y: yv }] : [];
+    const xv = read(x, base?.values ?? {}), yv = read(y, base?.values ?? {});
+    return xv && yv ? [{ operator, x: xv, y: yv, healing: base?.healing }] : [];
   });
 }

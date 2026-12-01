@@ -38,11 +38,12 @@ interface Props {
   y: Axis;
   selected?: string;
   onSelect: (name: string) => void;
+  onClear: () => void;
 }
 
 const initialPlot = { width: 670, height: 310, gutter: 64 };
 
-export default function TrendChart({ points, x, y, selected, onSelect }: Props) {
+export default function TrendChart({ points, x, y, selected, onSelect, onClear }: Props) {
   const sorted = useMemo(() => [...points].sort((a, b) => a.x.value - b.x.value || a.y.value - b.y.value ||
     a.operator.name.localeCompare(b.operator.name)), [points]);
   const plot = useRef<HTMLDivElement>(null);
@@ -84,14 +85,18 @@ export default function TrendChart({ points, x, y, selected, onSelect }: Props) 
   return <div className={css.chart} tabIndex={0} role="group" aria-label={`${axisLabel(y)} by ${axisLabel(x)} scatter plot`}
     aria-describedby="operator-trends-chart-help"
     onKeyDown={event => {
+      if (event.key === 'Escape') {
+        onClear();
+        return;
+      }
       const index = sorted.findIndex(point => point.operator.name === selected);
       const next = event.key === 'ArrowRight' ? index + 1 : event.key === 'ArrowLeft' ? (index < 0 ? sorted.length - 1 : index - 1)
         : event.key === 'Home' ? 0 : event.key === 'End' ? sorted.length - 1 : undefined;
       if (next === undefined) return;
       event.preventDefault();
       onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].operator.name);
-    }}>
-    <p id="operator-trends-chart-help" className="visually-hidden">Use Left and Right to move between operators, including overlapping points. The plotted operators table lists every point.</p>
+  }}>
+    <p id="operator-trends-chart-help" className="visually-hidden">Use Left and Right to move between operators, including overlapping points. Press Escape to clear the selection.</p>
     <div className={css.yTitle}>{axisLabel(y)}</div>
     <div ref={plot} className={css.plot}>
       {vertical.ticks.map(value => <div aria-hidden="true" className={css.yTick} key={value}
@@ -107,7 +112,7 @@ export default function TrendChart({ points, x, y, selected, onSelect }: Props) 
         const name = operator.name;
         const label = labels.get(name);
         const side = label ?? (position(xp.value, horizontal.min, horizontal.max) > 60 ? 'left' : 'right');
-        return <button type="button" key={name} className={css.marker} tabIndex={-1}
+        return <button data-trends-selection type="button" key={name} className={css.marker} tabIndex={-1}
           aria-label={name} aria-pressed={selected === name} data-label={side} data-show-label={!!label}
           title={`${name} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
           onClick={() => onSelect(name)} style={{
