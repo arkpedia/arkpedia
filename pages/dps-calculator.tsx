@@ -901,16 +901,19 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
   );
 }
 
-export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator', async () => {
+async function reviewedCalculatorData() {
   const { default: archive } = await import('@/config/dps-profiles.json');
+  return { profiles: archive.operators as unknown as Profile[], dataSource: archive.source };
+}
+
+export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator', async () => {
   const enemies = process.env.ARKPEDIA_EXPORT_CONTENT === '1'
     ? (await import('@/lib/dps/enemyTargets')).enemyTargets()
     : (await import('@/data/dps-enemy-presets.json')).default as EnemyPreset[];
   return {
     props: {
       enemies,
-      profiles: archive.operators as unknown as Profile[],
-      dataSource: archive.source,
+      ...await reviewedCalculatorData(),
     },
   };
 }, {
@@ -918,6 +921,8 @@ export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator'
   finalize: async props => {
     const { readPublicPageVisibility } = await import('@/lib/page-visibility/store');
     const visibility = await readPublicPageVisibility();
-    return { ...props, listed: visibility.listed.includes('dps') };
+    // Reviewed profiles belong to the deployed calculator, as in Operator Trends.
+    // The live content release can still carry a snapshot from the previous build.
+    return { ...props, ...await reviewedCalculatorData(), listed: visibility.listed.includes('dps') };
   },
 });
