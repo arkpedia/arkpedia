@@ -555,6 +555,57 @@ test('compares direct healing and regeneration per ally', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
+test('healing measures match the pinned Operator Trends skills with the same ally count', async ({ page }) => {
+  const operators = ['Mon3tr', 'Eyjafjalla the Hvít Aska', 'Lumen', 'Haruka'];
+  const measures = [
+    { axis: 'skill-healing-per-hit', label: 'Healing per heal', unit: 'HP', plotted: 4 },
+    { axis: 'skill-hps', label: 'HPS', unit: 'HPS', plotted: 3 },
+    { axis: 'total-skill-healing', label: 'Total skill healing', unit: 'HP', plotted: 2 },
+  ];
+  const values = new Map<string, Map<string, string>>();
+
+  for (const { axis, plotted } of measures) {
+    const query = new URLSearchParams({ y: axis, allies: '4', onlyPinned: '1', pins: 'monstr:2,agoat2:2,lumen:3,haruka:2' });
+    await page.goto('/guides/operator-trends?' + query);
+    await expect(page.getByRole('status').filter({ hasText: 'operators plotted' })).toHaveText(`${plotted} of 4 pinned operators plotted`);
+    await page.getByText('Plotted operators', { exact: true }).click();
+    const table = page.getByRole('table');
+    await expect(table.getByRole('row')).toHaveCount(plotted + 1);
+    const readings = new Map<string, string>();
+    for (const name of operators) {
+      const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) });
+      if (await row.count()) readings.set(name, await row.getByRole('cell').nth(1).innerText());
+    }
+    values.set(axis, readings);
+  }
+
+  await page.goto('/dps-calculator');
+  const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
+  for (const name of operators) {
+    await add.fill(name);
+    await page.getByRole('option', { name, exact: true }).click();
+  }
+  const allies = page.getByRole('spinbutton', { name: 'Allies', exact: true });
+  await allies.fill('4');
+  await allies.blur();
+  const comparison = page.getByRole('group', { name: 'Selected target results' });
+  const measure = page.getByRole('combobox', { name: 'Measure', exact: true });
+  for (const { axis, label, unit } of measures) {
+    await measure.click();
+    await page.getByRole('option', { name: label, exact: true }).click();
+    await expect(comparison).toContainText('4 injured allies');
+    for (const name of operators) {
+      const reading = values.get(axis)?.get(name);
+      const row = comparison.locator(':scope > div').filter({ hasText: name });
+      await expect(row.locator('strong')).toHaveText(reading === undefined ? 'Unavailable' : `${reading} ${unit}`);
+    }
+  }
+  await expect(page.getByRole('columnheader', { name: 'Combined HPS' })).toBeVisible();
+  await expect(page.getByText('1,876 across 4 allies on cast', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Shared barrier · 4,221 Elemental Injury/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+});
+
 test('plots enemy damage and healing against an operator over time', async ({ page }) => {
   await page.goto('/dps-calculator');
   const survival = page.getByRole('tab', { name: 'Survival' });

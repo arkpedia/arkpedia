@@ -7,6 +7,7 @@ import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import SearchInput from '@/components/ui/SearchInput';
 import XButton from '@/components/ui/XButton';
 import { createBuild, initialTarget, type Profile } from '@/lib/dps/calculator';
+import { maxHealingAllies } from '@/lib/dps/healing';
 import { useCalculatorRoster } from '@/lib/dps/useCalculatorRoster';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import type { CommunityRosterRankings } from '@/lib/community/rankings';
@@ -137,7 +138,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const y = AXES.find(option => option.value === query.y)?.value ?? 'hp';
   const skill = skills.find(option => option.value === query.skill)?.value ?? 'best';
   const enemies = scenarioNumber(query.enemies, 1, 100, 1);
-  const allies = scenarioNumber(query.allies, 1, 100, 1);
+  const allies = scenarioNumber(query.allies, 1, maxHealingAllies, 1);
   const def = scenarioNumber(query.def, 0, 10000, initialTarget.def);
   const res = scenarioNumber(query.res, 0, 100, initialTarget.res);
   const [pinsOpen, setPinsOpen] = useState(false);
@@ -223,7 +224,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         <NumberField label="Enemy DEF" value={def} change={value => update({ def: String(value) })} min={0} max={10000} />
         <NumberField label="Enemy RES" value={res} change={value => update({ res: String(value) })} min={0} max={100} />
       </>}
-      {healing && <NumberField label="Allies" value={allies} change={value => update({ allies: String(value) })} min={1} max={100} />}
+      {healing && <NumberField label="Allies" value={allies} change={value => update({ allies: String(value) })} min={1} max={maxHealingAllies} />}
     </div>}
     {hasSkill && <section className={css.pinSection} aria-label="Skill pins">
       <div className={css.pinToolbar}>

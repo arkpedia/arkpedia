@@ -1,6 +1,6 @@
 import { calculate, createBuild, normalize, type Build, type Profile, type Target } from '@/lib/dps/calculator';
 import { damagePerActivation } from '@/lib/dps/damageTimeline';
-import { healingDuration, healingForTargets } from '@/lib/dps/healing';
+import { healingMeasures } from '@/lib/dps/healing';
 import {
   effectiveRosterStat, nextRosterBirthday, rosterCommunityValue, ROSTER_COMMUNITY_SORTS,
   ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type RosterMetadata,
@@ -88,18 +88,18 @@ const modeled = (value: number | null | undefined, targets: number): TrendValue 
 function combatValues(build: Build, target: Target, allies: number, axes: Axis[]) {
   const result = calculate(build, target);
   const skill = build.character.skills.find(s => s.slot === build.skill);
-  const heals = result.healing && healingForTargets(result.healing, allies, healingDuration(build));
+  const heals = result.healing && healingMeasures(build, result.healing, allies);
   const values: Measurements = skill ? {
     'skill-damage-per-hit': modeled(result.damagePerHit, result.targetCount),
     'skill-dps': modeled(result.dps, result.targetCount),
     'total-skill-damage': axes.includes('total-skill-damage')
       ? modeled(damagePerActivation(build, target, result), Math.max(result.targetCount, result.openingTargets)) : undefined,
-    'skill-healing-per-hit': heals ? modeled(heals.perHeal, heals.directTargets) : undefined,
-    'skill-hps': heals ? modeled(heals.perSecond, heals.targets) : undefined,
-    'total-skill-healing': heals ? modeled(heals.total, heals.targets) : undefined,
+    'skill-healing-per-hit': heals ? modeled(heals.healingPerHeal, heals.directTargets) : undefined,
+    'skill-hps': heals ? modeled(heals.hps, heals.targets) : undefined,
+    'total-skill-healing': heals ? modeled(heals.totalHealing, heals.targets) : undefined,
   } : {
     'damage-per-hit': modeled(result.damagePerHit, result.targetCount),
-    'healing-per-hit': heals ? modeled(heals.perHeal, heals.directTargets) : undefined,
+    'healing-per-hit': heals ? modeled(heals.healingPerHeal, heals.directTargets) : undefined,
   };
   return { values, note: result.healing?.note || result.note };
 }

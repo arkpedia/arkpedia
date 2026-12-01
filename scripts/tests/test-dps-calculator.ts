@@ -14,7 +14,7 @@ import { deploymentSequence } from '../../lib/dps/deployment';
 import { firstBurst, fallout } from '../../lib/dps/breakpoints';
 import { elements } from '../../lib/dps/sources';
 import { chartControls, targetControls } from '../../lib/dps/controls';
-import { healingDuration, healingForTargets } from '../../lib/dps/healing';
+import { healingDuration, healingForTargets, healingMeasures } from '../../lib/dps/healing';
 import { damageBasis, dpsLabel } from '../../lib/dps/damageLabels';
 import { damageAtTime, damageCasts, damageTimeline, fullFightDamageTimeline, simulateEnemyHp } from '../../lib/dps/damageTimeline';
 import type { EnemyFightPhase } from '../../lib/dps/enemyFightPhases';
@@ -621,6 +621,7 @@ test('Eyjafjalla S2 has a group heal and one shared Elemental Injury barrier', (
   });
   assert.equal(calculate({ ...b, rank: 1 }, dummy).healing!.cast!.barrier.duration, 10);
   assert.equal(chartControls([b], dummy).defaultMetric, 'healingPerHeal');
+  assert.deepEqual(chartControls([b], dummy).metrics, ['healingPerHeal', 'totalHealing']);
   assert.equal(chartControls([b, createBuild('haruka', 2)], dummy).defaultMetric, 'healingPerHeal');
 });
 
@@ -755,7 +756,8 @@ test('supported ranks, operators, modules and target states return finite number
           for (const burst of ['None', elements[p.id] ?? 'Burn']) {
             const b = normalize({ ...createBuild(p.id, 1), skill: skill.slot, rank, stage });
             const r = calculate(b, { ...dummy, burst });
-            for (const n of [r.damage, r.injury, r.dps, r.hps, r.injuryRate, r.summon?.damage, r.summon?.injury])
+            const healing = r.healing ? Object.values(healingMeasures(b, r.healing, 4)) : [];
+            for (const n of [r.damage, r.injury, r.dps, r.hps, r.injuryRate, r.summon?.damage, r.summon?.injury, ...healing])
               assert.ok(
                 n == null || (Number.isFinite(n) && n >= 0),
                 p.id + ' S' + skill.slot + ' Lv' + rank + ' module ' + stage,

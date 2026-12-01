@@ -1,4 +1,5 @@
 import { calculate, initialTarget, type Build, type DamageType, type Target } from './calculator';
+import { healingMeasures } from './healing';
 
 const hpAxes = [
   ['def', 'Physical'],
@@ -7,7 +8,11 @@ const hpAxes = [
 ] as const satisfies readonly [keyof Target, DamageType][];
 
 export type DefenseAxis = (typeof hpAxes)[number][0] | 'injuryRes';
-export type ChartMetric = 'dps' | 'damage' | 'hps' | 'healingPerHeal' | 'injuryRate' | 'injury' | 'seconds' | 'repeat';
+type HealingMetric = 'hps' | 'healingPerHeal' | 'totalHealing';
+export type ChartMetric = 'dps' | 'damage' | HealingMetric | 'injuryRate' | 'injury' | 'seconds' | 'repeat';
+export function isHealingMetric(metric: ChartMetric): metric is HealingMetric {
+  return metric === 'hps' || metric === 'healingPerHeal' || metric === 'totalHealing';
+}
 
 const unmitigated = { def: 0, res: 0, elementalRes: 0, injuryRes: 0 } as const;
 const opening = 'None';
@@ -52,6 +57,10 @@ export function chartControls(builds: Build[], target: Target, preferred?: Chart
   if (damage) metrics.push('damage');
   if (healing) metrics.push('hps');
   if (current.some(result => result.healingPerHeal !== null)) metrics.push('healingPerHeal');
+  if (builds.some((build, i) => {
+    const output = current[i].healing;
+    return output && healingMeasures(build, output, 1).totalHealing !== null;
+  })) metrics.push('totalHealing');
   if (injuryRate) metrics.push('injuryRate');
   if (injury) metrics.push('injury');
   if (burstTimeline) metrics.push('seconds', 'repeat');
@@ -65,7 +74,7 @@ export function chartControls(builds: Build[], target: Target, preferred?: Chart
   const metric = preferred && metrics.includes(preferred) ? preferred : defaultMetric;
 
   let axes: DefenseAxis[];
-  if (metric === 'hps' || metric === 'healingPerHeal') {
+  if (isHealingMetric(metric)) {
     axes = [];
   } else if (metric === 'damage' || metric === 'dps') {
     axes = hpAxes.map(([axis, component]) => ({

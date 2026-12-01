@@ -22,7 +22,7 @@ import {
   burstThreshold,
 } from '@/lib/dps/calculator';
 import { firstBurst, fallout } from '@/lib/dps/breakpoints';
-import { healingDuration, healingForTargets } from '@/lib/dps/healing';
+import { healingMeasures } from '@/lib/dps/healing';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import BuildEditor, { CustomSkillDamage, DamageSource, TargetsHit } from '@/components/dps/BuildEditor';
 import SurvivalWorkspace from '@/components/dps/SurvivalWorkspace';
@@ -163,7 +163,7 @@ function DamageComposition({ builds, target }: { builds: Build[]; target: Target
   );
 }
 
-function HealingBreakdown({ builds, results }: { builds: Build[]; results: ReturnType<typeof calculate>[] }) {
+function HealingBreakdown({ builds, results, allies }: { builds: Build[]; results: ReturnType<typeof calculate>[]; allies: number }) {
   const rows = results.flatMap((result, index) => result.healing ? [{ healing: result.healing, index }] : []);
   if (!rows.length) return null;
   return (
@@ -172,25 +172,27 @@ function HealingBreakdown({ builds, results }: { builds: Build[]; results: Retur
       <div className={`${css.scroll} sidescroll`}>
         <table>
           <thead>
-            <tr><th>Build</th><th>Direct heal</th><th>Regen per second</th><th>HPS per ally</th></tr>
+            <tr><th>Build</th><th>Direct heal</th><th>Regen per second</th><th>{allies === 1 ? 'HPS per ally' : 'Combined HPS'}</th></tr>
           </thead>
           <tbody>
             {rows.map(({ healing, index }) => {
               const b = builds[index];
-              const { total } = healingForTargets(healing, 1, healingDuration(b));
+              const { healingPerHeal, hps, totalHealing, directTargets } = healingMeasures(b, healing, allies);
               return (
                 <Fragment key={b.id}>
                   <tr className={healing.note || healing.conditional || healing.cast ? css.healingWithNotes : undefined}>
                     <th scope="row">#{index + 1} {profile(b).name} {b.skill ? 'S' + b.skill : ''}</th>
                     <td>
                       {healing.direct ? <>
-                        {fmt(healing.direct.amount)} per heal
-                        <small>Every {fmt(healing.direct.interval)} s · up to {healing.direct.targets} {healing.direct.targets === 1 ? 'ally' : 'allies'}</small>
-                      </> : healing.cast ? `${fmt(healing.cast.amount)} per ally on cast` : '—'}
+                        {fmt(healingPerHeal)} per heal
+                        <small>Every {fmt(healing.direct.interval)} s · {directTargets} {directTargets === 1 ? 'ally' : 'allies'} healed</small>
+                      </> : healing.cast ? <>
+                        {allies === 1 ? `${fmt(healingPerHeal)} per ally on cast` : `${fmt(healingPerHeal)} across ${directTargets} allies on cast`}
+                      </> : '—'}
                     </td>
-                    <td>{healing.regeneration ? fmt(healing.regeneration) : '—'}</td>
-                    <td>{healing.hps === null ? '—' : fmt(healing.hps)}
-                      {total !== null && !healing.cast && <small>{fmt(total)} HP per activation</small>}
+                    <td>{healing.regeneration ? fmt(healing.regeneration * allies) : '—'}</td>
+                    <td>{fmt(hps)}
+                      {totalHealing !== null && !healing.cast && <small>{fmt(totalHealing)} HP per activation</small>}
                     </td>
                   </tr>
                   {(healing.note || healing.conditional || healing.cast) && (
@@ -473,6 +475,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
     return character && character !== build.character ? { ...build, character } : build;
   }), [buildDrafts, profiles]);
   const [baselineChoice, setBaseline] = useState<number>();
+  const [allies, setAllies] = useState(1);
   const timelineRef = useRef<HTMLTableElement>(null);
   const next = useRef(1),
     [targetInput, setTarget] = useState<Target>(initialTarget);
@@ -697,6 +700,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                   builds={builds}
                   target={target}
                   baselineId={baselineId}
+                  allies={allies}
+                  setAllies={setAllies}
                 /> : <section className={css.panel}><h2 className="section-title">Build comparison</h2>
                   <p>Select a modeled damage or healing source to plot a comparison.</p>
                 </section>}
@@ -744,7 +749,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                     DPS averages repeating damage while the source is active. A single cast or trigger shows its damage total.
                   </small>
                 </section>}
-                <HealingBreakdown builds={builds} results={targetResults} />
+                <HealingBreakdown builds={builds} results={targetResults} allies={allies} />
               </>
             )}
           </div>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import archive from '../../config/dps-profiles.json';
 import { calculate, createBuild, initialTarget, type Profile } from '../../lib/dps/calculator';
 import { damageTimeline } from '../../lib/dps/damageTimeline';
+import { healingMeasures } from '../../lib/dps/healing';
 import { operatorRelease } from '../../lib/operators/operatorAvailability';
 import { effectiveRosterStat } from '../../lib/operators/rosterSort';
 import { placePortraits } from '../../lib/operator-trends/chartLayout';
@@ -81,6 +82,18 @@ test('pins override the global slot, retain the whole healing comparison and res
   assert.deepEqual(trendPoints(ops, profiles, { ...pick, y: 'skill-hps' }).map(point => point.operator.name), ['Mon3tr', 'Lumen', 'Haruka']);
   assert.deepEqual(trendPoints(ops, profiles, { ...pick, y: 'total-skill-healing' }).map(point => point.operator.name),
     ['Mon3tr', 'Eyjafjalla the Hvít Aska']);
+  for (const allies of [1, 2, 4]) {
+    for (const [axis, measure] of [
+      ['skill-healing-per-hit', 'healingPerHeal'], ['skill-hps', 'hps'], ['total-skill-healing', 'totalHealing'],
+    ] as const) {
+      const byName = new Map(trendPoints(ops, profiles, { ...pick, y: axis, allies }).map(point => [point.operator.name, point.y.value]));
+      for (const [id, slot] of pinnedSkills) {
+        const selected = build(id, slot);
+        const healing = calculate(selected, initialTarget).healing!;
+        assert.equal(byName.get(selected.character.name) ?? null, healingMeasures(selected, healing, allies)[measure]);
+      }
+    }
+  }
 });
 
 test('portrait labels use available space without drawing twice at the same plot position', () => {

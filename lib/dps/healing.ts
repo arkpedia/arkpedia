@@ -18,6 +18,8 @@ export interface HealingOutput {
 
 type Coefficients = Record<string, number>;
 
+export const maxHealingAllies = 100;
+
 export const isHealingProfile = (p: Profile) => !!p.healingTrait || p.basicAttack === 'Healing' || ['physician', 'ringhealer'].includes(p.branch);
 
 export function healingAtkBonus(
@@ -139,4 +141,9 @@ export function healingDuration(build: Build) {
   if (build.operator === 'haruka' && build.skill === 2 && !build.firstHealingCast) return undefined;
   const skill = build.character.skills.find(s => s.slot === build.skill);
   return skill?.archive?.actions[build.rank - 1]?.permanent ? undefined : skill?.ranks[build.rank - 1]?.duration;
+}
+
+export function healingMeasures(build: Build, healing: HealingOutput, allies: number) {
+  const { perHeal, perSecond, total, directTargets, targets } = healingForTargets(healing, allies, healingDuration(build));
+  return { healingPerHeal: perHeal > 0 ? perHeal : null, hps: perSecond, totalHealing: total, directTargets, targets };
 }
