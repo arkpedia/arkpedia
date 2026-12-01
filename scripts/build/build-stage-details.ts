@@ -36,6 +36,7 @@ import { getDropIcons } from '@/lib/stages/dropIcon';
 import { buildPlaybackPaths } from '@/lib/stages/stagePlayback';
 import { VARIANT_ORDER } from '@/lib/stages/stageTypes';
 import enemyIndex from '@/public/enemies-index.json';
+import matrixArchive from '@/config/ccb-matrix.json';
 
 /**
  * Enemy name -> the handbook's own record, for the ones a stage names but does
@@ -111,7 +112,12 @@ let written = 0;
 let bytes = 0;
 let skipped = 0;
 
-for (const slug of getStageSlugs()) {
+// The Holographic Combat Matrix's levels are kept out of the stage list (they recreate story
+// stages under those stages' codes), but its page opens this same view by stage id.
+const matrixSlugs = (matrixArchive as { batches: { stages: { id: string }[] }[] }).batches.flatMap((batch) => batch.stages.map((stage) => stage.id));
+const listed = getStageSlugs();
+
+for (const slug of [...listed, ...matrixSlugs.filter((id) => !listed.includes(id))]) {
   const stage = getStageBySlug(slug);
   if (!stage) {
     skipped += 1;
