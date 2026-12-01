@@ -29,7 +29,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const { env, actor } = session;
   const db = dashboardDatabase(env);
   if (!db || env.ARKPEDIA_DEPLOYMENT_ROLE !== 'production') return res.status(503).json({ error: 'Release storage is unavailable.' });
-  const service = releaseQueue(releaseStore(db), releaseGateway(env.ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN, fetch, env.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN));
+  const service = releaseQueue(releaseStore(db), releaseGateway(
+    env.ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN, fetch, env.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN, env.ARKPEDIA_RELEASE_QUEUE_CHECKS_APP,
+  ));
   if (req.method === 'GET') {
     try { return res.json(await service.snapshot()); }
     catch { return res.status(503).json({ error: 'Release storage is unavailable.' }); }

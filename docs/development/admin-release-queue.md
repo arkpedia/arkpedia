@@ -12,13 +12,19 @@ open that candidate's private copy. It has the Preview cache and no account data
 or production credentials.
 
 Queue checked build requires a successful Workers Builds check before saving the
-queue entry. Publish rechecks main's latest GitHub Check, the Cloudflare staging
-receipt, the exact version, and the production baseline. If the public Workers
-Builds feed returns HTTP 403 or 429, Publish can reuse the successful check
-already verified when that exact version was queued. Explicit pending or failed
-checks block publication. A new main commit or a change to the serving version
-invalidates an older candidate. Notes stay private until the serving version and
-public health checks pass.
+queue entry. On HTTP 403 or 429 from the public feed, Admin reads the same check
+with the optional release Checks GitHub App. If the App is absent, Admin tries its
+regular GitHub credential. Fine-grained personal access tokens cannot read the
+Checks API, so configure the App to make the fallback available with that setup.
+If neither lookup confirms success, a new entry stays unqueued.
+
+Publish rechecks main's latest GitHub Check, the Cloudflare staging receipt, the
+exact version, and the production baseline. If the public read returns HTTP 403
+or 429 and the authenticated read is unavailable, Publish can reuse the
+successful check already verified when that exact version was queued. Explicit
+pending or failed checks block publication. A new main commit or a change to the
+serving version invalidates an older candidate. Notes stay private until the
+serving version and public health checks pass.
 
 Nightly data preparation selects the compiler already serving production, so a
 queued app build can wait without delaying data updates. The content publish gate
@@ -40,6 +46,20 @@ To enable staged mode after validating the bootstrap build:
    verify the private review site through Admin, and queue it. Leave it pending for
    the maintainer to publish. Changes to routes, schedules, or database schemas use
    the applicable configuration or migration procedure.
+
+### Authenticated Workers Builds check
+
+- Register a private [GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
+  with repository **Checks: Read-only** and install it only on `arkpedia/arkpedia`.
+- With maintainer approval, give the trusted production Workers Builds owner the
+  `ARKPEDIA_RELEASE_QUEUE_CHECKS_APP` build secret. It is JSON containing numeric
+  `appId`, numeric `installationId`, and the GitHub-generated RSA PEM as
+  `privateKey`. Use the approved secret handoff for that value.
+- The next checked staged build adds the runtime secret through the existing
+  Worker version upload and verifies all existing secret bindings are preserved.
+  Admin mints a short-lived installation token restricted to the canonical
+  repository and Checks read permission. The regular GitHub credential still reads
+  PRs, main and Actions. The private review copy receives only its derived review key.
 
 Admin uses its existing Cloudflare Access sign-in to issue a short-lived ticket for
 the selected immutable review host. The review deployment only gets a derived

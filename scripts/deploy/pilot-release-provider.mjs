@@ -35,6 +35,7 @@ export const DASHBOARD_VARS = Object.freeze({
 });
 const MEDIA_SECRETS = ['TWITCH_CLIENT_ID', 'TWITCH_CLIENT_SECRET', 'YOUTUBE_API_KEY'];
 const PATREON_SECRETS = ['PATREON_CAMPAIGN_ID', 'PATREON_CLIENT_ID', 'PATREON_CLIENT_SECRET', 'PATREON_CREATOR_ACCESS_TOKEN', 'PATREON_CREATOR_REFRESH_TOKEN'];
+const CHECKS_APP_SECRET = 'ARKPEDIA_RELEASE_QUEUE_CHECKS_APP';
 // Maintainer-authorized dashboard secret setup on 2026-11-13. The serving build
 // still reports this checked source/fingerprint. The maintainer activated the corrected
 // secret at 11:32 UTC; pin that serving version rather than the earlier saved draft.
@@ -102,7 +103,7 @@ export function assertPilotBindings(version, { requireDashboard = false } = {}) 
   const patreon = bindings.some(b => PATREON_SECRETS.includes(b.name));
   const dashboard = requireDashboard || bindings.some(b => Object.hasOwn(DASHBOARD_VARS, b.name));
   const releaseQueue = dashboard && bindings.some(b => b.name === 'ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN');
-  const releaseSecrets = ['ARKPEDIA_RELEASE_REFRESH_SECRET', 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN']
+  const releaseSecrets = ['ARKPEDIA_RELEASE_REFRESH_SECRET', 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN', CHECKS_APP_SECRET]
     .filter(name => dashboard && bindings.some(binding => binding.name === name));
   const names = ['ARKPEDIA_ACCOUNTS_DB', 'ARKPEDIA_AUTH_URL', 'ASSETS', 'BETTER_AUTH_SECRET',
     'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET',
@@ -194,10 +195,21 @@ export function assertPilotIdentity(build, version) {
 }
 
 export function createPilotProvider({ run = execFileSync, request = fetch, environment = process.env, allowLocalRecovery = false, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
-  const invoke = (args, { json = false, timeout = 120_000 } = {}) => {
+  const invoke = (args, { json = false, timeout = 120_000, captureStderr = false } = {}) => {
     const output = run(process.execPath, [wrangler, ...args, '--name', PILOT.worker, '--config', config,
-      ...(json ? ['--json'] : [])], { encoding: 'utf8', env: providerEnvironment(environment), timeout, maxBuffer: 16_000_000 });
+      ...(json ? ['--json'] : [])], { encoding: 'utf8', env: providerEnvironment(environment), timeout, maxBuffer: 16_000_000,
+      ...(captureStderr ? { stdio: ['ignore', 'pipe', 'pipe'] } : {}) });
     return json ? JSON.parse(output) : output;
+  };
+  const invokeWithSecrets = (args, secrets, message) => {
+    const directory = mkdtempSync(join(tmpdir(), 'arkpedia-release-secret-'));
+    try {
+      const file = join(directory, 'secrets.json');
+      writeFileSync(file, JSON.stringify(secrets), { mode: 0o600 });
+      return invoke([...args, '--secrets-file', file], { timeout: 300_000, captureStderr: true });
+    } catch {
+      throw Error(message);
+    } finally { rmSync(directory, { recursive: true, force: true }); }
   };
   const assertNoPublicVersionUrls = async () => {
     const response = await request('https://api.cloudflare.com/client/v4/accounts/1ff51c10571eaa9934bc451e1bfdb361/workers/scripts/arkpedia/subdomain', {
@@ -249,17 +261,8 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
     requireValue(observe().id === owner.previousVersion, 'pilot changed before upload');
     const command = ['deploy', '--tag', `main-${owner.source.slice(0, 12)}`, '--message', message];
     const credential = environment.ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN;
-    let output;
-    if (credential) {
-      // Initial handoff through the trusted build owner. Only Wrangler receives
-      // the file, and failed commands never print its contents.
-      const directory = mkdtempSync(join(tmpdir(), 'arkpedia-release-secret-'));
-      try {
-        const file = join(directory, 'secrets.json');
-        writeFileSync(file, JSON.stringify({ ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN: credential }), { mode: 0o600 });
-        output = invoke([...command, '--secrets-file', file], { timeout: 300_000 });
-      } finally { rmSync(directory, { recursive: true, force: true }); }
-    } else output = invoke(command, { timeout: 300_000 });
+    const output = credential ? invokeWithSecrets(command, { ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN: credential },
+      'Could not deploy the Worker with its Admin promotion binding.') : invoke(command, { timeout: 300_000 });
     const ids = [...output.matchAll(/^Current Version ID: ([a-f0-9-]+)\s*$/gm)].map(match => match[1]);
     requireValue(ids.length === 1 && UUID.test(ids[0]), 'deploy returned no unique provider version');
     const [expectedVersion] = ids;
@@ -301,13 +304,18 @@ export function createPilotProvider({ run = execFileSync, request = fetch, envir
     requireValue(previous.id === owner.previousVersion, 'production changed before upload');
     await assertNoPublicVersionUrls();
     requireValue(previous.resources.bindings.some(binding => binding.name === 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN'), 'Admin promotion credential is missing from the deployed Worker');
-    const output = invoke(['versions', 'upload', '--tag', `main-${owner.source.slice(0, 12)}`, '--message', message], { timeout: 300_000 });
+    const upload = ['versions', 'upload', '--tag', `main-${owner.source.slice(0, 12)}`, '--message', message];
+    const checksApp = environment[CHECKS_APP_SECRET];
+    const output = checksApp ? invokeWithSecrets(upload, { [CHECKS_APP_SECRET]: checksApp },
+      'Could not stage the Worker with its release Checks binding.') : invoke(upload, { timeout: 300_000 });
     const ids = [...output.matchAll(/^(?:Worker|Current) Version ID: ([a-f0-9-]+)\s*$/gm)].map(match => match[1]);
     requireValue(ids.length === 1 && UUID.test(ids[0]), 'upload returned no unique provider version');
     const version = assertPilotBindings(readVersion(ids[0]), { requireDashboard: true });
     requireValue(version.annotations?.['workers/message'] === message, 'uploaded version owner differs');
     const secretNames = version => version.resources.bindings.filter(binding => binding.type === 'secret_text').map(binding => binding.name).sort();
-    requireValue(JSON.stringify(secretNames(previous)) === JSON.stringify(secretNames(version)), 'staged version would change production secrets');
+    const expectedSecrets = secretNames(previous);
+    if (checksApp && !expectedSecrets.includes(CHECKS_APP_SECRET)) expectedSecrets.push(CHECKS_APP_SECRET);
+    requireValue(JSON.stringify(expectedSecrets.sort()) === JSON.stringify(secretNames(version)), 'staged version would change production secrets');
     requireValue(activeVersionId() === owner.previousVersion, 'production changed during staging');
     return version;
   };

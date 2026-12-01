@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import { jwtVerify } from 'jose';
 import { releaseMessage } from '../../deploy/staged-release.mjs';
 
 export const stagedSource = 'a'.repeat(40);
@@ -6,22 +8,34 @@ export const stagedBase = 'b'.repeat(40);
 export const stagedVersion = 'a0000000-0000-4000-8000-000000000001';
 export const servingVersion = 'b0000000-0000-4000-8000-000000000001';
 export const stagedPr = 172;
+export const stagedReviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
 
-export function stagedReleaseProviders(githubToken: string | null = 'fixture-github') {
+export function stagedChecksApp() {
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const configuration = JSON.stringify({
+    appId: 42, installationId: 210, privateKey: privateKey.export({ type: 'pkcs1', format: 'pem' }),
+  });
+  return { configuration, publicKey };
+}
+
+export function stagedReleaseProviders(githubToken: string | null = 'fixture-github', app?: ReturnType<typeof stagedChecksApp>) {
   const repo = { id: 1455377998, full_name: 'arkpedia/arkpedia' };
   const path = '.github/workflows/check.yml';
   const checkRun = 102;
   const fingerprint = 'f'.repeat(64);
   const owner = {
     source: stagedSource, fingerprint, checkRun, previousVersion: servingVersion,
-    reviewOrigin: 'https://immutable-arkpedia.cloudflare-1ff.workers.dev',
+    reviewOrigin: stagedReviewOrigin,
   };
   const state = {
     main: stagedSource, activeVersion: servingVersion, inactiveVersion: stagedVersion, productionSource: stagedBase,
     checkRun, authenticatedStatus: 200, publicStatus: 200, publicBuild: 'success',
+    authenticatedCheckStatus: 403, authenticatedBuild: 'success',
   };
   const activation: { version: string; publicReads: number }[] = [];
   let publicReads = 0;
+  let authenticatedReads = 0;
+  let appMints = 0;
   const version = { id: stagedVersion, annotations: { 'workers/message': releaseMessage(owner) } };
   const check = {
     id: checkRun, workflow_id: 101, path, head_sha: stagedSource, repository: repo,
@@ -32,15 +46,34 @@ export function stagedReleaseProviders(githubToken: string | null = 'fixture-git
     const url = new URL(String(input));
     const auth = new Headers(init?.headers).get('authorization');
     if (url.origin === 'https://api.github.com') {
+      if (url.pathname === '/app/installations/210/access_tokens') {
+        assert.ok(app && auth);
+        assert.ok(auth.startsWith('Bearer '));
+        assert.equal(init?.method, 'POST');
+        assert.equal(init?.redirect, 'manual');
+        assert.deepEqual(JSON.parse(String(init?.body)), { repository_ids: [1455377998], permissions: { checks: 'read' } });
+        const { payload } = await jwtVerify(auth.slice(7), app.publicKey, { algorithms: ['RS256'], issuer: '42' });
+        assert.ok(payload.iat && payload.exp && payload.exp - payload.iat === 600);
+        appMints++;
+        return Response.json({ token: 'fixture-checks-installation', permissions: { checks: 'read' },
+          expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+      }
       const resource = url.pathname.replace('/repos/arkpedia/arkpedia/', '');
       if (resource === 'commits/' + stagedSource + '/check-runs') {
-        assert.equal(auth, null);
-        publicReads++;
-        return state.publicStatus !== 200
-          ? Response.json({ message: 'API rate limit exceeded' }, { status: state.publicStatus, headers: { 'x-ratelimit-remaining': '0' } })
-          : Response.json({ check_runs: [{ id: 1, name: 'Workers Builds: arkpedia', head_sha: stagedSource,
-            app: { id: 85455 }, status: state.publicBuild === 'pending' ? 'in_progress' : 'completed',
-            conclusion: state.publicBuild === 'failed' ? 'failure' : 'success' }] });
+        assert.equal(url.searchParams.get('filter'), 'latest');
+        assert.equal(url.searchParams.get('check_name'), 'Workers Builds: arkpedia');
+        assert.equal(init?.redirect, 'manual');
+        if (auth) {
+          assert.equal(auth, app ? 'Bearer fixture-checks-installation' : 'Bearer ' + githubToken);
+          authenticatedReads++;
+        } else publicReads++;
+        const status = auth ? state.authenticatedCheckStatus : state.publicStatus;
+        const build = auth ? state.authenticatedBuild : state.publicBuild;
+        return status !== 200
+          ? Response.json({}, { status })
+          : Response.json({ check_runs: [{ id: 1, name: 'Workers Builds: arkpedia', head_sha: build === 'stale' ? stagedBase : stagedSource,
+            app: { id: 85455 }, status: build === 'pending' ? 'in_progress' : 'completed',
+            conclusion: build === 'failed' ? 'failure' : 'success' }] });
       }
       assert.equal(auth, githubToken ? 'Bearer ' + githubToken : null);
       if (resource === 'branches/main') return Response.json({ commit: { sha: state.main } });
@@ -93,5 +126,6 @@ export function stagedReleaseProviders(githubToken: string | null = 'fixture-git
     throw Error('Unexpected request in staged release fixture: ' + url.pathname);
   };
 
-  return { fetcher, state, activation, publicReads: () => publicReads };
+  return { fetcher, state, activation, publicReads: () => publicReads,
+    checksReads: () => ({ public: publicReads, authenticated: authenticatedReads, minted: appMints }) };
 }
