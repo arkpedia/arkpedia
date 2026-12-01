@@ -8,6 +8,11 @@ export const managedPages = {
     title: 'Contingency Contract Battleplan',
     terms: ['CCB', 'Contingency Contract'],
   },
+  matrix: {
+    href: '/game-modes/holographic-combat-matrix',
+    title: 'Holographic Combat Matrix',
+    terms: ['HCM', 'Holographic Combat Matrix'],
+  },
   'operator-trends': {
     href: '/guides/operator-trends',
     title: 'Operator Trends',
