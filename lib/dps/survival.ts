@@ -296,7 +296,7 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
   for (const { build, delay, cycle } of healers) {
     const b = normalize({ ...build, lowCostHealingTarget: defender.dp <= 10, healingTargetBelowHalf: false,
       // The survival encounter does not model cleansable statuses.
-      healingWithoutStatus: true });
+      healingTargetHasStatus: false });
     const basic = { ...b, skill: 0 };
     const instantHeal = b.skill ? calculate(b, initialTarget).healing?.cast : undefined;
     const duration = instantHeal ? 0 : b.character.skills.find(s => s.slot === b.skill)?.ranks[b.rank - 1]?.duration ?? 0;

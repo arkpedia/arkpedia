@@ -239,9 +239,9 @@ export default function BuildEditor({ b, update, hideSource, survival, cycle }: 
             change={value => set({ firstHealingCast: value === 'first' })} />
         )}
         {p.id === 'lumen' && b.skill === 3 && !survival && (
-          <Pick label="Ally status" value={b.healingWithoutStatus ? 'clear' : 'cleanse'}
-            options={[{ label: 'Every heal cleanses', value: 'cleanse' }, { label: 'No status to cleanse', value: 'clear' }]}
-            change={value => set({ healingWithoutStatus: value === 'clear' })} />
+          <Pick label="Ally status" value={b.healingTargetHasStatus ? 'cleanse' : 'clear'}
+            options={[{ label: 'No status to cleanse', value: 'clear' }, { label: 'Every heal cleanses', value: 'cleanse' }]}
+            change={value => set({ healingTargetHasStatus: value === 'cleanse' })} />
         )}
         {p.id === 'lumen' && !survival && (
           <Pick label="Ally distance" value={b.distantHealingTarget ? 'far' : 'near'}

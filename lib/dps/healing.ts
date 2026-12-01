@@ -89,7 +89,7 @@ export function healingOutput(
     cast = { amount: atk, barrier: { amount: atk * skill['agoat2_s_2[shield].atk_scale'], duration: skill.barrier_duration } };
     note = 'One cast heals each eligible ally in range. The Elemental Injury barrier is shared across all allies in range.';
   } else if (operator === 'lumen') {
-    const cleanse = build.skill === 3 && skill['attack@trigger_time'] > 0 && !build.healingWithoutStatus;
+    const cleanse = build.skill === 3 && skill['attack@trigger_time'] > 0 && build.healingTargetHasStatus;
     const rangeScale = build.distantHealingTarget ? trait.heal_scale ?? 1 : 1;
     direct = {
       amount: atk * rangeScale * (cleanse ? skill.heal_scale : 1), interval, targets: 1,

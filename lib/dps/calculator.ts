@@ -72,7 +72,7 @@ export interface Build {
   stacked: boolean;
   penetrationStacks?: number;
   firstHealingCast?: boolean;
-  healingWithoutStatus?: boolean;
+  healingTargetHasStatus?: boolean;
   distantHealingTarget?: boolean;
   abyssalAlly?: boolean;
   twoAlliesInRange?: boolean;
@@ -211,7 +211,7 @@ export function buildConditions(b: Build) {
     case 'haruka':
       return b.skill === 2 ? (b.firstHealingCast ? 'First activation' : 'Second activation onward') : '';
     case 'lumen':
-      return [b.skill === 3 && (b.healingWithoutStatus ? 'No status to cleanse' : 'Every heal cleanses'),
+      return [b.skill === 3 && (b.healingTargetHasStatus ? 'Every heal cleanses' : 'No status to cleanse'),
         b.distantHealingTarget && 'Distant ally'].filter(Boolean).join(' · ');
     case 'susuro':
       return [b.lowCostHealingTarget && 'Ally costs 10 DP or less', b.healingTargetBelowHalf && b.stage && 'Ally below 50% HP']

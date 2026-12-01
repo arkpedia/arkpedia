@@ -629,16 +629,17 @@ test('Lumen S3 spends ammo only on cleanses and respects the target distance', (
   const r = calculate(b, dummy);
   assert.equal(b.skill, 3);
   near(r.attackInterval, 2.2);
-  near(r.healingPerHeal!, 1813.5);
-  assert.equal(r.healing!.direct!.ammo, 8);
-  const combined = healingForTargets(r.healing!, 4, healingDuration(b));
+  near(r.healingPerHeal!, 906.75);
+  assert.equal(healingForTargets(r.healing!, 1, healingDuration(b)).total, null);
+  const cleansing = { ...b, healingTargetHasStatus: true };
+  const statusHeal = calculate(cleansing, dummy);
+  near(statusHeal.healingPerHeal!, 1813.5);
+  assert.equal(statusHeal.healing!.direct!.ammo, 8);
+  const combined = healingForTargets(statusHeal.healing!, 4, healingDuration(cleansing));
   assert.equal(combined.directTargets, 1);
   near(combined.total!, 14508);
-  const ordinary = calculate({ ...b, healingWithoutStatus: true }, dummy);
-  near(ordinary.healingPerHeal!, r.healingPerHeal! / 2);
-  assert.equal(healingForTargets(ordinary.healing!, 1, healingDuration(b)).total, null);
-  near(calculate({ ...b, distantHealingTarget: true }, dummy).healingPerHeal!, r.healingPerHeal! * 0.8);
-  assert.equal(calculate({ ...b, rank: 1 }, dummy).healing!.direct!.ammo, 3);
+  near(calculate({ ...cleansing, distantHealingTarget: true }, dummy).healingPerHeal!, statusHeal.healingPerHeal! * 0.8);
+  assert.equal(calculate({ ...cleansing, rank: 1 }, dummy).healing!.direct!.ammo, 3);
 });
 
 test('Survival applies Eyjafjalla S2 at cast and Mon3tr’s second heal after its delay', () => {

@@ -75,12 +75,12 @@ test('pins override the global slot, retain the whole healing comparison and res
   const pick = { ...scenario, y: 'skill-healing-per-hit', allies: 4, skill: '1', pinnedSkills, onlyPinned: true } as const;
   const points = trendPoints(ops, profiles, pick);
   assert.deepEqual(points.map(point => [point.operator.name, point.skill?.slot, point.y.targets, +point.y.value.toFixed(2)]), [
-    ['Mon3tr', 2, 3, 1483.93], ['Eyjafjalla the Hvít Aska', 2, 4, 1876], ['Lumen', 3, 1, 1813.5], ['Haruka', 2, 2, 1123.5],
+    ['Mon3tr', 2, 3, 1483.93], ['Eyjafjalla the Hvít Aska', 2, 4, 1876], ['Lumen', 3, 1, 906.75], ['Haruka', 2, 2, 1123.5],
   ]);
   assert.ok(trendPoints(ops, profiles, { ...pick, onlyPinned: false }).some(point => point.operator.name === operator('plosis').name));
   assert.deepEqual(trendPoints(ops, profiles, { ...pick, y: 'skill-hps' }).map(point => point.operator.name), ['Mon3tr', 'Lumen', 'Haruka']);
   assert.deepEqual(trendPoints(ops, profiles, { ...pick, y: 'total-skill-healing' }).map(point => point.operator.name),
-    ['Mon3tr', 'Eyjafjalla the Hvít Aska', 'Lumen']);
+    ['Mon3tr', 'Eyjafjalla the Hvít Aska']);
 });
 
 test('portrait labels use available space without drawing twice at the same plot position', () => {
