@@ -17,9 +17,9 @@ interface Props {
 
 export default function OperatorTrendsPage({ operators, profiles, now, listed }: Props) {
   return <>
-    <PageMeta title="Operator Trends" path="/guides/operator-trends" noindex={!listed}
-      description="Compare Arknights operator stats, damage, and healing across Global release dates." />
-    <PageHeader title="Operator Trends" eyebrow="Guides // Operator comparisons" slim />
+    <PageMeta title="Operator Trends" path="/tools/operator-trends" noindex={!listed}
+      description="Compare Arknights operator base stats and community stats across Global release dates." />
+    <PageHeader title="Operator Trends" eyebrow="Tools // Operator statistics" slim />
     <OperatorTrends operators={operators} reviewed={profiles} now={now} />
   </>;
 }

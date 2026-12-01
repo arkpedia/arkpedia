@@ -555,29 +555,13 @@ test('compares direct healing and regeneration per ally', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
-test('healing measures match the pinned Operator Trends skills with the same ally count', async ({ page }) => {
+test('healing measures handle per-heal, HPS and finite activation totals', async ({ page }) => {
   const operators = ['Mon3tr', 'Eyjafjalla the Hvít Aska', 'Lumen', 'Haruka'];
   const measures = [
-    { axis: 'skill-healing-per-hit', label: 'Healing per heal', unit: 'HP', plotted: 4 },
-    { axis: 'skill-hps', label: 'HPS', unit: 'HPS', plotted: 3 },
-    { axis: 'total-skill-healing', label: 'Total skill healing', unit: 'HP', plotted: 2 },
+    { label: 'Healing per heal', unit: 'HP', values: ['1,483.93', '1,876', '906.75', '1,123.5'] },
+    { label: 'HPS', unit: 'HPS', values: ['1,618.83', null, '412.16', '702.19'] },
+    { label: 'Total skill healing', unit: 'HP', values: ['48,565.02', '1,876', null, null] },
   ];
-  const values = new Map<string, Map<string, string>>();
-
-  for (const { axis, plotted } of measures) {
-    const query = new URLSearchParams({ y: axis, allies: '4', onlyPinned: '1', pins: 'monstr:2,agoat2:2,lumen:3,haruka:2' });
-    await page.goto('/guides/operator-trends?' + query);
-    await expect(page.getByRole('status').filter({ hasText: 'operators plotted' })).toHaveText(`${plotted} of 4 pinned operators plotted`);
-    await page.getByText('Plotted operators', { exact: true }).click();
-    const table = page.getByRole('table');
-    await expect(table.getByRole('row')).toHaveCount(plotted + 1);
-    const readings = new Map<string, string>();
-    for (const name of operators) {
-      const row = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name, exact: true }) });
-      if (await row.count()) readings.set(name, await row.getByRole('cell').nth(1).innerText());
-    }
-    values.set(axis, readings);
-  }
 
   await page.goto('/dps-calculator');
   const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
@@ -590,14 +574,14 @@ test('healing measures match the pinned Operator Trends skills with the same all
   await allies.blur();
   const comparison = page.getByRole('group', { name: 'Selected target results' });
   const measure = page.getByRole('combobox', { name: 'Measure', exact: true });
-  for (const { axis, label, unit } of measures) {
+  for (const { label, unit, values } of measures) {
     await measure.click();
     await page.getByRole('option', { name: label, exact: true }).click();
     await expect(comparison).toContainText('4 injured allies');
-    for (const name of operators) {
-      const reading = values.get(axis)?.get(name);
+    for (const [index, name] of operators.entries()) {
+      const reading = values[index];
       const row = comparison.locator(':scope > div').filter({ hasText: name });
-      await expect(row.locator('strong')).toHaveText(reading === undefined ? 'Unavailable' : `${reading} ${unit}`);
+      await expect(row.locator('strong')).toHaveText(reading === null ? 'Unavailable' : `${reading} ${unit}`);
     }
   }
   await expect(page.getByRole('columnheader', { name: 'Combined HPS' })).toBeVisible();
@@ -606,41 +590,8 @@ test('healing measures match the pinned Operator Trends skills with the same all
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
-test('switches Eyjafjalla skills and modules in Trends and matches the calculator', async ({ page }) => {
+test('calculates Eyjafjalla healing and Elemental Injury recovery with WDM-Y', async ({ page }) => {
   const operator = 'Eyjafjalla the Hvít Aska';
-  const query = new URLSearchParams({ operator, y: 'skill-hps', allies: '4', onlyPinned: '1', pins: 'agoat2:1' });
-  await page.goto('/guides/operator-trends?' + query);
-  const details = page.getByRole('complementary', { name: 'Selected operator' });
-  const skills = details.getByRole('group', { name: 'Skills for ' + operator });
-  const s1 = skills.getByRole('button', { name: /^S1/ });
-  const s2 = skills.getByRole('button', { name: /^S2/ });
-  const s3 = skills.getByRole('button', { name: /^S3/ });
-  await expect(s1).toHaveAttribute('aria-pressed', 'true');
-  await expect(skills.locator('img')).toHaveCount(3);
-  await expect(details).toContainText('852.05');
-  await s2.click();
-  await expect(details).toContainText('No value for these axes with this build.');
-  await s3.click();
-  await expect(s3).toHaveAttribute('aria-pressed', 'true');
-  await expect(details).toContainText('1,053.61');
-  await details.getByRole('combobox', { name: 'Operator module' }).click();
-  await page.getByRole('option', { name: 'WDM-Y · Lv 3', exact: true }).click();
-  await details.getByRole('checkbox', { name: 'Ally with Elemental Injury in range' }).check();
-  await expect(details).toContainText('1,427.9');
-  await expect(page).toHaveURL(url => url.searchParams.get('pins') === 'agoat2:3'
-    && url.searchParams.get('modules') === 'agoat2:a3' && url.searchParams.get('injuredAlly') === '1');
-  await page.reload();
-  await expect(s3).toHaveAttribute('aria-pressed', 'true');
-  await expect(details.getByRole('checkbox', { name: 'Ally with Elemental Injury in range' })).toBeChecked();
-  await page.getByRole('combobox', { name: 'Y axis', exact: true }).click();
-  await page.getByRole('option', { name: 'Skill Elemental Injury recovery per second', exact: true }).click();
-  await expect(details).toContainText('1,126.57');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await page.getByRole('combobox', { name: 'Y axis', exact: true }).click();
-  await page.getByRole('option', { name: 'Normal HPS', exact: true }).click();
-  await expect(details).toContainText('Regeneration HPS');
-  await expect(details).toContainText('407.2');
-
   await page.goto('/dps-calculator');
   await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill(operator);
   await page.getByRole('option', { name: operator, exact: true }).click();
@@ -663,7 +614,9 @@ test('switches Eyjafjalla skills and modules in Trends and matches the calculato
 });
 
 test('finds operators by typo throughout Trends and dismisses the point by clicking away', async ({ page }) => {
-  await page.goto('/guides/operator-trends?y=atk');
+  await page.goto('/tools/operator-trends?y=atk');
+  const chart = page.getByRole('group', { name: /Attack by Release date scatter plot/ });
+  await expect(chart).toBeVisible();
   const detail = page.getByRole('complementary', { name: 'Selected operator' });
   const finder = page.getByRole('combobox', { name: 'Find operator', exact: true });
   await finder.fill('mlynr');
@@ -678,15 +631,13 @@ test('finds operators by typo throughout Trends and dismisses the point by click
   const row = page.getByRole('table').getByRole('button', { name: 'Młynar', exact: true });
   await row.click();
   await expect(row).toHaveAttribute('aria-pressed', 'true');
-  const chart = page.getByRole('group', { name: /Attack by Release date scatter plot/ });
   await chart.press('Escape');
   await expect(row).toHaveAttribute('aria-pressed', 'false');
 
   await page.getByRole('button', { name: 'Compare operators', exact: true }).click();
   await page.getByRole('combobox', { name: 'Pin an operator' }).fill('mlynr');
   await page.getByRole('option', { name: 'Młynar', exact: true }).click();
-  await detail.getByRole('button', { name: /^S3/ }).click();
-  await expect(page.getByRole('combobox', { name: 'Pinned skill for Młynar' })).toContainText('S3');
+  await expect(page.getByRole('button', { name: 'Unpin Młynar' })).toBeVisible();
   await page.getByRole('checkbox', { name: 'Only pinned operators' }).check();
   await expect(page.getByRole('status').filter({ hasText: 'operators plotted' })).toHaveText('1 of 1 pinned operators plotted');
 });
@@ -700,40 +651,28 @@ test('imports the operator build for Trends and keeps manual edits separate from
     } } };
   const record = JSON.stringify(account);
   await page.addInitScript(raw => localStorage.setItem('arkpediaAccount', raw), record);
-  const query = new URLSearchParams({ x: 'atk', y: 'skill-hps', pins: 'agoat2:3', operator: name });
-  await page.goto('/guides/operator-trends?' + query);
+  const query = new URLSearchParams({ x: 'atk', y: 'hp', pins: 'agoat2:3', operator: name });
+  await page.goto('/tools/operator-trends?' + query);
   const details = page.getByRole('complementary', { name: 'Selected operator' });
-  await expect(details).toContainText('Volcanic Echoes · M3');
   await page.getByRole('button', { name: 'Imported account', exact: true }).click();
   await expect(details).toContainText('E2 Lv 60 · P4 · 50% trust');
-  await expect(details).toContainText('Volcanic Echoes · M1');
   await expect(details.getByRole('combobox', { name: 'Operator module' })).toContainText('WDM-Y Lv 2');
-  await details.getByRole('button', { name: /^S1/ }).click();
-  await expect(details).toContainText('Soundless Sustenance · M2');
   await details.getByText('Edit operator build', { exact: true }).click();
   await details.getByRole('combobox', { name: 'Level', exact: true }).click();
   await page.getByRole('option', { name: '65', exact: true }).click();
   await expect(details).toContainText('E2 Lv 65 · P4 · 50% trust');
-  await details.getByRole('combobox', { name: 'Skill rank', exact: true }).click();
-  await page.getByRole('option', { name: 'M3', exact: true }).click();
-  await expect(details).toContainText('Soundless Sustenance · M3');
-  await page.getByRole('button', { name: 'Max level · M3', exact: true }).click();
+  await page.getByRole('button', { name: 'Max level', exact: true }).click();
   await expect(details).toContainText('E2 Lv 90 · P1 · 100% trust');
   await page.getByRole('button', { name: 'Imported account', exact: true }).click();
   await expect(details).toContainText('E2 Lv 65');
   await details.getByRole('button', { name: 'Reset build' }).click();
   await expect(details).toContainText('E2 Lv 60');
-  await expect(details).toContainText('Soundless Sustenance · M2');
   expect(await page.evaluate(() => localStorage.getItem('arkpediaAccount'))).toBe(record);
   expect(page.url()).not.toContain('trust');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
-test('damage per hit and total skill damage match Trends for a multi-hit attack', async ({ page }) => {
-  await page.goto('/guides/operator-trends?x=total-skill-damage&y=skill-damage-per-hit&pins=angel%3A3&onlyPinned=1&operator=Exusiai');
-  const details = page.getByRole('complementary', { name: 'Selected operator' });
-  await expect(details).toContainText('334.58');
-  await expect(details).toContainText('31,366.88');
+test('calculates damage per hit and total skill damage for a multi-hit attack', async ({ page }) => {
   await page.goto('/dps-calculator');
   await page.getByRole('combobox', { name: 'Add operator', exact: true }).fill('Exusiai');
   await page.getByRole('option', { name: 'Exusiai', exact: true }).click();

@@ -1,5 +1,5 @@
 .controls,
-.scenario {
+.moduleDefaults {
   display: grid;
   gap: 12px;
   align-items: end;
@@ -10,7 +10,7 @@
   grid-template-columns: repeat(2, minmax(0, 1.25fr)) repeat(3, minmax(0, 1fr));
 }
 
-.scenario {
+.moduleDefaults {
   grid-template-columns: repeat(auto-fit, minmax(105px, max-content));
 }
 
@@ -20,11 +20,6 @@
   min-width: 0;
   color: var(--text-dim);
   font: 12px var(--font-mono);
-}
-
-.field > input {
-  width: 100%;
-  max-width: 130px;
 }
 
 .pinSection {
@@ -103,6 +98,42 @@
   font: 11px var(--font-mono);
 }
 
+.chart[data-time-y="true"] {
+  --axis-gutter: 86px;
+}
+
+.chartToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-block-end: 8px;
+}
+
+.chartToolbar p {
+  margin: 0 auto 0 0;
+}
+
+.pinchHelp {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .chartToolbar p {
+    flex-basis: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .wheelHelp {
+    display: none;
+  }
+
+  .pinchHelp {
+    display: inline;
+  }
+}
+
 .yTitle,
 .xTitle {
   color: var(--text);
@@ -163,12 +194,34 @@
   white-space: nowrap;
 }
 
+.xTick[data-edge='start'] span {
+  translate: 0 0;
+}
+
+.xTick[data-edge='end'] span {
+  translate: -100% 0;
+}
+
+.viewport {
+  position: absolute;
+  inset: 0 0 0 var(--axis-gutter);
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.viewport[data-dragging='true'],
+.viewport[data-dragging='true'] .marker {
+  cursor: grabbing;
+}
+
 .marker {
   position: absolute;
   translate: -50% 50%;
   display: grid;
   place-items: center;
-  inline-size: 24px;
+  inline-size: var(--portrait-size);
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -176,21 +229,36 @@
   cursor: pointer;
 }
 
+.marker[data-portrait='false'] {
+  inline-size: 12px;
+}
+
+.dot {
+  grid-area: 1 / 1;
+  inline-size: clamp(5px, calc(var(--portrait-size) / 3), 9px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--point-color);
+}
+
+.marker[data-portrait='true'] {
+  z-index: 1;
+}
+
 .marker img {
-  display: block;
+  grid-area: 1 / 1;
   object-fit: cover;
   border-block-end: 2px solid var(--point-color);
   border-radius: var(--radius);
-  background: var(--row-grad);
 }
 
 .marker:hover,
 .marker[aria-pressed='true'] {
-  z-index: 1;
+  z-index: 2;
 }
 
-.marker:hover img,
-.marker[aria-pressed='true'] img {
+.marker:is(:hover, [aria-pressed='true']) .dot,
+.marker:is(:hover, [aria-pressed='true']) img {
   outline: 2px solid var(--teal);
   outline-offset: 1px;
 }
@@ -295,13 +363,11 @@
 }
 
 .operator a,
-.operator span,
-.skill small {
+.operator span {
   display: block;
 }
 
-.operator span,
-.skill small {
+.operator span {
   color: var(--text-dim);
   font-size: 12px;
 }
@@ -326,16 +392,6 @@
   text-align: end;
 }
 
-.values small {
-  display: block;
-  color: var(--text-dim);
-}
-
-.skill {
-  margin: 0;
-  font-size: 13px;
-}
-
 .detailControls {
   display: grid;
   justify-items: start;
@@ -347,21 +403,10 @@
   width: 100%;
 }
 
-.skillIcon {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.skillIcon > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.skillIcon img {
-  flex: none;
+.buildFields {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 8px;
 }
 
 .empty {
@@ -422,12 +467,8 @@
 
 @media (max-width: 820px) {
   .controls,
-  .scenario {
+  .moduleDefaults {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .field > input {
-    max-width: none;
   }
 
   .comparison {
@@ -447,7 +488,4 @@
     padding-inline-end: 15px;
   }
 
-  .xTick[data-compact="true"] span {
-    display: none;
-  }
 }

@@ -11,6 +11,7 @@ import { readNavigation, saveNavigation } from '../../lib/nav/navigationStore';
 
 const day = Date.UTC(2026, 11, 1);
 const unlisted: PageVisibilitySetting = { id: 'ccb', mode: 'unlisted', showAt: null, hideAt: null, revision: 0 };
+const unlistedComparison: PageVisibilitySetting = { ...unlisted, id: 'operator-comparison' };
 const unlistedTrends: PageVisibilitySetting = { ...unlisted, id: 'operator-trends' };
 const unlistedDps: PageVisibilitySetting = { ...unlisted, id: 'dps' };
 
@@ -18,8 +19,12 @@ test('managed page lookups include older direct links, queries and fragments', (
   assert.equal(managedPageForHref('/ccb#ccb-squad'), 'ccb');
   assert.equal(managedPageForHref('/game-modes/ccb?view=stage'), 'ccb');
   assert.equal(managedPageForHref('/game-modes'), undefined);
-  assert.equal(managedPageForHref('/guides/operator-trends'), unlistedTrends.id);
-  assert.ok(!pageIsDisclosed('/guides/operator-trends', publicPageVisibility([], day)));
+  assert.equal(managedPageForHref('/guides/operator-trends?y=atk#chart'), unlistedTrends.id);
+  assert.equal(managedPageForHref('/tools/operator-trends'), unlistedTrends.id);
+  assert.ok(!pageIsDisclosed('/tools/operator-trends', publicPageVisibility([], day)));
+  assert.equal(managedPageForHref('/tools/operator-comparison?baseline=Amiya'), unlistedComparison.id);
+  assert.ok(!pageIsDisclosed('/tools/operator-comparison', publicPageVisibility([], day)));
+  assert.ok(pageIsDisclosed('/tools/operator-comparison', publicPageVisibility([{ ...unlistedComparison, mode: 'listed' }], day)));
 });
 
 test('a schedule lists at the show instant and unlists at the hide instant', () => {
@@ -69,7 +74,7 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
       first: async () => sqlite.prepare(sql).get() ?? null,
       bind: (...values: (string | number | null)[]) => ({ first: async () => sqlite.prepare(sql).get(...values) ?? null }),
     }) } as unknown as D1Database;
-    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedTrends, unlistedDps]);
+    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedComparison, unlistedTrends, unlistedDps]);
     const schedule = { ...unlisted, mode: 'scheduled', showAt: day, hideAt: day + 1_000 } as const;
     const saved = await savePageVisibility(db, schedule, 'test@example.org');
     assert.deepEqual({ ...saved }, { ...schedule, revision: 1 });
@@ -83,6 +88,9 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
     const operators = { ...unlisted, id: '/operators' } as const;
     assert.ok(await savePageVisibility(db, operators, 'test@example.org'));
     assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).unlisted, ['/operators']);
+    const listedComparison = { ...unlistedComparison, mode: 'listed' } as const;
+    assert.deepEqual({ ...await savePageVisibility(db, listedComparison, 'test@example.org') }, { ...listedComparison, revision: 1 });
+    assert.ok(publicPageVisibility(await readPageVisibility(db), day).listed.includes('operator-comparison'));
     sqlite.exec(readFileSync('migrations/accounts/0037_navigation_settings.sql', 'utf8'));
     assert.deepEqual((await readNavigation(db)).layout, defaultNavigation);
     const layout = { ...defaultNavigation, groups: [{ id: 'own', label: 'Planning' }] };

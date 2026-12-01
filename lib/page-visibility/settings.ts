@@ -8,10 +8,15 @@ export const managedPages = {
     title: 'Contingency Contract Battleplan',
     terms: ['CCB', 'Contingency Contract'],
   },
+  'operator-comparison': {
+    href: '/tools/operator-comparison',
+    title: 'Operator Comparison',
+    terms: ['Compare operators', 'Operator stats', 'Base stats'],
+  },
   'operator-trends': {
-    href: '/guides/operator-trends',
+    href: '/tools/operator-trends',
     title: 'Operator Trends',
-    terms: ['Powercreep', 'Operator stats', 'Damage', 'Healing'],
+    terms: ['Powercreep', 'Operator stats', 'Release dates', 'Community stats'],
   },
   dps: {
     href: '/dps-calculator',
