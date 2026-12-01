@@ -85,9 +85,13 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
       try {
         await published.activate(pending.version, pending.previousVersion);
       } catch (error) {
-        const current = await store.read(entry.source);
-        if (current && gateway.rejected(error)) await store.returnToQueue(current);
-        throw Error('Cloudflare did not confirm publication. Check status before retrying.');
+        if (gateway.rejected(error)) {
+          const current = await store.read(entry.source);
+          if (current) await store.returnToQueue(current);
+          throw new ReleaseConflict('Cloudflare rejected the deployment. Review the current build before retrying.');
+        }
+        // The deployment may have reached Cloudflare before we lost its response.
+        // Keep the saved intent and verify the active version without sending it again.
       }
       const current = await store.read(entry.source);
       if (current) await refresh(current).catch(() => undefined);

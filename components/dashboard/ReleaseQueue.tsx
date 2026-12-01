@@ -35,6 +35,7 @@ const labels = {
   staging: 'Staging build',
 };
 const emptyNote: UpdateContent = { title: '', body: '', major: false, images: [] };
+const publicationCheckInterval = 15_000;
 const messageOf = (error: unknown) => error instanceof Error ? error.message : 'The release action failed.';
 
 const archived = (entry: ReleaseEntry) => entry.state === 'published' || entry.state === 'superseded';
@@ -55,22 +56,27 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   const [paths, setPaths] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [unconfirmed, setUnconfirmed] = useState<{ source: string; message: string }>();
   const detailsId = useId();
   const detailsHeading = useRef<HTMLHeadingElement>(null);
   const focusDetails = useRef(false);
   const entry = data?.entries.find(row => row.source === selected);
   const dirty = JSON.stringify(note) !== JSON.stringify(entry?.note ?? null);
   const active = data?.entries.find(row => row.state === 'publishing');
+  const publishingSource = active?.source;
+  const publishingRevision = active?.revision;
   const current = !!entry && entry.source === data?.previewSource;
   const ready = !!entry && entry.source === data?.readySource;
   const reviewOrigin = entry?.state === 'superseded' ? null : data?.staged ? entry?.reviewOrigin : current ? PREVIEW_ORIGIN : null;
 
   function status(row: ReleaseEntry) {
+    if (row.source === unconfirmed?.source) return 'publishing';
     if (row.state !== 'queued') return row.state;
     if (row.source === data?.readySource) return 'ready';
     if (data?.build?.source === row.source) return data.build.state;
     return row.source === data?.previewSource ? 'queued' : 'needs_review';
   }
+  const statusLabel = (row: ReleaseEntry) => row.source === unconfirmed?.source ? 'Checking publication status…' : labels[status(row)];
 
   async function load() {
     setBusy(true);
@@ -99,15 +105,30 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   }, [client]);
 
   useEffect(() => {
-    if (!active || busy || demo) return;
+    if ((!publishingSource && !unconfirmed) || busy) return;
     let valid = true;
-    const timer = window.setTimeout(() => {
-      void client.send({ action: 'refresh', source: active.source, revision: active.revision })
-        .then(next => { if (valid) setData(next); })
-        .catch(() => { if (valid) setError('Could not verify production. Use Check status to try again.'); });
-    }, 15_000);
+    let timer = window.setTimeout(poll, publicationCheckInterval);
+    async function poll() {
+      try {
+        const next = publishingSource && publishingRevision !== undefined
+          ? await client.send({ action: 'refresh', source: publishingSource, revision: publishingRevision }).catch(() => client.load())
+          : await client.load();
+        if (!valid) return;
+        setData(next);
+        if (unconfirmed) {
+          const state = next.entries.find(row => row.source === unconfirmed.source)?.state;
+          if (state !== 'publishing' && state !== 'published') setError(unconfirmed.message);
+          setUnconfirmed(undefined);
+        }
+        if (next.entries.some(row => row.source === publishingSource && row.revision === publishingRevision && row.state === 'publishing')) {
+          timer = window.setTimeout(poll, publicationCheckInterval);
+        }
+      } catch {
+        if (valid) timer = window.setTimeout(poll, publicationCheckInterval);
+      }
+    }
     return () => { valid = false; window.clearTimeout(timer); };
-  }, [active, busy, client, demo]);
+  }, [publishingSource, publishingRevision, unconfirmed, busy, client]);
 
   useEffect(() => {
     if (focusDetails.current) detailsHeading.current?.focus();
@@ -143,14 +164,19 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
       }
       setDialog(null);
     } catch (error) {
-      setError(messageOf(error));
-      // A write may have reached GitHub before its response was lost. Reload
-      // the persisted release state without discarding a locally edited note.
+      const message = messageOf(error);
+      const publication = command.action === 'publish' || command.action === 'refresh';
+      // Recover the persisted state without discarding a locally edited note.
       try {
         const next = await client.load();
         setData(next);
-        if (command.action === 'publish' && next.entries.some(row => row.source === command.source && row.state === 'published')) setError('');
-      } catch { /* Keep the last queue. */ }
+        if (!publication || !next.entries.some(row => row.source === command.source && (row.state === 'publishing' || row.state === 'published'))) {
+          setError(message);
+        }
+      } catch {
+        if (command.action === 'publish' && !demo) setUnconfirmed({ source: command.source, message });
+        else if (command.action !== 'refresh' || demo) setError(message);
+      }
       setDialog(null);
     } finally { setBusy(false); }
   }
@@ -172,7 +198,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
       disabled={busy} aria-pressed={selected === row.source} aria-controls={entry ? detailsId : undefined} onClick={() => choose(row)}>
       <strong>{row.title}</strong>
       <span className={styles.metadata}>
-        <span className="release-status-label">{labels[status(row)]}</span><span className="hint">PR #{row.pullRequest}</span>
+        <span className="release-status-label">{statusLabel(row)}</span><span className="hint">PR #{row.pullRequest}</span>
       </span>
     </button>
   </li>)}</ul>;
@@ -208,7 +234,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
             <div className={styles.identity}>
               <h2 ref={detailsHeading} tabIndex={-1} className="entity-title entity-title-sm entity-title-name">{entry.title}</h2>
               <div className={`reading-copy ${styles.metadata}`}>
-                <span className="release-status-label" role="status">{labels[status(entry)]}</span>
+                <span className="release-status-label" role="status">{statusLabel(entry)}</span>
                 {demo ? <span className="hint">Sample PR #{entry.pullRequest}</span> : <>
                   <a href={'https://github.com/arkpedia/arkpedia/pull/' + entry.pullRequest} target="_blank" rel="noreferrer">PR #{entry.pullRequest} <ExternalLinkIcon /></a>
                   <code title={entry.source}>{entry.source.slice(0, 12)}</code>
@@ -216,7 +242,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
               </div>
             </div>
             {entry.state === 'queued' && ready && <button className="primary btn-sm" type="button"
-              disabled={busy || dirty} onClick={() => setDialog('publish')}>Publish release</button>}
+              disabled={busy || dirty || !!unconfirmed} onClick={() => setDialog('publish')}>Publish release</button>}
             {entry.state === 'publishing' && <div className={styles.row}>
               <button className="ghost btn-sm" type="button" disabled={busy} onClick={() => void send({ action: 'refresh', source: entry.source, revision: entry.revision })}>Check status</button>
               {ready && <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setDialog('publish')}>Retry publication</button>}
@@ -237,7 +263,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
           {entry.state === 'queued' && !current && <p className="notice">{data.staged ? 'This build is no longer ready to publish. Queue the current checked build.' : 'Preview is serving a different build. Restore this build on Preview before publishing it.'}</p>}
           {entry.state === 'needs_review' && <p className="notice">Production or main changed. Review the newer build before queuing it.</p>}
           {entry.state === 'superseded' && <p className="notice">A published build includes or replaces this release.</p>}
-          {entry.state === 'queued' ? <fieldset className={styles.note} disabled={busy}>
+          {entry.state === 'queued' ? <fieldset className={styles.note} disabled={busy || entry.source === unconfirmed?.source}>
             <legend className="visually-hidden">Update note</legend>
             <label className="check"><input type="checkbox" checked={note !== null} onChange={event => setNote(event.target.checked ? entry.note ?? emptyNote : null)} />Include an update note</label>
             {note && <>

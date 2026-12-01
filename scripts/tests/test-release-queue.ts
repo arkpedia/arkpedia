@@ -170,7 +170,7 @@ test('publishing a newer build archives earlier copies of the same PR and retain
   } finally { close(); }
 });
 
-test('staged publication activates the queued Worker version and waits for public health', async () => {
+test('staged publication distinguishes a rejection from a lost response and verifies the exact Worker', async () => {
   const { db, close } = database();
   try {
     const store = releaseStore(db);
@@ -180,20 +180,28 @@ test('staged publication activates the queued Worker version and waits for publi
     const staged = { ...candidate, version, reviewOrigin };
     let ready: (typeof staged & { previousVersion: string; checkRun: number }) | null = { ...staged, previousVersion, checkRun: 180 };
     let healthy = false;
+    let rejectActivation = true;
+    let verifications = 0;
+    const rejection = new Error('Cloudflare rejected the deployment');
     const activated: string[] = [];
     const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
     const gateway: ReleaseGateway = {
       enabled: true, identity: async role => {
         assert.equal(role, 'production');
         return { source: B, fingerprint: candidate.fingerprint };
-      }, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      }, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: error => error === rejection,
       includesRelease: async (source, live) => source === T && live === B,
       staged: {
         buildStatus: async () => ({ source: A, state: 'checking' }),
         ready: async () => ready,
         review: async () => staged,
-        activate: async (id, baseline) => { assert.equal(baseline, previousVersion); activated.push(id); },
-        verify: async () => healthy ? 'success' : 'pending',
+        activate: async (id, baseline) => {
+          assert.equal(baseline, previousVersion);
+          if (rejectActivation) throw rejection;
+          activated.push(id);
+          throw new TypeError('Connection closed before the response arrived');
+        },
+        verify: async () => { verifications++; return healthy ? 'success' : 'pending'; },
       },
     };
     const queue = releaseQueue(store, gateway);
@@ -212,12 +220,20 @@ test('staged publication activates the queued Worker version and waits for publi
     await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /staged build or its production base changed/);
     assert.deepEqual(activated, []);
     ready = { ...ready, version };
-    await queue.run({ action: 'publish', source: A, revision: 2 }, actor);
+    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /Cloudflare rejected the deployment/);
+    const queued = (await store.read(A))!;
+    assert.equal(queued.state, 'queued');
+    assert.equal(verifications, 0);
+    rejectActivation = false;
+    const pending = await queue.run({ action: 'publish', source: A, revision: queued.revision }, actor);
     assert.deepEqual(activated, [version]);
+    assert.equal(pending.entries.find(row => row.source === A)?.state, 'publishing');
+    assert.equal(verifications, 1);
     assert.deepEqual(await readPublishedUpdates(db, false), []);
     healthy = true;
-    await queue.run({ action: 'refresh', source: A, revision: 3 }, actor);
+    await queue.run({ action: 'refresh', source: A, revision: queued.revision + 1 }, actor);
     assert.equal((await store.read(A))?.state, 'published');
+    assert.deepEqual(activated, [version]);
     assert.deepEqual((await readPublishedUpdates(db, true)).map(update => update.title), [note.title]);
   } finally { close(); }
 });
