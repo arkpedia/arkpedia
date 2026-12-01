@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { PILOT, DASHBOARD_VARS, MEDIA_SECRET_UPDATE, PATREON_SECRET_UPDATE, PRE_CUTOVER_VERSION, assertPilotBindings, assertPilotIdentity, pilotReleaseMessage, readPilotIdentity,
   createPilotProvider } from '../deploy/pilot-release-provider.mjs';
 import { publishPilotRelease } from '../deploy/pilot-release.mjs';
@@ -38,6 +39,52 @@ function identity(id = PILOT.legacyVersion) {
     dirty: false, contentSchema: 2, contentChannel: id === PILOT.legacyVersion ? 'dev-live' : 'live', deploymentRole: 'production' };
 }
 const binding = (v, name) => v.resources.bindings.find(b => b.name === name);
+
+test('only explicit Checks App provisioning adds a secret to an inactive staged version', async () => {
+  const checksBinding = 'ARKPEDIA_RELEASE_QUEUE_CHECKS_APP';
+  const credential = 'synthetic-private-configuration';
+  const prior = version(foreignVersion);
+  prior.resources.bindings.push(...Object.entries(DASHBOARD_VARS).map(([name, text]) => ({ name, type: 'plain_text', text })));
+  prior.resources.bindings.push({ name: 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN', type: 'secret_text' });
+  const staged = structuredClone(prior);
+  staged.id = nextVersion;
+  staged.resources.bindings.push({ name: checksBinding, type: 'secret_text' });
+  const receipt = { ...owner, previousVersion: prior.id, reviewOrigin: 'https://immutable-arkpedia.cloudflare-1ff.workers.dev' };
+  let secretFile;
+  let failUpload = false;
+  const provider = createPilotProvider({
+    environment: { CLOUDFLARE_API_TOKEN: 'fixture-cloudflare', [checksBinding]: credential },
+    request: async url => {
+      assert.match(url, /\/workers\/scripts\/arkpedia\/subdomain$/);
+      return Response.json({ success: true, result: { previews_enabled: false } });
+    },
+    run(_executable, args, options) {
+      if (args[1] === 'deployments') return JSON.stringify([{
+        id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', created_on: '2026-10-25T00:00:00Z',
+        versions: [{ version_id: prior.id, percentage: 100 }],
+      }]);
+      assert.equal(args[1], 'versions');
+      if (args[2] === 'view') return JSON.stringify(args[3] === prior.id ? prior : staged);
+      assert.equal(args[2], 'upload');
+      assert.deepEqual(options.stdio, ['ignore', 'pipe', 'pipe']);
+      assert.equal(options.env[checksBinding], undefined);
+      secretFile = args[args.indexOf('--secrets-file') + 1];
+      assert.equal(statSync(secretFile).mode & 0o777, 0o600);
+      assert.deepEqual(JSON.parse(readFileSync(secretFile, 'utf8')), { [checksBinding]: credential });
+      if (failUpload) throw Error(credential);
+      staged.annotations['workers/message'] = args[args.indexOf('--message') + 1];
+      return `Worker Version ID: ${staged.id}\n`;
+    },
+  });
+  assert.equal((await provider.stage(receipt)).id, staged.id);
+  assert.equal(existsSync(secretFile), false);
+  assert.equal(provider.activeVersionId(), prior.id);
+  staged.resources.bindings.push({ name: 'ARKPEDIA_RELEASE_REFRESH_SECRET', type: 'secret_text' });
+  await assert.rejects(provider.stage(receipt), /staged version would change production secrets/);
+  failUpload = true;
+  await assert.rejects(provider.stage(receipt), { message: 'Could not stage the Worker with its release Checks binding.' });
+  assert.equal(existsSync(secretFile), false);
+});
 
 test('new uploads require the complete production Access configuration', () => {
   const v = version(nextVersion);
