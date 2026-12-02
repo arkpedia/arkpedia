@@ -7,7 +7,7 @@
  * Left out, because they are not the operator's own guaranteed stat while the skill is active:
  *   - bonuses granted to allies, summons or devices, and penalties applied to enemies;
  *   - bonuses that depend on stacks, kills, hits taken, chance, a random pick, a later
- *     activation or the enemy being attacked;
+ *     activation or the enemy being attacked (even one stack or one event of them);
  *   - damage multipliers ("ATK increases to 110%", "deals 320% ATK"), which are not stat changes.
  * A bonus that builds up over the skill ("gradually increases to +80%") counts at its full value.
  */
@@ -17,14 +17,14 @@ export interface StatChange { percent: number; flat: number }
 export type SkillStatChanges = Partial<Record<SkillStat, StatChange>>;
 
 const statNames: Record<string, SkillStat | undefined> = {
-  'max hp': 'hp', atk: 'atk', def: 'def', res: 'res', block: 'block',
+  'max hp': 'hp', atk: 'atk', def: 'def', res: 'res', block: 'block', 'block count': 'block', 'blocked enemies': 'block',
 };
 // Movement Speed, ASPD and DP cost are read only to follow whose bonuses a list continues.
-const STAT = '(?:Max HP|ATK|DEF|RES|Block|Movement Speed|ASPD|Attack Speed|DP Cost)';
+const STAT = '(?:Max HP|ATK|DEF|RES|Block count|Blocked enemies|Block|Movement Speed|ASPD|Attack Speed|DP Cost)';
 const NUMBER = '([+-]\\d+(?:\\.\\d+)?)(%?)';
-// "ATK and DEF +120%", "DEF by +300%", "ATK gradually increases up to +280%",
-// "the Max HP and DEF of self and that unit by +80%".
-const FORWARD = `\\b(${STAT}(?:(?:,| and|, and) ${STAT})*)(?: of ([^,;]{1,48}?) by | (?:gradually )?(?:increases?|is increased) (?:by|to|up to) | by |\\s*)${NUMBER}(?![\\d.])`;
+// "ATK and DEF +120%", "ATK & DEF +80%", "DEF by +300%", "ATK gradually increases up to +280%",
+// "the Max HP and DEF of self and that unit by +80%", and "ATK becomes +140%" (which replaces).
+const FORWARD = `\\b(${STAT}(?:(?:,| and|, and| &) ${STAT})*)(?: of ([^,;]{1,48}?) by | (?:gradually )?(?:increases?|is increased) (?:by|to|up to) | by | (becomes) |\\s*)${NUMBER}(?![\\d.])`;
 // "+150% ATK", "+1 Block".
 const REVERSE = `${NUMBER} (${STAT})\\b`;
 const OTHERS = '(?:all(?:y|ies)|allied|friendly|teammates?|operators?|units?|enem(?:y|ies)|targets?|their|them|they|'
@@ -37,8 +37,8 @@ const LEAD_IN = new RegExp(`(?:^|,)\\s*for (?:all |every |each )?(?:other |nearb
 const CONTINUES = /^(?:\s*\([^)]*\))?\s*(?:,|, and|, or|and|or)?\s*$/i;
 
 // Bonuses under these conditions are not the operator's own stat for the whole skill.
-const CONDITION_BEFORE = /\b(?:for every|for each|each time|every time|every \w+(?: \w+){0,6}? (?:grants?|gives?)|whenever|additional|extra|random|stacking|starting from|chance|against|consumes \d+ DP to gain|per (?:enemy|stack|kill|ally|second))\b|\bif\b|\bwhen (?:attacking|attacked|blocking|hit|there|an?\b|the target)|\bafter (?:killing|defeating|every)|\bdefeated\b/i;
-const CONDITION_AFTER = /^\s*(?:for|of) the next (?:hit|attack)|^[^,;]*?(?:(?<!not )\bstack(?:s|ing)?\b|\(up to \d+ times\)|\bup to a maximum\b|\bper stack\b)/i;
+const CONDITION_BEFORE = /\b(?:for every|for each|each time|every time|every \w+(?: \w+){0,6}? (?:grants?|gives?)|whenever|additional|extra|random|stacking|starting from|second (?:activation|use)|chance|against|consumes \d+ DP to gain|per (?:enemy|stack|kill|ally|second))\b|\bif\b|\bwhen (?:attacking|attacked|blocking|hit|there|an?\b|the target)|\bafter (?:killing|defeating|every)|\bdefeated\b/i;
+const CONDITION_AFTER = /^\s*(?:for|of) the next (?:hit|attack)|^\s*(?:(?:after|on|upon|per|for) (?:every|each)|every time|each time)\b|^,\s*stack(?:s|ing)\b|^[^,;]*?(?:(?<!not )\bstack(?:s|ing)?\b|\(up to \d+ times\)|\bup to a maximum\b|\bper stack\b)/i;
 
 export interface ParsedBonus {
   stat: SkillStat;
@@ -46,6 +46,8 @@ export interface ParsedBonus {
   percent: boolean;
   /** Why the bonus does not count, or undefined when it does. */
   excluded?: 'others' | 'conditional';
+  /** "ATK becomes +140%": the skill's stronger mode replaces the bonus stated before it. */
+  replaces?: true;
 }
 
 /** Every signed stat number in one rank's description, with the ones that do not count marked. */
@@ -57,6 +59,8 @@ export function parseSkillBonuses(description: string, operator: string): Parsed
   const selfWords = new RegExp(`\\b${SELF}(?![\\w])`, 'gi');
   const joint = new RegExp(`(?:^|[^\\w])${SELF}(?:'s)? and [^,]*$`, 'i');
   const summon = new RegExp(`\\b(?!${SELF}\\b)[A-Z][\\w']* gains?\\s+$`);
+  // "Cherry-3 stops attacking, gains Block +1": a sentence about a named summon, not the operator.
+  const summonSentence = /^\s*(?!I\b|Immediately\b|Gradually\b|Instantly\b|Continuously\b|Then\b|Also\b|Afterwards\b|Now\b)[A-Z][\w'’-]* (?:stops|gains|becomes|attacks|deals|loses|recovers|wakes)\b/;
   const scan = new RegExp(`${FORWARD}|${REVERSE}`, 'gi');
   const bonuses: ParsedBonus[] = [];
   for (const paragraph of description.replace(/<[^>]+>/g, '').split(/\n|\s\/\/\s/)) {
@@ -69,7 +73,8 @@ export function parseSkillBonuses(description: string, operator: string): Parsed
       let previous: { end: number; others: boolean } | undefined;
       for (const match of sentence.matchAll(scan)) {
         const [list, recipient, amount, sign] = match[1] !== undefined
-          ? [match[1], match[2], match[3], match[4]] : [match[7], undefined, match[5], match[6]];
+          ? [match[1], match[2], match[4], match[5]] : [match[8], undefined, match[6], match[7]];
+        const replaces = match[3] !== undefined;
         const before = sentence.slice(0, match.index);
         const clause = before.slice(before.lastIndexOf(',') + 1);
         // "this unit's DEF" names the operator, not a unit it supports.
@@ -86,14 +91,16 @@ export function parseSkillBonuses(description: string, operator: string): Parsed
                   // "All Tentacles' ATK and DEF +60%": a summon named in the possessive.
                   || /[\w\]]+(?:'s|s')\s+$/.test(named) && !/\bI's\s+$/.test(named)
                   // "the Slumberfoot wakes up, gaining ATK +55%"
-                  || /\bgaining\s+$/i.test(clause) && GOVERNED_SUBJECT.test(before.replace(selfWords, 'I'));
+                  || /\bgaining\s+$/i.test(clause) && GOVERNED_SUBJECT.test(before.replace(selfWords, 'I'))
+                  || /^\s*(?:and )?gain(?:s|ing)\s+$/i.test(clause) && before.includes(',') && !self.test(before)
+                    && summonSentence.test(before.replace(selfWords, 'I'));
         previous = { end: match.index + match[0].length, others };
         lastOthers = others;
         const excluded = others ? 'others' as const
           : randomList || CONDITION_BEFORE.test(before) || CONDITION_AFTER.test(after) ? 'conditional' as const : undefined;
-        for (const name of list.split(/,? and |, /)) {
+        for (const name of list.split(/,? and |, | & /)) {
           const stat = statNames[name.trim().toLowerCase()];
-          if (stat) bonuses.push({ stat, value: Number(amount), percent: sign === '%', ...(excluded && { excluded }) });
+          if (stat) bonuses.push({ stat, value: Number(amount), percent: sign === '%', ...(excluded && { excluded }), ...(replaces && { replaces }) });
         }
       }
       randomList ||= /\bat random:|\bone of the following\b/i.test(sentence);
@@ -106,11 +113,11 @@ export function skillStatChanges(description: string | undefined, operator: stri
   if (!description) return {};
   const changes: SkillStatChanges = {};
   for (const bonus of parseSkillBonuses(description, operator)) {
-    if (bonus.excluded) continue;
-    const change = changes[bonus.stat] ??= { percent: 0, flat: 0 };
     // Block is counted in whole enemies; a percentage there is not a stat the roster shows.
-    if (!bonus.percent) change.flat += bonus.value;
-    else if (bonus.stat !== 'block') change.percent += bonus.value / 100;
+    if (bonus.excluded || bonus.percent && bonus.stat === 'block') continue;
+    const change = changes[bonus.stat] ??= { percent: 0, flat: 0 };
+    if (!bonus.percent) change.flat = (bonus.replaces ? 0 : change.flat) + bonus.value;
+    else change.percent = (bonus.replaces ? 0 : change.percent) + bonus.value / 100;
   }
   return changes;
 }

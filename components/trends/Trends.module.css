@@ -16,7 +16,8 @@
 
 .enemyControls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  /* Wide enough for "Introduction date" and "All attack types" without clipping. */
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
   align-items: end;
   margin-block-end: var(--heading-gap);

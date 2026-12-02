@@ -62,6 +62,47 @@ test('a bonus that builds up counts in full, while stacks, chance and later acti
   assert.equal(applyStatChange(783, { percent: 0.9, flat: 0 }), 1487.7);
 });
 
+test('stat lists, block wording, summons, later activations and stronger modes follow the reviewed rules', () => {
+  const changes = (text: string, name = 'Tester') => skillStatChanges(text, name);
+  assert.deepEqual(changes('Range shortens; ATK & DEF +80%; Block +1; Attacks all blocked targets'),
+    { atk: { percent: 0.8, flat: 0 }, def: { percent: 0.8, flat: 0 }, block: { percent: 0, flat: 1 } });
+  assert.deepEqual(changes('ATK +80%, DEF +80%, Blocked enemies +1, attack all blocked enemies').block, { percent: 0, flat: 1 });
+  assert.deepEqual(changes('Block count +1, gains Vigor effect of +45% ATK when over 50% HP'),
+    { block: { percent: 0, flat: 1 }, atk: { percent: 0.45, flat: 0 } });
+  // "attacks all blocked enemies, ATK +260%" raises ATK and leaves block alone.
+  assert.deepEqual(changes('Attack interval increases, attacks all blocked enemies, ATK +260%, Max HP +200%'),
+    { atk: { percent: 2.6, flat: 0 }, hp: { percent: 2, flat: 0 } });
+  // A summon named at the start of the sentence keeps the bonuses after the comma.
+  assert.deepEqual(changes('Gradually gains 12 DP over the skill duration, ATK +80%; Cherry-3 stops attacking, gains Block +1 and DEF +140%', 'Mitm'),
+    { atk: { percent: 0.8, flat: 0 } });
+  assert.deepEqual(changes('Stops attacking, gains 40% Sanctuary, ATK gradually increases to +50%'), { atk: { percent: 0.5, flat: 0 } });
+  assert.deepEqual(changes('Immediately loses 50% of current HP and gains a Barrier equal to 120% Max HP; ATK +170%, Block +1'),
+    { atk: { percent: 1.7, flat: 0 }, block: { percent: 0, flat: 1 } });
+  assert.deepEqual(changes('Passive: Summons may be deployed on Melee tiles // Active: Raidian and her summons gain DEF +80% and gain a Barrier', 'Raidian'),
+    { def: { percent: 0.8, flat: 0 } });
+  // Later activations, stacks and per-event gains do not count, not even once.
+  assert.deepEqual(changes('Healing target count +1 // From second activation and on: ATK +40%, and has unlimited duration', 'Haruka'), {});
+  assert.deepEqual(changes('Attack Interval increases slightly, ATK +25% after every attack, stacks up to 4 times'), {});
+  assert.deepEqual(changes("ATK +25% every time the HP of the target falls by 20%"), {});
+  // A stronger mode states the whole bonus, so it replaces the first figure instead of adding to it.
+  assert.deepEqual(changes('ATK +70%, attack interval greatly reduced // Overload: ATK becomes +140%, gradually lose HP'), { atk: { percent: 1.4, flat: 0 } });
+});
+
+test('the reviewed roster cases read the corrected values', () => {
+  const value = (name: string, axis: Axis) => { const point = read(name, axis); return [point.y.value, point.skill?.slot]; };
+  assert.deepEqual(value('Grani', 'atk'), [993.6, 2]);
+  assert.deepEqual(value('Mitm', 'def'), [read('Mitm', 'def', { skillStats: false }).y.value, undefined]);
+  assert.deepEqual(value('Mitm', 'block'), [1, undefined]);
+  assert.deepEqual(value('Astesia', 'block'), [2, 2]);
+  assert.deepEqual(value('Fang the Fire-Sharpened', 'block'), [2, 2]);
+  assert.deepEqual(value('Humus', 'block'), [3, 2]);
+  assert.deepEqual(value('Horn', 'atk'), [2414.4, 3]);
+  // Haruka's S3 (ATK +55%) wins now that S2's later-activation bonus is out.
+  assert.equal(read('Haruka', 'atk').skill?.slot, 3);
+  assert.equal(read('Kichisei', 'atk').skill?.slot, 2);
+  assert.equal(read('Provence', 'atk').skill?.slot, 2);
+});
+
 test('skill stats use the build’s stat and the best skill at its rank', () => {
   // SilverAsh E2 Lv 90, full trust: 763 ATK and 447 DEF. Truesilver Slash M3: ATK +200%, DEF -70%.
   const atk = read('SilverAsh', 'atk');
@@ -125,7 +166,8 @@ test('every roster skill parses, and ATK bonuses agree with the calculator where
     for (const skill of entry.skills) {
       skill.ranks.forEach((rank, index) => {
         const mine = skillStatChanges(skill.archive!.descriptions[index], entry.name).atk?.percent;
-        if (!rank.atk || !mine || entry.id === 'mlynr') return;
+        // The calculator hard-codes Młynar's trait and models Horn's S3 without Overload.
+        if (!rank.atk || !mine || entry.id === 'mlynr' || entry.name === 'Horn' && skill.slot === 3) return;
         compared++;
         assert.ok(Math.abs(mine - rank.atk) < 1e-9, `${entry.name} S${skill.slot} rank ${index + 1}: ${mine} vs ${rank.atk}`);
       });
@@ -147,6 +189,10 @@ test('damage types combine the normal attack with what skills are described as d
   assert.deepEqual(types("Ch'en", { class: 'Guard', branch: 'Swordmaster' }), ['Arts', 'Physical']);
   assert.deepEqual(types('Amiya', { class: 'Caster', branch: 'Core Caster' }), ['Arts', 'True']);
   assert.deepEqual(types('Nian'), ['Arts', 'Physical']);
+  // Phalanx Casters attack only during a skill, with Arts damage.
+  assert.ok(operatorDamageTypes({ class: 'Caster', branch: 'Phalanx Caster' }, profile('Carnelian')).has('Arts'));
+  assert.ok(operatorDamageTypes({ class: 'Caster', branch: 'Phalanx Caster' }, profile('Lin')).has('Arts'));
+  assert.ok(operatorDamageTypes({}, profile('Lin')).has('Arts'));
   assert.deepEqual(types('Ptilopsis', { class: 'Medic', branch: 'Multi-target Medic' }), []);
   // Without a loaded profile the class and branch still give the normal attack.
   assert.deepEqual([...operatorDamageTypes({ class: 'Caster', branch: 'Core Caster' })], ['Arts']);
