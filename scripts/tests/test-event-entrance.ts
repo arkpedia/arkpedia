@@ -55,3 +55,18 @@ test('recovered menus match the calendar titles and Vremya translations', () => 
   }
   assert.equal(eventEntrance('[Rerun] Vremya, v Put\'! Rerun', 'en'), null);
 });
+
+test('Stars Don’t Sleep matches the original event and the reviewed CN player only', () => {
+  const title = '[Side Story] 星星不愿入睡';
+  const path = '/events/' + encodeURIComponent(title);
+  const origin = 'https://arkpedia.net';
+  for (const server of ['en', 'jp', 'kr']) {
+    const entrance = eventEntrance(title, server);
+    assert.equal(entrance?.id, 'act56side');
+    assert.equal(entrance?.folder, 'event-transitions/players/cn/act56side/9f98d444f55c');
+    assert.equal(eventEntrance("[Side Story] Stars Don't Sleep", server), entrance);
+    assert.equal(entranceForUrl(path, origin, server), entrance);
+    assert.equal(eventEntrance('[Rerun] 星星不愿入睡 Rerun', server), null);
+  }
+  assert.equal(eventEntrance(title, 'cn'), null);
+});

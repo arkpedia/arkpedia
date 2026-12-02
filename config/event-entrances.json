@@ -1,6 +1,6 @@
 {
   "note": "Code-owned support list: reviewed native players only. Upcoming Global events use reviewed CN source packs when Global assets are unavailable. Game records and original recoveries remain in their data/asset repositories.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/81a3d411a6870bd711221877dab043a66e948b0f/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/c9dc4441637e0d57ed5cfe6ee761e1551a1febf7/",
   "entries": [
     {
       "id": "act42side",
@@ -148,6 +148,16 @@
       ],
       "rerun": false,
       "folder": "event-transitions/players/cn/act55side/247e46c2cbd0"
+    },
+    {
+      "id": "act56side",
+      "server": "en",
+      "title": "星星不愿入睡",
+      "aliases": [
+        "Stars Don't Sleep"
+      ],
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act56side/9f98d444f55c"
     }
   ]
 }
