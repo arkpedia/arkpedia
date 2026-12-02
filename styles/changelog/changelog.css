@@ -15,7 +15,7 @@
 .changelog-item-title { grid-column: 2; color: var(--text-bright); font-size: 18px; font-weight: 600; line-height: 1.5; text-decoration: none; }
 a.changelog-item-title:hover { color: var(--teal); }
 .changelog-go { color: var(--teal); white-space: nowrap; }
-.changelog-item-detail { grid-column: 2; margin-top: 4px; color: var(--text); font-size: 15px; line-height: 1.65; }
+.changelog-item-detail { grid-column: 2; margin-top: 4px; color: var(--text); font-size: 15px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
 @media(max-width:720px) {
   .changelog-entry { grid-template-columns:minmax(0,1fr); row-gap:20px; }
 }

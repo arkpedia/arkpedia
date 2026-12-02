@@ -1,10 +1,11 @@
 import { ContentImg } from '@/components/content/ContentImage';
 import type { UpdateContent } from '@/lib/site-updates/types';
 import styles from './SiteUpdate.module.css';
+import SiteUpdateText from './SiteUpdateText';
 
 export default function SiteUpdateContent({ content, preview = false }: { content: UpdateContent; preview?: boolean }) {
   return <div className={styles.content}>
-    {content.body.split(/\n\s*\n/).filter(Boolean).map((part, index) => <p key={index}>{part}</p>)}
+    {content.body.split(/\n\s*\n/).filter(Boolean).map((part, index) => <p key={index}><SiteUpdateText text={part} newTab /></p>)}
     {content.images.map(({ src, alt, device }, index) => {
       if (!src) return null;
       const image = <ContentImg src={src} alt={alt} alreadyPinned />;
