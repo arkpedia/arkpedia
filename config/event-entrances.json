@@ -1,6 +1,6 @@
 {
   "note": "Code-owned support list: reviewed native players only. Upcoming Global events use reviewed CN source packs when Global assets are unavailable. Game records and original recoveries remain in their data/asset repositories.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/c9dc4441637e0d57ed5cfe6ee761e1551a1febf7/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/d570037a3bca340943c8b85822be48b554b605d7/",
   "entries": [
     {
       "id": "act42side",
@@ -158,6 +158,34 @@
       ],
       "rerun": false,
       "folder": "event-transitions/players/cn/act56side/9f98d444f55c"
+    },
+    {
+      "id": "act46sre",
+      "server": "en",
+      "title": "Retracing Our Steps",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act46sre/25076536690d"
+    },
+    {
+      "id": "act51side",
+      "server": "en",
+      "title": "People, A People",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act51side/6fb9679707d2"
+    },
+    {
+      "id": "act48side",
+      "server": "en",
+      "title": "Medjehtiqedti Bound",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act48side/2f1e75b69d3c"
+    },
+    {
+      "id": "act43side",
+      "server": "en",
+      "title": "Act or Die",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act43side/a23d4f221875"
     }
   ]
 }

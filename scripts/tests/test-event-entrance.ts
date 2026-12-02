@@ -41,8 +41,30 @@ test('upcoming events use reviewed CN packs without confusing original and rerun
     assert.equal(eventEntrance('[Rerun] Ato Rerun', server)?.id, 'act44sre');
   }
   assert.equal(eventEntrance('[Side Story] A Flurry to the Flame', 'en'), null);
-  assert.equal(eventEntrance('[Side Story] Act or Die', 'en'), null);
   assert.equal(eventEntrance('Positional Football Championship', 'en'), null);
+});
+
+test('four archive routes select the exact reviewed original and rerun folders', () => {
+  const cases = [
+    ['[Event] Retracing Our Steps Rerun', 'act46sre', 'cn/act46sre/25076536690d'],
+    ['[Side Story] People, A People', 'act51side', 'en/act51side/6fb9679707d2'],
+    ['[Side Story] Medjehtiqedti Bound', 'act48side', 'en/act48side/2f1e75b69d3c'],
+    ['[Side Story] Act or Die', 'act43side', 'en/act43side/a23d4f221875'],
+  ];
+  const origin = 'https://arkpedia.net';
+  for (const [name, id, folder] of cases) {
+    const path = '/events/' + encodeURIComponent(name);
+    for (const server of ['en', 'jp', 'kr']) {
+      const entrance = entranceForUrl(path, origin, server);
+      assert.equal(entrance?.id, id, name);
+      assert.equal(entrance?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(entranceForUrl(path, origin, 'cn'), null, name);
+  }
+  assert.equal(eventEntrance('[Side Story – Celebration] Retracing Our Steps', 'en')?.id, 'act46side');
+  assert.equal(eventEntrance('[Rerun] Act or Die Rerun', 'en')?.id, 'act43sre');
+  assert.equal(eventEntrance('[Rerun] People, A People Rerun', 'en'), null);
+  assert.equal(eventEntrance('[Rerun] Medjehtiqedti Bound Rerun', 'en'), null);
 });
 
 test('recovered menus match the calendar titles and Vremya translations', () => {
