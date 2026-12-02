@@ -1,4 +1,4 @@
-export type ChartPoint = { name: string; x: number; y: number };
+export type ChartPoint = { name: string; x: number; y: number; label?: string };
 type LabelSide = 'right' | 'left' | 'above' | 'below';
 type Rectangle = { left: number; top: number; right: number; bottom: number };
 
@@ -28,7 +28,7 @@ export function placePortraits(
   const rectangles: Rectangle[] = [];
   const placements = new Map<string, LabelSide | null>();
   for (const { point, x, y } of visible) {
-    const labelWidth = Math.min(172, [...point.name].length * 6.6 + 10);
+    const labelWidth = Math.min(172, [...(point.label ?? point.name)].length * 6.6 + 10);
     const left = x - labelWidth / 2;
     const side = half + 5;
     const candidates: [LabelSide, number, number][] = [

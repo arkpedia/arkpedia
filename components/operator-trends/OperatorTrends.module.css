@@ -252,7 +252,7 @@
   border-radius: var(--radius);
 }
 
-.marker:is(:hover, :focus-visible, [aria-pressed='true']) {
+.marker:is(:hover, :focus-visible, [aria-pressed='true'], [data-selected='true'], [aria-expanded='true']) {
   z-index: 2;
 }
 
@@ -260,13 +260,92 @@
   z-index: 3;
 }
 
-.marker[data-pinned='true']:is(:hover, :focus-visible, [aria-pressed='true']) {
+.marker[data-pinned='true']:is(:hover, :focus-visible, [aria-pressed='true'], [data-selected='true'], [aria-expanded='true']) {
   z-index: 4;
 }
 
-.marker:is(:hover, :focus-visible, [aria-pressed='true'], [data-pinned='true']) :is(.dot, img) {
+.marker:is(:hover, :focus-visible, [aria-pressed='true'], [data-selected='true'], [aria-expanded='true'], [data-pinned='true']) :is(.dot, img) {
   outline: 2px solid var(--teal);
   outline-offset: 1px;
+}
+
+.marker[data-group='true']:not([data-pinned='true']) {
+  z-index: 2;
+}
+
+.marker[data-group='true'] .dot {
+  inline-size: clamp(7px, calc(var(--portrait-size) / 2.5), 10px);
+  border: 1px solid var(--panel-grad);
+}
+
+.marker .groupCount {
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  padding-inline: 3px;
+  min-inline-size: 15px;
+  font: 10px / 14px var(--font-mono);
+  text-align: center;
+  pointer-events: auto;
+}
+
+.marker[data-label='center'] .groupCount {
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  padding-inline: 0;
+  font-size: 9px;
+}
+
+.marker:is([data-pinned='true'], [data-selected='true'], [aria-expanded='true'], :hover, :focus-visible) .groupCount {
+  border-color: var(--teal);
+}
+
+.pointChooser {
+  margin-block-start: var(--heading-gap);
+  padding-block: 4px var(--card-inset);
+  border-block-start: 1px solid var(--line);
+}
+
+.pointChooserHeader {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pointChooserHeader h3 {
+  margin: 0;
+}
+
+.pointChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(126px, 100%), 1fr));
+  gap: 6px;
+  max-block-size: 18rem;
+  overflow-y: auto;
+  list-style: none;
+  padding: 2px;
+  margin: 4px 0 0;
+}
+
+.pointChoices button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.pointChoices button[aria-pressed='true'] {
+  border-color: var(--teal);
+}
+
+.pointChoices small {
+  color: var(--text-dim);
 }
 
 .markerName {
@@ -285,7 +364,7 @@
   pointer-events: none;
 }
 
-.marker:is([data-show-label='true'], [aria-pressed='true'], :hover) .markerName {
+.marker:is([data-show-label='true'], [aria-pressed='true'], [aria-expanded='true'], :hover, :focus-visible) .markerName {
   display: block;
 }
 

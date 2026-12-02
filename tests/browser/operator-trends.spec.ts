@@ -152,6 +152,68 @@ test('keeps every pinned portrait outlined through selection, filtering and unpi
   await expect(aciddrop.locator('span').first()).toHaveCSS('outline-width', '2px');
 });
 
+test('chooses any operator at the same release date and rarity from one plotted point', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?y=rarity', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'Rarity by Release date scatter plot' });
+  const group = chart.getByRole('button', { name: '10 overlapping operators', exact: true })
+    .and(chart.locator('[title*="16 Jan 2020"]'));
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  const chooser = chart.getByRole('region', { name: '10 operators at this point' });
+  const choose = (name: string) => chooser.getByRole('button', { name, exact: true });
+  await expect(group.getByText('10', { exact: true })).toBeVisible();
+  await group.getByText('10', { exact: true }).click();
+  await choose('SilverAsh').click();
+  await expect(detail.getByRole('link', { name: 'SilverAsh', exact: true })).toBeVisible();
+  await expect(group).toHaveCount(1);
+  await expect(group.locator('img')).toHaveAttribute('src', /SilverAsh/);
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  await expect(chart.getByRole('button', { name: 'Angelina', exact: true })).toHaveCount(0);
+
+  const count = group.getByText('10', { exact: true });
+  await expect(count).toBeVisible();
+  await count.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await expect(chooser.getByRole('heading')).toBeFocused();
+  for (const name of ['Angelina', 'Exusiai', 'Eyjafjalla', 'Hoshiguma', 'Ifrit', 'Nightingale', 'Saria', 'Shining', 'Siege', 'SilverAsh']) {
+    await expect(choose(name)).toBeVisible();
+  }
+  await expect(choose('SilverAsh')).toHaveAttribute('aria-pressed', 'true');
+  await choose('Angelina').click();
+  await expect(chooser).toHaveCount(0);
+  await expect(detail.getByRole('link', { name: 'Angelina', exact: true })).toBeVisible();
+  await expect(group.locator('img')).toHaveAttribute('src', /Angelina/);
+
+  await chart.press('Enter');
+  await expect(chooser.getByRole('heading')).toBeFocused();
+  await chooser.getByRole('heading').press('Escape');
+  await expect(chooser).toHaveCount(0);
+  await expect(chart).toBeFocused();
+  await expect(detail.getByRole('link', { name: 'Angelina', exact: true })).toBeVisible();
+
+  await group.press('Enter');
+  await choose('SilverAsh').click();
+  await detail.getByRole('button', { name: 'Pin operator', exact: true }).click();
+  await expect(group).toHaveAttribute('data-pinned', 'true');
+  await expect(group).toHaveAccessibleDescription('Contains pinned operators');
+  await group.click();
+  await expect(choose('SilverAsh')).toHaveAccessibleDescription('Pinned operator');
+  await choose('Angelina').click();
+  await expect(group.locator('img')).toHaveAttribute('src', /Angelina/);
+  await detail.getByRole('button', { name: 'Deselect operator' }).click();
+  await expect(group.locator('img')).toHaveAttribute('src', /SilverAsh/);
+
+  const onlyPinned = page.getByRole('checkbox', { name: 'Only pinned operators' });
+  await onlyPinned.check();
+  await expect(group).toHaveCount(0);
+  await chart.getByRole('button', { name: 'SilverAsh', exact: true }).click();
+  await expect(detail.getByRole('link', { name: 'SilverAsh', exact: true })).toBeVisible();
+  await onlyPinned.uncheck();
+  await expect(group).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+});
+
 for (const theme of ['dark', 'light']) {
   test(`pans and zooms Operator Trends (${theme})`, async ({ page, context, isMobile }, info) => {
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
