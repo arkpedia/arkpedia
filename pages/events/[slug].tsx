@@ -77,6 +77,8 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { eventEntrance, entranceAsset } from '@/lib/events/eventEntrance';
 import EventStartTimesDialog from '@/components/schedule/EventStartTimesDialog';
+import { managedPages } from '@/lib/page-visibility/settings';
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 
 
 interface Props {
@@ -216,6 +218,14 @@ function RewardStorePanelGrid({ items }: { items: ResolvedRewardItem[] }) {
   );
 }
 
+function ObliterationActions({ children }: { children: ReactNode }) {
+  const listed = usePageVisibility().includes('ccb');
+  return <div className="event-detail-actions">
+    {listed && <Link className="ghost btn-sm" href={managedPages.ccb.href} prefetch={false}>Open CCB Battleplan</Link>}
+    {children}
+  </div>;
+}
+
 export default function EventDetailPage({
   poster,
   name,
@@ -259,6 +269,9 @@ export default function EventDetailPage({
     startAt: sourcedStartAt, releaseTiming: globalTiming ?? (globalPredicted ? 'estimated' : 'confirmed'),
   }, ownWindow ? server : 'en', launchWindow);
   const [openLaunchCard, setOpenLaunchCard] = useState<EventStartCard | null>(null);
+  const isObliteration = name === 'Contingency Contract Obliteration';
+  const launchAction = launchCard && <button type="button" className="btn-sm event-launch-time" aria-haspopup="dialog"
+    onClick={() => setOpenLaunchCard(launchCard)}>Launch Time</button>;
   /* JP's and KR's own key art, from their in-game boards (regionalArt), else Global's. Read after
      hydration like the dates: both sit in boxes of a fixed shape, so the swap moves nothing. A CG
      set stays: the board's art stands in for the poster only. */
@@ -415,7 +428,7 @@ export default function EventDetailPage({
       <main className="event-detail-layout">
         {/* Every tab shares the full reading frame and the same navigation edge. */}
         <div className="event-detail-right" ref={hold.ref} style={hold.style}>
-          {((sections.length > 1 && activeSection) || launchCard) && <div className="event-detail-nav">
+          {((sections.length > 1 && activeSection) || launchCard || isObliteration) && <div className="event-detail-nav">
             {sections.length > 1 && activeSection && <Tabs<SectionKey>
                 label="Event sections"
                 id="event-section"
@@ -424,8 +437,7 @@ export default function EventDetailPage({
                 onChange={changeSection}
                 options={sections.map((section) => ({ value: section.key, label: section.label }))}
               />}
-            {launchCard && <button type="button" className="btn-sm event-launch-time" aria-haspopup="dialog"
-              onClick={() => setOpenLaunchCard(launchCard)}>Launch Time</button>}
+            {isObliteration ? <ObliterationActions>{launchAction}</ObliterationActions> : launchAction}
           </div>}
           {activeSection === 'overview' && mode && (
             <section className="op-section" {...tabPanelProps('event-section', 'overview')}>
