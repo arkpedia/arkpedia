@@ -1609,8 +1609,11 @@ button.stage-tile-pop-close:hover { color: white; }
    has to be able to scroll past a map that is most of the screen. */
 .stage-map-area.dragging { touch-action: none; }
 .stage-map-area.dragging svg { touch-action: none; }
-.stage-tile.takes-drag rect { stroke: var(--teal-dim); }
-.stage-tile.drag-over rect { stroke: var(--teal); stroke-width: 2; }
+/* --teal, not --teal-dim: the dim token is a 14% wash meant for backgrounds, and as a 1px stroke it
+   could not be seen at all. Tiles that would refuse the operator step back so the rest read at once. */
+.stage-tile.takes-drag rect { stroke: var(--teal); stroke-width: 1.6; }
+.stage-map-area:has(.stage-tile.takes-drag) .stage-tile:not(.takes-drag) { opacity: .45; }
+.stage-tile.drag-over rect { stroke: var(--teal); stroke-width: 3; }
 /* Retreat. Only there once the operator is selected, over its portrait, so it is a
    deliberate second click rather than something to catch with a stray one. */
 .stage-deployed-off { cursor: pointer; }

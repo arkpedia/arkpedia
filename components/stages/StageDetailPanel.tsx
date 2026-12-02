@@ -1408,8 +1408,10 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       // the legend sits over the map, so a press on the map is
                       // how you dismiss it.
                       const open = openTile?.[0] === c && openTile?.[1] === r;
-                      const takesDrag = !!dragging
-                        && tileTakes(tile.deployable, dragging.op)
+                      // Held by the pointer, or armed by a click: both are about to be put somewhere.
+                      const holding = dragging?.op ?? (pending ? null : armed);
+                      const takesDrag = !!holding
+                        && tileTakes(tile.deployable, holding)
                         && !rules?.blockedTiles?.has(`${r},${c}`);
                       const overThis = dragging?.over?.[0] === c && dragging?.over?.[1] === r;
                       const pick = () => {

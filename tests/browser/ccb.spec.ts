@@ -347,6 +347,11 @@ test('the stage view applies the selected contracts and charges DP for a deploym
   // A banned tile refuses the drop: no direction picker opens.
   const banned = (await view.locator('[data-blocked-tile]').first().getAttribute('data-blocked-tile'))!.split(',');
   await operator.click();
+  // The tiles that take the armed operator are outlined in a colour that can be seen (a 14% wash once hid it), never a banned one.
+  const taking = view.locator('.stage-tile.takes-drag');
+  await expect(taking.first()).toBeVisible();
+  expect(await taking.first().locator('rect').last().evaluate(rect => getComputedStyle(rect).stroke)).toMatch(/^rgb\(/);
+  await expect(view.locator(`.stage-tile.takes-drag[data-tile-row="${banned[0]}"][data-tile-col="${banned[1]}"]`)).toHaveCount(0);
   await view.locator(`.stage-tile[data-tile-row="${banned[0]}"][data-tile-col="${banned[1]}"]`).click({ force: true });
   await expect(view.locator('.stage-aim-frame')).toHaveCount(0);
   await expect(operator).toHaveAttribute('aria-pressed', 'true');
