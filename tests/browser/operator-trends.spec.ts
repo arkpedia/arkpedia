@@ -63,14 +63,27 @@ test('enlarges the Aciddrop portrait with zoom and restores its fitted size', as
     await chart.getByRole('button', { name: 'Zoom in' }).click();
     await expect.poll(portraitWidth).toBeGreaterThanOrEqual(20);
 
-    const center = await portraitCenter();
+    await plot.evaluate(element => element.scrollIntoView({ block: 'center' }));
     const session = await context.newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', offsets: number[]) =>
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
       session.send('Input.dispatchTouchEvent', {
-        type, touchPoints: offsets.map((offset, id) => ({ x: center.x + offset, y: center.y, id })),
+        type, touchPoints: points.map((point, id) => ({ ...point, id })),
       });
-    await touch('touchStart', [-10, 10]);
-    await touch('touchMove', [-45, 45]);
+    // Pan Aciddrop above the selected operator sheet before pinching around the portrait.
+    const box = (await plot.boundingBox())!;
+    const panX = box.x + box.width / 2;
+    await touch('touchStart', [{ x: panX, y: box.y + box.height * 0.4 }]);
+    await touch('touchMove', [{ x: panX, y: box.y + box.height * 0.1 }]);
+    await touch('touchEnd', []);
+
+    const center = await portraitCenter();
+    const fingers = (offset: number) => [-offset, offset].map(delta => ({ x: center.x + delta, y: center.y }));
+    const start = fingers(10);
+    const end = fingers(45);
+    expect(await plot.evaluate((element, points) =>
+      points.every(({ x, y }) => element.contains(document.elementFromPoint(x, y))), [...start, ...end])).toBe(true);
+    await touch('touchStart', start);
+    await touch('touchMove', end);
     await touch('touchEnd', []);
     await session.detach();
     await expect.poll(portraitWidth).toBeGreaterThanOrEqual(46);
