@@ -1,6 +1,6 @@
 {
   "note": "Code-owned support list: reviewed native players only. Upcoming Global events use reviewed CN source packs when Global assets are unavailable. Game records and original recoveries remain in their data/asset repositories.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/d570037a3bca340943c8b85822be48b554b605d7/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/147d05b8f846133e801c3b4663a6d71ce5964471/",
   "entries": [
     {
       "id": "act42side",
@@ -186,6 +186,69 @@
       "title": "Act or Die",
       "rerun": false,
       "folder": "event-transitions/players/en/act43side/a23d4f221875"
+    },
+    {
+      "id": "act19mini",
+      "server": "en",
+      "title": "Fantasy in the Mirage",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act19mini/f470c24f1ea6"
+    },
+    {
+      "id": "act20mini",
+      "server": "en",
+      "title": "Crossing",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act20mini/17edffab492e"
+    },
+    {
+      "id": "act28sre",
+      "server": "en",
+      "title": "Come Catastrophes or Wakes of Vultures",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act28sre/ddf89c5e0fe0"
+    },
+    {
+      "id": "act30side",
+      "server": "en",
+      "title": "The Rides to Lake Silberneherze",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act30side/71be48dc4eea"
+    },
+    {
+      "id": "act30sre",
+      "server": "en",
+      "title": "The Rides to Lake Silberneherze",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act30sre/5b3ed699f027"
+    },
+    {
+      "id": "act31side",
+      "server": "en",
+      "title": "Here A People Sows",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act31side/58b8f590831d"
+    },
+    {
+      "id": "act33side",
+      "server": "en",
+      "title": "Babel",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act33side/bd1241191e6e"
+    },
+    {
+      "id": "act33sre",
+      "server": "en",
+      "title": "Babel",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act33sre/167ffcd04f3d"
+    },
+    {
+      "id": "act40side",
+      "server": "en",
+      "title": "Such is the Joy of Our Reunion",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act40side/e8ca4689643d"
     }
   ]
 }

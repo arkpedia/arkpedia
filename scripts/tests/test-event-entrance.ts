@@ -67,6 +67,33 @@ test('four archive routes select the exact reviewed original and rerun folders',
   assert.equal(eventEntrance('[Rerun] Medjehtiqedti Bound Rerun', 'en'), null);
 });
 
+test('nine retrospective routes select their exact original and rerun packs', () => {
+  const cases = [
+    ['[Story Collection] Fantasy in the Mirage', 'en/act19mini/f470c24f1ea6'],
+    ['[Story Collection] Crossing', 'en/act20mini/17edffab492e'],
+    ['[Rerun] Come Catastrophes or Wakes of Vultures Rerun', 'cn/act28sre/ddf89c5e0fe0'],
+    ['[Side Story] The Rides to Lake Silberneherze', 'cn/act30side/71be48dc4eea'],
+    ['[Rerun] The Rides to Lake Silberneherze Rerun', 'cn/act30sre/5b3ed699f027'],
+    ['[Side Story – Festival] Here A People Sows', 'cn/act31side/58b8f590831d'],
+    ['[Intermezzo] Babel', 'cn/act33side/bd1241191e6e'],
+    ['[Rerun] Babel Rerun', 'en/act33sre/167ffcd04f3d'],
+    ['[Side Story – Festival] Such is the Joy of Our Reunion', 'en/act40side/e8ca4689643d'],
+  ];
+  const origin = 'https://arkpedia.net';
+  for (const [name, folder] of cases) {
+    const path = '/events/' + encodeURIComponent(name);
+    for (const server of ['en', 'jp', 'kr']) {
+      const entrance = entranceForUrl(path, origin, server);
+      assert.equal(entrance?.id, folder.split('/')[1], name);
+      assert.equal(entrance?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(entranceForUrl(path, origin, 'cn'), null, name);
+  }
+  assert.equal(eventEntrance('[Side Story] Come Catastrophes or Wakes of Vultures', 'en'), null);
+  assert.equal(eventEntrance('[Rerun] Here A People Sows Rerun', 'en')?.id, 'act31sre');
+  assert.equal(eventEntrance('[Rerun] Such is the Joy of Our Reunion Rerun', 'en')?.id, 'act40sre');
+});
+
 test('recovered menus match the calendar titles and Vremya translations', () => {
   for (const server of ['en', 'jp', 'kr']) {
     assert.equal(eventEntrance('[Story Collection] Bolívar Diagnosed', server)?.id, 'act21mini');
