@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ContentImage, { ContentImg } from '@/components/content/ContentImage';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import { BuildStatFields } from '@/components/dps/BuildEditor';
+import { LazyOperatorPreview } from '@/components/operators/LazyOperatorPreview';
 import InfoPopover from '@/components/ui/InfoPopover';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import SearchInput from '@/components/ui/SearchInput';
@@ -75,6 +76,9 @@ function PointDetail({ operator, point, build, x, y, pinned, pin, module, defaul
   editBuild: (build: Build) => void; resetBuild: () => void; clear: () => void;
   hasEdits: boolean; imported: boolean; assumed: string[];
 }) {
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const closePreview = useCallback(() => setPreviewOpen(false), []);
+  const icon = getOperatorIconPath(operator);
   const profile = build?.character;
   const canSetModule = !!profile?.module && build?.elite === 2;
   const variants = [profile?.module, profile?.alternateModule, profile?.thirdModule];
@@ -90,8 +94,14 @@ function PointDetail({ operator, point, build, x, y, pinned, pin, module, defaul
   return <>
     <div className={css.detailHeader}>
       <div className={css.operator}>
-        <ContentImage src={getOperatorIconPath(operator)} width={46} height={46} alt="" />
-        <div className="hint"><Link href={operatorHref(operator.name, null)}>{operator.name}</Link>
+        <ContentImage src={icon} width={46} height={46} alt="" />
+        <div className="hint">
+          {operator.rarity ? <button type="button" className={`btn-bare ${css.previewTrigger}`} aria-haspopup="dialog"
+            onClick={event => {
+              event.currentTarget.focus({ preventScroll: true });
+              setPreviewOpen(true);
+            }}>{operator.name}</button>
+            : <Link href={operatorHref(operator.name, null)}>{operator.name}</Link>}
           <span>{operator.rarity ? `${operator.rarity}★` : ''} {operator.branch ?? operator.class}</span>
         </div>
       </div>
@@ -120,6 +130,8 @@ function PointDetail({ operator, point, build, x, y, pinned, pin, module, defaul
       </details>}
       {hasEdits && <button type="button" className="ghost btn-sm" onClick={resetBuild}>Reset build</button>}
     </div>
+    {previewOpen && operator.rarity && <LazyOperatorPreview nativeModal
+      item={{ name: operator.name, icon, rarity: operator.rarity }} onClose={closePreview} />}
   </>;
 }
 
