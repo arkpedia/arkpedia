@@ -501,3 +501,16 @@ test('operator suggestions stay visible when the search is at the bottom of the 
   await option.click();
   await expect(teamTable(page).getByRole('button', { name: 'Edit Thorns build' })).toBeVisible();
 });
+
+test('switching Matrix indicators on does not resize the board beside its readout', async ({ page }, testInfo) => {
+  // One column on a phone: the readout is in the flow there and grows downward under the rows.
+  test.skip(testInfo.project.name === 'mobile', 'the readout sits beside the rows only at desktop width');
+  await page.goto('/game-modes/hcm');
+  const board = page.locator('section[class*="Matrix_board"]');
+  await expect(board).toBeVisible();
+  const height = (await board.boundingBox())!.height;
+  const tiles = board.locator('button[aria-pressed="false"]:not([disabled])');
+  for (let left = await tiles.count(); left > 0; left -= 1) await tiles.first().click();
+  await expect(board.getByRole('button', { pressed: true }).first()).toBeVisible();
+  expect(Math.abs((await board.boundingBox())!.height - height)).toBeLessThanOrEqual(1);
+});

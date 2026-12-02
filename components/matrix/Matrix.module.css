@@ -54,7 +54,10 @@
 .tile:hover .hex, .tile:focus-visible .hex { opacity: 1; }
 .tile:disabled { cursor: default; }
 
-.readout { grid-column: 2; grid-row: 1 / span 2; display: grid; align-content: start; background: #050506; max-height: 520px; overflow-y: auto; }
+/* The readout takes the height the indicator rows give the board and scrolls inside it: a long
+   indicator text must not make the board taller and push the footer and the cards under it. */
+.readout { grid-column: 2; grid-row: 1 / span 2; position: relative; min-height: 220px; background: #050506; }
+.readoutScroll { position: absolute; inset: 0; display: grid; align-content: start; overflow-y: auto; }
 .readout h3 { margin: 0; padding: 4px 12px; background: var(--hcm); text-align: center; }
 .readout ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .readout li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding: 10px 12px; background: #121315; font-size: 13px; line-height: 1.45; }
@@ -81,7 +84,9 @@
   .board { grid-template-columns: minmax(0, 1fr); }
   .boardHead, .rows, .readout, .bar { grid-column: 1; grid-row: auto; }
   /* Stacked, the readout keeps the rows' inset so every block starts on one line. */
-  .readout { max-height: none; margin: 0 16px 16px; }
+  /* One column: the readout is in the flow under the rows, and grows downward only. */
+  .readout { min-height: 0; margin: 0 16px 16px; }
+  .readoutScroll { position: static; overflow: visible; }
   .bar { margin: 0 16px; padding: 10px 0 14px; background: none; }
 }
 @media (max-width: 560px) {

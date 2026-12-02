@@ -65,6 +65,7 @@ export function MatrixBoard({ stage, selected, onToggle, onClear }: { stage: Mat
       <p className={styles.stageText} lang={stage.description ? undefined : 'zh-CN'}>{text}</p>
     </div>
     <aside className={styles.readout} aria-live="polite">
+      <div className={styles.readoutScroll}>
       <h3 className="entity-title entity-title-xs" lang={stage.series ? undefined : 'zh-CN'}>{stage.series ?? stage.originalSeries}</h3>
       <ul>{chosen.filter(row => row.essential).map(row => <li key={row.id}>
         <span className={styles.badge} title={row.exclusion ? T.orHint : T.fixedHint}>{row.exclusion ? T.or : T.fixed}</span>{describe(row)}
@@ -73,6 +74,7 @@ export function MatrixBoard({ stage, selected, onToggle, onClear }: { stage: Mat
       {chosen.some(row => !row.essential) ? <ul>{chosen.filter(row => !row.essential).map(row => <li key={row.id}>
         <span className={styles.badge}>{row.score}</span>{describe(row)}
       </li>)}</ul> : <ul><li className={styles.empty}>{T.noExtra}</li></ul>}
+      </div>
     </aside>
     <footer className={styles.bar}>
       <span className={styles.thresholds}>{T.thresholds(stage.medalScore, stage.platedScore)}</span>
