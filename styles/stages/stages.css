@@ -1452,6 +1452,9 @@ button.stage-tile-pop-close:hover { color: white; }
 .stage-deploy-op:hover { border-color: var(--teal); }
 .stage-deploy-op.armed { border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal) inset; }
 .stage-deploy-op:focus-visible { outline-offset: -2px; }
+/* Costs more DP than there is: dimmed, as the game dims the card. */
+.stage-deploy-op.short .stage-deploy-op-art { opacity: .35; }
+.stage-deploy-op.short .stage-deploy-op-cost { color: var(--danger); }
 .stage-deploy-op-art { display: block; width: 100%; height: auto; }
 /* An operator whose portrait the icon set does not have: the class mark stands in. */
 .stage-deploy-op-noart { aspect-ratio: 1; background: var(--panel); }
@@ -1561,6 +1564,10 @@ button.stage-tile-pop-close:hover { color: white; }
    the side you are pulling toward. */
 .stage-aim-cone.live .stage-aim-lit { fill: rgb(216 160 60 / 0.26); }
 .stage-aim-cone.live .stage-aim-chevron { opacity: 1; stroke-width: 4; }
+/* Tiles a caller's rules close to deployment (StageRules), as the game crosses them out. */
+.stage-blocked-layer { pointer-events: none; }
+.stage-blocked-layer rect { fill: color-mix(in srgb, var(--cat-red) 55%, transparent); stroke: var(--scrim-ink-bright); stroke-width: 1; }
+.stage-blocked-layer path { fill: none; stroke: var(--scrim-ink-bright); stroke-width: 3; stroke-linecap: round; }
 .stage-aim-cancel {
   fill: rgb(28 16 18 / 0.86);
   stroke: #d4574f;

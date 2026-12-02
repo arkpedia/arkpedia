@@ -3,7 +3,7 @@ import type { BattleplanData } from '@/lib/ccb/types';
 import BattleplanLoading from './BattleplanLoading';
 import BattleplanWorkspace from './BattleplanWorkspace';
 
-export default function BattleplanLoader({ catalogueUrl }: { catalogueUrl: string }) {
+export default function BattleplanLoader({ catalogueUrl, mode = 'ccb' }: { catalogueUrl: string; /** Which of the catalogue's two modes the workspace shows. */ mode?: 'ccb' | 'matrix' }) {
   const [data, setData] = useState<BattleplanData | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -24,7 +24,7 @@ export default function BattleplanLoader({ catalogueUrl }: { catalogueUrl: strin
     return () => request.abort();
   }, [catalogueUrl, attempt]);
 
-  if (data) return <BattleplanWorkspace {...data} />;
+  if (data) return <BattleplanWorkspace {...data} mode={mode} />;
   return <BattleplanLoading retry={failed ? () => {
     setFailed(false);
     setAttempt(previous => previous + 1);

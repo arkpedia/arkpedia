@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-02T12:00:00Z',
+    changed: [{
+      title: 'Deploying on a stage map costs DP',
+      detail: 'Placing an operator on a stage map now spends its DP, and retreating it gives the DP back.',
+      href: '/stages',
+    }],
+  },
+  {
     at: '2026-11-30T15:02:31Z',
     added: [{
       title: 'Mark operators as owned in Pull or Skip',

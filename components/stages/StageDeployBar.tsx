@@ -11,8 +11,8 @@ import SearchInput from '@/components/ui/SearchInput';
  * Data is public/operator-deploy.json, written by scripts/build/build-operator-deploy.mjs and
  * fetched when the bar first opens rather than bundled -- see that script for why.
  *
- * Only ranges for now. Nothing here deploys anything in the sense the game means: no
- * combat, no DP spent, no blocking. It answers "what would this operator cover from
+ * Ranges and DP for now: placing an operator spends its cost (StageDetailPanel keeps the
+ * ledger), but there is no combat and no blocking. It answers "what would this operator cover from
  * there", which is the question a map is usually open for.
  */
 export interface DeployPhase {
@@ -64,6 +64,7 @@ export default function StageDeployBar({
   armed,
   onArm,
   placedCount,
+  dp,
   onClear,
   onDragStart,
 }: {
@@ -73,6 +74,8 @@ export default function StageDeployBar({
   armed: DeployOperator | null;
   onArm: (op: DeployOperator | null) => void;
   placedCount: number;
+  /** The DP to spend right now; null on a stage that states none, where nothing is charged. */
+  dp: number | null;
   onClear: () => void;
   onDragStart: (op: DeployOperator, x: number, y: number) => void;
 }) {
@@ -108,6 +111,7 @@ export default function StageDeployBar({
             op={op}
             elite={elite}
             armed={armed?.id === op.id}
+            short={dp != null && (phaseAt(op, elite).cost ?? 0) > dp}
             onArm={() => onArm(armed?.id === op.id ? null : op)}
             onDragStart={onDragStart}
           />
@@ -134,12 +138,15 @@ function OperatorTile({
   op,
   elite,
   armed,
+  short,
   onArm,
   onDragStart,
 }: {
   op: DeployOperator;
   elite: number;
   armed: boolean;
+  /** Costs more DP than there is: dimmed as in game, and the map refuses the drop. */
+  short: boolean;
   onArm: () => void;
   onDragStart: (op: DeployOperator, x: number, y: number) => void;
 }) {
@@ -148,7 +155,7 @@ function OperatorTile({
   return (
     <button
       type="button"
-      className={`btn-bare stage-deploy-op r${op.rarity}${armed ? ' armed' : ''}`}
+      className={`btn-bare stage-deploy-op r${op.rarity}${armed ? ' armed' : ''}${short ? ' short' : ''}`}
       aria-pressed={armed}
       /* Press and drag to the map, the way the game does it. The click below stays --
          it is the same journey for a keyboard, which cannot drag anything. */
@@ -160,7 +167,7 @@ function OperatorTile({
         onDragStart(op, e.clientX, e.clientY);
       }}
       onClick={onArm}
-      title={`${op.name} -- ${op.cls}, ${phase.cost} DP at ${ELITE_LABELS[Math.min(elite, op.phases.length - 1)]}`}
+      title={`${op.name} -- ${op.cls}, ${phase.cost} DP at ${ELITE_LABELS[Math.min(elite, op.phases.length - 1)]}${short ? ' (not enough DP)' : ''}`}
     >
       {/* unoptimized: these names carry apostrophes and diacritics the image optimizer
           rejects outright, and a 44px thumbnail of an already-webp 14 kB file has

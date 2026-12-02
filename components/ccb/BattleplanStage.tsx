@@ -80,10 +80,13 @@ function MapFigure({ map, blocked, onOpen, detail = false }: {
   </figure>;
 }
 
-export default function BattleplanStage({ map, contracts, onOpenMap }: StageProps & { onOpenMap?: () => void }) {
+export default function BattleplanStage({ map, contracts, onOpenMap, onOpenStage }: StageProps & { onOpenMap?: () => void; onOpenStage?: () => void }) {
   const { battle, blocked } = stageModifiers(map.details?.battle, contracts);
   return <section className={`panel op-section ${styles.stage}`} aria-label={`${map.name}: Stage`}>
-    <h2 className="section-title">Stage</h2>
+    <div className={styles.head}>
+      <h2 className="section-title">Stage</h2>
+      {onOpenStage && map.details && <button type="button" className="ghost btn-sm" aria-haspopup="dialog" aria-label={T.stageViewOpen(map.name)} onClick={onOpenStage}>{T.stageView}</button>}
+    </div>
     <div className={styles.stageGrid}>
       <MapFigure map={map} blocked={blocked} onOpen={onOpenMap} />
       <StageFacts details={map.details} modified={battle} blocked={blocked} />

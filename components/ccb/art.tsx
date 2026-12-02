@@ -30,3 +30,16 @@ export function CcbMapImage({ path, alt, className, onError }: { path: string; a
 export function CcbSeasonBanner({ id }: { id: string }) {
   return <ApplicationImage asset={asset('shopseasonback', id)} alt="" width={160} height={90} />;
 }
+
+/* Holographic Combat Matrix art, in the same folder tree. The asset files are lowercase; the game's ids are not. */
+const lower = (id: string) => id.toLowerCase();
+
+/** An indicator's glyph. The fixed base indicator's own id (r_base) has no picture in the game files: the game's fixed-indicator mark stands in. */
+export function MatrixGlyph({ id, className }: { id: string; className?: string }) {
+  return <CcbGlyph kind="runeicon" id={lower(id) === 'r_base' ? 'fixed_rune_icon' : lower(id)} className={className} />;
+}
+
+/** A Matrix stage card's picture (460x200) or a batch card's (288x540), drawn behind the card's text. */
+export function MatrixPicture({ id, tall, className }: { id: string; tall?: boolean; className?: string }) {
+  return <ApplicationImage asset={asset('recalrune', lower(id))} alt="" width={tall ? 288 : 460} height={tall ? 540 : 200} className={className} />;
+}

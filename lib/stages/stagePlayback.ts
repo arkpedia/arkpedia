@@ -247,6 +247,18 @@ export function buildPlaybackPaths(geometry: StageGeometry | null): Record<numbe
   return paths;
 }
 
+/** The paths of named routes: for spawns the waves do not hold, as the conditional ones a caller's rules field. */
+export function buildPlaybackPathsFor(geometry: StageGeometry | null, routes: readonly number[]): Record<number, PlaybackPath> {
+  const paths: Record<number, PlaybackPath> = {};
+  if (!geometry) return paths;
+  for (const routeIndex of routes) {
+    if (routeIndex < 0 || routeIndex in paths) continue;
+    const path = buildPath(geometry, routeIndex);
+    if (path) paths[routeIndex] = path;
+  }
+  return paths;
+}
+
 /**
  * Absolute spawn times over paths already built. THE CHEAP HALF.
  *

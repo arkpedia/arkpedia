@@ -11,6 +11,7 @@ import { readNavigation, saveNavigation } from '../../lib/nav/navigationStore';
 
 const day = Date.UTC(2026, 11, 1);
 const unlisted: PageVisibilitySetting = { id: 'ccb', mode: 'unlisted', showAt: null, hideAt: null, revision: 0 };
+const unlistedMatrix: PageVisibilitySetting = { ...unlisted, id: 'matrix' };
 const unlistedComparison: PageVisibilitySetting = { ...unlisted, id: 'operator-comparison' };
 const unlistedTrends: PageVisibilitySetting = { ...unlisted, id: 'operator-trends' };
 const unlistedDps: PageVisibilitySetting = { ...unlisted, id: 'dps' };
@@ -74,7 +75,7 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
       first: async () => sqlite.prepare(sql).get() ?? null,
       bind: (...values: (string | number | null)[]) => ({ first: async () => sqlite.prepare(sql).get(...values) ?? null }),
     }) } as unknown as D1Database;
-    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedComparison, unlistedTrends, unlistedDps]);
+    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedMatrix, unlistedComparison, unlistedTrends, unlistedDps]);
     const schedule = { ...unlisted, mode: 'scheduled', showAt: day, hideAt: day + 1_000 } as const;
     const saved = await savePageVisibility(db, schedule, 'test@example.org');
     assert.deepEqual({ ...saved }, { ...schedule, revision: 1 });

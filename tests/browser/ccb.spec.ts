@@ -285,6 +285,52 @@ test('stage limits and blocked tiles update with the selected contracts', async 
   await page.keyboard.press('Escape');
 });
 
+test('the stage view applies the selected contracts and charges DP for a deployment', async ({ page }, testInfo) => {
+  await page.goto('/game-modes/ccb');
+  await selectArclight(page);
+  await openRisks(page);
+  const board = await riskDialog(page).isVisible() ? riskDialog(page) : page.getByRole('region', { name: 'Contract board' });
+  // Restrictions bans four ground tiles, Arclight promotes the Arc Frontliner, Steel Armor fields the Traffic Towers.
+  for (const category of ['Restrictions', 'Arclight', 'Steel Armor']) {
+    await board.getByRole('checkbox', { name: `Select ${category} contracts`, exact: true }).check();
+  }
+  await closeRisks(page);
+  await page.getByRole('button', { name: 'Open the stage view of Suspended Focus', exact: true }).click();
+  const view = page.getByRole('dialog', { name: 'Suspended Focus: Stage view', exact: true });
+  await expect(view.locator('[data-blocked-tile]')).toHaveCount(4);
+  await expect(view.getByRole('button', { name: /^Arc Frontliner Leader,/ })).toBeVisible();
+  await expect(view.getByRole('button', { name: /^Arc Frontliner,/ })).toHaveCount(0);
+  // Its conditional spawns are a certainty now: one count, no "+2" of maybes.
+  await expect(view.getByRole('button', { name: /Traffic Tower.*, 6 in this stage$/ })).toBeVisible();
+
+  await view.getByRole('button', { name: 'Deploy', exact: true }).click();
+  const dp = view.locator('.stage-hud-dp-value');
+  const before = Number(await dp.innerText());
+  const operator = view.locator('.stage-deploy-op:not(.short)[title*="Vanguard"]').first();
+  const cost = Number(await operator.locator('.stage-deploy-op-cost').innerText());
+  // A banned tile refuses the drop: no direction picker opens.
+  const banned = (await view.locator('[data-blocked-tile]').first().getAttribute('data-blocked-tile'))!.split(',');
+  await operator.click();
+  await view.locator(`.stage-tile[data-tile-row="${banned[0]}"][data-tile-col="${banned[1]}"]`).click({ force: true });
+  await expect(view.locator('.stage-aim-frame')).toHaveCount(0);
+  await expect(operator).toHaveAttribute('aria-pressed', 'true');
+  // The direction picker is aimed with the pointer at map coordinates, which the phone's scrolled map does not
+  // hold still for: the spend and refund are driven at desktop width (and unit-tested in test-deploy-dp.ts).
+  if (testInfo.project.name === 'mobile') return;
+  // An open ground tile takes it, and the cost leaves the DP until the operator retreats.
+  const open = await view.locator('.stage-tile[data-tile-takes]:not([data-tile-takes="none"]):not([data-tile-takes="ranged"])').evaluateAll((tiles, blocked) => {
+    const tile = tiles.find(row => !blocked.includes(`${row.getAttribute('data-tile-row')},${row.getAttribute('data-tile-col')}`))!;
+    return [tile.getAttribute('data-tile-row'), tile.getAttribute('data-tile-col')];
+  }, await view.locator('[data-blocked-tile]').evaluateAll(rows => rows.map(row => row.getAttribute('data-blocked-tile'))));
+  await view.locator(`.stage-tile[data-tile-row="${open[0]}"][data-tile-col="${open[1]}"]`).click({ force: true });
+  const frame = (await view.locator('.stage-aim-frame').boundingBox())!;
+  await page.mouse.click(frame.x + frame.width * 0.85, frame.y + frame.height / 2);
+  await expect(dp).toHaveText(String(before - cost));
+  await view.locator('.stage-deployed-hit').click({ force: true });
+  await view.locator('.stage-deployed-off').click({ force: true });
+  await expect(dp).toHaveText(String(before));
+});
+
 test('mixed blocked tiles keep the overview steady beside larger enemy portraits', async ({ page }, info) => {
   await page.goto('/game-modes/ccb');
   await selectArclight(page);
@@ -454,4 +500,42 @@ test('operator suggestions stay visible when the search is at the bottom of the 
   await expect(option).toBeInViewport();
   await option.click();
   await expect(teamTable(page).getByRole('button', { name: 'Edit Thorns build' })).toBeVisible();
+});
+
+test('switching Matrix indicators on does not resize the board beside its readout', async ({ page }, testInfo) => {
+  // One column on a phone: the readout is in the flow there and grows downward under the rows.
+  test.skip(testInfo.project.name === 'mobile', 'the readout sits beside the rows only at desktop width');
+  await page.goto('/game-modes/hcm');
+  const board = page.locator('section[class*="Matrix_board"]');
+  await expect(board).toBeVisible();
+  // The layout box, not the painted one: the board's entrance (motion.css) transforms it while it plays.
+  const layoutHeight = () => board.evaluate(element => (element as HTMLElement).offsetHeight);
+  const height = await layoutHeight();
+  const tiles = board.locator('button[aria-pressed="false"]:not([disabled])');
+  for (let left = await tiles.count(); left > 0; left -= 1) await tiles.first().click();
+  await expect(board.getByRole('button', { pressed: true }).first()).toBeVisible();
+  expect(Math.abs(await layoutHeight() - height)).toBeLessThanOrEqual(1);
+});
+
+test('a Matrix indicator that fields enemies puts them on the stage view map', async ({ page, request }) => {
+  // The map placement needs the importer's renumbered conditional routes (arkpedia-data, 2026-12-02); on records
+  // pulled before that release the catalogue says so and the stage view places none.
+  const manifest = await (await request.get('/_ccb/manifest.json')).json() as { catalogueUrl: string };
+  const catalogue = await (await request.get(manifest.catalogueUrl)).json() as { hiddenSpawnsPlaced: boolean };
+  test.skip(!catalogue.hiddenSpawnsPlaced, 'the pulled records predate the renumbered conditional routes');
+  await page.goto('/game-modes/hcm');
+  await page.locator('button[class*="Matrix_batch"]').filter({ hasText: '#1' }).click();
+  await page.locator('button[class*="Matrix_stage"]').filter({ hasText: '7-18' }).click();
+  const open = page.getByRole('button', { name: 'Open the stage view of Death of a Patriot', exact: true });
+  const view = page.getByRole('dialog', { name: 'Death of a Patriot: Stage view', exact: true });
+  const counter = view.locator('.stage-hud-corner').first();
+  await open.click();
+  // Nothing has arrived at 0:00 under the base indicators.
+  await expect(counter).toContainText('0/29');
+  await page.keyboard.press('Escape');
+  // "Guerrilla Herald Leaders and Guerrilla Shieldguard Leaders will appear at start": nine of them, standing on the map.
+  await page.locator('section[class*="Matrix_board"]').getByRole('button', { name: /Guerrilla Shieldguard Leaders> will appear at start/ }).click();
+  await open.click();
+  await expect(counter).toContainText('9/38');
+  await expect(view.getByRole('button', { name: /^Guerrilla Shieldguard Leader, SP1, 6 \+6 in this stage$/ })).toBeVisible();
 });
