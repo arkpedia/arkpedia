@@ -33,6 +33,25 @@ test('unlisted DPS Calculator opens by direct link and stays out of public disco
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
 });
 
+test('the Game Modes page rows for CCB and the Matrix appear only once each page is listed', async ({ page }) => {
+  const rows = page.locator('.terminal-row-name');
+  await page.goto('/game-modes');
+  await expect(rows.filter({ hasText: 'Stronghold Protocol' })).toBeVisible();
+  await expect(rows.filter({ hasText: managedPages.ccb.title })).toHaveCount(0);
+  await expect(rows.filter({ hasText: managedPages.matrix.title })).toHaveCount(0);
+
+  await page.route('**/api/page-visibility', route => route.fulfill({ json: { listed: ['ccb', 'matrix'], refreshAfterMs: 60_000 } }));
+  await page.goto('/game-modes');
+  for (const id of ['ccb', 'matrix'] as const) {
+    const row = page.getByRole('link', { name: new RegExp(`^${managedPages[id].title}`) });
+    await expect(row).toHaveAttribute('href', managedPages[id].href);
+    // Its own emblem, drawn: a mark that fails to load leaves the mask empty.
+    const mark = row.locator('.mode-mark');
+    await expect(mark).toBeVisible();
+    await expect.poll(() => mark.evaluate(element => getComputedStyle(element).maskImage || getComputedStyle(element).webkitMaskImage)).toContain(id === 'ccb' ? 'contingency-contract.svg' : 'holographic-combat-matrix.svg');
+  }
+});
+
 test('unlisted CCB opens by direct link and stays out of the sitemap', async ({ page }) => {
   await page.goto(href);
   await expect(page.getByRole('heading', { level: 1, name: 'Contingency Contract', exact: true })).toBeVisible();
