@@ -299,7 +299,7 @@ for (const theme of ['dark', 'light']) {
     await page.mouse.move(x + 30, y - 20, { steps: 4 });
     await page.mouse.up();
     await expect.poll(marks).not.toEqual(zoomed);
-    await expect(page.getByText('Select a point for its values and build.')).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Selected operator' })).toHaveCount(0);
 
     await chart.getByRole('button', { name: 'Reset view' }).click();
     await expect.poll(marks).toEqual(original);
@@ -310,7 +310,7 @@ for (const theme of ['dark', 'light']) {
     await chart.press('ArrowRight');
     await expect(page.getByRole('complementary', { name: 'Selected operator' }).locator('button[aria-haspopup="dialog"]')).toBeVisible();
     await chart.press('Escape');
-    await expect(page.getByText('Select a point for its values and build.')).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Selected operator' })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth + 1));
     if (process.env.ARKPEDIA_QA_CAPTURE) await chart.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/operator-trends-${info.project.name}-${theme}.png` });
   });
@@ -379,6 +379,7 @@ test('fills the screen without resetting the Trends chart, pins, selection or po
   await expect.poll(async () => (await plot.boundingBox())!.height).toBeGreaterThan(embeddedPlot.height);
   await expect(selected).toBeVisible();
 
+  await detail.getByText('Edit operator build', { exact: true }).click();
   const modulePicker = detail.getByRole('combobox', { name: 'Operator module' });
   await modulePicker.click();
   const moduleMenu = frame.getByRole('listbox', { name: 'Operator module' });
@@ -405,4 +406,67 @@ test('fills the screen without resetting the Trends chart, pins, selection or po
   await expect(launch).toHaveAttribute('data-selected', 'true');
   await expect(launch).toHaveAttribute('data-pinned', 'true');
   await expect.poll(markPosition).toEqual(pannedAndZoomed);
+});
+
+test('keeps the full plot geometry while opening and closing selected operator details', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?y=atk', { waitUntil: 'domcontentloaded' });
+
+  const chart = page.getByRole('group', { name: 'Attack by Release date scatter plot' });
+  const plot = chart.locator('[data-dragging]');
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  const close = detail.getByRole('button', { name: 'Deselect operator' });
+  const chartLayout = () => plot.evaluate(element => ({
+    width: element.clientWidth,
+    height: element.clientHeight,
+    coordinates: Array.from(element.querySelectorAll<HTMLButtonElement>('button'), mark =>
+      [mark.style.left, mark.style.bottom]),
+  }));
+  await expect(detail).toHaveCount(0);
+  await expect(plot.locator('button').first()).toBeVisible();
+  const fitted = await chartLayout();
+
+  const search = page.getByRole('combobox', { name: 'Find operator' });
+  await search.fill('Ebenholz');
+  const suggestion = page.getByRole('option', { name: 'Ebenholz', exact: true });
+  if (isMobile) {
+    await suggestion.tap();
+    await expect(chart).toBeFocused();
+  } else await suggestion.click();
+  const preview = detail.getByRole('button', { name: 'Ebenholz', exact: true });
+  await expect(preview).toBeInViewport();
+  await expect(detail).toContainText('Attack');
+  await expect(detail).toContainText('Release date');
+  await expect(detail.getByText('Edit operator build', { exact: true })).toBeVisible();
+  await expect.poll(chartLayout).toEqual(fitted);
+
+  if (isMobile) {
+    await expect(detail).toHaveCSS('position', 'fixed');
+    const card = (await detail.boundingBox())!;
+    const music = (await page.getByRole('button', { name: 'Expand player' }).boundingBox())!;
+    expect(card.height).toBeLessThan(230);
+    expect(card.y + card.height).toBeLessThan(music.y);
+  } else {
+    await expect(detail).toHaveCSS('position', 'absolute');
+    const marker = (await plot.getByRole('button', { name: 'Ebenholz', exact: true }).boundingBox())!;
+    const card = (await detail.boundingBox())!;
+    expect(card.x + card.width < marker.x || card.x > marker.x + marker.width).toBe(true);
+  }
+
+  await close.press('Escape');
+  await expect(detail).toHaveCount(0);
+  await expect(chart).toBeFocused();
+  await expect(page).toHaveURL(url => !url.searchParams.has('operator'));
+  await expect.poll(chartLayout).toEqual(fitted);
+
+  await page.getByText('Plotted operators', { exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Find plotted operator' }).fill('Delphine');
+  await page.getByRole('table').getByRole('button', { name: 'Delphine', exact: true }).click();
+  await expect(detail.getByRole('button', { name: 'Delphine', exact: true })).toBeInViewport();
+  const changed = await chartLayout();
+  expect(changed.coordinates).toEqual(fitted.coordinates);
+  await close.click();
+  await expect(detail).toHaveCount(0);
+  await expect.poll(chartLayout).toEqual(fitted);
 });

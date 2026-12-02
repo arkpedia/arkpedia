@@ -625,7 +625,7 @@ test('finds operators by typo throughout Trends and dismisses the point by click
   await expect(detail).toContainText('E2 Lv 90');
 
   await page.getByRole('heading', { name: 'Operator Trends' }).click();
-  await expect(detail).toContainText('Select a point');
+  await expect(detail).toHaveCount(0);
   await page.getByText('Plotted operators', { exact: true }).click();
   await page.getByRole('searchbox', { name: 'Find plotted operator' }).fill('mlynr');
   const row = page.getByRole('table').getByRole('button', { name: 'Młynar', exact: true });
@@ -656,8 +656,8 @@ test('imports the operator build for Trends and keeps manual edits separate from
   const details = page.getByRole('complementary', { name: 'Selected operator' });
   await page.getByRole('button', { name: 'Imported account', exact: true }).click();
   await expect(details).toContainText('E2 Lv 60 · P4 · 50% trust');
-  await expect(details.getByRole('combobox', { name: 'Operator module' })).toContainText('WDM-Y Lv 2');
   await details.getByText('Edit operator build', { exact: true }).click();
+  await expect(details.getByRole('combobox', { name: 'Operator module' })).toContainText('WDM-Y Lv 2');
   await details.getByRole('combobox', { name: 'Level', exact: true }).click();
   await page.getByRole('option', { name: '65', exact: true }).click();
   await expect(details).toContainText('E2 Lv 65 · P4 · 50% trust');

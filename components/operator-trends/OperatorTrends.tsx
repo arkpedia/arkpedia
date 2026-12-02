@@ -121,14 +121,14 @@ function PointDetail({ operator, point, build, x, y, pinned, pin, module, defaul
     </dl> : <p className="hint">No value for these axes with this build.</p>}
     <div className={css.detailControls}>
       {!pinned && profile && <button type="button" className="ghost btn-sm" onClick={pin}>Pin operator</button>}
-      {canSetModule && <Pick label="Operator module" value={module ?? ''} options={moduleOptions} change={changeModule} />}
       {build && <details className={css.buildEditor}>
         <summary>Edit operator build</summary>
         <div className={css.buildFields}>
+          {canSetModule && <Pick label="Operator module" value={module ?? ''} options={moduleOptions} change={changeModule} />}
           <BuildStatFields b={build} set={changes => editBuild(normalize({ ...build, ...changes }))} />
+          {hasEdits && <button type="button" className="ghost btn-sm" onClick={resetBuild}>Reset build</button>}
         </div>
       </details>}
-      {hasEdits && <button type="button" className="ghost btn-sm" onClick={resetBuild}>Reset build</button>}
     </div>
     {previewOpen && operator.rarity && <LazyOperatorPreview nativeModal
       item={{ name: operator.name, icon, rarity: operator.rarity }} onClose={closePreview} />}
@@ -318,9 +318,23 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const selectedPin = selectedId ? pins.get(selectedId) : undefined;
   const selectedBuild = selectedProfile && trendBuild(selectedProfile, selectedModule ?? inheritedModule, false, selectedOwned, selectedEdit);
   const selectOperator = (operator: string) => update({ operator });
+  function focusChart() {
+    const chart = chartFrame.current?.querySelector<HTMLElement>('[data-trends-chart]');
+    (chart ?? chartFrame.current)?.focus({ preventScroll: true });
+  }
   function selectFromList(operator: string) {
     selectOperator(operator);
-    if (window.matchMedia('(max-width: 720px)').matches) detailRef.current?.scrollIntoView({ block: 'nearest' });
+    // Let the suggestion's touch activation finish before scrolling the chart under it.
+    requestAnimationFrame(() => {
+      if (document.activeElement instanceof HTMLInputElement && window.matchMedia('(pointer: coarse)').matches) {
+        focusChart();
+      }
+      chartFrame.current?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  function dismissDetail() {
+    if (detailRef.current?.contains(document.activeElement)) focusChart();
+    selectOperator('');
   }
   useEffect(() => {
     if (!query.operator) return;
@@ -445,7 +459,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         }}>Retry community stats</button></>}
       </p>}
       <div style={{ minHeight: heldHeight }}>
-        <div ref={chartFrame} className={css.comparison} data-fullscreen-mode={fullscreen ?? undefined}
+        <div ref={chartFrame} className={css.comparison} data-fullscreen-mode={fullscreen ?? undefined} tabIndex={-1}
           role={fullscreen === 'window' ? 'dialog' : undefined} aria-modal={fullscreen === 'window' || undefined}
           aria-label={fullscreen === 'window' ? 'Operator trends full screen' : undefined}
           data-trends-selection={fullscreen ? '' : undefined}
@@ -463,8 +477,16 @@ export default function OperatorTrends({ operators, reviewed, now }: {
               {fullscreen && fullscreenControl}
               <p className={css.empty}>{calculatorLoading || communityLoading ? 'Loading chart…' : 'No operators have values for both axes with these settings.'}</p>
             </div>}
-          <aside ref={detailRef} data-trends-selection className={css.detail} aria-label="Selected operator">
-            {selected ? <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
+          <span className="visually-hidden" role="status">{selected && `Selected operator: ${selected.name}`}</span>
+          {selected && <aside ref={detailRef} data-trends-selection className={`panel ${css.detail}`} aria-label="Selected operator"
+            onKeyDown={event => {
+              if (event.key === 'Escape' && !event.defaultPrevented &&
+                !(event.target instanceof Element && event.target.closest('dialog[open]'))) {
+                event.preventDefault();
+                dismissDetail();
+              }
+            }}>
+            <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
               pinned={selectedPin !== undefined} pin={() => { if (selectedId) setPin(selectedId, selected.name); }}
               module={selectedModule} defaultModule={inheritedModule}
               changeModule={choice => { if (selectedId) setModule(selectedId, choice); }}
@@ -475,9 +497,8 @@ export default function OperatorTrends({ operators, reviewed, now }: {
                 ...(selectedOwned.equippedModule != null && inheritedModule === 'none' ? ['no module (equipped module unavailable)'] : []),
               ] : []}
               hasEdits={!!selectedEdit || !!selectedModule}
-              editBuild={editSelected} resetBuild={() => editSelected()} clear={() => selectOperator('')} />
-              : <p className="hint">Select a point for its values and build.</p>}
-          </aside>
+              editBuild={editSelected} resetBuild={() => editSelected()} clear={dismissDetail} />
+          </aside>}
         </div>
       </div>
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>
