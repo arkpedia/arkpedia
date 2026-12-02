@@ -56,6 +56,42 @@ async function closeRisks(page: Page) {
   if (await riskDialog(page).isVisible()) await page.keyboard.press('Escape');
 }
 
+test('touching a team search result adds only that operator', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Requires genuine touch input');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/game-modes/ccb');
+  const search = searchOperators(page);
+
+  for (const name of ['Thorns', 'SilverAsh', 'Exusiai']) {
+    await search.fill(name);
+    await expect(page.getByRole('option', { name, exact: true })).toBeVisible();
+    await search.press('ArrowDown');
+    await search.press('Enter');
+    await expect(teamRow(page, name)).toBeVisible();
+  }
+
+  await search.evaluate(input => input.scrollIntoView({ block: 'center' }));
+  await search.fill('Angelina');
+  const result = page.getByRole('option', { name: 'Angelina', exact: true });
+  const underneath = page.getByRole('button', { name: 'Edit Thorns build', exact: true });
+  await expect(result).toBeVisible();
+  const resultBox = (await result.boundingBox())!;
+  const buttonBox = (await underneath.boundingBox())!;
+  const left = Math.max(resultBox.x, buttonBox.x);
+  const right = Math.min(resultBox.x + resultBox.width, buttonBox.x + buttonBox.width);
+  const top = Math.max(resultBox.y, buttonBox.y);
+  const bottom = Math.min(resultBox.y + resultBox.height, buttonBox.y + buttonBox.height);
+  expect(right).toBeGreaterThan(left);
+  expect(bottom).toBeGreaterThan(top);
+  await result.tap({ position: { x: (left + right) / 2 - resultBox.x, y: (top + bottom) / 2 - resultBox.y } });
+
+  await expect(teamRow(page, 'Angelina')).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await underneath.tap();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(operatorTable(page, 'Thorns')).toBeVisible();
+});
+
 for (const theme of ['dark', 'light'] as const) {
   test(`CC contracts change enemy stats, add the whole-group bonus, and keep each battlefield's selection (${theme})`, async ({ page }, info) => {
     if (info.project.name === 'mobile' && theme === 'dark') await page.setViewportSize({ width: 320, height: 680 });
