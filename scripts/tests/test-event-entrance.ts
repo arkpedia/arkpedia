@@ -138,6 +138,25 @@ test('seven archive routes select the correct original and rerun versions', () =
   }
 });
 
+test('Adventure and Absolved select their reviewed archive entrances', () => {
+  const cases = [
+    ['[Celebration] Absolved Will Be the Seekers', 'cn/act1mainss/bfefa9abcbc7'],
+    ['[Side Story – Carnival] Adventure That Cannot Wait for the Sun', 'cn/act35side/6a7f4f5170c6'],
+    ['[Rerun] Adventure That Cannot Wait for the Sun Rerun', 'en/act35sre/6a31de2e1c15'],
+  ];
+  const origin = 'https://arkpedia.net';
+  for (const [name, folder] of cases) {
+    const path = '/events/' + encodeURIComponent(name);
+    for (const server of ['en', 'jp', 'kr']) {
+      const entrance = entranceForUrl(path, origin, server);
+      assert.equal(entrance?.id, folder.split('/')[1], name);
+      assert.equal(entrance?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(entranceForUrl(path, origin, 'cn'), null, name);
+  }
+  assert.equal(eventEntrance('[Rerun] Absolved Will Be the Seekers Rerun', 'en'), null);
+});
+
 test('recovered menus match the calendar titles and Vremya translations', () => {
   for (const server of ['en', 'jp', 'kr']) {
     assert.equal(eventEntrance('[Story Collection] Bolívar Diagnosed', server)?.id, 'act21mini');
