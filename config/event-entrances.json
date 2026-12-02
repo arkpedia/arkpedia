@@ -1,6 +1,6 @@
 {
   "note": "Code-owned support list: reviewed native players only. Upcoming Global events use reviewed CN source packs when Global assets are unavailable. Game records and original recoveries remain in their data/asset repositories.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/66a46fe38e8455cac84e62c993b67c3b7bce0fe4/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/a3ac302cf7663c27173ace34974e379343566b24/",
   "entries": [
     {
       "id": "act42side",
@@ -319,6 +319,27 @@
       "title": "Ending a Grand Overture",
       "rerun": true,
       "folder": "event-transitions/players/en/act37sre/a30888486b5e"
+    },
+    {
+      "id": "act1mainss",
+      "server": "en",
+      "title": "Absolved Will Be the Seekers",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act1mainss/bfefa9abcbc7"
+    },
+    {
+      "id": "act35side",
+      "server": "en",
+      "title": "Adventure That Cannot Wait for the Sun",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act35side/6a7f4f5170c6"
+    },
+    {
+      "id": "act35sre",
+      "server": "en",
+      "title": "Adventure That Cannot Wait for the Sun",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act35sre/6a31de2e1c15"
     }
   ]
 }
