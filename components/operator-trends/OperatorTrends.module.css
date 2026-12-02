@@ -447,6 +447,13 @@
   flex: none;
 }
 
+.previewTrigger:global(.btn-bare) {
+  display: block;
+  color: var(--teal);
+  text-align: start;
+  text-decoration: underline;
+}
+
 .operator a,
 .operator span {
   display: block;

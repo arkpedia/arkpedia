@@ -165,7 +165,7 @@ test('chooses any operator at the same release date and rarity from one plotted 
   await expect(group.getByText('10', { exact: true })).toBeVisible();
   await group.getByText('10', { exact: true }).click();
   await choose('SilverAsh').click();
-  await expect(detail.getByRole('link', { name: 'SilverAsh', exact: true })).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'SilverAsh', exact: true })).toBeVisible();
   await expect(group).toHaveCount(1);
   await expect(group.locator('img')).toHaveAttribute('src', /SilverAsh/);
   await expect(group).toHaveAttribute('aria-expanded', 'false');
@@ -182,7 +182,7 @@ test('chooses any operator at the same release date and rarity from one plotted 
   await expect(choose('SilverAsh')).toHaveAttribute('aria-pressed', 'true');
   await choose('Angelina').click();
   await expect(chooser).toHaveCount(0);
-  await expect(detail.getByRole('link', { name: 'Angelina', exact: true })).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Angelina', exact: true })).toBeVisible();
   await expect(group.locator('img')).toHaveAttribute('src', /Angelina/);
 
   await chart.press('Enter');
@@ -190,7 +190,7 @@ test('chooses any operator at the same release date and rarity from one plotted 
   await chooser.getByRole('heading').press('Escape');
   await expect(chooser).toHaveCount(0);
   await expect(chart).toBeFocused();
-  await expect(detail.getByRole('link', { name: 'Angelina', exact: true })).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Angelina', exact: true })).toBeVisible();
 
   await group.press('Enter');
   await choose('SilverAsh').click();
@@ -208,10 +208,56 @@ test('chooses any operator at the same release date and rarity from one plotted 
   await onlyPinned.check();
   await expect(group).toHaveCount(0);
   await chart.getByRole('button', { name: 'SilverAsh', exact: true }).click();
-  await expect(detail.getByRole('link', { name: 'SilverAsh', exact: true })).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'SilverAsh', exact: true })).toBeVisible();
   await onlyPinned.uncheck();
   await expect(group).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+});
+
+test('opens the selected Greyy in the shared operator preview without disturbing the plot', async ({ page, isMobile }) => {
+  const name = 'Greyy the Lightningbearer';
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?operator=Greyy%20the%20Lightningbearer', { waitUntil: 'domcontentloaded' });
+
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  const trigger = detail.getByRole('button', { name, exact: true });
+  const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
+  const modal = page.getByRole('dialog', { name, exact: true });
+  const close = modal.getByRole('button', { name: 'Close operator preview' });
+  const markStyles = () => chart.locator('[data-dragging] button').evaluateAll(nodes =>
+    nodes.map(node => node.getAttribute('style')));
+  await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+  await detail.getByRole('button', { name: 'Pin operator', exact: true }).click();
+  await expect(page).toHaveURL(url => url.searchParams.get('operator') === name && !!url.searchParams.get('pins'));
+  const pinnedUrl = page.url();
+  const fitted = await markStyles();
+  await chart.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(markStyles).not.toEqual(fitted);
+  const zoomed = await markStyles();
+
+  await trigger.press('Enter');
+  await expect(modal).toBeVisible();
+  await expect(close).toBeFocused();
+  await expect(modal.getByRole('link', { name: /View operator page/ })).toHaveAttribute('href', '/operators/Greyy%20the%20Lightningbearer');
+  const secondSkill = modal.getByRole('tab', { name: /^S2:/ });
+  await secondSkill.click();
+  await expect(secondSkill).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(pinnedUrl);
+  await page.keyboard.press('Escape');
+  await expect(modal).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await close.click();
+  await expect(modal).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(modal).toBeVisible();
+  await modal.click({ position: { x: 4, y: 4 } });
+  await expect(modal).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await expect(page).toHaveURL(pinnedUrl);
+  await expect.poll(markStyles).toEqual(zoomed);
 });
 
 for (const theme of ['dark', 'light']) {
@@ -262,7 +308,7 @@ for (const theme of ['dark', 'light']) {
     await chart.press('Shift+ArrowLeft');
     await chart.press('0');
     await chart.press('ArrowRight');
-    await expect(page.getByRole('complementary', { name: 'Selected operator' }).getByRole('link')).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Selected operator' }).locator('button[aria-haspopup="dialog"]')).toBeVisible();
     await chart.press('Escape');
     await expect(page.getByText('Select a point for its values and build.')).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth + 1));

@@ -621,7 +621,7 @@ test('finds operators by typo throughout Trends and dismisses the point by click
   const finder = page.getByRole('combobox', { name: 'Find operator', exact: true });
   await finder.fill('mlynr');
   await page.getByRole('option', { name: 'Młynar', exact: true }).click();
-  await expect(detail.getByRole('link', { name: 'Młynar' })).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'Młynar', exact: true })).toBeVisible();
   await expect(detail).toContainText('E2 Lv 90');
 
   await page.getByRole('heading', { name: 'Operator Trends' }).click();
