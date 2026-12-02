@@ -1,4 +1,4 @@
-export type ChartPoint = { name: string; x: number; y: number };
+export type ChartPoint = { name: string; x: number; y: number; label?: string };
 type LabelSide = 'right' | 'left' | 'above' | 'below';
 type Rectangle = { left: number; top: number; right: number; bottom: number };
 
@@ -7,15 +7,20 @@ function overlaps(a: Rectangle, b: Rectangle) {
 }
 
 /** Keep chart coordinates exact and leave crowded operators reachable with the keyboard or table. */
-export function placePortraits(points: ChartPoint[], width: number, height: number, gutter: number, size: number) {
+export function placePortraits(
+  points: ChartPoint[], width: number, height: number, gutter: number, size: number, pinned?: ReadonlySet<string>,
+) {
   const half = size / 2;
   const icons: Rectangle[] = [];
   const visible: { point: ChartPoint; x: number; y: number }[] = [];
-  for (const point of points) {
+  const ordered = pinned?.size
+    ? [...points.filter(point => pinned.has(point.name)), ...points.filter(point => !pinned.has(point.name))]
+    : points;
+  for (const point of ordered) {
     const x = gutter + point.x * (width - gutter);
     const y = (1 - point.y) * height;
     const icon = { left: x - half, right: x + half, top: y - half, bottom: y + half };
-    if (icons.some(other => overlaps(other, icon))) continue;
+    if (!pinned?.has(point.name) && icons.some(other => overlaps(other, icon))) continue;
     icons.push(icon);
     visible.push({ point, x, y });
   }
@@ -23,7 +28,7 @@ export function placePortraits(points: ChartPoint[], width: number, height: numb
   const rectangles: Rectangle[] = [];
   const placements = new Map<string, LabelSide | null>();
   for (const { point, x, y } of visible) {
-    const labelWidth = Math.min(172, [...point.name].length * 6.6 + 10);
+    const labelWidth = Math.min(172, [...(point.label ?? point.name)].length * 6.6 + 10);
     const left = x - labelWidth / 2;
     const side = half + 5;
     const candidates: [LabelSide, number, number][] = [

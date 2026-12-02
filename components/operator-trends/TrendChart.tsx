@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import XButton from '@/components/ui/XButton';
 import { ContentImg } from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { placePortraits } from '@/lib/operator-trends/chartLayout';
@@ -86,21 +87,51 @@ interface Props {
   x: Axis;
   y: Axis;
   selected?: string;
+  pinnedNames: ReadonlySet<string>;
   onSelect: (name: string) => void;
   onClear: () => void;
 }
 
 const initialPlot = { width: 606, height: 310 };
 
-export default function TrendChart({ points, x, y, selected, onSelect, onClear }: Props) {
+export default function TrendChart({ points, x, y, selected, pinnedNames, onSelect, onClear }: Props) {
   const sorted = useMemo(() => [...points].sort((a, b) => a.x.value - b.x.value || a.y.value - b.y.value ||
     a.operator.name.localeCompare(b.operator.name)), [points]);
+  const groups = useMemo(() => {
+    const byPosition = new Map<string, TrendPoint[]>();
+    for (const point of sorted) {
+      const key = `${point.x.value}:${point.y.value}`;
+      const members = byPosition.get(key);
+      if (members) members.push(point);
+      else byPosition.set(key, [point]);
+    }
+    return byPosition;
+  }, [sorted]);
   const plot = useRef<HTMLDivElement>(null);
+  const chooserTitle = useRef<HTMLHeadingElement>(null);
+  const chooserTrigger = useRef<HTMLElement | null>(null);
+  const [openPosition, setOpenPosition] = useState<string>();
   const [dimensions, setDimensions] = useState(initialPlot);
   const [view, setView] = useState(homeView);
   const [dragging, setDragging] = useState(false);
   const pointers = useRef(new Map<number, Coordinates>());
   const suppressClick = useRef(false);
+  const openGroup = openPosition && groups.get(openPosition);
+  useEffect(() => {
+    if (openPosition) chooserTitle.current?.focus();
+  }, [openPosition]);
+
+  function openChooser(position: string, trigger: HTMLElement) {
+    chooserTrigger.current = trigger;
+    setOpenPosition(position);
+  }
+
+  function closeChooser() {
+    setOpenPosition(undefined);
+    const trigger = chooserTrigger.current;
+    if (trigger?.isConnected) trigger.focus();
+    chooserTrigger.current = null;
+  }
 
   useEffect(() => {
     const element = plot.current;
@@ -128,7 +159,10 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
     };
   }, []);
 
-  const portraitSize = Math.round(Math.min(32, (points.length > 80 ? 16 : 24) / view.span ** 0.22));
+  const fitPortraitSize = points.length > 80 ? 16 : 24;
+  // Limit large portraits on short or narrow plots while keeping the fitted roster compact.
+  const portraitLimit = Math.max(fitPortraitSize, Math.min(64, Math.floor(Math.min(dimensions.width, dimensions.height) / 5)));
+  const portraitSize = Math.round(Math.min(portraitLimit, fitPortraitSize / view.span ** 0.8));
   const domains = useMemo(() => ({
     x: scale(sorted.map(point => point.x.value), x, 5),
     y: scale(sorted.map(point => point.y.value), y, 6),
@@ -140,19 +174,29 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
     const vertical = domains.y.min + ySpan * view.y;
     const xMax = horizontal + xSpan * view.span;
     const yMax = vertical + ySpan * view.span;
-    const visible = sorted.flatMap(point => {
-      const x = position(point.x.value, horizontal, xMax);
-      const y = position(point.y.value, vertical, yMax);
-      return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [{ point, name: point.operator.name, x, y }] : [];
+    const visible = Array.from(groups).flatMap(([key, members]) => {
+      const first = members[0];
+      const x = position(first.x.value, horizontal, xMax);
+      const y = position(first.y.value, vertical, yMax);
+      if (x < 0 || x > 1 || y < 0 || y > 1) return [];
+      const pinned = members.find(point => pinnedNames.has(point.operator.name));
+      const point = members.find(point => point.operator.name === selected) ?? pinned ?? first;
+      return [{ point, members, pinned: !!pinned, name: key, label: members.length === 1 ? point.operator.name : String(members.length), x, y }];
     });
-    const labels = placePortraits(visible, dimensions.width, dimensions.height, 0, portraitSize);
+    const isSelectedGroup = (mark: typeof visible[number]) =>
+      mark.members.length > 1 && mark.point.operator.name === selected;
+    const requiredPositions = new Set(visible.filter(mark => mark.pinned || isSelectedGroup(mark)).map(mark => mark.name));
+    // Reserve room for counts before ordinary labels, starting with the selected and largest groups.
+    const layout = [...visible].sort((a, b) => Number(isSelectedGroup(b)) - Number(isSelectedGroup(a))
+      || b.members.length - a.members.length);
+    const labels = placePortraits(layout, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions);
     return {
       visible, labels,
       xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5)
         .map(tick => ({ ...tick, fraction: position(tick.value, horizontal, xMax) })),
       yTicks: ticks(vertical, yMax, y, 6).map(tick => ({ ...tick, fraction: position(tick.value, vertical, yMax) })),
     };
-  }, [sorted, x, y, domains, dimensions, portraitSize, view]);
+  }, [groups, x, y, domains, dimensions, portraitSize, pinnedNames, selected, view]);
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
@@ -202,10 +246,21 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
     aria-describedby="operator-trends-chart-help" data-trends-selection data-time-y={isDate(y)}
     onKeyDown={event => {
       if (event.key === 'Escape') {
-        onClear();
+        if (openPosition) {
+          event.preventDefault();
+          closeChooser();
+        } else onClear();
         return;
       }
       if (event.currentTarget !== event.target) return;
+      if (event.key === 'Enter' && selected) {
+        const group = model.visible.find(mark => mark.members.length > 1 && mark.point.operator.name === selected);
+        if (group) {
+          event.preventDefault();
+          openChooser(group.name, event.currentTarget);
+        }
+        return;
+      }
       if (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '0') {
         event.preventDefault();
         if (event.key === '-') zoomOut();
@@ -227,9 +282,11 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
       event.preventDefault();
       onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].operator.name);
     }}>
-    <p id="operator-trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between operators, including overlapping points. Press Escape to clear the selection.</p>
+    <p id="operator-trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between operators. Press Enter to open the focused operator’s shared point. Press Escape to close the list or clear the selection.</p>
+    <span id="operator-trends-pinned-marker" hidden>Pinned operator</span>
+    <span id="operator-trends-pinned-group" hidden>Contains pinned operators</span>
     <div className={css.chartToolbar}>
-      <p className="hint"><span className={css.wheelHelp}>Scroll to zoom</span><span className={css.pinchHelp}>Pinch to zoom</span>. Drag to pan.</p>
+      <p className="hint"><span className={css.wheelHelp}>Scroll to zoom</span><span className={css.pinchHelp}>Pinch to zoom</span>. Drag to pan. Choose a count to see the operators at that point.</p>
       <button type="button" className="ghost btn-sm" aria-label="Zoom out" onClick={zoomOut}>−</button>
       <button type="button" className="ghost btn-sm" aria-label="Zoom in" onClick={zoomIn}>+</button>
       <button type="button" className="ghost btn-sm" onClick={reset}>Reset view</button>
@@ -253,16 +310,33 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
           if (!suppressClick.current) return;
           event.stopPropagation();
           suppressClick.current = false;
-        }} onClick={onClear}>
-        {model.visible.map(({ point: { operator, x: xp, y: yp }, name, x: horizontal, y: vertical }) => {
-          const label = model.labels.get(name);
-          const portrait = model.labels.has(name) || selected === name;
-          const side = label ?? (horizontal > 0.6 ? 'left' : 'right');
-          return <button type="button" key={name} className={css.marker} tabIndex={-1}
-            aria-label={name} aria-pressed={selected === name} data-label={side} data-show-label={!!label}
-            data-portrait={portrait} title={`${name} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
+        }} onClick={() => { setOpenPosition(undefined); onClear(); }}>
+        {model.visible.map(({ point: { operator, x: xp, y: yp }, members, pinned, name: key, x: horizontal, y: vertical }) => {
+          const grouped = members.length > 1;
+          const name = operator.name;
+          const label = model.labels.get(key);
+          const isSelected = selected === name;
+          const reserved = model.labels.has(key);
+          const portrait = reserved || isSelected;
+          const countInside = grouped && reserved && !label;
+          const side = countInside ? 'center' : label ?? (horizontal > 0.6 ? 'left' : 'right');
+          const title = grouped ? `${members.length} overlapping operators` : name;
+          return <button type="button" key={key} className={css.marker} tabIndex={-1}
+            aria-label={title} aria-describedby={pinned ? grouped ? 'operator-trends-pinned-group' : 'operator-trends-pinned-marker' : undefined}
+            aria-pressed={grouped ? undefined : isSelected}
+            aria-expanded={grouped ? openPosition === key : undefined}
+            aria-controls={openPosition === key ? 'operator-trends-point-chooser' : undefined}
+            data-selected={grouped && isSelected || undefined} data-pinned={pinned || undefined}
+            data-group={grouped || undefined} data-label={side} data-show-label={!!label || countInside}
+            data-portrait={portrait} title={`${title} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
             onClick={event => {
               event.stopPropagation();
+              if (grouped) {
+                if (openPosition === key) closeChooser();
+                else openChooser(key, event.currentTarget);
+                return;
+              }
+              setOpenPosition(undefined);
               onSelect(name);
             }} style={{
               left: percent(horizontal),
@@ -271,13 +345,36 @@ export default function TrendChart({ points, x, y, selected, onSelect, onClear }
               '--portrait-size': `${portraitSize}px`,
             } as CSSProperties}>
             <span className={css.dot} aria-hidden="true" />
-            {portrait && <ContentImg src={getOperatorIconPath(operator)} alt="" width={portraitSize} height={portraitSize} draggable={false}
+            {portrait && <ContentImg key={operator.name} src={getOperatorIconPath(operator)} alt="" width={portraitSize} height={portraitSize} draggable={false}
               onError={event => { event.currentTarget.hidden = true; }} />}
-            <span className={css.markerName} aria-hidden="true">{name}</span>
+            {grouped ? <span className={`${css.markerName} ${css.groupCount}`} aria-hidden="true">{members.length}</span>
+              : <span className={css.markerName} aria-hidden="true">{name}</span>}
           </button>;
         })}
       </div>
     </div>
     <div className={css.xTitle}>{axisLabel(x)}</div>
+    {openGroup && openGroup.length > 1 && <section id="operator-trends-point-chooser"
+      className={css.pointChooser} aria-labelledby="operator-trends-point-heading">
+      <div className={css.pointChooserHeader}>
+        <h3 ref={chooserTitle} tabIndex={-1} id="operator-trends-point-heading">{openGroup.length} operators at this point</h3>
+        <XButton label="Close operators at this point" onClick={closeChooser} />
+      </div>
+      <ul className={css.pointChoices}>
+        {openGroup.map(({ operator }) => {
+          const pinned = pinnedNames.has(operator.name);
+          return <li key={operator.name}>
+            <button type="button" className="ghost btn-sm" aria-pressed={selected === operator.name}
+              aria-describedby={pinned ? 'operator-trends-pinned-marker' : undefined} onClick={() => {
+                onSelect(operator.name);
+                closeChooser();
+              }}>
+              <span>{operator.name}</span>
+              {pinned && <small aria-hidden="true">Pinned</small>}
+            </button>
+          </li>;
+        })}
+      </ul>
+    </section>}
   </div>;
 }

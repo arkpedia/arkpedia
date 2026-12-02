@@ -110,7 +110,7 @@ function PointDetail({ operator, point, build, x, y, pinned, pin, module, defaul
       })}
     </dl> : <p className="hint">No value for these axes with this build.</p>}
     <div className={css.detailControls}>
-      {!pinned && profile && <button type="button" className="ghost btn-sm" onClick={pin}>Add to comparison</button>}
+      {!pinned && profile && <button type="button" className="ghost btn-sm" onClick={pin}>Pin operator</button>}
       {canSetModule && <Pick label="Operator module" value={module ?? ''} options={moduleOptions} change={changeModule} />}
       {build && <details className={css.buildEditor}>
         <summary>Edit operator build</summary>
@@ -219,6 +219,10 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const moduleOverrides = accountBuilds ? accountModules[editScope] : sharedModules;
   const defaultModule = modules.find(option => option.value === query.module)?.value ?? 'none';
   const idToProfile = useMemo(() => new Map(profiles.map(profile => [profile.id, profile])), [profiles]);
+  const pinnedNames = useMemo(() => new Set([...pins.keys()].flatMap(id => {
+    const profile = idToProfile.get(id);
+    return profile ? [profile.name] : [];
+  })), [pins, idToProfile]);
   const nameToProfile = useMemo(() => new Map(profiles.map(profile => [profile.name, profile])), [profiles]);
   const searchChoices = useMemo(() => filtered.map(op => ({
     id: op.name, name: op.name, rarity: op.rarity ?? undefined, subclass: op.branch ?? undefined,
@@ -309,13 +313,13 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     {hasModules && !accountBuilds && <div className={css.moduleDefaults} data-trends-selection>
       <Pick label="Default modules" options={modules} value={defaultModule} change={module => update({ module })} />
     </div>}
-    <section className={css.pinSection} aria-label="Find and compare operators" data-trends-selection>
+    <section className={css.pinSection} aria-label="Find and pin operators" data-trends-selection>
       <div className={css.pinToolbar}>
         <div className={css.pinSearch}>
           <BuildSearch operators label="Find operator" placeholder="Search operators…" choices={searchChoices} pick={selectFromList} />
         </div>
         <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-pins"
-          onClick={() => setPinsOpen(open => !open)}>Compare operators{pins.size > 0 && ` (${pins.size})`}</button>
+          onClick={() => setPinsOpen(open => !open)}>Pin operators{pins.size > 0 && ` (${pins.size})`}</button>
         {pins.size > 0 && <label className="check">
           <input type="checkbox" checked={onlyPinned} onChange={event => update({ onlyPinned: event.target.checked ? '1' : '' })} />
           Only pinned operators
@@ -348,7 +352,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         </ul>}
       </div>
     </section>
-    <section className={`panel ${css.panel}`} aria-label="Operator comparison">
+    <section className={`panel ${css.panel}`} aria-label="Operator trends chart">
       <div className={css.panelTop}>
         <p role="status" className="hint">{points.length} of {onlyPinned ? pins.size : filtered.length} {onlyPinned ? 'pinned ' : ''}operators plotted
           {calculatorLoading && ' · Loading build profiles…'}
@@ -357,7 +361,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           {community && ranking?.roster && ` · ${ranking.contributors.toLocaleString('en-US')} opted-in accounts`}
         </p>
         <InfoPopover label="How Operator Trends works">
-          <p>Portrait borders and dots show rarity. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar. Stat axes include the build’s level, trust, potential and module.</p>
+          <p>Portrait underlines and dots show rarity. Pinned operators keep a teal outline. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar. Stat axes include the build’s level, trust, potential and module.</p>
           <p>Max-level builds start at the highest promotion and level, full trust, potential 1 and no module. Imported builds use the saved account. Select an operator to edit its build.</p>
           <p>Community stats come from opted-in accounts. Use class, branch and rarity to compare similar operators.</p>
         </InfoPopover>
@@ -369,7 +373,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         }}>Retry community stats</button></>}
       </p>}
       <div className={css.comparison}>
-        {points.length ? <TrendChart key={[x, y, className, branch, rarity, accountMode, onlyPinned ? query.pins : ''].join(':')} points={points} x={x} y={y} selected={point?.operator.name} onSelect={selectOperator} onClear={() => selectOperator('')} />
+        {points.length ? <TrendChart key={[x, y, className, branch, rarity, accountMode, onlyPinned ? query.pins : ''].join(':')} points={points} x={x} y={y} pinnedNames={pinnedNames} selected={point?.operator.name} onSelect={selectOperator} onClear={() => selectOperator('')} />
           : <p className={css.empty}>{calculatorLoading || communityLoading ? 'Loading chart…' : 'No operators have values for both axes with these settings.'}</p>}
         <aside ref={detailRef} data-trends-selection className={css.detail} aria-label="Selected operator">
           {selected ? <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
