@@ -27,6 +27,15 @@ const BATTLEPLAN: Mode = {
   holds: 'Archive',
 };
 
+// The Matrix's own mark: the striped hexagon of the game's emblem (arkpedia-image-assets, sources/matrix-mode-mark.json).
+const MATRIX: Mode = {
+  href: managedPages.matrix.href,
+  name: managedPages.matrix.title,
+  mark: 'holographic-combat-matrix.svg',
+  blurb: 'Pick indicators on archived stages and see the score, map and enemies.',
+  holds: 'Archive',
+};
+
 /**
  * The seasonal modes, listed whether or not they have a page yet.
  *
@@ -50,7 +59,7 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
       <main className="terminal-scene">
         <section className="panel terminal-panel wide" data-tab="Modes">
           <ul className="terminal-list">
-            {(listed.includes('ccb') ? [...modes, BATTLEPLAN] : modes).map((m) => {
+            {[...modes, ...(listed.includes('ccb') ? [BATTLEPLAN] : []), ...(listed.includes('matrix') ? [MATRIX] : [])].map((m) => {
               const inside = (
                 <>
                   <ModeMark name={m.mark} className="gm-modemark" />
