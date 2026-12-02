@@ -49,7 +49,10 @@ export interface CcbStageStats {
   dpRecovery: number | null;
   squadSize?: number | null;
 }
-export interface MapDetails { layout?: BattleplanLayout; enemies: BattleplanEnemy[]; variants: BattleplanEnemy[]; preview: string | null; fullPreview?: string; battle: CcbStageStats }
+/** A spawn behind a hidden group, which a contract switches on: where and when it enters, for the stage view. */
+export interface HiddenSpawn { group: string; enemy: string; enemy_id: string; count: number; time: number; route: number; wave: number }
+export interface MapDetails { layout?: BattleplanLayout; enemies: BattleplanEnemy[]; variants: BattleplanEnemy[];
+  hiddenSpawns?: HiddenSpawn[]; hiddenPaths?: Record<number, import('@/lib/stages/stagePlayback').PlaybackPath>; preview: string | null; fullPreview?: string; battle: CcbStageStats }
 export interface BattleplanData {
   seasons: (Omit<BattleplanSeason, 'maps'> & { maps: (BattleplanMap & { /** null until the stage record is published. */ details: MapDetails | null })[] })[];
   operators: string[];

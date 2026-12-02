@@ -27,6 +27,15 @@
 .stageLogo { grid-area: logo; justify-self: end; width: 44px; height: 44px; }
 
 .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); background: var(--hcm-ground); color: var(--hcm-ink); border-radius: var(--radius); overflow: hidden; }
+/* The scanlines that roll over the board when a stage is chosen (motion.css); at rest, and with reduced motion, they are not shown. */
+.board { position: relative; }
+.scan { position: absolute; inset: 0; z-index: 2; overflow: hidden; opacity: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 3px, color-mix(in srgb, var(--hcm-ink) 16%, transparent) 3px 4px); }
+.scan::after { content: ""; position: absolute; inset: 0 0 auto; height: 28%; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--hcm) 60%, transparent) 50%, transparent); }
+/* The torn bands: strips of the board's own red, shown only while the entrance plays. */
+.tear { position: absolute; left: 0; right: 0; z-index: 3; opacity: 0; pointer-events: none; background: color-mix(in srgb, var(--hcm) 70%, var(--hcm-ink)); mix-blend-mode: screen; }
+.tear[data-hcm-tear="a"] { top: 18%; height: 9%; }
+.tear[data-hcm-tear="b"] { top: 61%; height: 5%; }
 /* The board is dark in both themes, so the shared heading voice reads the board's ink. */
 .board { --text: var(--hcm-ink); }
 /* Placed by line, not by named area: the row census reads a child's span from its grid-column. */

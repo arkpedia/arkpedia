@@ -455,3 +455,60 @@
   .poll-stamp { animation:poll-stamp-arrive var(--dur-2) var(--ease) both; }
   @keyframes poll-stamp-arrive { from { scale:1.5; opacity:0; } to { scale:1; opacity:1; } }
 }
+
+/* Holographic Combat Matrix: choosing a stage re-projects its board as a hologram that fails to hold at first
+   (MatrixBoard is keyed by stage). The board's own dark ground holds still: what is projected on it (the
+   indicator rows) jitters and flickers through brightness steps, scanlines and two torn bands flash over it, the title splits into red and cyan, and the indicator tiles and the readout blink
+   on after it. Stepped, not eased: a glitch jumps. Paint only (opacity, transform, translate, filter), so
+   nothing changes size or place. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-hcm-body] { animation: hcm-glitch 0.56s steps(1, end) both; }
+  @keyframes hcm-glitch {
+    0% { opacity: 0; transform: translateX(-8px) skewX(-2deg) scaleY(0.04); filter: brightness(2.4) saturate(0); }
+    9% { opacity: 0.9; transform: translateX(7px) skewX(1.5deg) scaleY(0.55); filter: brightness(1.9) saturate(0.2); }
+    18% { opacity: 0.3; transform: translateX(-5px) scaleY(1.02); filter: brightness(1.4) saturate(0.4); }
+    27% { opacity: 1; transform: translateX(4px) skewX(-1deg); filter: brightness(1.8) hue-rotate(-18deg); }
+    36% { opacity: 0.15; transform: translateX(-3px); filter: brightness(1.2); }
+    45% { opacity: 1; transform: translateX(3px); filter: brightness(1.5) hue-rotate(14deg); }
+    56% { opacity: 0.7; transform: translateX(-2px) skewX(0.6deg); filter: brightness(1.25); }
+    68% { opacity: 1; transform: translateX(1px); filter: brightness(1.1); }
+    80% { opacity: 0.85; transform: none; filter: none; }
+    90%, 100% { opacity: 1; transform: none; filter: none; }
+  }
+  /* The projector's scanlines, thinning out as the picture locks, and the band that rolls down them. */
+  [data-hcm-scan] { animation: hcm-scan 0.7s steps(6, end) both; }
+  @keyframes hcm-scan { from { opacity: 0.7; } to { opacity: 0; } }
+  [data-hcm-scan]::after { animation: hcm-roll 0.6s linear both; }
+  @keyframes hcm-roll { from { translate: 0 -100%; } to { translate: 0 360%; } }
+  /* Two bands of the picture torn sideways, each flashing twice. */
+  [data-hcm-tear] { animation: hcm-tear 0.5s steps(1, end) both; }
+  [data-hcm-tear="b"] { animation-delay: 0.09s; }
+  @keyframes hcm-tear {
+    0% { opacity: 0.85; transform: translateX(-22px); }
+    18% { opacity: 0; transform: none; }
+    36% { opacity: 0.6; transform: translateX(16px); }
+    52% { opacity: 0; transform: none; }
+    70% { opacity: 0.35; transform: translateX(-6px); }
+    84%, 100% { opacity: 0; transform: none; }
+  }
+  [data-hcm-head] { animation: hcm-split 0.6s steps(1, end) 0.06s both; }
+  @keyframes hcm-split {
+    0% { opacity: 0; transform: translateX(-6px); filter: drop-shadow(-6px 0 0 #c81e2d) drop-shadow(6px 0 0 #3fd6e0); }
+    20% { opacity: 1; transform: translateX(5px); filter: drop-shadow(5px 0 0 #c81e2d) drop-shadow(-5px 0 0 #3fd6e0); }
+    40% { opacity: 0.4; transform: translateX(-2px); filter: drop-shadow(-3px 0 0 #c81e2d) drop-shadow(3px 0 0 #3fd6e0); }
+    60% { opacity: 1; transform: none; filter: drop-shadow(2px 0 0 #c81e2d) drop-shadow(-2px 0 0 #3fd6e0); }
+    80% { opacity: 1; transform: none; filter: drop-shadow(-1px 0 0 #c81e2d) drop-shadow(1px 0 0 #3fd6e0); }
+    100% { opacity: 1; transform: none; filter: none; }
+  }
+  [data-hcm-slot] {
+    animation: hcm-blink-on 0.3s steps(1, end) both;
+    animation-delay: calc(0.2s + var(--hcm-i, 0) * 34ms);
+  }
+  @keyframes hcm-blink-on {
+    0% { opacity: 0; transform: translateY(5px); filter: brightness(2.2); }
+    25% { opacity: 1; transform: translateY(-2px); filter: brightness(1.8); }
+    50% { opacity: 0.2; transform: none; filter: none; }
+    75%, 100% { opacity: 1; transform: none; filter: none; }
+  }
+  [data-hcm-readout] { animation: hcm-blink-on 0.34s steps(1, end) 0.3s both; }
+}

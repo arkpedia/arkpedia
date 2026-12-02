@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { CcbGlyph, MatrixGlyph, MatrixPicture } from '@/components/ccb/art';
 import { contractSummary, resolvedDescription } from '@/lib/ccb/modifiers';
 import { asContract, indicatorSlots, matrixScore, maximumMatrixScore, type IndicatorSlot, type MatrixCatalogue, type MatrixIndicator, type MatrixStage } from '@/lib/ccb/matrix';
@@ -54,17 +55,21 @@ export function MatrixBoard({ stage, selected, onToggle, onClear }: { stage: Mat
   const score = matrixScore(stage, selected);
   const chosen = stage.indicators.filter(row => selected.includes(row.id));
   const text = stage.description ?? stage.originalDescription;
-  return <section className={styles.board} aria-label={`${stageName(stage)}: indicators`}>
-    <header className={styles.boardHead}>
+  // data-hcm-*: the entrance played when a stage is chosen (styles/core/motion.css). The caller keys the board by stage.
+  return <section className={styles.board} data-hcm-board aria-label={`${stageName(stage)}: indicators`}>
+    <span className={styles.scan} data-hcm-scan aria-hidden="true" />
+    <span className={styles.tear} data-hcm-tear="a" aria-hidden="true" />
+    <span className={styles.tear} data-hcm-tear="b" aria-hidden="true" />
+    <header className={styles.boardHead} data-hcm-head>
       <h2 className="entity-title" lang={stage.name ? undefined : 'zh-CN'}>#{stageName(stage)}</h2>
       <span className={styles.kicker}>{stage.code} · <span lang={stage.origin ? undefined : 'zh-CN'}>{stage.origin ?? stage.originalOrigin}</span></span>
     </header>
-    <div className={styles.rows}>
+    <div className={styles.rows} data-hcm-body>
       <IndicatorRows label={T.base} slots={indicatorSlots(stage, true)} selected={selected} onToggle={onToggle} />
       <IndicatorRows label={T.extra} slots={indicatorSlots(stage, false)} selected={selected} onToggle={onToggle} />
       <p className={styles.stageText} lang={stage.description ? undefined : 'zh-CN'}>{text}</p>
     </div>
-    <aside className={styles.readout} aria-live="polite">
+    <aside className={styles.readout} data-hcm-readout aria-live="polite">
       <div className={styles.readoutScroll}>
       <h3 className="entity-title entity-title-xs" lang={stage.series ? undefined : 'zh-CN'}>{stage.series ?? stage.originalSeries}</h3>
       <ul>{chosen.filter(row => row.essential).map(row => <li key={row.id}>
@@ -92,7 +97,7 @@ function IndicatorRows({ label, slots, selected, onToggle }: { label: string; sl
   return <div className={styles.band} role="group" aria-label={label}>
     <span className={styles.bandLabel}>{label}</span>
     <div className={styles.slots}>
-      {slots.map(slot => <span key={slot.key} className={styles.slot} data-group={slot.alternatives.length > 1 || undefined}>
+      {slots.map((slot, index) => <span key={slot.key} className={styles.slot} data-hcm-slot style={{ '--hcm-i': index } as CSSProperties} data-group={slot.alternatives.length > 1 || undefined}>
         {slot.fixed ? <span className={styles.mark} title={T.fixedHint}>{T.fixed}</span> : slot.alternatives.length > 1 || slot.alternatives[0].essential ? <span className={styles.mark} title={T.orHint}>{T.or}</span> : null}
         {slot.alternatives.map((row, index) => {
           const on = selected.includes(row.id), text = indicatorText(row);

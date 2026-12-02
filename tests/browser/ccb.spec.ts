@@ -508,9 +508,29 @@ test('switching Matrix indicators on does not resize the board beside its readou
   await page.goto('/game-modes/hcm');
   const board = page.locator('section[class*="Matrix_board"]');
   await expect(board).toBeVisible();
-  const height = (await board.boundingBox())!.height;
+  // The layout box, not the painted one: the board's entrance (motion.css) transforms it while it plays.
+  const layoutHeight = () => board.evaluate(element => (element as HTMLElement).offsetHeight);
+  const height = await layoutHeight();
   const tiles = board.locator('button[aria-pressed="false"]:not([disabled])');
   for (let left = await tiles.count(); left > 0; left -= 1) await tiles.first().click();
   await expect(board.getByRole('button', { pressed: true }).first()).toBeVisible();
-  expect(Math.abs((await board.boundingBox())!.height - height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(await layoutHeight() - height)).toBeLessThanOrEqual(1);
+});
+
+test('a Matrix indicator that fields enemies puts them on the stage view map', async ({ page }) => {
+  await page.goto('/game-modes/hcm');
+  await page.locator('button[class*="Matrix_batch"]').filter({ hasText: '#1' }).click();
+  await page.locator('button[class*="Matrix_stage"]').filter({ hasText: '7-18' }).click();
+  const open = page.getByRole('button', { name: 'Open the stage view of Death of a Patriot', exact: true });
+  const view = page.getByRole('dialog', { name: 'Death of a Patriot: Stage view', exact: true });
+  const counter = view.locator('.stage-hud-corner').first();
+  await open.click();
+  // Nothing has arrived at 0:00 under the base indicators.
+  await expect(counter).toContainText('0/29');
+  await page.keyboard.press('Escape');
+  // "Guerrilla Herald Leaders and Guerrilla Shieldguard Leaders will appear at start": nine of them, standing on the map.
+  await page.locator('section[class*="Matrix_board"]').getByRole('button', { name: /Guerrilla Shieldguard Leaders> will appear at start/ }).click();
+  await open.click();
+  await expect(counter).toContainText('9/38');
+  await expect(view.getByRole('button', { name: /^Guerrilla Shieldguard Leader, SP1, 6 \+6 in this stage$/ })).toBeVisible();
 });

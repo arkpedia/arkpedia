@@ -198,10 +198,13 @@ function turn(forward: number, lateral: number, facing: Facing): [number, number
 export interface StageRules {
   /** Tiles no operator may be placed on, as "row,col" with row 0 at the bottom (the game's own tuple). */
   blockedTiles?: ReadonlySet<string>;
-  /** Slugs of conditional enemies these rules put on the field for certain. */
-  fieldedEnemies?: ReadonlySet<string>;
+  /** Conditional enemies these rules put on the field for certain: slug -> how many of its conditional spawns. */
+  fieldedEnemies?: ReadonlyMap<string, number>;
   /** Enemy slug -> the enemy that takes its place. */
   replacedEnemies?: Readonly<Record<string, { slug: string; name: string; icon: string | null }>>;
+  /** Spawns these rules add to the waves (a hidden group switched on), by wave index, and the paths of their routes. */
+  extraSpawns?: readonly { wave: number; enemy: string; enemy_id: string; count: number; time: number; route: number }[];
+  extraPaths?: Readonly<Record<number, PlaybackPath>>;
 }
 
 export interface StageDetailData {
@@ -255,8 +258,15 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     for (const d of Object.values(enemyDetails)) {
       if (d.moveSpeed != null) speedByEnemy[d.name] = d.moveSpeed;
     }
-    return buildSchedule(geometry, speedByEnemy, playbackPaths);
-  }, [geometry, enemyDetails, playbackPaths]);
+    // A caller's rules can field spawns the published waves hold back (StageRules): they join their own wave, and
+    // only the routes they walk are added, so nothing extra is drawn while their group is off.
+    const extra = rules?.extraSpawns ?? [];
+    if (!geometry || !extra.length) return buildSchedule(geometry, speedByEnemy, playbackPaths);
+    const waves = geometry.waves.map((wave, index) => ({ ...wave, spawns: [...(wave.spawns || []), ...extra.filter((row) => row.wave === index)] }));
+    const paths = { ...playbackPaths };
+    for (const row of extra) if (rules?.extraPaths?.[row.route]) paths[row.route] = rules.extraPaths[row.route];
+    return buildSchedule({ ...geometry, waves }, speedByEnemy, paths);
+  }, [geometry, enemyDetails, playbackPaths, rules]);
   // Playback clock, in seconds from the start of the battle. Driven by rAF while
   // playing; the scrubber writes it directly.
   const [time, setTime] = useState(0);
@@ -838,20 +848,21 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
         slot = new Map();
         ranks.set(rank, slot);
       }
-      // A caller's rules (StageRules): an enemy they swap is listed as what it becomes,
-      // and a conditional enemy they field is a certainty, not a maybe.
-      if (conditional && rules?.fieldedEnemies?.has(entry.slug)) conditional = false;
+      // A caller's rules (StageRules): an enemy they swap is listed as what it becomes.
+      const fielded = rules?.fieldedEnemies?.get(entry.slug) ?? 0;
       const swap = rules?.replacedEnemies?.[entry.slug];
       if (swap) entry = { ...entry, slug: swap.slug, name: swap.name };
       const key = entry.slug || entry.name || 'unknown';
       const n = entry.count || 0;
+      // The conditional spawns the rules field are a certainty, not a maybe; the rest stay maybes.
+      const sure = conditional ? Math.min(n, fielded) : n;
       const cur = slot.get(key);
       if (!cur) {
-        slot.set(key, { entry, certain: conditional ? 0 : n, conditional: conditional ? n : 0 });
+        slot.set(key, { entry, certain: sure, conditional: n - sure });
         return;
       }
-      if (conditional) cur.conditional += n;
-      else cur.certain += n;
+      cur.certain += sure;
+      cur.conditional += n - sure;
       // Whichever listing carries the in-stage label is the one worth keeping.
       if (!cur.entry.index && entry.index) cur.entry = entry;
     };
@@ -903,14 +914,17 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   // on 278 stages they do not, and on 15 of those the roster is empty. Better to
   // say the data is short than to print a total over a list that misses it.
   const enemyTotals = useMemo(() => {
-    const certain = stage.enemies?.total || 0;
-    const conditional = stage.enemies?.conditional?.total || 0;
+    // What a caller's rules field moves from the maybes to the certainties.
+    const fielded = Math.min(stage.enemies?.conditional?.total || 0,
+      [...(rules?.fieldedEnemies?.values() ?? [])].reduce((sum, n) => sum + n, 0));
+    const certain = (stage.enemies?.total || 0) + fielded;
+    const conditional = (stage.enemies?.conditional?.total || 0) - fielded;
     const named = enemyGroups.reduce(
       (n, g) => n + g.list.reduce((m, e) => m + e.certain + e.conditional, 0),
       0
     );
     return { certain, conditional, declared: certain + conditional, named };
-  }, [stage, enemyGroups]);
+  }, [stage, enemyGroups, rules]);
 
   // The stage's own numbers. They read as the map's HUD, laid out where the game
   // puts them, and fall back to a plain row on the stages that have no map at

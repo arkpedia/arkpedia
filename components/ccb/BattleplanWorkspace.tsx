@@ -69,8 +69,17 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   const max = matrixStage ? maximumMatrixScore(matrixStage) : maximumRisk(map.groups);
   // What the ticked contracts change in the stage view: banned tiles, the conditional enemies they field, and swaps.
   const stageRules = (() => {
-    const groups = new Set(active.flatMap(contract => contract.effects
-      .filter(effect => effect.key === 'level_hidden_group_enable').map(effect => String(board(effect).key))));
+    const keys = (key: string) => active.flatMap(contract => contract.effects.filter(effect => effect.key === key).map(effect => String(board(effect).key)));
+    // A group one contract switches on, another can switch off again.
+    const off = new Set(keys('level_hidden_group_disable'));
+    const groups = new Set(keys('level_hidden_group_enable').filter(id => !off.has(id)));
+    // How many of each enemy's conditional spawns these groups put on the field.
+    const spawns = (details?.hiddenSpawns ?? []).filter(row => groups.has(row.group));
+    const fielded = new Map<string, number>();
+    for (const row of spawns) {
+      const slug = enemies.find(enemy => enemy.id === row.enemy_id)?.slug;
+      if (slug) fielded.set(slug, (fielded.get(slug) ?? 0) + row.count);
+    }
     const replaced = Object.fromEntries(enemies.flatMap(row => {
       const id = replacementId(row.id, active);
       const next = id === row.id ? undefined : details?.variants.find(other => other.id === id) ?? enemies.find(other => other.id === id);
@@ -78,9 +87,10 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
     }));
     return {
       blockedTiles: stageModifiers(details?.battle, active).blocked,
-      // An enemy can hold certain and conditional spawns at once, so its own `conditional` flag does not decide this.
-      fieldedEnemies: new Set(enemies.filter(row => row.hiddenGroups.some(id => groups.has(id))).map(row => row.slug)),
+      fieldedEnemies: fielded,
       replacedEnemies: replaced,
+      extraSpawns: spawns,
+      extraPaths: details?.hiddenPaths,
     };
   })();
   const close = () => setDialog(null);
@@ -175,7 +185,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       </div>
     </div>
 
-    {matrixStage && <MatrixBoard stage={matrixStage} selected={selected}
+    {matrixStage && <MatrixBoard key={matrixStage.id} stage={matrixStage} selected={selected}
       onToggle={id => updateSelection(current => toggleIndicator(matrixStage, current, id))}
       onClear={() => updateSelection(() => initial)} />}
     <div className={`${styles.resultsGrid} ${matrixMode ? styles.noRail : ''}`}>
