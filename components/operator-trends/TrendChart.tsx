@@ -245,7 +245,7 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
   const reset = () => setView(homeView);
 
   return <div className={css.chart} tabIndex={0} role="group" aria-label={`${axisLabel(y)} by ${axisLabel(x)} scatter plot`}
-    aria-describedby="operator-trends-chart-help" data-trends-selection data-time-y={isDate(y)}
+    aria-describedby="operator-trends-chart-help" data-trends-chart data-trends-selection data-time-y={isDate(y)}
     onKeyDown={event => {
       if (event.key === 'Escape') {
         if (openPosition) {
@@ -330,6 +330,7 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
             aria-expanded={grouped ? openPosition === key : undefined}
             aria-controls={openPosition === key ? 'operator-trends-point-chooser' : undefined}
             data-selected={grouped && isSelected || undefined} data-pinned={pinned || undefined}
+            data-details-side={isSelected && horizontal > 0.5 ? 'start' : undefined}
             data-group={grouped || undefined} data-label={side} data-show-label={!!label || countInside}
             data-portrait={portrait} title={`${title} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
             onClick={event => {

@@ -85,9 +85,8 @@
 
 .comparison {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(200px, 24%);
-  gap: var(--heading-gap);
-  align-items: stretch;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .comparison[data-fullscreen-mode] {
@@ -127,12 +126,6 @@
 .comparison[data-fullscreen-mode] .plot {
   flex: 1;
   min-block-size: 140px;
-}
-
-.comparison[data-fullscreen-mode] .detail {
-  min-block-size: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .chart {
@@ -442,9 +435,23 @@
 }
 
 .detail {
-  padding: var(--card-inset);
-  border-inline-start: 1px solid var(--line-soft);
-  min-inline-size: 0;
+  --detail-inset: var(--card-inset);
+  position: absolute;
+  z-index: 6;
+  inset-block-start: calc(var(--control-h) + 32px);
+  inset-inline-end: var(--detail-inset);
+  inline-size: min(320px, calc(100% - var(--detail-inset) * 2));
+  max-block-size: min(65dvh, 360px);
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--detail-inset) var(--detail-inset);
+}
+
+@media (min-width: 821px) {
+  .comparison:has(.marker[data-details-side="start"]) .detail {
+    inset-inline: var(--detail-inset) auto;
+  }
 }
 
 .operator {
@@ -458,6 +465,11 @@
 }
 
 .detailHeader {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  padding-block: 8px 4px;
+  background: var(--panel-grad);
   display: flex;
   justify-content: space-between;
   align-items: start;
@@ -465,7 +477,7 @@
 }
 
 .buildLabel {
-  margin-block: 8px 0;
+  margin-block: 4px 0;
 }
 
 .buildLabel small {
@@ -510,34 +522,43 @@
 }
 
 .values {
-  margin: var(--heading-gap) 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 8px;
   font: 12px var(--font-mono);
 }
 
 .values > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding-block: 8px;
+  padding-block: 4px;
   border-block-end: 1px solid var(--line-soft);
+}
+
+.values dt {
+  color: var(--text-dim);
 }
 
 .values dd {
   margin: 0;
   color: var(--text);
-  text-align: end;
+  overflow-wrap: anywhere;
 }
 
 .detailControls {
   display: grid;
   justify-items: start;
-  gap: 8px;
-  margin-block: var(--heading-gap);
+  gap: 6px;
 }
 
-.detailControls > .field {
-  width: 100%;
+.detailControls:has(> button):not(:has(details[open])) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.buildEditor summary {
+  display: list-item;
+  min-block-size: var(--control-h);
+  padding-block: 8px;
+  cursor: pointer;
 }
 
 .buildFields {
@@ -608,24 +629,21 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .comparison {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-
-  .comparison[data-fullscreen-mode] {
-    grid-template-rows: minmax(min-content, 1fr) auto;
-  }
-
-  .comparison[data-fullscreen-mode] .detail {
-    max-block-size: min(30dvh, 240px);
-  }
-
   .detail {
-    min-block-size: 62px;
-    padding-inline: 0;
-    border-inline-start: 0;
-    border-block-start: 1px solid var(--line-soft);
+    position: fixed;
+    inset-block: auto calc(8px + env(safe-area-inset-bottom, 0px));
+    inset-inline: var(--detail-inset);
+    inline-size: auto;
+    max-block-size: min(38dvh, 240px);
+    z-index: 90;
+  }
+
+  :global(body:has([data-music-widget])) .comparison:not([data-fullscreen-mode]) .detail {
+    inset-block-end: max(calc(68px + env(safe-area-inset-bottom, 0px)), calc(var(--music-bar-height, 0px) + 8px));
+  }
+
+  .comparison:has(.pointChooser) .detail {
+    visibility: hidden;
   }
 
   .chart {
