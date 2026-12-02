@@ -90,6 +90,51 @@
   align-items: stretch;
 }
 
+.comparison[data-fullscreen-mode] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  grid-template-rows: minmax(min-content, 1fr);
+  padding: var(--card-inset);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--bg);
+}
+
+:global(html):has(.comparison[data-fullscreen-mode]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.comparison::backdrop {
+  background: var(--bg);
+}
+
+.comparison[data-fullscreen-mode="window"] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+.comparison[data-fullscreen-mode] .chart {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  padding-block-start: 0;
+}
+
+.comparison[data-fullscreen-mode] .plot {
+  flex: 1;
+  min-block-size: 140px;
+}
+
+.comparison[data-fullscreen-mode] .detail {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .chart {
   --axis-gutter: 64px;
   min-inline-size: 0;
@@ -566,6 +611,14 @@
   .comparison {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+
+  .comparison[data-fullscreen-mode] {
+    grid-template-rows: minmax(min-content, 1fr) auto;
+  }
+
+  .comparison[data-fullscreen-mode] .detail {
+    max-block-size: min(30dvh, 240px);
   }
 
   .detail {

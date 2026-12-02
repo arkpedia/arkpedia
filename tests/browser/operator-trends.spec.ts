@@ -315,3 +315,94 @@ for (const theme of ['dark', 'light']) {
     if (process.env.ARKPEDIA_QA_CAPTURE) await chart.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/operator-trends-${info.project.name}-${theme}.png` });
   });
 }
+
+test('fills the screen without resetting the Trends chart, pins, selection or point chooser', async ({ page, isMobile }) => {
+  if (isMobile) {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(() => {
+      Object.defineProperty(Element.prototype, 'requestFullscreen', {
+        configurable: true, value: () => Promise.reject(new Error('Full screen denied')),
+      });
+    });
+  }
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?y=rarity&operator=SilverAsh', { waitUntil: 'domcontentloaded' });
+
+  const chart = page.getByRole('group', { name: 'Rarity by Release date scatter plot' });
+  const plot = chart.locator('[data-dragging]');
+  const frame = page.locator('[data-fullscreen-mode]');
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  const selected = detail.getByRole('button', { name: 'SilverAsh', exact: true });
+  const enter = chart.getByRole('button', { name: 'Full screen', exact: true });
+  const exit = chart.getByRole('button', { name: 'Exit full screen', exact: true });
+  const launch = chart.getByRole('button', { name: '10 overlapping operators', exact: true })
+    .and(plot.locator('[title*="16 Jan 2020"]'));
+  const chooser = chart.getByRole('region', { name: '10 operators at this point' });
+  const markPosition = () => launch.evaluate(node => ['left', 'bottom'].map(key => node.style.getPropertyValue(key)));
+
+  await detail.getByRole('button', { name: 'Pin operator', exact: true }).click();
+  await expect(page).toHaveURL(url => url.searchParams.get('operator') === 'SilverAsh' && !!url.searchParams.get('pins'));
+
+  const fitted = await markPosition();
+  await chart.press('Shift+ArrowLeft');
+  await chart.press('Shift+ArrowUp');
+  await chart.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await expect.poll(markPosition).not.toEqual(fitted);
+  const pannedAndZoomed = await markPosition();
+  const embeddedPlot = (await plot.boundingBox())!;
+
+  await chart.press('Enter');
+  await expect(chooser).toBeVisible();
+  await enter.press('Enter');
+  await expect(frame).toHaveAttribute('data-fullscreen-mode', isMobile ? 'window' : 'native');
+  await expect(exit).toBeFocused();
+  await expect.poll(() => frame.evaluate(target => {
+    const rect = target.getBoundingClientRect();
+    return Math.abs(rect.left) < 1 && Math.abs(rect.top) < 1 &&
+      Math.abs(rect.width - window.innerWidth) < 1 && Math.abs(rect.height - window.innerHeight) < 1;
+  })).toBe(true);
+  if (isMobile) {
+    await expect(frame).toHaveAttribute('aria-modal', 'true');
+    const yAxis = page.getByRole('combobox', { name: 'Y axis' });
+    await expect.poll(() => yAxis.evaluate(axis => !!axis.closest('[inert]'))).toBe(true);
+    await yAxis.evaluate(axis => axis.focus());
+    await expect(exit).toBeFocused();
+  } else {
+    expect(await frame.evaluate(target => document.fullscreenElement === target)).toBe(true);
+  }
+  await expect(chooser.getByRole('button', { name: 'Angelina' })).toBeVisible();
+  await expect.poll(markPosition).toEqual(pannedAndZoomed);
+  await expect(launch).toHaveAttribute('data-pinned', 'true');
+  await chooser.getByRole('heading').press('Escape');
+  await expect(chooser).toHaveCount(0);
+  await expect(exit).toBeVisible();
+  await expect.poll(async () => (await plot.boundingBox())!.height).toBeGreaterThan(embeddedPlot.height);
+  await expect(selected).toBeVisible();
+
+  const modulePicker = detail.getByRole('combobox', { name: 'Operator module' });
+  await modulePicker.click();
+  const moduleMenu = frame.getByRole('listbox', { name: 'Operator module' });
+  await expect(moduleMenu).toBeVisible();
+  await moduleMenu.getByRole('option', { name: 'No module' }).click();
+  await expect(modulePicker).toHaveText('No module');
+  await expect(page).toHaveURL(url => url.searchParams.get('operator') === 'SilverAsh' &&
+    !!url.searchParams.get('pins') && url.searchParams.get('modules') === 'svrash:none');
+  const editedUrl = page.url();
+
+  await selected.click();
+  const preview = page.getByRole('dialog', { name: 'SilverAsh', exact: true });
+  await expect(preview.getByRole('link', { name: /View operator page/ })).toHaveAttribute('href', '/operators/SilverAsh');
+  await preview.getByRole('button', { name: 'Close operator preview' }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(selected).toBeFocused();
+
+  if (isMobile) await chart.press('Escape');
+  else await page.evaluate(() => document.exitFullscreen());
+  await expect(frame).toHaveCount(0);
+  await expect(enter).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Y axis' })).toBeVisible();
+  await expect(page).toHaveURL(editedUrl);
+  await expect(launch).toHaveAttribute('data-selected', 'true');
+  await expect(launch).toHaveAttribute('data-pinned', 'true');
+  await expect.poll(markPosition).toEqual(pannedAndZoomed);
+});
