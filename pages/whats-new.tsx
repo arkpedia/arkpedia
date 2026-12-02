@@ -11,6 +11,7 @@ import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
 import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import type { SiteUpdate } from '@/lib/site-updates/types';
+import SiteUpdateText from '@/components/site-updates/SiteUpdateText';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
@@ -24,7 +25,7 @@ function Item({ item }: { item: ChangeItem }) {
       {item.href
         ? <Link prefetch={false} href={canonicalPublicHref(item.href)} className="changelog-item-title">{item.title}<span className="changelog-go" aria-hidden="true"> →</span></Link>
         : <span className="changelog-item-title">{item.title}</span>}
-      {item.detail && <span className="changelog-item-detail">{item.detail}</span>}
+      {item.detail && <span className="changelog-item-detail reading-copy"><SiteUpdateText text={item.detail} /></span>}
     </li>
   );
 }

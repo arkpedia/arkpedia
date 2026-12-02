@@ -2,6 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { setTheme } from './overlay-checks';
 import type { SiteUpdate, UpdateDraft } from '@/lib/site-updates/types';
 
+const ccbUrl = 'https://www.arkpedia.net/game-modes/ccb';
+const matrixUrl = 'https://www.arkpedia.net/game-modes/hcm';
+
 async function openMenu(page: Page, name: string) {
   const drawer = page.getByRole('button', { name: 'Open navigation menu', exact: true });
   const openingDrawer = await drawer.isVisible() && await drawer.getAttribute('aria-expanded') !== 'true';
@@ -61,7 +64,7 @@ for (const theme of ['dark', 'light'] as const) {
     const update: SiteUpdate = {
       id: 'tools-and-guides',
       title: 'The Planner menu is now Tools',
-      body: 'Game Modes and Gacha Simulator are under Tools.\n\nThe previous Tools menu is now Guides.',
+      body: `Game Modes and Gacha Simulator are under Tools.\n\nThe previous Tools menu is now Guides. Open [CCB](${ccbUrl}).`,
       major: true,
       publishedAt: Date.parse('2026-11-27T12:00:00Z'),
       images: [
@@ -77,6 +80,7 @@ for (const theme of ['dark', 'light'] as const) {
     const image = notice.getByRole('img', { name: info.project.name === 'mobile' ? 'Mobile navigation example' : 'Desktop navigation example' });
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(notice.getByRole('link', { name: 'CCB', exact: true })).toHaveAttribute('href', ccbUrl);
     await expect(notice.getByRole('link', { name: 'All updates', exact: true })).toBeVisible();
     await notice.getByRole('button', { name: 'Got it', exact: true }).click();
     await expect(notice).toHaveCount(0);
@@ -165,7 +169,26 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await expect(page.getByRole('textbox', { name: 'Update notes' })).toHaveCount(0);
   await queue.getByRole('button', { name: 'New draft', exact: true }).click();
   await page.getByRole('textbox', { name: 'Title' }).fill(title);
-  await page.getByRole('textbox', { name: 'Update notes' }).fill('A small planner improvement.');
+  const notes = page.getByRole('textbox', { name: 'Update notes' });
+  await expect(notes).toHaveAccessibleDescription(/\[label\]\(https:\/\/example\.com\)/);
+  await notes.fill(`Click Here: [CCB](${ccbUrl}) and [HCM](${matrixUrl}). Bare URL: (${ccbUrl}).
+
+[Unfinished](${matrixUrl}
+[Unsafe](javascript:alert(2)) <script>alert(1)</script>`);
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  const preview = page.getByRole('dialog', { name: title, exact: true });
+  const previewCcb = preview.getByRole('link', { name: 'CCB', exact: true });
+  await expect(previewCcb).toHaveAttribute('href', ccbUrl);
+  await expect(preview.getByRole('link', { name: 'HCM', exact: true })).toHaveAttribute('href', matrixUrl);
+  await expect(preview.getByRole('link', { name: ccbUrl, exact: true })).toHaveAttribute('href', ccbUrl);
+  await expect(preview.getByRole('link')).toHaveCount(3);
+  await expect(preview).toContainText(`[Unfinished](${matrixUrl}`);
+  await expect(preview).toContainText('[Unsafe](javascript:alert(2)) <script>alert(1)</script>');
+  await page.context().route(ccbUrl, route => route.fulfill({ contentType: 'text/html', body: '<title>CCB fixture</title>' }));
+  const [destination] = await Promise.all([page.waitForEvent('popup'), previewCcb.press('Enter')]);
+  await expect(destination).toHaveURL(ccbUrl);
+  await destination.close();
+  await preview.getByRole('button', { name: 'Close', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await releaseQueueTab.click();
   await expect(page.getByRole('heading', { name: 'Release queue', exact: true })).toBeVisible();
@@ -204,5 +227,10 @@ test('the draft queue publishes only the update confirmed by the editor', async 
 
   await whatsNew();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
+  const published = page.locator('main').getByRole('listitem').filter({ hasText: title });
+  await expect(published.getByRole('link', { name: 'CCB', exact: true })).toHaveAttribute('href', ccbUrl);
+  await expect(published.getByRole('link', { name: 'HCM', exact: true })).toHaveAttribute('href', matrixUrl);
+  await expect(published.getByRole('link', { name: ccbUrl, exact: true })).toHaveAttribute('href', ccbUrl);
+  await expect(published.getByRole('link')).toHaveCount(3);
   await expect(page.getByText(original.title, { exact: true })).toHaveCount(0);
 });
