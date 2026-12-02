@@ -61,6 +61,9 @@ export interface BattleplanData {
   source: string;
   /** The stage page's tile legend, for the stage view opened from the Stage card. */
   stageTileLegend: unknown;
+  /** False while the pulled records still number conditional spawns' routes the old way: the stage view then lists
+   *  the enemies a contract fields but places none on the map (lib/ccb/server.ts conditionalRoutesFit). */
+  hiddenSpawnsPlaced: boolean;
   /** The Holographic Combat Matrix batches, newest first (lib/ccb/matrix.ts). */
   matrix: import('./matrix').MatrixCatalogue;
 }

@@ -12,6 +12,20 @@ export const archive = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'conf
 const fullPreviews = new Set(ccbArt.fullStagePreviews);
 const tileDescriptions: TileLegend = stageTileLegend;
 
+/**
+ * Whether this stage's conditional spawns name routes of its own route list. Until arkpedia-data's importer
+ * renumbered them with the deduplicated routes (2026-12-02), they kept the level file's numbers, and some point
+ * past the end of the list. One stage that does not fit means the pulled records predate the fix.
+ */
+export function conditionalRoutesFit(stageId: string): boolean {
+  const stage = getStageBySlug(stageId);
+  const routes = stage ? getStageGeometryFor(stage).geometry?.routes.length ?? 0 : 0;
+  try {
+    const rows = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/stage-conditional', `${stageId}.json`), 'utf8')) as { route?: number | null }[];
+    return rows.every(row => typeof row.route !== 'number' || row.route < routes);
+  } catch { return true; }
+}
+
 export function mapDetails(stageId: string): MapDetails | null {
   const stage = getStageBySlug(stageId);
   if (!stage) return null;
@@ -24,7 +38,9 @@ export function mapDetails(stageId: string): MapDetails | null {
   // The spawns a contract can switch on, with the paths they walk: the stage view plays them once their group is on.
   const hiddenSpawns: HiddenSpawn[] = conditional.flatMap(row => row.condition?.hidden_group && typeof row.route === 'number'
     ? [{ group: row.condition.hidden_group, enemy: row.enemy ?? row.enemy_id, enemy_id: row.enemy_id, count: row.count ?? 1, time: row.time ?? 0, route: row.route, wave: row.wave ?? 0 }] : []);
-  const hiddenPaths = buildPlaybackPathsFor(geometry, hiddenSpawns.map(row => row.route));
+  // A route outside the map's list cannot be this map's: such a spawn is counted, never placed.
+  const routeCount = geometry?.routes.length ?? 0;
+  const hiddenPaths = buildPlaybackPathsFor(geometry, hiddenSpawns.map(row => row.route).filter(route => route >= 0 && route < routeCount));
   const preview = getStagePreviewFile(stage);
   const stem = getStagePreviewStem(stage);
   const fullPreview = stem ? `stages-images/${stem}-full.webp` : null;

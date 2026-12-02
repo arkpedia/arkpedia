@@ -27,7 +27,7 @@ const riskSection = (id: string) => `ccb-risk-${id}`;
 
 /** `mode` 'matrix' shows the Holographic Combat Matrix: its own batch picker and indicator board over the same stage,
  *  enemy and operator panels. */
-export default function BattleplanWorkspace({ seasons: battleplanSeasons, operators, operatorIcons, source, stageTileLegend, matrix, mode = 'ccb' }: BattleplanData & { mode?: 'ccb' | 'matrix' }) {
+export default function BattleplanWorkspace({ seasons: battleplanSeasons, operators, operatorIcons, source, stageTileLegend, hiddenSpawnsPlaced, matrix, mode = 'ccb' }: BattleplanData & { mode?: 'ccb' | 'matrix' }) {
   const matrixMode = mode === 'matrix';
   const seasons = useMemo(() => matrixMode ? matrixSeasons(matrix) : battleplanSeasons, [matrixMode, matrix, battleplanSeasons]);
   const firstSeason = seasons.find(row => row.maps.some(site => site.main && site.details)) ?? seasons[0];
@@ -89,7 +89,8 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       blockedTiles: stageModifiers(details?.battle, active).blocked,
       fieldedEnemies: fielded,
       replacedEnemies: replaced,
-      extraSpawns: spawns,
+      // Placed only when their route numbers are the map's own (BattleplanData.hiddenSpawnsPlaced).
+      extraSpawns: hiddenSpawnsPlaced ? spawns : [],
       extraPaths: details?.hiddenPaths,
     };
   })();

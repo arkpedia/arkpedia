@@ -261,8 +261,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     // A caller's rules can field spawns the published waves hold back (StageRules): they join their own wave, and
     // only the routes they walk are added, so nothing extra is drawn while their group is off.
     const extra = rules?.extraSpawns ?? [];
-    if (!geometry || !extra.length) return buildSchedule(geometry, speedByEnemy, playbackPaths);
-    const waves = geometry.waves.map((wave, index) => ({ ...wave, spawns: [...(wave.spawns || []), ...extra.filter((row) => row.wave === index)] }));
+    // An enemy the rules replace walks in as what it becomes: the waves name enemies, so the swap is by name.
+    const renamed = new Map(Object.entries(rules?.replacedEnemies ?? {}).flatMap(([slug, to]) =>
+      enemyDetails[slug]?.name ? [[enemyDetails[slug].name, to.name] as const] : []));
+    if (!geometry || (!extra.length && !renamed.size)) return buildSchedule(geometry, speedByEnemy, playbackPaths);
+    const waves = geometry.waves.map((wave, index) => ({ ...wave, spawns: [...(wave.spawns || []), ...extra.filter((row) => row.wave === index)]
+      .map((spawn) => (renamed.has(spawn.enemy) ? { ...spawn, enemy: renamed.get(spawn.enemy)! } : spawn)) }));
     const paths = { ...playbackPaths };
     for (const row of extra) if (rules?.extraPaths?.[row.route]) paths[row.route] = rules.extraPaths[row.route];
     return buildSchedule({ ...geometry, waves }, speedByEnemy, paths);
@@ -1579,7 +1583,9 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       );
                     })}
                   {live.map((unit) => {
-                    const detail = enemyDetails[Object.keys(enemyDetails).find((k) => enemyDetails[k].name === unit.enemy) || ''];
+                    const detail = enemyDetails[Object.keys(enemyDetails).find((k) => enemyDetails[k].name === unit.enemy) || '']
+                      // An enemy a caller's rules swap in may not be in this stage's own records: its picture comes with the rules.
+                      ?? Object.values(rules?.replacedEnemies ?? {}).find((row) => row.name === unit.enemy);
                     const cx = map.x(unit.pos[0]) + CELL / 2;
                     const cy = map.y(unit.pos[1]) + CELL / 2;
                     const colour = ROUTE_COLORS[unit.routeIndex % ROUTE_COLORS.length];

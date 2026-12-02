@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { archive, mapDetails } from '../../lib/ccb/server';
+import { archive, conditionalRoutesFit, mapDetails } from '../../lib/ccb/server';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getOperatorIconPath } from '../../lib/operators/operatorIcon';
 import type { BattleplanData } from '../../lib/ccb/types';
@@ -19,8 +19,9 @@ const catalogue: BattleplanData = {
   operatorIcons: Object.fromEntries(getAllOperators().map(row => [row.name, getOperatorIconPath(row)])),
   source: archive.source,
   // The stage view opened from the Stage card reads this table (StageDetailPanel's 'stage-tile-legend').
-  // Newest batch first, as the game opens on it. A stage's map and enemies come once its record is published.
-  matrix: [...matrix.batches].sort((a, b) => b.number - a.number).map(batch => ({ ...batch, stages: batch.stages.map(stage => ({ ...stage, details: mapDetails(stage.id) })) })),
+  // Batches in their own order, #1 first: it leads the row and is the one the page opens on. A stage's map and enemies come once its record is published.
+  matrix: [...matrix.batches].sort((a, b) => a.number - b.number).map(batch => ({ ...batch, stages: batch.stages.map(stage => ({ ...stage, details: mapDetails(stage.id) })) })),
+  hiddenSpawnsPlaced: [...archive.seasons.flatMap(season => season.maps.map(map => map.stage)), ...matrix.batches.flatMap(batch => batch.stages.map(stage => stage.id))].every(conditionalRoutesFit),
   stageTileLegend: JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/stage-tile-legend.json'), 'utf8')),
 };
 const output = path.join(process.cwd(), 'public/_ccb');

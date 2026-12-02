@@ -517,7 +517,12 @@ test('switching Matrix indicators on does not resize the board beside its readou
   expect(Math.abs(await layoutHeight() - height)).toBeLessThanOrEqual(1);
 });
 
-test('a Matrix indicator that fields enemies puts them on the stage view map', async ({ page }) => {
+test('a Matrix indicator that fields enemies puts them on the stage view map', async ({ page, request }) => {
+  // The map placement needs the importer's renumbered conditional routes (arkpedia-data, 2026-12-02); on records
+  // pulled before that release the catalogue says so and the stage view places none.
+  const manifest = await (await request.get('/_ccb/manifest.json')).json() as { catalogueUrl: string };
+  const catalogue = await (await request.get(manifest.catalogueUrl)).json() as { hiddenSpawnsPlaced: boolean };
+  test.skip(!catalogue.hiddenSpawnsPlaced, 'the pulled records predate the renumbered conditional routes');
   await page.goto('/game-modes/hcm');
   await page.locator('button[class*="Matrix_batch"]').filter({ hasText: '#1' }).click();
   await page.locator('button[class*="Matrix_stage"]').filter({ hasText: '7-18' }).click();
