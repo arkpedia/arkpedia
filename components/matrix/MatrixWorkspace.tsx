@@ -56,7 +56,7 @@ export function MatrixBoard({ stage, selected, onToggle, onClear }: { stage: Mat
   const text = stage.description ?? stage.originalDescription;
   return <section className={styles.board} aria-label={`${stageName(stage)}: indicators`}>
     <header className={styles.boardHead}>
-      <h2 lang={stage.name ? undefined : 'zh-CN'}>#{stageName(stage)}</h2>
+      <h2 className="entity-title" lang={stage.name ? undefined : 'zh-CN'}>#{stageName(stage)}</h2>
       <span className={styles.kicker}>{stage.code} · <span lang={stage.origin ? undefined : 'zh-CN'}>{stage.origin ?? stage.originalOrigin}</span></span>
     </header>
     <div className={styles.rows}>
@@ -65,14 +65,14 @@ export function MatrixBoard({ stage, selected, onToggle, onClear }: { stage: Mat
       <p className={styles.stageText} lang={stage.description ? undefined : 'zh-CN'}>{text}</p>
     </div>
     <aside className={styles.readout} aria-live="polite">
-      <h3 lang={stage.series ? undefined : 'zh-CN'}>{stage.series ?? stage.originalSeries}</h3>
+      <h3 className="entity-title entity-title-xs" lang={stage.series ? undefined : 'zh-CN'}>{stage.series ?? stage.originalSeries}</h3>
       <ul>{chosen.filter(row => row.essential).map(row => <li key={row.id}>
         <span className={styles.badge} title={row.exclusion ? T.orHint : T.fixedHint}>{row.exclusion ? T.or : T.fixed}</span>{describe(row)}
       </li>)}</ul>
-      <h3>{T.condition}</h3>
+      <h3 className="entity-title entity-title-xs">{T.condition}</h3>
       {chosen.some(row => !row.essential) ? <ul>{chosen.filter(row => !row.essential).map(row => <li key={row.id}>
         <span className={styles.badge}>{row.score}</span>{describe(row)}
-      </li>)}</ul> : <p className={styles.empty}>{T.noExtra}</p>}
+      </li>)}</ul> : <ul><li className={styles.empty}>{T.noExtra}</li></ul>}
     </aside>
     <footer className={styles.bar}>
       <span className={styles.thresholds}>{T.thresholds(stage.medalScore, stage.platedScore)}</span>
