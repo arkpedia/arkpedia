@@ -260,6 +260,9 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
       </div>
     );
   };
+  const trigger = triggerRef.current;
+  const fullscreenRoot = open && document.fullscreenElement?.contains(trigger) ? document.fullscreenElement : null;
+  const menuRoot = open && (trigger?.closest('dialog, [data-fullscreen-mode="window"]') ?? fullscreenRoot ?? document.body);
   const selectionLabel = props.multiple ? options.filter(option => props.value.includes(option.value)).map(option => option.label).join(', ') : '';
 
   return <div className={`${styles.root} ${size === 'title' ? styles.title : ''} ${className ?? ''}`} style={style}>
@@ -272,7 +275,7 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
       <span className={styles.value}>{multiple ? selectionLabel || placeholder || label : selected ? (renderValue ? renderValue(selected) : selected.label) : (placeholder ?? '')}</span>
       <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m4 6 4 4 4-4" /></svg>
     </button>
-    {open && createPortal(<div id={listId} ref={listRef} role={multiple ? "dialog" : "listbox"} aria-label={label}
+    {menuRoot && createPortal(<div id={listId} ref={listRef} role={multiple ? "dialog" : "listbox"} aria-label={label}
       onKeyDown={multiple ? event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus(); }
         if (event.key === 'Tab') {
@@ -288,6 +291,6 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
             {run.items.map((option, i) => row(option, run.start + i))}
           </div>
         : run.items.map((option, i) => row(option, run.start + i)))}
-    </div>, triggerRef.current?.closest('dialog') ?? document.body)}
+    </div>, menuRoot)}
   </div>;
 }

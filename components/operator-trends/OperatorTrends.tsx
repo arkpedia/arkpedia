@@ -184,6 +184,62 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const [buildEdits, setBuildEdits] = useState<Record<string, ReadonlyMap<string, TrendBuildEdit>>>({});
   const [accountModules, setAccountModules] = useState<Record<string, ReadonlyMap<string, TrendModule>>>({});
   const detailRef = useRef<HTMLElement>(null);
+  const chartFrame = useRef<HTMLDivElement>(null);
+  const fullscreenButton = useRef<HTMLButtonElement>(null);
+  const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(null);
+  const [heldHeight, setHeldHeight] = useState<number>();
+  const restoreFullscreenFocus = useRef(false);
+
+  useEffect(() => {
+    const sync = () => setFullscreen(mode => document.fullscreenElement === chartFrame.current
+      ? 'native' : mode === 'native' ? null : mode);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+
+  useEffect(() => {
+    if (fullscreen !== 'window' || !chartFrame.current) return;
+    const inertSiblings: HTMLElement[] = [];
+    for (let element: HTMLElement | null = chartFrame.current; element?.parentElement && element !== document.body; element = element.parentElement) {
+      for (const sibling of element.parentElement.children) {
+        if (sibling instanceof HTMLElement && sibling !== element && !sibling.inert) {
+          sibling.inert = true;
+          inertSiblings.push(sibling);
+        }
+      }
+    }
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = overflow;
+      for (const sibling of inertSiblings) sibling.inert = false;
+    };
+  }, [fullscreen]);
+
+  useEffect(() => {
+    if (!fullscreen && !restoreFullscreenFocus.current) return;
+    fullscreenButton.current?.focus({ preventScroll: true });
+    restoreFullscreenFocus.current = !!fullscreen;
+    if (!fullscreen) setHeldHeight(undefined);
+  }, [fullscreen]);
+
+  function toggleFullscreen() {
+    if (fullscreen === 'native') {
+      void document.exitFullscreen().catch(() => {});
+      return;
+    }
+    if (fullscreen === 'window') {
+      setFullscreen(null);
+      return;
+    }
+    const frame = chartFrame.current;
+    if (!frame) return;
+    setHeldHeight(frame.offsetHeight);
+    if (document.fullscreenEnabled && frame.requestFullscreen) {
+      void frame.requestFullscreen().catch(() => { if (frame.isConnected) setFullscreen('window'); });
+    } else setFullscreen('window');
+  }
+
   const account = useAccount();
   const hasAccountBuilds = !!account?.operatorBuilds && Object.keys(account.operatorBuilds).length > 0;
   const accountBuilds = accountMode && hasAccountBuilds ? account?.operatorBuilds : undefined;
@@ -314,6 +370,10 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     setPin(id, profile.name);
   }
 
+  const fullscreenControl = <button ref={fullscreenButton} type="button" className="ghost btn-sm" onClick={toggleFullscreen}>
+    {fullscreen ? 'Exit full screen' : 'Full screen'}
+  </button>;
+
   return <main>
     <div className={css.controls} data-trends-selection>
       <Pick label="X axis" options={axes} value={x} change={x => update({ x })} />
@@ -384,24 +444,41 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           setRankingError(false); setRankingAttempt(value => value + 1);
         }}>Retry community stats</button></>}
       </p>}
-      <div className={css.comparison}>
-        {points.length ? <TrendChart key={[x, y, className, branch, rarity, accountMode, onlyPinned ? query.pins : ''].join(':')} points={points} x={x} y={y} pinnedNames={pinnedNames} selected={point?.operator.name} onSelect={selectOperator} onClear={() => selectOperator('')} />
-          : <p className={css.empty}>{calculatorLoading || communityLoading ? 'Loading chart…' : 'No operators have values for both axes with these settings.'}</p>}
-        <aside ref={detailRef} data-trends-selection className={css.detail} aria-label="Selected operator">
-          {selected ? <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
-            pinned={selectedPin !== undefined} pin={() => { if (selectedId) setPin(selectedId, selected.name); }}
-            module={selectedModule} defaultModule={inheritedModule}
-            changeModule={choice => { if (selectedId) setModule(selectedId, choice); }}
-            imported={!!selectedOwned} assumed={selectedOwned ? [
-              ...(selectedOwned.trust === undefined ? ['100% trust'] : []),
-              ...(selectedOwned.potential === undefined ? ['P1'] : []),
-              ...(selectedOwned.equippedModule === undefined ? ['no module'] : []),
-              ...(selectedOwned.equippedModule != null && inheritedModule === 'none' ? ['no module (equipped module unavailable)'] : []),
-            ] : []}
-            hasEdits={!!selectedEdit || !!selectedModule}
-            editBuild={editSelected} resetBuild={() => editSelected()} clear={() => selectOperator('')} />
-            : <p className="hint">Select a point for its values and build.</p>}
-        </aside>
+      <div style={{ minHeight: heldHeight }}>
+        <div ref={chartFrame} className={css.comparison} data-fullscreen-mode={fullscreen ?? undefined}
+          role={fullscreen === 'window' ? 'dialog' : undefined} aria-modal={fullscreen === 'window' || undefined}
+          aria-label={fullscreen === 'window' ? 'Operator trends full screen' : undefined}
+          data-trends-selection={fullscreen ? '' : undefined}
+          onKeyDown={event => {
+            if (fullscreen && event.key === 'Escape' && !event.defaultPrevented &&
+              !(event.target instanceof Element && event.target.closest('dialog[open]'))) {
+              event.preventDefault();
+              toggleFullscreen();
+            }
+          }}>
+          {points.length ? <TrendChart key={[x, y, className, branch, rarity, accountMode, onlyPinned ? query.pins : ''].join(':')}
+            points={points} x={x} y={y} pinnedNames={pinnedNames} selected={point?.operator.name}
+            onSelect={selectOperator} onClear={() => selectOperator('')} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
+            : <div>
+              {fullscreen && fullscreenControl}
+              <p className={css.empty}>{calculatorLoading || communityLoading ? 'Loading chart…' : 'No operators have values for both axes with these settings.'}</p>
+            </div>}
+          <aside ref={detailRef} data-trends-selection className={css.detail} aria-label="Selected operator">
+            {selected ? <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
+              pinned={selectedPin !== undefined} pin={() => { if (selectedId) setPin(selectedId, selected.name); }}
+              module={selectedModule} defaultModule={inheritedModule}
+              changeModule={choice => { if (selectedId) setModule(selectedId, choice); }}
+              imported={!!selectedOwned} assumed={selectedOwned ? [
+                ...(selectedOwned.trust === undefined ? ['100% trust'] : []),
+                ...(selectedOwned.potential === undefined ? ['P1'] : []),
+                ...(selectedOwned.equippedModule === undefined ? ['no module'] : []),
+                ...(selectedOwned.equippedModule != null && inheritedModule === 'none' ? ['no module (equipped module unavailable)'] : []),
+              ] : []}
+              hasEdits={!!selectedEdit || !!selectedModule}
+              editBuild={editSelected} resetBuild={() => editSelected()} clear={() => selectOperator('')} />
+              : <p className="hint">Select a point for its values and build.</p>}
+          </aside>
+        </div>
       </div>
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>
         <summary>Plotted operators</summary>

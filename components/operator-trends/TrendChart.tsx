@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import XButton from '@/components/ui/XButton';
 import { ContentImg } from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
@@ -90,11 +90,13 @@ interface Props {
   pinnedNames: ReadonlySet<string>;
   onSelect: (name: string) => void;
   onClear: () => void;
+  fullscreen: boolean;
+  fullscreenControl: ReactNode;
 }
 
 const initialPlot = { width: 606, height: 310 };
 
-export default function TrendChart({ points, x, y, selected, pinnedNames, onSelect, onClear }: Props) {
+export default function TrendChart({ points, x, y, selected, pinnedNames, onSelect, onClear, fullscreen, fullscreenControl }: Props) {
   const sorted = useMemo(() => [...points].sort((a, b) => a.x.value - b.x.value || a.y.value - b.y.value ||
     a.operator.name.localeCompare(b.operator.name)), [points]);
   const groups = useMemo(() => {
@@ -249,7 +251,7 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
         if (openPosition) {
           event.preventDefault();
           closeChooser();
-        } else onClear();
+        } else if (!fullscreen) onClear();
         return;
       }
       if (event.currentTarget !== event.target) return;
@@ -282,7 +284,7 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
       event.preventDefault();
       onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].operator.name);
     }}>
-    <p id="operator-trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between operators. Press Enter to open the focused operator’s shared point. Press Escape to close the list or clear the selection.</p>
+    <p id="operator-trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between operators. Press Enter to open the focused operator’s shared point. Press Escape to close the list or {fullscreen ? 'exit full screen' : 'clear the selection'}.</p>
     <span id="operator-trends-pinned-marker" hidden>Pinned operator</span>
     <span id="operator-trends-pinned-group" hidden>Contains pinned operators</span>
     <div className={css.chartToolbar}>
@@ -290,6 +292,7 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
       <button type="button" className="ghost btn-sm" aria-label="Zoom out" onClick={zoomOut}>−</button>
       <button type="button" className="ghost btn-sm" aria-label="Zoom in" onClick={zoomIn}>+</button>
       <button type="button" className="ghost btn-sm" onClick={reset}>Reset view</button>
+      {fullscreenControl}
     </div>
     <div className={css.yTitle}>{axisLabel(y)}</div>
     <div className={css.plot}>
