@@ -1,4 +1,4 @@
-import { CcbGlyph } from '@/components/ccb/art';
+import { CcbGlyph, MatrixGlyph, MatrixPicture } from '@/components/ccb/art';
 import { contractSummary, resolvedDescription } from '@/lib/ccb/modifiers';
 import { asContract, indicatorSlots, matrixScore, maximumMatrixScore, type IndicatorSlot, type MatrixCatalogue, type MatrixIndicator, type MatrixStage } from '@/lib/ccb/matrix';
 import { MATRIX_TEXT as T } from './strings';
@@ -27,6 +27,7 @@ export function MatrixHub({ batches, batchId, stageId, onBatch, onStage }: { bat
   return <div className={styles.hub} id="ccb-battlefields">
     <section className={styles.batches} aria-label={T.batches}>
       {batches.map(row => <button type="button" key={row.id} className={`btn-bare ${styles.batch}`} aria-pressed={row.id === batch.id} onClick={() => onBatch(row.id)}>
+        <MatrixPicture id={row.pic} tall className={styles.batchArt} />
         <span className={styles.batchNumber}>#{row.number}</span>
         <strong>{T.batchName}</strong>
         <span className={styles.pips} aria-hidden="true">{row.stages.map(item => <i key={item.id} />)}</span>
@@ -34,6 +35,7 @@ export function MatrixHub({ batches, batchId, stageId, onBatch, onStage }: { bat
     </section>
     <section className={styles.stages} aria-label={`${T.batch(batch.number)}: ${T.stages}`}>
       {batch.stages.map(row => <button type="button" key={row.id} className={`btn-bare ${styles.stage}`} aria-pressed={row.id === stageId} onClick={() => onStage(row.id)}>
+        <MatrixPicture id={row.pic} className={styles.stageArt} />
         <span className={styles.stageOrigin}>
           <span lang={row.origin ? undefined : 'zh-CN'}>{row.origin ?? row.originalOrigin}</span>
           <span className={styles.tag} lang={row.originType ? undefined : 'zh-CN'}>{row.originType ?? row.originalOriginType}</span>
@@ -92,10 +94,10 @@ function IndicatorRows({ label, slots, selected, onToggle }: { label: string; sl
         {slot.fixed ? <span className={styles.mark} title={T.fixedHint}>{T.fixed}</span> : slot.alternatives.length > 1 || slot.alternatives[0].essential ? <span className={styles.mark} title={T.orHint}>{T.or}</span> : null}
         {slot.alternatives.map((row, index) => {
           const on = selected.includes(row.id), text = indicatorText(row);
-          // The game's indicator glyphs are not in the art repository yet: an extra tile shows its score, a base one its letter.
           return <button type="button" key={row.id} className={`btn-bare ${styles.tile}`} aria-pressed={on} disabled={slot.fixed}
             title={text} aria-label={`${text}${row.essential ? '' : `, ${row.score}`}`} onClick={() => onToggle(row.id)}>
-            <span className={styles.hex} aria-hidden="true">{row.essential ? slot.fixed ? '◆' : 'AB'[index] ?? index + 1 : row.score}</span>
+            <span className={styles.hex} aria-hidden="true">{row.icon || slot.fixed ? <MatrixGlyph id={row.icon ?? 'r_base'} className={styles.glyph} /> : row.essential ? 'AB'[index] ?? index + 1 : row.score}</span>
+            {row.icon && !row.essential && <span className={styles.points} aria-hidden="true">{row.score}</span>}
           </button>;
         })}
       </span>)}
