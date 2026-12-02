@@ -12,7 +12,7 @@ const BattleplanLoader = dynamic(() => import('@/components/ccb/BattleplanLoader
 
 export default function MatrixPage({ catalogueUrl, listed }: MatrixPageProps) {
   return <>
-    <PageMeta title={T.title} description={T.description} path="/game-modes/holographic-combat-matrix" noindex={!listed} />
+    <PageMeta title={T.title} description={T.description} path="/game-modes/hcm" noindex={!listed} />
     <PageHeader slim inlineTrail back={{ href: '/game-modes', label: 'Game Modes' }} eyebrow={T.eyebrow} title={T.title} />
     <BattleplanLoader catalogueUrl={catalogueUrl} mode="matrix" />
   </>;

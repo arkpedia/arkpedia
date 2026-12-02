@@ -20,6 +20,7 @@ export const CCB_TEXT = {
   handbook: 'Open handbook entry',
   stageView: 'Stage view',
   stageViewOpen: (name: string) => `Open the stage view of ${name}`,
+  stageViewRules: (tiles: number, added: number, swapped: number) => `Selected contracts applied: ${tiles} banned ${tiles === 1 ? 'tile' : 'tiles'}, ${added} added enemy ${added === 1 ? 'type' : 'types'}, ${swapped} replaced. Enemy and operator stats are not changed in this view.`,
   stageViewLoading: 'Loading the stage…',
   stageViewFailed: 'The stage view for this battlefield is not published yet.',
   noStage: 'The map and enemy records for this battlefield are not published yet. Contracts are listed from the season archive.',

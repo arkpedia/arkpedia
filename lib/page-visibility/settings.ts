@@ -9,7 +9,7 @@ export const managedPages = {
     terms: ['CCB', 'Contingency Contract'],
   },
   matrix: {
-    href: '/game-modes/holographic-combat-matrix',
+    href: '/game-modes/hcm',
     title: 'Holographic Combat Matrix',
     terms: ['HCM', 'Holographic Combat Matrix'],
   },

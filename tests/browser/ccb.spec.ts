@@ -285,6 +285,52 @@ test('stage limits and blocked tiles update with the selected contracts', async 
   await page.keyboard.press('Escape');
 });
 
+test('the stage view applies the selected contracts and charges DP for a deployment', async ({ page }, testInfo) => {
+  await page.goto('/game-modes/ccb');
+  await selectArclight(page);
+  await openRisks(page);
+  const board = await riskDialog(page).isVisible() ? riskDialog(page) : page.getByRole('region', { name: 'Contract board' });
+  // Restrictions bans four ground tiles, Arclight promotes the Arc Frontliner, Steel Armor fields the Traffic Towers.
+  for (const category of ['Restrictions', 'Arclight', 'Steel Armor']) {
+    await board.getByRole('checkbox', { name: `Select ${category} contracts`, exact: true }).check();
+  }
+  await closeRisks(page);
+  await page.getByRole('button', { name: 'Open the stage view of Suspended Focus', exact: true }).click();
+  const view = page.getByRole('dialog', { name: 'Suspended Focus: Stage view', exact: true });
+  await expect(view.locator('[data-blocked-tile]')).toHaveCount(4);
+  await expect(view.getByRole('button', { name: /^Arc Frontliner Leader,/ })).toBeVisible();
+  await expect(view.getByRole('button', { name: /^Arc Frontliner,/ })).toHaveCount(0);
+  // Its conditional spawns are a certainty now: one count, no "+2" of maybes.
+  await expect(view.getByRole('button', { name: /Traffic Tower.*, 6 in this stage$/ })).toBeVisible();
+
+  await view.getByRole('button', { name: 'Deploy', exact: true }).click();
+  const dp = view.locator('.stage-hud-dp-value');
+  const before = Number(await dp.innerText());
+  const operator = view.locator('.stage-deploy-op:not(.short)[title*="Vanguard"]').first();
+  const cost = Number(await operator.locator('.stage-deploy-op-cost').innerText());
+  // A banned tile refuses the drop: no direction picker opens.
+  const banned = (await view.locator('[data-blocked-tile]').first().getAttribute('data-blocked-tile'))!.split(',');
+  await operator.click();
+  await view.locator(`.stage-tile[data-tile-row="${banned[0]}"][data-tile-col="${banned[1]}"]`).click({ force: true });
+  await expect(view.locator('.stage-aim-frame')).toHaveCount(0);
+  await expect(operator).toHaveAttribute('aria-pressed', 'true');
+  // The direction picker is aimed with the pointer at map coordinates, which the phone's scrolled map does not
+  // hold still for: the spend and refund are driven at desktop width (and unit-tested in test-deploy-dp.ts).
+  if (testInfo.project.name === 'mobile') return;
+  // An open ground tile takes it, and the cost leaves the DP until the operator retreats.
+  const open = await view.locator('.stage-tile[data-tile-takes]:not([data-tile-takes="none"]):not([data-tile-takes="ranged"])').evaluateAll((tiles, blocked) => {
+    const tile = tiles.find(row => !blocked.includes(`${row.getAttribute('data-tile-row')},${row.getAttribute('data-tile-col')}`))!;
+    return [tile.getAttribute('data-tile-row'), tile.getAttribute('data-tile-col')];
+  }, await view.locator('[data-blocked-tile]').evaluateAll(rows => rows.map(row => row.getAttribute('data-blocked-tile'))));
+  await view.locator(`.stage-tile[data-tile-row="${open[0]}"][data-tile-col="${open[1]}"]`).click({ force: true });
+  const frame = (await view.locator('.stage-aim-frame').boundingBox())!;
+  await page.mouse.click(frame.x + frame.width * 0.85, frame.y + frame.height / 2);
+  await expect(dp).toHaveText(String(before - cost));
+  await view.locator('.stage-deployed-hit').click({ force: true });
+  await view.locator('.stage-deployed-off').click({ force: true });
+  await expect(dp).toHaveText(String(before));
+});
+
 test('mixed blocked tiles keep the overview steady beside larger enemy portraits', async ({ page }, info) => {
   await page.goto('/game-modes/ccb');
   await selectArclight(page);

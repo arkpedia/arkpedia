@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ExpandGlyph, HudBar, HudChip, HudDp, StatLabel } from '@/components/stages/StageHud';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StageDeployBar, { DeployData, DeployOperator, phaseAt } from '@/components/stages/StageDeployBar';
+import { dpAt, type DpEvent } from '@/lib/stages/deployDp';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSchedule, stateAt, PlaybackPath } from '@/lib/stages/stagePlayback';
 import { Stage, StageDevice, StageDrop, StageGeometry, StageEnemyDetail, StageEnemyEntry, StageSummary, TileLegend, TYPE_LABELS, RARITY_ORDER, UNRANKED, baseFormLabel, rosterRank, variantLabel } from '@/lib/stages/stageTypes';
@@ -190,6 +191,19 @@ function turn(forward: number, lateral: number, facing: Facing): [number, number
   }
 }
 
+/**
+ * Rules a caller lays over the stage as published: the Contingency Contract page passes
+ * what its ticked contracts change. Types and tiles only -- nothing here touches a stat.
+ */
+export interface StageRules {
+  /** Tiles no operator may be placed on, as "row,col" with row 0 at the bottom (the game's own tuple). */
+  blockedTiles?: ReadonlySet<string>;
+  /** Slugs of conditional enemies these rules put on the field for certain. */
+  fieldedEnemies?: ReadonlySet<string>;
+  /** Enemy slug -> the enemy that takes its place. */
+  replacedEnemies?: Readonly<Record<string, { slug: string; name: string; icon: string | null }>>;
+}
+
 export interface StageDetailData {
   stage: Stage;
   geometry: StageGeometry | null;
@@ -225,7 +239,7 @@ const PAD = 16;
  *  for all the lines and none per route. */
 const ROUTE_LINE_LIMIT = 20;
 
-export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom, enemyDetails, dropIcons, previewFile, fullPreviewFile, emergency, devices, playbackPaths, family, now }: StageDetailData & { now: number }) {
+export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom, enemyDetails, dropIcons, previewFile, fullPreviewFile, emergency, devices, playbackPaths, family, now, rules }: StageDetailData & { now: number; rules?: StageRules }) {
   /* The spawn schedule, built here rather than shipped.
    *
    * Every field of it -- the times, the enemy, the route, the speed -- is a function
@@ -329,6 +343,26 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   const [elite, setElite] = useState(2);
   const [armed, setArmed] = useState<DeployOperator | null>(null);
   const [placed, setPlaced] = useState<Placed[]>([]);
+  /**
+   * DP: what the stage grants by the clock, less what the placed operators cost.
+   *
+   * Deploying spends the operator's cost and retreating refunds it in full (the game's
+   * half refund and special cases are not modelled). A ledger on the stage clock rather
+   * than a counter, so scrubbing backwards and the stage's ceiling stay right: see
+   * lib/stages/deployDp.ts. Null on a stage that states no DP, where nothing is charged.
+   */
+  const [dpEvents, setDpEvents] = useState<DpEvent[]>([]);
+  const dpNow = useMemo(() => {
+    const b = stage.battle;
+    if (b?.initial_dp == null) return null;
+    // 99 on nearly every stage, but 999 on 57 of them and 500 on one, so the ceiling
+    // comes from the stage rather than from a constant here.
+    return dpAt({ initial: b.initial_dp, interval: b.dp_recovery_interval_seconds ?? null, max: b.max_dp ?? null }, dpEvents, time);
+  }, [stage.battle, dpEvents, time]);
+  // The handlers read the clock and the DP of the moment they run, without being rebuilt every frame.
+  const dpRef = useRef({ time, dp: dpNow });
+  dpRef.current = { time, dp: dpNow };
+  const unitCost = (unit: { op: DeployOperator; elite: number }) => phaseAt(unit.op, unit.elite).cost ?? 0;
   /* Its own control rather than a side effect of fullscreen. iOS Safari grants
      fullscreen to <video> and nothing else, so gating the bar on it meant the whole
      feature was unreachable on a phone -- and on any desktop browser where fullscreen
@@ -360,9 +394,11 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
    */
   const [selected, setSelected] = useState<string | null>(null);
   const undeploy = useCallback((key: string) => {
+    const unit = placed.find((p) => p.key === key);
+    if (unit) setDpEvents((list) => [...list, { at: dpRef.current.time, delta: unitCost(unit) }]);
     setPlaced((list) => list.filter((p) => p.key !== key));
     setSelected(null);
-  }, []);
+  }, [placed]);
 
   /** The tiles the SELECTED operator covers, for the border drawn around them. */
   const selectedCells = useMemo(() => {
@@ -522,6 +558,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
 
   const beginPlace = useCallback((op: DeployOperator, col: number, row: number, takes: string) => {
     if (!tileTakes(takes, op)) return false;
+    if (rules?.blockedTiles?.has(`${row},${col}`)) return false;
+    // Not enough DP: the game refuses the drop too. Whoever stands on the tile is
+    // replaced, so their cost comes back first.
+    const cost = phaseAt(op, elite).cost ?? 0;
+    const replaced = placed.find((u) => u.col === col && u.row === row);
+    if (dpRef.current.dp != null && cost > dpRef.current.dp + (replaced ? unitCost(replaced) : 0)) return false;
     setPending({ op, elite: Math.min(elite, op.phases.length - 1), col, row });
     setAim(null);
     setArmed(null);
@@ -530,7 +572,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     // Placing something else supersedes whatever was being looked at.
     setSelected(null);
     return true;
-  }, [elite, tileTakes]);
+  }, [elite, tileTakes, placed, rules]);
 
   /**
    * Aiming: the direction under the pointer while the picker is open, or null for the
@@ -555,17 +597,19 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   }, [localAt, map]);
 
   const confirmPlace = useCallback((facing: Facing) => {
-    setPending((p) => {
-      if (!p) return null;
-      setPlaced((list) => [
-        // One operator to a tile: dropping onto an occupied tile replaces what was
-        // there, which is what the game does too.
-        ...list.filter((u) => u.col !== p.col || u.row !== p.row),
-        { key: `${p.op.id}@${p.col},${p.row}`, op: p.op, elite: p.elite, col: p.col, row: p.row, facing },
-      ]);
-      return null;
-    });
-  }, []);
+    const p = pending;
+    if (!p) return;
+    setPending(null);
+    // One operator to a tile: dropping onto an occupied tile replaces what was
+    // there, which is what the game does too. Its cost is refunded as a retreat's is.
+    const replaced = placed.find((u) => u.col === p.col && u.row === p.row);
+    const at = dpRef.current.time;
+    setDpEvents((list) => [...list, ...(replaced ? [{ at, delta: unitCost(replaced) }] : []), { at, delta: -unitCost(p) }]);
+    setPlaced((list) => [
+      ...list.filter((u) => u.col !== p.col || u.row !== p.row),
+      { key: `${p.op.id}@${p.col},${p.row}`, op: p.op, elite: p.elite, col: p.col, row: p.row, facing },
+    ]);
+  }, [pending, placed]);
 
   // Escape gets out of either step, which is what a reader will try first.
   useEffect(() => {
@@ -794,6 +838,11 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
         slot = new Map();
         ranks.set(rank, slot);
       }
+      // A caller's rules (StageRules): an enemy they swap is listed as what it becomes,
+      // and a conditional enemy they field is a certainty, not a maybe.
+      if (conditional && rules?.fieldedEnemies?.has(entry.slug)) conditional = false;
+      const swap = rules?.replacedEnemies?.[entry.slug];
+      if (swap) entry = { ...entry, slug: swap.slug, name: swap.name };
       const key = entry.slug || entry.name || 'unknown';
       const n = entry.count || 0;
       const cur = slot.get(key);
@@ -821,7 +870,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
       .filter(([, slot]) => slot.size > 0)
       .sort(([a], [b]) => rosterRank(a) - rosterRank(b))
       .map(([title, slot]) => ({ key: title, title, list: [...slot.values()] }));
-  }, [stage]);
+  }, [stage, rules]);
 
   /**
    * The roster in two halves: what the stage always fields, and what it only may.
@@ -883,31 +932,6 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
         : String(enemyTotals.certain)
       : '',
   };
-
-  /**
-   * DP as the clock's own function, not a counter of its own.
-   *
-   * The game grants one point per recovery interval, so the reading at time t is the
-   * initial DP plus however many intervals have gone by, stopped where the stage stops
-   * it. Derived rather than accumulated, which buys three things: scrubbing backwards
-   * counts it DOWN with no extra code, changing the rate or pausing cannot drift it out
-   * of step with the fight, and the figure is right at any point on the scrubber rather
-   * than only for a run watched from the start.
-   *
-   * The INTERVAL divides, not the rate: dp_per_second is 1/interval rounded to six
-   * places, so a 3-second stage reads 0.333333 and floor(3 * 0.333333) is 0 when it
-   * should be 1. The interval is what the game stores, and it divides exactly.
-   */
-  const dpNow = useMemo(() => {
-    const b = stage.battle;
-    if (b?.initial_dp == null) return null;
-    const interval = b.dp_recovery_interval_seconds;
-    const gained = interval && interval > 0 ? Math.floor(time / interval) : 0;
-    const raw = b.initial_dp + gained;
-    // 99 on nearly every stage, but 999 on 57 of them and 500 on one, so it comes from
-    // the stage rather than from a constant here.
-    return b.max_dp != null ? Math.min(raw, b.max_dp) : raw;
-  }, [stage.battle, time]);
 
   /**
    * How many have turned up by now, over how many the MAP will show.
@@ -1367,7 +1391,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       // how you dismiss it.
                       const open = openTile?.[0] === c && openTile?.[1] === r;
                       const takesDrag = !!dragging
-                        && tileTakes(tile.deployable, dragging.op);
+                        && tileTakes(tile.deployable, dragging.op)
+                        && !rules?.blockedTiles?.has(`${r},${c}`);
                       const overThis = dragging?.over?.[0] === c && dragging?.over?.[1] === r;
                       const pick = () => {
                         setLegendOpen(false);
@@ -1599,6 +1624,25 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   {/* Deployed operators, over everything: the ground each covers, then
                       the operator itself. Drawn last so a range never hides under a
                       route line, and so the unit is on top of its own range. */}
+                  {/* Tiles the caller's rules close to deployment, marked as the game
+                      marks them. Over the terrain and under the operators; it takes no
+                      clicks, so the tile under it still opens its description. */}
+                  {rules?.blockedTiles && rules.blockedTiles.size > 0 && (
+                    <g className="stage-blocked-layer" aria-hidden="true">
+                      {[...rules.blockedTiles].map((key) => {
+                        const [row, col] = key.split(',').map(Number);
+                        if (!(row >= 0 && row < map.rows && col >= 0 && col < map.cols)) return null;
+                        const x = map.x(col);
+                        const y = map.y(row);
+                        return (
+                          <g key={key} data-blocked-tile={key}>
+                            <rect x={x + 2} y={y + 2} width={CELL - 4} height={CELL - 4} rx={2} />
+                            <path d={`M${x + 10} ${y + 10}l${CELL - 20} ${CELL - 20}m0 ${20 - CELL}l${20 - CELL} ${CELL - 20}`} />
+                          </g>
+                        );
+                      })}
+                    </g>
+                  )}
                   {placed.length > 0 && (
                     <g className="stage-deployed-layer">
                       {/* Anywhere else on the map puts the selection away. Under the
@@ -1978,7 +2022,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 armed={armed}
                 onArm={setArmed}
                 placedCount={placed.length}
-                onClear={() => { dragRef.current = null; setDragging(null); setPlaced([]); setArmed(null); setPending(null); setSelected(null); setAim(null); }}
+                dp={dpNow}
+                onClear={() => { dragRef.current = null; setDragging(null); setPlaced([]); setDpEvents([]); setArmed(null); setPending(null); setSelected(null); setAim(null); }}
                 onDragStart={(op, x, y) => {
                   // Keep the prior arm until drop/click so a second click can toggle it off.
                   setPending(null);
@@ -2104,6 +2149,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   <div className="enemy-faces stage-enemy-faces">
                     {group.list.map(({ entry: e, certain, conditional }) => {
                       const detail = enemyDetails[e.slug] ?? (e.name ? detailByName[e.name] : undefined);
+                      const swapIcon = Object.values(rules?.replacedEnemies ?? {}).find((row) => row.slug === e.slug)?.icon;
                       // Unranked enemies have no slug -- 21 of them share one
                       // group on the worst page -- so identity has to include
                       // the name, or they collide as one face.
@@ -2122,9 +2168,9 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           aria-label={`${name}${e.index ? `, ${e.index}` : ''}, ${count.replace('\u00d7', '')} in this stage`}
                           onClick={() => setEnemyRecord({ slug: e.slug || detail?.slug || null, name, code: e.index ?? null, count, detail })}
                         >
-                          {detail?.icon ? (
+                          {detail?.icon || swapIcon ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <ContentImg src={detail.icon} alt="" />
+                            <ContentImg src={detail?.icon ?? swapIcon ?? ''} alt="" />
                           ) : (
                             <span className="enemy-face-blank" aria-hidden="true" />
                           )}

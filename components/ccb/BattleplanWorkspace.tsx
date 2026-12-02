@@ -12,7 +12,7 @@ import ContractBoard, { ContractTree } from './ContractBoard';
 import StatComparison, { StatGlyph, formatStatValue, statChange } from './StatComparison';
 import {
   activeModifierSummaries, board, groupComplete, maximumRisk, modifiedStats,
-  replacementId, resolvedDescription, toggleContract, toggleContractGroup, totalRisk,
+  replacementId, stageModifiers, resolvedDescription, toggleContract, toggleContractGroup, totalRisk,
 } from '@/lib/ccb/modifiers';
 import type { BattleplanData, BattleplanEnemy } from '@/lib/ccb/types';
 import type { PresetRisks } from '@/lib/ccb/presets';
@@ -67,6 +67,22 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   const enemyStats = combatEnemy ? modifiedStats(combatEnemy.stats, active, { side: 'enemy', id: combatEnemy.id }) : null;
   const score = matrixStage ? matrixScore(matrixStage, selected) : totalRisk(map.groups, selected);
   const max = matrixStage ? maximumMatrixScore(matrixStage) : maximumRisk(map.groups);
+  // What the ticked contracts change in the stage view: banned tiles, the conditional enemies they field, and swaps.
+  const stageRules = (() => {
+    const groups = new Set(active.flatMap(contract => contract.effects
+      .filter(effect => effect.key === 'level_hidden_group_enable').map(effect => String(board(effect).key))));
+    const replaced = Object.fromEntries(enemies.flatMap(row => {
+      const id = replacementId(row.id, active);
+      const next = id === row.id ? undefined : details?.variants.find(other => other.id === id) ?? enemies.find(other => other.id === id);
+      return next ? [[row.slug, { slug: next.slug, name: next.name, icon: next.icon }]] : [];
+    }));
+    return {
+      blockedTiles: stageModifiers(details?.battle, active).blocked,
+      // An enemy can hold certain and conditional spawns at once, so its own `conditional` flag does not decide this.
+      fieldedEnemies: new Set(enemies.filter(row => row.hiddenGroups.some(id => groups.has(id))).map(row => row.slug)),
+      replacedEnemies: replaced,
+    };
+  })();
   const close = () => setDialog(null);
   const openRisks = (groupId: string | null) => {
     if (dialog === 'risks' && groupId !== null && groupId === activeRiskGroup) {
@@ -205,7 +221,8 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       <BattleplanStageDetails map={map} contracts={active} />
     </BattleplanDialog>}
     {dialog === 'stage' && details && <BattleplanDialog wide label={`${map.name}: ${T.stageView}`} onClose={close}>
-      <StageView slug={map.stage} tileLegend={stageTileLegend} />
+      <StageView slug={map.stage} tileLegend={stageTileLegend} rules={stageRules}
+        note={active.length ? T.stageViewRules(stageRules.blockedTiles.size, stageRules.fieldedEnemies.size, Object.keys(stageRules.replacedEnemies).length) : undefined} />
     </BattleplanDialog>}
     {dialog === 'risks' && <BattleplanDialog label="Risks" className={styles.risksDialog} onClose={close}
       focusSection={activeRiskGroup === null ? null : riskSection(activeRiskGroup)}
