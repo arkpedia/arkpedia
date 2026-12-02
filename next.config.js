@@ -126,7 +126,9 @@ const nextConfig = {
         destination: assetUrl('arkpedia-skin-assets', 'variants/:format/:width/:path*'),
         permanent: false,
       },
-      { source: '/guides/operator-trends', destination: '/tools/operator-trends', permanent: true },
+      // Trends was Operator Trends, first a guide and then a tool. Both keep their query settings.
+      { source: '/guides/operator-trends', destination: '/tools/trends', permanent: true },
+      { source: '/tools/operator-trends', destination: '/tools/trends', permanent: true },
       { source: '/friends', destination: '/account?panel=following', permanent: true },
       { source: '/community/livestreams', destination: '/world/videos', permanent: true },
       { source: '/story/read', destination: '/story?view=list', permanent: false },

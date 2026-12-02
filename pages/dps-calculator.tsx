@@ -926,7 +926,7 @@ export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator'
   finalize: async props => {
     const { readPublicPageVisibility } = await import('@/lib/page-visibility/store');
     const visibility = await readPublicPageVisibility();
-    // Reviewed profiles belong to the deployed calculator, as in Operator Trends.
+    // Reviewed profiles belong to the deployed calculator, as in Trends.
     // The live content release can still carry a snapshot from the previous build.
     return { ...props, ...await reviewedCalculatorData(), listed: visibility.listed.includes('dps') };
   },

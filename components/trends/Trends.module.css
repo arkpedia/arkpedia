@@ -7,7 +7,19 @@
 }
 
 .controls {
-  grid-template-columns: repeat(2, minmax(0, 1.25fr)) repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1.25fr)) repeat(4, minmax(0, 1fr));
+}
+
+.views {
+  margin-block-end: var(--heading-gap);
+}
+
+.enemyControls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-block-end: var(--heading-gap);
 }
 
 .moduleDefaults {
@@ -544,6 +556,27 @@
   overflow-wrap: anywhere;
 }
 
+.values dd small,
+.skillNote {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.skillNote {
+  margin-block: 0 8px;
+}
+
+.skillNote strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.detailLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .detailControls {
   display: grid;
   justify-items: start;
@@ -625,7 +658,8 @@
 
 @media (max-width: 820px) {
   .controls,
-  .moduleDefaults {
+  .moduleDefaults,
+  .enemyControls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

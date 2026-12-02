@@ -1,26 +1,29 @@
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
-import OperatorTrends from '@/components/operator-trends/OperatorTrends';
+import Trends from '@/components/trends/Trends';
 import type { GetStaticProps } from 'next';
 import { loadRelease, readPageProps } from '@/lib/content/release';
 import { withSiteTables } from '@/lib/content/server';
 import type { Profile } from '@/lib/dps/calculator';
-import type { TrendsOperator } from '@/lib/operator-trends/metrics';
+import type { EnemyContent } from '@/lib/enemies/enemyTypes';
+import type { TrendsOperator } from '@/lib/trends/metrics';
 import type { RosterOperator } from '@/lib/operators/rosterSort';
 
 interface Props {
   operators: TrendsOperator[];
   profiles: Profile[];
+  /** The contents that introduced each enemy, for the Enemies view's introduction dates. */
+  enemyContents: EnemyContent[];
   now: number;
   listed: boolean;
 }
 
-export default function OperatorTrendsPage({ operators, profiles, now, listed }: Props) {
+export default function TrendsPage({ operators, profiles, enemyContents, now, listed }: Props) {
   return <>
-    <PageMeta title="Operator Trends" path="/tools/operator-trends" noindex={!listed}
-      description="Compare Arknights operator base stats and community stats across Global release dates." />
-    <PageHeader title="Operator Trends" eyebrow="Tools // Operator statistics" slim />
-    <OperatorTrends operators={operators} reviewed={profiles} now={now} />
+    <PageMeta title="Trends" path="/tools/trends" noindex={!listed}
+      description="Plot Arknights operator stats, skill bonuses and community stats across Global release dates, and compare enemy stats by introduction date." />
+    <PageHeader title="Trends" eyebrow="Tools // Operator and enemy statistics" slim />
+    <Trends operators={operators} reviewed={profiles} now={now} enemyContents={enemyContents} />
   </>;
 }
 
@@ -60,6 +63,9 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
     const { resolveOperatorDebut } = await import('@/lib/operators/operatorReleaseSchedule');
     operators = operators.map(op => resolveOperatorDebut(op as RosterOperator));
   }
+  // The Enemy handbook's own content list, from the same release as the index the view fetches.
+  const handbook = loaded && await readPageProps(loaded, '/enemies') as { contents?: EnemyContent[] } | null | undefined;
+  const enemyContents = handbook?.contents ?? (await import('@/lib/enemies/enemies')).getEnemyContents();
   const visibility = await readPublicPageVisibility();
   const props = await withSiteTables<Props>({
     now: Math.floor(Date.now() / 60_000) * 60_000,
@@ -73,6 +79,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => {
       characterInfo: characterInfo ?? null,
     })),
     profiles: archive.operators as unknown as Profile[],
+    enemyContents: enemyContents.map(({ kind, id, label, name, release_date }) => ({ kind, id, label, name, release_date })),
     listed: visibility.listed.includes('operator-trends'),
   });
   return {

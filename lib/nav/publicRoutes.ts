@@ -11,7 +11,8 @@ export function canonicalPublicHref(href: string): string {
     url.searchParams.set('panel', 'following');
     return `${url.pathname}${url.search}${url.hash}`;
   }
-  if (pathname === '/guides/operator-trends') return '/tools/operator-trends' + (boundary < 0 ? '' : href.slice(boundary));
+  // Trends was Operator Trends, at a guide address and then a tool address.
+  if (pathname === '/guides/operator-trends' || pathname === '/tools/operator-trends') return '/tools/trends' + (boundary < 0 ? '' : href.slice(boundary));
   const destination = Object.hasOwn(aliases.routes,pathname) ? (aliases.routes as Record<string,string>)[pathname] : undefined;
   return destination ? destination + (boundary < 0 ? '' : href.slice(boundary)) : href;
 }

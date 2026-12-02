@@ -1,12 +1,10 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import ContentImage, { ContentImg } from '@/components/content/ContentImage';
+import ContentImage from '@/components/content/ContentImage';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import { BuildStatFields } from '@/components/dps/BuildEditor';
 import { LazyOperatorPreview } from '@/components/operators/LazyOperatorPreview';
 import InfoPopover from '@/components/ui/InfoPopover';
-import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
-import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import XButton from '@/components/ui/XButton';
 import { initialTarget, normalize, type Build, type Profile } from '@/lib/dps/calculator';
@@ -19,27 +17,22 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { ROSTER_SORT_OPTIONS } from '@/lib/operators/rosterSort';
 import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
+import { rankLabel } from '@/lib/dps/calculator';
+import { DAMAGE_TYPES, operatorDamageTypes, type TrendDamage } from '@/lib/trends/damageTypes';
 import {
   axisLabel, editTrendBuild, formatAxis, importedTrendModule, moduleStages, trendBuild, trendPoints,
-  trendsRelease, usesCommunity, usesStats,
+  trendsRelease, usesCommunity, usesSkillStats, usesStats,
   type Axis, type TrendBuildEdit, type TrendModule, type TrendPoint, type TrendsOperator,
-} from '@/lib/operator-trends/metrics';
+} from '@/lib/trends/metrics';
+import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteServer } from '@/lib/time/siteServer';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import TrendChart from './TrendChart';
-import css from './OperatorTrends.module.css';
+import { ChartFrame, focusChart, options, Pick, PointsTable, useChartFullscreen, useDismissSelection } from './TrendParts';
+import css from './Trends.module.css';
 
-function Pick({ label, options, value, change }: { label: string; options: readonly SelectOption[]; value: string; change: (value: string) => void }) {
-  return <div className={css.field}><span>{label}</span>
-    <StyledSelect label={label} options={options} value={value} onChange={change} />
-  </div>;
-}
-
-function options(values: Iterable<string | null>, any: string): SelectOption[] {
-  return [{ value: '', label: any }, ...[...new Set(values)].filter((value): value is string => !!value)
-    .sort((a, b) => a.localeCompare(b)).map(value => ({ value, label: value }))];
-}
+const noun = { one: 'operator', many: 'operators' };
 
 const rarities = [{ value: '', label: 'All rarities' }, ...[6, 5, 4, 3, 2, 1].map(value => ({ value: String(value), label: `${value}★` }))];
 const axes = ROSTER_SORT_OPTIONS.map(option => ({
@@ -50,10 +43,14 @@ const modules: { value: TrendModule; label: string }[] = [
   { value: 'none', label: 'No modules' },
   ...moduleStages.map(level => ({ value: `p${level}` as const, label: `Primary · Lv ${level}` })),
 ];
+const skillModes = [{ value: '', label: 'No skill' }, { value: 'best', label: 'Best skill' }];
+const damageTypes = [{ value: '', label: 'All damage types' }, ...DAMAGE_TYPES.map(value => ({ value, label: value }))];
 const defaultQuery = {
-  x: 'releaseDate', y: 'hp', class: '', branch: '', rarity: '', operator: '',
-  pins: '', onlyPinned: '', module: 'none', modules: '',
+  x: 'releaseDate', y: 'hp', class: '', branch: '', rarity: '', damage: '', operator: '',
+  pins: '', onlyPinned: '', module: 'none', modules: '', skills: '',
 };
+const skillLabel = (skill: NonNullable<TrendPoint['skill']>) =>
+  `S${skill.slot} ${skill.name}${skill.rank ? ` · ${rankLabel(skill.rank)}` : ''}`;
 
 function readChoices(value: string, valid: RegExp) {
   const choices = new Map<string, string>();
@@ -68,9 +65,11 @@ function writeChoices(choices: ReadonlyMap<string, string | number>) {
   return [...choices].map(([id, value]) => `${id}:${value}`).join(',');
 }
 
-function PointDetail({ operator, point, build, x, y, pinned, pin, module, defaultModule, changeModule,
+function PointDetail({ operator, point, build, x, y, skillStats, pinned, pin, module, defaultModule, changeModule,
   editBuild, resetBuild, clear, hasEdits, imported, assumed }: {
   operator: TrendsOperator; point?: TrendPoint; build?: Build; x: Axis; y: Axis;
+  /** The stat axes read with the best skill active. */
+  skillStats: boolean;
   pinned: boolean; pin: () => void;
   module?: TrendModule; defaultModule: TrendModule; changeModule: (value: string) => void;
   editBuild: (build: Build) => void; resetBuild: () => void; clear: () => void;
@@ -114,11 +113,16 @@ function PointDetail({ operator, point, build, x, y, pinned, pin, module, defaul
       {(['x', 'y'] as const).map(key => {
         const axis = key === 'x' ? x : y;
         const measure = point[key];
+        const plain = point.plain?.[key];
         return <div key={key}><dt>{axisLabel(axis)}</dt><dd>
           {formatAxis(axis, measure.value)}
+          {plain !== undefined && plain !== measure.value && <small> from {formatAxis(axis, plain)}</small>}
         </dd></div>;
       })}
     </dl> : <p className="hint">No value for these axes with this build.</p>}
+    {point && skillStats && <p className={css.skillNote}>
+      {point.skill ? <>With <strong>{skillLabel(point.skill)}</strong> active</> : 'No skill raises this stat. Showing the value without a skill.'}
+    </p>}
     <div className={css.detailControls}>
       {!pinned && profile && <button type="button" className="ghost btn-sm" onClick={pin}>Pin operator</button>}
       {build && <details className={css.buildEditor}>
@@ -135,43 +139,6 @@ function PointDetail({ operator, point, build, x, y, pinned, pin, module, defaul
   </>;
 }
 
-function PointsTable({ points, x, y, selected, onSelect }: {
-  points: TrendPoint[]; x: Axis; y: Axis; selected?: string; onSelect: (name: string) => void;
-}) {
-  const [order, setOrder] = useState<{ key: 'x' | 'y'; descending: boolean }>({ key: 'y', descending: true });
-  const [query, setQuery] = useState('');
-  const { aliases } = useOperatorSearchCatalogue(!!query.trim());
-  const rows = useMemo(() => {
-    const rank = operatorSearchMatcher(query, aliases);
-    return points.filter(point => Number.isFinite(rank(point.operator)))
-      .sort((a, b) => rank(a.operator) - rank(b.operator) || (a[order.key].value - b[order.key].value) *
-        (order.descending ? -1 : 1) || a.operator.name.localeCompare(b.operator.name));
-  }, [points, order, query, aliases]);
-  return <div className={css.tableContent}>
-    <SearchInput label="Find plotted operator" value={query} onChange={setQuery} placeholder="Find plotted operator" />
-    <div className={css.tableScroll}>
-      <table className={css.table}>
-        <thead><tr><th scope="col">Operator</th>
-          {(['x', 'y'] as const).map(key => <th key={key} scope="col" aria-sort={order.key === key ? order.descending ? 'descending' : 'ascending' : 'none'}>
-            <button className="ghost btn-sm" type="button"
-              onClick={() => setOrder({ key, descending: order.key === key ? !order.descending : true })}>
-              {key.toUpperCase()} · {axisLabel(key === 'x' ? x : y)}
-            </button>
-          </th>)}
-        </tr></thead>
-        <tbody>{rows.map(point => <tr key={point.operator.name}>
-          <th scope="row"><button data-trends-selection className={`ghost btn-sm ${css.tableOperator}`} type="button"
-            aria-pressed={point.operator.name === selected} onClick={() => onSelect(point.operator.name)}>
-            <ContentImg src={getOperatorIconPath(point.operator)} width={22} height={22} alt="" />{point.operator.name}
-          </button></th>
-          <td>{formatAxis(x, point.x.value)}</td><td>{formatAxis(y, point.y.value)}</td>
-        </tr>)}</tbody>
-      </table>
-      {!rows.length && <p className="hint">No plotted operators match this search.</p>}
-    </div>
-  </div>;
-}
-
 export default function OperatorTrends({ operators, reviewed, now }: {
   operators: TrendsOperator[]; reviewed: Profile[]; now: number;
 }) {
@@ -184,61 +151,9 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const [buildEdits, setBuildEdits] = useState<Record<string, ReadonlyMap<string, TrendBuildEdit>>>({});
   const [accountModules, setAccountModules] = useState<Record<string, ReadonlyMap<string, TrendModule>>>({});
   const detailRef = useRef<HTMLElement>(null);
-  const chartFrame = useRef<HTMLDivElement>(null);
-  const fullscreenButton = useRef<HTMLButtonElement>(null);
-  const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(null);
-  const [heldHeight, setHeldHeight] = useState<number>();
-  const restoreFullscreenFocus = useRef(false);
-
-  useEffect(() => {
-    const sync = () => setFullscreen(mode => document.fullscreenElement === chartFrame.current
-      ? 'native' : mode === 'native' ? null : mode);
-    document.addEventListener('fullscreenchange', sync);
-    return () => document.removeEventListener('fullscreenchange', sync);
-  }, []);
-
-  useEffect(() => {
-    if (fullscreen !== 'window' || !chartFrame.current) return;
-    const inertSiblings: HTMLElement[] = [];
-    for (let element: HTMLElement | null = chartFrame.current; element?.parentElement && element !== document.body; element = element.parentElement) {
-      for (const sibling of element.parentElement.children) {
-        if (sibling instanceof HTMLElement && sibling !== element && !sibling.inert) {
-          sibling.inert = true;
-          inertSiblings.push(sibling);
-        }
-      }
-    }
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = overflow;
-      for (const sibling of inertSiblings) sibling.inert = false;
-    };
-  }, [fullscreen]);
-
-  useEffect(() => {
-    if (!fullscreen && !restoreFullscreenFocus.current) return;
-    fullscreenButton.current?.focus({ preventScroll: true });
-    restoreFullscreenFocus.current = !!fullscreen;
-    if (!fullscreen) setHeldHeight(undefined);
-  }, [fullscreen]);
-
-  function toggleFullscreen() {
-    if (fullscreen === 'native') {
-      void document.exitFullscreen().catch(() => {});
-      return;
-    }
-    if (fullscreen === 'window') {
-      setFullscreen(null);
-      return;
-    }
-    const frame = chartFrame.current;
-    if (!frame) return;
-    setHeldHeight(frame.offsetHeight);
-    if (document.fullscreenEnabled && frame.requestFullscreen) {
-      void frame.requestFullscreen().catch(() => { if (frame.isConnected) setFullscreen('window'); });
-    } else setFullscreen('window');
-  }
+  const screen = useChartFullscreen();
+  const { frame: chartFrame, fullscreen, control: fullscreenControl } = screen;
+  const [tableQuery, setTableQuery] = useState('');
 
   const account = useAccount();
   const hasAccountBuilds = !!account?.operatorBuilds && Object.keys(account.operatorBuilds).length > 0;
@@ -250,8 +165,12 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const [rankingAttempt, setRankingAttempt] = useState(0);
 
   const hasModules = usesStats(x) || usesStats(y);
+  const hasSkillStats = usesSkillStats(x) || usesSkillStats(y);
+  const skillStats = hasSkillStats && query.skills === 'best';
+  const damage = DAMAGE_TYPES.find(type => type === query.damage) ?? '';
   const community = usesCommunity(x) || usesCommunity(y);
-  const loadProfiles = hasModules || pinsOpen || !!query.pins || !!query.operator;
+  // Skill bonuses and skill damage types come from the calculator's skill descriptions.
+  const loadProfiles = hasModules || pinsOpen || !!query.pins || !!query.operator || !!damage;
   const { roster, profiles, error, retry } = useCalculatorRoster(reviewed, loadProfiles);
   const clock = useReaderClock(now, { onFocus: true, tickMs: 60_000 });
   const siteServer = useSiteServer();
@@ -279,9 +198,11 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const branches = options(released.filter(op => !className || className === op.class).map(op => op.branch), 'All branches');
   const branch = branches.some(option => option.value === query.branch) ? query.branch : '';
   const rarity = rarities.some(option => option.value === query.rarity) ? query.rarity : '';
+  const nameToProfile = useMemo(() => new Map(profiles.map(profile => [profile.name, profile])), [profiles]);
   const filtered = useMemo(() => released.filter(op => (!className || op.class === className) &&
     (!branch || op.branch === branch) && (!rarity || String(op.rarity) === rarity)
-    && (!accountBuilds || Object.hasOwn(accountBuilds, op.name))), [released, className, branch, rarity, accountBuilds]);
+    && (!damage || operatorDamageTypes(op, nameToProfile.get(op.name)).has(damage as TrendDamage))
+    && (!accountBuilds || Object.hasOwn(accountBuilds, op.name))), [released, className, branch, rarity, damage, nameToProfile, accountBuilds]);
   const pins = useMemo(() => new Map([...readChoices(query.pins, /^[0-3]$/)].map(([id, slot]) => [id, Number(slot)])), [query.pins]);
   const sharedModules = useMemo(() => readChoices(query.modules, /^(?:none|[pat][1-3])$/) as Map<string, TrendModule>, [query.modules]);
   const moduleOverrides = accountBuilds ? accountModules[editScope] : sharedModules;
@@ -291,7 +212,6 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     const profile = idToProfile.get(id);
     return profile ? [profile.name] : [];
   })), [pins, idToProfile]);
-  const nameToProfile = useMemo(() => new Map(profiles.map(profile => [profile.name, profile])), [profiles]);
   const searchChoices = useMemo(() => filtered.map(op => ({
     id: op.name, name: op.name, rarity: op.rarity ?? undefined, subclass: op.branch ?? undefined,
     icon: getOperatorIconPath(op), aliases: nameToProfile.get(op.name)?.aliases,
@@ -304,9 +224,30 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   }, [pinsOpen, filtered, pins, profiles]);
   const onlyPinned = pins.size > 0 && query.onlyPinned === '1';
   const points = useMemo(() => trendPoints(filtered, profiles, {
-    x, y, skill: 'best', pinnedSkills: pins, onlyPinned, module: defaultModule, modules: moduleOverrides,
+    x, y, skill: 'best', skillStats, pinnedSkills: pins, onlyPinned, module: defaultModule, modules: moduleOverrides,
     accountBuilds, edits, target: initialTarget, allies: 1, enemies: 1, today, rankings: ranking,
-  }), [filtered, profiles, x, y, pins, onlyPinned, defaultModule, moduleOverrides, accountBuilds, edits, today, ranking]);
+  }), [filtered, profiles, x, y, skillStats, pins, onlyPinned, defaultModule, moduleOverrides, accountBuilds, edits, today, ranking]);
+  const xAxis = useMemo((): PlotAxis => ({
+    label: axisLabel(x) + (skillStats && usesSkillStats(x) ? ' with skills' : ''),
+    kind: x === 'releaseDate' || x === 'birthday' ? 'date' : x === 'rarity' ? 'step' : undefined,
+    format: (value, tick) => formatAxis(x, value, tick),
+  }), [x, skillStats]);
+  const yAxis = useMemo((): PlotAxis => ({
+    label: axisLabel(y) + (skillStats && usesSkillStats(y) ? ' with skills' : ''),
+    kind: y === 'releaseDate' || y === 'birthday' ? 'date' : y === 'rarity' ? 'step' : undefined,
+    format: (value, tick) => formatAxis(y, value, tick),
+  }), [y, skillStats]);
+  const plotted = useMemo(() => points.map((point): PlotPoint => ({
+    id: point.operator.name, name: point.operator.name, icon: getOperatorIconPath(point.operator),
+    color: point.operator.rarity ? `var(--rarity-${point.operator.rarity})` : 'var(--text-dim)',
+    x: point.x.value, y: point.y.value,
+  })), [points]);
+  const { aliases } = useOperatorSearchCatalogue(tableOpen && !!tableQuery.trim());
+  const tableRank = useMemo(() => {
+    const rank = operatorSearchMatcher(tableQuery, aliases);
+    return (point: PlotPoint) => rank({ name: point.name });
+  }, [tableQuery, aliases]);
+  const skillByName = useMemo(() => new Map(points.flatMap(point => point.skill ? [[point.operator.name, skillLabel(point.skill)]] : [])), [points]);
   const point = points.find(point => point.operator.name === query.operator);
   const selected = point?.operator ?? filtered.find(op => op.name === query.operator);
   const selectedProfile = selected ? nameToProfile.get(selected.name) : undefined;
@@ -317,39 +258,23 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const inheritedModule = selectedOwned && selectedProfile ? importedTrendModule(selectedProfile, selectedOwned) : defaultModule;
   const selectedPin = selectedId ? pins.get(selectedId) : undefined;
   const selectedBuild = selectedProfile && trendBuild(selectedProfile, selectedModule ?? inheritedModule, false, selectedOwned, selectedEdit);
-  const selectOperator = (operator: string) => update({ operator });
-  function focusChart() {
-    const chart = chartFrame.current?.querySelector<HTMLElement>('[data-trends-chart]');
-    (chart ?? chartFrame.current)?.focus({ preventScroll: true });
-  }
+  const selectOperator = useCallback((operator: string) => update({ operator }), [update]);
+  const clearOperator = useCallback(() => update({ operator: '' }), [update]);
   function selectFromList(operator: string) {
     selectOperator(operator);
     // Let the suggestion's touch activation finish before scrolling the chart under it.
     requestAnimationFrame(() => {
       if (document.activeElement instanceof HTMLInputElement && window.matchMedia('(pointer: coarse)').matches) {
-        focusChart();
+        focusChart(chartFrame);
       }
       chartFrame.current?.scrollIntoView({ block: 'nearest' });
     });
   }
   function dismissDetail() {
-    if (detailRef.current?.contains(document.activeElement)) focusChart();
+    if (detailRef.current?.contains(document.activeElement)) focusChart(chartFrame);
     selectOperator('');
   }
-  useEffect(() => {
-    if (!query.operator) return;
-    const dismiss = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element) || target.closest('[data-trends-selection]')) return;
-      const openControls = document.querySelectorAll('[data-trends-selection] [aria-expanded="true"][aria-controls]');
-      // StyledSelect renders the menu elsewhere in the document.
-      const insideMenu = Array.from(openControls).some(control =>
-        document.getElementById(control.getAttribute('aria-controls') ?? '')?.contains(target));
-      if (!insideMenu) update({ operator: '' });
-    };
-    document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
-  }, [query.operator, update]);
+  useDismissSelection(!!query.operator, clearOperator);
   const calculatorLoading = loadProfiles && !roster && !error;
   const communityLoading = community && !ranking && !rankingError;
   function setPin(id: string, operator?: string) {
@@ -384,20 +309,18 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     setPin(id, profile.name);
   }
 
-  const fullscreenControl = <button ref={fullscreenButton} type="button" className="ghost btn-sm" onClick={toggleFullscreen}>
-    {fullscreen ? 'Exit full screen' : 'Full screen'}
-  </button>;
-
-  return <main>
+  return <>
     <div className={css.controls} data-trends-selection>
       <Pick label="X axis" options={axes} value={x} change={x => update({ x })} />
       <Pick label="Y axis" options={axes} value={y} change={y => update({ y })} />
       <Pick label="Class" options={classes} value={className} change={value => update({ class: value, branch: '' })} />
       <Pick label="Branch" options={branches} value={branch} change={branch => update({ branch })} />
       <Pick label="Rarity" options={rarities} value={rarity} change={rarity => update({ rarity })} />
+      <Pick label="Damage type" options={damageTypes} value={damage} change={damage => update({ damage })} />
     </div>
-    {hasModules && !accountBuilds && <div className={css.moduleDefaults} data-trends-selection>
-      <Pick label="Default modules" options={modules} value={defaultModule} change={module => update({ module })} />
+    {(hasModules && !accountBuilds || hasSkillStats) && <div className={css.moduleDefaults} data-trends-selection>
+      {hasModules && !accountBuilds && <Pick label="Default modules" options={modules} value={defaultModule} change={module => update({ module })} />}
+      {hasSkillStats && <Pick label="Skill bonuses" options={skillModes} value={skillStats ? 'best' : ''} change={skills => update({ skills })} />}
     </div>}
     <section className={css.pinSection} aria-label="Find and pin operators" data-trends-selection>
       <div className={css.pinToolbar}>
@@ -449,6 +372,8 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         <InfoPopover label="How Operator Trends works">
           <p>Portrait underlines and dots show rarity. Pinned operators keep a teal outline. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar. Stat axes include the build’s level, trust, potential and module.</p>
           <p>Max-level builds start at the highest promotion and level, full trust, potential 1 and no module. Imported builds use the saved account. Select an operator to edit its build.</p>
+          <p>Skill bonuses read HP, Attack, Defense, Resistance and Block count with each operator’s best skill active, at the build’s skill rank. Only the operator’s own stated bonuses count. Stacks, chance effects, bonuses given to allies or summons, and talents are left out.</p>
+          <p>Damage type keeps operators whose normal attack or any skill deals that type.</p>
           <p>Community stats come from opted-in accounts. Use class, branch and rarity to compare similar operators.</p>
         </InfoPopover>
       </div>
@@ -458,21 +383,10 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           setRankingError(false); setRankingAttempt(value => value + 1);
         }}>Retry community stats</button></>}
       </p>}
-      <div style={{ minHeight: heldHeight }}>
-        <div ref={chartFrame} className={css.comparison} data-fullscreen-mode={fullscreen ?? undefined} tabIndex={-1}
-          role={fullscreen === 'window' ? 'dialog' : undefined} aria-modal={fullscreen === 'window' || undefined}
-          aria-label={fullscreen === 'window' ? 'Operator trends full screen' : undefined}
-          data-trends-selection={fullscreen ? '' : undefined}
-          onKeyDown={event => {
-            if (fullscreen && event.key === 'Escape' && !event.defaultPrevented &&
-              !(event.target instanceof Element && event.target.closest('dialog[open]'))) {
-              event.preventDefault();
-              toggleFullscreen();
-            }
-          }}>
-          {points.length ? <TrendChart key={[x, y, className, branch, rarity, accountMode, onlyPinned ? query.pins : ''].join(':')}
-            points={points} x={x} y={y} pinnedNames={pinnedNames} selected={point?.operator.name}
-            onSelect={selectOperator} onClear={() => selectOperator('')} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
+      <ChartFrame state={screen} label="Operator trends full screen">
+          {points.length ? <TrendChart key={[x, y, className, branch, rarity, damage, skillStats, accountMode, onlyPinned ? query.pins : ''].join(':')}
+            points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={point?.operator.name}
+            onSelect={selectOperator} onClear={clearOperator} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
             : <div>
               {fullscreen && fullscreenControl}
               <p className={css.empty}>{calculatorLoading || communityLoading ? 'Loading chart…' : 'No operators have values for both axes with these settings.'}</p>
@@ -486,7 +400,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
                 dismissDetail();
               }
             }}>
-            <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
+            <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y} skillStats={skillStats}
               pinned={selectedPin !== undefined} pin={() => { if (selectedId) setPin(selectedId, selected.name); }}
               module={selectedModule} defaultModule={inheritedModule}
               changeModule={choice => { if (selectedId) setModule(selectedId, choice); }}
@@ -499,12 +413,13 @@ export default function OperatorTrends({ operators, reviewed, now }: {
               hasEdits={!!selectedEdit || !!selectedModule}
               editBuild={editSelected} resetBuild={() => editSelected()} clear={dismissDetail} />
           </aside>}
-        </div>
-      </div>
+      </ChartFrame>
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>
         <summary>Plotted operators</summary>
-        {tableOpen && <PointsTable points={points} x={x} y={y} selected={point?.operator.name} onSelect={selectFromList} />}
+        {tableOpen && <PointsTable points={plotted} x={xAxis} y={yAxis} noun={noun} selected={point?.operator.name} onSelect={selectFromList}
+          query={tableQuery} setQuery={setTableQuery} rank={tableRank}
+          detail={skillStats ? row => skillByName.get(row.name) : undefined} />}
       </details>
     </section>
-  </main>;
+  </>;
 }

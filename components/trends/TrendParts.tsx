@@ -1,0 +1,171 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { ContentImg } from '@/components/content/ContentImage';
+import SearchInput from '@/components/ui/SearchInput';
+import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
+import type { PlotAxis, PlotNoun, PlotPoint } from '@/lib/trends/plot';
+import css from './Trends.module.css';
+
+export function Pick({ label, options, value, change }: { label: string; options: readonly SelectOption[]; value: string; change: (value: string) => void }) {
+  return <div className={css.field}><span>{label}</span>
+    <StyledSelect label={label} options={options} value={value} onChange={change} />
+  </div>;
+}
+
+export function options(values: Iterable<string | null>, any: string): SelectOption[] {
+  return [{ value: '', label: any }, ...[...new Set(values)].filter((value): value is string => !!value)
+    .sort((a, b) => a.localeCompare(b)).map(value => ({ value, label: value }))];
+}
+
+/** Clear the selection when the reader presses outside the chart, its card and its controls. */
+export function useDismissSelection(active: boolean, clear: () => void) {
+  useEffect(() => {
+    if (!active) return;
+    const dismiss = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest('[data-trends-selection]') || target.closest('dialog[open]')) return;
+      const openControls = document.querySelectorAll('[data-trends-selection] [aria-expanded="true"][aria-controls]');
+      // StyledSelect renders the menu elsewhere in the document.
+      const insideMenu = Array.from(openControls).some(control =>
+        document.getElementById(control.getAttribute('aria-controls') ?? '')?.contains(target));
+      if (!insideMenu) clear();
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [active, clear]);
+}
+
+/** Native fullscreen for the chart, or the browser window when the browser refuses it. */
+export function useChartFullscreen() {
+  const frame = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(null);
+  const [heldHeight, setHeldHeight] = useState<number>();
+  const restoreFocus = useRef(false);
+
+  useEffect(() => {
+    const sync = () => setFullscreen(mode => document.fullscreenElement === frame.current
+      ? 'native' : mode === 'native' ? null : mode);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+
+  useEffect(() => {
+    if (fullscreen !== 'window' || !frame.current) return;
+    const inertSiblings: HTMLElement[] = [];
+    for (let element: HTMLElement | null = frame.current; element?.parentElement && element !== document.body; element = element.parentElement) {
+      for (const sibling of element.parentElement.children) {
+        if (sibling instanceof HTMLElement && sibling !== element && !sibling.inert) {
+          sibling.inert = true;
+          inertSiblings.push(sibling);
+        }
+      }
+    }
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = overflow;
+      for (const sibling of inertSiblings) sibling.inert = false;
+    };
+  }, [fullscreen]);
+
+  useEffect(() => {
+    if (!fullscreen && !restoreFocus.current) return;
+    button.current?.focus({ preventScroll: true });
+    restoreFocus.current = !!fullscreen;
+    if (!fullscreen) setHeldHeight(undefined);
+  }, [fullscreen]);
+
+  function toggle() {
+    if (fullscreen === 'native') {
+      void document.exitFullscreen().catch(() => {});
+      return;
+    }
+    if (fullscreen === 'window') {
+      setFullscreen(null);
+      return;
+    }
+    const element = frame.current;
+    if (!element) return;
+    setHeldHeight(element.offsetHeight);
+    if (document.fullscreenEnabled && element.requestFullscreen) {
+      void element.requestFullscreen().catch(() => { if (element.isConnected) setFullscreen('window'); });
+    } else setFullscreen('window');
+  }
+
+  const control = <button ref={button} type="button" className="ghost btn-sm" onClick={toggle}>
+    {fullscreen ? 'Exit full screen' : 'Full screen'}
+  </button>;
+  return { frame, fullscreen, heldHeight, toggle, control };
+}
+
+/** The chart, its selected card and the fullscreen surface they share. */
+export function ChartFrame({ state, label, children }: {
+  state: { frame: RefObject<HTMLDivElement | null>; fullscreen: 'native' | 'window' | null; heldHeight?: number; toggle: () => void };
+  /** The dialog's name while the chart fills the browser window. */
+  label: string;
+  children: ReactNode;
+}) {
+  const { frame, fullscreen, heldHeight, toggle } = state;
+  return <div style={{ minHeight: heldHeight }}>
+    <div ref={frame} className={css.comparison} data-fullscreen-mode={fullscreen ?? undefined} tabIndex={-1}
+      role={fullscreen === 'window' ? 'dialog' : undefined} aria-modal={fullscreen === 'window' || undefined}
+      aria-label={fullscreen === 'window' ? label : undefined}
+      data-trends-selection={fullscreen ? '' : undefined}
+      onKeyDown={event => {
+        if (fullscreen && event.key === 'Escape' && !event.defaultPrevented &&
+          // An open preview or handbook record answers Escape first.
+          !(event.target instanceof Element && event.target.closest('dialog[open], .record-dialog'))) {
+          event.preventDefault();
+          toggle();
+        }
+      }}>
+      {children}
+    </div>
+  </div>;
+}
+
+export function focusChart(frame: RefObject<HTMLDivElement | null>) {
+  const chart = frame.current?.querySelector<HTMLElement>('[data-trends-chart]');
+  (chart ?? frame.current)?.focus({ preventScroll: true });
+}
+
+/** Every plotted point as a sortable, searchable table: the reachable form of a crowded plot. */
+export function PointsTable({ points, x, y, noun, selected, onSelect, query, setQuery, rank, detail }: {
+  points: PlotPoint[]; x: PlotAxis; y: PlotAxis; noun: PlotNoun; selected?: string; onSelect: (id: string) => void;
+  query: string; setQuery: (query: string) => void;
+  /** Search order for a point: lower is a closer match, Infinity is no match. */
+  rank: (point: PlotPoint) => number;
+  /** Extra text beside a name, such as the skill behind an operator's value. */
+  detail?: (point: PlotPoint) => string | undefined;
+}) {
+  const [order, setOrder] = useState<{ key: 'x' | 'y'; descending: boolean }>({ key: 'y', descending: true });
+  const rows = useMemo(() => points.filter(point => Number.isFinite(rank(point)))
+    .sort((a, b) => rank(a) - rank(b) || (a[order.key] - b[order.key]) * (order.descending ? -1 : 1)
+      || a.name.localeCompare(b.name)), [points, order, rank]);
+  const heading = noun.one[0].toUpperCase() + noun.one.slice(1);
+  return <div className={css.tableContent}>
+    <SearchInput label={`Find plotted ${noun.one}`} value={query} onChange={setQuery} placeholder={`Find plotted ${noun.one}`} />
+    <div className={css.tableScroll}>
+      <table className={css.table}>
+        <thead><tr><th scope="col">{heading}</th>
+          {(['x', 'y'] as const).map(key => <th key={key} scope="col" aria-sort={order.key === key ? order.descending ? 'descending' : 'ascending' : 'none'}>
+            <button className="ghost btn-sm" type="button"
+              onClick={() => setOrder({ key, descending: order.key === key ? !order.descending : true })}>
+              {key.toUpperCase()} · {(key === 'x' ? x : y).label}
+            </button>
+          </th>)}
+          {detail && <th scope="col">Skill</th>}
+        </tr></thead>
+        <tbody>{rows.map(point => <tr key={point.id}>
+          <th scope="row"><button data-trends-selection className={`ghost btn-sm ${css.tableOperator}`} type="button"
+            aria-pressed={point.id === selected} onClick={() => onSelect(point.id)}>
+            {point.icon && <ContentImg src={point.icon} width={22} height={22} alt="" />}{point.name}
+          </button></th>
+          <td>{x.format(point.x)}</td><td>{y.format(point.y)}</td>
+          {detail && <td>{detail(point) ?? '—'}</td>}
+        </tr>)}</tbody>
+      </table>
+      {!rows.length && <p className="hint">No plotted {noun.many} match this search.</p>}
+    </div>
+  </div>;
+}

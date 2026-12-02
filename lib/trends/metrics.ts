@@ -10,6 +10,7 @@ import { SERVER_TIME } from '@/lib/time/servers.mjs';
 import type { CommunityRosterRankings, RosterRanking } from '@/lib/community/rankings';
 import { getBaseStats, getTrustBonus } from '@/lib/operators/operatorStats';
 import type { Owned, Roster } from '@/lib/planner/roster';
+import { applyStatChange, skillStatChanges, SKILL_STATS, type SkillStat, type SkillStatChanges } from './skillStats';
 
 export type TrendsOperator = Pick<Partial<RosterMetadata>, 'stats' | 'bio' | 'combatBonuses' | 'hasUpgradeModule'> &
   ReleaseOperator & { name: string; rarity: number | null; class: string | null; branch: string | null; portraitPending?: boolean; isFuture?: boolean };
@@ -43,6 +44,8 @@ export const usesHealing = (axis: Axis) => HEALING_AXES.some(option => option.va
 export const usesSkill = (axis: Axis) => [...DAMAGE_AXES, ...HEALING_AXES].some(option => option.value === axis && option.skill);
 export const usesCommunity = (axis: Axis) => ROSTER_COMMUNITY_SORTS.some(option => option.value === axis);
 export const usesStats = (axis: Axis) => ROSTER_STAT_SORTS.some(option => option.value === axis);
+/** The stats a skill can raise for the operator using it: HP, ATK, DEF, RES and block count. */
+export const usesSkillStats = (axis: Axis): axis is SkillStat => (SKILL_STATS as readonly string[]).includes(axis);
 
 export type TrendModule = 'none' | `${'p' | 'a' | 't'}${1 | 2 | 3}`;
 export const moduleStages = [1, 2, 3] as const;
@@ -159,7 +162,9 @@ export interface TrendPoint {
   operator: TrendsOperator;
   x: TrendValue;
   y: TrendValue;
-  skill?: { slot: number; name: string; icon?: string; archive: boolean; note: string };
+  skill?: { slot: number; name: string; icon?: string; archive: boolean; note: string; rank?: number };
+  /** The values without a skill, when the skill-stat mode picked one. */
+  plain?: { x: number; y: number };
   healing?: { directHps: number; regenerationHps: number; note: string };
 }
 
@@ -202,6 +207,8 @@ interface Scenario {
   x: Axis;
   y: Axis;
   skill: SkillChoice;
+  /** Read HP, ATK, DEF, RES and block count with the operator's best skill active. */
+  skillStats?: boolean;
   pinnedSkills?: ReadonlyMap<string, number>;
   onlyPinned?: boolean;
   module?: TrendModule;
@@ -217,9 +224,11 @@ interface Scenario {
 }
 
 export function trendPoints(operators: TrendsOperator[], profiles: Profile[], scenario: Scenario): TrendPoint[] {
-  const { x, y, skill, pinnedSkills, onlyPinned, module, modules, injuredAlly, accountBuilds, edits, target, enemies, allies, today, rankings } = scenario;
+  const { x, y, skill, skillStats, pinnedSkills, onlyPinned, module, modules, injuredAlly, accountBuilds, edits, target, enemies, allies, today, rankings } = scenario;
   const axes = [x, y];
   const skillAxis = [y, x].find(usesSkill);
+  // The Y axis chooses the skill when both axes can change; both values then come from it.
+  const boosted = skillStats && !skillAxis ? (usesSkillStats(y) ? 'y' : usesSkillStats(x) ? 'x' : undefined) : undefined;
   const combat = axes.some(axis => usesDamage(axis) || usesHealing(axis));
   const normal = axes.some(axis => !usesSkill(axis) && (usesDamage(axis) || usesHealing(axis)));
   const skillHealing = axes.some(axis => usesSkill(axis) && usesHealing(axis));
@@ -268,6 +277,24 @@ export function trendPoints(operators: TrendsOperator[], profiles: Profile[], sc
       return picks.slice(0, 1);
     }
     const xv = read(x, base?.values ?? {}), yv = read(y, base?.values ?? {});
-    return xv && yv ? [{ operator, x: xv, y: yv, healing: base?.healing }] : [];
+    if (!xv || !yv) return [];
+    let best: TrendPoint = { operator, x: xv, y: yv, healing: base?.healing };
+    if (boosted && build && profile) {
+      const slot = pinned || undefined;
+      const withSkill = (axis: Axis, plain: TrendValue, changes: SkillStatChanges): TrendValue =>
+        usesSkillStats(axis) ? { ...plain, value: applyStatChange(plain.value, changes[axis]) } : plain;
+      for (const entry of build.character.skills) {
+        if (entry.elite > build.elite || !entry.ranks.length || slot !== undefined && entry.slot !== slot) continue;
+        const { rank } = trendSkill(build, entry.slot, owned, edit);
+        const changes = skillStatChanges(entry.archive?.descriptions[rank - 1], profile.name);
+        const candidate = { x: withSkill(x, xv, changes), y: withSkill(y, yv, changes) };
+        // A skill is named only when it raises the stat above the value without one.
+        if (candidate[boosted].value > best[boosted].value) {
+          best = { operator, ...candidate, healing: base?.healing, plain: { x: xv.value, y: yv.value },
+            skill: { slot: entry.slot, name: entry.name, icon: entry.icon, archive: !!entry.useArchiveAction, note: '', rank } };
+        }
+      }
+    }
+    return [best];
   });
 }

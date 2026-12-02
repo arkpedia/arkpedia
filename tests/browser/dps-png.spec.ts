@@ -614,7 +614,7 @@ test('calculates Eyjafjalla healing and Elemental Injury recovery with WDM-Y', a
 });
 
 test('finds operators by typo throughout Trends and dismisses the point by clicking away', async ({ page }) => {
-  await page.goto('/tools/operator-trends?y=atk');
+  await page.goto('/tools/trends?y=atk');
   const chart = page.getByRole('group', { name: /Attack by Release date scatter plot/ });
   await expect(chart).toBeVisible();
   const detail = page.getByRole('complementary', { name: 'Selected operator' });
@@ -624,7 +624,7 @@ test('finds operators by typo throughout Trends and dismisses the point by click
   await expect(detail.getByRole('button', { name: 'Młynar', exact: true })).toBeVisible();
   await expect(detail).toContainText('E2 Lv 90');
 
-  await page.getByRole('heading', { name: 'Operator Trends' }).click();
+  await page.getByRole('heading', { name: 'Trends', level: 1 }).click();
   await expect(detail).toHaveCount(0);
   await page.getByText('Plotted operators', { exact: true }).click();
   await page.getByRole('searchbox', { name: 'Find plotted operator' }).fill('mlynr');
@@ -652,7 +652,7 @@ test('imports the operator build for Trends and keeps manual edits separate from
   const record = JSON.stringify(account);
   await page.addInitScript(raw => localStorage.setItem('arkpediaAccount', raw), record);
   const query = new URLSearchParams({ x: 'atk', y: 'hp', pins: 'agoat2:3', operator: name });
-  await page.goto('/tools/operator-trends?' + query);
+  await page.goto('/tools/trends?' + query);
   const details = page.getByRole('complementary', { name: 'Selected operator' });
   await page.getByRole('button', { name: 'Imported account', exact: true }).click();
   await expect(details).toContainText('E2 Lv 60 · P4 · 50% trust');

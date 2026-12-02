@@ -5,15 +5,9 @@ import { getSkillList, type Operator } from '../operators/operatorTypes';
 import { parseModuleStatBonuses } from '../operators/operatorStats';
 import type { Profile } from './calculator';
 import { archiveSkill } from './archivedSkills';
+import { basicAttack } from './basicAttack';
 import accountMap from '../../data/game-account-map.json';
 import type { GameAccountMap } from '../planner/gameAccount';
-
-function basicAttack(op: Operator): Profile['basicAttack'] {
-  if (['Bard', 'Phalanx Caster', 'Liberator'].includes(op.branch ?? '')) return 'None';
-  if (op.class === 'Medic') return op.branch === 'Incantation Medic' ? 'Arts' : 'Healing';
-  if (op.class === 'Caster' || op.class === 'Supporter' && op.branch !== 'Artificer' || op.branch === 'Arts Fighter') return 'Arts';
-  return 'Physical';
-}
 
 function skillTiming(op: Operator): Profile['skillTiming'] {
   const entries = getSkillList(op).flatMap((skill, i): [number, 'manual' | 'auto'][] => {

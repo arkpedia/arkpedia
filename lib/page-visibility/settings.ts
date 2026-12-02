@@ -18,10 +18,11 @@ export const managedPages = {
     title: 'Operator Comparison',
     terms: ['Compare operators', 'Operator stats', 'Base stats'],
   },
+  // The id predates the Enemies view and stays, so a saved Navigation choice still applies.
   'operator-trends': {
-    href: '/tools/operator-trends',
-    title: 'Operator Trends',
-    terms: ['Powercreep', 'Operator stats', 'Release dates', 'Community stats'],
+    href: '/tools/trends',
+    title: 'Trends',
+    terms: ['Operator Trends', 'Enemy Trends', 'Powercreep', 'Operator stats', 'Enemy stats', 'Skill stats', 'Release dates', 'Community stats'],
   },
   dps: {
     href: '/dps-calculator',

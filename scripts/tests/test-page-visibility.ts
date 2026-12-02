@@ -21,7 +21,9 @@ test('managed page lookups include older direct links, queries and fragments', (
   assert.equal(managedPageForHref('/game-modes/ccb?view=stage'), 'ccb');
   assert.equal(managedPageForHref('/game-modes'), undefined);
   assert.equal(managedPageForHref('/guides/operator-trends?y=atk#chart'), unlistedTrends.id);
-  assert.equal(managedPageForHref('/tools/operator-trends'), unlistedTrends.id);
+  assert.equal(managedPageForHref('/tools/operator-trends?skills=best'), unlistedTrends.id);
+  assert.equal(managedPageForHref('/tools/trends?view=enemies'), unlistedTrends.id);
+  assert.ok(!pageIsDisclosed('/tools/trends', publicPageVisibility([], day)));
   assert.ok(!pageIsDisclosed('/tools/operator-trends', publicPageVisibility([], day)));
   assert.equal(managedPageForHref('/tools/operator-comparison?baseline=Amiya'), unlistedComparison.id);
   assert.ok(!pageIsDisclosed('/tools/operator-comparison', publicPageVisibility([], day)));

@@ -12,7 +12,7 @@ test('offers base and community axes and recovers from unavailable rankings', as
   });
 
   await page.goto('/guides/operator-trends?x=skill-dps&y=skill-hps&class=Guard', { waitUntil: 'domcontentloaded' });
-  await expect(page).toHaveURL('/tools/operator-trends?x=skill-dps&y=skill-hps&class=Guard');
+  await expect(page).toHaveURL('/tools/trends?x=skill-dps&y=skill-hps&class=Guard');
   const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
   await expect(chart).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Class', exact: true })).toHaveText('Guard');
@@ -43,7 +43,7 @@ test('enlarges the Aciddrop portrait with zoom and restores its fitted size', as
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="gray"/></svg>',
   }));
   await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
-  await page.goto('/tools/operator-trends?operator=Aciddrop', { waitUntil: 'domcontentloaded' });
+  await page.goto('/tools/trends?operator=Aciddrop', { waitUntil: 'domcontentloaded' });
   const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
   const plot = chart.locator('[data-dragging]');
   const selected = plot.getByRole('button', { name: 'Aciddrop', exact: true });
@@ -111,7 +111,7 @@ test('keeps every pinned portrait outlined through selection, filtering and unpi
   }));
   await page.route('**/Aciddrop%20-%20Base.webp', route => route.fulfill({ status: 404 }));
   await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
-  await page.goto('/tools/operator-trends?y=atk&pins=delphn%3A0%2Cebnhlz%3A0&operator=Ebenholz', { waitUntil: 'domcontentloaded' });
+  await page.goto('/tools/trends?y=atk&pins=delphn%3A0%2Cebnhlz%3A0&operator=Ebenholz', { waitUntil: 'domcontentloaded' });
 
   const chart = page.getByRole('group', { name: 'Attack by Release date scatter plot' });
   const plot = chart.locator('[data-dragging]');
@@ -168,7 +168,7 @@ test('keeps every pinned portrait outlined through selection, filtering and unpi
 test('chooses any operator at the same release date and rarity from one plotted point', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 360, height: 800 });
   await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
-  await page.goto('/tools/operator-trends?y=rarity', { waitUntil: 'domcontentloaded' });
+  await page.goto('/tools/trends?y=rarity', { waitUntil: 'domcontentloaded' });
   const chart = page.getByRole('group', { name: 'Rarity by Release date scatter plot' });
   const group = chart.getByRole('button', { name: '10 overlapping operators', exact: true })
     .and(chart.locator('[title*="16 Jan 2020"]'));
@@ -230,7 +230,7 @@ test('chooses any operator at the same release date and rarity from one plotted 
 test('opens the selected Greyy in the shared operator preview without disturbing the plot', async ({ page, isMobile }) => {
   const name = 'Greyy the Lightningbearer';
   await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
-  await page.goto('/tools/operator-trends?operator=Greyy%20the%20Lightningbearer', { waitUntil: 'domcontentloaded' });
+  await page.goto('/tools/trends?operator=Greyy%20the%20Lightningbearer', { waitUntil: 'domcontentloaded' });
 
   const detail = page.getByRole('complementary', { name: 'Selected operator' });
   const trigger = detail.getByRole('button', { name, exact: true });
@@ -274,9 +274,9 @@ test('opens the selected Greyy in the shared operator preview without disturbing
 });
 
 for (const theme of ['dark', 'light']) {
-  test(`pans and zooms Operator Trends (${theme})`, async ({ page, context, isMobile }, info) => {
+  test(`pans and zooms Trends (${theme})`, async ({ page, context, isMobile }, info) => {
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
-    await page.goto('/tools/operator-trends', { waitUntil: 'domcontentloaded' });
+    await page.goto('/tools/trends', { waitUntil: 'domcontentloaded' });
     const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
     const plot = chart.locator('[data-dragging]');
     await expect(plot.locator('[data-portrait="false"]').first()).toBeVisible();
@@ -325,7 +325,7 @@ for (const theme of ['dark', 'light']) {
     await chart.press('Escape');
     await expect(page.getByRole('complementary', { name: 'Selected operator' })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth + 1));
-    if (process.env.ARKPEDIA_QA_CAPTURE) await chart.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/operator-trends-${info.project.name}-${theme}.png` });
+    if (process.env.ARKPEDIA_QA_CAPTURE) await chart.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/trends-${info.project.name}-${theme}.png` });
   });
 }
 
@@ -339,7 +339,7 @@ test('fills the screen without resetting the Trends chart, pins, selection or po
     });
   }
   await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
-  await page.goto('/tools/operator-trends?y=rarity&operator=SilverAsh', { waitUntil: 'domcontentloaded' });
+  await page.goto('/tools/trends?y=rarity&operator=SilverAsh', { waitUntil: 'domcontentloaded' });
 
   const chart = page.getByRole('group', { name: 'Rarity by Release date scatter plot' });
   const plot = chart.locator('[data-dragging]');
@@ -424,7 +424,7 @@ test('fills the screen without resetting the Trends chart, pins, selection or po
 test('keeps the full plot geometry while opening and closing selected operator details', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 360, height: 800 });
   await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
-  await page.goto('/tools/operator-trends?y=atk', { waitUntil: 'domcontentloaded' });
+  await page.goto('/tools/trends?y=atk', { waitUntil: 'domcontentloaded' });
 
   const chart = page.getByRole('group', { name: 'Attack by Release date scatter plot' });
   const plot = chart.locator('[data-dragging]');
@@ -482,4 +482,192 @@ test('keeps the full plot geometry while opening and closing selected operator d
   await close.click();
   await expect(detail).toHaveCount(0);
   await expect.poll(chartLayout).toEqual(fitted);
+});
+
+test('forwards the former Operator Trends address with its settings', async ({ page }) => {
+  await page.goto('/tools/operator-trends?y=atk&class=Guard&operator=SilverAsh&pins=svrash%3A0', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL('/tools/trends?y=atk&class=Guard&operator=SilverAsh&pins=svrash%3A0');
+  await expect(page.getByRole('heading', { name: 'Trends', level: 1 })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Operators' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('group', { name: 'Attack by Release date scatter plot' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Class', exact: true })).toHaveText('Guard');
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  await expect(detail.getByRole('button', { name: 'SilverAsh', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pin operators (1)' })).toBeVisible();
+});
+
+test('plots a stat with each operator’s best skill and names the skill', async ({ page }) => {
+  await page.goto('/tools/trends?y=atk&operator=SilverAsh', { waitUntil: 'domcontentloaded' });
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  await expect(detail).toContainText('E2 Lv 90');
+  await expect(detail.locator('dd').last()).toHaveText('763');
+  const skills = page.getByRole('combobox', { name: 'Skill bonuses' });
+  await expect(skills).toHaveText('No skill');
+  await skills.click();
+  await page.getByRole('option', { name: 'Best skill', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]skills=best(?:&|$)/);
+  await expect(page.getByRole('group', { name: 'Attack with skills by Release date scatter plot' })).toBeVisible();
+  // 763 ATK at E2 Lv 90 with full trust; Truesilver Slash M3 adds 200%.
+  await expect(detail.locator('dd').last()).toHaveText('2,289 from 763');
+  await expect(detail).toContainText('With S3 Truesilver Slash · M3 active');
+
+  await page.getByText('Plotted operators', { exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Find plotted operator' }).fill('Saria');
+  const table = page.getByRole('table');
+  await expect(table.getByRole('columnheader', { name: 'Skill', exact: true })).toBeVisible();
+  await table.getByRole('button', { name: 'Saria', exact: true }).click();
+  await expect(detail.getByRole('button', { name: 'Saria', exact: true })).toBeVisible();
+  await expect(detail).toContainText('No skill raises this stat');
+  await expect(detail.locator('dd').last()).toHaveText('535');
+
+  // The mode belongs to stats a skill can raise. Another axis hides it and plots plain values.
+  const yAxis = page.getByRole('combobox', { name: 'Y axis' });
+  await yAxis.click();
+  await page.getByRole('listbox', { name: 'Y axis' }).getByRole('option', { name: 'DP cost', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'DP cost by Release date scatter plot' })).toBeVisible();
+  await expect(skills).toHaveCount(0);
+  await expect(detail).not.toContainText('No skill raises');
+
+  // A shared address restores the mode and its value.
+  await page.goto('/tools/trends?y=hp&skills=best&operator=Surtr', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('group', { name: 'HP with skills by Release date scatter plot' })).toBeVisible();
+  await expect(detail.locator('dd').last()).toHaveText('7,916 from 2,916');
+  await expect(detail).toContainText('With S3 Twilight · M3 active');
+});
+
+test('filters operators by the damage they deal and shows the empty state', async ({ page }) => {
+  await page.goto('/tools/trends', { waitUntil: 'domcontentloaded' });
+  const status = page.getByRole('status').filter({ hasText: 'operators plotted' });
+  await expect(status).toContainText(/^\d{3} of \d{3} operators plotted/);
+  const damage = page.getByRole('combobox', { name: 'Damage type' });
+  await damage.click();
+  await page.getByRole('option', { name: 'True', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]damage=True(?:&|$)/);
+  await expect(status).toHaveText(/^(\d{1,2}) of \1 operators plotted$/);
+  await page.getByText('Plotted operators', { exact: true }).click();
+  const table = page.getByRole('table');
+  await expect(table.getByRole('button', { name: 'Kal\'tsit', exact: true })).toBeVisible();
+  await expect(table.getByRole('button', { name: 'Nearl the Radiant Knight', exact: true })).toBeVisible();
+  await expect(table.getByRole('button', { name: 'SilverAsh', exact: true })).toHaveCount(0);
+
+  await damage.click();
+  await page.getByRole('option', { name: 'Arts', exact: true }).click();
+  await expect(table.getByRole('button', { name: 'Surtr', exact: true })).toBeVisible();
+  await expect(table.getByRole('button', { name: 'SilverAsh', exact: true })).toHaveCount(0);
+
+  // No Vanguard deals True damage.
+  await page.goto('/tools/trends?class=Vanguard&damage=True', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('No operators have values for both axes with these settings.')).toBeVisible();
+  await expect(status).toHaveText('0 of 0 operators plotted');
+});
+
+for (const theme of ['dark', 'light'] as const) {
+  test(`plots, filters, selects and pins enemies in the Enemies view (${theme})`, async ({ page, isMobile }, info) => {
+    await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
+    await page.goto('/tools/trends?y=atk&operator=SilverAsh', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('group', { name: 'Attack by Release date scatter plot' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Enemies' }).click();
+    await expect(page).toHaveURL(/[?&]view=enemies(?:&|$)/);
+    const chart = page.getByRole('group', { name: 'HP by Introduction date scatter plot' });
+    await expect(chart).toBeVisible();
+    const status = page.getByRole('status').filter({ hasText: 'enemies plotted' });
+    await expect(status).toHaveText(/^\d{4} of \d{4} enemies plotted$/);
+    // Operator-only controls leave the page with their view.
+    for (const name of ['Class', 'Branch', 'Rarity', 'Damage type', 'Default modules', 'Skill bonuses']) {
+      await expect(page.getByRole('combobox', { name, exact: true })).toHaveCount(0);
+    }
+    await expect(page.getByRole('button', { name: /^Pin operators/ })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Import account' })).toHaveCount(0);
+    await expect(page.getByRole('complementary', { name: 'Selected operator' })).toHaveCount(0);
+
+    const rank = page.getByRole('combobox', { name: 'Rank', exact: true });
+    await rank.click();
+    await page.getByRole('option', { name: 'Boss', exact: true }).click();
+    await expect(status).toHaveText(/^\d{2,3} of \d{2,3} enemies plotted$/);
+    const yAxis = page.getByRole('combobox', { name: 'Y axis' });
+    await yAxis.click();
+    await page.getByRole('listbox', { name: 'Y axis' }).getByRole('option', { name: 'Defense', exact: true }).click();
+    const bosses = page.getByRole('group', { name: 'Defense by Introduction date scatter plot' });
+    await expect(bosses).toBeVisible();
+
+    const finder = page.getByRole('combobox', { name: 'Find enemy', exact: true });
+    await finder.fill('Patriot');
+    await page.getByRole('option', { name: /Patriot/ }).first().click();
+    const detail = page.getByRole('complementary', { name: 'Selected enemy' });
+    await expect(detail.getByRole('button', { name: /Patriot/ })).toBeVisible();
+    await expect(detail).toContainText('Boss');
+    await expect(detail).toContainText('Introduced in');
+    await expect(detail.locator('dt').last()).toHaveText('Defense');
+    await expect(detail.getByRole('link', { name: 'Open in Enemy handbook' })).toHaveAttribute('href', /^\/enemies\?e=/);
+    await expect(page).toHaveURL(/[?&]enemy=[^&]+/);
+    await expect(bosses.locator('[aria-pressed="true"], [data-selected="true"]')).toHaveCount(1);
+
+    await detail.getByRole('button', { name: 'Pin enemy' }).click();
+    await expect(detail.getByRole('button', { name: 'Pin enemy' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pinned enemies (1)' })).toBeVisible();
+    await expect(bosses.locator('[data-pinned="true"]')).toHaveCount(1);
+    await page.getByRole('checkbox', { name: 'Only pinned enemies' }).check();
+    await expect(status).toHaveText('1 of 1 pinned enemies plotted');
+    await expect(page).toHaveURL(/[?&]epins=[^&]+/);
+    if (process.env.ARKPEDIA_QA_CAPTURE) await page.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/trends-enemy-card-${info.project.name}-${theme}.png` });
+
+    // The handbook record opens over the chart and closing it keeps the selection.
+    await detail.getByRole('button', { name: /Patriot/ }).click();
+    const record = page.getByRole('dialog');
+    await expect(record).toContainText('Patriot');
+    await page.keyboard.press('Escape');
+    await expect(record).toHaveCount(0);
+    await expect(detail).toBeVisible();
+
+    await page.getByRole('checkbox', { name: 'Only pinned enemies' }).uncheck();
+    await bosses.getByRole('button', { name: 'Full screen', exact: true }).click();
+    await expect(bosses.getByRole('button', { name: 'Exit full screen', exact: true })).toBeFocused();
+    await expect(detail).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(bosses.getByRole('button', { name: 'Full screen', exact: true })).toBeFocused();
+    await expect(detail).toBeVisible();
+
+    await page.getByText('Plotted enemies', { exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Find plotted enemy' }).fill('Patriot');
+    // Opening the table is a press outside the chart, which clears the selection like any other.
+    await expect(detail).toHaveCount(0);
+    const row = page.getByRole('table').getByRole('button', { name: 'Patriot', exact: true }).first();
+    await row.click();
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
+    await expect(detail.getByRole('button', { name: /Patriot/ })).toBeVisible();
+
+    // A shared address restores the view, and the Operators tab still holds its own settings.
+    await page.waitForTimeout(400);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('tab', { name: 'Enemies' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('group', { name: 'Defense by Introduction date scatter plot' })).toBeVisible();
+    await expect(rank).toHaveText('Boss');
+    await expect(detail.getByRole('button', { name: /Patriot/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pinned enemies (1)' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+
+    await page.getByRole('tab', { name: 'Operators' }).click();
+    await expect(page.getByRole('group', { name: 'Attack by Release date scatter plot' })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Selected operator' }).getByRole('button', { name: 'SilverAsh', exact: true })).toBeVisible();
+    await expect(page).not.toHaveURL(/[?&]view=/);
+    void isMobile;
+  });
+}
+
+test('shows the enemy empty state and recovers when the enemy index fails once', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/enemies-index.json*', route => ++requests === 1 ? route.fulfill({ status: 503, body: '' }) : route.fallback());
+  await page.goto('/tools/trends?view=enemies&rank=Boss&movement=Flying&attack=Healing', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Enemies could not be loaded.')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry enemies' }).click();
+  await expect(page.getByText('Enemies could not be loaded.')).toHaveCount(0);
+  await expect(page.getByText('No enemies have values for both axes with these filters.')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'enemies plotted' })).toHaveText('0 of 0 enemies plotted');
+  await expect(page.getByRole('combobox', { name: 'Attack type' })).toHaveText('Healing');
+  const movement = page.getByRole('combobox', { name: 'Movement' });
+  await movement.click();
+  await page.getByRole('option', { name: 'Any movement', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Rank', exact: true }).click();
+  await page.getByRole('option', { name: 'All ranks', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'HP by Introduction date scatter plot' })).toBeVisible();
 });
