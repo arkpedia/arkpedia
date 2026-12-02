@@ -1,0 +1,12 @@
+{
+  "sitemap": "static",
+  "outsideRelease": "Projects base stats from the published Operators page instead of exporting a second roster.",
+  "nav": [
+    {
+      "group": "own",
+      "order": 15,
+      "label": "Operator Comparison",
+      "icon": "calculator"
+    }
+  ]
+}

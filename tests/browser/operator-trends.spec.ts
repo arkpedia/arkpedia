@@ -1,0 +1,271 @@
+import { expect, test } from '@playwright/test';
+
+test('offers base and community axes and recovers from unavailable rankings', async ({ page }) => {
+  let response = 0;
+  await page.route('**/api/community/rankings?*', async route => {
+    response++;
+    if (response === 1) return route.fulfill({ status: 503, json: { error: 'Unavailable' } });
+    return route.fulfill({ json: { contributors: 20, roster: [
+      { operator: 'Młynar', progress: { max: 75 } },
+      { operator: 'SilverAsh', progress: { max: 25 } },
+    ] } });
+  });
+
+  await page.goto('/guides/operator-trends?x=skill-dps&y=skill-hps&class=Guard', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL('/tools/operator-trends?x=skill-dps&y=skill-hps&class=Guard');
+  const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
+  await expect(chart).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Class', exact: true })).toHaveText('Guard');
+  const yAxis = page.getByRole('combobox', { name: 'Y axis' });
+  await yAxis.click();
+  const menu = page.getByRole('listbox', { name: 'Y axis' });
+  await expect(menu.getByRole('group')).toHaveCount(2);
+  await expect(menu.getByRole('group', { name: 'Base Stats' }).getByRole('option', { name: 'HP' })).toBeVisible();
+  await expect(menu.getByRole('group', { name: 'Community Stats' }).getByRole('option', { name: 'Built %' })).toBeVisible();
+  await yAxis.press('End');
+  const maxLevel = menu.getByRole('option', { name: 'Max level %' });
+  await expect(yAxis).toHaveAttribute('aria-activedescendant', (await maxLevel.getAttribute('id'))!);
+  await yAxis.press('Enter');
+  await expect(yAxis).toHaveText('Max level %');
+  await expect(page.getByText('Community stats unavailable.')).toBeVisible();
+  await expect(page.getByText('No operators have values for both axes')).toBeVisible();
+  await page.getByRole('button', { name: 'Retry community stats' }).click();
+  const community = page.getByRole('group', { name: 'Max level % by Release date scatter plot' });
+  await expect(community.getByRole('button', { name: 'Młynar', exact: true })).toBeVisible();
+  await expect(community.getByRole('button', { name: 'SilverAsh', exact: true })).toBeVisible();
+  await expect(page.getByText('20 opted-in accounts')).toBeVisible();
+});
+
+test('enlarges the Aciddrop portrait with zoom and restores its fitted size', async ({ page, context, isMobile }) => {
+  // Portrait delivery is independent of the chart. Measure a decoded image even when the asset CDN is unavailable.
+  await page.route('**/Aciddrop%20-%20Base.webp', route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="gray"/></svg>',
+  }));
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?operator=Aciddrop', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
+  const plot = chart.locator('[data-dragging]');
+  const selected = plot.getByRole('button', { name: 'Aciddrop', exact: true });
+  const image = selected.locator('img');
+  const portraitWidth = () => image.evaluate((img: HTMLImageElement) =>
+    img.naturalWidth && !img.hidden ? img.getBoundingClientRect().width : 0);
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(portraitWidth).toBe(16);
+  await expect(plot.locator('[data-portrait="false"]').first()).toBeVisible();
+
+  const portraitCenter = async () => {
+    await image.scrollIntoViewIfNeeded();
+    const box = (await image.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  if (isMobile) {
+    await chart.getByRole('button', { name: 'Zoom in' }).click();
+    await expect.poll(portraitWidth).toBeGreaterThanOrEqual(20);
+
+    const center = await portraitCenter();
+    const session = await context.newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', offsets: number[]) =>
+      session.send('Input.dispatchTouchEvent', {
+        type, touchPoints: offsets.map((offset, id) => ({ x: center.x + offset, y: center.y, id })),
+      });
+    await touch('touchStart', [-10, 10]);
+    await touch('touchMove', [-45, 45]);
+    await touch('touchEnd', []);
+    await session.detach();
+    await expect.poll(portraitWidth).toBeGreaterThanOrEqual(46);
+  } else {
+    const center = await portraitCenter();
+    await page.mouse.move(center.x, center.y);
+    await page.mouse.wheel(0, -120);
+    await expect.poll(portraitWidth).toBeGreaterThanOrEqual(19);
+    await page.mouse.wheel(0, -620);
+    await expect.poll(portraitWidth).toBeGreaterThanOrEqual(48);
+  }
+
+  const size = await portraitWidth();
+  const plotSize = (await plot.boundingBox())!;
+  expect(size).toBeLessThanOrEqual(Math.min(64, Math.floor(Math.min(plotSize.width, plotSize.height) / 5)));
+  await chart.getByRole('button', { name: 'Reset view' }).click();
+  await expect.poll(portraitWidth).toBe(16);
+  await expect(selected).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('keeps every pinned portrait outlined through selection, filtering and unpinning', async ({ page, isMobile }) => {
+  await page.route(/\/(?:Delphine|Ebenholz)%20-%20Base\.webp$/, route => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="gray"/></svg>',
+  }));
+  await page.route('**/Aciddrop%20-%20Base.webp', route => route.fulfill({ status: 404 }));
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?y=atk&pins=delphn%3A0%2Cebnhlz%3A0&operator=Ebenholz', { waitUntil: 'domcontentloaded' });
+
+  const chart = page.getByRole('group', { name: 'Attack by Release date scatter plot' });
+  const plot = chart.locator('[data-dragging]');
+  const marker = (name: string) => plot.getByRole('button', { name, exact: true });
+  const delphine = marker('Delphine');
+  const ebenholz = marker('Ebenholz');
+  const assertPinnedPortrait = async (operator: typeof delphine) => {
+    await expect(operator).toHaveAccessibleDescription('Pinned operator');
+    const portrait = operator.locator('img:not([hidden])');
+    await expect(portrait).toBeVisible();
+    await expect(portrait).toHaveCSS('outline-width', '2px');
+    await expect(portrait).toHaveCSS('outline-style', 'solid');
+  };
+  await expect(ebenholz).toHaveAttribute('aria-pressed', 'true');
+  await assertPinnedPortrait(delphine);
+  await assertPinnedPortrait(ebenholz);
+
+  await page.getByRole('button', { name: 'Deselect operator' }).click();
+  await expect(ebenholz).toHaveAttribute('aria-pressed', 'false');
+  await assertPinnedPortrait(delphine);
+  await assertPinnedPortrait(ebenholz);
+  await chart.press('Home');
+  await expect(plot.locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(ebenholz).toHaveAttribute('aria-pressed', 'false');
+  await expect(delphine).toHaveAttribute('aria-pressed', 'false');
+  await assertPinnedPortrait(delphine);
+  await assertPinnedPortrait(ebenholz);
+
+  await page.getByRole('button', { name: 'Pin operators (2)', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Pin an operator' }).fill('Aciddrop');
+  await page.getByRole('option', { name: 'Aciddrop', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pin operators (3)', exact: true })).toBeVisible();
+  const aciddrop = marker('Aciddrop');
+  await expect(aciddrop).toHaveAccessibleDescription('Pinned operator');
+  await expect(aciddrop.locator('img[hidden]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Deselect operator' }).click();
+  await expect(aciddrop).toHaveAttribute('aria-pressed', 'false');
+  await expect(aciddrop.locator('span').first()).toHaveCSS('outline-width', '2px');
+
+  const onlyPinned = page.getByRole('checkbox', { name: 'Only pinned operators' });
+  await onlyPinned.check();
+  await expect(plot.getByRole('button')).toHaveCount(3);
+  await expect(page).toHaveURL(url => url.searchParams.get('pins')?.startsWith('delphn:0,ebnhlz:0,') === true
+    && url.searchParams.get('onlyPinned') === '1');
+  await onlyPinned.uncheck();
+  await page.getByRole('button', { name: 'Unpin Delphine' }).click();
+  await expect(delphine).not.toHaveAttribute('data-pinned', 'true');
+  await expect(delphine.locator('span').first()).toHaveCSS('outline-style', 'none');
+  await page.setViewportSize({ width: isMobile ? 360 : 1000, height: 850 });
+  await assertPinnedPortrait(ebenholz);
+  await expect(aciddrop.locator('span').first()).toHaveCSS('outline-width', '2px');
+});
+
+test('chooses any operator at the same release date and rarity from one plotted point', async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(theme => localStorage.setItem('theme', theme), isMobile ? 'light' : 'dark');
+  await page.goto('/tools/operator-trends?y=rarity', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'Rarity by Release date scatter plot' });
+  const group = chart.getByRole('button', { name: '10 overlapping operators', exact: true })
+    .and(chart.locator('[title*="16 Jan 2020"]'));
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  const chooser = chart.getByRole('region', { name: '10 operators at this point' });
+  const choose = (name: string) => chooser.getByRole('button', { name, exact: true });
+  await expect(group.getByText('10', { exact: true })).toBeVisible();
+  await group.getByText('10', { exact: true }).click();
+  await choose('SilverAsh').click();
+  await expect(detail.getByRole('link', { name: 'SilverAsh', exact: true })).toBeVisible();
+  await expect(group).toHaveCount(1);
+  await expect(group.locator('img')).toHaveAttribute('src', /SilverAsh/);
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  await expect(chart.getByRole('button', { name: 'Angelina', exact: true })).toHaveCount(0);
+
+  const count = group.getByText('10', { exact: true });
+  await expect(count).toBeVisible();
+  await count.click();
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  await expect(chooser.getByRole('heading')).toBeFocused();
+  for (const name of ['Angelina', 'Exusiai', 'Eyjafjalla', 'Hoshiguma', 'Ifrit', 'Nightingale', 'Saria', 'Shining', 'Siege', 'SilverAsh']) {
+    await expect(choose(name)).toBeVisible();
+  }
+  await expect(choose('SilverAsh')).toHaveAttribute('aria-pressed', 'true');
+  await choose('Angelina').click();
+  await expect(chooser).toHaveCount(0);
+  await expect(detail.getByRole('link', { name: 'Angelina', exact: true })).toBeVisible();
+  await expect(group.locator('img')).toHaveAttribute('src', /Angelina/);
+
+  await chart.press('Enter');
+  await expect(chooser.getByRole('heading')).toBeFocused();
+  await chooser.getByRole('heading').press('Escape');
+  await expect(chooser).toHaveCount(0);
+  await expect(chart).toBeFocused();
+  await expect(detail.getByRole('link', { name: 'Angelina', exact: true })).toBeVisible();
+
+  await group.press('Enter');
+  await choose('SilverAsh').click();
+  await detail.getByRole('button', { name: 'Pin operator', exact: true }).click();
+  await expect(group).toHaveAttribute('data-pinned', 'true');
+  await expect(group).toHaveAccessibleDescription('Contains pinned operators');
+  await group.click();
+  await expect(choose('SilverAsh')).toHaveAccessibleDescription('Pinned operator');
+  await choose('Angelina').click();
+  await expect(group.locator('img')).toHaveAttribute('src', /Angelina/);
+  await detail.getByRole('button', { name: 'Deselect operator' }).click();
+  await expect(group.locator('img')).toHaveAttribute('src', /SilverAsh/);
+
+  const onlyPinned = page.getByRole('checkbox', { name: 'Only pinned operators' });
+  await onlyPinned.check();
+  await expect(group).toHaveCount(0);
+  await chart.getByRole('button', { name: 'SilverAsh', exact: true }).click();
+  await expect(detail.getByRole('link', { name: 'SilverAsh', exact: true })).toBeVisible();
+  await onlyPinned.uncheck();
+  await expect(group).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+});
+
+for (const theme of ['dark', 'light']) {
+  test(`pans and zooms Operator Trends (${theme})`, async ({ page, context, isMobile }, info) => {
+    await page.addInitScript(value => localStorage.setItem('theme', value), theme);
+    await page.goto('/tools/operator-trends', { waitUntil: 'domcontentloaded' });
+    const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
+    const plot = chart.locator('[data-dragging]');
+    await expect(plot.locator('[data-portrait="false"]').first()).toBeVisible();
+    if (theme === 'light') await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    await plot.scrollIntoViewIfNeeded();
+    const box = (await plot.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const marks = () => plot.locator('button').evaluateAll(elements => elements.map(mark => [
+      Number.parseFloat(mark.style.left).toFixed(3), Number.parseFloat(mark.style.bottom).toFixed(3),
+    ]));
+    const original = await marks();
+    expect(original.length).toBeGreaterThan(100);
+
+    if (isMobile) {
+      const session = await context.newCDPSession(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', offsets: number[]) =>
+        session.send('Input.dispatchTouchEvent', { type, touchPoints: offsets.map((offset, id) => ({ x: x + offset, y, id })) });
+      await touch('touchStart', [-20, 20]);
+      await touch('touchMove', [-55, 55]);
+      await touch('touchEnd', []);
+      await session.detach();
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.wheel(0, -400);
+    }
+    await expect.poll(async () => (await marks()).length).toBeLessThan(original.length);
+    const zoomed = await marks();
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 30, y - 20, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(marks).not.toEqual(zoomed);
+    await expect(page.getByText('Select a point for its values and build.')).toBeVisible();
+
+    await chart.getByRole('button', { name: 'Reset view' }).click();
+    await expect.poll(marks).toEqual(original);
+    await chart.press('+');
+    await expect.poll(marks).not.toEqual(original);
+    await chart.press('Shift+ArrowLeft');
+    await chart.press('0');
+    await chart.press('ArrowRight');
+    await expect(page.getByRole('complementary', { name: 'Selected operator' }).getByRole('link')).toBeVisible();
+    await chart.press('Escape');
+    await expect(page.getByText('Select a point for its values and build.')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth + 1));
+    if (process.env.ARKPEDIA_QA_CAPTURE) await chart.screenshot({ path: `${process.env.ARKPEDIA_QA_CAPTURE}/operator-trends-${info.project.name}-${theme}.png` });
+  });
+}
