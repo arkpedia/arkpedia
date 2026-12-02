@@ -94,6 +94,50 @@ test('nine retrospective routes select their exact original and rerun packs', ()
   assert.equal(eventEntrance('[Rerun] Such is the Joy of Our Reunion Rerun', 'en')?.id, 'act40sre');
 });
 
+test('Path of Life and What the Firelight Casts select only reviewed versions', () => {
+  const cases = [
+    ['[Rerun] What the Firelight Casts Rerun', 'cn/act22sre/d5c3107eb77b'],
+    ['[Side Story] Path of Life', 'cn/act34side/ec122068111b'],
+    ['[Rerun] Path of Life Rerun', 'en/act34sre/39c44448daab'],
+  ];
+  const origin = 'https://arkpedia.net';
+  for (const [name, folder] of cases) {
+    const path = '/events/' + encodeURIComponent(name);
+    for (const server of ['en', 'jp', 'kr']) {
+      const entrance = entranceForUrl(path, origin, server);
+      assert.equal(entrance?.id, folder.split('/')[1], name);
+      assert.equal(entrance?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(entranceForUrl(path, origin, 'cn'), null, name);
+  }
+  assert.equal(eventEntrance('[Side Story] What the Firelight Casts', 'en'), null);
+});
+
+test('seven archive routes select the correct original and rerun versions', () => {
+  const cases = [
+    ['[Rerun] Operation Originium Dust Rerun', 'cn/act1r6sre/94fece85b8ae'],
+    ['[Story Collection] To the Grinning Valley', 'cn/act16mini/3f0fde18f2b2'],
+    ['[Rerun] Il Siracusano Rerun', 'cn/act21sre/f94cfec540d1'],
+    ['[Rerun] Where Vernal Winds Will Never Blow Rerun', 'cn/act23sre/d1fce17c7b51'],
+    ['[Rerun] Hortus de Escapismo Rerun', 'cn/act26sre/e919af1658ed'],
+    ['[Intermezzo] Ending a Grand Overture', 'cn/act37side/cee7049f9ebb'],
+    ['[Rerun] Ending a Grand Overture Rerun', 'en/act37sre/a30888486b5e'],
+  ];
+  const origin = 'https://arkpedia.net';
+  for (const [name, folder] of cases) {
+    const path = '/events/' + encodeURIComponent(name);
+    for (const server of ['en', 'jp', 'kr']) {
+      const entrance = entranceForUrl(path, origin, server);
+      assert.equal(entrance?.id, folder.split('/')[1], name);
+      assert.equal(entrance?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(entranceForUrl(path, origin, 'cn'), null, name);
+  }
+  for (const name of ['Operation Originium Dust', 'Il Siracusano', 'Where Vernal Winds Will Never Blow', 'Hortus de Escapismo']) {
+    assert.equal(eventEntrance(`[Side Story] ${name}`, 'en'), null, name);
+  }
+});
+
 test('recovered menus match the calendar titles and Vremya translations', () => {
   for (const server of ['en', 'jp', 'kr']) {
     assert.equal(eventEntrance('[Story Collection] Bolívar Diagnosed', server)?.id, 'act21mini');

@@ -1,6 +1,6 @@
 {
   "note": "Code-owned support list: reviewed native players only. Upcoming Global events use reviewed CN source packs when Global assets are unavailable. Game records and original recoveries remain in their data/asset repositories.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/147d05b8f846133e801c3b4663a6d71ce5964471/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/66a46fe38e8455cac84e62c993b67c3b7bce0fe4/",
   "entries": [
     {
       "id": "act42side",
@@ -249,6 +249,76 @@
       "title": "Such is the Joy of Our Reunion",
       "rerun": false,
       "folder": "event-transitions/players/en/act40side/e8ca4689643d"
+    },
+    {
+      "id": "act22sre",
+      "server": "en",
+      "title": "What the Firelight Casts",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act22sre/d5c3107eb77b"
+    },
+    {
+      "id": "act34side",
+      "server": "en",
+      "title": "Path of Life",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act34side/ec122068111b"
+    },
+    {
+      "id": "act34sre",
+      "server": "en",
+      "title": "Path of Life",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act34sre/39c44448daab"
+    },
+    {
+      "id": "act1r6sre",
+      "server": "en",
+      "title": "Operation Originium Dust",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act1r6sre/94fece85b8ae"
+    },
+    {
+      "id": "act16mini",
+      "server": "en",
+      "title": "To the Grinning Valley",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act16mini/3f0fde18f2b2"
+    },
+    {
+      "id": "act21sre",
+      "server": "en",
+      "title": "Il Siracusano",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act21sre/f94cfec540d1"
+    },
+    {
+      "id": "act23sre",
+      "server": "en",
+      "title": "Where Vernal Winds Will Never Blow",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act23sre/d1fce17c7b51"
+    },
+    {
+      "id": "act26sre",
+      "server": "en",
+      "title": "Hortus de Escapismo",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act26sre/e919af1658ed"
+    },
+    {
+      "id": "act37side",
+      "server": "en",
+      "title": "Ending a Grand Overture",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act37side/cee7049f9ebb"
+    },
+    {
+      "id": "act37sre",
+      "server": "en",
+      "title": "Ending a Grand Overture",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act37sre/a30888486b5e"
     }
   ]
 }
