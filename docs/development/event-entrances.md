@@ -3,8 +3,9 @@
 Supported event links keep their normal Next.js navigation and history. A trusted,
 unmodified click (including keyboard activation) arms the fullscreen entrance;
 Back/Forward and direct loads do not replay it. Reduced motion bypasses playback.
-The modal fades quickly to black, runs the reviewed native timeline, then shrinks
-its final menu artwork into the edge-to-edge event backdrop. Theme-coloured translucent panels sit above the same menu artwork.
+The modal fades quickly to black, runs the reviewed native timeline, then hands
+off to the matching edge-to-edge event backdrop. Theme-coloured translucent
+panels sit above the same menu artwork.
 Skip, Escape, navigation cancellation, missing/slow assets and WebGL failure all
 release the overlay and page-audio hold. Navigation never waits for the animation.
 
@@ -23,8 +24,14 @@ bits and color-write masks. Unsupported mask operations and runtime-populated
 menus that fail visual review are not enabled. Recovered game
 callbacks are never executed.
 
-Native entrance SFX starts at the recorded cue. The event theme is prepared under
-the overlay and released at the end of the native timeline, as docking begins.
+Reviewed Spine 3.8.99 foregrounds use their original animation, atlas and
+skeleton. The player prewarms the sealed atlas and skeleton text alongside the
+scene textures, and uses the same load budget and fallback as the other entrances.
+
+Native entrance SFX starts at the recorded cue. A scene can supply a legacy `sound`
+or an ordered `sounds` set. A set uses one clock and one gain, and plays when all
+cues are ready within the existing entrance load budget. The event theme is prepared
+under the overlay and released at the end of the native timeline, as docking begins.
 Both use the existing Event Music choice, external-media consent, volume and
 event interruption/restoration of personal playback. A cancelled intro stops its SFX; normal completion lets its
 tail finish. Browsing Background Music has been retired; personal playback is controlled by the music player.
@@ -34,6 +41,13 @@ available, following the main player's Data saver choice for YouTube playback.
 While an entrance holds playback, official themes resolve their signed audio
 address ahead without borrowing the personal queue's preloader. The handoff can
 start directly from the CDN; a failed/expired preparation uses ordinary streaming.
+An entrance can opt into a verified lobby music cue by recording CID and its
+offset in the animation. With Event Music and media consent enabled, the page
+player can start the matching official recording once the animation reaches
+the cue, then continue it through the handoff. It buffers the recording on its
+own paused audio element ahead of the cue. Alignment with native game
+footage places the cues about 1.3 seconds into People, A People, 1.4 seconds
+into Crossing, and 1.1 seconds into Critical Phase Transition.
 Flurry, Act or Die and Bolívar Diagnosed have no recovered serialized entrance SFX cue;
 their animations do not receive an invented sound association or timing.
 
@@ -56,11 +70,19 @@ their animations do not receive an invented sound association or timing.
    source Preview and deployed journey, including silent, skip, reduced motion,
    loading failure and Back/Forward. Confirm the CDN serves the actual pack.
 
-Assets warm on event-link hover/focus and keep one prepared scene. Playback is
+So Long, Adele's rerun has separate reviewed day and night folders under the
+same source hash. The day pack applies from 06:00 up to 18:00 in the selected
+game server's wall time. The night pack covers the rest of the day. The event
+page prefers its regular artwork until the reader's clock is available. Link
+activation locks the selected folder through playback and docking, while direct
+pages refresh at the next boundary and when the window regains focus.
+
+Assets warm on event-link hover/focus and keep one prepared scene keyed by its
+physical asset URL. Playback is
 bounded by a short load budget; it skips instead of leaving a blocking black
 screen on an unavailable or slow connection. Fullscreen art covers the viewport
-without stretching; unusual aspects crop its edges as
-it settles into the event backdrop below the site navigation.
+without stretching. A reviewed scene with `portraitFit: "contain"` shows the full
+authored frame in portrait and then fades into the event backdrop.
 
 For local frame review, run
 `node scripts/audits/event-entrance-review.mjs <asset-repo>/event-transitions/players`.

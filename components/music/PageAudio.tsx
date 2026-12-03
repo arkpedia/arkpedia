@@ -9,7 +9,7 @@ import { songAllowed } from '@/lib/music/songFilter';
 import { MAIN_AUDIO_START } from '@/lib/music/pageMusic';
 import { songTitle } from '@/lib/music/musicPolish';
 import { publishPagePlayback, clearPagePlayback } from '@/lib/music/pageAudioPlayback';
-import { useEventEntranceAudioHold } from '@/lib/events/eventEntranceContext';
+import { useEventEntranceAudio } from '@/lib/events/eventEntranceContext';
 import { msrTrackId } from '@/lib/music/trackId';
 import { msrAudioAddress } from '@/lib/music/audioElement';
 import { audioLinkExpiry } from '@/lib/music/monsterSirenAudio';
@@ -18,22 +18,24 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 type Status = 'loading' | 'playing' | 'paused' | 'blocked' | 'error';
 /** A separate page-owned engine: never borrows the main player's queue, song or clock. */
 type AudioPreference = 'eventMusic';
-export default function PageAudio({ musicId, pageKey, preference, allowEndfield = false, suspended = false }: { musicId: string | null; pageKey: string; preference: AudioPreference; allowEndfield?: boolean; suspended?: boolean }) {
+export default function PageAudio({ musicId, pageKey, preference, entranceFolder, allowEndfield = false, suspended = false }: { musicId: string | null; pageKey: string; preference: AudioPreference; entranceFolder?: string; allowEndfield?: boolean; suspended?: boolean }) {
   // Each page owns its engine; the enabled setting persists across navigation.
-  return <PageAudioSession key={`${pageKey}:${musicId}`} musicId={musicId} preference={preference} allowEndfield={allowEndfield} suspended={suspended} />;
+  return <PageAudioSession key={`${pageKey}:${musicId}`} musicId={musicId} preference={preference} entranceFolder={entranceFolder} allowEndfield={allowEndfield} suspended={suspended} />;
 }
-function PageAudioSession({ musicId, preference, allowEndfield, suspended }: { musicId: string | null; preference: AudioPreference; allowEndfield: boolean; suspended: boolean }) {
+function PageAudioSession({ musicId, preference, entranceFolder, allowEndfield, suspended }: { musicId: string | null; preference: AudioPreference; entranceFolder?: string; allowEndfield: boolean; suspended: boolean }) {
   const enabled = useSiteSetting(preference), consent = usePrivacyChoice('externalMedia');
   const { isPlaying, starting, buffering, volume, excludeCopyrighted, includeEndfield, dataSaver } = useMusicPlayer();
-  const entranceHold = useEventEntranceAudioHold();
+  const [song, setSong] = useState<MusicCatalogueSong | null>(null), [status, setStatus] = useState<Status>('loading');
+  const officialCid = song?.cid && (!song.videoId || !dataSaver) ? song.cid : undefined;
+  const { hold: entranceHold, lobbyCid } = useEventEntranceAudio(entranceFolder, officialCid);
   const mainBusy = isPlaying || starting || buffering || entranceHold || suspended;
   const owner = useRef({});
   const busy = useRef(mainBusy), engine = useRef<PlaybackEngine | null>(null);
+  const activeLobbyCid = useRef(lobbyCid);
   const host = useRef<HTMLDivElement>(null), attempt = useRef<() => void>(() => {});
-  const [song, setSong] = useState<MusicCatalogueSong | null>(null), [status, setStatus] = useState<Status>('loading');
   const statusRef = useRef<Status>('loading'), volumeRef = useRef(volume);
   const catalogueUrl = useContentUrl()(MUSIC_CATALOGUE_PATH);
-  busy.current = mainBusy; volumeRef.current = volume;
+  busy.current = mainBusy; volumeRef.current = volume; activeLobbyCid.current = lobbyCid;
   useEffect(() => {
     if (!enabled || !consent || !musicId) return;
     setSong(null); setStatus('loading'); statusRef.current = 'loading';
@@ -99,7 +101,12 @@ function PageAudioSession({ musicId, preference, allowEndfield, suspended }: { m
         const element = document.createElement('audio'); element.preload = 'none';
         let preparedAddress: string | undefined;
         const usable = (url: string | undefined) => url && (audioLinkExpiry(url, Date.now()) ?? 0) - Date.now() >= 70 * 60_000;
-        if (busy.current && track.cid) {
+        const preloadLobbyCid = busy.current && track.cid === activeLobbyCid.current ? track.cid : undefined;
+        if (preloadLobbyCid) {
+          // The page engine adopts this same, still-paused element when the cue arrives.
+          element.preload = 'auto';
+          element.src = msrAudioAddress(preloadLobbyCid);
+        } else if (busy.current && track.cid) {
           // Resolve the signed address under the intro, without playing or
           // borrowing the personal queue's preloader. The handoff skips the API.
           void fetchAsset(msrAudioAddress(track.cid), { method: 'HEAD', signal: abort.signal, credentials: 'omit' })

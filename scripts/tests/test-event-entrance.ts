@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { curveValue, eulerQuaternion } from '../../lib/events/gameUiPlayer';
-import { eventEntrance, entranceForUrl } from '../../lib/events/eventEntrance';
+import { eventEntrance, eventEntranceDefinition, entranceForUrl, nextEntranceBoundary } from '../../lib/events/eventEntrance';
+import { serverInstant } from '../../lib/time/servers.mjs';
+import { entranceCues, playEntranceSound, stopEntranceSound, type EntranceScene } from '../../lib/events/entranceSound';
 
 test('native curves preserve endpoints, Hermite slopes, weights and stepped keys', () => {
   assert.equal(curveValue([[0, 0, 0, 0, 0, 1/3, 1/3], [1, 1, 0, 0, 0, 1/3, 1/3]], .25), .15625);
@@ -181,4 +183,137 @@ test('Stars Don’t Sleep matches the original event and the reviewed CN player 
     assert.equal(eventEntrance('[Rerun] 星星不愿入睡 Rerun', server), null);
   }
   assert.equal(eventEntrance(title, 'cn'), null);
+});
+
+test('latest archive routes keep original and rerun packs separate', () => {
+  const cases = [
+    ['[Side Story – Celebration] Zwillingstürme im Herbst', 'cn/act29side/7b0306c2ebb3'],
+    ['[Rerun] Zwillingstürme im Herbst Rerun', 'cn/act29sre/92480fb06a9d'],
+    ['[Story Collection] See You Soon', 'cn/act18mini/f295dcb242db'],
+    ['[Side Story] Exodus from the Pale Sea', 'cn/act39side/585249d333db'],
+    ['[Rerun] Exodus from the Pale Sea Rerun', 'en/act39sre/0f3ad433ab2c'],
+    ['Dissociative Recombination', 'en/act2mainss/9b246f9a171f'],
+    ['[Rerun] Lone Trail Rerun', 'cn/act25sre/6898bb67cef1'],
+    ['[Side Story – Crossover] Operation Lucent Arrowhead', 'cn/act32side/a136386cf525'],
+  ];
+  for (const [name, folder] of cases) {
+    for (const server of ['en', 'jp', 'kr']) {
+      assert.equal(eventEntrance(name, server)?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(eventEntrance(name, 'cn'), null, name);
+  }
+  assert.equal(eventEntrance('[Side Story] Lone Trail', 'en'), null);
+  assert.equal(eventEntrance('[Rerun] Operation Lucent Arrowhead Rerun', 'en'), null);
+});
+
+test('Adele rerun uses the selected server wall clock at the native boundaries', () => {
+  const name = '[Rerun] So Long, Adele Rerun';
+  const base = 'event-transitions/players/en/act27sre/bd6f36d0c595';
+  const origin = 'https://arkpedia.net', href = '/events/' + encodeURIComponent(name);
+  for (const server of ['en', 'jp', 'kr'] as const) {
+    const start = serverInstant(2026, 12, 3, 6, server);
+    const end = serverInstant(2026, 12, 3, 18, server);
+    const tomorrow = serverInstant(2026, 12, 4, 6, server);
+    const definition = eventEntranceDefinition(name, server)!;
+    for (const { time, folder, next } of [
+      { time: start - 60_000, folder: 'night', next: start },
+      { time: start, folder: 'day', next: end },
+      { time: end - 60_000, folder: 'day', next: end },
+      { time: end, folder: 'night', next: tomorrow },
+    ]) {
+      assert.equal(eventEntrance(name, server, time)?.folder, `${base}/${folder}`);
+      assert.equal(entranceForUrl(href, origin, server, time)?.folder, `${base}/${folder}`);
+      assert.equal(nextEntranceBoundary(time, server, definition.dayNight!), next);
+    }
+    assert.equal(eventEntrance(name, server), null, 'static HTML must not pin a time-based variant');
+    assert.equal(eventEntrance('[Side Story] So Long, Adele', server, start), null);
+  }
+  const instant = Date.UTC(2026, 11, 3, 13);
+  assert.equal(eventEntrance(name, 'en', instant)?.folder, `${base}/day`);
+  assert.equal(eventEntrance(name, 'jp', instant)?.folder, `${base}/night`);
+});
+
+test('Portatori and native Spine entrances select the reviewed calendar versions', () => {
+  const cases = [
+    ['[Side Story – Celebration] I Portatori dei Velluti', 'cn/act38side/735627373ad3'],
+    ['[Rerun] I Portatori dei Velluti Rerun', 'en/act38sre/c12b80399d84'],
+    ['[Story Collection] A Kazdelian Rescue', 'cn/act17mini/24399bf48e52'],
+    ['Abnormal Spectrum', 'en/act3mainss/3a8a20333988'],
+    ['[Celebration] Critical Phase Transition', 'en/act4mainss/ca4e7d5efc43'],
+  ];
+  for (const [name, folder] of cases) {
+    const href = '/events/' + encodeURIComponent(name);
+    for (const server of ['en', 'jp', 'kr']) {
+      assert.equal(entranceForUrl(href, 'https://arkpedia.net', server)?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(entranceForUrl(href, 'https://arkpedia.net', 'cn'), null, name);
+  }
+  for (const title of ['A Kazdelian Rescue', 'Abnormal Spectrum', 'Critical Phase Transition']) {
+    assert.equal(eventEntrance(`[Rerun] ${title} Rerun`, 'en'), null);
+  }
+});
+
+test('native entrance accepts one legacy sound or an ordered set of authored sounds', () => {
+  const wolf = { file: 'wolf.mp3', offset: 0, duration: 3.4721 };
+  const laugh = { file: 'laugh.mp3', offset: .166667, duration: 2.5417 };
+  const scene: EntranceScene = { schemaVersion: 1, nodes: [], curves: [], textures: [], shaders: [], materials: [], width: 1920, height: 1080, duration: 4, clip: 'entry' };
+  assert.deepEqual(entranceCues(scene), []);
+  assert.deepEqual(entranceCues({ ...scene, sound: wolf }), [wolf]);
+  assert.deepEqual(entranceCues({ ...scene, sounds: [wolf, laugh], portraitFit: 'contain' }), [wolf, laugh]);
+});
+
+test('only the frame-aligned lobby recordings are cued inside their entrances', () => {
+  const cases = [
+    ['[Side Story] People, A People', '953948', 1.3],
+    ['[Story Collection] Crossing', '232227', 1.4],
+    ['[Celebration] Critical Phase Transition', '779451', 1.1],
+  ] as const;
+  for (const [title, cid, offset] of cases) {
+    assert.deepEqual(eventEntrance(title, 'en')?.lobbyMusicDuringEntrance, { cid, offset });
+  }
+  assert.equal(eventEntrance("[Rerun] The Masses' Travels Rerun", 'en')?.lobbyMusicDuringEntrance, undefined);
+});
+
+test('authored sounds share one gain and clock, keep their tail and both stop when skipped', () => {
+  const starts: number[] = [];
+  const connections: GainNode[] = [];
+  const nodes: { onended: (() => void) | null; stopped: boolean; disconnected: boolean }[] = [];
+  let reads = 0, suspensions = 0;
+  const context = {
+    get currentTime() { return 7 + reads++; },
+    createBufferSource() {
+      const node = {
+        onended: null,
+        stopped: false,
+        disconnected: false,
+        connect(gain: GainNode) { connections.push(gain); },
+        start(at: number) { starts.push(at); },
+        stop() { this.stopped = true; },
+        disconnect() { this.disconnected = true; },
+      };
+      nodes.push(node);
+      return node;
+    },
+    async suspend() { suspensions++; },
+  } as unknown as AudioContext;
+  const gain = { gain: { value: 0 } } as GainNode;
+  const audio = { context, gain, sources: new Set<AudioBufferSourceNode>() };
+  const cues = [{ file: 'wolf.mp3', offset: 0, duration: 3.4721 }, { file: 'laugh.mp3', offset: .166667, duration: 2.5417 }];
+  const buffers = [{}, {}] as AudioBuffer[];
+  playEntranceSound(audio, cues, buffers, 100);
+  assert.deepEqual(starts, [7, 7.166667]);
+  assert.deepEqual(connections, [gain, gain]);
+  assert.equal(gain.gain.value, .15);
+  nodes[1].onended?.();
+  assert.equal(suspensions, 0);
+  assert.equal(audio.sources.size, 1);
+  nodes[0].onended?.();
+  assert.equal(suspensions, 1);
+  assert.equal(audio.sources.size, 0);
+  playEntranceSound(audio, cues, buffers, 10);
+  stopEntranceSound(audio);
+  assert.ok(nodes.slice(2).every(node => node.stopped && node.disconnected && !node.onended));
+  assert.equal(gain.gain.value, .1);
+  assert.equal(audio.sources.size, 0);
+  assert.equal(suspensions, 2);
 });

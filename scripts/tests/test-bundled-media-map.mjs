@@ -19,6 +19,18 @@ test('entrance-only projection preserves all event paths, nested assets and shar
   assert.ok(!Object.hasOwn(compact.overrides,'models/unrelated/123456abcdef')); 
   assert.equal(compact.baseRevision,native.baseRevision);
 });
+test('a time-based entrance keeps both physical folders in the scoped map', () => {
+  const folder = 'event-transitions/players/en/act27sre/bd6f36d0c595';
+  const timed = { ...entrances, entries: [{ folder, dayNight: { dayStart: 6, nightStart: 18 } }] };
+  const maps = { ...native, overrides: {
+    ...native.overrides, [folder + '/day']: physical, [folder + '/night']: current,
+  } };
+  const compact = bundledMediaMap(repo, old, maps, { entrances: timed, fullReferences: new Set() });
+  const result = { [repo]: { [old]: compact } };
+  assert.equal(mediaRevision(result, repo, old, folder + '/day/scene.json'), physical);
+  assert.equal(mediaRevision(result, repo, old, folder + '/night/menu.webp'), current);
+  assert.ok(!Object.hasOwn(compact.overrides, 'models/unrelated/123456abcdef'));
+});
 test('broad game-data use, other revisions and unrecognized catalogue layouts retain complete maps',()=>{
   const fullReferences=new Set([`${repo}/${old}`]);
   assert.equal(bundledMediaMap(repo,old,native,{entrances,fullReferences}),native);

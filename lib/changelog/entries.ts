@@ -34,8 +34,7 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    at: '2026-12-03T09:45:00Z',
-    title: 'Trends',
+    at: '2026-12-03T10:34:34Z',
     added: [{
       title: 'Enemies in Trends',
       detail: 'Operator Trends is now Trends, with an Enemies view on a log scale you can switch to linear.',
@@ -55,6 +54,11 @@ export const CHANGELOG: ChangelogEntry[] = [
       title: 'Exclude outliers from Trends',
       detail: 'Take a point such as a 100 million HP joke enemy off the chart, and put it back from the list under it.',
       href: '/tools/trends',
+    }],
+    changed: [{
+      title: 'Original lobby music in event intros',
+      detail: 'With Event Music on, the original tracks start during “People, A People”, Crossing, and Critical Phase Transition.',
+      href: '/schedule?past=1',
     }],
   },
   {

@@ -75,7 +75,8 @@ import { rewardSummary, type RewardSummary } from '@/lib/events/rewardSummary';
 import { getAllOperators } from '@/lib/operators/operators';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorHref } from '@/lib/operators/operatorHref';
-import { eventEntrance, entranceAsset } from '@/lib/events/eventEntrance';
+import { entranceAsset } from '@/lib/events/eventEntrance';
+import { useEventEntranceArt } from '@/lib/events/eventEntranceContext';
 import EventStartTimesDialog from '@/components/schedule/EventStartTimesDialog';
 import { managedPages } from '@/lib/page-visibility/settings';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
@@ -276,9 +277,10 @@ export default function EventDetailPage({
      hydration like the dates: both sit in boxes of a fixed shape, so the swap moves nothing. A CG
      set stays: the board's art stands in for the poster only. */
   const modeImages = mode?.poster ? [mode.poster] : images;
-  const entrance = eventEntrance(name, server);
+  const entrance = useEventEntranceArt(name, server);
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
-  const menuArt = entrance && failedMenu !== entrance.id ? entranceAsset(entrance, 'menu.webp') : null;
+  const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
+  const menuArt = menuUrl !== failedMenu ? menuUrl : null;
   const regionalImages = artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
   const shownImages = menuArt ? [menuArt, ...(artAspect === CG_ASPECT ? regionalImages : [])] : regionalImages;
   const shownBannerImage = bannerName ? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
@@ -411,12 +413,13 @@ export default function EventDetailPage({
 
   return (
     <RewardDetailsProvider tickets={tickets} onPreviewOpenChange={setPreviewSceneOpen}>
-      <PageAudio musicId={eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" suspended={previewSceneOpen} />
+      <PageAudio musicId={eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
       <PageMeta title={name} description={`${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`} path={`/events/${encodeURIComponent(name)}`} image={menuArt ?? images[0] ?? poster ?? bannerImage} />
       <div className={activeImage ? 'event-page artwork-page' : 'event-page'}>
-      {activeImage && <div className="event-page-art" data-event-entrance-art={menuArt ? entrance?.id : undefined} aria-hidden="true">
-        <Image src={activeImage} alt="" fill sizes="100vw" style={{ objectFit: 'cover' }}
-          onError={() => { if (entrance && activeImage === menuArt) setFailedMenu(entrance.id); }} />
+      {activeImage && <div className="event-page-art" data-event-entrance-art={menuArt ? entrance?.id : undefined}
+        data-event-entrance-folder={menuArt ? entrance?.folder : undefined} aria-hidden="true">
+        <Image key={activeImage} src={activeImage} alt="" fill sizes="100vw" style={{ objectFit: 'cover' }}
+          onError={() => { if (activeImage === menuArt) setFailedMenu(menuArt); }} />
       </div>}
       <PageHeader slim={!!activeImage} inlineTrail={!!activeImage} className={activeImage ? 'artwork-heading' : undefined}
         back={{ href: '/schedule', label: 'Events' }}
