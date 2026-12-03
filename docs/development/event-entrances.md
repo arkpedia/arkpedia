@@ -41,6 +41,13 @@ available, following the main player's Data saver choice for YouTube playback.
 While an entrance holds playback, official themes resolve their signed audio
 address ahead without borrowing the personal queue's preloader. The handoff can
 start directly from the CDN; a failed/expired preparation uses ordinary streaming.
+An entrance can opt into a verified lobby music cue by recording CID and its
+offset in the animation. With Event Music and media consent enabled, the page
+player can start the matching official recording once the animation reaches
+the cue, then continue it through the handoff. It buffers the recording on its
+own paused audio element ahead of the cue. Alignment with native game
+footage places the cues about 1.3 seconds into People, A People, 1.4 seconds
+into Crossing, and 1.1 seconds into Critical Phase Transition.
 Flurry, Act or Die and Bolívar Diagnosed have no recovered serialized entrance SFX cue;
 their animations do not receive an invented sound association or timing.
 

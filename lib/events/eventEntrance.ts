@@ -10,6 +10,7 @@ export type EventEntrance = {
   aliases?: string[];
   rerun: boolean;
   folder: string;
+  lobbyMusicDuringEntrance?: { cid: string; offset: number };
 };
 type EntranceDefinition = EventEntrance & { dayNight?: { dayStart: number; nightStart: number } };
 const entries: EntranceDefinition[] = catalogue.entries;

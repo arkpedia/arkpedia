@@ -413,7 +413,7 @@ export default function EventDetailPage({
 
   return (
     <RewardDetailsProvider tickets={tickets} onPreviewOpenChange={setPreviewSceneOpen}>
-      <PageAudio musicId={eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" suspended={previewSceneOpen} />
+      <PageAudio musicId={eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
       <PageMeta title={name} description={`${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`} path={`/events/${encodeURIComponent(name)}`} image={menuArt ?? images[0] ?? poster ?? bannerImage} />
       <div className={activeImage ? 'event-page artwork-page' : 'event-page'}>
       {activeImage && <div className="event-page-art" data-event-entrance-art={menuArt ? entrance?.id : undefined}

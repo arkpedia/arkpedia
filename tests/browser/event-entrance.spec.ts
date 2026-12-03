@@ -6,6 +6,7 @@ import { signedHeads, stubMonsterSiren } from './monster-siren-stub';
 const schedulePath = '/schedule?past=1';
 const eventPath = '/events/' + encodeURIComponent("[Rerun] The Masses' Travels Rerun");
 const adelePath = '/events/' + encodeURIComponent('[Rerun] So Long, Adele Rerun');
+const crossingPath = '/events/' + encodeURIComponent('[Story Collection] Crossing');
 const dialog = (page: Page) => page.getByRole('dialog', { name: "Opening The Masses' Travels" });
 // A short, data-only native timeline keeps lifecycle tests independent of CDN availability.
 // Real recovered shader/art packs are reviewed separately on the checked-source Preview.
@@ -219,6 +220,80 @@ test('official event music prepares its address under the intro and starts from 
   expect(siren.resolves).toEqual([]);
   expect(siren.cdn.some(request => request.method === 'GET' && request.url.includes('/232236.wav'))).toBe(true);
 });
+
+for (const consent of [true, false]) {
+  test(`Crossing's verified lobby music ${consent ? 'starts during the entrance and continues through docking' : 'stays silent without media consent'}`, async ({ page, isMobile }) => {
+    test.setTimeout(60_000);
+    await stubYouTube(page, 'allow', { dataSaver: false, mediaConsent: false });
+    const siren = await stubMonsterSiren(page); await signedHeads(page);
+    await page.route('**/music-catalogue.json', route => route.fulfill({ json: {
+      songs: [{ cid: '232227', title: 'Crossing' }],
+    } }));
+    await page.addInitScript(consent => {
+      localStorage.setItem('arkpedia:settings', JSON.stringify({ version: 3, values: { eventMusic: true } }));
+      localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({
+        version: 1, analytics: false, externalMedia: consent, externalMediaChosen: true, savedAt: Date.now() - 1,
+      }));
+      const lobby = { starts: [] as { phase: string; at: number }[], animationStarted: null as number | null, audio: null as HTMLAudioElement | null };
+      Object.assign(window, { __crossingLobby: lobby });
+      new MutationObserver(records => {
+        if (lobby.animationStarted === null && records.some(record => record.target instanceof HTMLDialogElement
+          && record.target.matches('dialog.event-entrance[data-phase="playing"]'))) lobby.animationStarted = performance.now();
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-phase'] });
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function() {
+        if (this instanceof HTMLAudioElement && /(?:music-audio\/232227|\/232227\.wav)/.test(this.src)) {
+          lobby.audio = this;
+          const phase = document.querySelector<HTMLDialogElement>('dialog.event-entrance[open]')?.dataset.phase ?? 'closed';
+          lobby.starts.push({ phase, at: performance.now() });
+        }
+        return play.call(this);
+      };
+    }, consent);
+    const requests = await media(page);
+    await page.route('**/act20mini/*/scene.json', route => route.fulfill({ json: { ...scene, duration: 6, sound: null } }));
+    await page.goto(schedulePath, { waitUntil: 'domcontentloaded' });
+    const link = await eventLink(page, crossingPath);
+    if (isMobile) await link.tap();
+    else await link.click();
+    const intro = page.getByRole('dialog', { name: 'Opening Crossing', exact: true });
+    const playback = page.locator('[data-page-audio]');
+    const lobby = () => page.evaluate(() => {
+      const { starts, animationStarted, audio } = (window as unknown as {
+        __crossingLobby: { starts: { phase: string; at: number }[]; animationStarted: number | null; audio: HTMLAudioElement | null };
+      }).__crossingLobby;
+      return {
+        phases: starts.map(start => start.phase),
+        cueDelay: starts[0] && animationStarted !== null ? starts[0].at - animationStarted : null,
+        time: audio?.currentTime ?? 0, paused: audio?.paused ?? true,
+      };
+    });
+    await expect(intro).toHaveAttribute('data-phase', 'playing');
+    let playingTime = 0;
+    if (consent) {
+      await expect(playback).toHaveAttribute('data-page-audio', 'playing');
+      await expect(intro).toHaveAttribute('data-phase', 'playing');
+      await expect.poll(async () => (await lobby()).time).toBeGreaterThan(0);
+      playingTime = (await lobby()).time;
+      const began = await lobby();
+      expect(began.phases).toEqual(['playing']);
+      expect(began.cueDelay).toBeGreaterThanOrEqual(1300);
+    } else await expect(playback).toHaveCount(0);
+    await expect(intro).toHaveAttribute('data-phase', 'docking');
+    await expect(intro).toBeHidden();
+    if (consent) {
+      await expect(playback).toHaveAttribute('data-page-audio', 'playing');
+      const landed = await lobby();
+      expect(landed.phases).toEqual(['playing']);
+      expect(landed.paused).toBe(false);
+      expect(landed.time).toBeGreaterThan(playingTime);
+    } else {
+      expect((await lobby()).phases).toEqual([]);
+      expect([...siren.links, ...siren.resolves, ...siren.files]).toEqual([]);
+    }
+    expect(requests).not.toContain('entrance.wav');
+  });
+}
 
 test('native shader buffers, animated material values and soft masks render on the GPU', async ({ page }) => {
   await media(page);

@@ -171,6 +171,7 @@
       "server": "en",
       "title": "People, A People",
       "rerun": false,
+      "lobbyMusicDuringEntrance": { "cid": "953948", "offset": 1.3 },
       "folder": "event-transitions/players/en/act51side/6fb9679707d2"
     },
     {
@@ -199,6 +200,7 @@
       "server": "en",
       "title": "Crossing",
       "rerun": false,
+      "lobbyMusicDuringEntrance": { "cid": "232227", "offset": 1.4 },
       "folder": "event-transitions/players/en/act20mini/17edffab492e"
     },
     {
@@ -441,6 +443,7 @@
       "server": "en",
       "title": "Critical Phase Transition",
       "rerun": false,
+      "lobbyMusicDuringEntrance": { "cid": "779451", "offset": 1.1 },
       "folder": "event-transitions/players/en/act4mainss/ca4e7d5efc43"
     }
   ]

@@ -262,6 +262,18 @@ test('native entrance accepts one legacy sound or an ordered set of authored sou
   assert.deepEqual(entranceCues({ ...scene, sounds: [wolf, laugh], portraitFit: 'contain' }), [wolf, laugh]);
 });
 
+test('only the frame-aligned lobby recordings are cued inside their entrances', () => {
+  const cases = [
+    ['[Side Story] People, A People', '953948', 1.3],
+    ['[Story Collection] Crossing', '232227', 1.4],
+    ['[Celebration] Critical Phase Transition', '779451', 1.1],
+  ] as const;
+  for (const [title, cid, offset] of cases) {
+    assert.deepEqual(eventEntrance(title, 'en')?.lobbyMusicDuringEntrance, { cid, offset });
+  }
+  assert.equal(eventEntrance("[Rerun] The Masses' Travels Rerun", 'en')?.lobbyMusicDuringEntrance, undefined);
+});
+
 test('authored sounds share one gain and clock, keep their tail and both stop when skipped', () => {
   const starts: number[] = [];
   const connections: GainNode[] = [];
