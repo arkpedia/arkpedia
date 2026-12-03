@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-03T10:34:34Z',
+    changed: [{
+      title: 'Original lobby music in event intros',
+      detail: 'With Event Music on, the original tracks start during “People, A People”, Crossing, and Critical Phase Transition.',
+      href: '/schedule?past=1',
+    }],
+  },
+  {
     at: '2026-12-02T12:00:00Z',
     changed: [{
       title: 'Deploying on a stage map costs DP',
