@@ -207,15 +207,11 @@ jobs:
         if: (github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true') && (github.event_name == 'schedule' || inputs.refresh_upstream)
         env:
           GH_TOKEN: ${{ github.token }}
-          # The image repository's write key, for the story covers (main's run only: it is
-          # production's, and the dev channel publishes no art). The import publishes all other art.
-          CATALOGUE_IMAGE_DEPLOY_KEY: ${{ github.ref_name == 'main' && secrets.CATALOGUE_IMAGE_DEPLOY_KEY || '' }}
           # refresh-stage-data.sh adds its stages to this run instead of starting its own.
           ARKPEDIA_STAGE_RUN: '1'
           # The importer's step lists, in the data checkout: the holds its steps left in the
           # quarantine file are kept (run-stage.mjs declaredStages), and none of them runs again here.
           ARKPEDIA_IMPORTED_FROM: ${{ format('{0}/arkpedia-data/importer', runner.temp) }}
-          ARKPEDIA_ALLOW_SHRINK: ${{ inputs.allow_shrink }}
         run: |
           set -euo pipefail
           # Every command is a stage (scripts/content/run-stage.mjs). One that fails has what
@@ -229,7 +225,6 @@ jobs:
           # yesterday's.
           stage() { node scripts/content/run-stage.mjs run "$@"; }
           node scripts/content/run-stage.mjs begin
-          trap 'node scripts/content/run-stage.mjs end' EXIT
           # One commit per upstream mirror for the whole run, in data/upstream.lock.json.
           stage pin-upstream -- node scripts/content/pin-upstream.mjs
           # The CN tables, every one from the same mirror at one commit (Kengxxiao, else
@@ -239,12 +234,37 @@ jobs:
           # The EN tables, and the story chapters and covers (their source refuses GitHub's
           # runners, so arkpedia-data's import cannot read it).
           bash scripts/sync/refresh-stage-data.sh
-          # The story covers those staged under .cache/, published to arkpedia-image-assets
-          # (config/staged-art.json); then story-covers runs again, so its record points at them.
-          # With nothing staged, a no-op. A cover published re-pins the asset repositories
-          # (assets:update), as the import's own staged-art stage does. Its holds go under
-          # story-art, not staged-art, which the import's run owns.
+      # The story covers those staged under .cache/, published to arkpedia-image-assets
+      # (config/staged-art.json); then story-covers runs again, so its record points at them.
+      # With nothing staged, a no-op. A cover published re-pins the asset repositories
+      # (assets:update), as the import's own staged-art stage does. Its holds go under
+      # story-art, not staged-art, which the import's run owns. Kept in its own step so
+      # upstream scrapers never see CATALOGUE_IMAGE_DEPLOY_KEY.
+      - name: Publish staged story cover art
+        id: story-art
+        if: (github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true') && (github.event_name == 'schedule' || inputs.refresh_upstream)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The image repository's write key, for the story covers (main's run only: it is
+          # production's, and the dev channel publishes no art). The import publishes all other art.
+          CATALOGUE_IMAGE_DEPLOY_KEY: ${{ github.ref_name == 'main' && secrets.CATALOGUE_IMAGE_DEPLOY_KEY || '' }}
+          ARKPEDIA_STAGE_RUN: '1'
+          ARKPEDIA_IMPORTED_FROM: ${{ format('{0}/arkpedia-data/importer', runner.temp) }}
+        run: |
+          set -euo pipefail
+          stage() { node scripts/content/run-stage.mjs run "$@"; }
           stage story-art -- env STAGED_ART_STAGE=story-art bash scripts/sync/publish-catalogue-assets.sh --staged
+      - name: Refresh pull planner and content checks
+        id: refresh-post
+        if: (github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true') && (github.event_name == 'schedule' || inputs.refresh_upstream)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARKPEDIA_STAGE_RUN: '1'
+          ARKPEDIA_IMPORTED_FROM: ${{ format('{0}/arkpedia-data/importer', runner.temp) }}
+          ARKPEDIA_ALLOW_SHRINK: ${{ inputs.allow_shrink }}
+        run: |
+          set -euo pipefail
+          stage() { node scripts/content/run-stage.mjs run "$@"; }
           # The pull planner's sources and first clears, built with its own code (lib/pulls) from
           # the records the import left and the EN tables.
           stage banner-event-links -- node scripts/sync/sync-banner-event-links.mjs
@@ -261,6 +281,11 @@ jobs:
           # out (scripts/audits/check-payload-budgets.ts).
           stage payload-budgets -- npm run check:payload-budgets
           stage completeness --invariant --keep data/quarantine.json -- node scripts/content/check-completeness.mjs
+      - name: Finalize refresh stage report
+        if: ${{ !cancelled() && (steps.refresh.outcome == 'success' || steps.refresh.outcome == 'failure') }}
+        env:
+          ARKPEDIA_IMPORTED_FROM: ${{ format('{0}/arkpedia-data/importer', runner.temp) }}
+        run: node scripts/content/run-stage.mjs end
       # A run that does not refresh upstream (an editorial edit, which the watcher dispatches with
       # refresh_upstream=false) skips the refresh above and with it its palettes stage. A recipe or
       # review added on the editorial branch then left its palette automatic, and the palette test

@@ -244,21 +244,8 @@ jobs:
           NEXT_TELEMETRY_DISABLED: '1'
           ARKPEDIA_YOUTUBE_FEED_FIXTURE: tests/fixtures/youtube-feeds.xml
           NODE_ENV: production
-      - name: Cache Playwright Chromium
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium only
-        env:
-          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
-        run: |
-          if [ "$CACHE_HIT" = "true" ]; then
-            npx playwright install-deps chromium
-          else
-            npx playwright install --with-deps chromium
-          fi
+        uses: ./.github/actions/setup-playwright-chromium
       - name: Content updates and rollback without rebuilding
         run: |
           df -h "$TMPDIR" /tmp /dev/shm
@@ -369,21 +356,8 @@ jobs:
           path: .cache
       - name: Restore checked browser site
         run: node scripts/ci/browser-site.mjs restore
-      - name: Cache Playwright Chromium
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium only
-        env:
-          CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
-        run: |
-          if [ "$CACHE_HIT" = "true" ]; then
-            npx playwright install-deps chromium
-          else
-            npx playwright install --with-deps chromium
-          fi
+        uses: ./.github/actions/setup-playwright-chromium
       - name: Prepare browser shard
         env:
           SHARD_INDEX: ${{ matrix.index }}
