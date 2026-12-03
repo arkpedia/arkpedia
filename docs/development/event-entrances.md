@@ -70,8 +70,8 @@ physical asset URL. Playback is
 bounded by a short load budget; it skips instead of leaving a blocking black
 screen on an unavailable or slow connection. Fullscreen art covers the viewport
 without stretching. A reviewed scene with `portraitFit: "contain"` shows the full
-authored frame in portrait and docks that visible frame into the event backdrop
-below the site navigation.
+authored frame in portrait. As it docks, the frame grows uniformly to cover the
+event backdrop and clips to the backdrop edges.
 
 For local frame review, run
 `node scripts/audits/event-entrance-review.mjs <asset-repo>/event-transitions/players`.

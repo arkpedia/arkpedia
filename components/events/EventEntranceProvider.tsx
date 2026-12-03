@@ -8,6 +8,7 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 import { MAIN_AUDIO_START } from '@/lib/music/pageMusic';
 import { EventEntranceContext, EventEntranceLandingContext } from '@/lib/events/eventEntranceContext';
 import { entranceAsset, entranceForUrl, type EventEntrance } from '@/lib/events/eventEntrance';
+import { coverEntranceDock } from '@/lib/events/entranceLayout';
 import type { GameUiPlayer } from '@/lib/events/gameUiPlayer';
 import { entranceCues, fetchEntranceSound, playEntranceSound, stopEntranceSound, type EntranceAudio, type EntranceScene, type EntranceSound } from '@/lib/events/entranceSound';
 
@@ -147,12 +148,25 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       if (art?.dataset.eventEntranceFolder !== session.entry.folder) return false;
       const rect = art?.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= innerHeight) return false;
-      const contain = element.dataset.portraitFit === 'contain' && matchMedia('(orientation: portrait)').matches;
-      const scaleX = rect.width / (contain ? element.clientWidth : innerWidth);
-      const scaleY = rect.height / (contain ? element.clientHeight : innerHeight);
-      const left = rect.left - (contain ? element.offsetLeft * scaleX : 0);
-      const top = rect.top - (contain ? element.offsetTop * scaleY : 0);
-      setTarget({ '--entrance-x': `${left}px`, '--entrance-y': `${top}px`, '--entrance-scale-x': scaleX, '--entrance-scale-y': scaleY } as CSSProperties);
+      if (element.dataset.portraitFit === 'contain' && matchMedia('(orientation: portrait)').matches) {
+        const stage = element.parentElement;
+        if (!stage || !element.clientWidth || !element.clientHeight) return false;
+        const dock = coverEntranceDock({
+          left: element.offsetLeft, top: element.offsetTop, width: element.clientWidth, height: element.clientHeight,
+        }, rect, { width: stage.clientWidth, height: stage.clientHeight });
+        setTarget({
+          '--entrance-x': `${dock.x}px`,
+          '--entrance-y': `${dock.y}px`,
+          '--entrance-scale-x': dock.scale,
+          '--entrance-scale-y': dock.scale,
+          '--entrance-dock-clip': `inset(${dock.clip.map(edge => `${edge}px`).join(' ')})`,
+        } as CSSProperties);
+      } else {
+        setTarget({
+          '--entrance-x': `${rect.left}px`, '--entrance-y': `${rect.top}px`,
+          '--entrance-scale-x': rect.width / innerWidth, '--entrance-scale-y': rect.height / innerHeight,
+        } as CSSProperties);
+      }
       return true;
     };
     const resize = () => { if (docked) updateTarget(); };
