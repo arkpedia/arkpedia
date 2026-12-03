@@ -24,6 +24,7 @@ export default function HomeRedirect() {
     <Head>
       {/* No-JS / pre-hydration fallback -- redirects immediately even
           before router.replace() above has a chance to run. */}
+      <meta key="robots" name="robots" content="noindex" />
       <meta httpEquiv="refresh" content="0; url=/" />
     </Head>
   );

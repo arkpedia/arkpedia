@@ -169,6 +169,8 @@ const nextConfig = {
       },
       { source: '/guesser/palette', destination: '/games/color-palette', permanent: true },
       { source: '/guesser/recruitment', destination: '/games/recruitment-guesser', permanent: true },
+      { source: '/home', destination: '/', permanent: true },
+      { source: '/music/:albumId((?!discover$|discover/|guesser$).+)', destination: '/music', permanent: true },
     ];
   },
   images: {
@@ -316,6 +318,7 @@ const nextConfig = {
       // a copy kept by any cache would let a release through that the running build cannot
       // read, or hold one it can. After the broad .json rule, so it replaces that value.
       { source: '/build-info.json', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+      { source: '/_ccb/catalogue-:hash.json', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ];
   },
 };

@@ -49,7 +49,7 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
   const listed = usePageVisibility();
   return (
     <>
-      <PageMeta title="Game modes" description="Arknights game modes, and what each one is made of." path="/gamemodes" />
+      <PageMeta title="Game modes" description="Arknights game modes, and what each one is made of." path="/game-modes" />
       <PageHeader
         slim
         eyebrow="Rhodes Island // Mode rulebooks"

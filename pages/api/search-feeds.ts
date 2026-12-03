@@ -31,8 +31,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'GET, HEAD');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  const [videos, streams] = await Promise.all([
-    getLatestVideos(await youtubeChannels(), VIDEOS_PER_CHANNEL)
+  if (req.method === 'HEAD') {
+    res.setHeader('Cache-Control', CACHE);
+    return res.status(200).end();
+  }
+  const [videosResult, streamsResult] = await Promise.allSettled([
+    youtubeChannels()
+      .then((channels) => getLatestVideos(channels, VIDEOS_PER_CHANNEL))
       .then((raw) => enrichWithLiveStatus(raw, process.env.YOUTUBE_API_KEY))
       .then(async enriched => {
         const now = Date.now();
@@ -41,7 +46,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }),
     getLiveTwitchStreams(TWITCH_CATEGORY, TWITCH_STREAM_LIMIT, process.env.TWITCH_CLIENT_ID, process.env.TWITCH_CLIENT_SECRET),
   ]);
+  if (videosResult.status === 'rejected' && streamsResult.status === 'rejected') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(503).json({ entries: [] });
+  }
+  const videos = videosResult.status === 'fulfilled' ? videosResult.value : [];
+  const streams = streamsResult.status === 'fulfilled' ? streamsResult.value : [];
   const body: SiteSearchIndex = { entries: buildSiteSearchFeedEntries({ videos, streams }) };
-  res.setHeader('Cache-Control', CACHE);
+  res.setHeader('Cache-Control', videosResult.status === 'fulfilled' && streamsResult.status === 'fulfilled' ? CACHE : 'no-store');
   return res.status(200).json(body);
 }

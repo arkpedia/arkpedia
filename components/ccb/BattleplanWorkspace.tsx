@@ -31,9 +31,10 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   const matrixMode = mode === 'matrix';
   const seasons = useMemo(() => matrixMode ? matrixSeasons(matrix) : battleplanSeasons, [matrixMode, matrix, battleplanSeasons]);
   const firstSeason = seasons.find(row => row.maps.some(site => site.main && site.details)) ?? seasons[0];
-  const [seasonId, setSeason] = useState(firstSeason.id);
+  const [seasonId, setSeason] = useState(firstSeason?.id ?? '');
   const season = seasons.find(row => row.id === seasonId) ?? firstSeason;
-  const [mapId, setMap] = useState((firstSeason.maps.find(row => row.main) ?? firstSeason.maps[0]).id);
+  const firstMap = firstSeason?.maps.find(row => row.main) ?? firstSeason?.maps[0];
+  const [mapId, setMap] = useState(firstMap?.id ?? '');
   const [selections, setSelections] = useState<Record<string, string[]>>({});
   const [enemyId, setEnemy] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'map' | 'stage' | 'risks' | 'modifiers' | 'enemy' | 'presets' | null>(null);
@@ -46,39 +47,54 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
     squad.current?.focus({ preventScroll: true });
   }, []);
 
-  const map = season.maps.find(row => row.id === mapId) ?? season.maps[0];
-  const identity = `${season.id}/${map.id}`;
-  const details = map.details;
-  const enemies = details?.enemies ?? [];
-  const all = map.groups.flatMap(group => group.contracts);
+  const map = season?.maps.find(row => row.id === mapId) ?? season?.maps[0];
+  const identity = season && map ? `${season.id}/${map.id}` : '';
+  const details = map?.details;
+  const enemies = useMemo(() => details?.enemies ?? [], [details?.enemies]);
+  const all = useMemo(() => map?.groups.flatMap(group => group.contracts) ?? [], [map?.groups]);
   // The Matrix stage behind this map: it starts with its base indicators on.
-  const matrixStage = matrixMode ? matrix.find(row => row.id === season.id)?.stages.find(row => row.id === map.id) : undefined;
-  const initial = matrixStage ? baseSelection(matrixStage) : [];
-  const selected = selections[identity] ?? initial;
-  const active = all.filter(contract => selected.includes(contract.id));
-  const names = Object.fromEntries([...enemies, ...(details?.variants ?? [])].map(enemy => [enemy.id, enemy.name]));
-  const hiddenGroups = new Set(active.flatMap(contract => contract.effects
-    .filter(effect => effect.key === 'level_hidden_group_enable').map(effect => String(board(effect).key))));
+  const matrixStage = useMemo(
+    () => matrixMode && season && map ? matrix.find(row => row.id === season.id)?.stages.find(row => row.id === map.id) : undefined,
+    [matrixMode, matrix, season, map],
+  );
+  const initial = useMemo(() => matrixStage ? baseSelection(matrixStage) : [], [matrixStage]);
+  const selected = useMemo(() => selections[identity] ?? initial, [selections, identity, initial]);
+  const active = useMemo(() => all.filter(contract => selected.includes(contract.id)), [all, selected]);
+  const names = useMemo(
+    () => Object.fromEntries([...enemies, ...(details?.variants ?? [])].map(item => [item.id, item.name])),
+    [enemies, details?.variants],
+  );
+  const hiddenGroups = useMemo(() => new Set(active.flatMap(contract => contract.effects
+    .filter(effect => effect.key === 'level_hidden_group_enable').map(effect => String(board(effect).key)))), [active]);
   const fielded = (row: BattleplanEnemy) => !row.conditional || !row.hiddenGroups.length || row.hiddenGroups.some(id => hiddenGroups.has(id));
   const enemy = enemies.find(row => row.id === enemyId) ?? enemies.find(row => !row.conditional) ?? enemies[0];
   const replacedId = enemy ? replacementId(enemy.id, active) : null;
   const replacement = replacedId !== enemy?.id ? details?.variants.find(row => row.id === replacedId) : undefined;
   const combatEnemy = replacement ?? enemy;
-  const enemyStats = combatEnemy ? modifiedStats(combatEnemy.stats, active, { side: 'enemy', id: combatEnemy.id }) : null;
-  const score = matrixStage ? matrixScore(matrixStage, selected) : totalRisk(map.groups, selected);
-  const max = matrixStage ? maximumMatrixScore(matrixStage) : maximumRisk(map.groups);
+  const enemyStats = useMemo(
+    () => combatEnemy ? modifiedStats(combatEnemy.stats, active, { side: 'enemy', id: combatEnemy.id }) : null,
+    [combatEnemy, active],
+  );
+  const score = useMemo(
+    () => matrixStage ? matrixScore(matrixStage, selected) : totalRisk(map?.groups ?? [], selected),
+    [matrixStage, map?.groups, selected],
+  );
+  const max = useMemo(
+    () => matrixStage ? maximumMatrixScore(matrixStage) : maximumRisk(map?.groups ?? []),
+    [matrixStage, map?.groups],
+  );
   // What the ticked contracts change in the stage view: banned tiles, the conditional enemies they field, and swaps.
-  const stageRules = (() => {
+  const stageRules = useMemo(() => {
     const keys = (key: string) => active.flatMap(contract => contract.effects.filter(effect => effect.key === key).map(effect => String(board(effect).key)));
     // A group one contract switches on, another can switch off again.
     const off = new Set(keys('level_hidden_group_disable'));
     const groups = new Set(keys('level_hidden_group_enable').filter(id => !off.has(id)));
     // How many of each enemy's conditional spawns these groups put on the field.
     const spawns = (details?.hiddenSpawns ?? []).filter(row => groups.has(row.group));
-    const fielded = new Map<string, number>();
+    const fieldedMap = new Map<string, number>();
     for (const row of spawns) {
-      const slug = enemies.find(enemy => enemy.id === row.enemy_id)?.slug;
-      if (slug) fielded.set(slug, (fielded.get(slug) ?? 0) + row.count);
+      const slug = enemies.find(item => item.id === row.enemy_id)?.slug;
+      if (slug) fieldedMap.set(slug, (fieldedMap.get(slug) ?? 0) + row.count);
     }
     const replaced = Object.fromEntries(enemies.flatMap(row => {
       const id = replacementId(row.id, active);
@@ -87,13 +103,17 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
     }));
     return {
       blockedTiles: stageModifiers(details?.battle, active).blocked,
-      fieldedEnemies: fielded,
+      fieldedEnemies: fieldedMap,
       replacedEnemies: replaced,
       // Placed only when their route numbers are the map's own (BattleplanData.hiddenSpawnsPlaced).
       extraSpawns: hiddenSpawnsPlaced ? spawns : [],
       extraPaths: details?.hiddenPaths,
     };
-  })();
+  }, [active, details?.battle, details?.hiddenSpawns, details?.hiddenPaths, details?.variants, enemies, hiddenSpawnsPlaced]);
+
+  if (!season || !map) {
+    return <main className={styles.workspace}><p className={styles.empty}>{T.noStage}</p></main>;
+  }
   const close = () => setDialog(null);
   const openRisks = (groupId: string | null) => {
     if (dialog === 'risks' && groupId !== null && groupId === activeRiskGroup) {
@@ -156,13 +176,22 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   return <main className={styles.workspace}>
     {matrixMode ? <MatrixHub batches={matrix} batchId={season.id} stageId={map.id}
       onStage={value => { setMap(value); setEnemy(null); }}
-      onBatch={value => { if (value === seasonId) return; setSeason(value); setMap(matrix.find(row => row.id === value)!.stages[0].id); setEnemy(null); }} />
+      onBatch={value => {
+        if (value === seasonId) return;
+        const nextStage = matrix.find(row => row.id === value)?.stages[0];
+        setSeason(value);
+        if (nextStage) setMap(nextStage.id);
+        setEnemy(null);
+      }} />
     : <SeasonHub seasons={seasons} season={season} map={map} onMap={value => {
       setMap(value); setEnemy(null);
     }} onSeason={value => {
-      const next = seasons.find(row => row.id === value)!;
-      if (value === seasonId) return;
-      setSeason(value); setMap((next.maps.find(row => row.main) ?? next.maps[0]).id); setEnemy(null);
+      const next = seasons.find(row => row.id === value);
+      if (!next || value === seasonId) return;
+      const nextMap = next.maps.find(row => row.main) ?? next.maps[0];
+      setSeason(value);
+      if (nextMap) setMap(nextMap.id);
+      setEnemy(null);
     }} />}
     <div className={styles.workspaceBar}>
       <div className={styles.mapIdentity}>
@@ -173,14 +202,14 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
         </div>
       </div>
       <div className={styles.workspaceActions}>
-        {!matrixMode && <a href="#ccb-battlefields" className="ghost btn-sm">Battlefields</a>}
+        <a href="#ccb-battlefields" className="ghost btn-sm">{matrixMode ? MATRIX_TEXT.stagesJump : 'Battlefields'}</a>
         <button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={!details?.preview && !details?.fullPreview && !details?.layout}
           aria-label={T.mapOpen(map.name)} onClick={() => setDialog('map')}>Map</button>
         {!matrixMode && <button type="button" className={`ghost btn-sm ${styles.mobileRisks}`} aria-haspopup="dialog" onClick={() => openRisks(null)}>Risks</button>}
         {!matrixMode && <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => setDialog('presets')}>Presets</button>}
         <div className={styles.riskReadout}>
           <span className={styles.kicker}>{matrixMode ? MATRIX_TEXT.score : T.totalRisk}</span>
-          <output aria-label="Contract score" aria-live="polite">{matrixMode ? '' : '▲ '}{score}</output>
+          <output aria-label={matrixMode ? MATRIX_TEXT.score : 'Contract score'} aria-live="polite">{matrixMode ? '' : '▲ '}{score}</output>
           <span className={styles.groupScore}> / {max}</span>
         </div>
       </div>

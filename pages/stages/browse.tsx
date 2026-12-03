@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getStageTypeCounts } from '@/lib/stages/stages';
 import { TYPE_LABELS } from '@/lib/stages/stageTypes';
 import { fetchAsset } from '@/lib/assets/assetRetry';
+import { canonicalUrl } from '@/lib/seo/site';
 import StageDetailPanel, { type StageDetailData } from '@/components/stages/StageDetailPanel';
 
 interface Props {
@@ -166,17 +167,20 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
   const title = detail
     ? `${detail.stage.code || detail.stage.name || detail.stage.slug} -- Stage -- Arkpedia`
     : 'Stages -- Arkpedia';
+  const description = detail
+    ? `${[detail.stage.code, detail.stage.name].filter(Boolean).join(' ')}: map, enemies, drops and wave order.`
+    : 'Every Arknights stage, with its map, enemies and drops.';
+  const canonical = canonicalUrl('/stages/browse');
 
   return (
     <>
       <Head>
-        <title>{title}</title>
-        <meta
-          name="description"
-          content={detail
-            ? `${[detail.stage.code, detail.stage.name].filter(Boolean).join(' ')}: map, enemies, drops and wave order.`
-            : 'Every Arknights stage, with its map, enemies and drops.'}
-        />
+        <title key="title">{title}</title>
+        <meta key="description" name="description" content={description} />
+        <link key="canonical" rel="canonical" href={canonical} />
+        <meta key="og:title" property="og:title" content={detail ? `${detail.stage.code || detail.stage.name || detail.stage.slug} — Stages` : 'Stages'} />
+        <meta key="og:description" property="og:description" content={description} />
+        <meta key="og:url" property="og:url" content={canonical} />
       </Head>
       {/* Two lines, wide-aligned with the panes below. The full site header ran
           184px tall on a page whose left column wants every pixel of viewport it

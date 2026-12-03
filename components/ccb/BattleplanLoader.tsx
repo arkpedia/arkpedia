@@ -25,7 +25,7 @@ export default function BattleplanLoader({ catalogueUrl, mode = 'ccb' }: { catal
   }, [catalogueUrl, attempt]);
 
   if (data) return <BattleplanWorkspace {...data} mode={mode} />;
-  return <BattleplanLoading retry={failed ? () => {
+  return <BattleplanLoading mode={mode} retry={failed ? () => {
     setFailed(false);
     setAttempt(previous => previous + 1);
   } : undefined} />;

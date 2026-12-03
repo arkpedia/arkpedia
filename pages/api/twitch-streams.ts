@@ -14,6 +14,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Allow', 'GET, HEAD');
     return res.status(405).json({ error: 'Method not allowed' });
   }
+  if (req.method === 'HEAD') return res.status(200).end();
   const clientId = process.env.TWITCH_CLIENT_ID;
   const clientSecret = process.env.TWITCH_CLIENT_SECRET;
   if (!clientId || !clientSecret) return res.status(200).json({ streams: [], available: false });
@@ -21,7 +22,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     pending ??= getLiveTwitchStreams(TWITCH_CATEGORY, TWITCH_STREAM_LIMIT, clientId, clientSecret)
       .then(streams => (cached = { streams, checkedAt: Date.now() }))
       .finally(() => { pending = null; });
-    await pending;
+    try {
+      await pending;
+    } catch {
+      return res.status(503).json({ streams: cached?.streams ?? [], available: false });
+    }
   }
   return res.status(200).json({ ...cached, available: true });
 }

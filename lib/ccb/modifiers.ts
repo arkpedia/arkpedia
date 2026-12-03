@@ -253,13 +253,44 @@ export function resolvedDescription(contract: Contract): string {
   });
 }
 
+const DYNAMIC_ABILITIES: Record<string, string> = {
+  stunimmue: 'stun immunity',
+  silenceimmue: 'silence immunity',
+  frozenimmue: 'Freeze immunity',
+  sluggishimmue: 'Slow immunity',
+  unmovableimmue: 'Bind immunity',
+  attractedimmune: 'shift / pull immunity',
+  invisible: 'Invisible',
+};
+
+function formatDynamicAbility(raw: unknown): string {
+  const key = String(raw);
+  const known = DYNAMIC_ABILITIES[key.toLowerCase()];
+  if (known) return known;
+  return key
+    .replace(/immue$/i, ' immunity')
+    .replace(/immune$/i, ' immunity')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase();
+}
+
 export function effectSummary(effect: RuneEffect, names: Record<string, string> = {}): string | null {
   const bb = board(effect), key = effect.key;
   const ids = enemyIds(effect);
-  const classes = Object.entries(CLASSES).filter(([, bit]) => bit & (effect.selector.professionMask ?? 1023)).map(([name]) => name);
+  const mask = effect.selector.professionMask ?? 1023;
+  const classes = Object.entries(CLASSES).filter(([, bit]) => bit & mask).map(([name]) => name);
+  const allyTarget = classes.length === 8
+    ? 'All operators'
+    : classes.length
+      ? classes.join(' / ')
+      : mask & 256
+        ? 'Allied tokens / devices'
+        : mask === 0
+          ? 'Operators'
+          : 'All units';
   const target = key.startsWith('enemy_') || String(bb.key).includes('enemy_damage_scale')
     ? ids.length ? [...new Set(ids.map(id => names[id] ?? id))].join(' / ') : 'All enemies'
-    : classes.length === 8 ? 'All operators' : classes.join(' / ');
+    : allyTarget;
   const tile = effect.selector.heightTypeMask === 1 ? ' on ground tiles' : effect.selector.heightTypeMask === 2 ? ' on high tiles' : '';
   const duration = typeof bb.duration === 'number' ? ` for ${bb.duration}s after deployment` : '';
   if (/^(enemy|char)_attribute_(additive_mul|mul|add)$/.test(key) || key.startsWith('env_gbuff') && String(bb.key).startsWith('attr_common_global_buff[all_ally]')) {
@@ -288,7 +319,7 @@ export function effectSummary(effect: RuneEffect, names: Record<string, string> 
   }
   if (bb.key === 'character_extra_cost') return `On deployment: lose up to ${bb.cost} additional DP`;
   if (key === 'level_enemy_replace') return `Replace ${names[String(bb.key)] ?? bb.key} with ${names[String(bb.value)] ?? bb.value}`;
-  if (key === 'enemy_dynamic_ability_new') return `${target}: ${String(bb.key).replace('stunimmue', 'stun immunity').replace('silenceimmue', 'silence immunity').replace('frozenimmue', 'Freeze immunity').replace('invisible', 'Invisible')}`;
+  if (key === 'enemy_dynamic_ability_new') return `${target}: ${formatDynamicAbility(bb.key)}`;
   if (key === 'enemy_abnormal_immune') return `${target}: ${['sleeping', 'frozen', 'stun'].filter(attr => bb[attr]).map(attr => attr === 'sleeping' ? 'Sleep' : attr === 'frozen' ? 'Freeze' : 'Stun').join(' / ') || 'status'} immunity`;
   if (key === 'global_forbid_location') {
     const count = new Set(blockedLocations(bb.location)).size;

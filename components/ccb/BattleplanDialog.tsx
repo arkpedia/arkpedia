@@ -26,7 +26,7 @@ export default function BattleplanDialog({ label, onClose, children, wide = fals
     const dialog = ref.current;
     if (!dialog) return;
     const trigger = document.activeElement;
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     return () => {
       dialog.close();
       if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });

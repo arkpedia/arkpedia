@@ -9,7 +9,13 @@ export default async function maintenance(req: NextApiRequest, res: NextApiRespo
   const { env } = session;
   const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
   if (!origin) return void res.status(503).json({ error: 'The public site is unavailable.' });
-  if (req.method === 'GET') return void res.json(await maintenanceStatus(origin, env.NEXT_INC_CACHE_R2_BUCKET));
+  if (req.method === 'GET') {
+    try {
+      return void res.json(await maintenanceStatus(origin, env.NEXT_INC_CACHE_R2_BUCKET));
+    } catch {
+      return void res.status(503).json({ error: 'Could not read maintenance status. Reload to check.' });
+    }
+  }
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
     return void res.status(405).end();

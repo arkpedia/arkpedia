@@ -15,10 +15,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!db || !credential || env.ARKPEDIA_DEPLOYMENT_ROLE !== 'production') return res.status(404).end();
   const { source, path } = req.query;
   if (!validCommit(source) || typeof path !== 'string') return res.status(400).end();
-  const release = await releaseStore(db).read(source);
-  const origin = releaseReviewOrigin(release?.reviewOrigin);
-  if (!release?.version || !origin || !release.paths.includes(path)) return res.status(404).end();
-  const ticket = await signReview(reviewKey(credential, source), origin, 'ticket', path, 60);
+  let ticket: string;
+  let origin: string | null;
+  try {
+    const release = await releaseStore(db).read(source);
+    origin = releaseReviewOrigin(release?.reviewOrigin);
+    if (!release?.version || !origin || !release.paths.includes(path)) return res.status(404).end();
+    ticket = await signReview(reviewKey(credential, source), origin, 'ticket', path, 60);
+  } catch {
+    return res.status(503).end();
+  }
   const nonce = crypto.randomUUID();
   res.setHeader('Referrer-Policy', 'strict-origin');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');

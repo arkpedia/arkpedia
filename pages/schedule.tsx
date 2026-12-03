@@ -780,7 +780,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
 
       {showAllSkins && (
         <div className="modal-overlay" onClick={() => setShowAllSkins(false)}>
-          <div className="modal-box schedule-show-all-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box schedule-show-all-modal" role="dialog" aria-modal="true" aria-label={`${displayEvent?.name ?? 'Event'} — All Skins`} onClick={(e) => e.stopPropagation()}>
             <button type="button" className="back-btn" onClick={() => setShowAllSkins(false)}>
               ‹ Back
             </button>
