@@ -1,7 +1,9 @@
 name: Editorial content
 on:
+  repository_dispatch:
+    types: [editorial-content-updated]
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       after_run:
@@ -26,14 +28,15 @@ jobs:
       # The "Editorial edits unpublished" issue (scripts/content/editorial-watch.mjs).
       issues: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
+          persist-credentials: false
           sparse-checkout: |
             scripts/content
             scripts/deploy
             config
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
       - name: Resume held content after a Cloudflare deployment

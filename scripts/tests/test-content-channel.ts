@@ -104,11 +104,17 @@ test('only the editorial notifier can start workflows; the scraper keeps least p
   assert.equal(start.steps.length, 1, 'no checkout: the one step rechecks main editorial edits');
   assert.equal(start['runs-on'], 'ubuntu-latest');
   assert.equal(start.steps[0]['continue-on-error'], true, 'a failed dispatch never fails the release');
-  const refresh = workflow.jobs.prepare.steps.find(step => step.name === 'Refresh supported upstream records')!;
+  const storyArt = workflow.jobs.prepare.steps.find(step => step.name === 'Publish staged story cover art')!;
+  assert.ok(storyArt, 'story-art runs in its own step');
   // Only the image repository's key, for the story covers: arkpedia-data's import publishes all
   // other art, and the skin repository's key is its alone.
-  assert.equal(refresh.env?.CATALOGUE_IMAGE_DEPLOY_KEY, "${{ github.ref_name == 'main' && secrets.CATALOGUE_IMAGE_DEPLOY_KEY || '' }}");
-  assert.equal(refresh.env?.CATALOGUE_SKIN_DEPLOY_KEY, undefined);
+  assert.equal(storyArt.env?.CATALOGUE_IMAGE_DEPLOY_KEY, "${{ github.ref_name == 'main' && secrets.CATALOGUE_IMAGE_DEPLOY_KEY || '' }}");
+  assert.equal(storyArt.env?.CATALOGUE_SKIN_DEPLOY_KEY, undefined);
+  for (const step of workflow.jobs.prepare.steps) {
+    if (step.name !== 'Publish staged story cover art') {
+      assert.equal(step.env?.CATALOGUE_IMAGE_DEPLOY_KEY, undefined, `${step.name ?? 'step'} must not receive CATALOGUE_IMAGE_DEPLOY_KEY`);
+    }
+  }
   // The publisher stops on the dev channel before it asks for a key, so an empty one is never read there.
   const publisher = fs.readFileSync('scripts/sync/publish-catalogue-assets.sh', 'utf8');
   assert.ok(publisher.indexOf('"$ARKPEDIA_RELEASE_BRANCH" != main') < publisher.indexOf('CATALOGUE_IMAGE_DEPLOY_KEY:?'));

@@ -13,7 +13,7 @@ on:
         required: false
         default: ''
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17 21 * * *'
 permissions:
   contents: read
 concurrency:
@@ -32,8 +32,10 @@ jobs:
         run: |
           echo 'Native delivery requires the native mirror to remain enabled.'
           exit 1
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -86,18 +88,20 @@ jobs:
           ARKPEDIA_NATIVE_R2_SECRET_ACCESS_KEY: ${{ secrets.ARKPEDIA_NATIVE_R2_SECRET_ACCESS_KEY }}
           NATIVE_NEW_BYTES: ${{ vars.ARKPEDIA_NATIVE_ASSETS_MAX_NEW_BYTES }}
           NATIVE_TOTAL_BYTES: ${{ vars.ARKPEDIA_NATIVE_ASSETS_MAX_TOTAL_BYTES }}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: public-assets-mirror-${{ github.run_id }}
           path: .cache/r2-mirror-receipts.json
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: vars.ARKPEDIA_NATIVE_ASSETS_MIRROR == 'true' && vars.ARKPEDIA_UNIFIED_ASSETS != 'true'
         with:
           name: native-assets-mirror-${{ github.run_id }}
           path: .cache/native-assets-receipts.json
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 7
   deploy:
     if: github.ref == 'refs/heads/main' && inputs.image_revision == '' && inputs.animation_revision == '' && vars.ARKPEDIA_ASSETS_DELIVERY != 'native'
     needs: mirror
@@ -105,8 +109,10 @@ jobs:
     timeout-minutes: 10
     environment: public-assets
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -120,9 +126,10 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: '1ff51c10571eaa9934bc451e1bfdb361'
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_ASSETS_DEPLOY_TOKEN }}
           WRANGLER_SEND_METRICS: 'false'
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: public-assets-deployment-${{ github.run_id }}
           path: .cache/public-assets-deployment.json
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 7
