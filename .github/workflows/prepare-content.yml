@@ -46,12 +46,13 @@ jobs:
     # there would report a release that went out as failed, and skip the heartbeat.
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Use disk-backed temporary storage
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
           cache: npm
@@ -94,7 +95,7 @@ jobs:
       # one, so an outage of any single source never stops the day's run.
       - name: Load the last known upstream revisions
         if: github.event_name == 'schedule'
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/refresh-fingerprint
           key: refresh-fingerprint-${{ github.run_id }}
@@ -107,7 +108,7 @@ jobs:
         run: node scripts/content/refresh-fingerprint.mjs
       - name: Remember the upstream revisions
         if: github.event_name == 'schedule' && steps.upstream.outcome == 'success'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/refresh-fingerprint
           key: refresh-fingerprint-${{ github.run_id }}
@@ -125,7 +126,7 @@ jobs:
       - name: Reuse a successfully prepared input set
         id: prepared
         if: github.event_name == 'schedule'
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/prepared-inputs
           key: prepared-content-v2-${{ steps.compiler.outputs.source }}-${{ steps.upstream.outputs.fingerprint }}${{ steps.imports.outputs.head && format('-imports-{0}', steps.imports.outputs.head) || '' }}
@@ -189,7 +190,7 @@ jobs:
           # the release if one of them shrinks by more than 2% from here, unless this run
           # was dispatched with allow_shrink naming it.
           node scripts/content/check-completeness.mjs --record-baseline
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
         with:
           python-version: '3.12'
@@ -279,7 +280,7 @@ jobs:
 
       - name: Restore the public YouTube discovery archive
         if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/youtube-discovery/archive.json
           key: youtube-discovery-${{ github.run_id }}
@@ -290,14 +291,14 @@ jobs:
         run: node --import tsx scripts/sync/sync-youtube-discovery.ts
       - name: Keep the public YouTube discovery archive
         if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/youtube-discovery/archive.json
           key: youtube-discovery-${{ github.run_id }}
 
       - name: Restore cached YouTube categories
         if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/youtube-discovery/topics.json
           key: youtube-topics-${{ github.run_id }}
@@ -314,7 +315,7 @@ jobs:
         run: node --import tsx scripts/sync/sync-youtube-topics.ts
       - name: Keep cached YouTube categories
         if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/youtube-discovery/topics.json
           key: youtube-topics-${{ github.run_id }}
@@ -563,7 +564,7 @@ jobs:
           fi
       - name: Keep discovery evidence on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: content-refresh-evidence
           path: |
