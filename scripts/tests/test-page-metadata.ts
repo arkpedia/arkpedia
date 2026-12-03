@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { canonicalUrl, pageTitle, SITE_ORIGIN } from '../../lib/seo/site';
+import { breadcrumbJsonLd, eventJsonLd, operatorJsonLd, serializeJsonLd, websiteJsonLd } from '../../lib/seo/structuredData';
 
 /* Every page says what it is: a title, a description and the address it is indexed under, through
  * PageMeta (components/layout/PageMeta.tsx). Before it, 794 of the 839 published pages shared
@@ -63,4 +64,44 @@ test('pages/_app.tsx keys its fallback tags the way PageMeta does, so a page\'s 
     assert.match(app, new RegExp(`key="${key}"`), `_app keys ${key}`);
     assert.match(meta, new RegExp(`key="${key}"`), `PageMeta keys ${key}`);
   }
+  assert.match(meta, /jsonLd && !noindex/);
+});
+
+test('structured data helpers produce valid Schema.org payloads and escape closing script tags', () => {
+  const site = websiteJsonLd();
+  assert.equal(site['@type'], 'WebSite');
+  assert.equal(site.url, 'https://www.arkpedia.net/');
+  const action = site.potentialAction as { target: { urlTemplate: string } };
+  assert.equal(action.target.urlTemplate, 'https://www.arkpedia.net/search?s={search_term_string}');
+
+  const crumbs = breadcrumbJsonLd([
+    { name: 'Home', path: '/' },
+    { name: 'Operators', path: '/operators' },
+  ]);
+  assert.equal(crumbs['@type'], 'BreadcrumbList');
+  assert.equal((crumbs.itemListElement as Array<{ item: string }>)[1].item, 'https://www.arkpedia.net/operators');
+
+  const operator = operatorJsonLd({
+    name: "Ch'en</script>",
+    description: 'Guard',
+    path: "/operators/Ch'en",
+    image: '/operators/chen.webp',
+  });
+  assert.equal(operator.length, 2);
+  assert.equal((operator[1] as { '@type': string })['@type'], 'WebPage');
+  assert.deepEqual((operator[1] as { primaryImageOfPage: unknown }).primaryImageOfPage, {
+    '@type': 'ImageObject',
+    url: 'https://www.arkpedia.net/operators/chen.webp',
+  });
+  assert.equal(serializeJsonLd(operator).includes('</script>'), false);
+  assert.equal(serializeJsonLd(operator).includes('\\u003c/script>'), true);
+
+  const event = eventJsonLd({
+    name: 'Il Siracusano',
+    description: 'Side Story',
+    path: '/events/Il%20Siracusano',
+    image: null,
+  });
+  assert.equal((event[1] as { '@type': string })['@type'], 'WebPage');
+  assert.equal('primaryImageOfPage' in event[1], false);
 });

@@ -4,9 +4,10 @@ import { skinKey } from '@/lib/skins/skinAvailability';
 import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { communityOperators } from '@/lib/community/catalogues';
 import PageAudio from '@/components/music/PageAudio';
-import { useReleaseTable } from '@/lib/content/context';
+import { useContentUrl, useReleaseTable } from '@/lib/content/context';
 import { eventMusicId, type PageMusicTable } from '@/lib/music/pageMusic';
 import PageMeta from '@/components/layout/PageMeta';
+import { eventJsonLd } from '@/lib/seo/structuredData';
 import { scheduleModeRelease } from '@/lib/schedule/modeReleases';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { permanentEventListing, modeDetails, type ModeDetails } from '@/lib/events/modeDetails';
@@ -253,6 +254,7 @@ export default function EventDetailPage({
   rewardNote = null,
   videos = [],
 }: Props) {
+  const contentUrl = useContentUrl();
   const pageMusic = useReleaseTable<PageMusicTable>('page-music');
   const { server, schedule, globalSchedule } = useRegionalTime();
   const regionalWindow = schedule?.events?.[name];
@@ -411,10 +413,16 @@ export default function EventDetailPage({
   const extraOperators = [...welfareOperators.map(op => ({ ...op, kind: 'welfare' as const })), ...rewardOperators.map(op => ({ ...op, kind: 'free' as const }))];
 
 
+  const metaPath = `/events/${encodeURIComponent(name)}`;
+  const metaDescription = `${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`;
+  const metaImage = menuArt ?? images[0] ?? poster ?? bannerImage ?? null;
+  const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
+
   return (
     <RewardDetailsProvider tickets={tickets} onPreviewOpenChange={setPreviewSceneOpen}>
       <PageAudio musicId={eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
-      <PageMeta title={name} description={`${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`} path={`/events/${encodeURIComponent(name)}`} image={menuArt ?? images[0] ?? poster ?? bannerImage} />
+      <PageMeta title={name} description={metaDescription} path={metaPath} image={metaImage}
+        jsonLd={eventJsonLd({ name, description: metaDescription, path: metaPath, image: metaPicture })} />
       <div className={activeImage ? 'event-page artwork-page' : 'event-page'}>
       {activeImage && <div className="event-page-art" data-event-entrance-art={menuArt ? entrance?.id : undefined}
         data-event-entrance-folder={menuArt ? entrance?.folder : undefined} aria-hidden="true">

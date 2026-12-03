@@ -17,6 +17,7 @@ import {
 import type { BattleplanData, BattleplanEnemy } from '@/lib/ccb/types';
 import type { PresetRisks } from '@/lib/ccb/presets';
 import { baseSelection, matrixScore, matrixSeasons, maximumMatrixScore, toggleIndicator } from '@/lib/ccb/matrix';
+import { buildBattleplanSearch, defaultBattleplanTarget, defaultSeasonMap, parseBattleplanUrl } from '@/lib/ccb/urlState';
 import { MatrixBoard, MatrixHub } from '@/components/matrix/MatrixWorkspace';
 import { MATRIX_TEXT } from '@/components/matrix/strings';
 import styles from './Battleplan.module.css';
@@ -30,12 +31,14 @@ const riskSection = (id: string) => `ccb-risk-${id}`;
 export default function BattleplanWorkspace({ seasons: battleplanSeasons, operators, operatorIcons, source, stageTileLegend, hiddenSpawnsPlaced, matrix, mode = 'ccb' }: BattleplanData & { mode?: 'ccb' | 'matrix' }) {
   const matrixMode = mode === 'matrix';
   const seasons = useMemo(() => matrixMode ? matrixSeasons(matrix) : battleplanSeasons, [matrixMode, matrix, battleplanSeasons]);
-  const firstSeason = seasons.find(row => row.maps.some(site => site.main && site.details)) ?? seasons[0];
-  const [seasonId, setSeason] = useState(firstSeason?.id ?? '');
+  const { season: firstSeason } = defaultBattleplanTarget(seasons);
+  const [initialUrl] = useState(() =>
+    parseBattleplanUrl(typeof window === 'undefined' ? '' : window.location.search, seasons, matrixMode, matrix),
+  );
+  const [seasonId, setSeason] = useState(initialUrl.seasonId);
   const season = seasons.find(row => row.id === seasonId) ?? firstSeason;
-  const firstMap = firstSeason?.maps.find(row => row.main) ?? firstSeason?.maps[0];
-  const [mapId, setMap] = useState(firstMap?.id ?? '');
-  const [selections, setSelections] = useState<Record<string, string[]>>({});
+  const [mapId, setMap] = useState(initialUrl.mapId);
+  const [selections, setSelections] = useState<Record<string, string[]>>(initialUrl.selections);
   const [enemyId, setEnemy] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'map' | 'stage' | 'risks' | 'modifiers' | 'enemy' | 'presets' | null>(null);
   const [activeRiskGroup, setActiveRiskGroup] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
     squad.current?.focus({ preventScroll: true });
   }, []);
 
-  const map = season?.maps.find(row => row.id === mapId) ?? season?.maps[0];
+  const map = season?.maps.find(row => row.id === mapId) ?? defaultSeasonMap(season);
   const identity = season && map ? `${season.id}/${map.id}` : '';
   const details = map?.details;
   const enemies = useMemo(() => details?.enemies ?? [], [details?.enemies]);
@@ -59,6 +62,23 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   );
   const initial = useMemo(() => matrixStage ? baseSelection(matrixStage) : [], [matrixStage]);
   const selected = useMemo(() => selections[identity] ?? initial, [selections, identity, initial]);
+  const seasonDefaultMapId = defaultSeasonMap(season)?.id ?? '';
+  useEffect(() => {
+    if (!season || !map) return;
+    const nextSearch = buildBattleplanSearch({
+      currentSearch: window.location.search,
+      seasonId: season.id,
+      mapId: map.id,
+      selected,
+      defaultSeasonId: firstSeason?.id ?? '',
+      seasonDefaultMapId,
+      defaultSelected: initial,
+      matrixMode,
+    });
+    if (nextSearch !== window.location.search) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${nextSearch}${window.location.hash}`);
+    }
+  }, [season, map, selected, firstSeason?.id, seasonDefaultMapId, initial, matrixMode]);
   const active = useMemo(() => all.filter(contract => selected.includes(contract.id)), [all, selected]);
   const names = useMemo(
     () => Object.fromEntries([...enemies, ...(details?.variants ?? [])].map(item => [item.id, item.name])),
@@ -112,7 +132,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   }, [active, details?.battle, details?.hiddenSpawns, details?.hiddenPaths, details?.variants, enemies, hiddenSpawnsPlaced]);
 
   if (!season || !map) {
-    return <main className={styles.workspace}><p className={styles.empty}>{T.noStage}</p></main>;
+    return <main className={styles.workspace} data-mode={mode}><p className={styles.empty}>{T.noStage}</p></main>;
   }
   const close = () => setDialog(null);
   const openRisks = (groupId: string | null) => {
@@ -146,8 +166,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       onClick={() => setDialog('modifiers')}>Active modifiers</button>}
   </section>;
 
-  function renderModifiers() {
-    return <>
+  const renderModifiers = () => <>
       {active.length ? <ul className={styles.activeList}>
         {activeModifierSummaries(active, names).map(summary => {
           const icon = all.find(contract => contract.id === summary.id)?.icon;
@@ -171,9 +190,8 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
         </li>)}</ul>}
       </details>
     </>;
-  }
 
-  return <main className={styles.workspace}>
+  return <main className={styles.workspace} data-mode={mode}>
     {matrixMode ? <MatrixHub batches={matrix} batchId={season.id} stageId={map.id}
       onStage={value => { setMap(value); setEnemy(null); }}
       onBatch={value => {

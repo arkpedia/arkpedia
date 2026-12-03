@@ -35,7 +35,7 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
   const tiers=useRef<HTMLDivElement>(null);
   const tierOpener=useRef<{id:string;button:HTMLButtonElement}|null>(null);
   const [filters,set]=useQueryRecord(defaults),[shown,setShown]=useState(30),[zooming,setZooming]=useState(false);
-  const {error,saved,draft,failures,pending,load,save,reloadSaved,ready}=useSkinRatings(owner),hold=useSwitchHold('skin-ratings');
+  const {error,saved,draft,failures,pending,retry,save,reloadSaved,ready}=useSkinRatings(owner),hold=useSwitchHold('skin-ratings');
   const catalogue=useMemo(()=>new Map(skins.map(skin=>[skin.id,skin])),[skins]);
   const selected=catalogue.get(filters.skin),results=policy.results && (!policy.open || filters.view==='results');
   const ranking=useSkinRatingResults(results);
@@ -126,7 +126,7 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
               </label>
             </div>}
           </div>
-          {error&&<p className="notice notice-danger" role="status">{error} <button className="ghost btn-sm" onClick={()=>void load().catch(()=>{})}>Retry</button></p>}
+          {error&&<p className="notice notice-danger" role="status">{error} <button className="ghost btn-sm" onClick={()=>void retry()}>Retry</button></p>}
           {tierList?<div className={styles.ratedTiers} ref={tiers} role="group" aria-label="Your ratings tier list">
             {[...groups].map(([score,entries])=><section className={styles.tier} key={score} aria-label={`Your rating ${score} out of 10`}>
               <div className={styles.tierScore} aria-hidden="true">{score}/10</div>
