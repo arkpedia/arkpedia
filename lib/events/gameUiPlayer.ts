@@ -1,6 +1,7 @@
 /** Original Unity UI curves and GLES3 programs, in a reviewed data-only scene. */
 import { fetchAsset } from '../assets/githubRetry.mjs';
-import type { createGameUiSpine, GameUiSpineSource } from './gameUiSpine';
+import type { createGameUiSpine } from './gameUiSpine';
+import { fetchGameUiSpineAssets, type GameUiSpineSource, type GameUiSpineText } from './gameUiSpineAssets';
 
 type Vec = number[];
 type Key = [number, number, number | null, number | null, number, number, number];
@@ -214,7 +215,7 @@ export class GameUiPlayer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     this.defaults.set(name, texture); return texture;
   }
-  async load(base: URL, signal: AbortSignal, blobs?: Blob[]): Promise<void> {
+  async load(base: URL, signal: AbortSignal, blobs?: Blob[], spine?: GameUiSpineText[]): Promise<void> {
     const gl = this.gl;
     const textures = Promise.all(this.scene.textures.map(async (t, index) => {
       let blob = blobs?.[index];
@@ -233,26 +234,22 @@ export class GameUiPlayer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap(t.wrapU)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap(t.wrapV));
       bitmap.close(); this.textures[index] = texture;
     }));
-    await Promise.all([textures, this.loadSpineGraphics(base, signal)]);
+    await Promise.all([textures, this.loadSpineGraphics(base, signal, spine)]);
   }
-  private async loadSpineGraphics(base: URL, signal: AbortSignal): Promise<void> {
+  private async loadSpineGraphics(base: URL, signal: AbortSignal, prepared?: GameUiSpineText[]): Promise<void> {
     const sources = this.scene.spineGraphics;
     if (!sources?.length) return;
-    const { createGameUiSpine } = await import('./gameUiSpine');
-    const read = async (file: string) => {
-      const result = await fetchAsset(new URL(file, base).href, { signal });
-      if (!result.ok) throw new Error('Event Spine source unavailable');
-      return result.text();
-    };
-    await Promise.all(sources.map(async source => {
+    const [{ createGameUiSpine }, texts] = await Promise.all([
+      import('./gameUiSpine'), prepared ?? fetchGameUiSpineAssets(sources, base, signal),
+    ]);
+    if (this.disposed || signal.aborted) return;
+    sources.forEach((source, index) => {
       const image = this.nodes[source.node]?.image;
       const texture = image?.texture == null ? null : this.scene.textures[image.texture];
       if (!texture) throw new Error('Event Spine artwork unavailable');
-      const [atlas, skeleton] = await Promise.all([read(source.atlasFile), read(source.skeletonFile)]);
-      if (!this.disposed && !signal.aborted) {
-        this.spineGraphics.set(source.node, createGameUiSpine(this.gl, source, texture, atlas, skeleton));
-      }
-    }));
+      const { atlas, skeleton } = texts[index];
+      this.spineGraphics.set(source.node, createGameUiSpine(this.gl, source, texture, atlas, skeleton));
+    });
   }
   private program(vertex: string, fragment: string): Program {
     const gl = this.gl;

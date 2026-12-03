@@ -1,17 +1,6 @@
 import { spine } from '../vendor/spine-3.8/spine-webgl';
 
-export type GameUiSpineSource = {
-  node: number;
-  atlasFile: string;
-  atlasPage: string;
-  skeletonFile: string;
-  animation: string;
-  skin: string;
-  start: number;
-  scale: number;
-  timeScale: number;
-  loop: boolean;
-};
+import type { GameUiSpineSource } from './gameUiSpineAssets';
 
 export function createGameUiSpine(
   gl: WebGL2RenderingContext,

@@ -9,10 +9,18 @@ import { MAIN_AUDIO_START } from '@/lib/music/pageMusic';
 import { EventEntranceContext, EventEntranceLandingContext } from '@/lib/events/eventEntranceContext';
 import { entranceAsset, entranceForUrl, type EventEntrance } from '@/lib/events/eventEntrance';
 import { coverEntranceDock } from '@/lib/events/entranceLayout';
-import type { GameUiPlayer } from '@/lib/events/gameUiPlayer';
 import { entranceCues, fetchEntranceSound, playEntranceSound, stopEntranceSound, type EntranceAudio, type EntranceScene, type EntranceSound } from '@/lib/events/entranceSound';
+import type { GameUiPlayer } from '@/lib/events/gameUiPlayer';
+import { fetchGameUiSpineAssets, type GameUiSpineText } from '@/lib/events/gameUiSpineAssets';
 
-type Prepared = { scene: EntranceScene; textures: Blob[]; cues: EntranceSound[]; sound: Promise<ArrayBuffer[] | null> | null; url: string };
+type Prepared = {
+  scene: EntranceScene;
+  textures: Blob[];
+  cues: EntranceSound[];
+  sound: Promise<ArrayBuffer[] | null> | null;
+  spine?: GameUiSpineText[];
+  url: string;
+};
 type Session = { id: number; entry: EventEntrance; pathname: string };
 type Phase = 'black' | 'playing' | 'docking' | 'fading';
 const BLACK_MS = 160, DOCK_MS = 560, FADE_MS = 180, LOAD_BUDGET_MS = 1800;
@@ -54,12 +62,15 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       const base = new URL('.', url);
       const cues = entranceCues(scene);
       const soundBytes = preferences.current.audioAllowed && cues.length ? fetchEntranceSound(cues, base, abort.signal) : null;
-      const textures = await Promise.all(scene.textures.map(async t => {
-        const r = await fetchAsset(new URL(t.file, base).href, { signal: abort.signal });
-        if (!r.ok) throw new Error('Entrance artwork unavailable');
-        return r.blob();
-      }));
-      return { scene, textures, cues, sound: soundBytes, url };
+      const [textures, spine] = await Promise.all([
+        Promise.all(scene.textures.map(async t => {
+          const r = await fetchAsset(new URL(t.file, base).href, { signal: abort.signal });
+          if (!r.ok) throw new Error('Entrance artwork unavailable');
+          return r.blob();
+        })),
+        scene.spineGraphics?.length ? fetchGameUiSpineAssets(scene.spineGraphics, base, abort.signal) : undefined,
+      ]);
+      return { scene, textures, cues, sound: soundBytes, spine, url };
     })();
     cache.current = { url, abort, promise };
     void promise.catch(() => { if (cache.current?.promise === promise) cache.current = null; });
@@ -181,7 +192,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
         element.style.setProperty('--entrance-aspect', String(prepared.scene.width / prepared.scene.height));
       }
       player = new module.GameUiPlayer(element, prepared.scene);
-      await player.load(new URL('.', prepared.url), abort.signal, prepared.textures);
+      await player.load(new URL('.', prepared.url), abort.signal, prepared.textures, prepared.spine);
       let buffers: AudioBuffer[] | null = null;
       const audio = sound.current;
       if (preferences.current.audioAllowed && audio && prepared.cues.length) {
