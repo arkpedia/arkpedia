@@ -5,6 +5,7 @@ import { signedHeads, stubMonsterSiren } from './monster-siren-stub';
 // The fixed entrance fixture is historical; its lifecycle must outlive its event window.
 const schedulePath = '/schedule?past=1';
 const eventPath = '/events/' + encodeURIComponent("[Rerun] The Masses' Travels Rerun");
+const adelePath = '/events/' + encodeURIComponent('[Rerun] So Long, Adele Rerun');
 const dialog = (page: Page) => page.getByRole('dialog', { name: "Opening The Masses' Travels" });
 // A short, data-only native timeline keeps lifecycle tests independent of CDN availability.
 // Real recovered shader/art packs are reviewed separately on the checked-source Preview.
@@ -29,9 +30,9 @@ async function media(page: Page, fail: boolean | 'slow' = false) {
   });
   return requests;
 }
-async function eventLink(page: Page) {
+async function eventLink(page: Page, destination = eventPath) {
   await expect(page.getByRole('button', { name: 'Past', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  const link = page.locator(`a[href="${eventPath}"]`).first();
+  const link = page.locator(`a[href="${destination}"]`).first();
   // Keep the historical fixture reachable after newer events fill the first batch.
   while (!await link.count()) {
     const more = page.locator('.load-on-scroll');
@@ -318,4 +319,43 @@ test('native entrance takes audio from a playing personal song and restores it o
   await page.goBack(); await expect(page).toHaveURL(/\/schedule\?past=1$/);
   await expect.poll(async()=>(await youtube(page))?.state).toBe(1);
   expect((await youtube(page))?.videoId).toBe(song);
+});
+
+test('Adele replaces a warmed night scene at dawn and docks on the day artwork', async ({ page, isMobile }) => {
+  test.setTimeout(60_000);
+  const request = new Set<string>();
+  const dawn = new Date(Date.UTC(2026, 11, 3, 13));
+  await page.clock.setFixedTime(new Date(dawn.getTime() - 60_000));
+  await page.addInitScript(() => {
+    localStorage.setItem('arkpedia-site-server', 'en');
+    localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({
+      version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() - 1,
+    }));
+  });
+  await page.route('**/act27sre/bd6f36d0c595/**', route => {
+    const [, folder, file] = new URL(route.request().url()).pathname.split('/').slice(-3);
+    request.add(`${folder}/${file}`);
+    if (file === 'scene.json') return route.fulfill({ json: { ...scene, sound: null } });
+    return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1cAAAAASUVORK5CYII=', 'base64') });
+  });
+
+  await page.goto(schedulePath, { waitUntil: 'domcontentloaded' });
+  const link = await eventLink(page, adelePath);
+  await link.focus();
+  await expect.poll(() => request.has('night/scene.json')).toBe(true);
+  await page.clock.setFixedTime(dawn);
+  if (isMobile) await link.tap();
+  else await page.keyboard.press('Enter');
+  const intro = page.getByRole('dialog', { name: 'Opening So Long, Adele', exact: true });
+  await expect(intro).toHaveAttribute('data-phase', 'playing');
+  await expect.poll(() => request.has('day/scene.json')).toBe(true);
+  await expect(page.locator('[data-event-entrance-art="act27sre"] img')).toHaveAttribute('src', /day\/menu\.webp/);
+  await expect(intro).toHaveAttribute('data-phase', 'docking');
+  await expect(intro).toBeHidden();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/schedule\?past=1$/);
+  await page.goForward();
+  await expect(page).toHaveURL(url => url.pathname === adelePath);
+  await expect(intro).toBeHidden();
+  await expect(page.locator('[data-event-entrance-art="act27sre"] img')).toHaveAttribute('src', /day\/menu\.webp/);
 });

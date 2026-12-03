@@ -6,7 +6,7 @@ import { usePrivacyChoice } from '@/lib/privacy/preferences';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { MAIN_AUDIO_START } from '@/lib/music/pageMusic';
-import { EventEntranceContext } from '@/lib/events/eventEntranceContext';
+import { EventEntranceContext, EventEntranceLandingContext } from '@/lib/events/eventEntranceContext';
 import { entranceAsset, entranceForUrl, type EventEntrance } from '@/lib/events/eventEntrance';
 import type { GameUiPlayer, GameUiScene } from '@/lib/events/gameUiPlayer';
 
@@ -24,10 +24,10 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   const [session, setSession] = useState<Session | null>(null), [phase, setPhase] = useState<Phase>('black'), [holding, setHolding] = useState(false);
   const [target, setTarget] = useState<CSSProperties>({});
   const dialog = useRef<HTMLDialogElement>(null), canvas = useRef<HTMLCanvasElement>(null);
-  const serial = useRef(0), intent = useRef<{ pathname: string; at: number } | null>(null);
+  const serial = useRef(0), intent = useRef<{ pathname: string; at: number; entry: EventEntrance } | null>(null);
   const active = useRef<Session | null>(null); active.current = session;
   const control = useRef<{ stop: () => void } | null>(null);
-  const cache = useRef<{ id: string; abort: AbortController; promise: Promise<Prepared> } | null>(null);
+  const cache = useRef<{ url: string; abort: AbortController; promise: Promise<Prepared> } | null>(null);
   const sound = useRef<{ context: AudioContext; source: AudioBufferSourceNode | null; gain: GainNode } | null>(null);
 
   const stopSound = useCallback(() => {
@@ -44,9 +44,10 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   }, [stopSound]);
 
   const prepare = useCallback((entry: EventEntrance): Promise<Prepared> => {
-    if (cache.current?.id === entry.id) return cache.current.promise;
+    const url = entranceAsset(entry, 'scene.json');
+    if (cache.current?.url === url) return cache.current.promise;
     cache.current?.abort.abort();
-    const abort = new AbortController(), url = entranceAsset(entry, 'scene.json');
+    const abort = new AbortController();
     const promise = (async () => {
       const response = await fetchAsset(url, { signal: abort.signal });
       if (!response.ok) throw new Error('Entrance unavailable');
@@ -62,7 +63,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       }));
       return { scene, textures, sound: soundBytes, url };
     })();
-    cache.current = { id: entry.id, abort, promise };
+    cache.current = { url, abort, promise };
     void promise.catch(() => { if (cache.current?.promise === promise) cache.current = null; });
     return promise;
   }, []);
@@ -80,17 +81,23 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       if (active.current || reduced.matches) return;
       const a = anchor(event);
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
-      const entry = entranceForUrl(a.href, window.location.origin, preferences.current.server);
       clearTimeout(warmTimer);
-      if (entry) warmTimer = setTimeout(() => { void prepare(entry).catch(() => {}); }, 150);
+      const href = a.href;
+      if (!entranceForUrl(href, window.location.origin, preferences.current.server, Date.now())) return;
+      warmTimer = setTimeout(() => {
+        if (active.current || reduced.matches) return;
+        const entry = entranceForUrl(href, window.location.origin, preferences.current.server, Date.now());
+        if (entry) void prepare(entry).catch(() => {});
+      }, 150);
     };
     const arm = (event: MouseEvent) => {
       if (event.defaultPrevented || !event.isTrusted || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || reduced.matches) return;
       const a = anchor(event);
       if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
-      const url = new URL(a.href), entry = entranceForUrl(a.href, window.location.origin, preferences.current.server);
+      const url = new URL(a.href), entry = entranceForUrl(a.href, window.location.origin, preferences.current.server, Date.now());
       if (!entry || url.pathname === window.location.pathname) return;
-      intent.current = { pathname: url.pathname, at: performance.now() };
+      clearTimeout(warmTimer);
+      intent.current = { pathname: url.pathname, at: performance.now(), entry };
       void prepare(entry).catch(() => {});
       if (preferences.current.eventAudioEnabled) {
         pauseForEvent();
@@ -110,10 +117,8 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       intent.current = null;
       if (options.shallow) return;
       if (!armed || armed.pathname !== next.pathname || performance.now() - armed.at > 500 || reduced.matches) { finish(); return; }
-      const entry = entranceForUrl(href, window.location.origin, preferences.current.server);
-      if (!entry) { finish(); return; }
       finish(false); setTarget({}); setPhase('black'); setHolding(true);
-      const nextSession = { id: ++serial.current, entry, pathname: next.pathname };
+      const nextSession = { id: ++serial.current, entry: armed.entry, pathname: next.pathname };
       active.current = nextSession; setSession(nextSession);
     };
     const cancel = (_error: unknown, href: string) => { if (active.current?.pathname === new URL(href, location.origin).pathname) finish(); };
@@ -141,7 +146,8 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
     document.documentElement.style.scrollbarGutter = 'auto';
     control.current = { stop: () => { disposed = true; abort.abort(); cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(watchdog); } };
     const updateTarget = () => {
-      const art = document.querySelector<HTMLElement>(`[data-event-entrance-art="${session.entry.id}"]`);
+      const art = document.querySelector<HTMLElement>('[data-event-entrance-art]');
+      if (art?.dataset.eventEntranceFolder !== session.entry.folder) return false;
       const rect = art?.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= innerHeight) return false;
       setTarget({ '--entrance-x': `${rect.left}px`, '--entrance-y': `${rect.top}px`, '--entrance-scale-x': rect.width / innerWidth, '--entrance-scale-y': rect.height / innerHeight } as CSSProperties);
@@ -221,7 +227,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   useEffect(() => () => { cache.current?.abort.abort(); stopSound(); void sound.current?.context.close().catch(() => {}); }, [stopSound]);
   const value = useMemo(() => holding, [holding]);
   return <EventEntranceContext.Provider value={value}>
-    {children}
+    <EventEntranceLandingContext.Provider value={session?.entry ?? null}>{children}</EventEntranceLandingContext.Provider>
     <dialog ref={dialog} className="event-entrance" data-phase={phase} aria-label={session ? `Opening ${session.entry.title}` : 'Event entrance'} tabIndex={-1}
       onCancel={e => { e.preventDefault(); e.stopPropagation(); finish(); }}>
       <button type="button" className="btn-bare event-entrance-skip" aria-label="Skip intro" onClick={e => { e.stopPropagation(); finish(); }}>

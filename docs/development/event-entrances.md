@@ -56,7 +56,15 @@ their animations do not receive an invented sound association or timing.
    source Preview and deployed journey, including silent, skip, reduced motion,
    loading failure and Back/Forward. Confirm the CDN serves the actual pack.
 
-Assets warm on event-link hover/focus and keep one prepared scene. Playback is
+So Long, Adele's rerun has separate reviewed day and night folders under the
+same source hash. The day pack applies from 06:00 up to 18:00 in the selected
+game server's wall time. The night pack covers the rest of the day. The event
+page prefers its regular artwork until the reader's clock is available. Link
+activation locks the selected folder through playback and docking, while direct
+pages refresh at the next boundary and when the window regains focus.
+
+Assets warm on event-link hover/focus and keep one prepared scene keyed by its
+physical asset URL. Playback is
 bounded by a short load budget; it skips instead of leaving a blocking black
 screen on an unavailable or slow connection. Fullscreen art covers the viewport
 without stretching; unusual aspects crop its edges as

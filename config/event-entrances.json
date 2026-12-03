@@ -1,6 +1,6 @@
 {
   "note": "Code-owned support list: reviewed native players only. Upcoming Global events use reviewed CN source packs when Global assets are unavailable. Game records and original recoveries remain in their data/asset repositories.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/a3ac302cf7663c27173ace34974e379343566b24/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/29f04f9618eaff32bea8698447855d2ef3c35326/",
   "entries": [
     {
       "id": "act42side",
@@ -340,6 +340,73 @@
       "title": "Adventure That Cannot Wait for the Sun",
       "rerun": true,
       "folder": "event-transitions/players/en/act35sre/6a31de2e1c15"
+    },
+    {
+      "id": "act29side",
+      "server": "en",
+      "title": "Zwillingstürme im Herbst",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act29side/7b0306c2ebb3"
+    },
+    {
+      "id": "act29sre",
+      "server": "en",
+      "title": "Zwillingstürme im Herbst",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act29sre/92480fb06a9d"
+    },
+    {
+      "id": "act18mini",
+      "server": "en",
+      "title": "See You Soon",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act18mini/f295dcb242db"
+    },
+    {
+      "id": "act39side",
+      "server": "en",
+      "title": "Exodus from the Pale Sea",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act39side/585249d333db"
+    },
+    {
+      "id": "act39sre",
+      "server": "en",
+      "title": "Exodus from the Pale Sea",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act39sre/0f3ad433ab2c"
+    },
+    {
+      "id": "act2mainss",
+      "server": "en",
+      "title": "Dissociative Recombination",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act2mainss/9b246f9a171f"
+    },
+    {
+      "id": "act25sre",
+      "server": "en",
+      "title": "Lone Trail",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act25sre/6898bb67cef1"
+    },
+    {
+      "id": "act27sre",
+      "server": "en",
+      "title": "So Long, Adele",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act27sre/bd6f36d0c595",
+      "dayNight": {
+        "dayStart": 6,
+        "nightStart": 18
+      }
+    },
+    {
+      "id": "act32side",
+      "server": "en",
+      "title": "Operation Lucent Arrowhead",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act32side/a136386cf525"
     }
   ]
 }

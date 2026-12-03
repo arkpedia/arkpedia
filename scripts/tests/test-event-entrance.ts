@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { curveValue, eulerQuaternion } from '../../lib/events/gameUiPlayer';
-import { eventEntrance, entranceForUrl } from '../../lib/events/eventEntrance';
+import { eventEntrance, eventEntranceDefinition, entranceForUrl, nextEntranceBoundary } from '../../lib/events/eventEntrance';
+import { serverInstant } from '../../lib/time/servers.mjs';
 
 test('native curves preserve endpoints, Hermite slopes, weights and stepped keys', () => {
   assert.equal(curveValue([[0, 0, 0, 0, 0, 1/3, 1/3], [1, 1, 0, 0, 0, 1/3, 1/3]], .25), .15625);
@@ -181,4 +182,52 @@ test('Stars Don’t Sleep matches the original event and the reviewed CN player 
     assert.equal(eventEntrance('[Rerun] 星星不愿入睡 Rerun', server), null);
   }
   assert.equal(eventEntrance(title, 'cn'), null);
+});
+
+test('latest archive routes keep original and rerun packs separate', () => {
+  const cases = [
+    ['[Side Story – Celebration] Zwillingstürme im Herbst', 'cn/act29side/7b0306c2ebb3'],
+    ['[Rerun] Zwillingstürme im Herbst Rerun', 'cn/act29sre/92480fb06a9d'],
+    ['[Story Collection] See You Soon', 'cn/act18mini/f295dcb242db'],
+    ['[Side Story] Exodus from the Pale Sea', 'cn/act39side/585249d333db'],
+    ['[Rerun] Exodus from the Pale Sea Rerun', 'en/act39sre/0f3ad433ab2c'],
+    ['Dissociative Recombination', 'en/act2mainss/9b246f9a171f'],
+    ['[Rerun] Lone Trail Rerun', 'cn/act25sre/6898bb67cef1'],
+    ['[Side Story – Crossover] Operation Lucent Arrowhead', 'cn/act32side/a136386cf525'],
+  ];
+  for (const [name, folder] of cases) {
+    for (const server of ['en', 'jp', 'kr']) {
+      assert.equal(eventEntrance(name, server)?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(eventEntrance(name, 'cn'), null, name);
+  }
+  assert.equal(eventEntrance('[Side Story] Lone Trail', 'en'), null);
+  assert.equal(eventEntrance('[Rerun] Operation Lucent Arrowhead Rerun', 'en'), null);
+});
+
+test('Adele rerun uses the selected server wall clock at the native boundaries', () => {
+  const name = '[Rerun] So Long, Adele Rerun';
+  const base = 'event-transitions/players/en/act27sre/bd6f36d0c595';
+  const origin = 'https://arkpedia.net', href = '/events/' + encodeURIComponent(name);
+  for (const server of ['en', 'jp', 'kr'] as const) {
+    const start = serverInstant(2026, 12, 3, 6, server);
+    const end = serverInstant(2026, 12, 3, 18, server);
+    const tomorrow = serverInstant(2026, 12, 4, 6, server);
+    const definition = eventEntranceDefinition(name, server)!;
+    for (const { time, folder, next } of [
+      { time: start - 60_000, folder: 'night', next: start },
+      { time: start, folder: 'day', next: end },
+      { time: end - 60_000, folder: 'day', next: end },
+      { time: end, folder: 'night', next: tomorrow },
+    ]) {
+      assert.equal(eventEntrance(name, server, time)?.folder, `${base}/${folder}`);
+      assert.equal(entranceForUrl(href, origin, server, time)?.folder, `${base}/${folder}`);
+      assert.equal(nextEntranceBoundary(time, server, definition.dayNight!), next);
+    }
+    assert.equal(eventEntrance(name, server), null, 'static HTML must not pin a time-based variant');
+    assert.equal(eventEntrance('[Side Story] So Long, Adele', server, start), null);
+  }
+  const instant = Date.UTC(2026, 11, 3, 13);
+  assert.equal(eventEntrance(name, 'en', instant)?.folder, `${base}/day`);
+  assert.equal(eventEntrance(name, 'jp', instant)?.folder, `${base}/night`);
 });
