@@ -69,16 +69,15 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       currentSearch: window.location.search,
       seasonId: season.id,
       mapId: map.id,
-      selected,
       defaultSeasonId: firstSeason?.id ?? '',
       seasonDefaultMapId,
-      defaultSelected: initial,
       matrixMode,
+      dropSelection: season.id !== initialUrl.seasonId || map.id !== initialUrl.mapId,
     });
     if (nextSearch !== window.location.search) {
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${nextSearch}${window.location.hash}`);
     }
-  }, [season, map, selected, firstSeason?.id, seasonDefaultMapId, initial, matrixMode]);
+  }, [season, map, firstSeason?.id, seasonDefaultMapId, matrixMode, initialUrl.seasonId, initialUrl.mapId]);
   const active = useMemo(() => all.filter(contract => selected.includes(contract.id)), [all, selected]);
   const names = useMemo(
     () => Object.fromEntries([...enemies, ...(details?.variants ?? [])].map(item => [item.id, item.name])),

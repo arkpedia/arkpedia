@@ -82,30 +82,27 @@ export function buildBattleplanSearch({
   currentSearch,
   seasonId,
   mapId,
-  selected,
   defaultSeasonId,
   seasonDefaultMapId,
-  defaultSelected,
   matrixMode,
+  dropSelection = false,
 }: {
   currentSearch: string;
   seasonId: string;
   mapId: string;
-  selected: readonly string[];
   defaultSeasonId: string;
   seasonDefaultMapId: string;
-  defaultSelected: readonly string[];
   matrixMode: boolean;
+  dropSelection?: boolean;
 }): string {
   const params = new URLSearchParams(currentSearch);
   const keys = keysFor(matrixMode);
   params.delete(keys.season);
   params.delete(keys.map);
-  params.delete(keys.selected);
+  if (dropSelection) params.delete(keys.selected);
 
   if (seasonId && seasonId !== defaultSeasonId) params.set(keys.season, seasonId);
   if (mapId && mapId !== seasonDefaultMapId) params.set(keys.map, mapId);
-  if (!sameSelection(selected, defaultSelected)) params.set(keys.selected, [...new Set(selected)].join(','));
 
   const encoded = params.toString();
   return encoded ? `?${encoded}` : '';

@@ -247,10 +247,8 @@ test('CCB and HCM URL helpers parse, deduplicate, preserve external params, and 
     currentSearch: '',
     seasonId: ccbDefault.seasonId,
     mapId: ccbDefault.mapId,
-    selected: [],
     defaultSeasonId: ccbDefault.seasonId,
     seasonDefaultMapId: ccbDefault.mapId,
-    defaultSelected: [],
     matrixMode: false,
   }), '');
 
@@ -271,17 +269,34 @@ test('CCB and HCM URL helpers parse, deduplicate, preserve external params, and 
   assert.equal(ccbParsed.mapId, arclight.id);
   assert.deepEqual(ccbParsed.selections[`${seasons[3].id}/${arclight.id}`], [exclB.id]);
 
-  const encoded = buildBattleplanSearch({
-    currentSearch: '?settings=profile&risks=stale',
+  // Interactive browsing syncs season/map without writing risks= (so page reload clears transient risks).
+  assert.equal(buildBattleplanSearch({
+    currentSearch: '?settings=profile',
     seasonId: seasons[3].id,
     mapId: arclight.id,
-    selected: [exclB.id],
     defaultSeasonId: seasons[0].id,
     seasonDefaultMapId: arclight.id,
-    defaultSelected: [],
     matrixMode: false,
-  });
-  assert.equal(encoded, `?settings=profile&season=${seasons[3].id}&risks=${exclB.id}`);
+  }), `?settings=profile&season=${seasons[3].id}`);
+
+  // Switching season/map drops any stale deep-linked risks= while keeping dropSelection=false preserves initial deep-link risks.
+  assert.equal(buildBattleplanSearch({
+    currentSearch: `?settings=profile&risks=${exclB.id}`,
+    seasonId: seasons[3].id,
+    mapId: arclight.id,
+    defaultSeasonId: seasons[0].id,
+    seasonDefaultMapId: arclight.id,
+    matrixMode: false,
+    dropSelection: true,
+  }), `?settings=profile&season=${seasons[3].id}`);
+  assert.equal(buildBattleplanSearch({
+    currentSearch: `?settings=profile&risks=${exclB.id}`,
+    seasonId: seasons[3].id,
+    mapId: arclight.id,
+    defaultSeasonId: seasons[0].id,
+    seasonDefaultMapId: arclight.id,
+    matrixMode: false,
+  }), `?settings=profile&risks=${exclB.id}&season=${seasons[3].id}`);
 
   // HCM: Matrix URL sync handles OR-base swaps + extra indicators cleanly.
   const batches = matrixArchive.batches as unknown as MatrixBatch[];
