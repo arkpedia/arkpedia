@@ -162,7 +162,9 @@ export interface TrendPoint {
   operator: TrendsOperator;
   x: TrendValue;
   y: TrendValue;
-  skill?: { slot: number; name: string; icon?: string; archive: boolean; note: string; rank?: number };
+  skill?: { slot: number; name: string; icon?: string; archive: boolean; note: string; rank?: number;
+    /** What the plotted skill value assumes: "max stacks", "later activation", "doubled". */
+    assumes?: string[] };
   /** The values without a skill, when the skill-stat mode picked one. */
   plain?: { x: number; y: number };
   healing?: { directHps: number; regenerationHps: number; note: string };
@@ -286,12 +288,13 @@ export function trendPoints(operators: TrendsOperator[], profiles: Profile[], sc
       for (const entry of build.character.skills) {
         if (entry.elite > build.elite || !entry.ranks.length || slot !== undefined && entry.slot !== slot) continue;
         const { rank } = trendSkill(build, entry.slot, owned, edit);
-        const changes = skillStatChanges(entry.archive?.descriptions[rank - 1], profile.name);
+        const changes = skillStatChanges(entry.archive?.descriptions[rank - 1], profile.name, operator.class);
         const candidate = { x: withSkill(x, xv, changes), y: withSkill(y, yv, changes) };
         // A skill is named only when it raises the stat above the value without one.
         if (candidate[boosted].value > best[boosted].value) {
           best = { operator, ...candidate, healing: base?.healing, plain: { x: xv.value, y: yv.value },
-            skill: { slot: entry.slot, name: entry.name, icon: entry.icon, archive: !!entry.useArchiveAction, note: '', rank } };
+            skill: { slot: entry.slot, name: entry.name, icon: entry.icon, archive: !!entry.useArchiveAction, note: '', rank,
+              assumes: [...new Set([x, y].flatMap(axis => usesSkillStats(axis) ? changes[axis]?.assumes ?? [] : []))] } };
         }
       }
     }

@@ -51,6 +51,11 @@ const defaultQuery = {
 };
 const skillLabel = (skill: NonNullable<TrendPoint['skill']>) =>
   `S${skill.slot} ${skill.name}${skill.rank ? ` · ${rankLabel(skill.rank)}` : ''}`;
+const assumptions: Record<string, string> = {
+  'max stacks': 'at max stacks', 'later activation': 'from its second activation', doubled: 'with its bonus doubled',
+};
+const skillAssumes = (skill: NonNullable<TrendPoint['skill']>) =>
+  (skill.assumes ?? []).map(note => assumptions[note] ?? note).join(', ');
 
 function readChoices(value: string, valid: RegExp) {
   const choices = new Map<string, string>();
@@ -121,7 +126,7 @@ function PointDetail({ operator, point, build, x, y, skillStats, pinned, pin, mo
       })}
     </dl> : <p className="hint">No value for these axes with this build.</p>}
     {point && skillStats && <p className={css.skillNote}>
-      {point.skill ? <>With <strong>{skillLabel(point.skill)}</strong> active</> : 'No skill raises this stat. Showing the value without a skill.'}
+      {point.skill ? <>With <strong>{skillLabel(point.skill)}</strong> active{skillAssumes(point.skill) && `, ${skillAssumes(point.skill)}`}</> : 'No skill raises this stat. Showing the value without a skill.'}
     </p>}
     <div className={css.detailControls}>
       {!pinned && profile && <button type="button" className="ghost btn-sm" onClick={pin}>Pin operator</button>}
@@ -247,7 +252,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     const rank = operatorSearchMatcher(tableQuery, aliases);
     return (point: PlotPoint) => rank({ name: point.name });
   }, [tableQuery, aliases]);
-  const skillByName = useMemo(() => new Map(points.flatMap(point => point.skill ? [[point.operator.name, skillLabel(point.skill)]] : [])), [points]);
+  const skillByName = useMemo(() => new Map(points.flatMap(point => point.skill ? [[point.operator.name, skillLabel(point.skill) + (skillAssumes(point.skill) && ` (${skillAssumes(point.skill)})`)]] : [])), [points]);
   const point = points.find(point => point.operator.name === query.operator);
   const selected = point?.operator ?? filtered.find(op => op.name === query.operator);
   const selectedProfile = selected ? nameToProfile.get(selected.name) : undefined;
@@ -372,7 +377,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         <InfoPopover label="How Operator Trends works">
           <p>Portrait underlines and dots show rarity. Pinned operators keep a teal outline. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar. Stat axes include the build’s level, trust, potential and module.</p>
           <p>Max-level builds start at the highest promotion and level, full trust, potential 1 and no module. Imported builds use the saved account. Select an operator to edit its build.</p>
-          <p>Skill bonuses read HP, Attack, Defense, Resistance and Block count with each operator’s best skill active, at the build’s skill rank. Only the operator’s own stated bonuses count. Stacks, chance effects, bonuses given to allies or summons, and talents are left out.</p>
+          <p>Skill bonuses read HP, Attack, Defense, Resistance and Block count with each operator’s best skill active, at the build’s skill rank. The operator’s own stated bonuses count, including a bonus for a whole group it belongs to. Stacks count at their stated maximum and later-activation bonuses at their strongest; the selected card says so. Chance effects, uncapped stacks, bonuses given to nearby allies or summons, and talents are left out.</p>
           <p>Damage type keeps operators whose normal attack or any skill deals that type.</p>
           <p>Community stats come from opted-in accounts. Use class, branch and rarity to compare similar operators.</p>
         </InfoPopover>

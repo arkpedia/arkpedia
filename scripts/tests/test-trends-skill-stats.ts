@@ -45,14 +45,31 @@ test('a skill bonus counts only when the description gives it to the operator us
   assert.deepEqual(changes('Increases the ATK of next attack to 290%'), {});
 });
 
-test('a bonus that builds up counts in full, while stacks, chance and later activations do not count', () => {
+test('bonuses that build up, stack or arrive later count at their stated maximum; chance and uncapped stacks do not', () => {
   const changes = (text: string, name = 'Tester') => skillStatChanges(text, name);
   assert.deepEqual(changes('Upon skill activation, ATK and DEF gradually increases to +80%, and attacks slice all enemies in front of this unit'),
     { atk: { percent: 0.8, flat: 0 }, def: { percent: 0.8, flat: 0 } });
   assert.deepEqual(changes('Attack Range expands and ATK gradually increases up to +280%'), { atk: { percent: 2.8, flat: 0 } });
-  assert.deepEqual(changes('ASPD +60\nStarting from the second use of the skill, ATK +60%'), {});
-  assert.deepEqual(changes("Each enemy defeated during these slashes will increase Amiya's ATK by +40% and RES by +20, stacking up to 3 times", 'Amiya (Guard)'), {});
-  assert.deepEqual(changes('ATK +240%; After every attack, splash area expands and Pepe gets an additional +25% ATK, stacking up to 4 times', 'Pepe'), { atk: { percent: 2.4, flat: 0 } });
+  assert.deepEqual(changes('ASPD +60\nStarting from the second use of the skill, ATK +60%'), { atk: { percent: 0.6, flat: 0, assumes: ['later activation'] } });
+  assert.deepEqual(changes("Each enemy defeated during these slashes will increase Amiya's ATK by +40% and RES by +20, stacking up to 3 times", 'Amiya (Guard)'),
+    { atk: { percent: 1.2, flat: 0, assumes: ['max stacks'] }, res: { percent: 0, flat: 60, assumes: ['max stacks'] } });
+  assert.deepEqual(changes('ATK +240%; After every attack, splash area expands and Pepe gets an additional +25% ATK, stacking up to 4 times', 'Pepe'), { atk: { percent: 3.4, flat: 0, assumes: ['max stacks'] } });
+  assert.deepEqual(changes('For every attack taken, increases ATK by +30% (up to 10 times)'), { atk: { percent: 3, flat: 0, assumes: ['max stacks'] } });
+  assert.deepEqual(changes('For every enemy hit, ATK +30% (up to 5 stacks), subsequent damage becomes True', 'Amiya (Medic)'), { atk: { percent: 1.5, flat: 0, assumes: ['max stacks'] } });
+  assert.deepEqual(changes('every attack or release of stored charges grants ATK +15% and ASPD +8 (max 9 stacks) until skill ends'), { atk: { percent: 1.35, flat: 0, assumes: ['max stacks'] } });
+  assert.deepEqual(changes('Gains 5 stacks of a buff that grants DEF +20% per stack // Buff stacks up to 5 times'), { def: { percent: 1, flat: 0, assumes: ['max stacks'] } });
+  // A cap given as a value is the most the extra bonus reaches.
+  assert.deepEqual(changes('ATK +60%, Attack range decreases; Gains an additional +20% ATK each time this skill is used (Up to a max of 60%)'), { atk: { percent: 1.2, flat: 0, assumes: ['max stacks'] } });
+  // No stated maximum: the stacking part stays out and the base bonus stays in.
+  assert.deepEqual(changes('ATK +100%, and deals a chain of five hammer blows, each blow dealing 240% ATK as Physical damage and granting an additional +30% ATK'), { atk: { percent: 1, flat: 0 } });
+  assert.equal(parseSkillBonuses('each blow granting an additional +30% ATK', 'Tester')[0].excluded, 'uncapped');
+  // Doubling at the second activation applies to stat bonuses, not to block count.
+  assert.deepEqual(changes('Attack Range expands, ATK +60%, ASPD +25 // Upon the second activation of this skill and afterwards, this skill has unlimited duration, and its bonuses are twice the base amount'), { atk: { percent: 1.2, flat: 0, assumes: ['doubled'] } });
+  assert.deepEqual(changes('Block count +1, gains Vigor effect of +45% ATK when over 50% HP; effect doubles when over 80% HP'),
+    { block: { percent: 0, flat: 1 }, atk: { percent: 0.9, flat: 0, assumes: ['doubled'] } });
+  // Conditions that are not stacks still do not count.
+  assert.deepEqual(changes('Max HP +50%; if Elemental Injury is received while skill is active, ATK +100% until this skill ends'), { hp: { percent: 0.5, flat: 0 } });
+  assert.deepEqual(changes('ATK +70%. ATK increases by an additional +50% against enemies with less than 50% HP'), { atk: { percent: 0.7, flat: 0 } });
   assert.deepEqual(changes('When skill is activated, ATK +60% and gain one of the following effects at random: ASPD +28; Gain +50% Physical Dodge and Block +1'), { atk: { percent: 0.6, flat: 0 } });
   assert.deepEqual(changes('ATK +75% for the next hit; The target\'s ATK -40% for 5 seconds'), {});
   const [own, ally] = parseSkillBonuses('ATK +50% // All allies within range DEF +100%', 'Shining');
@@ -69,6 +86,8 @@ test('stat lists, block wording, summons, later activations and stronger modes f
   assert.deepEqual(changes('ATK +80%, DEF +80%, Blocked enemies +1, attack all blocked enemies').block, { percent: 0, flat: 1 });
   assert.deepEqual(changes('Block count +1, gains Vigor effect of +45% ATK when over 50% HP'),
     { block: { percent: 0, flat: 1 }, atk: { percent: 0.45, flat: 0 } });
+  // A penalty on the operator's target is not the operator's, even when the text names the operator.
+  assert.deepEqual(changes('After deployment, ATK +70%, and the ATK of the target attacked by Waai Fu -40% for 3 seconds', 'Waai Fu'), { atk: { percent: 0.7, flat: 0 } });
   // "attacks all blocked enemies, ATK +260%" raises ATK and leaves block alone.
   assert.deepEqual(changes('Attack interval increases, attacks all blocked enemies, ATK +260%, Max HP +200%'),
     { atk: { percent: 2.6, flat: 0 }, hp: { percent: 2, flat: 0 } });
@@ -80,10 +99,11 @@ test('stat lists, block wording, summons, later activations and stronger modes f
     { atk: { percent: 1.7, flat: 0 }, block: { percent: 0, flat: 1 } });
   assert.deepEqual(changes('Passive: Summons may be deployed on Melee tiles // Active: Raidian and her summons gain DEF +80% and gain a Barrier', 'Raidian'),
     { def: { percent: 0.8, flat: 0 } });
-  // Later activations, stacks and per-event gains do not count, not even once.
-  assert.deepEqual(changes('Healing target count +1 // From second activation and on: ATK +40%, and has unlimited duration', 'Haruka'), {});
-  assert.deepEqual(changes('Attack Interval increases slightly, ATK +25% after every attack, stacks up to 4 times'), {});
-  assert.deepEqual(changes("ATK +25% every time the HP of the target falls by 20%"), {});
+  // Later activations and capped stacks count at their strongest.
+  assert.deepEqual(changes('Healing target count +1 // From second activation and on: ATK +40%, and has unlimited duration', 'Haruka'), { atk: { percent: 0.4, flat: 0, assumes: ['later activation'] } });
+  assert.deepEqual(changes('Attack Interval increases slightly, ATK +25% after every attack, stacks up to 4 times'), { atk: { percent: 1, flat: 0, assumes: ['max stacks'] } });
+  // The target's HP can fall by 20% four times before it is gone.
+  assert.deepEqual(changes("ATK +25% every time the HP of the target falls by 20%"), { atk: { percent: 1, flat: 0, assumes: ['max stacks'] } });
   // A stronger mode states the whole bonus, so it replaces the first figure instead of adding to it.
   assert.deepEqual(changes('ATK +70%, attack interval greatly reduced // Overload: ATK becomes +140%, gradually lose HP'), { atk: { percent: 1.4, flat: 0 } });
 });
@@ -97,10 +117,34 @@ test('the reviewed roster cases read the corrected values', () => {
   assert.deepEqual(value('Fang the Fire-Sharpened', 'block'), [2, 2]);
   assert.deepEqual(value('Humus', 'block'), [3, 2]);
   assert.deepEqual(value('Horn', 'atk'), [2414.4, 3]);
-  // Haruka's S3 (ATK +55%) wins now that S2's later-activation bonus is out.
+  // Haruka's S3 (ATK +55%) still beats S2's later-activation +40%.
   assert.equal(read('Haruka', 'atk').skill?.slot, 3);
-  assert.equal(read('Kichisei', 'atk').skill?.slot, 2);
+  // Kichisei's S1 reaches +100% at four stacks, above S2's +80%. Provence's S2 (+220%) beats S1's +100%.
+  assert.deepEqual([read('Kichisei', 'atk').skill?.slot, read('Kichisei', 'atk').skill?.assumes], [1, ['max stacks']]);
   assert.equal(read('Provence', 'atk').skill?.slot, 2);
+  // Thorns E2 Lv 90: 741 ATK. Destreza M3 doubles its ATK +60% from the second activation.
+  const thorns = read('Thorns', 'atk');
+  assert.deepEqual([thorns.y.value, thorns.plain?.y, thorns.skill?.slot, thorns.skill?.assumes], [1630.2, 741, 3, ['doubled']]);
+  assert.deepEqual(read('Eyjafjalla', 'atk').skill?.assumes, []);
+});
+
+test('a bonus for a whole group counts when the operator belongs to it', () => {
+  const zima = "Gradually gains 12 DP over the skill duration // All Vanguard Operators' ATK and DEF +60%; Gains 1 extra DP when killing an enemy";
+  assert.deepEqual(skillStatChanges(zima, 'Zima', 'Vanguard'), { atk: { percent: 0.6, flat: 0 }, def: { percent: 0.6, flat: 0 } });
+  // The same text does nothing for an operator of another class, or of an unknown one.
+  assert.deepEqual(skillStatChanges(zima, 'Tester', 'Guard'), {});
+  assert.deepEqual(skillStatChanges(zima, 'Tester'), {});
+  // A group with a place is the allies there, not the caster: Nian's S3 gives her only ATK.
+  assert.deepEqual(skillStatChanges('ATK +120%; Nearby allied Operators gain DEF +80%, Block +1 and status resistance', 'Nian', 'Defender'), { atk: { percent: 1.2, flat: 0 } });
+  assert.deepEqual(skillStatChanges('ATK +50% // All allies within range DEF +100%', 'Shining', 'Medic'), { atk: { percent: 0.5, flat: 0 } });
+  assert.deepEqual(skillStatChanges('ATK +70%; DP cost of all Defender and Supporter Operators in the Deployment Waiting Zone -1, and Max HP +15% (HP increase stacks up to 2 times)', 'Matsukiri', 'Defender'), { atk: { percent: 0.7, flat: 0 } });
+  assert.deepEqual(skillStatChanges('All Operators gain ATK +20%', 'Tester'), { atk: { percent: 0.2, flat: 0 } });
+  // On the roster: Zima (Vanguard) 2 ATK and DEF with S2, and Nian's DEF comes from her own S2.
+  const vanguard = { ...operator('Zima'), class: 'Vanguard' };
+  const [zimaDef] = trendPoints([vanguard], roster, { ...scenario, y: 'def' });
+  assert.deepEqual([zimaDef.skill?.slot, zimaDef.y.value], [2, Math.round(zimaDef.plain!.y * 1.6 * 100) / 100]);
+  const [nian] = trendPoints([{ ...operator('Nian'), class: 'Defender' }], roster, { ...scenario, y: 'def' });
+  assert.deepEqual([nian.skill?.slot, nian.y.value], [2, 1830.8]);
 });
 
 test('skill stats use the build’s stat and the best skill at its rank', () => {
@@ -167,6 +211,9 @@ test('every roster skill parses, and ATK bonuses agree with the calculator where
       skill.ranks.forEach((rank, index) => {
         const mine = skillStatChanges(skill.archive!.descriptions[index], entry.name).atk?.percent;
         // The calculator hard-codes Młynar's trait and models Horn's S3 without Overload.
+        const change = skillStatChanges(skill.archive!.descriptions[index], entry.name).atk;
+        // Maximum stacks and doubled bonuses are this view's assumptions, not the calculator's.
+        if (change?.assumes?.some(note => note !== 'later activation')) return;
         if (!rank.atk || !mine || entry.id === 'mlynr' || entry.name === 'Horn' && skill.slot === 3) return;
         compared++;
         assert.ok(Math.abs(mine - rank.atk) < 1e-9, `${entry.name} S${skill.slot} rank ${index + 1}: ${mine} vs ${rank.atk}`);
