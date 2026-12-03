@@ -2,8 +2,8 @@
 .hub, .board {
   --hcm: color-mix(in srgb, var(--cat-red) 65%, var(--scrim-ground));
   --hcm-ink: var(--scrim-ink-bright);
-  --hcm-ground: var(--scrim-ground);
-  --hcm-tile: color-mix(in srgb, var(--scrim-ink) 16%, var(--scrim-ground));
+  --hcm-ground: color-mix(in srgb, var(--scrim-ground) 72%, black);
+  --hcm-tile: color-mix(in srgb, var(--scrim-ink) 16%, var(--hcm-ground));
 }
 .hub { display: grid; gap: 12px; min-width: 0; }
 .kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
@@ -59,7 +59,7 @@
 .boardHead h2 { margin: 0; }
 .boardHead .kicker { color: var(--hcm-ink); opacity: .75; }
 .rows { grid-column: 1; grid-row: 2; display: grid; align-content: start; gap: 18px; padding: 6px 16px 20px; min-width: 0; }
-.band { display: grid; grid-template-columns: 30px minmax(0, 1fr); background: color-mix(in srgb, var(--scrim-ink) 6%, var(--scrim-ground)); }
+.band { display: grid; grid-template-columns: 30px minmax(0, 1fr); background: color-mix(in srgb, var(--scrim-ink) 6%, var(--hcm-ground)); }
 .bandLabel { display: grid; place-items: center; background: var(--hcm); writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--font-display); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
 .slots { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 14px; }
 .slot { display: inline-flex; align-items: center; gap: 8px; }
@@ -80,16 +80,16 @@
 
 /* The readout takes the height the indicator rows give the board and scrolls inside it: a long
    indicator text must not make the board taller and push the footer and the cards under it. */
-.readout { grid-column: 2; grid-row: 1 / span 2; position: relative; min-height: 220px; background: color-mix(in srgb, var(--scrim-ground) 96%, black); }
+.readout { grid-column: 2; grid-row: 1 / span 2; position: relative; min-height: 220px; background: color-mix(in srgb, var(--hcm-ground) 65%, black); }
 .readoutScroll { position: absolute; inset: 0; display: grid; align-content: start; overflow-y: auto; }
 .readout h3 { margin: 0; padding: 4px 12px; background: var(--hcm); text-align: center; }
 .readout ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.readout li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding: 10px 12px; background: color-mix(in srgb, var(--scrim-ink) 4%, var(--scrim-ground)); font-size: 13px; line-height: 1.45; }
+.readout li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding: 10px 12px; background: color-mix(in srgb, var(--scrim-ink) 4%, var(--hcm-ground)); font-size: 13px; line-height: 1.45; }
 .badge { align-self: start; padding: 1px 0; background: var(--hcm-ink); color: var(--hcm-ground); font-family: var(--font-mono); font-size: 11px; text-align: center; border-radius: var(--radius); }
 .text { white-space: pre-line; overflow-wrap: anywhere; }
 .readout li.empty { grid-template-columns: minmax(0, 1fr); opacity: .7; }
 
-.bar { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; background: color-mix(in srgb, var(--scrim-ink) 10%, var(--scrim-ground)); }
+.bar { grid-column: 1 / -1; grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; background: color-mix(in srgb, var(--scrim-ink) 10%, var(--hcm-ground)); }
 .thresholds { flex: 1 1 240px; font-size: 13px; opacity: .85; }
 .medals { display: inline-flex; gap: 6px; }
 .medals span { padding: 2px 8px; border: 1px solid currentColor; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
