@@ -15,9 +15,9 @@ export function readPilotConfig(file = 'wrangler.jsonc') {
   const parsed = ts.parseConfigFileTextToJson(file, readFileSync(file, 'utf8'));
   if (parsed.error) throw new Error('Invalid pilot JSONC');
   const config = parsed.config;
-  const fields = new Set(['$schema', 'name', 'account_id', 'preview_urls', 'main', 'compatibility_date', 'compatibility_flags', 'assets', 'observability', 'd1_databases', 'vars', 'r2_buckets', 'services', 'durable_objects', 'migrations', 'ratelimits', 'triggers']);
+  const fields = new Set(['$schema', 'name', 'account_id', 'workers_dev', 'preview_urls', 'main', 'compatibility_date', 'compatibility_flags', 'assets', 'observability', 'd1_databases', 'vars', 'r2_buckets', 'services', 'durable_objects', 'migrations', 'ratelimits', 'triggers']);
   if (Object.keys(config).some(key => !fields.has(key))) throw new Error('Unexpected pilot configuration field; routes and environment overrides require separate review');
-  if (config.name !== 'arkpedia' || config.account_id !== ACCOUNT || config.preview_urls !== false || config.main !== 'scripts/deploy/production-worker.mjs') throw new Error('Not the existing migration pilot with public version URLs disabled');
+  if (config.name !== 'arkpedia' || config.account_id !== ACCOUNT || config.workers_dev !== false || config.preview_urls !== false || config.main !== 'scripts/deploy/production-worker.mjs') throw new Error('Not the existing migration pilot with public version URLs and workers.dev disabled');
   if (!exact(config.assets, { directory: '.open-next/assets', binding: 'ASSETS' })) throw new Error('Pilot static assets differ');
   if (!exact(config.d1_databases, [{ binding: 'ARKPEDIA_ACCOUNTS_DB', database_name: 'arkpedia-prod-accounts', database_id: 'f7daff77-8e8f-4ec2-998b-97fb6e4b948f', migrations_dir: 'migrations/accounts' }])) throw new Error('Pilot account binding must be preserved');
   if (!exact(config.ratelimits, [
