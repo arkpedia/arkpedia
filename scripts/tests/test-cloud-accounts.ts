@@ -18,6 +18,7 @@ import { accountAuth, accountsEnv, type AccountsEnv } from '../../lib/cloud-acco
 import { createNativeAuthHandler, nativeAuthChallenge } from '../../lib/cloud-account/native-auth';
 import { createReplayHandler } from '../../lib/cloud-account/replays-api';
 import { createCloudAccountHandler } from '../../lib/cloud-account/api';
+import { compressStoredJson, PAYLOAD_GZ_PREFIX } from '../../lib/cloud-account/payloadCodec';
 import { createCommunityHandler } from '../../lib/community/api';
 import { createAccountProfileHandler } from '../../lib/cloud-account/profile-api';
 import { normalizeUsername, validateProfile } from '../../lib/cloud-account/profile';
@@ -904,5 +905,61 @@ test('accountAuth skips runtime D1 schema introspection on requests', async () =
     const res = await auth.handler(new Request(env.ARKPEDIA_AUTH_URL + '/api/auth/get-session', { headers: { cookie } }));
     assert.equal(res.status, 200);
     assert.equal(queries.some(q => /pragma_table_info|sqlite_master/i.test(q)), false, `Unexpected schema introspection queries: ${queries.join(' | ')}`);
+  } finally { sqlite.close(); }
+});
+
+test('auto-deploy and cloud-save compress large payloads transparently and preserve pull archives during backfill', async () => {
+  const { sqlite, db } = database(), env = envFor(db), auth = accountAuth(env), ctx = await auth.$context;
+  const user = await ctx.internalAdapter.createUser({ name: 'Test', email: 'compress@example.invalid', emailVerified: true }, { method: 'oauth' });
+  const session = await ctx.internalAdapter.createSession(user.id, false);
+  const cookie = `${ctx.authCookies.sessionToken.name}=${session.token}.${await makeSignature(session.token, ctx.secret)}`;
+  const accountHandler = createCloudAccountHandler(() => env);
+  const replayHandler = createReplayHandler(() => env);
+  async function invoke(handler: any, method: string, body?: Record<string, unknown>, query: Record<string, unknown> = {}) {
+    let status = 200, result: Record<string, any> = {};
+    const res = { setHeader: () => {}, status: (code: number) => { status = code; return res; }, json: (value: Record<string, any>) => { result = value; }, end: () => {} };
+    await handler({ method, headers: { cookie, origin: env.ARKPEDIA_AUTH_URL, 'content-type': 'application/json' }, query, body: body ? { owner: user.id, ...body } : body } as NextApiRequest, res as unknown as NextApiResponse);
+    return { status, result };
+  }
+  try {
+    sqlite.prepare('INSERT INTO arkpedia_profile (userId, username, usernameKey, updatedAt) VALUES (?, ?, ?, ?)').run(user.id, 'CompressTest', 'compresstest', '2026-11-01');
+    assert.equal((await invoke(accountHandler, 'GET')).status, 200);
+    assert.equal((await invoke(accountHandler, 'PATCH', { revision: 0, syncReviewed: true, savingVersion: 2, personalSync: true, historySync: true, gameSync: true })).status, 200);
+    const largeFavorites = Array.from({ length: 40 }, (_, i) => `track-${String(i).padStart(4, '0')}`);
+    const savePut = await invoke(accountHandler, 'PUT', { revision: 1, data: { musicFavorites: largeFavorites } });
+    assert.equal(savePut.status, 200);
+    const saveRow = sqlite.prepare('SELECT payload, musicFavorites FROM cloud_save WHERE userId = ?').get(user.id) as { payload: string; musicFavorites: string | null };
+    assert.ok(saveRow.payload.startsWith(PAYLOAD_GZ_PREFIX));
+    assert.ok(saveRow.payload.length < JSON.stringify({ musicFavorites: largeFavorites }).length);
+    assert.deepEqual(JSON.parse(saveRow.musicFavorites!), largeFavorites);
+    const saveGet = await invoke(accountHandler, 'GET');
+    assert.equal(saveGet.status, 200);
+    assert.deepEqual(saveGet.result.data.musicFavorites, largeFavorites);
+
+    const logs = Array.from({ length: 30 }, (_, i) => ({ op: i % 2 === 0 ? 0 : 2, signiture: { charId: 'char_293_thorns' }, ts: i }));
+    const replayPayload = JSON.stringify({ journal: { metadata: { stageId: 'main_00-01' }, squad: [{ skinId: 'char_293_thorns#1', skillIndex: 2 }], logs } });
+    const replayPut = await invoke(replayHandler, 'PUT', { namespace: 'en:1', stageId: 'main_00-01', fingerprint: '[1,2,2,0,3]', payload: replayPayload, expectedHash: null });
+    assert.equal(replayPut.status, 200);
+    const replayRow = sqlite.prepare('SELECT payload, bytes FROM auto_deploy WHERE userId = ?').get(user.id) as { payload: string; bytes: number };
+    assert.ok(replayRow.payload.startsWith(PAYLOAD_GZ_PREFIX));
+    assert.equal(replayRow.bytes, new TextEncoder().encode(replayPayload).length);
+    const summaryRow = sqlite.prepare('SELECT units FROM auto_deploy_summary WHERE userId = ?').get(user.id) as { units: string };
+    assert.deepEqual(JSON.parse(summaryRow.units), [{ charId: 'char_293_thorns', skill: 2, squad: 1, deployed: 1, deployments: 15, activations: 15 }]);
+    const replayGet = await invoke(replayHandler, 'GET', undefined, { owner: user.id, namespace: 'en:1', stageId: 'main_00-01' });
+    assert.equal(replayGet.status, 200);
+    assert.equal(JSON.parse(replayGet.result.record.payload).journal.logs.length, 30);
+
+    // Simulate backfill on a row with gameSync=0, historySync=1 using a fresh mutationId: pull archives must survive.
+    sqlite.prepare('INSERT INTO "user"(id,name,email,createdAt,updatedAt) VALUES(?,?,?,?,?)').run('legacy-hist', 'Legacy', 'legacy@example.invalid', '2026-01-01', '2026-01-01');
+    const legacyJson = JSON.stringify({ musicFavorites: largeFavorites });
+    sqlite.prepare('INSERT INTO cloud_save(userId,revision,archiveRevision,personalSync,historySync,gameSync,syncReviewed,mutationId,payload,updatedAt) VALUES(?,5,3,1,1,0,1,?,?,?)')
+      .run('legacy-hist', 'old-mut', legacyJson, '2026-01-01');
+    sqlite.prepare('INSERT INTO pull_archive_account(userId,server,uid,doctor,readAt,updatedAt) VALUES(?,?,?,?,?,?)')
+      .run('legacy-hist', 'en', '999', 'Doc#1', '2026-01-01', '2026-01-01');
+    sqlite.prepare('UPDATE cloud_save SET payload = ?, musicFavorites = ?, mutationId = ? WHERE userId = ? AND revision = ?')
+      .run(compressStoredJson(legacyJson), JSON.stringify(largeFavorites), 'new-mut', 'legacy-hist', 5);
+    const afterBackfill = sqlite.prepare('SELECT historySync, archiveRevision FROM cloud_save WHERE userId = ?').get('legacy-hist') as { historySync: number; archiveRevision: number };
+    assert.deepEqual({ ...afterBackfill }, { historySync: 1, archiveRevision: 3 });
+    assert.equal((sqlite.prepare('SELECT count(*) AS n FROM pull_archive_account WHERE userId = ?').get('legacy-hist') as { n: number }).n, 1);
   } finally { sqlite.close(); }
 });
