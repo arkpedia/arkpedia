@@ -319,6 +319,7 @@ const nextConfig = {
       // read, or hold one it can. After the broad .json rule, so it replaces that value.
       { source: '/build-info.json', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
       { source: '/_ccb/catalogue-:hash.json', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: '/_ccb/matrix-:hash.json', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ];
   },
 };

@@ -5,6 +5,7 @@ import matrixArchive from '../../config/ccb-matrix.json';
 import { activeModifierSummaries, contractSummary, groupComplete, maximumContractScore, maximumRisk, modifiedStats, replacementId, resolvedDescription, stageModifiers, toggleContract, toggleContractGroup, totalRisk } from '../../lib/ccb/modifiers';
 import { baseSelection, matrixSeasons, type MatrixBatch } from '../../lib/ccb/matrix';
 import { canDeployOnBothTiles } from '../../lib/ccb/operatorBuild';
+import { buildBattleplanCatalogues } from '../../lib/ccb/server';
 import { buildBattleplanSearch, parseBattleplanUrl } from '../../lib/ccb/urlState';
 import type { BattleplanSeason, Contract } from '../../lib/ccb/types';
 import { decodeCcbPreset, encodeCcbPreset, readCcbPresets, validatePresetContents, writeCcbPresets } from '../../lib/ccb/presets';
@@ -344,4 +345,15 @@ test('canDeployOnBothTiles checks trait and upgrade module effectText without ma
       stages: [{ stage: 'Stage 1', effectText: 'ATK +10%', effectLabel: 'Talent', attributesIncreased: '' }],
     },
   ]), false);
+});
+
+test('buildBattleplanCatalogues splits CCB and HCM stages while sharing operator and legend tables', () => {
+  const { ccb, matrix } = buildBattleplanCatalogues();
+  assert.ok(ccb.seasons.length > 0);
+  assert.equal(ccb.matrix.length, 0);
+  assert.equal(matrix.seasons.length, 0);
+  assert.ok(matrix.matrix.length > 0);
+  assert.deepEqual(ccb.operators, matrix.operators);
+  assert.deepEqual(ccb.operatorIcons, matrix.operatorIcons);
+  assert.equal(ccb.hiddenSpawnsPlaced, matrix.hiddenSpawnsPlaced);
 });

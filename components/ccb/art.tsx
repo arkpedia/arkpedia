@@ -1,6 +1,5 @@
 import type { HTMLAttributes } from 'react';
-import { ApplicationArt, ApplicationImage, ContentImg, type ApplicationAsset } from '@/components/content/ContentImage';
-import { encodeAssetPath } from '@/lib/assets/assetUrl';
+import { ApplicationArt, ApplicationImage, type ApplicationAsset } from '@/components/content/ContentImage';
 import gameArt from '@/config/ccb-art.json';
 
 /*
@@ -22,8 +21,7 @@ export function CcbArea({ id, className }: { id: string; className?: string }) {
 
 /** An archived battlefield capture carried by the CCB feature's immutable media pin. */
 export function CcbMapImage({ path, alt, className, onError }: { path: string; alt: string; className?: string; onError: () => void }) {
-  const src = `https://raw.githubusercontent.com/arkpedia/${gameArt.repository}/${gameArt.fullStagePreviewRevision}/${encodeAssetPath(path)}`;
-  return <ContentImg src={src} alreadyPinned alt={alt} width={1280} height={720} className={className} onError={onError} />;
+  return <ApplicationImage asset={{ repository: 'arkpedia-image-assets', revision: gameArt.fullStagePreviewRevision, path }} alt={alt} width={1280} height={720} className={className} onError={onError} />;
 }
 
 /** A season's shop banner, for seasons the content release has no wide banner for. */
