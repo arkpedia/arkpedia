@@ -194,6 +194,8 @@ jobs:
         if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/content/requirements.txt
       - run: npm ci
         if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
       # The Python the steps here use, pinned in scripts/content/requirements.txt, which Dependabot
@@ -290,7 +292,7 @@ jobs:
         timeout-minutes: 6
         run: node --import tsx scripts/sync/sync-youtube-discovery.ts
       - name: Keep the public YouTube discovery archive
-        if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
+        if: (github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true') && (github.event_name == 'schedule' || inputs.refresh_upstream)
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/youtube-discovery/archive.json
@@ -314,7 +316,7 @@ jobs:
           ARKPEDIA_CONTENT_DISABLED: '1'
         run: node --import tsx scripts/sync/sync-youtube-topics.ts
       - name: Keep cached YouTube categories
-        if: github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true'
+        if: (github.event_name != 'schedule' || steps.prepared.outputs.cache-hit != 'true') && (github.event_name == 'schedule' || inputs.refresh_upstream)
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .cache/youtube-discovery/topics.json
@@ -573,6 +575,7 @@ jobs:
             data/stage-report.json
             data/quarantine.json
           if-no-files-found: ignore
+          retention-days: 7
       - name: Remember successful preparation
         if: github.event_name == 'schedule' && steps.prepared.outputs.cache-hit != 'true'
         run: mkdir -p .cache/prepared-inputs && touch .cache/prepared-inputs/complete

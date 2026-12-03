@@ -77,3 +77,4 @@ jobs:
           name: native-assets-plan-${{ github.run_id }}
           path: native-assets-plan.json
           if-no-files-found: error
+          retention-days: 7

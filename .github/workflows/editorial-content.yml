@@ -1,7 +1,9 @@
 name: Editorial content
 on:
+  repository_dispatch:
+    types: [editorial-content-updated]
   schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       after_run:

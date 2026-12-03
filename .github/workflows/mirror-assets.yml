@@ -13,7 +13,7 @@ on:
         required: false
         default: ''
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17 21 * * *'
 permissions:
   contents: read
 concurrency:
@@ -93,6 +93,7 @@ jobs:
           name: public-assets-mirror-${{ github.run_id }}
           path: .cache/r2-mirror-receipts.json
           if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: vars.ARKPEDIA_NATIVE_ASSETS_MIRROR == 'true' && vars.ARKPEDIA_UNIFIED_ASSETS != 'true'
         with:
@@ -100,6 +101,7 @@ jobs:
           path: .cache/native-assets-receipts.json
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 7
   deploy:
     if: github.ref == 'refs/heads/main' && inputs.image_revision == '' && inputs.animation_revision == '' && vars.ARKPEDIA_ASSETS_DELIVERY != 'native'
     needs: mirror
@@ -130,3 +132,4 @@ jobs:
           path: .cache/public-assets-deployment.json
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 7

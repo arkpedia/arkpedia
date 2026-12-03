@@ -30,3 +30,4 @@ jobs:
           path: .cache/data-assets-deployment.json
           include-hidden-files: true
           if-no-files-found: error
+          retention-days: 7

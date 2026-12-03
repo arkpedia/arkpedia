@@ -10,6 +10,9 @@ on:
         required: true
 permissions:
   contents: read
+concurrency:
+  group: evaluate-youtube-topics
+  cancel-in-progress: false
 jobs:
   evaluate:
     if: github.event_name == 'workflow_dispatch'
@@ -36,3 +39,4 @@ jobs:
           name: jev-evaluation
           path: jev-evaluation.json
           if-no-files-found: ignore
+          retention-days: 7
