@@ -5,8 +5,11 @@ import stageTileLegend from '@/data/stage-tile-legend.json';
 import { getStageBySlug, getStageEnemyDetails, getStageGeometryFor, getStagePreviewFile, getStagePreviewStem } from '@/lib/stages/stages';
 import type { TileLegend } from '@/lib/stages/stageTypes';
 import { getEnemyBundles } from '@/lib/enemies/enemies';
+import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
+import { getAllOperators } from '@/lib/operators/operators';
 import { buildPlaybackPathsFor } from '@/lib/stages/stagePlayback';
-import type { BattleplanSeason, HiddenSpawn, MapDetails } from './types';
+import type { MatrixArchive } from './matrix';
+import type { BattleplanData, BattleplanSeason, HiddenSpawn, MapDetails } from './types';
 
 export const archive = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/ccb-archive.json'), 'utf8')) as { source: string; seasons: BattleplanSeason[] };
 const fullPreviews = new Set(ccbArt.fullStagePreviews);
@@ -73,5 +76,39 @@ export function mapDetails(stageId: string): MapDetails | null {
         stats: { hp: detail.stats?.hp ?? null, atk: detail.stats?.atk ?? null, def: detail.stats?.def ?? null, res: detail.stats?.res ?? null, interval: detail.stats?.attackInterval ?? null, aspd: config?.overrides?.attack_speed ?? stats?.attack_speed ?? 100, moveSpeed: detail.moveSpeed, weight: config?.overrides?.weight ?? stats?.weight ?? null, physicalTaken: 100, artsTaken: 100 },
       };
     }),
+  };
+}
+
+/** Build separate CCB and HCM catalogues so each route only downloads its own mode's stages while sharing operator and tile tables. */
+export function buildBattleplanCatalogues({ warnMissing = false } = {}): { ccb: BattleplanData; matrix: BattleplanData } {
+  const matrixArchive = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/ccb-matrix.json'), 'utf8')) as MatrixArchive;
+  const allOperators = getAllOperators();
+  const operators = allOperators.map(row => row.name).sort((a, b) => a.localeCompare(b));
+  const operatorIcons = Object.fromEntries(allOperators.map(row => [row.name, getOperatorIconPath(row)]));
+  const stageTileLegend = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/stage-tile-legend.json'), 'utf8')) as unknown;
+
+  const seasons = [...archive.seasons].reverse().map(season => ({
+    ...season,
+    maps: season.maps.map(map => {
+      const details = mapDetails(map.stage);
+      if (warnMissing && !details) console.warn(`CCB: no stage record for ${map.stage} yet (map ${map.id})`);
+      return { ...map, details };
+    }),
+  }));
+
+  const matrix = [...matrixArchive.batches].sort((a, b) => a.number - b.number).map(batch => ({
+    ...batch,
+    stages: batch.stages.map(stage => ({ ...stage, details: mapDetails(stage.id) })),
+  }));
+
+  const hiddenSpawnsPlaced = [
+    ...archive.seasons.flatMap(season => season.maps.map(map => map.stage)),
+    ...matrixArchive.batches.flatMap(batch => batch.stages.map(stage => stage.id)),
+  ].every(conditionalRoutesFit);
+
+  const shared = { operators, operatorIcons, source: archive.source, hiddenSpawnsPlaced, stageTileLegend };
+  return {
+    ccb: { seasons, matrix: [], ...shared },
+    matrix: { seasons: [], matrix, ...shared },
   };
 }

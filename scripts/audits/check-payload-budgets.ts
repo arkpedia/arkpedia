@@ -37,6 +37,7 @@ import { getAllOperators } from '../../lib/operators/operators';
 import { getAllSkins } from '../../lib/skins/skins';
 import { toGuesserOperator } from '../../lib/guesser/guesserPageData';
 import { buildStageGuesserCatalogue } from '../../lib/minigames/stageGuesserData';
+import { buildBattleplanCatalogues } from '../../lib/ccb/server';
 import { getPaletteCatalogue } from '../../lib/minigames/data';
 import paletteManifest from '../../data/color-palettes.json';
 import { siteSearchPeople } from '../lib/credit-romanization';
@@ -86,6 +87,10 @@ const PALETTES: PayloadBudget = { name: 'color palette catalogue', shipped: '/ga
    gzip on 2026-10-22, 19 KB as rows. */
 const SITE_SEARCH_PEOPLE: PayloadBudget = { name: 'site search people', shipped: 'site-search.json (artist and voice actor rows)', unit: 'gzip', limit: 24_000,
   why: 'every credited person as a name, a count and romanized names, never their operators: the whole index downloads when the search opens' };
+const CCB_CATALOGUE: PayloadBudget = { name: 'CCB battleplan catalogue', shipped: '/_ccb/catalogue-*.json', unit: 'gzip', limit: 140_000,
+  why: 'CCB page downloads only CCB seasons and shared operator/tile metadata' };
+const HCM_CATALOGUE: PayloadBudget = { name: 'HCM matrix catalogue', shipped: '/_ccb/matrix-*.json', unit: 'gzip', limit: 80_000,
+  why: 'HCM page downloads only Matrix batches and shared operator/tile metadata' };
 
 /** Every budget, measured on the data under the working directory. */
 export function measurePayloads(): Measured[] {
@@ -95,6 +100,7 @@ export function measurePayloads(): Measured[] {
     skins: getAllSkins().map(({ name, model, illustrator }) => ({ name, model, illustrator })),
   });
   const { entries, answers, groups } = buildStageGuesserCatalogue();
+  const { ccb, matrix } = buildBattleplanCatalogues();
   const rows: [PayloadBudget, unknown][] = [
     [MUSIC_CATALOGUE, musicCataloguePayload(songs)],
     [MUSIC_SELECTION, musicSelectionPayload(songs)],
@@ -106,6 +112,8 @@ export function measurePayloads(): Measured[] {
     [STAGE_SETUP, { groups }],
     [PALETTES, getPaletteCatalogue(paletteManifest)],
     [SITE_SEARCH_PEOPLE, siteSearchPeople()],
+    [CCB_CATALOGUE, ccb],
+    [HCM_CATALOGUE, matrix],
   ];
   return rows.map(([budget, value]) => ({ ...budget, bytes: payloadBytes(value, budget.unit) }));
 }

@@ -24,7 +24,10 @@ export const getServerSideProps: GetServerSideProps<MatrixPageProps> = async ({ 
   const [{ readCcbManifest }, { readPublicPageVisibility }] = await Promise.all([
     import('@/lib/content/shippedTable'), import('@/lib/page-visibility/store'),
   ]);
-  const [manifest, visibility] = await Promise.all([readCcbManifest<Pick<MatrixPageProps, 'catalogueUrl'>>(), readPublicPageVisibility()]);
+  const [manifest, visibility] = await Promise.all([
+    readCcbManifest<{ catalogueUrl: string; matrixCatalogueUrl?: string }>(),
+    readPublicPageVisibility(),
+  ]);
   res.setHeader('Cache-Control', 'no-store');
-  return { props: { ...manifest, listed: visibility.listed.includes('matrix') } };
+  return { props: { catalogueUrl: manifest.matrixCatalogueUrl ?? manifest.catalogueUrl, listed: visibility.listed.includes('matrix') } };
 };

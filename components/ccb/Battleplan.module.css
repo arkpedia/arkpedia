@@ -52,6 +52,9 @@
 .hub::before { inset: 0 auto 0 0; width: 200px; clip-path: polygon(0 38%, 100% 100%, 0 100%); }
 .hub::after { inset: 0 0 0 auto; width: 420px; clip-path: polygon(38% 0, 100% 0, 100% 100%, 86% 100%); }
 .hubSeasons { grid-area: seasons; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+@media (min-width: 1101px) {
+  .hubSeasons > .seasonTile:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+}
 .seasonTile { display: grid; gap: 6px; padding: 6px; min-width: 0; text-align: left; background: var(--well); border: 2px solid transparent; border-radius: var(--radius); }
 .seasonTile img { width: 100%; height: auto; aspect-ratio: 16 / 7; object-fit: cover; display: block; }
 .seasonTile > span { display: grid; }
@@ -72,15 +75,16 @@
 .hubRisk b { font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--scrim-ink-bright); font-variant-numeric: tabular-nums; }
 
 .hubRotating { grid-area: sites; display: grid; gap: 10px; align-content: start; }
-.hubRotating > .kicker { justify-self: end; padding: 2px 8px; background: var(--scrim-ground); color: var(--scrim-ink-bright); }
-.siteTile { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; background: var(--scrim-ground); color: var(--scrim-ink-bright); border: 2px solid transparent; border-radius: var(--radius); }
-.siteTile strong { color: var(--scrim-ink-bright); display: block; }
+.hubRotating > .kicker { justify-self: end; padding: 2px 8px; background: var(--well); color: var(--text-dim); border-radius: var(--radius); }
+.siteTile { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; background: var(--well); color: var(--text-bright); border: 2px solid transparent; border-radius: var(--radius); }
+.siteTile strong { color: var(--text-bright); display: block; }
 .siteLogo { width: 44px; height: 44px; }
 .sitePlace { grid-column: 2; min-width: 0; }
-.siteArea { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--scrim-ink); }
-.siteRisk { font-family: var(--font-mono); font-size: 12px; color: var(--scrim-ink-bright); }
-.siteTile[aria-pressed="true"] { border-color: var(--scrim-teal); background: var(--cc-fill); }
-.siteTile:hover, .siteTile:focus-visible { border-color: var(--scrim-teal); }
+.siteArea { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+.siteRisk { font-family: var(--font-mono); font-size: 12px; color: var(--text-bright); }
+.siteTile[aria-pressed="true"] { border-color: var(--teal); background: color-mix(in srgb, var(--cc) 14%, var(--well)); }
+.siteTile[aria-pressed="true"] .siteArea { color: var(--text); }
+.siteTile:hover, .siteTile:focus-visible { border-color: var(--teal); }
 .hubFoot { grid-area: foot; margin: 0; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
 
 .groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
