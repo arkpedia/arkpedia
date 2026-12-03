@@ -721,7 +721,7 @@ test('plots enemy stats on a log scale by default and switches to linear', async
   await expect(page).toHaveURL(/[?&]escale=linear(?:&|$)/);
   await expect(chart).toHaveAttribute('data-y-scale', 'linear');
   await expect.poll(async () => (await ticks()).join(' ')).toMatch(/25M.*50M/);
-  expect(await spread()).toBeLessThan(logSpread / 3);
+  await expect.poll(spread).toBeLessThan(logSpread / 3);
 
   // Both axes numeric: zero DEF and RES keep a place at the start of each log axis.
   await page.goto('/tools/trends?view=enemies&ex=def&ey=res', { waitUntil: 'domcontentloaded' });

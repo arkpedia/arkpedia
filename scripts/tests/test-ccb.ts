@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import archive from '../../config/ccb-archive.json';
+import matrixArchive from '../../config/ccb-matrix.json';
 import { activeModifierSummaries, contractSummary, groupComplete, maximumContractScore, maximumRisk, modifiedStats, replacementId, resolvedDescription, stageModifiers, toggleContract, toggleContractGroup, totalRisk } from '../../lib/ccb/modifiers';
+import { baseSelection, matrixSeasons, type MatrixBatch } from '../../lib/ccb/matrix';
+import { canDeployOnBothTiles } from '../../lib/ccb/operatorBuild';
+import { buildBattleplanSearch, parseBattleplanUrl } from '../../lib/ccb/urlState';
 import type { BattleplanSeason, Contract } from '../../lib/ccb/types';
 import { decodeCcbPreset, encodeCcbPreset, readCcbPresets, validatePresetContents, writeCcbPresets } from '../../lib/ccb/presets';
 import { TEAM_PRESET_KEY } from '../../lib/ccb/teamPreset';
@@ -230,4 +234,114 @@ test('non-class ally selectors and enemy dynamic abilities produce readable labe
   assert.equal(contractSummary(tokenContract), 'Allied tokens / devices: DP cost +10');
   assert.equal(contractSummary(zeroMaskContract), 'Operators: DP cost +5');
   assert.equal(contractSummary(dynamicContract), 'All enemies: shift / pull immunity');
+});
+
+test('CCB and HCM URL helpers parse, deduplicate, preserve external params, and keep defaults clean', () => {
+  // CCB: default season/map with no risks produces an empty query string.
+  const ccbDefault = parseBattleplanUrl('', seasons, false, []);
+  assert.equal(ccbDefault.seasonId, seasons[0].id);
+  assert.equal(ccbDefault.mapId, (seasons[0].maps.find(m => m.main) ?? seasons[0].maps[0]).id);
+  assert.deepEqual(ccbDefault.selections, {});
+
+  assert.equal(buildBattleplanSearch({
+    currentSearch: '',
+    seasonId: ccbDefault.seasonId,
+    mapId: ccbDefault.mapId,
+    defaultSeasonId: ccbDefault.seasonId,
+    seasonDefaultMapId: ccbDefault.mapId,
+    matrixMode: false,
+  }), '');
+
+  // CCB: incompatible exclusion-group contracts keep the latest valid choice, unknown IDs are dropped, and unrelated params survive.
+  const conflictGroup = arclight.groups.find(group => {
+    const counts = new Map<string, Contract[]>();
+    for (const c of group.contracts) if (c.exclusion) counts.set(c.exclusion, [...(counts.get(c.exclusion) ?? []), c]);
+    return [...counts.values()].some(list => list.length > 1);
+  })!;
+  const [exclA, exclB] = conflictGroup.contracts.filter(c => c.exclusion && c.exclusion === conflictGroup.contracts.find(x => x.exclusion)?.exclusion);
+  const ccbParsed = parseBattleplanUrl(
+    `?settings=profile&season=${seasons[3].id}&map=${arclight.id}&risks=${exclA.id},missing_id,${exclB.id}`,
+    seasons,
+    false,
+    [],
+  );
+  assert.equal(ccbParsed.seasonId, seasons[3].id);
+  assert.equal(ccbParsed.mapId, arclight.id);
+  assert.deepEqual(ccbParsed.selections[`${seasons[3].id}/${arclight.id}`], [exclB.id]);
+
+  // Interactive browsing syncs season/map without writing risks= (so page reload clears transient risks).
+  assert.equal(buildBattleplanSearch({
+    currentSearch: '?settings=profile',
+    seasonId: seasons[3].id,
+    mapId: arclight.id,
+    defaultSeasonId: seasons[0].id,
+    seasonDefaultMapId: arclight.id,
+    matrixMode: false,
+  }), `?settings=profile&season=${seasons[3].id}`);
+
+  // Switching season/map drops any stale deep-linked risks= while keeping dropSelection=false preserves initial deep-link risks.
+  assert.equal(buildBattleplanSearch({
+    currentSearch: `?settings=profile&risks=${exclB.id}`,
+    seasonId: seasons[3].id,
+    mapId: arclight.id,
+    defaultSeasonId: seasons[0].id,
+    seasonDefaultMapId: arclight.id,
+    matrixMode: false,
+    dropSelection: true,
+  }), `?settings=profile&season=${seasons[3].id}`);
+  assert.equal(buildBattleplanSearch({
+    currentSearch: `?settings=profile&risks=${exclB.id}`,
+    seasonId: seasons[3].id,
+    mapId: arclight.id,
+    defaultSeasonId: seasons[0].id,
+    seasonDefaultMapId: arclight.id,
+    matrixMode: false,
+  }), `?settings=profile&risks=${exclB.id}&season=${seasons[3].id}`);
+
+  // HCM: Matrix URL sync handles OR-base swaps + extra indicators cleanly.
+  const batches = matrixArchive.batches as unknown as MatrixBatch[];
+  const mSeasons = matrixSeasons(batches.map(batch => ({
+    ...batch,
+    stages: batch.stages.map(stage => ({ ...stage, details: null })),
+  })));
+  const batch = batches[0];
+  const stageWithOr = batch.stages.find(s => s.indicators.some(i => i.essential && i.exclusion)) ?? batch.stages[0];
+  const base = baseSelection(stageWithOr);
+  const orAlternative = stageWithOr.indicators.find(i => i.essential && i.exclusion && !base.includes(i.id));
+  const extraIndicator = stageWithOr.indicators.find(i => !i.essential);
+  const chosenTokens = [orAlternative?.id, extraIndicator?.id, 'unknown_indicator'].filter(Boolean).join(',');
+  const hcmParsed = parseBattleplanUrl(
+    `?batch=${batch.id}&stage=${stageWithOr.id}&indicators=${chosenTokens}`,
+    mSeasons,
+    true,
+    batches,
+  );
+  assert.equal(hcmParsed.seasonId, batch.id);
+  assert.equal(hcmParsed.mapId, stageWithOr.id);
+  const hcmSelected = hcmParsed.selections[`${batch.id}/${stageWithOr.id}`];
+  assert.ok(hcmSelected);
+  if (orAlternative) assert.equal(hcmSelected.includes(orAlternative.id), true);
+  if (extraIndicator) assert.equal(hcmSelected.includes(extraIndicator.id), true);
+  assert.equal(hcmSelected.includes('unknown_indicator'), false);
+});
+
+test('canDeployOnBothTiles checks trait and upgrade module effectText without matching unrelated mission text', () => {
+  assert.equal(canDeployOnBothTiles('Can be deployed on Ranged Tiles', []), true);
+  assert.equal(canDeployOnBothTiles('Blocks 1 enemy', [
+    {
+      type: 'Upgrade',
+      stages: [{ stage: 'Stage 1', effectText: 'Can also be deployed on Melee tiles', effectLabel: 'New trait', attributesIncreased: '' }],
+    },
+  ]), true);
+  assert.equal(canDeployOnBothTiles('Blocks 2 enemies', [
+    {
+      type: 'Original',
+      stages: [{ stage: 'Stage 1', effectText: 'Can also be deployed on Ranged tiles', effectLabel: 'Trait', attributesIncreased: '' }],
+    },
+    {
+      type: 'Upgrade',
+      mission: { requirement1: 'Clear stage with operator deployed on Ranged tiles' },
+      stages: [{ stage: 'Stage 1', effectText: 'ATK +10%', effectLabel: 'Talent', attributesIncreased: '' }],
+    },
+  ]), false);
 });

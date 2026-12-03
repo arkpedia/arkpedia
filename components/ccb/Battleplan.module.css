@@ -258,7 +258,8 @@
   .workspaceBar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-inline: 6px; }
   .workspaceActions { gap: 4px; flex-wrap: wrap; }
   .riskReadout { margin-inline-start: auto; gap: 3px; }
-  .riskReadout .kicker { display: none; }
+  .workspace:not([data-mode="matrix"]) .riskReadout .kicker { display: none; }
+  .workspace[data-mode="matrix"] .riskReadout output { min-width: auto; }
   .enemySummary dl { gap: 4px; }
   .enemyGrid { --enemy-gap: 3px; --enemy-min: 28px; --enemy-max: 42px; }
 }

@@ -16,7 +16,8 @@ export function useSkinRatings(owner:string|null){
   const load=useCallback(async(signal?:AbortSignal)=>{
     if(!owner||locks.current.size)return;
     const version=generation.current,sequence=++read.current;
-    const response=await fetch(`/api/cloud-account/polls/favourite-skins?mode=ratings&view=mine&owner=${encodeURIComponent(owner)}`,{cache:'no-store',signal}),data=await response.json();
+    const response=await fetch(`/api/cloud-account/polls/favourite-skins?mode=ratings&view=mine&owner=${encodeURIComponent(owner)}`,{cache:'no-store',signal});
+    const data=await response.json().catch(()=>({}));
     if(!response.ok)throw Error(data.error??'Could not load ratings.');
     if(data.version!==2||!Array.isArray(data.mine))throw Error('Reload the page to use the new skin ratings.');
     if(!mounted.current||signal?.aborted||version!==generation.current||sequence!==read.current)return;
@@ -36,16 +37,21 @@ export function useSkinRatings(owner:string|null){
     locks.current.add(skin);generation.current++;setPending(new Set(locks.current));setDraft(prev=>({...prev,[skin]:rating}));setFailures(prev=>{const next={...prev};delete next[skin];return next;});
     try{
       const response=await fetch('/api/cloud-account/polls/favourite-skins?mode=ratings',{method:rating===null?'DELETE':'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,skin,rating,revision:savedRef.current.get(skin)?.revision??0})});
-      const data=await response.json();if(!mounted.current)return;
+      const data=await response.json().catch(()=>({}));if(!mounted.current)return;
       if(!response.ok){setFailures(prev=>({...prev,[skin]:{message:data.error??'Rating was not saved. Please retry.',profile:response.status===428,...(data.current?{current:data.current}:{})}}));return;}
       const next=new Map(savedRef.current);next.set(skin,data);savedRef.current=next;setSaved(next);setDraft(prev=>{const next={...prev};delete next[skin];return next;});
     }catch{if(mounted.current)setFailures(prev=>({...prev,[skin]:{message:'Not saved. Check your connection and retry before leaving.'}}));}
     finally{locks.current.delete(skin);generation.current++;if(mounted.current)setPending(new Set(locks.current));}
   };
+  const retry=useCallback(()=>{
+    return load().catch(e=>{
+      if(mounted.current)setError(e instanceof Error?e.message:'Could not load ratings.');
+    });
+  },[load]);
   const reloadSaved=(skin:string)=>{
     const current=failures[skin]?.current;if(!current)return;
     const next=new Map(savedRef.current);next.set(skin,current);savedRef.current=next;setSaved(next);
     setDraft(prev=>{const next={...prev};delete next[skin];return next;});setFailures(prev=>{const next={...prev};delete next[skin];return next;});
   };
-  return {error,saved,draft,failures,pending,load,save,reloadSaved,ready:!owner||loaded};
+  return {error,saved,draft,failures,pending,load,retry,save,reloadSaved,ready:!owner||loaded};
 }

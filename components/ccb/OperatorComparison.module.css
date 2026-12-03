@@ -27,18 +27,26 @@
 }
 .teamHeading { color: var(--text-dim); font-size: 11px; }
 .teamHeading th {
-  padding: 6px 4px;
+  padding: 6px 2px;
   border-bottom: 1px solid var(--line);
   text-align: center;
   font-weight: 600;
 }
-.teamHeading th:first-child { width: 25%; text-align: left; }
+.teamHeading th:nth-child(1) { width: 22%; text-align: left; }
+.teamHeading th:nth-child(2),
+.teamHeading th:nth-child(3),
+.teamHeading th:nth-child(4),
+.teamHeading th:nth-child(5) { width: 8.5%; }
+.teamHeading th:nth-child(6) { width: 10%; }
+.teamHeading th:nth-child(7) { width: 8%; }
+.teamHeading th:nth-child(8),
+.teamHeading th:nth-child(9) { width: 13%; }
 .columnLabel {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
+  white-space: nowrap;
 }
 
 .teamRow > * { border-bottom: 1px solid var(--line-soft); }

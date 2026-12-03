@@ -7,7 +7,7 @@ import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/l
 import styles from './ReleaseQueue.module.css';
 
 export interface ReleaseQueueClient {
-  load(): Promise<ReleaseQueueData>;
+  load(signal?: AbortSignal): Promise<ReleaseQueueData>;
   send(command: ReleaseCommand): Promise<ReleaseQueueData>;
 }
 
@@ -18,7 +18,7 @@ async function result(response: Response): Promise<ReleaseQueueData> {
 }
 
 const admin: ReleaseQueueClient = {
-  load: async () => result(await fetch('/api/dashboard/releases', { cache: 'no-store' })),
+  load: async signal => result(await fetch('/api/dashboard/releases', { cache: 'no-store', signal })),
   send: async command => result(await fetch('/api/dashboard/releases', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command),
   })),
@@ -92,16 +92,16 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   }
 
   useEffect(() => {
-    let active = true;
-    void client.load().then(value => {
-      if (!active) return;
+    const controller = new AbortController();
+    void client.load(controller.signal).then(value => {
+      if (controller.signal.aborted) return;
       const first = initialRelease(value);
       setData(value);
       setSelected(first?.source ?? null);
       setNote(first?.note ?? null);
     })
-      .catch(error => { if (active) setError(messageOf(error)); });
-    return () => { active = false; };
+      .catch(error => { if (!controller.signal.aborted) setError(messageOf(error)); });
+    return () => controller.abort();
   }, [client]);
 
   useEffect(() => {
