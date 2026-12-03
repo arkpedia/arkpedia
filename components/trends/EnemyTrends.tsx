@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import BuildSearch from '@/components/dps/BuildSearch';
 import InfoPopover from '@/components/ui/InfoPopover';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import XButton from '@/components/ui/XButton';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useContentUrl } from '@/lib/content/context';
@@ -11,7 +12,7 @@ import { listedEnemies } from '@/lib/enemies/enemyListing';
 import type { EnemyContent, EnemySummary } from '@/lib/enemies/enemyTypes';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import {
-  ENEMY_AXES, ENEMY_MOVEMENTS, ENEMY_POSITIONS, ENEMY_RANKS, NO_TYPE, enemyAxisLabel, enemyPoints, enemyRank,
+  ENEMY_AXES, ENEMY_MOVEMENTS, ENEMY_POSITIONS, ENEMY_RANKS, NO_TYPE, availableEnemyAxes, enemyAxisLabel, enemyPoints, enemyRank,
   filterEnemies, formatEnemyAxis, type EnemyAxis, type EnemyIntroductions,
 } from '@/lib/trends/enemies';
 import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
@@ -31,11 +32,14 @@ const rankColor: Record<EnemySummary['rank'], string> = { Normal: 'var(--text-di
 // Prefixed keys leave the Operators view's settings untouched in a shared address.
 const defaultQuery = {
   ex: 'introduced', ey: 'hp', rank: '', type: '', movement: '', position: '', attack: '',
-  enemy: '', epins: '', eonly: '',
+  enemy: '', epins: '', eonly: '', escale: 'log',
 };
+const scales = [{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }] as const;
 
-function plotAxis(axis: EnemyAxis): PlotAxis {
+function plotAxis(axis: EnemyAxis, log: boolean): PlotAxis {
+  // Dates stay on a timeline. Stats span from 0 to 100 million HP, so they default to a log scale.
   return { label: enemyAxisLabel(axis), kind: axis === 'introduced' ? 'date' : undefined,
+    scale: log && axis !== 'introduced' ? 'log' : undefined,
     format: (value, tick) => formatEnemyAxis(axis, value, tick) };
 }
 
@@ -64,9 +68,12 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   }, [contentUrl, attempt]);
 
   const introductions: EnemyIntroductions = useMemo(() => new Map(contents.map(content => [content.id, content])), [contents]);
-  const x = ENEMY_AXES.find(option => option.value === query.ex)?.value ?? 'introduced';
-  const y = ENEMY_AXES.find(option => option.value === query.ey)?.value ?? 'hp';
   const enemies = useMemo(() => all ?? [], [all]);
+  // Until the index arrives every axis is possible, so a shared link keeps its choice.
+  const axes = useMemo(() => all ? availableEnemyAxes(all) : ENEMY_AXES, [all]);
+  const x = axes.find(option => option.value === query.ex)?.value ?? 'introduced';
+  const y = axes.find(option => option.value === query.ey)?.value ?? 'hp';
+  const log = query.escale !== 'linear';
   const types = useMemo(() => options(enemies.map(enemy => enemy.race ?? NO_TYPE), 'All types'), [enemies]);
   const attacks = useMemo(() => options(enemies.flatMap(enemy => enemy.damage_type), 'All attack types'), [enemies]);
   const valid = (list: readonly { value: string }[], value: string) => list.some(option => option.value === value) ? value : '';
@@ -82,8 +89,8 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   const onlyPinned = pins.size > 0 && query.eonly === '1';
   const shown = useMemo(() => onlyPinned ? filtered.filter(enemy => pins.has(enemy.slug)) : filtered, [filtered, onlyPinned, pins]);
   const points = useMemo(() => enemyPoints(shown, introductions, x, y), [shown, introductions, x, y]);
-  const xAxis = useMemo(() => plotAxis(x), [x]);
-  const yAxis = useMemo(() => plotAxis(y), [y]);
+  const xAxis = useMemo(() => plotAxis(x, log), [x, log]);
+  const yAxis = useMemo(() => plotAxis(y, log), [y, log]);
   const plotted = useMemo(() => points.map(({ enemy, x, y }): PlotPoint => ({
     id: enemy.slug, name: enemy.name, icon: enemy.icon, color: rankColor[enemy.rank], x, y,
   })), [points]);
@@ -122,8 +129,8 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
 
   return <>
     <div className={css.enemyControls} data-trends-selection>
-      <Pick label="X axis" options={ENEMY_AXES} value={x} change={ex => update({ ex })} />
-      <Pick label="Y axis" options={ENEMY_AXES} value={y} change={ey => update({ ey })} />
+      <Pick label="X axis" options={axes} value={x} change={ex => update({ ex })} />
+      <Pick label="Y axis" options={axes} value={y} change={ey => update({ ey })} />
       <Pick label="Rank" options={ranks} value={rank} change={rank => update({ rank })} />
       <Pick label="Type" options={types} value={valid(types, type)} change={type => update({ type })} />
       <Pick label="Movement" options={movements} value={movement} change={movement => update({ movement })} />
@@ -135,6 +142,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         <div className={css.pinSearch}>
           <BuildSearch label="Find enemy" placeholder="Search enemies…" choices={searchChoices} pick={selectFromList} />
         </div>
+        <SegmentedControl label="Stat scale" options={scales} value={log ? 'log' : 'linear'} onChange={escale => update({ escale })} />
         {pins.size > 0 && <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-enemy-pins"
           onClick={() => setPinsOpen(open => !open)}>Pinned enemies ({pins.size})</button>}
         {pins.size > 0 && <label className="check">
@@ -166,6 +174,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         </p>
         <InfoPopover label="How enemy Trends works">
           <p>Each point is an entry in the Enemy handbook. Dots and portrait underlines show rank: grey for Normal, amber for Elite and red for Boss. Pinned enemies keep a teal outline. Use the table or arrow keys to reach overlapping points.</p>
+          <p>Stat axes use a log scale so a 550 HP slug and a boss with millions of HP both stay readable. Zero keeps its own place at the start of the axis. Choose Linear for evenly spaced values.</p>
           <p>Stats are the handbook’s base values, before any stage raises them. Introduction date is the Global release of the story chapter, event or mode that first fielded the enemy.</p>
           <p>Attack range and attack type follow the handbook. An enemy that attacks both ways matches Melee and Ranged.</p>
         </InfoPopover>
@@ -174,7 +183,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         setFailed(false); setAttempt(value => value + 1);
       }}>Retry enemies</button></p>}
       <ChartFrame state={screen} label="Enemy trends full screen">
-        {points.length ? <TrendChart key={[x, y, rank, type, movement, position, attack, onlyPinned ? query.epins : ''].join(':')}
+        {points.length ? <TrendChart key={[x, y, log, rank, type, movement, position, attack, onlyPinned ? query.epins : ''].join(':')}
           points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={point?.enemy.slug}
           onSelect={selectEnemy} onClear={clearEnemy} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
           : <div>

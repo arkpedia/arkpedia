@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { getEnemyContents, getEnemySummaries } from '../../lib/enemies/enemies';
 import { listedEnemies } from '../../lib/enemies/enemyListing';
 import type { EnemySummary } from '../../lib/enemies/enemyTypes';
+import { logScale, logTicks } from '../../lib/trends/plot';
 import {
-  ENEMY_AXES, NO_TYPE, enemyAxisValue, enemyPoints, enemyRank, filterEnemies, formatEnemyAxis, introductionDay,
+  NO_TYPE, availableEnemyAxes, enemyAxisValue, enemyPoints, enemyRank, filterEnemies, formatEnemyAxis, introductionDay,
 } from '../../lib/trends/enemies';
 
 const enemy = (fields: Partial<EnemySummary>): EnemySummary => ({
@@ -68,9 +69,52 @@ test('the bundled handbook plots nearly every listed enemy on the default axes',
   const points = enemyPoints(listed, introductions, 'introduced', 'hp');
   assert.ok(listed.length > 1500);
   assert.ok(points.length / listed.length > 0.95, `${points.length} of ${listed.length}`);
-  for (const axis of ENEMY_AXES) {
+  for (const axis of availableEnemyAxes(listed)) {
     assert.ok(enemyPoints(listed, introductions, axis.value, 'hp').length > 1000, axis.value);
   }
   const slug = listed.find(row => row.slug === 'originium_slug_enemy_1007_slime')!;
   assert.deepEqual([slug.hp, slug.atk, slug.def, slug.res, slug.rank], [550, 130, 0, 0, 'Normal']);
+});
+
+test('attack interval and move speed are axes only when the index carries them', () => {
+  const older = [enemy({}), enemy({ slug: 'b' })];
+  const base = ['introduced', 'hp', 'atk', 'def', 'res', 'weight'];
+  assert.deepEqual(availableEnemyAxes(older).map(axis => axis.value), base);
+  assert.deepEqual(availableEnemyAxes([]).map(axis => axis.value), base);
+  assert.equal(enemyAxisValue('attack_interval', older[0], contents), undefined);
+  assert.deepEqual(enemyPoints(older, contents, 'attack_interval', 'move_speed'), []);
+  // A newer index: zero is a real value (never attacks, never moves) and null is no value.
+  const newer = [
+    enemy({ slug: 'slug', attack_interval: 1.7, move_speed: 1 }),
+    enemy({ slug: 'still', attack_interval: 0, move_speed: 0 }),
+    enemy({ slug: 'civilian', attack_interval: null, move_speed: 0.65 }),
+  ];
+  assert.deepEqual(availableEnemyAxes(newer).map(axis => axis.value), [...base, 'attack_interval', 'move_speed']);
+  assert.deepEqual(enemyPoints(newer, contents, 'attack_interval', 'move_speed').map(point => [point.enemy.slug, point.x, point.y]),
+    [['slug', 1.7, 1], ['still', 0, 0]]);
+  assert.equal(enemyPoints(newer, contents, 'move_speed', 'hp').length, 3);
+  assert.equal(formatEnemyAxis('attack_interval', 1.7), '1.7 s');
+  assert.equal(formatEnemyAxis('move_speed', 0.65), '0.65');
+  // Only one of the two fields present offers only that axis.
+  assert.deepEqual(availableEnemyAxes([enemy({ move_speed: 1 })]).map(axis => axis.value), [...base, 'move_speed']);
+});
+
+test('the log scale keeps zero at the origin, orders every value and round-trips', () => {
+  const hp = logScale([0, 550, 45000, 100_000_000]);
+  assert.equal(hp.forward(0), 0);
+  assert.ok(hp.forward(550) > 0 && hp.forward(550) < hp.forward(45000) && hp.forward(45000) < hp.forward(100_000_000));
+  assert.ok(Math.abs(hp.inverse(hp.forward(45000)) - 45000) < 1e-6);
+  // Negative values cannot occur for these stats; they clamp to zero instead of breaking the axis.
+  assert.equal(hp.forward(-5), 0);
+  // Small values spread too: the unit is the smallest positive value plotted.
+  const speed = logScale([0, 0.4, 1, 5]);
+  assert.equal(speed.unit, 0.4);
+  assert.ok(speed.forward(0.4) > 0.25 && speed.forward(5) - speed.forward(1) > 0.5);
+  assert.equal(logScale([0, 0]).forward(0), 0);
+  // Ticks: zero plus round values, thinning to powers of ten across many decades.
+  assert.deepEqual(logTicks(0, 100_000_000, 550, 6), [0, 1000, 10000, 100000, 1000000, 10000000, 100000000]);
+  assert.deepEqual(logTicks(0, 5, 0.4, 6), [0, 0.2, 0.5, 1, 2, 5]);
+  assert.deepEqual(logTicks(0, 100_000_000, 550, 3), [0, 1000, 100000, 10000000]);
+  assert.deepEqual(logTicks(200, 900, 1, 6), [200, 500]);
+  assert.deepEqual(logTicks(5, 5, 1, 6), []);
 });

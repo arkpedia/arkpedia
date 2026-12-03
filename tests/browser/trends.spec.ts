@@ -671,3 +671,98 @@ test('shows the enemy empty state and recovers when the enemy index fails once',
   await page.getByRole('option', { name: 'All ranks', exact: true }).click();
   await expect(page.getByRole('group', { name: 'HP by Introduction date scatter plot' })).toBeVisible();
 });
+
+test('names what a stacked or later-activation skill value assumes', async ({ page }) => {
+  // Thorns E2 Lv 90 has 741 ATK. Destreza M3 gives ATK +60%, doubled from its second activation.
+  await page.goto('/tools/trends?y=atk&skills=best&operator=Thorns', { waitUntil: 'domcontentloaded' });
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  await expect(detail.locator('dd').last()).toHaveText('1,630.2 from 741');
+  await expect(detail).toContainText('With S3 Destreza · M3 active, with its bonus doubled');
+  // Zima is a Vanguard, so her own "All Vanguard Operators" bonus counts for her.
+  await page.goto('/tools/trends?y=def&skills=best&operator=Zima', { waitUntil: 'domcontentloaded' });
+  await expect(detail).toContainText('With S2');
+  // Nian's S3 gives DEF to nearby allies only, so her own DEF comes from S2.
+  await page.goto('/tools/trends?y=def&skills=best&operator=Nian', { waitUntil: 'domcontentloaded' });
+  await expect(detail.locator('dd').last()).toHaveText('1,830.8 from 796');
+  await expect(detail).toContainText('With S2 Copper Seal · M3 active');
+  await page.goto('/tools/trends?y=atk&skills=best&operator=Pepe', { waitUntil: 'domcontentloaded' });
+  await expect(detail).toContainText('at max stacks');
+});
+
+test('plots enemy stats on a log scale by default and switches to linear', async ({ page }) => {
+  await page.goto('/tools/trends?view=enemies', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'HP by Introduction date scatter plot' });
+  await expect(chart).toBeVisible();
+  // The date axis stays a timeline. The stat axis is logarithmic.
+  await expect(chart).toHaveAttribute('data-x-scale', 'linear');
+  await expect(chart).toHaveAttribute('data-y-scale', 'log');
+  const scale = page.getByRole('group', { name: 'Stat scale' });
+  await expect(scale.getByRole('button', { name: 'Log', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const ticks = () => chart.locator('[class*="yTick"] span').allTextContents();
+  await expect.poll(async () => (await ticks()).join(' ')).toMatch(/(^| )0( |$).*1K.*100K/);
+  // On the log scale most enemies sit well above the axis; on a linear one a 100M outlier flattens them.
+  const spread = async () => chart.locator('[data-dragging] button').evaluateAll(marks => {
+    const tops = marks.map(mark => mark.getBoundingClientRect().top);
+    return Math.max(...tops) - tops.sort((a, b) => a - b)[Math.floor(tops.length / 2)];
+  });
+  const logSpread = await spread();
+  expect(logSpread).toBeGreaterThan(60);
+
+  await chart.focus();
+  await chart.press('+');
+  await chart.press('Shift+ArrowUp');
+  await chart.press('0');
+  await scale.getByRole('button', { name: 'Linear', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]escale=linear(?:&|$)/);
+  await expect(chart).toHaveAttribute('data-y-scale', 'linear');
+  await expect.poll(async () => (await ticks()).join(' ')).toMatch(/25M.*50M/);
+  expect(await spread()).toBeLessThan(logSpread / 3);
+
+  // Both axes numeric: zero DEF and RES keep a place at the start of each log axis.
+  await page.goto('/tools/trends?view=enemies&ex=def&ey=res', { waitUntil: 'domcontentloaded' });
+  const stats = page.getByRole('group', { name: 'Resistance by Defense scatter plot' });
+  await expect(stats).toHaveAttribute('data-x-scale', 'log');
+  await expect(stats).toHaveAttribute('data-y-scale', 'log');
+  await expect(stats.locator('[data-group="true"]').first()).toBeVisible();
+  await stats.locator('[data-group="true"]').first().click();
+  await expect(page.getByRole('heading', { name: /enemies at this point/ })).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('group', { name: 'Stat scale' }).getByRole('button', { name: 'Log', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('offers attack interval and move speed only when the enemy index carries them', async ({ page }) => {
+  // The published index has neither field yet: the axes are absent and a link naming one falls back.
+  await page.goto('/tools/trends?view=enemies&ey=attack_interval', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('group', { name: 'HP by Introduction date scatter plot' })).toBeVisible();
+  const yAxis = page.getByRole('combobox', { name: 'Y axis' });
+  await yAxis.click();
+  const menu = page.getByRole('listbox', { name: 'Y axis' });
+  await expect(menu.getByRole('option', { name: 'Weight', exact: true })).toBeVisible();
+  await expect(menu.getByRole('option', { name: 'Attack interval', exact: true })).toHaveCount(0);
+  await expect(menu.getByRole('option', { name: 'Move speed', exact: true })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // An index from a data release that carries the fields.
+  await page.route('**/enemies-index.json*', route => route.fulfill({ path: 'tests/fixtures/enemies-index-interval-speed.json', contentType: 'application/json' }));
+  await page.goto('/tools/trends?view=enemies&ex=move_speed&ey=attack_interval', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'Attack interval by Move speed scatter plot' });
+  await expect(chart).toBeVisible();
+  // Ursus Civilian has no attack interval, so one enemy of the fixture stays off this plot.
+  await expect(page.getByRole('status').filter({ hasText: 'enemies plotted' })).toHaveText(/^(\d+) of (?!\1 )\d+ enemies plotted$/);
+  const finder = page.getByRole('combobox', { name: 'Find enemy', exact: true });
+  await finder.fill('Patriot');
+  await page.getByRole('option', { name: /Patriot/ }).first().click();
+  const detail = page.getByRole('complementary', { name: 'Selected enemy' });
+  await expect(detail.locator('dd').first()).toHaveText('0.4');
+  await expect(detail.locator('dd').last()).toHaveText('4 s');
+  await finder.fill('Big Bob');
+  await page.getByRole('option', { name: /Big Bob/ }).first().click();
+  await expect(detail.locator('dd').first()).toHaveText('0.5');
+  await expect(detail.locator('dd').last()).toHaveText('6 s');
+  await yAxis.click();
+  await expect(menu.getByRole('option', { name: 'Attack interval', exact: true })).toBeVisible();
+  await menu.getByRole('option', { name: 'HP', exact: true }).click();
+  await finder.fill('Ursus Civilian');
+  await page.getByRole('option', { name: /Ursus Civilian/ }).first().click();
+  await expect(detail.locator('dd').first()).toHaveText('0.65');
+});

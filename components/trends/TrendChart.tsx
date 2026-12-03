@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import XButton from '@/components/ui/XButton';
 import { ContentImg } from '@/components/content/ContentImage';
 import { placePortraits } from '@/lib/trends/chartLayout';
-import type { PlotAxis, PlotNoun, PlotPoint } from '@/lib/trends/plot';
+import { logScale, logTicks, type PlotAxis, type PlotNoun, type PlotPoint } from '@/lib/trends/plot';
 import css from './Trends.module.css';
 
 const position = (value: number, min: number, max: number) => (value - min) / (max - min);
@@ -34,7 +34,18 @@ function scale(values: number[], axis: PlotAxis, count: number) {
   return { min: first - pad, max: last + pad };
 }
 
-function ticks(min: number, max: number, axis: PlotAxis, count: number) {
+type Scale = { forward: (value: number) => number; inverse: (position: number) => number; unit?: number };
+const linear: Scale = { forward: value => value, inverse: position => position };
+
+/** min and max are positions on the axis's scale; a tick's value is what the reader sees. */
+function ticks(min: number, max: number, axis: PlotAxis, count: number, { forward, inverse, unit = 1 }: Scale = linear) {
+  if (axis.scale === 'log') {
+    const low = inverse(min), high = inverse(max);
+    const marks = logTicks(low, high, unit, count);
+    // Zoomed inside one step of the series, fall back to evenly spaced values.
+    const values = marks.length >= 2 ? marks : [low + (high - low) * 0.25, low + (high - low) * 0.75];
+    return values.map(value => ({ value, position: forward(value), label: axis.format(value, value >= 1000) }));
+  }
   const span = max - min;
   const values = [];
   if (isDate(axis) && span >= DAY * 30) {
@@ -52,6 +63,7 @@ function ticks(min: number, max: number, axis: PlotAxis, count: number) {
   }
   return values.map(value => ({
     value,
+    position: value,
     label: axis.format(value, isDate(axis) ? span > 210 * DAY : span >= 500),
   }));
 }
@@ -167,10 +179,22 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
   // Limit large portraits on short or narrow plots while keeping the fitted roster compact.
   const portraitLimit = Math.max(fitPortraitSize, Math.min(64, Math.floor(Math.min(dimensions.width, dimensions.height) / 5)));
   const portraitSize = Math.round(Math.min(portraitLimit, fitPortraitSize / view.span ** 0.8));
-  const domains = useMemo(() => ({
-    x: scale(sorted.map(point => point.x), x, 5),
-    y: scale(sorted.map(point => point.y), y, 6),
+  const scales = useMemo(() => ({
+    x: x.scale === 'log' ? logScale(sorted.map(point => point.x)) : linear,
+    y: y.scale === 'log' ? logScale(sorted.map(point => point.y)) : linear,
   }), [sorted, x, y]);
+  const domains = useMemo(() => {
+    const domain = (values: number[], axis: PlotAxis, count: number) => {
+      if (axis.scale !== 'log') return scale(values, axis, count);
+      const low = Math.min(...values), high = Math.max(...values);
+      const margin = Math.max(0.04, (high - low) * 0.04);
+      return { min: low - margin, max: high + margin };
+    };
+    return {
+      x: domain(sorted.map(point => scales.x.forward(point.x)), x, 5),
+      y: domain(sorted.map(point => scales.y.forward(point.y)), y, 6),
+    };
+  }, [sorted, x, y, scales]);
   const model = useMemo(() => {
     const xSpan = domains.x.max - domains.x.min;
     const ySpan = domains.y.max - domains.y.min;
@@ -180,8 +204,8 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
     const yMax = vertical + ySpan * view.span;
     const visible = Array.from(groups).flatMap(([key, members]) => {
       const first = members[0];
-      const x = position(first.x, horizontal, xMax);
-      const y = position(first.y, vertical, yMax);
+      const x = position(scales.x.forward(first.x), horizontal, xMax);
+      const y = position(scales.y.forward(first.y), vertical, yMax);
       if (x < 0 || x > 1 || y < 0 || y > 1) return [];
       const pinned = members.find(point => pinnedIds.has(point.id));
       const point = members.find(point => point.id === selected) ?? pinned ?? first;
@@ -196,11 +220,11 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
     const labels = placePortraits(layout, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions);
     return {
       visible, labels,
-      xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5)
-        .map(tick => ({ ...tick, fraction: position(tick.value, horizontal, xMax) })),
-      yTicks: ticks(vertical, yMax, y, 6).map(tick => ({ ...tick, fraction: position(tick.value, vertical, yMax) })),
+      xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5, scales.x)
+        .map(tick => ({ ...tick, fraction: position(tick.position, horizontal, xMax) })),
+      yTicks: ticks(vertical, yMax, y, 6, scales.y).map(tick => ({ ...tick, fraction: position(tick.position, vertical, yMax) })),
     };
-  }, [groups, x, y, domains, dimensions, portraitSize, pinnedIds, selected, view]);
+  }, [groups, x, y, scales, domains, dimensions, portraitSize, pinnedIds, selected, view]);
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
@@ -248,6 +272,7 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
 
   return <div className={css.chart} tabIndex={0} role="group" aria-label={`${y.label} by ${x.label} scatter plot`}
     aria-describedby="trends-chart-help" data-trends-chart data-trends-selection data-time-y={isDate(y)}
+    data-x-scale={x.scale ?? 'linear'} data-y-scale={y.scale ?? 'linear'}
     onKeyDown={event => {
       if (event.key === 'Escape') {
         if (openPosition) {

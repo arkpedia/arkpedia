@@ -209,6 +209,11 @@ export interface EnemySummary {
   def: number | null;
   res: number | null;
   weight: number | null;
+  /** Seconds between attacks at level 0; 0 for an enemy that never attacks. Absent from
+   *  indexes published before arkpedia-data carried it, so readers treat it as optional. */
+  attack_interval?: number | null;
+  /** Tiles per second at level 0; 0 for a stationary enemy. Optional for the same reason. */
+  move_speed?: number | null;
 }
 
 /** Display names for the eight content kinds, in the order the page groups them. */

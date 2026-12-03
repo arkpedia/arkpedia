@@ -12,8 +12,20 @@ export const ENEMY_AXES = [
   { value: 'def', label: 'Defense', group: 'Stats' },
   { value: 'res', label: 'Resistance', group: 'Stats' },
   { value: 'weight', label: 'Weight', group: 'Stats' },
+  // Offered once the loaded index carries the field (availableEnemyAxes).
+  { value: 'attack_interval', label: 'Attack interval', group: 'Stats' },
+  { value: 'move_speed', label: 'Move speed', group: 'Stats' },
 ] as const;
 export type EnemyAxis = typeof ENEMY_AXES[number]['value'];
+
+/**
+ * The axes the loaded index can plot. Attack interval and move speed arrive with a newer data
+ * release, so an index without the field simply does not offer the axis.
+ */
+export function availableEnemyAxes(enemies: readonly EnemySummary[]) {
+  return ENEMY_AXES.filter(axis => (axis.value !== 'attack_interval' && axis.value !== 'move_speed')
+    || enemies.some(enemy => typeof enemy[axis.value] === 'number'));
+}
 
 export const ENEMY_RANKS = ['Normal', 'Elite', 'Boss'] as const;
 export const ENEMY_MOVEMENTS = ['Ground', 'Flying'] as const;
@@ -47,7 +59,7 @@ const month = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric'
 
 export function formatEnemyAxis(axis: EnemyAxis, value: number, tick = false) {
   if (axis === 'introduced') return (tick ? month : day).format(value);
-  return (tick && Math.abs(value) >= 1000 ? compact : number).format(value);
+  return (tick && Math.abs(value) >= 1000 ? compact : number).format(value) + (axis === 'attack_interval' ? ' s' : '');
 }
 
 export interface EnemyFilters {
