@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { curveValue, eulerQuaternion } from '../../lib/events/gameUiPlayer';
 import { eventEntrance, eventEntranceDefinition, entranceForUrl, nextEntranceBoundary } from '../../lib/events/eventEntrance';
 import { serverInstant } from '../../lib/time/servers.mjs';
+import { entranceCues, playEntranceSound, stopEntranceSound, type EntranceScene } from '../../lib/events/entranceSound';
 
 test('native curves preserve endpoints, Hermite slopes, weights and stepped keys', () => {
   assert.equal(curveValue([[0, 0, 0, 0, 0, 1/3, 1/3], [1, 1, 0, 0, 0, 1/3, 1/3]], .25), .15625);
@@ -230,4 +231,57 @@ test('Adele rerun uses the selected server wall clock at the native boundaries',
   const instant = Date.UTC(2026, 11, 3, 13);
   assert.equal(eventEntrance(name, 'en', instant)?.folder, `${base}/day`);
   assert.equal(eventEntrance(name, 'jp', instant)?.folder, `${base}/night`);
+});
+
+test('native entrance accepts one legacy sound or an ordered set of authored sounds', () => {
+  const wolf = { file: 'wolf.mp3', offset: 0, duration: 3.4721 };
+  const laugh = { file: 'laugh.mp3', offset: .166667, duration: 2.5417 };
+  const scene: EntranceScene = { schemaVersion: 1, nodes: [], curves: [], textures: [], shaders: [], materials: [], width: 1920, height: 1080, duration: 4, clip: 'entry' };
+  assert.deepEqual(entranceCues(scene), []);
+  assert.deepEqual(entranceCues({ ...scene, sound: wolf }), [wolf]);
+  assert.deepEqual(entranceCues({ ...scene, sounds: [wolf, laugh], portraitFit: 'contain' }), [wolf, laugh]);
+});
+
+test('authored sounds share one gain and clock, keep their tail and both stop when skipped', () => {
+  const starts: number[] = [];
+  const connections: GainNode[] = [];
+  const nodes: { onended: (() => void) | null; stopped: boolean; disconnected: boolean }[] = [];
+  let reads = 0, suspensions = 0;
+  const context = {
+    get currentTime() { return 7 + reads++; },
+    createBufferSource() {
+      const node = {
+        onended: null,
+        stopped: false,
+        disconnected: false,
+        connect(gain: GainNode) { connections.push(gain); },
+        start(at: number) { starts.push(at); },
+        stop() { this.stopped = true; },
+        disconnect() { this.disconnected = true; },
+      };
+      nodes.push(node);
+      return node;
+    },
+    async suspend() { suspensions++; },
+  } as unknown as AudioContext;
+  const gain = { gain: { value: 0 } } as GainNode;
+  const audio = { context, gain, sources: new Set<AudioBufferSourceNode>() };
+  const cues = [{ file: 'wolf.mp3', offset: 0, duration: 3.4721 }, { file: 'laugh.mp3', offset: .166667, duration: 2.5417 }];
+  const buffers = [{}, {}] as AudioBuffer[];
+  playEntranceSound(audio, cues, buffers, 100);
+  assert.deepEqual(starts, [7, 7.166667]);
+  assert.deepEqual(connections, [gain, gain]);
+  assert.equal(gain.gain.value, .15);
+  nodes[1].onended?.();
+  assert.equal(suspensions, 0);
+  assert.equal(audio.sources.size, 1);
+  nodes[0].onended?.();
+  assert.equal(suspensions, 1);
+  assert.equal(audio.sources.size, 0);
+  playEntranceSound(audio, cues, buffers, 10);
+  stopEntranceSound(audio);
+  assert.ok(nodes.slice(2).every(node => node.stopped && node.disconnected && !node.onended));
+  assert.equal(gain.gain.value, .1);
+  assert.equal(audio.sources.size, 0);
+  assert.equal(suspensions, 2);
 });

@@ -8,9 +8,10 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 import { MAIN_AUDIO_START } from '@/lib/music/pageMusic';
 import { EventEntranceContext, EventEntranceLandingContext } from '@/lib/events/eventEntranceContext';
 import { entranceAsset, entranceForUrl, type EventEntrance } from '@/lib/events/eventEntrance';
-import type { GameUiPlayer, GameUiScene } from '@/lib/events/gameUiPlayer';
+import type { GameUiPlayer } from '@/lib/events/gameUiPlayer';
+import { entranceCues, fetchEntranceSound, playEntranceSound, stopEntranceSound, type EntranceAudio, type EntranceScene, type EntranceSound } from '@/lib/events/entranceSound';
 
-type Prepared = { scene: GameUiScene; textures: Blob[]; sound: Promise<ArrayBuffer | null> | null; url: string };
+type Prepared = { scene: EntranceScene; textures: Blob[]; cues: EntranceSound[]; sound: Promise<ArrayBuffer[] | null> | null; url: string };
 type Session = { id: number; entry: EventEntrance; pathname: string };
 type Phase = 'black' | 'playing' | 'docking' | 'fading';
 const BLACK_MS = 160, DOCK_MS = 560, FADE_MS = 180, LOAD_BUDGET_MS = 1800;
@@ -28,14 +29,10 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   const active = useRef<Session | null>(null); active.current = session;
   const control = useRef<{ stop: () => void } | null>(null);
   const cache = useRef<{ url: string; abort: AbortController; promise: Promise<Prepared> } | null>(null);
-  const sound = useRef<{ context: AudioContext; source: AudioBufferSourceNode | null; gain: GainNode } | null>(null);
+  const sound = useRef<EntranceAudio | null>(null);
 
   const stopSound = useCallback(() => {
-    const audio = sound.current;
-    if (!audio) return;
-    try { audio.source?.stop(); } catch { /* already ended */ }
-    audio.source = null;
-    void audio.context.suspend().catch(() => {});
+    if (sound.current) stopEntranceSound(sound.current);
   }, []);
   const finish = useCallback((cancelSound = true) => {
     control.current?.stop(); control.current = null;
@@ -51,17 +48,17 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
     const promise = (async () => {
       const response = await fetchAsset(url, { signal: abort.signal });
       if (!response.ok) throw new Error('Entrance unavailable');
-      const scene: GameUiScene = await response.json();
+      const scene: EntranceScene = await response.json();
       if (scene.schemaVersion !== 1) throw new Error('Unsupported entrance scene');
       const base = new URL('.', url);
-      const soundBytes = preferences.current.audioAllowed && scene.sound
-        ? fetchAsset(new URL(scene.sound.file, base).href, { signal: abort.signal }).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null) : null;
+      const cues = entranceCues(scene);
+      const soundBytes = preferences.current.audioAllowed && cues.length ? fetchEntranceSound(cues, base, abort.signal) : null;
       const textures = await Promise.all(scene.textures.map(async t => {
         const r = await fetchAsset(new URL(t.file, base).href, { signal: abort.signal });
         if (!r.ok) throw new Error('Entrance artwork unavailable');
         return r.blob();
       }));
-      return { scene, textures, sound: soundBytes, url };
+      return { scene, textures, cues, sound: soundBytes, url };
     })();
     cache.current = { url, abort, promise };
     void promise.catch(() => { if (cache.current?.promise === promise) cache.current = null; });
@@ -105,7 +102,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
           stopSound();
           if (!sound.current || sound.current.context.state === 'closed') {
             const context = new AudioContext(), gain = context.createGain(); gain.connect(context.destination);
-            sound.current = { context, gain, source: null };
+            sound.current = { context, gain, sources: new Set() };
           }
           // Resume inside the real click/keyboard activation, before async routing.
           void sound.current.context.resume().catch(() => {});
@@ -150,7 +147,12 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       if (art?.dataset.eventEntranceFolder !== session.entry.folder) return false;
       const rect = art?.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= innerHeight) return false;
-      setTarget({ '--entrance-x': `${rect.left}px`, '--entrance-y': `${rect.top}px`, '--entrance-scale-x': rect.width / innerWidth, '--entrance-scale-y': rect.height / innerHeight } as CSSProperties);
+      const contain = element.dataset.portraitFit === 'contain' && matchMedia('(orientation: portrait)').matches;
+      const scaleX = rect.width / (contain ? element.clientWidth : innerWidth);
+      const scaleY = rect.height / (contain ? element.clientHeight : innerHeight);
+      const left = rect.left - (contain ? element.offsetLeft * scaleX : 0);
+      const top = rect.top - (contain ? element.offsetTop * scaleY : 0);
+      setTarget({ '--entrance-x': `${left}px`, '--entrance-y': `${top}px`, '--entrance-scale-x': scaleX, '--entrance-scale-y': scaleY } as CSSProperties);
       return true;
     };
     const resize = () => { if (docked) updateTarget(); };
@@ -160,22 +162,26 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
     const load = (async () => {
       const [prepared, module] = await Promise.all([prepare(session.entry), import('@/lib/events/gameUiPlayer')]);
       if (disposed) return;
+      if (prepared.scene.portraitFit === 'contain') {
+        element.dataset.portraitFit = 'contain';
+        element.style.setProperty('--entrance-aspect', String(prepared.scene.width / prepared.scene.height));
+      }
       player = new module.GameUiPlayer(element, prepared.scene);
       await player.load(new URL('.', prepared.url), abort.signal, prepared.textures);
-      let buffer: AudioBuffer | null = null;
+      let buffers: AudioBuffer[] | null = null;
       const audio = sound.current;
-      // Hover may have warmed the art before the reader enabled Event Music.
-      if (preferences.current.audioAllowed && audio && prepared.scene.sound && !prepared.sound) {
-        prepared.sound = fetchAsset(new URL(prepared.scene.sound.file, new URL('.', prepared.url)).href, { signal: abort.signal })
-          .then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
-      }
-      if (preferences.current.audioAllowed && audio && prepared.sound) {
+      if (preferences.current.audioAllowed && audio && prepared.cues.length) {
+        // Hover may have warmed the art before the reader enabled Event Music.
+        const soundBytes = prepared.sound ?? fetchEntranceSound(prepared.cues, new URL('.', prepared.url), abort.signal);
         // Cold taps have no hover prewarm. Give their SFX the remaining load
         // budget instead of silently dropping it after only 120 ms.
         const soundBudget = Math.max(0, LOAD_BUDGET_MS - (performance.now() - entered) - 100);
-        const bytes = await Promise.race([prepared.sound, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), soundBudget); })]);
+        const bytes = await Promise.race([soundBytes, new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), soundBudget); })]);
         clearTimeout(timer);
-        if (bytes && !disposed) { try { buffer = await audio.context.decodeAudioData(bytes.slice(0)); } catch { /* silent fallback */ } }
+        if (bytes && !disposed) {
+          try { buffers = await Promise.all(bytes.map(byte => audio.context.decodeAudioData(byte.slice(0)))); }
+          catch { /* Silent fallback when the native cue set cannot be decoded. */ }
+        }
       }
       if (disposed) return;
       clearTimeout(watchdog);
@@ -183,14 +189,8 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
         if (disposed || !player) return;
         const began = performance.now();
         setPhase('playing');
-        if (buffer && audio && preferences.current.audioAllowed && audio.context.state === 'running' && prepared.scene.sound) {
-          const source = audio.context.createBufferSource(); source.buffer = buffer; source.connect(audio.gain);
-          audio.gain.gain.value = Math.min(preferences.current.volume, 15) / 100;
-          audio.source = source; source.start(audio.context.currentTime + prepared.scene.sound.offset);
-          source.onended = () => {
-            source.disconnect();
-            if (audio.source === source) { audio.source = null; void audio.context.suspend().catch(() => {}); }
-          };
+        if (buffers && audio && preferences.current.audioAllowed && audio.context.state === 'running') {
+          playEntranceSound(audio, prepared.cues, buffers, preferences.current.volume);
         } else if (audio) void audio.context.suspend().catch(() => {});
         const frame = (now: number) => {
           if (disposed || !player) return;
@@ -219,6 +219,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
     return () => {
       disposed = true; abort.abort(); cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(watchdog);
       player?.dispose(); window.removeEventListener('resize', resize); element.removeEventListener('webglcontextlost', contextLost);
+      delete element.dataset.portraitFit; element.style.removeProperty('--entrance-aspect');
       box.close(); document.documentElement.style.overflow = overflow; document.documentElement.style.scrollbarGutter = gutter;
       document.getElementById('page-content')?.focus({ preventScroll: true });
     };

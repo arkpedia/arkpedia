@@ -45,3 +45,13 @@
 @media (prefers-reduced-motion: reduce) {
   .event-entrance[open]::backdrop { animation: none; }
 }
+@media (orientation: portrait) {
+  .event-entrance-stage canvas[data-portrait-fit="contain"] {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100%, 100dvh * var(--entrance-aspect));
+    height: auto;
+    aspect-ratio: var(--entrance-aspect);
+  }
+}

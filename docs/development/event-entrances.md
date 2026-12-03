@@ -23,8 +23,10 @@ bits and color-write masks. Unsupported mask operations and runtime-populated
 menus that fail visual review are not enabled. Recovered game
 callbacks are never executed.
 
-Native entrance SFX starts at the recorded cue. The event theme is prepared under
-the overlay and released at the end of the native timeline, as docking begins.
+Native entrance SFX starts at the recorded cue. A scene can supply a legacy `sound`
+or an ordered `sounds` set. A set uses one clock and one gain, and plays when all
+cues are ready within the existing entrance load budget. The event theme is prepared
+under the overlay and released at the end of the native timeline, as docking begins.
 Both use the existing Event Music choice, external-media consent, volume and
 event interruption/restoration of personal playback. A cancelled intro stops its SFX; normal completion lets its
 tail finish. Browsing Background Music has been retired; personal playback is controlled by the music player.
@@ -67,8 +69,9 @@ Assets warm on event-link hover/focus and keep one prepared scene keyed by its
 physical asset URL. Playback is
 bounded by a short load budget; it skips instead of leaving a blocking black
 screen on an unavailable or slow connection. Fullscreen art covers the viewport
-without stretching; unusual aspects crop its edges as
-it settles into the event backdrop below the site navigation.
+without stretching. A reviewed scene with `portraitFit: "contain"` shows the full
+authored frame in portrait and docks that visible frame into the event backdrop
+below the site navigation.
 
 For local frame review, run
 `node scripts/audits/event-entrance-review.mjs <asset-repo>/event-transitions/players`.
