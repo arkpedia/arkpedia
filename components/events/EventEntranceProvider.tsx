@@ -8,7 +8,6 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 import { MAIN_AUDIO_START } from '@/lib/music/pageMusic';
 import { EventEntranceContext, EventEntranceLandingContext } from '@/lib/events/eventEntranceContext';
 import { entranceAsset, entranceForUrl, type EventEntrance } from '@/lib/events/eventEntrance';
-import { coverEntranceDock } from '@/lib/events/entranceLayout';
 import { entranceCues, fetchEntranceSound, playEntranceSound, stopEntranceSound, type EntranceAudio, type EntranceScene, type EntranceSound } from '@/lib/events/entranceSound';
 import type { GameUiPlayer } from '@/lib/events/gameUiPlayer';
 import { fetchGameUiSpineAssets, type GameUiSpineText } from '@/lib/events/gameUiSpineAssets';
@@ -155,29 +154,16 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
     document.documentElement.style.scrollbarGutter = 'auto';
     control.current = { stop: () => { disposed = true; abort.abort(); cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(watchdog); } };
     const updateTarget = () => {
+      // Fade the full portrait composition into the cover image.
+      if (element.dataset.portraitFit === 'contain' && matchMedia('(orientation: portrait)').matches) return false;
       const art = document.querySelector<HTMLElement>('[data-event-entrance-art]');
       if (art?.dataset.eventEntranceFolder !== session.entry.folder) return false;
       const rect = art?.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= innerHeight) return false;
-      if (element.dataset.portraitFit === 'contain' && matchMedia('(orientation: portrait)').matches) {
-        const stage = element.parentElement;
-        if (!stage || !element.clientWidth || !element.clientHeight) return false;
-        const dock = coverEntranceDock({
-          left: element.offsetLeft, top: element.offsetTop, width: element.clientWidth, height: element.clientHeight,
-        }, rect, { width: stage.clientWidth, height: stage.clientHeight });
-        setTarget({
-          '--entrance-x': `${dock.x}px`,
-          '--entrance-y': `${dock.y}px`,
-          '--entrance-scale-x': dock.scale,
-          '--entrance-scale-y': dock.scale,
-          '--entrance-dock-clip': `inset(${dock.clip.map(edge => `${edge}px`).join(' ')})`,
-        } as CSSProperties);
-      } else {
-        setTarget({
-          '--entrance-x': `${rect.left}px`, '--entrance-y': `${rect.top}px`,
-          '--entrance-scale-x': rect.width / innerWidth, '--entrance-scale-y': rect.height / innerHeight,
-        } as CSSProperties);
-      }
+      setTarget({
+        '--entrance-x': `${rect.left}px`, '--entrance-y': `${rect.top}px`,
+        '--entrance-scale-x': rect.width / innerWidth, '--entrance-scale-y': rect.height / innerHeight,
+      } as CSSProperties);
       return true;
     };
     const resize = () => { if (docked) updateTarget(); };

@@ -28,7 +28,6 @@
 .event-entrance[data-phase="docking"] .event-entrance-stage,
 .event-entrance[data-phase="fading"] .event-entrance-stage {
   transform: translate(var(--entrance-x, 0px), var(--entrance-y, 0px)) scale(var(--entrance-scale-x, 1), var(--entrance-scale-y, 1));
-  clip-path: var(--entrance-dock-clip, none);
 }
 .event-entrance[data-phase="docking"]::backdrop,
 .event-entrance[data-phase="fading"]::backdrop { background: transparent; }
@@ -47,7 +46,7 @@
   .event-entrance[open]::backdrop { animation: none; }
 }
 @media (orientation: portrait) {
-  .event-entrance-stage:has(canvas[data-portrait-fit="contain"]) { clip-path: inset(0); }
+  .event-entrance .event-entrance-stage:has(canvas[data-portrait-fit="contain"]) { transform: none; }
   .event-entrance-stage canvas[data-portrait-fit="contain"] {
     position: absolute;
     inset: 0;

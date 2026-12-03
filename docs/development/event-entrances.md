@@ -3,8 +3,9 @@
 Supported event links keep their normal Next.js navigation and history. A trusted,
 unmodified click (including keyboard activation) arms the fullscreen entrance;
 Back/Forward and direct loads do not replay it. Reduced motion bypasses playback.
-The modal fades quickly to black, runs the reviewed native timeline, then shrinks
-its final menu artwork into the edge-to-edge event backdrop. Theme-coloured translucent panels sit above the same menu artwork.
+The modal fades quickly to black, runs the reviewed native timeline, then hands
+off to the matching edge-to-edge event backdrop. Theme-coloured translucent
+panels sit above the same menu artwork.
 Skip, Escape, navigation cancellation, missing/slow assets and WebGL failure all
 release the overlay and page-audio hold. Navigation never waits for the animation.
 
@@ -74,8 +75,7 @@ physical asset URL. Playback is
 bounded by a short load budget; it skips instead of leaving a blocking black
 screen on an unavailable or slow connection. Fullscreen art covers the viewport
 without stretching. A reviewed scene with `portraitFit: "contain"` shows the full
-authored frame in portrait. As it docks, the frame grows uniformly to cover the
-event backdrop and clips to the backdrop edges.
+authored frame in portrait and then fades into the event backdrop.
 
 For local frame review, run
 `node scripts/audits/event-entrance-review.mjs <asset-repo>/event-transitions/players`.

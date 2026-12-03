@@ -4,7 +4,6 @@ import { curveValue, eulerQuaternion } from '../../lib/events/gameUiPlayer';
 import { eventEntrance, eventEntranceDefinition, entranceForUrl, nextEntranceBoundary } from '../../lib/events/eventEntrance';
 import { serverInstant } from '../../lib/time/servers.mjs';
 import { entranceCues, playEntranceSound, stopEntranceSound, type EntranceScene } from '../../lib/events/entranceSound';
-import { coverEntranceDock } from '../../lib/events/entranceLayout';
 
 test('native curves preserve endpoints, Hermite slopes, weights and stepped keys', () => {
   assert.equal(curveValue([[0, 0, 0, 0, 0, 1/3, 1/3], [1, 1, 0, 0, 0, 1/3, 1/3]], .25), .15625);
@@ -261,23 +260,6 @@ test('native entrance accepts one legacy sound or an ordered set of authored sou
   assert.deepEqual(entranceCues(scene), []);
   assert.deepEqual(entranceCues({ ...scene, sound: wolf }), [wolf]);
   assert.deepEqual(entranceCues({ ...scene, sounds: [wolf, laugh], portraitFit: 'contain' }), [wolf, laugh]);
-});
-
-test('a contained portrait entrance docks as a centered cover image clipped to the hero', () => {
-  const canvas = { left: 0, top: 300, width: 360, height: 200 };
-  const stage = { width: 360, height: 800 };
-  const hero = { left: 10, top: 40, width: 340, height: 720 };
-  const { x, y, scale, clip: [top, right, bottom, left] } = coverEntranceDock(canvas, hero, stage);
-  const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-8);
-
-  close(scale * canvas.height, hero.height);
-  assert.ok(scale * canvas.width > hero.width);
-  close(x + canvas.width / 2 * scale, hero.left + hero.width / 2);
-  close(y + (canvas.top + canvas.height / 2) * scale, hero.top + hero.height / 2);
-  close(x + left * scale, hero.left);
-  close(x + (stage.width - right) * scale, hero.left + hero.width);
-  close(y + top * scale, hero.top);
-  close(y + (stage.height - bottom) * scale, hero.top + hero.height);
 });
 
 test('authored sounds share one gain and clock, keep their tail and both stop when skipped', () => {

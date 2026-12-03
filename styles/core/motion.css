@@ -50,7 +50,7 @@
   }
   @keyframes event-scene-reveal { from { opacity: 0; } to { opacity: 1; } }
   .event-entrance[open]::backdrop { animation: event-entrance-black 160ms linear; transition: background-color 180ms linear; }
-  .event-entrance-stage { transition: transform 560ms var(--ease), clip-path 560ms var(--ease), opacity 180ms linear; }
+  .event-entrance-stage { transition: transform 560ms var(--ease), opacity 180ms linear; }
   .event-entrance[data-phase="playing"] .event-entrance-stage { transition: none; }
   @keyframes event-entrance-black { from { background-color: transparent; } to { background-color: #000; } }
   /* Glass surfaces stay outside opacity animations so their backdrop is filtered
