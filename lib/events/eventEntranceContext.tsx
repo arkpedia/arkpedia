@@ -2,12 +2,16 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { eventEntranceDefinition, nextEntranceBoundary, resolveEntrance, type EventEntrance } from './eventEntrance';
 import type { GameServer } from '@/lib/time/servers.mjs';
 
-export const EventEntranceContext = createContext(false);
+export const EventEntranceContext = createContext<{ holding: boolean; lobby: EventEntrance | null; lobbyReleased: boolean }>({
+  holding: false, lobby: null, lobbyReleased: false,
+});
 export const EventEntranceLandingContext = createContext<EventEntrance | null>(null);
 
-/** Background engines may prepare/cue a track, but cannot start over an entrance. */
-export function useEventEntranceAudioHold(): boolean {
-  return useContext(EventEntranceContext);
+/** Only the reviewed recording for the active entrance can prepare and start early. */
+export function useEventEntranceAudio(folder?: string, officialCid?: string) {
+  const { holding, lobby, lobbyReleased } = useContext(EventEntranceContext);
+  const lobbyCid = lobby?.folder === folder ? lobby?.lobbyMusicDuringEntrance?.cid : undefined;
+  return { hold: holding && !(lobbyReleased && officialCid && lobbyCid === officialCid), lobbyCid };
 }
 
 export function useEventEntranceArt(name: string, server: GameServer): EventEntrance | null {

@@ -31,6 +31,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   const audioAllowed = enabled && consent && !isPlaying && !starting && !buffering && volume > 0;
   const preferences = useRef({ server, audioAllowed, volume, eventAudioEnabled: enabled && consent }); preferences.current = { server, audioAllowed, volume, eventAudioEnabled: enabled && consent };
   const [session, setSession] = useState<Session | null>(null), [phase, setPhase] = useState<Phase>('black'), [holding, setHolding] = useState(false);
+  const [lobbySessionId, setLobbySessionId] = useState<number | null>(null);
   const [target, setTarget] = useState<CSSProperties>({});
   const dialog = useRef<HTMLDialogElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const serial = useRef(0), intent = useRef<{ pathname: string; at: number; entry: EventEntrance } | null>(null);
@@ -199,6 +200,8 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       const begin = () => {
         if (disposed || !player) return;
         const began = performance.now();
+        const lobbyOffset = prepared.cues.length ? undefined : session.entry.lobbyMusicDuringEntrance?.offset;
+        let lobbyReleased = false;
         setPhase('playing');
         if (buffers && audio && preferences.current.audioAllowed && audio.context.state === 'running') {
           playEntranceSound(audio, prepared.cues, buffers, preferences.current.volume);
@@ -207,6 +210,10 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
           if (disposed || !player) return;
           const elapsed = (now - began) / 1000;
           try { player.draw(Math.min(elapsed, prepared.scene.duration)); } catch { finish(); return; }
+          if (!lobbyReleased && lobbyOffset !== undefined && elapsed >= lobbyOffset && elapsed < prepared.scene.duration) {
+            lobbyReleased = true;
+            setLobbySessionId(session.id);
+          }
           if (elapsed >= prepared.scene.duration && !docked) {
             docked = true;
             // Restore the normal page frame before measuring its landing art.
@@ -237,7 +244,9 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   }, [session, prepare, finish]);
 
   useEffect(() => () => { cache.current?.abort.abort(); stopSound(); void sound.current?.context.close().catch(() => {}); }, [stopSound]);
-  const value = useMemo(() => holding, [holding]);
+  const lobby = holding && session?.entry.lobbyMusicDuringEntrance ? session.entry : null;
+  const lobbyReleased = phase === 'playing' && session?.id === lobbySessionId;
+  const value = useMemo(() => ({ holding, lobby, lobbyReleased }), [holding, lobby, lobbyReleased]);
   return <EventEntranceContext.Provider value={value}>
     <EventEntranceLandingContext.Provider value={session?.entry ?? null}>{children}</EventEntranceLandingContext.Provider>
     <dialog ref={dialog} className="event-entrance" data-phase={phase} aria-label={session ? `Opening ${session.entry.title}` : 'Event entrance'} tabIndex={-1}
