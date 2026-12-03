@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import SearchInput from '@/components/ui/SearchInput';
+import XButton from '@/components/ui/XButton';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import type { PlotAxis, PlotNoun, PlotPoint } from '@/lib/trends/plot';
 import css from './Trends.module.css';
@@ -51,6 +52,40 @@ export function useLingering<T>(value: T | undefined, ms = 160): { value: T | un
   return { value: value ?? held, leaving: value === undefined && held !== undefined };
 }
 
+/** The points a reader took off the plot, from the address: ids joined by commas, each encoded. */
+export function readExcluded(value: string): ReadonlySet<string> {
+  return new Set(value.split(',').filter(Boolean).flatMap(id => {
+    try { return [decodeURIComponent(id)]; } catch { return []; }
+  }));
+}
+
+export function writeExcluded(ids: Iterable<string>) {
+  return [...ids].map(encodeURIComponent).join(',');
+}
+
+/**
+ * The points taken off the plot, such as a 100M HP outlier that flattens everything else, each
+ * with a way back. It sits under the chart, so putting points back never moves the chart.
+ */
+export function ExcludedList({ items, restore, restoreAll, noun }: {
+  items: { id: string; name: string }[];
+  restore: (id: string) => void;
+  restoreAll: () => void;
+  noun: PlotNoun;
+}) {
+  if (!items.length) return null;
+  return <div className={css.excluded} role="group" aria-label={`Excluded ${noun.many}`}>
+    <span className={css.excludedLabel}>Excluded</span>
+    <ul className={css.excludedItems}>
+      {items.map(item => <li key={item.id}>
+        <span>{item.name}</span>
+        <XButton label={`Show ${item.name} again`} onClick={() => restore(item.id)} />
+      </li>)}
+    </ul>
+    {items.length > 1 && <button type="button" className="ghost btn-sm" onClick={restoreAll}>Show all</button>}
+  </div>;
+}
+
 /** A named group of controls: Axes, Filters, Builds and skills. */
 export function ControlGroup({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return <fieldset className={css.group} data-wide={wide || undefined}>
@@ -58,6 +93,9 @@ export function ControlGroup({ label, wide, children }: { label: string; wide?: 
     <div className={css.groupFields}>{children}</div>
   </fieldset>;
 }
+
+/** How long a full screen request may go unanswered before the chart fills the window instead. */
+const FULLSCREEN_WAIT_MS = 600;
 
 /** Native fullscreen for the chart, or the browser window when the browser refuses it. */
 export function useChartFullscreen() {
@@ -113,7 +151,19 @@ export function useChartFullscreen() {
     if (!element) return;
     setHeldHeight(element.offsetHeight);
     if (document.fullscreenEnabled && element.requestFullscreen) {
-      void element.requestFullscreen().catch(() => { if (element.isConnected) setFullscreen('window'); });
+      // Some browsers refuse; some embedded ones (the Claude app's browser pane among them) take
+      // the request and never answer it. Either way the chart fills the window instead.
+      let answered = false;
+      const fallBack = () => {
+        if (answered || document.fullscreenElement === element || !element.isConnected) return;
+        answered = true;
+        setFullscreen('window');
+      };
+      const timer = setTimeout(fallBack, FULLSCREEN_WAIT_MS);
+      void element.requestFullscreen().then(
+        () => { clearTimeout(timer); fallBack(); },
+        () => { clearTimeout(timer); fallBack(); },
+      );
     } else setFullscreen('window');
   }
 

@@ -941,3 +941,67 @@ for (const motion of ['no-preference', 'reduce'] as const) {
     expect(await page.evaluate(() => (window as Window & { cardLeft?: boolean }).cardLeft)).toBe(motion !== 'reduce');
   });
 }
+
+test('excludes outlier enemies from the plot and puts them back', async ({ page }) => {
+  await page.goto('/tools/trends?view=enemies&escale=linear&enemy=the_boons_of_art', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'HP by Introduction date scatter plot' });
+  const detail = page.getByRole('complementary', { name: 'Selected enemy' });
+  const status = page.getByRole('status').filter({ hasText: 'enemies plotted' });
+  const ticks = () => chart.locator('[class*="yTick"] span').allTextContents();
+  await expect(detail.getByRole('button', { name: 'The Boons of Art!', exact: true })).toBeVisible();
+  // Two April Fools' enemies with 100M HP set the linear scale.
+  await expect.poll(async () => (await ticks()).join(' ')).toContain('100M');
+
+  await detail.getByRole('button', { name: 'Exclude', exact: true }).click();
+  await expect(detail).toHaveCount(0);
+  await expect(page).toHaveURL(/[?&]ehide=the_boons_of_art(?:&|$)/);
+  await expect(status).toContainText('· 1 excluded');
+  const finder = page.getByRole('combobox', { name: 'Find enemy', exact: true });
+  await finder.fill('Clutchness of Art');
+  await page.getByRole('option', { name: /The Clutchness of Art!/ }).first().click();
+  await detail.getByRole('button', { name: 'Exclude', exact: true }).click();
+  await expect(status).toContainText('· 2 excluded');
+  // Without them the axis fits the rest of the enemies.
+  await expect.poll(async () => (await ticks()).join(' ')).not.toMatch(/100M|75M/);
+
+  const excluded = page.getByRole('group', { name: 'Excluded enemies' });
+  await expect(excluded.getByRole('listitem')).toHaveText(['The Boons of Art!', 'The Clutchness of Art!']);
+  await excluded.getByRole('button', { name: 'Show The Clutchness of Art! again' }).click();
+  await expect(excluded.getByRole('listitem')).toHaveCount(1);
+  await expect(page).toHaveURL(/[?&]ehide=the_boons_of_art(?:&|$)/);
+  // The address keeps the exclusion; a selected excluded enemy can be put back from its card.
+  await page.goto('/tools/trends?view=enemies&escale=linear&ehide=the_boons_of_art&enemy=the_boons_of_art', { waitUntil: 'domcontentloaded' });
+  await expect(detail).toContainText('Excluded from the plot.');
+  await detail.getByRole('button', { name: 'Show again', exact: true }).click();
+  await expect(excluded).toHaveCount(0);
+  await expect(status).not.toContainText('excluded');
+});
+
+test('fills the window when the browser never answers a full screen request', async ({ page }) => {
+  // Some embedded browsers accept requestFullscreen and never settle it.
+  await page.addInitScript(() => {
+    Object.defineProperty(Element.prototype, 'requestFullscreen', { configurable: true, value: () => new Promise(() => {}) });
+  });
+  await page.goto('/tools/trends?view=enemies', { waitUntil: 'domcontentloaded' });
+  const chart = page.getByRole('group', { name: 'HP by Introduction date scatter plot' });
+  await chart.getByRole('button', { name: 'Full screen', exact: true }).click();
+  await expect(page.locator('[data-fullscreen-mode="window"]')).toBeVisible();
+  await chart.getByRole('button', { name: 'Exit full screen', exact: true }).click();
+  await expect(page.locator('[data-fullscreen-mode]')).toHaveCount(0);
+});
+
+test('excludes an operator from the plot and puts it back', async ({ page }) => {
+  await page.goto('/tools/trends?y=rarity&operator=SilverAsh', { waitUntil: 'domcontentloaded' });
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  const status = page.getByRole('status').filter({ hasText: 'operators plotted' });
+  await expect(detail.getByRole('button', { name: 'SilverAsh', exact: true })).toBeVisible();
+  const before = Number((await status.textContent())!.match(/^(\d+)/)![1]);
+  await detail.getByRole('button', { name: 'Exclude', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]hide=SilverAsh(?:&|$)/);
+  await expect(status).toContainText(`${before - 1} of`);
+  await expect(status).toContainText('· 1 excluded');
+  const excluded = page.getByRole('group', { name: 'Excluded operators' });
+  await excluded.getByRole('button', { name: 'Show SilverAsh again' }).click();
+  await expect(excluded).toHaveCount(0);
+  await expect(status).toContainText(`${before} of`);
+});

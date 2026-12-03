@@ -31,7 +31,10 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteServer } from '@/lib/time/siteServer';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import TrendChart from './TrendChart';
-import { ChartFrame, ControlGroup, focusChart, options, Pick, PointsTable, useChartFullscreen, useDismissSelection, useLingering } from './TrendParts';
+import {
+  ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
+  useLingering, writeExcluded,
+} from './TrendParts';
 import css from './Trends.module.css';
 
 const noun = { one: 'operator', many: 'operators' };
@@ -48,7 +51,7 @@ const modules: { value: TrendModule; label: string }[] = [
 const damageTypes = [{ value: '', label: 'All damage types' }, ...DAMAGE_TYPES.map(value => ({ value, label: value }))];
 const defaultQuery = {
   x: 'releaseDate', y: 'hp', class: '', branch: '', rarity: '', damage: '', operator: '',
-  pins: '', onlyPinned: '', module: 'none', modules: '', skills: '', os: '',
+  pins: '', onlyPinned: '', module: 'none', modules: '', skills: '', os: '', hide: '',
 };
 const skillSources: Record<NonNullable<NonNullable<TrendPoint['skill']>['source']>, string> = {
   chosen: 'your choice', default: 'default skill', highest: 'highest value',
@@ -73,13 +76,15 @@ interface SkillPicker {
   auto: string;
 }
 
-function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, pin, module, defaultModule, changeModule,
+function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, pin, excluded, exclude, module, defaultModule, changeModule,
   editBuild, resetBuild, clear, hasEdits, imported, assumed }: {
   operator: TrendsOperator; point?: TrendPoint; build?: Build; x: Axis; y: Axis;
   /** How the chart picks skills on its stat axes, or undefined when no axis is a skill stat. */
   skillMode?: SkillMode;
   picker?: SkillPicker;
   pinned: boolean; pin: () => void;
+  /** Whether the reader took this operator off the plot, and the button that toggles it. */
+  excluded: boolean; exclude: () => void;
   module?: TrendModule; defaultModule: TrendModule; changeModule: (value: string) => void;
   editBuild: (build: Build) => void; resetBuild: () => void; clear: () => void;
   hasEdits: boolean; imported: boolean; assumed: string[];
@@ -128,7 +133,7 @@ function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, 
           {plain !== undefined && plain !== measure.value && <small> from {formatAxis(axis, plain)}</small>}
         </dd></div>;
       })}
-    </dl> : <p className="hint">No value for these axes with this build.</p>}
+    </dl> : <p className="hint">{excluded ? 'Excluded from the plot.' : 'No value for these axes with this build.'}</p>}
     {point && skillMode && (point.skill || skillMode === 'best') && <p className={css.skillNote}>
       {point.skill ? <>With <strong>{skillLabel(point.skill)}</strong> active{skillAssumes(point.skill) && `, ${skillAssumes(point.skill)}`}
         {point.skill.source && <span data-skill-source={point.skill.source}> ({skillSources[point.skill.source]})</span>}</>
@@ -150,6 +155,7 @@ function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, 
     </div>}
     <div className={css.detailControls}>
       {!pinned && profile && <button type="button" className="ghost btn-sm" onClick={pin}>Pin operator</button>}
+      <button type="button" className="ghost btn-sm" onClick={exclude}>{excluded ? 'Show again' : 'Exclude'}</button>
       {build && <details className={css.buildEditor}>
         <summary>Edit operator build</summary>
         <div className={css.buildFields}>
@@ -257,10 +263,12 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       .map(operatorChoice).sort((a, b) => a.name.localeCompare(b.name));
   }, [pinsOpen, filtered, pins, profiles]);
   const onlyPinned = pins.size > 0 && query.onlyPinned === '1';
-  const points = useMemo(() => trendPoints(filtered, profiles, {
+  const hidden = useMemo(() => readExcluded(query.hide), [query.hide]);
+  const shown = useMemo(() => hidden.size ? filtered.filter(op => !hidden.has(op.name)) : filtered, [filtered, hidden]);
+  const points = useMemo(() => trendPoints(shown, profiles, {
     x, y, skillMode, skillOverrides: skillChoices, pinnedSkills: pins, onlyPinned, module: defaultModule, modules: moduleOverrides,
     accountBuilds, edits, target: initialTarget, allies: 1, enemies: 1, today, rankings: ranking,
-  }), [filtered, profiles, x, y, skillMode, skillChoices, pins, onlyPinned, defaultModule, moduleOverrides, accountBuilds, edits, today, ranking]);
+  }), [shown, profiles, x, y, skillMode, skillChoices, pins, onlyPinned, defaultModule, moduleOverrides, accountBuilds, edits, today, ranking]);
   const xAxis = useMemo((): PlotAxis => ({
     label: axisLabel(x) + (skillStats && usesSkillStats(x) ? ' with skills' : ''),
     kind: x === 'releaseDate' || x === 'birthday' ? 'date' : x === 'rarity' ? 'step' : undefined,
@@ -314,6 +322,18 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   } : undefined;
   const selectOperator = useCallback((operator: string) => update({ operator }), [update]);
   const clearOperator = useCallback(() => update({ operator: '' }), [update]);
+  function setHidden(names: Iterable<string>, extra?: Partial<typeof defaultQuery>) {
+    update({ hide: writeExcluded(names), ...extra });
+  }
+  /** Takes an operator off the plot, or puts it back, from its card. */
+  function toggleExcluded(name: string) {
+    if (hidden.has(name)) setHidden([...hidden].filter(entry => entry !== name));
+    else {
+      setHidden([...hidden, name], { operator: '' });
+      focusChart(chartFrame);
+    }
+  }
+  const excludedItems = useMemo(() => [...hidden].map(name => ({ id: name, name })), [hidden]);
   function selectFromList(operator: string) {
     selectOperator(operator);
     // Let the suggestion's touch activation finish before scrolling the chart under it.
@@ -425,6 +445,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     <section className={`panel ${css.panel}`} aria-label="Operator trends chart">
       <div className={css.panelTop}>
         <p role="status" className="hint">{points.length} of {onlyPinned ? pins.size : filtered.length} {onlyPinned ? 'pinned ' : ''}operators plotted
+          {hidden.size > 0 && ` · ${hidden.size} excluded`}
           {calculatorLoading && ' · Loading build profiles…'}
           {communityLoading && ' · Loading community stats…'}
           {!community && skillMode === 'default' && !ranking && !rankingError && ' · Loading community skill data…'}
@@ -437,6 +458,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
           <p>Max-level builds start at the highest promotion and level, full trust, potential 1 and no module. Imported builds use the saved account. Select an operator to edit its build.</p>
           <p>Skill bonuses read HP, Attack, Defense, Resistance and Block count with a skill active, at the build’s skill rank. Default skills uses the skill most accounts raise to Mastery 3, or your in-game default for an imported account. Highest picks the skill with the highest value on the named axis. Select an operator to choose its skill yourself; a teal corner marks those operators. The operator’s own stated bonuses count, including a bonus for a whole group it belongs to. Stacks count at their stated maximum and later-activation bonuses at their strongest; the selected card says so. Chance effects, uncapped stacks, bonuses given to nearby allies or summons, and talents are left out.</p>
           <p>Damage type keeps operators whose normal attack or any skill deals that type.</p>
+          <p>Select an operator and choose Exclude to take it off the plot. Excluded operators are listed under the chart, where you can put them back.</p>
           <p>Community stats come from opted-in accounts. Use class, branch and rarity to compare similar operators.</p>
         </InfoPopover>
       </div>
@@ -447,7 +469,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         }}>Retry community stats</button></>}
       </p>}
       <ChartFrame state={screen} label="Operator trends full screen">
-          {points.length ? <TrendChart resetKey={[x, y, className, branch, rarity, damage, skillMode, accountMode, onlyPinned ? query.pins : ''].join(':')}
+          {points.length ? <TrendChart resetKey={[x, y, className, branch, rarity, damage, skillMode, accountMode, onlyPinned ? query.pins : '', query.hide].join(':')}
             points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={plottedSelection}
             onSelect={selectOperator} onClear={clearOperator} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
             : <div>
@@ -467,6 +489,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
             <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
               skillMode={hasSkillStats ? skillMode : undefined} picker={picker}
               pinned={selectedPin !== undefined} pin={() => { if (selectedId) setPin(selectedId, selected.name); }}
+              excluded={hidden.has(selected.name)} exclude={() => toggleExcluded(selected.name)}
               module={selectedModule} defaultModule={inheritedModule}
               changeModule={choice => { if (selectedId) setModule(selectedId, choice); }}
               imported={!!selectedOwned} assumed={selectedOwned ? [
@@ -479,6 +502,8 @@ export default function OperatorTrends({ operators, reviewed, now }: {
               editBuild={editSelected} resetBuild={() => editSelected()} clear={dismissDetail} />
           </aside>}
       </ChartFrame>
+      <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
+        restore={name => setHidden([...hidden].filter(entry => entry !== name))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>
         <summary>Plotted operators</summary>
         {tableOpen && <PointsTable points={plotted} x={xAxis} y={yAxis} noun={noun} selected={plottedSelection} onSelect={selectFromList}

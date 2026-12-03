@@ -17,7 +17,10 @@ import {
 } from '@/lib/trends/enemies';
 import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
 import TrendChart from './TrendChart';
-import { ChartFrame, ControlGroup, focusChart, options, Pick, PointsTable, useChartFullscreen, useDismissSelection, useLingering } from './TrendParts';
+import {
+  ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
+  useLingering, writeExcluded,
+} from './TrendParts';
 import css from './Trends.module.css';
 
 /* The handbook's own record, loaded the first time a reader opens one from the card. */
@@ -32,7 +35,7 @@ const rankColor: Record<EnemySummary['rank'], string> = { Normal: 'var(--text-di
 // Prefixed keys leave the Operators view's settings untouched in a shared address.
 const defaultQuery = {
   ex: 'introduced', ey: 'hp', rank: '', type: '', movement: '', position: '', attack: '',
-  enemy: '', epins: '', eonly: '', escale: 'log',
+  enemy: '', epins: '', eonly: '', escale: 'log', ehide: '',
 };
 const scales = [{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }] as const;
 
@@ -87,7 +90,9 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
     [enemies, rank, type, movement, position, attack]);
   const pins = useMemo(() => new Set(query.epins.split(',').filter(Boolean)), [query.epins]);
   const onlyPinned = pins.size > 0 && query.eonly === '1';
-  const shown = useMemo(() => onlyPinned ? filtered.filter(enemy => pins.has(enemy.slug)) : filtered, [filtered, onlyPinned, pins]);
+  const hidden = useMemo(() => readExcluded(query.ehide), [query.ehide]);
+  const shown = useMemo(() => (onlyPinned ? filtered.filter(enemy => pins.has(enemy.slug)) : filtered)
+    .filter(enemy => !hidden.has(enemy.slug)), [filtered, onlyPinned, pins, hidden]);
   const points = useMemo(() => enemyPoints(shown, introductions, x, y), [shown, introductions, x, y]);
   const xAxis = useMemo(() => plotAxis(x, log), [x, log]);
   const yAxis = useMemo(() => plotAxis(y, log), [y, log]);
@@ -128,6 +133,15 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
     else next.delete(slug);
     update({ epins: [...next].join(','), ...(next.size === 0 && { eonly: '' }) });
   }
+  function setHidden(slugs: Iterable<string>, extra?: Record<string, string>) {
+    update({ ehide: writeExcluded(slugs), ...extra });
+  }
+  /** Takes an enemy off the plot, such as a 100M HP outlier, and closes its card. */
+  function exclude(slug: string) {
+    setHidden([...hidden, slug], { enemy: '' });
+    focusChart(chartFrame);
+  }
+  const excludedItems = useMemo(() => [...hidden].map(slug => ({ id: slug, name: bySlug.get(slug)?.name ?? slug })), [hidden, bySlug]);
   const introduction = selected ? introductions.get(selected.introduced_by) : undefined;
 
   return <>
@@ -177,6 +191,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
     <section className={`panel ${css.panel}`} aria-label="Enemy trends chart">
       <div className={css.panelTop}>
         <p role="status" className="hint">{points.length} of {onlyPinned ? pins.size : filtered.length} {onlyPinned ? 'pinned ' : ''}enemies plotted
+          {hidden.size > 0 && ` · ${hidden.size} excluded`}
           {!all && !failed && ' · Loading enemies…'}
         </p>
         <InfoPopover label="How enemy Trends works">
@@ -184,13 +199,14 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
           <p>Stat axes use a log scale so a 550 HP slug and a boss with millions of HP both stay readable. Zero keeps its own place at the start of the axis. Choose Linear for evenly spaced values.</p>
           <p>Stats are the handbook’s base values, before any stage raises them. Introduction date is the Global release of the story chapter, event or mode that first fielded the enemy.</p>
           <p>Attack range and attack type follow the handbook. An enemy that attacks both ways matches Melee and Ranged.</p>
+          <p>Select an enemy and choose Exclude to take it off the plot, such as a joke enemy with 100 million HP. Excluded enemies are listed under the chart, where you can put them back.</p>
         </InfoPopover>
       </div>
       {failed && <p className="hint" role="status">Enemies could not be loaded. <button type="button" className="ghost btn-sm" onClick={() => {
         setFailed(false); setAttempt(value => value + 1);
       }}>Retry enemies</button></p>}
       <ChartFrame state={screen} label="Enemy trends full screen">
-        {points.length ? <TrendChart resetKey={[x, y, log, rank, type, movement, position, attack, onlyPinned ? query.epins : ''].join(':')}
+        {points.length ? <TrendChart resetKey={[x, y, log, rank, type, movement, position, attack, onlyPinned ? query.epins : '', query.ehide].join(':')}
           points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={plottedSelection}
           onSelect={selectEnemy} onClear={clearEnemy} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
           : <div>
@@ -224,14 +240,19 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
           {point ? <dl className={css.values}>
             <div><dt>{xAxis.label}</dt><dd>{xAxis.format(point.x)}</dd></div>
             <div><dt>{yAxis.label}</dt><dd>{yAxis.format(point.y)}</dd></div>
-          </dl> : <p className="hint">No value for these axes.</p>}
+          </dl> : <p className="hint">{hidden.has(selected.slug) ? 'Excluded from the plot.' : 'No value for these axes.'}</p>}
           <div className={css.detailLinks}>
             {!pins.has(selected.slug) && <button type="button" className="ghost btn-sm" onClick={() => setPin(selected.slug, true)}>Pin enemy</button>}
+            {hidden.has(selected.slug)
+              ? <button type="button" className="ghost btn-sm" onClick={() => setHidden([...hidden].filter(id => id !== selected.slug))}>Show again</button>
+              : <button type="button" className="ghost btn-sm" onClick={() => exclude(selected.slug)}>Exclude</button>}
             <Link className="ghost btn-sm" href={`/enemies?e=${encodeURIComponent(selected.slug)}`} prefetch={false}>Open in Enemy handbook</Link>
           </div>
           {recordOpen && <EnemyRecord slug={selected.slug} name={selected.name} onClose={() => setRecordOpen(false)} />}
         </aside>}
       </ChartFrame>
+      <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
+        restore={slug => setHidden([...hidden].filter(id => id !== slug))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>
         <summary>Plotted enemies</summary>
         {tableOpen && <PointsTable points={plotted} x={xAxis} y={yAxis} noun={noun} selected={plottedSelection} onSelect={selectFromList}

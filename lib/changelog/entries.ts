@@ -51,6 +51,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     }, {
       title: 'Filter Trends by damage type',
       href: '/tools/trends',
+    }, {
+      title: 'Exclude outliers from Trends',
+      detail: 'Take a point such as a 100 million HP joke enemy off the chart, and put it back from the list under it.',
+      href: '/tools/trends',
     }],
   },
   {
