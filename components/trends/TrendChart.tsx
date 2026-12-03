@@ -1,27 +1,26 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import XButton from '@/components/ui/XButton';
 import { ContentImg } from '@/components/content/ContentImage';
-import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
-import { placePortraits } from '@/lib/operator-trends/chartLayout';
-import { axisLabel, formatAxis, type Axis, type TrendPoint } from '@/lib/operator-trends/metrics';
-import css from './OperatorTrends.module.css';
+import { placePortraits } from '@/lib/trends/chartLayout';
+import { logScale, logTicks, type PlotAxis, type PlotNoun, type PlotPoint } from '@/lib/trends/plot';
+import css from './Trends.module.css';
 
 const position = (value: number, min: number, max: number) => (value - min) / (max - min);
 const percent = (fraction: number) => `${fraction * 100}%`;
 const plotLeft = (fraction: number) =>
   `calc(var(--axis-gutter) + (100% - var(--axis-gutter)) * ${fraction})`;
-const isDate = (axis: Axis) => axis === 'releaseDate' || axis === 'birthday';
+const isDate = (axis: PlotAxis) => axis.kind === 'date';
 const DAY = 86_400_000;
 
-function tickStep(span: number, axis: Axis, count: number) {
+function tickStep(span: number, axis: PlotAxis, count: number) {
   const raw = span / (count - 1);
   const magnitude = 10 ** Math.floor(Math.log10(raw));
   const step = ([1, 2, 2.5, 5, 10].find(factor => factor * magnitude >= raw) ?? 10) * magnitude;
-  if (axis === 'rarity') return 1;
+  if (axis.kind === 'step') return Math.max(1, Math.ceil(step));
   return Math.max(step, isDate(axis) ? DAY : 0.01);
 }
 
-function scale(values: number[], axis: Axis, count: number) {
+function scale(values: number[], axis: PlotAxis, count: number) {
   const low = Math.min(...values);
   const high = Math.max(...values);
   if (isDate(axis)) {
@@ -35,7 +34,18 @@ function scale(values: number[], axis: Axis, count: number) {
   return { min: first - pad, max: last + pad };
 }
 
-function ticks(min: number, max: number, axis: Axis, count: number) {
+type Scale = { forward: (value: number) => number; inverse: (position: number) => number; unit?: number };
+const linear: Scale = { forward: value => value, inverse: position => position };
+
+/** min and max are positions on the axis's scale; a tick's value is what the reader sees. */
+function ticks(min: number, max: number, axis: PlotAxis, count: number, { forward, inverse, unit = 1 }: Scale = linear) {
+  if (axis.scale === 'log') {
+    const low = inverse(min), high = inverse(max);
+    const marks = logTicks(low, high, unit, count);
+    // Zoomed inside one step of the series, fall back to evenly spaced values.
+    const values = marks.length >= 2 ? marks : [low + (high - low) * 0.25, low + (high - low) * 0.75];
+    return values.map(value => ({ value, position: forward(value), label: axis.format(value, value >= 1000) }));
+  }
   const span = max - min;
   const values = [];
   if (isDate(axis) && span >= DAY * 30) {
@@ -49,11 +59,12 @@ function ticks(min: number, max: number, axis: Axis, count: number) {
     for (let tick = first; tick <= Math.floor(max / step); tick++) {
       values.push(tick * step);
     }
-    if (!values.length && axis !== 'rarity') values.push((min + max) / 2);
+    if (!values.length && axis.kind !== 'step') values.push((min + max) / 2);
   }
   return values.map(value => ({
     value,
-    label: formatAxis(axis, value, isDate(axis) ? span > 210 * DAY : span >= 500),
+    position: value,
+    label: axis.format(value, isDate(axis) ? span > 210 * DAY : span >= 500),
   }));
 }
 
@@ -83,26 +94,39 @@ const distance = (a: Coordinates, b: Coordinates) => Math.hypot(a.x - b.x, a.y -
 const midpoint = (a: Coordinates, b: Coordinates) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
 interface Props {
-  points: TrendPoint[];
-  x: Axis;
-  y: Axis;
+  points: PlotPoint[];
+  x: PlotAxis;
+  y: PlotAxis;
+  /** What the points are: "operator" and "operators", or "enemy" and "enemies". */
+  noun: PlotNoun;
+  /** The selected point's id. */
   selected?: string;
-  pinnedNames: ReadonlySet<string>;
-  onSelect: (name: string) => void;
+  pinned: ReadonlySet<string>;
+  onSelect: (id: string) => void;
   onClear: () => void;
   fullscreen: boolean;
   fullscreenControl: ReactNode;
+  /** The view fits the results again whenever this changes: new axes or filters. */
+  resetKey: string;
 }
+
+/** A point's place as fractions of the plot, from its start and bottom edges. */
+type Mark = { key: string; x: number; y: number; color: string; icon?: string | null; size: number; portrait: boolean };
+/** How long a point that left the plot stays to fade out (styles/core/motion.css). */
+const LEAVE_MS = 200;
+/** Above this many departures at once, a fade is noise: they simply go. */
+const LEAVE_LIMIT = 500;
+const allowsMotion = () => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const initialPlot = { width: 606, height: 310 };
 
-export default function TrendChart({ points, x, y, selected, pinnedNames, onSelect, onClear, fullscreen, fullscreenControl }: Props) {
-  const sorted = useMemo(() => [...points].sort((a, b) => a.x.value - b.x.value || a.y.value - b.y.value ||
-    a.operator.name.localeCompare(b.operator.name)), [points]);
+export default function TrendChart({ points, x, y, noun, selected, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey }: Props) {
+  const sorted = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y ||
+    a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), [points]);
   const groups = useMemo(() => {
-    const byPosition = new Map<string, TrendPoint[]>();
+    const byPosition = new Map<string, PlotPoint[]>();
     for (const point of sorted) {
-      const key = `${point.x.value}:${point.y.value}`;
+      const key = `${point.x}:${point.y}`;
       const members = byPosition.get(key);
       if (members) members.push(point);
       else byPosition.set(key, [point]);
@@ -116,6 +140,11 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
   const [dimensions, setDimensions] = useState(initialPlot);
   const [view, setView] = useState(homeView);
   const [dragging, setDragging] = useState(false);
+  // Wheel and drag follow the hand, so points move at once. Buttons, keys and new data glide.
+  const [wheeling, setWheeling] = useState(false);
+  const wheelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [leaving, setLeaving] = useState<Mark[]>([]);
+  const shown = useRef(new Map<string, Mark>());
   const pointers = useRef(new Map<number, Coordinates>());
   const suppressClick = useRef(false);
   const openGroup = openPosition && groups.get(openPosition);
@@ -149,6 +178,9 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
       const anchor = relativePoint(element, pointerPosition(event));
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1;
       const factor = Math.exp(event.deltaY * unit * 0.002);
+      setWheeling(true);
+      if (wheelTimer.current) clearTimeout(wheelTimer.current);
+      wheelTimer.current = setTimeout(() => setWheeling(false), 160);
       setView(current => moveView(current, anchor, anchor, factor));
     };
     measure();
@@ -156,19 +188,41 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
     observer?.observe(element);
     element.addEventListener('wheel', wheel, { passive: false });
     return () => {
+      if (wheelTimer.current) clearTimeout(wheelTimer.current);
       observer?.disconnect();
       element.removeEventListener('wheel', wheel);
     };
   }, []);
 
+  // New axes or filters fit the results again and close any open point list.
+  const firstKey = useRef(resetKey);
+  useEffect(() => {
+    if (firstKey.current === resetKey) return;
+    firstKey.current = resetKey;
+    setView(homeView);
+    setOpenPosition(undefined);
+  }, [resetKey]);
+
   const fitPortraitSize = points.length > 80 ? 16 : 24;
   // Limit large portraits on short or narrow plots while keeping the fitted roster compact.
   const portraitLimit = Math.max(fitPortraitSize, Math.min(64, Math.floor(Math.min(dimensions.width, dimensions.height) / 5)));
   const portraitSize = Math.round(Math.min(portraitLimit, fitPortraitSize / view.span ** 0.8));
-  const domains = useMemo(() => ({
-    x: scale(sorted.map(point => point.x.value), x, 5),
-    y: scale(sorted.map(point => point.y.value), y, 6),
+  const scales = useMemo(() => ({
+    x: x.scale === 'log' ? logScale(sorted.map(point => point.x)) : linear,
+    y: y.scale === 'log' ? logScale(sorted.map(point => point.y)) : linear,
   }), [sorted, x, y]);
+  const domains = useMemo(() => {
+    const domain = (values: number[], axis: PlotAxis, count: number) => {
+      if (axis.scale !== 'log') return scale(values, axis, count);
+      const low = Math.min(...values), high = Math.max(...values);
+      const margin = Math.max(0.04, (high - low) * 0.04);
+      return { min: low - margin, max: high + margin };
+    };
+    return {
+      x: domain(sorted.map(point => scales.x.forward(point.x)), x, 5),
+      y: domain(sorted.map(point => scales.y.forward(point.y)), y, 6),
+    };
+  }, [sorted, x, y, scales]);
   const model = useMemo(() => {
     const xSpan = domains.x.max - domains.x.min;
     const ySpan = domains.y.max - domains.y.min;
@@ -178,15 +232,16 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
     const yMax = vertical + ySpan * view.span;
     const visible = Array.from(groups).flatMap(([key, members]) => {
       const first = members[0];
-      const x = position(first.x.value, horizontal, xMax);
-      const y = position(first.y.value, vertical, yMax);
+      const x = position(scales.x.forward(first.x), horizontal, xMax);
+      const y = position(scales.y.forward(first.y), vertical, yMax);
       if (x < 0 || x > 1 || y < 0 || y > 1) return [];
-      const pinned = members.find(point => pinnedNames.has(point.operator.name));
-      const point = members.find(point => point.operator.name === selected) ?? pinned ?? first;
-      return [{ point, members, pinned: !!pinned, name: key, label: members.length === 1 ? point.operator.name : String(members.length), x, y }];
+      const pinned = members.find(point => pinnedIds.has(point.id));
+      const point = members.find(point => point.id === selected) ?? pinned ?? first;
+      // The first member names the marker across renders, so it glides when its place changes.
+      return [{ point, members, pinned: !!pinned, name: key, id: first.id, label: members.length === 1 ? point.name : String(members.length), x, y }];
     });
     const isSelectedGroup = (mark: typeof visible[number]) =>
-      mark.members.length > 1 && mark.point.operator.name === selected;
+      mark.members.length > 1 && mark.point.id === selected;
     const requiredPositions = new Set(visible.filter(mark => mark.pinned || isSelectedGroup(mark)).map(mark => mark.name));
     // Reserve room for counts before ordinary labels, starting with the selected and largest groups.
     const layout = [...visible].sort((a, b) => Number(isSelectedGroup(b)) - Number(isSelectedGroup(a))
@@ -194,11 +249,36 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
     const labels = placePortraits(layout, dimensions.width, dimensions.height, 0, portraitSize, requiredPositions);
     return {
       visible, labels,
-      xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5)
-        .map(tick => ({ ...tick, fraction: position(tick.value, horizontal, xMax) })),
-      yTicks: ticks(vertical, yMax, y, 6).map(tick => ({ ...tick, fraction: position(tick.value, vertical, yMax) })),
+      xTicks: ticks(horizontal, xMax, x, dimensions.width < 440 ? 3 : 5, scales.x)
+        .map(tick => ({ ...tick, fraction: position(tick.position, horizontal, xMax) })),
+      yTicks: ticks(vertical, yMax, y, 6, scales.y).map(tick => ({ ...tick, fraction: position(tick.position, vertical, yMax) })),
     };
-  }, [groups, x, y, domains, dimensions, portraitSize, pinnedNames, selected, view]);
+  }, [groups, x, y, scales, domains, dimensions, portraitSize, pinnedIds, selected, view]);
+
+  // Markers keep one DOM order whatever their values: React moves a node whose place in the list
+  // changes, and a moved node restarts its entrance and skips its glide. Stacking comes from the
+  // z-index tiers in Trends.module.css, so the order only settles ties between nearby points.
+  const markerOrder = useMemo(() => [...model.visible].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0), [model]);
+  const instant = dragging || wheeling;
+  const instantNow = useRef(instant);
+  instantNow.current = instant;
+  // Points that left the plot fade out where they were, unless the reader is steering the view.
+  useEffect(() => {
+    const before = shown.current;
+    const now = new Map(model.visible.map(mark => [mark.id, {
+      key: mark.id, x: mark.x, y: mark.y, color: mark.point.color,
+      icon: mark.point.icon, size: portraitSize, portrait: model.labels.has(mark.name) && !!mark.point.icon,
+    }]));
+    shown.current = now;
+    const gone = [...before.values()].filter(mark => !now.has(mark.key));
+    if (!gone.length || gone.length > LEAVE_LIMIT || instantNow.current || !allowsMotion()) {
+      setLeaving(current => current.length ? [] : current);
+      return;
+    }
+    setLeaving(gone);
+    const timer = setTimeout(() => setLeaving([]), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [model, portraitSize]);
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || pointers.current.size >= 2) return;
@@ -244,8 +324,9 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
   const zoomOut = () => zoom(1 / 0.75);
   const reset = () => setView(homeView);
 
-  return <div className={css.chart} tabIndex={0} role="group" aria-label={`${axisLabel(y)} by ${axisLabel(x)} scatter plot`}
-    aria-describedby="operator-trends-chart-help" data-trends-chart data-trends-selection data-time-y={isDate(y)}
+  return <div className={css.chart} tabIndex={0} role="group" aria-label={`${y.label} by ${x.label} scatter plot`}
+    aria-describedby="trends-chart-help" data-trends-chart data-trends-selection data-time-y={isDate(y)}
+    data-x-scale={x.scale ?? 'linear'} data-y-scale={y.scale ?? 'linear'}
     onKeyDown={event => {
       if (event.key === 'Escape') {
         if (openPosition) {
@@ -256,7 +337,7 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
       }
       if (event.currentTarget !== event.target) return;
       if (event.key === 'Enter' && selected) {
-        const group = model.visible.find(mark => mark.members.length > 1 && mark.point.operator.name === selected);
+        const group = model.visible.find(mark => mark.members.length > 1 && mark.point.id === selected);
         if (group) {
           event.preventDefault();
           openChooser(group.name, event.currentTarget);
@@ -277,24 +358,24 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
         setView(current => moveView(current, { x, y }, { x: 0, y: 0 }));
         return;
       }
-      const index = sorted.findIndex(point => point.operator.name === selected);
+      const index = sorted.findIndex(point => point.id === selected);
       const next = event.key === 'ArrowRight' ? index + 1 : event.key === 'ArrowLeft' ? (index < 0 ? sorted.length - 1 : index - 1)
         : event.key === 'Home' ? 0 : event.key === 'End' ? sorted.length - 1 : undefined;
       if (next === undefined) return;
       event.preventDefault();
-      onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].operator.name);
+      onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].id);
     }}>
-    <p id="operator-trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between operators. Press Enter to open the focused operator’s shared point. Press Escape to close the list or {fullscreen ? 'exit full screen' : 'clear the selection'}.</p>
-    <span id="operator-trends-pinned-marker" hidden>Pinned operator</span>
-    <span id="operator-trends-pinned-group" hidden>Contains pinned operators</span>
+    <p id="trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between {noun.many}. Press Enter to open the focused {noun.one}’s shared point. Press Escape to close the list or {fullscreen ? 'exit full screen' : 'clear the selection'}.</p>
+    <span id="trends-pinned-marker" hidden>Pinned {noun.one}</span>
+    <span id="trends-pinned-group" hidden>Contains pinned {noun.many}</span>
     <div className={css.chartToolbar}>
-      <p className="hint"><span className={css.wheelHelp}>Scroll to zoom</span><span className={css.pinchHelp}>Pinch to zoom</span>. Drag to pan. Choose a count to see the operators at that point.</p>
+      <p className="hint"><span className={css.wheelHelp}>Scroll to zoom</span><span className={css.pinchHelp}>Pinch to zoom</span>. Drag to pan. Choose a count to see the {noun.many} at that point.</p>
       <button type="button" className="ghost btn-sm" aria-label="Zoom out" onClick={zoomOut}>−</button>
       <button type="button" className="ghost btn-sm" aria-label="Zoom in" onClick={zoomIn}>+</button>
       <button type="button" className="ghost btn-sm" onClick={reset}>Reset view</button>
       {fullscreenControl}
     </div>
-    <div className={css.yTitle}>{axisLabel(y)}</div>
+    <div className={css.yTitle}>{y.label}</div>
     <div className={css.plot}>
       {model.yTicks.map(({ value, label, fraction }) => <div aria-hidden="true" className={css.yTick} key={value}
         style={{ bottom: percent(fraction) }}>
@@ -305,7 +386,7 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
         style={{ left: plotLeft(fraction) }}>
         <span>{label}</span>
       </div>)}
-      <div ref={plot} className={css.viewport} data-dragging={dragging}
+      <div ref={plot} className={css.viewport} data-dragging={dragging} data-trends-plot data-instant={instant || undefined}
         onPointerDown={begin} onPointerMove={drag} onPointerUp={finish} onPointerCancel={finish}
         onLostPointerCapture={event => { if (event.target === event.currentTarget) finish(event); }}
         onPointerLeave={event => { if (!event.currentTarget.hasPointerCapture(event.pointerId)) finish(event); }}
@@ -314,25 +395,33 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
           event.stopPropagation();
           suppressClick.current = false;
         }} onClick={() => { setOpenPosition(undefined); onClear(); }}>
-        {model.visible.map(({ point: { operator, x: xp, y: yp }, members, pinned, name: key, x: horizontal, y: vertical }) => {
+        {leaving.map(mark => <span key={`leaving:${mark.key}`} className={css.marker} aria-hidden="true" data-trends-marker data-leaving
+          data-portrait={mark.portrait} style={{
+            '--x': mark.x, '--y': mark.y, '--point-color': mark.color, '--portrait-size': `${mark.size}px`,
+          } as CSSProperties}>
+          <span className={css.dot} />
+          {mark.portrait && mark.icon && <ContentImg src={mark.icon} alt="" width={mark.size} height={mark.size} draggable={false} />}
+        </span>)}
+        {markerOrder.map(({ point, members, pinned, name: key, id: stable, x: horizontal, y: vertical }) => {
           const grouped = members.length > 1;
-          const name = operator.name;
+          const { id, name, icon } = point;
           const label = model.labels.get(key);
-          const isSelected = selected === name;
+          const isSelected = selected === id;
           const reserved = model.labels.has(key);
-          const portrait = reserved || isSelected;
+          const portrait = (reserved || isSelected) && !!icon;
           const countInside = grouped && reserved && !label;
           const side = countInside ? 'center' : label ?? (horizontal > 0.6 ? 'left' : 'right');
-          const title = grouped ? `${members.length} overlapping operators` : name;
-          return <button type="button" key={key} className={css.marker} tabIndex={-1}
-            aria-label={title} aria-describedby={pinned ? grouped ? 'operator-trends-pinned-group' : 'operator-trends-pinned-marker' : undefined}
+          const title = grouped ? `${members.length} overlapping ${noun.many}` : name;
+          return <button type="button" key={stable} className={css.marker} tabIndex={-1} data-trends-marker
+            data-chosen={members.some(member => member.flag) || undefined}
+            aria-label={title} aria-describedby={pinned ? grouped ? 'trends-pinned-group' : 'trends-pinned-marker' : undefined}
             aria-pressed={grouped ? undefined : isSelected}
             aria-expanded={grouped ? openPosition === key : undefined}
-            aria-controls={openPosition === key ? 'operator-trends-point-chooser' : undefined}
+            aria-controls={openPosition === key ? 'trends-point-chooser' : undefined}
             data-selected={grouped && isSelected || undefined} data-pinned={pinned || undefined}
             data-details-side={isSelected && horizontal > 0.5 ? 'start' : undefined}
             data-group={grouped || undefined} data-label={side} data-show-label={!!label || countInside}
-            data-portrait={portrait} title={`${title} · ${formatAxis(x, xp.value)} · ${formatAxis(y, yp.value)}`}
+            data-portrait={portrait} title={`${title} · ${x.format(point.x)} · ${y.format(point.y)}`}
             onClick={event => {
               event.stopPropagation();
               if (grouped) {
@@ -341,15 +430,16 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
                 return;
               }
               setOpenPosition(undefined);
-              onSelect(name);
+              onSelect(id);
             }} style={{
-              left: percent(horizontal),
-              bottom: percent(vertical),
-              '--point-color': operator.rarity ? `var(--rarity-${operator.rarity})` : 'var(--text-dim)',
+              // Placed by translate (Trends.module.css), not left and bottom: a move is then
+              // composited and never lays the plot out again.
+              '--x': horizontal, '--y': vertical,
+              '--point-color': point.color,
               '--portrait-size': `${portraitSize}px`,
             } as CSSProperties}>
             <span className={css.dot} aria-hidden="true" />
-            {portrait && <ContentImg key={operator.name} src={getOperatorIconPath(operator)} alt="" width={portraitSize} height={portraitSize} draggable={false}
+            {portrait && <ContentImg key={id} src={icon} alt="" width={portraitSize} height={portraitSize} draggable={false}
               onError={event => { event.currentTarget.hidden = true; }} />}
             {grouped ? <span className={`${css.markerName} ${css.groupCount}`} aria-hidden="true">{members.length}</span>
               : <span className={css.markerName} aria-hidden="true">{name}</span>}
@@ -357,23 +447,23 @@ export default function TrendChart({ points, x, y, selected, pinnedNames, onSele
         })}
       </div>
     </div>
-    <div className={css.xTitle}>{axisLabel(x)}</div>
-    {openGroup && openGroup.length > 1 && <section id="operator-trends-point-chooser"
-      className={css.pointChooser} aria-labelledby="operator-trends-point-heading">
+    <div className={css.xTitle}>{x.label}</div>
+    {openGroup && openGroup.length > 1 && <section id="trends-point-chooser"
+      className={css.pointChooser} aria-labelledby="trends-point-heading">
       <div className={css.pointChooserHeader}>
-        <h3 ref={chooserTitle} tabIndex={-1} id="operator-trends-point-heading">{openGroup.length} operators at this point</h3>
-        <XButton label="Close operators at this point" onClick={closeChooser} />
+        <h3 ref={chooserTitle} tabIndex={-1} id="trends-point-heading">{openGroup.length} {noun.many} at this point</h3>
+        <XButton label={`Close ${noun.many} at this point`} onClick={closeChooser} />
       </div>
       <ul className={css.pointChoices}>
-        {openGroup.map(({ operator }) => {
-          const pinned = pinnedNames.has(operator.name);
-          return <li key={operator.name}>
-            <button type="button" className="ghost btn-sm" aria-pressed={selected === operator.name}
-              aria-describedby={pinned ? 'operator-trends-pinned-marker' : undefined} onClick={() => {
-                onSelect(operator.name);
+        {openGroup.map(member => {
+          const pinned = pinnedIds.has(member.id);
+          return <li key={member.id}>
+            <button type="button" className="ghost btn-sm" aria-pressed={selected === member.id}
+              aria-describedby={pinned ? 'trends-pinned-marker' : undefined} onClick={() => {
+                onSelect(member.id);
                 closeChooser();
               }}>
-              <span>{operator.name}</span>
+              <span>{member.name}</span>
               {pinned && <small aria-hidden="true">Pinned</small>}
             </button>
           </li>;

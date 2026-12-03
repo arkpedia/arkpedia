@@ -37,6 +37,9 @@ export interface Owned {
   skillLevel: number;
   /** skill index -> mastery, 0 or absent meaning none. */
   masteries: Record<number, 0 | 1 | 2 | 3>;
+  /** skill index of the skill set as default in game, when a game import recorded one.
+   *  Older rosters and saves omit it. */
+  defaultSkill?: number;
   /** module index -> the stage index you already have, 0-based. Absent means the
    *  module is not unlocked at all, which is why -1 and not 0 is "nothing": index 0 is
    *  a stage you have paid for. */
@@ -101,6 +104,7 @@ function clean(value: unknown): Owned | null {
     ...(typeof v.trust === 'number' && Number.isInteger(v.trust) && v.trust >= 0 && v.trust <= 200 ? { trust: v.trust } : {}),
     ...(v.equippedModule === null ? { equippedModule: null } : typeof v.equippedModule === 'number' && Number.isInteger(v.equippedModule) && v.equippedModule in reachableModules ? { equippedModule: v.equippedModule } : {}),
     masteries: reachableMasteries,
+    ...(typeof v.defaultSkill === 'number' && Number.isInteger(v.defaultSkill) && v.defaultSkill >= 0 && v.defaultSkill <= MAX_SLOT ? { defaultSkill: v.defaultSkill } : {}),
     ...(Object.keys(reachableModules).length ? { modules: reachableModules } : {}),
   };
 }

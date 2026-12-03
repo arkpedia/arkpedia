@@ -9,12 +9,12 @@ test('unlisted operator tools open by direct link and stay out of public discove
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
 
   await page.goto('/guides/operator-trends?y=atk', { waitUntil: 'domcontentloaded' });
-  await expect(page).toHaveURL('/tools/operator-trends?y=atk');
+  await expect(page).toHaveURL('/tools/trends?y=atk');
   await expect(page.getByRole('group', { name: 'Attack by Release date scatter plot' })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   const sitemap = await page.request.get('/sitemap.xml');
   expect(sitemap.ok()).toBe(true);
-  expect(await sitemap.text()).not.toMatch(/\/(?:tools|guides)\/operator-(?:comparison|trends)<\/loc>/);
+  expect(await sitemap.text()).not.toMatch(/\/(?:tools|guides)\/(?:operator-(?:comparison|trends)|trends)<\/loc>/);
 
   await page.goto('/search', { waitUntil: 'domcontentloaded' });
   const search = page.getByRole('main').getByRole('searchbox', { name: 'Search Arkpedia' });
@@ -24,7 +24,7 @@ test('unlisted operator tools open by direct link and stay out of public discove
   await expect(page.locator(`a[href="${path}"]`)).toHaveCount(0);
   await search.fill('Operator Trends');
   await expect(results).toContainText('“Operator Trends”');
-  await expect(page.locator('a[href="/tools/operator-trends"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/tools/trends"], a[href="/tools/operator-trends"]')).toHaveCount(0);
 });
 
 test('places both operator tools under Tools when listed', async ({ page, isMobile }) => {
@@ -40,7 +40,7 @@ test('places both operator tools under Tools when listed', async ({ page, isMobi
     await visibility;
   }
   const comparison = page.getByRole('link', { name: 'Operator Comparison', exact: true });
-  const trends = page.getByRole('link', { name: 'Operator Trends', exact: true });
+  const trends = page.getByRole('link', { name: 'Trends', exact: true });
 
   await visitMenuOrigin();
   await openMenu('Tools');
@@ -56,7 +56,7 @@ test('places both operator tools under Tools when listed', async ({ page, isMobi
 
   await visitMenuOrigin();
   await openMenu('Tools');
-  await expect(trends).toHaveAttribute('href', '/tools/operator-trends');
+  await expect(trends).toHaveAttribute('href', '/tools/trends');
   await expect(comparison).toHaveAttribute('href', path);
   await comparison.click();
   await expect(page.getByRole('heading', { name: 'Operator Comparison', level: 1 })).toBeVisible();

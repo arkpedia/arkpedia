@@ -118,3 +118,34 @@ test('the skill in the Training Room counts as its next mastery', () => {
   assert.deepEqual(guard.roster['Amiya (Guard)'].masteries, { 0: 2 });
   assert.deepEqual(guard.roster.Amiya.masteries, { 0: 3 }, 'the other form is as the game holds it');
 });
+
+test('a game import keeps the in-game default skill, and a record without one changes nothing', () => {
+  const map = MAP as GameAccountMap;
+  const fiammetta = { charId: 'char_300_phenxi', evolvePhase: 2, level: 60, mainSkillLvl: 7, skills: [{ specializeLevel: 0 }, { specializeLevel: 3 }] };
+  const read = (extra: Record<string, unknown>) => readGameAccount({ troop: { chars: { 1: { ...fiammetta, ...extra } } } }, map, ALIASES, DEPOT).roster.Fiammetta;
+  const without = read({});
+  assert.equal('defaultSkill' in without, false);
+  // The game counts skills from 0: index 1 is the second skill.
+  assert.equal(read({ defaultSkillIndex: 1 }).defaultSkill, 1);
+  assert.equal(read({ defaultSkillIndex: 0 }).defaultSkill, 0);
+  assert.deepEqual({ ...read({ defaultSkillIndex: 1 }), defaultSkill: undefined }, { ...without, defaultSkill: undefined });
+  // -1 is "no skill set"; an index past the record's skills, a fraction or a string is not a skill.
+  for (const value of [-1, 2, 7, 1.5, '1', null]) assert.equal('defaultSkill' in read({ defaultSkillIndex: value }), false, String(value));
+  assert.equal('defaultSkill' in readGameAccount({ troop: { chars: { 1: { charId: 'char_300_phenxi', evolvePhase: 0, level: 1, mainSkillLvl: 1, defaultSkillIndex: 0 } } } }, map, ALIASES, DEPOT).roster.Fiammetta, false);
+  // Amiya's forms each carry their own default.
+  const amiya = readGameAccount({ troop: { chars: { 2: { charId: 'char_002_amiya', evolvePhase: 2, level: 80, mainSkillLvl: 7, defaultSkillIndex: 2,
+    tmpl: { char_002_amiya: { skills: [{}, {}, {}], defaultSkillIndex: 2 }, char_1001_amiya2: { skills: [{}, {}], defaultSkillIndex: 0 } } } } } }, map, ALIASES, DEPOT).roster;
+  assert.equal(amiya.Amiya.defaultSkill, 2);
+  assert.equal(amiya['Amiya (Guard)'].defaultSkill, 0);
+});
+
+test('the default skill survives storage, and rosters saved before it still load', () => {
+  const stored = { Fiammetta: { elite: 2, level: 60, skillLevel: 7, masteries: { 1: 3 }, defaultSkill: 1 } };
+  assert.deepEqual(parseRosterExport(JSON.stringify(stored)), stored);
+  const older = { Fiammetta: { elite: 2, level: 60, skillLevel: 7, masteries: { 1: 3 } } };
+  assert.deepEqual(parseRosterExport(JSON.stringify(older)), older);
+  for (const value of [-1, 8, 1.5, '1', null]) {
+    const cleaned = parseRosterExport(JSON.stringify({ Fiammetta: { ...older.Fiammetta, defaultSkill: value } }));
+    assert.deepEqual(cleaned, older, String(value));
+  }
+});

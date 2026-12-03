@@ -9,9 +9,9 @@ import { calculatorRosterVersion, mergeCalculatorProfiles } from '../../lib/dps/
 import { operatorRelease } from '../../lib/operators/operatorAvailability';
 import { effectiveRosterStat } from '../../lib/operators/rosterSort';
 import type { Owned } from '../../lib/planner/roster';
-import { placePortraits } from '../../lib/operator-trends/chartLayout';
+import { placePortraits } from '../../lib/trends/chartLayout';
 
-import { importedTrendModule, trendBuild, trendPoints, trendSkill, type Axis, type TrendsOperator } from '../../lib/operator-trends/metrics';
+import { importedTrendModule, trendBuild, trendPoints, trendSkill, type Axis, type TrendsOperator } from '../../lib/trends/metrics';
 
 const profiles = archive.operators as unknown as Profile[];
 const scenario = { x: 'releaseDate', y: 'hp', skill: 'best', target: initialTarget,

@@ -35,6 +35,26 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     at: '2026-12-03T10:34:34Z',
+    added: [{
+      title: 'Enemies in Trends',
+      detail: 'Operator Trends is now Trends, with an Enemies view on a log scale you can switch to linear.',
+      href: '/tools/trends',
+    }, {
+      title: 'Skill bonuses in Trends',
+      detail: 'Plot HP, Attack, Defense, Resistance and Block with each operator’s default skill or the skill that raises the stat most.',
+      href: '/tools/trends',
+    }, {
+      title: 'Choose an operator’s skill',
+      detail: 'Pick the skill for one operator on its card; an imported account uses your in-game default skill.',
+      href: '/tools/trends',
+    }, {
+      title: 'Filter Trends by damage type',
+      href: '/tools/trends',
+    }, {
+      title: 'Exclude outliers from Trends',
+      detail: 'Take a point such as a 100 million HP joke enemy off the chart, and put it back from the list under it.',
+      href: '/tools/trends',
+    }],
     changed: [{
       title: 'Original lobby music in event intros',
       detail: 'With Event Music on, the original tracks start during “People, A People”, Crossing, and Critical Phase Transition.',

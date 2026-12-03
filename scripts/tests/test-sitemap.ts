@@ -27,10 +27,11 @@ test('unlisted managed pages are omitted even when a release includes an old rou
   assert.ok(sitemapRoutes(null, ['ccb']).includes('/game-modes/ccb'));
   assert.ok(!sitemapRoutes(['/dps-calculator']).includes('/dps-calculator'));
   assert.ok(sitemapRoutes(null, ['dps']).includes('/dps-calculator'));
-  assert.ok(!sitemapRoutes(['/guides/operator-trends']).includes('/tools/operator-trends'));
-  const listedTools = sitemapRoutes(['/guides/operator-trends'], ['operator-trends']);
-  assert.ok(listedTools.includes('/tools/operator-trends'));
+  assert.ok(!sitemapRoutes(['/guides/operator-trends']).includes('/tools/trends'));
+  const listedTools = sitemapRoutes(['/guides/operator-trends', '/tools/operator-trends'], ['operator-trends']);
+  assert.ok(listedTools.includes('/tools/trends'));
   assert.ok(!listedTools.includes('/guides/operator-trends'));
+  assert.ok(!listedTools.includes('/tools/operator-trends'));
   assert.ok(!sitemapRoutes(null).includes('/tools/operator-comparison'));
   assert.ok(sitemapRoutes(null, ['operator-comparison']).includes('/tools/operator-comparison'));
 });

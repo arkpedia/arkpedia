@@ -512,3 +512,23 @@
   }
   [data-hcm-readout] { animation: hcm-blink-on 0.34s steps(1, end) 0.3s both; }
 }
+
+/* Trends (/tools/trends): points glide to their new place when the axes, filters or skills
+   change, fade in when they join the plot and out when they leave it. Wheel, pinch and drag
+   set data-instant on the plot so the points follow the hand. The selected card and the view
+   panel rise in. Transform, scale, translate and opacity only: nothing lays the page out. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-trends-marker] {
+    transition: translate var(--dur-2) var(--ease);
+    animation: trends-point-in var(--dur-2) var(--ease) backwards;
+  }
+  [data-trends-plot][data-instant] [data-trends-marker] { transition: none; animation-duration: 0s; }
+  [data-trends-marker][data-leaving] { animation: trends-point-out 0.2s linear forwards; }
+  @keyframes trends-point-in { from { opacity: 0; scale: 0.5; } }
+  @keyframes trends-point-out { to { opacity: 0; scale: 0.5; } }
+  [data-trends-card] { animation: trends-rise-in var(--dur-1) var(--ease) backwards; }
+  [data-trends-card][data-leaving] { animation: trends-sink-out 0.16s var(--ease) forwards; }
+  [data-trends-view], [data-trends-reveal] { animation: trends-rise-in var(--dur-2) var(--ease) backwards; }
+  @keyframes trends-rise-in { from { opacity: 0; translate: 0 8px; } }
+  @keyframes trends-sink-out { to { opacity: 0; translate: 0 8px; } }
+}
