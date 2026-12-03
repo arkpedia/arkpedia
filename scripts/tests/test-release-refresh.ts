@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 // @ts-expect-error js-yaml ships no types; only load() is used.
 import yaml from 'js-yaml';
-import { defaultContentRevalidate } from '../../lib/content/revalidation';
+import { DEFAULT_CONTENT_REVALIDATE, defaultContentRevalidate } from '../../lib/content/revalidation';
 import { RELEASE_REFRESH_ROUTES } from '../../lib/content/releaseRefresh';
 import { canonicalPublicHref } from '../../lib/nav/publicRoutes';
 import handler, { authorized } from '../../pages/api/release-refresh';
@@ -17,7 +17,7 @@ import { POINTER_CACHE_MS, SERVER_REFRESH_MS, awaitPointer, main as refreshMain,
  * skins for that long after the release that fixed them).
  */
 
-/** Every content route whose revalidate is longer than a minute, read from the page sources. */
+/** Every content route whose revalidate exceeds the default interval, read from the page sources. */
 function slowContentRoutes(): string[] {
   const files: string[] = [];
   const walk = (dir: string) => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -31,12 +31,12 @@ function slowContentRoutes(): string[] {
     const route = source.match(/withContentPage(?:<[^>]*>)?\(\s*['"]([^'"]+)['"]/)?.[1];
     if (!route) continue;
     const revalidate = Number(source.match(/withContentPage[\s\S]*?\{[^{}]*\brevalidate:\s*(\d+)/)?.[1] ?? source.match(/\brevalidate:\s*(\d+)\s*[,}]/)?.[1] ?? defaultContentRevalidate(route));
-    if (revalidate > 60) routes.push(route);
+    if (revalidate > DEFAULT_CONTENT_REVALIDATE) routes.push(route);
   }
   return routes.sort();
 }
 
-test('the release refreshes exactly the content pages that wait longer than a minute', () => {
+test('the release refreshes exactly the content pages that wait longer than the default interval', () => {
   const slow = slowContentRoutes();
   assert.ok(slow.includes('/'), 'the home page is one');
   assert.deepEqual([...RELEASE_REFRESH_ROUTES].sort(), slow, 'a content page with a long revalidate belongs in lib/content/releaseRefresh.ts');

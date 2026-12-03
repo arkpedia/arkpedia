@@ -10,6 +10,7 @@ import { communitySnapshot, parseCommunitySnapshot, type CommunityChoices, type 
 import { createCommunityHandler } from '../../lib/community/api';
 import { endfieldCards, ENDFIELD_POLL } from '../../lib/polls/endfield';
 import { readPollSetting, savePollSetting } from '../../lib/polls/settingsStore';
+import { FRESH_MS } from '../../lib/polls/resultSnapshot';
 import skinsData from '../../data/skins.json';
 import { previewStatistics } from '../../lib/community/preview-statistics';
 import { collectArkpediaLikes } from '../../lib/music/arkpediaLikesServer';
@@ -656,12 +657,12 @@ test('independent skin ratings persist per skin, resume privately, and retain re
     assert.equal((await h.call('skin-poll','rater','GET',undefined,personal)).result.mine.find((row:any)=>row.skin===ids[0]).revision,3);
     assert.equal((await h.call('skin-poll',null,'GET',undefined,results)).result.ratings,4);
     assert.equal(countScans(),1,'saves leave the public projection valid until refresh');
-    now+=30_000;
+    now+=FRESH_MS;
     assert.deepEqual((await h.call('skin-poll',null,'GET',undefined,q)).result.ranking.find((row:any)=>row.skin===ids[0]).histogram,[0,0,0,0,0,0,0,0,0,1]);
     assert.equal(countScans(),2);
     assert.equal((await h.call('skin-poll','rater','PUT',{skin:ids[0],rating:9,revision:0},q)).status,409);
     assert.equal((await h.call('skin-poll','rater','PUT',{skin:ids[0],rating:9,revision:3},q)).status,200);
-    h.sqlite.prepare('DELETE FROM "user" WHERE id=?').run('rater');now+=30_000;assert.equal((await h.call('skin-poll',null,'GET',undefined,q)).result.ratings,1);
+    h.sqlite.prepare('DELETE FROM "user" WHERE id=?').run('rater');now+=FRESH_MS;assert.equal((await h.call('skin-poll',null,'GET',undefined,q)).result.ratings,1);
     assert.equal((await h.call('skin-poll',null)).result.ballots,0,'the new scale never invents ranked ballots');
   }finally{h.sqlite.close();}
 });

@@ -1,8 +1,8 @@
 import type { D1Database } from '@cloudflare/workers-types';
 
-const FRESH_MS = 30_000;
-const LEASE_MS = 10_000;
-const MAX_AGE_MS = 120_000;
+export const FRESH_MS = 300_000;
+export const LEASE_MS = 20_000;
+export const MAX_AGE_MS = 900_000;
 type Snapshot = { payload: string | null; refreshedAt: number; leaseUntil: number };
 
 /** Share the public projection across Worker isolates. Keep the lease on failure

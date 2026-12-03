@@ -67,7 +67,13 @@ export function accountAuth(env: AccountsEnv) {
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24, freshAge: 60 * 5 },
     user: { deleteUser: { enabled: true } },
     rateLimit: { enabled: true, storage: 'database', window: 60, max: 60 },
-    advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] }, cookiePrefix: 'arkpedia' },
+    // Schema is managed via explicit Wrangler D1 migrations; disable per-request
+    // runtime schema introspection (sqlite_master + pragma_table_info per table).
+    advanced: {
+      ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
+      cookiePrefix: 'arkpedia',
+      database: { validateSchema: false },
+    },
     // Do not log callback payloads, provider tokens, or request headers.
     logger: { disabled: true },
   });
