@@ -1,6 +1,6 @@
 {
   "note": "Code-owned support list: reviewed native players only. Upcoming Global events use reviewed CN source packs when Global assets are unavailable. Game records and original recoveries remain in their data/asset repositories.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/29f04f9618eaff32bea8698447855d2ef3c35326/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/3ae40ad3700380e121e4779480c0b3241181c7b2/",
   "entries": [
     {
       "id": "act42side",
@@ -407,6 +407,41 @@
       "title": "Operation Lucent Arrowhead",
       "rerun": false,
       "folder": "event-transitions/players/cn/act32side/a136386cf525"
+    },
+    {
+      "id": "act17mini",
+      "server": "en",
+      "title": "A Kazdelian Rescue",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act17mini/24399bf48e52"
+    },
+    {
+      "id": "act38side",
+      "server": "en",
+      "title": "I Portatori dei Velluti",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act38side/735627373ad3"
+    },
+    {
+      "id": "act38sre",
+      "server": "en",
+      "title": "I Portatori dei Velluti",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act38sre/c12b80399d84"
+    },
+    {
+      "id": "act3mainss",
+      "server": "en",
+      "title": "Abnormal Spectrum",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act3mainss/3a8a20333988"
+    },
+    {
+      "id": "act4mainss",
+      "server": "en",
+      "title": "Critical Phase Transition",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act4mainss/ca4e7d5efc43"
     }
   ]
 }

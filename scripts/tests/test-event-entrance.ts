@@ -234,6 +234,26 @@ test('Adele rerun uses the selected server wall clock at the native boundaries',
   assert.equal(eventEntrance(name, 'jp', instant)?.folder, `${base}/night`);
 });
 
+test('Portatori and native Spine entrances select the reviewed calendar versions', () => {
+  const cases = [
+    ['[Side Story – Celebration] I Portatori dei Velluti', 'cn/act38side/735627373ad3'],
+    ['[Rerun] I Portatori dei Velluti Rerun', 'en/act38sre/c12b80399d84'],
+    ['[Story Collection] A Kazdelian Rescue', 'cn/act17mini/24399bf48e52'],
+    ['Abnormal Spectrum', 'en/act3mainss/3a8a20333988'],
+    ['[Celebration] Critical Phase Transition', 'en/act4mainss/ca4e7d5efc43'],
+  ];
+  for (const [name, folder] of cases) {
+    const href = '/events/' + encodeURIComponent(name);
+    for (const server of ['en', 'jp', 'kr']) {
+      assert.equal(entranceForUrl(href, 'https://arkpedia.net', server)?.folder, `event-transitions/players/${folder}`, name);
+    }
+    assert.equal(entranceForUrl(href, 'https://arkpedia.net', 'cn'), null, name);
+  }
+  for (const title of ['A Kazdelian Rescue', 'Abnormal Spectrum', 'Critical Phase Transition']) {
+    assert.equal(eventEntrance(`[Rerun] ${title} Rerun`, 'en'), null);
+  }
+});
+
 test('native entrance accepts one legacy sound or an ordered set of authored sounds', () => {
   const wolf = { file: 'wolf.mp3', offset: 0, duration: 3.4721 };
   const laugh = { file: 'laugh.mp3', offset: .166667, duration: 2.5417 };

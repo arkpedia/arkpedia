@@ -23,6 +23,10 @@ bits and color-write masks. Unsupported mask operations and runtime-populated
 menus that fail visual review are not enabled. Recovered game
 callbacks are never executed.
 
+Reviewed Spine 3.8.99 foregrounds use their original animation, atlas and
+skeleton. The player prewarms the sealed atlas and skeleton text alongside the
+scene textures, and uses the same load budget and fallback as the other entrances.
+
 Native entrance SFX starts at the recorded cue. A scene can supply a legacy `sound`
 or an ordered `sounds` set. A set uses one clock and one gain, and plays when all
 cues are ready within the existing entrance load budget. The event theme is prepared
