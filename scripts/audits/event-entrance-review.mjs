@@ -14,7 +14,7 @@ const bundle = await build({ entryPoints: [entry], bundle: true, format: 'esm', 
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Native event entrance review</title>
 <style>body{margin:0;background:#111;color:white;font:16px system-ui}nav{padding:12px;display:flex;gap:12px;align-items:center}canvas{display:block;width:1280px;height:720px}input{width:240px}</style>
 <nav><label>Pack <select aria-label="Pack"></select></label><button id="play">Play from start</button><label>Time <input id="timeline" type="range" min="0" step="0.001" value="0"></label><output aria-live="off"></output></nav><canvas aria-label="Original event artwork"></canvas><script type="module" src="/review.js"></script></html>`;
-const types = { '.json': 'application/json', '.txt': 'text/plain', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
+const types = { '.json': 'application/json', '.atlas': 'text/plain', '.txt': 'text/plain', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 createServer(async (request, response) => {
   try {
     const path = new URL(request.url, 'http://localhost').pathname;
