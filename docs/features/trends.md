@@ -4,6 +4,8 @@
 
 Both views share one chart. Scroll over the plot to zoom toward the pointer, pinch to zoom on touch, and drag to pan. Zoom in and out buttons use the center of the plot. Reset view fits the results again. With the plot focused, press plus or minus to zoom, hold Shift with the arrow keys to pan, or press zero to reset. Changes to the axes or filters reset the view. Points with the same two values share a numbered marker. Choose its count to see what is at that point. Focus the plot and press Left or Right to browse, then Enter to open the selected point’s shared marker. You can also find any point in the Plotted table under the chart. Press Escape to close an open list. Click away, press Escape in the plot or use the selected card’s close button to clear the selection.
 
+Controls sit in named groups: Axes, Filters and, for operators, Builds and skills. On phones each group stacks into two columns. When the axes, filters or skills change, points glide to their new places, new points fade in and departing points fade out. Zoom buttons, keys and Reset view glide too, while wheel, pinch and drag move the points at once. The selected card and the view rise in and the card fades out. All of this motion uses transform and opacity only and is off for readers who ask for reduced motion.
+
 The plot uses the full chart width. The selection opens in a floating card on desktop and a bottom sheet on phones. Full screen expands the plot while keeping the current view, selection and pins. Exit full screen or press Escape to return to the page. When the browser cannot enter native fullscreen, the chart fills the browser window. Pinned points keep a teal outline, including when you select another point, and Only pinned shows the group on the current axes. The URL preserves the view and each view’s axes, filters, selection and pins. The two views use separate settings, so switching views and back restores each one.
 
 ## Operators
@@ -12,7 +14,17 @@ The default plot compares Global release date and HP. Both axes offer Base Stats
 
 The view reads the current content release's Operators payload and loads build profiles for level, trust, potential and module attributes. Max-level builds start at the highest promotion and level, full trust, potential 1 and no module. Default modules equips the chosen stage of each operator's primary module.
 
-Skill bonuses appears when an axis is HP, Attack, Defense, Resistance or Block count. Best skill reads that stat with each of the operator’s unlocked skills active, at the build’s skill rank, and plots the highest result. The selected card names the skill and its rank and shows the value without it. An operator whose skills do not raise the stat keeps its plain value. When both axes are skill stats, the Y axis chooses the skill and both values come from it. The Plotted operators table adds a Skill column in this mode.
+Skill bonuses appears when an axis is HP, Attack, Defense, Resistance or Block count. It decides which skill each operator has active, at the build’s skill rank:
+
+- **No skill** plots the stat without a skill. This is the setting a link without one opens.
+- **Default skills** gives each operator its default skill and plots the stat with it active, even when that skill lowers the stat.
+- **Highest … skill** names the axis it maximises, such as Highest Attack skill. It reads the stat with each unlocked skill and plots the highest result. An operator whose skills do not raise the stat keeps its plain value. When both axes are skill stats, the Y axis chooses the skill and both values come from it.
+
+An operator’s default skill is the one most often raised to Mastery 3 among opted-in community accounts, for 4★, 5★ and 6★ operators. The same community aggregates that feed the Community Stats axes carry those counts. A tie goes to the later skill. When an operator has fewer than five recorded masteries across its unlocked skills, or community data is unavailable, its last unlocked skill stands in and the card says so. 3★ operators use their only skill. 1★ and 2★ operators have no skill and plot their plain stats. Talents are not part of these stats: the calculator models talents for its reviewed profiles only, and PhonoR-0 is the one 1★ or 2★ operator among them.
+
+With Imported account, an operator’s default is the skill set as default in game, when the import recorded it. The importer reads it from the `defaultSkillIndex` field of each character in the account payload and stores it with the operator’s build, in the browser and in an optional cloud save. That field name has not been confirmed against a real account payload yet; a record without it, or with a value that is not one of the operator’s skills, is read as having no default. Accounts imported before this change have no in-game default and use the community default until they are imported again.
+
+Select an operator to choose its skill yourself. The card’s Skill control offers Auto and each unlocked skill, lists the skills by name, marks the default and says where it came from: “Your in-game default”, “Most mastered: M3 on 62% of E2 builds”, “Only skill” or the stand-in. A chosen skill applies to that operator under every setting, puts a teal corner on its point and is kept in the address as `os`, a list such as `svrash:2`. Auto returns the operator to the chart’s setting, and Reset build does the same. The card names the active skill, its rank and whether it is your choice, the default or the highest value, and shows the value without it. The Plotted operators table adds a Skill column whenever a skill is in play.
 
 Skill bonuses come from the same skill descriptions the DPS Calculator reads. A bonus counts when the description gives it to the operator using the skill as a signed number, such as ATK +200% or Max HP +5000. Flat bonuses join the built stat before percentage bonuses apply. Vigor counts as active. When a skill has a stronger optional mode that restates the bonus, such as Horn’s Overload “ATK becomes +140%”, the stronger figure replaces the first one.
 
@@ -24,7 +36,7 @@ Damage type keeps operators whose normal attack or any skill deals Physical, Art
 
 Imported account uses the current account's owned builds, including recorded promotion, level, trust, potential, skill level, masteries and equipped module. The selected card identifies assumptions when those fields are missing. Edit operator build changes one operator's build for this page session. Reset build restores the current source for that operator. Edits in account mode stay in the browser.
 
-Pin operators through Pin operators or from the selected operator’s card. The URL preserves axes, filters, skill bonuses, selected operator, pins and module choices made in max-level mode. Older links with combat axes open with release date or HP in place of those axes and preserve pinned operators.
+Pin operators through Pin operators or from the selected operator’s card. The URL preserves axes, filters, the skill setting, chosen skills, selected operator, pins and module choices made in max-level mode. Older links with combat axes open with release date or HP in place of those axes and preserve pinned operators.
 
 ## Enemies
 

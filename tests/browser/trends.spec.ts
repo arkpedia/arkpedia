@@ -280,6 +280,8 @@ for (const theme of ['dark', 'light']) {
     const chart = page.getByRole('group', { name: 'HP by Release date scatter plot' });
     const plot = chart.locator('[data-dragging]');
     await expect(plot.locator('[data-portrait="false"]').first()).toBeVisible();
+    // HP replots once the build profiles load, so the starting layout is read after that.
+    await expect(page.getByRole('status').filter({ hasText: 'operators plotted' })).not.toContainText('Loading');
     if (theme === 'light') await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     else await expect(page.locator('html')).not.toHaveAttribute('data-theme');
     await plot.scrollIntoViewIfNeeded();
@@ -287,7 +289,7 @@ for (const theme of ['dark', 'light']) {
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     const marks = () => plot.locator('button').evaluateAll(elements => elements.map(mark => [
-      Number.parseFloat(mark.style.left).toFixed(3), Number.parseFloat(mark.style.bottom).toFixed(3),
+      Number.parseFloat(mark.style.getPropertyValue('--x')).toFixed(3), Number.parseFloat(mark.style.getPropertyValue('--y')).toFixed(3),
     ]));
     const original = await marks();
     expect(original.length).toBeGreaterThan(100);
@@ -351,7 +353,7 @@ test('fills the screen without resetting the Trends chart, pins, selection or po
   const launch = chart.getByRole('button', { name: '10 overlapping operators', exact: true })
     .and(plot.locator('[title*="16 Jan 2020"]'));
   const chooser = chart.getByRole('region', { name: '10 operators at this point' });
-  const markPosition = () => launch.evaluate(node => ['left', 'bottom'].map(key => node.style.getPropertyValue(key)));
+  const markPosition = () => launch.evaluate(node => ['--x', '--y'].map(key => node.style.getPropertyValue(key)));
 
   await detail.getByRole('button', { name: 'Pin operator', exact: true }).click();
   await expect(page).toHaveURL(url => url.searchParams.get('operator') === 'SilverAsh' && !!url.searchParams.get('pins'));
@@ -434,10 +436,12 @@ test('keeps the full plot geometry while opening and closing selected operator d
     width: element.clientWidth,
     height: element.clientHeight,
     coordinates: Array.from(element.querySelectorAll<HTMLButtonElement>('button'), mark =>
-      [mark.style.left, mark.style.bottom]),
+      [mark.style.getPropertyValue('--x'), mark.style.getPropertyValue('--y')]),
   }));
   await expect(detail).toHaveCount(0);
   await expect(plot.locator('button').first()).toBeVisible();
+  // Stat axes replot once the build profiles load, so the fitted layout is read after that.
+  await expect(page.getByRole('status').filter({ hasText: 'operators plotted' })).not.toContainText('Loading');
   const fitted = await chartLayout();
 
   const search = page.getByRole('combobox', { name: 'Find operator' });
@@ -458,7 +462,8 @@ test('keeps the full plot geometry while opening and closing selected operator d
     await expect(detail).toHaveCSS('position', 'fixed');
     const card = (await detail.boundingBox())!;
     const music = (await page.getByRole('button', { name: 'Expand player' }).boundingBox())!;
-    expect(card.height).toBeLessThan(230);
+    // Capped at 240px (Trends.module.css): a taller card, such as one with the skill picker, scrolls inside.
+    expect(card.height).toBeLessThanOrEqual(240.5);
     expect(card.y + card.height).toBeLessThan(music.y);
   } else {
     await expect(detail).toHaveCSS('position', 'absolute');
@@ -504,7 +509,7 @@ test('plots a stat with each operator’s best skill and names the skill', async
   const skills = page.getByRole('combobox', { name: 'Skill bonuses' });
   await expect(skills).toHaveText('No skill');
   await skills.click();
-  await page.getByRole('option', { name: 'Best skill', exact: true }).click();
+  await page.getByRole('option', { name: 'Highest Attack skill', exact: true }).click();
   await expect(page).toHaveURL(/[?&]skills=best(?:&|$)/);
   await expect(page.getByRole('group', { name: 'Attack with skills by Release date scatter plot' })).toBeVisible();
   // 763 ATK at E2 Lv 90 with full trust; Truesilver Slash M3 adds 200%.
@@ -723,8 +728,10 @@ test('plots enemy stats on a log scale by default and switches to linear', async
   const stats = page.getByRole('group', { name: 'Resistance by Defense scatter plot' });
   await expect(stats).toHaveAttribute('data-x-scale', 'log');
   await expect(stats).toHaveAttribute('data-y-scale', 'log');
-  await expect(stats.locator('[data-group="true"]').first()).toBeVisible();
-  await stats.locator('[data-group="true"]').first().click();
+  // The group of enemies with no DEF and no RES, in the plot's corner.
+  const zero = stats.locator('[data-group="true"][title$=" · 0 · 0"]');
+  await expect(zero).toBeVisible();
+  await zero.click();
   await expect(page.getByRole('heading', { name: /enemies at this point/ })).toBeVisible();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('group', { name: 'Stat scale' }).getByRole('button', { name: 'Log', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -766,3 +773,171 @@ test('offers attack interval and move speed only when the enemy index carries th
   await page.getByRole('option', { name: /Ursus Civilian/ }).first().click();
   await expect(detail.locator('dd').first()).toHaveText('0.65');
 });
+
+const communityRoster = { contributors: 142, roster: [
+  { operator: 'SilverAsh', owned: 120, builds: 120, e2: 100, m9: 20, m3: [3, 9, 62], unraised: 2, maxed: 30 },
+  { operator: 'Hoshiguma', owned: 100, builds: 100, e2: 80, m9: 5, m3: [2, 41, 30], unraised: 1, maxed: 20 },
+] };
+
+test('offers default and highest skills, and lets the reader choose one operator’s skill', async ({ page }) => {
+  let fail = false;
+  await page.route('**/api/community/rankings?*', route => fail ? route.fulfill({ status: 503, json: { error: 'Unavailable' } }) : route.fulfill({ json: communityRoster }));
+  await page.goto('/tools/trends?y=def&operator=SilverAsh', { waitUntil: 'domcontentloaded' });
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  const value = detail.locator('dd').last();
+  await expect(value).toHaveText('447');
+  // The skill setting names the axis it maximises, not a "best" skill.
+  const skills = page.getByRole('combobox', { name: 'Skill bonuses' });
+  await skills.click();
+  const menu = page.getByRole('listbox', { name: 'Skill bonuses' });
+  await expect(menu.getByRole('option')).toHaveText(['No skill', 'Default skills', 'Highest Defense skill']);
+  await menu.getByRole('option', { name: 'Default skills', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]skills=default(?:&|$)/);
+  await expect(page.getByRole('group', { name: 'Defense with skills by Release date scatter plot' })).toBeVisible();
+  // 62 of 100 E2 builds hold Truesilver Slash at M3, and it lowers DEF by 70%.
+  await expect(value).toHaveText('134.1 from 447');
+  await expect(detail).toContainText('With S3 Truesilver Slash · M3 active (default skill)');
+  await expect(detail).toContainText('Default · Most mastered: M3 on 62% of E2 builds');
+  const picker = detail.getByRole('group', { name: 'Skill', exact: true });
+  await expect(picker.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail.getByRole('listitem').filter({ hasText: 'Truesilver Slash' })).toContainText('Default');
+
+  // Choosing a skill wins over the setting, marks the point and goes into the address.
+  await picker.getByRole('button', { name: 'S2 Rules of Survival', exact: true }).click();
+  await expect(value).toHaveText('894 from 447');
+  await expect(detail).toContainText('With S2 Rules of Survival · M3 active (your choice)');
+  await expect(page).toHaveURL(/[?&]os=svrash%3A2(?:&|$)/);
+  const chart = page.getByRole('group', { name: 'Defense with skills by Release date scatter plot' });
+  await expect(chart.locator('[data-chosen="true"]')).toHaveCount(1);
+  await picker.getByRole('button', { name: 'S2 Rules of Survival', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(picker.getByRole('button', { name: 'S3 Truesilver Slash', exact: true })).toBeFocused();
+
+  // The choice holds under every setting and survives a reload.
+  await skills.click();
+  await menu.getByRole('option', { name: 'No skill', exact: true }).click();
+  await expect(value).toHaveText('894 from 447');
+  await page.waitForTimeout(400);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(value).toHaveText('894 from 447');
+  await expect(picker.getByRole('button', { name: 'S2 Rules of Survival', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  // Reset build returns the operator to the chart's setting.
+  await detail.getByText('Edit operator build', { exact: true }).click();
+  await detail.getByRole('button', { name: 'Reset build' }).click();
+  await expect(value).toHaveText('447');
+  await expect(page).not.toHaveURL(/[?&]os=/);
+  await expect(picker.getByRole('button', { name: 'Auto', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  // Highest picks the skill with the highest value on the named axis.
+  await skills.click();
+  await menu.getByRole('option', { name: 'Highest Defense skill', exact: true }).click();
+  await expect(value).toHaveText('894 from 447');
+  await expect(detail).toContainText('With S2 Rules of Survival · M3 active (highest value)');
+
+  // Without community data the last skill stands in, and the page says so.
+  fail = true;
+  await page.goto('/tools/trends?y=def&skills=default&operator=Hoshiguma', { waitUntil: 'domcontentloaded' });
+  await expect(detail).toContainText('Default · Last skill: not enough community data yet');
+  await expect(detail).toContainText('With S3 Saw of Strength · M3 active (default skill)');
+  await expect(page.getByRole('status').filter({ hasText: 'operators plotted' })).toContainText('Community skill data unavailable');
+});
+
+test('an imported account uses its in-game default skill', async ({ page }) => {
+  await page.route('**/api/community/rankings?*', route => route.fulfill({ json: communityRoster }));
+  // Synthetic account: SilverAsh with the second skill set as default in game.
+  const account = { version: 1, server: 'en', importedAt: '2026-12-01T12:00:00Z', doctor: null,
+    operators: ['SilverAsh', 'Hoshiguma'], skins: [], cleared: [], operatorBuilds: {
+      SilverAsh: { elite: 2, level: 90, skillLevel: 7, masteries: { 0: 3, 1: 3, 2: 3 }, potential: 1, trust: 100, defaultSkill: 1 },
+      Hoshiguma: { elite: 2, level: 90, skillLevel: 7, masteries: { 1: 3 }, potential: 1, trust: 100 },
+    } };
+  await page.addInitScript(raw => localStorage.setItem('arkpediaAccount', raw), JSON.stringify(account));
+  await page.goto('/tools/trends?y=def&skills=default&operator=SilverAsh', { waitUntil: 'domcontentloaded' });
+  const detail = page.getByRole('complementary', { name: 'Selected operator' });
+  await expect(detail).toContainText('Default · Most mastered: M3 on 62% of E2 builds');
+  await page.getByRole('button', { name: 'Imported account', exact: true }).click();
+  await expect(detail).toContainText('Default · Your in-game default');
+  await expect(detail).toContainText('With S2 Rules of Survival · M3 active (default skill)');
+  await expect(detail.locator('dd').last()).toHaveText('894 from 447');
+  // An import without the field keeps the community default: 41 of 80 builds hold Thorns at M3.
+  const finder = page.getByRole('combobox', { name: 'Find operator', exact: true });
+  await finder.fill('Hoshiguma');
+  await page.getByRole('option', { name: 'Hoshiguma', exact: true }).click();
+  await expect(detail).toContainText('Default · Most mastered: M3 on 51% of E2 builds');
+  await expect(detail).toContainText('With S2 Thorns');
+});
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`moves points to their new place ${motion === 'reduce' ? 'at once under reduced motion' : 'with a short glide'}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.goto('/tools/trends?y=atk&class=Guard', { waitUntil: 'domcontentloaded' });
+    const chart = page.getByRole('group', { name: 'Attack by Release date scatter plot' });
+    await expect(chart).toBeVisible();
+    // The chart's name follows its axes, so the plot is found on its own: there is one per page.
+    const plot = page.locator('[data-trends-plot]');
+    await expect(plot).not.toHaveAttribute('data-instant', '');
+    const marker = plot.getByRole('button', { name: 'SilverAsh', exact: true });
+    await expect(marker).toBeVisible();
+    // The same element must still be the marker afterwards: it moved, it was not replaced.
+    await marker.evaluate(element => { (element as HTMLElement & { kept?: boolean }).kept = true; });
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    // Centres measured against the plot: narrower Y tick labels move the plot sideways, and a
+    // marker's box changes with its label.
+    const place = async (target: typeof marker) => {
+      const [mark, area] = [(await target.boundingBox())!, (await plot.boundingBox())!];
+      return { x: mark.x + mark.width / 2 - area.x, y: mark.y + mark.height / 2 - area.y };
+    };
+    const before = await place(marker);
+    const yAxis = page.getByRole('combobox', { name: 'Y axis' });
+    await yAxis.click();
+    await page.getByRole('listbox', { name: 'Y axis' }).getByRole('option', { name: 'Defense', exact: true }).click();
+    const moved = page.getByRole('group', { name: 'Defense by Release date scatter plot' }).locator('[data-trends-plot]').getByRole('button', { name: 'SilverAsh', exact: true });
+    const running = await moved.evaluate(element => element.getAnimations().length);
+    if (motion === 'reduce') {
+      expect(running).toBe(0);
+      expect(await page.evaluate(() => document.getAnimations().filter(animation => (animation.effect as KeyframeEffect | null)?.target?.closest?.('[data-trends-chart], [data-trends-card], [data-trends-view]')).length)).toBe(0);
+    } else {
+      expect(running).toBeGreaterThan(0);
+      // Only translate, scale and opacity animate, so the page is never laid out again.
+      const properties = await moved.evaluate(element => element.getAnimations().flatMap(animation =>
+        'transitionProperty' in animation ? [(animation as CSSTransition).transitionProperty] : []));
+      expect(properties).toEqual(['translate']);
+    }
+    await expect.poll(async () => moved.evaluate(element => element.getAnimations().length)).toBe(0);
+    expect(await moved.evaluate(element => (element as HTMLElement & { kept?: boolean }).kept)).toBe(true);
+    const after = await place(moved);
+    expect(Math.abs(after.y - before.y)).toBeGreaterThan(4);
+    expect(Math.abs(after.x - before.x)).toBeLessThan(1);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+
+    // A filter change removes points; none is left behind once the fade is over.
+    await page.getByRole('combobox', { name: 'Rarity' }).click();
+    await page.getByRole('option', { name: '6★', exact: true }).click();
+    if (motion === 'reduce') await expect(plot.locator('[data-leaving]')).toHaveCount(0);
+    await expect.poll(() => plot.locator('[data-leaving]').count()).toBe(0);
+    await expect(moved).toBeVisible();
+
+    // Wheel zoom follows the hand: no glide while steering, in either mode.
+    // Over the marker, so the zoom keeps it in view on a narrow plot.
+    await moved.hover();
+    await page.mouse.wheel(0, -240);
+    await expect(plot).toHaveAttribute('data-instant', 'true');
+    expect(await moved.evaluate(element => element.getAnimations().length)).toBe(0);
+    await expect(plot).not.toHaveAttribute('data-instant', 'true');
+
+    // The card leaves at once under reduced motion and after a short fade otherwise.
+    await moved.click({ force: true });
+    const detail = page.getByRole('complementary', { name: 'Selected operator' });
+    await expect(detail).toBeVisible();
+    // Record whether the card ever enters its leaving state on the way out.
+    await detail.evaluate(card => {
+      const seen = window as Window & { cardLeft?: boolean };
+      seen.cardLeft = false;
+      new MutationObserver(() => { if (card.hasAttribute('data-leaving')) seen.cardLeft = true; })
+        .observe(card, { attributes: true, attributeFilter: ['data-leaving'] });
+    });
+    await detail.getByRole('button', { name: 'Deselect operator' }).click();
+    await expect(detail).toHaveCount(0);
+    expect(await page.evaluate(() => (window as Window & { cardLeft?: boolean }).cardLeft)).toBe(motion !== 'reduce');
+  });
+}

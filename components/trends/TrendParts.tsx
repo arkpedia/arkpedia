@@ -34,6 +34,31 @@ export function useDismissSelection(active: boolean, clear: () => void) {
   }, [active, clear]);
 }
 
+/**
+ * Keeps the last value for a moment after it clears, so the card it fills can fade out
+ * (styles/core/motion.css). With reduced motion it clears at once.
+ */
+export function useLingering<T>(value: T | undefined, ms = 160): { value: T | undefined; leaving: boolean } {
+  const [held, setHeld] = useState(value);
+  useEffect(() => {
+    if (value !== undefined) { setHeld(value); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setHeld(undefined); return; }
+    const timer = setTimeout(() => setHeld(undefined), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  // Under reduced motion the card goes with the value, without a render in its leaving state.
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return { value, leaving: false };
+  return { value: value ?? held, leaving: value === undefined && held !== undefined };
+}
+
+/** A named group of controls: Axes, Filters, Builds and skills. */
+export function ControlGroup({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
+  return <fieldset className={css.group} data-wide={wide || undefined}>
+    <legend>{label}</legend>
+    <div className={css.groupFields}>{children}</div>
+  </fieldset>;
+}
+
 /** Native fullscreen for the chart, or the browser window when the browser refuses it. */
 export function useChartFullscreen() {
   const frame = useRef<HTMLDivElement>(null);

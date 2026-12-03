@@ -22,7 +22,8 @@ export default function Trends({ operators, reviewed, now, enemyContents }: {
     <div data-trends-selection>
       <Tabs className={css.views} label="Trends view" id="trends-view" value={view} onChange={view => update({ view })} options={views} />
     </div>
-    <div {...tabPanelProps('trends-view', view)}>
+    {/* Keyed by view so the panel's entrance plays on each switch (styles/core/motion.css). */}
+    <div key={view} data-trends-view {...tabPanelProps('trends-view', view)}>
       {view === 'operators' ? <OperatorTrends operators={operators} reviewed={reviewed} now={now} />
         : <EnemyTrends contents={enemyContents} />}
     </div>

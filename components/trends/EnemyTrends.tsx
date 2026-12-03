@@ -17,7 +17,7 @@ import {
 } from '@/lib/trends/enemies';
 import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
 import TrendChart from './TrendChart';
-import { ChartFrame, focusChart, options, Pick, PointsTable, useChartFullscreen, useDismissSelection } from './TrendParts';
+import { ChartFrame, ControlGroup, focusChart, options, Pick, PointsTable, useChartFullscreen, useDismissSelection, useLingering } from './TrendParts';
 import css from './Trends.module.css';
 
 /* The handbook's own record, loaded the first time a reader opens one from the card. */
@@ -95,8 +95,11 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
     id: enemy.slug, name: enemy.name, icon: enemy.icon, color: rankColor[enemy.rank], x, y,
   })), [points]);
   const bySlug = useMemo(() => new Map(enemies.map(enemy => [enemy.slug, enemy])), [enemies]);
-  const point = points.find(point => point.enemy.slug === query.enemy);
-  const selected = point?.enemy ?? filtered.find(enemy => enemy.slug === query.enemy);
+  // The chart follows the address at once. The card lingers a moment so it can fade out.
+  const plottedSelection = query.enemy ? points.find(point => point.enemy.slug === query.enemy)?.enemy.slug : undefined;
+  const card = useLingering(query.enemy || undefined);
+  const point = points.find(point => point.enemy.slug === card.value);
+  const selected = point?.enemy ?? filtered.find(enemy => enemy.slug === card.value);
   const searchChoices = useMemo(() => filtered.map(enemy => ({
     id: enemy.slug, name: enemy.name, code: enemy.index, detail: enemy.rank, icon: enemy.icon,
   })).sort((a, b) => a.name.localeCompare(b.name)), [filtered]);
@@ -128,14 +131,18 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   const introduction = selected ? introductions.get(selected.introduced_by) : undefined;
 
   return <>
-    <div className={css.enemyControls} data-trends-selection>
-      <Pick label="X axis" options={axes} value={x} change={ex => update({ ex })} />
-      <Pick label="Y axis" options={axes} value={y} change={ey => update({ ey })} />
+    <div className={css.groups} data-view="enemies" data-trends-selection>
+      <ControlGroup label="Axes">
+        <Pick label="X axis" options={axes} value={x} change={ex => update({ ex })} />
+        <Pick label="Y axis" options={axes} value={y} change={ey => update({ ey })} />
+      </ControlGroup>
+      <ControlGroup label="Filters">
       <Pick label="Rank" options={ranks} value={rank} change={rank => update({ rank })} />
       <Pick label="Type" options={types} value={valid(types, type)} change={type => update({ type })} />
       <Pick label="Movement" options={movements} value={movement} change={movement => update({ movement })} />
       <Pick label="Attack range" options={positions} value={position} change={position => update({ position })} />
       <Pick label="Attack type" options={attacks} value={valid(attacks, attack)} change={attack => update({ attack })} />
+      </ControlGroup>
     </div>
     <section className={css.pinSection} aria-label="Find and pin enemies" data-trends-selection>
       <div className={css.pinToolbar}>
@@ -183,15 +190,15 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         setFailed(false); setAttempt(value => value + 1);
       }}>Retry enemies</button></p>}
       <ChartFrame state={screen} label="Enemy trends full screen">
-        {points.length ? <TrendChart key={[x, y, log, rank, type, movement, position, attack, onlyPinned ? query.epins : ''].join(':')}
-          points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={point?.enemy.slug}
+        {points.length ? <TrendChart resetKey={[x, y, log, rank, type, movement, position, attack, onlyPinned ? query.epins : ''].join(':')}
+          points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={plottedSelection}
           onSelect={selectEnemy} onClear={clearEnemy} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
           : <div>
             {fullscreen && fullscreenControl}
             <p className={css.empty}>{!all && !failed ? 'Loading chart…' : 'No enemies have values for both axes with these filters.'}</p>
           </div>}
-        <span className="visually-hidden" role="status">{selected && `Selected enemy: ${selected.name}`}</span>
-        {selected && <aside ref={detailRef} data-trends-selection className={`panel ${css.detail}`} aria-label="Selected enemy"
+        <span className="visually-hidden" role="status">{selected && !card.leaving && `Selected enemy: ${selected.name}`}</span>
+        {selected && <aside ref={detailRef} data-trends-selection data-trends-card data-leaving={card.leaving || undefined} className={`panel ${css.detail}`} aria-label="Selected enemy"
           onKeyDown={event => {
             if (event.key === 'Escape' && !event.defaultPrevented &&
               !(event.target instanceof Element && event.target.closest('dialog[open], .record-dialog'))) {
@@ -227,7 +234,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
       </ChartFrame>
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>
         <summary>Plotted enemies</summary>
-        {tableOpen && <PointsTable points={plotted} x={xAxis} y={yAxis} noun={noun} selected={point?.enemy.slug} onSelect={selectFromList}
+        {tableOpen && <PointsTable points={plotted} x={xAxis} y={yAxis} noun={noun} selected={plottedSelection} onSelect={selectFromList}
           query={tableQuery} setQuery={setTableQuery} rank={tableRank} />}
       </details>
     </section>

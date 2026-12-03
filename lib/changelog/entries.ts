@@ -34,6 +34,26 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-03T09:45:00Z',
+    title: 'Trends',
+    added: [{
+      title: 'Enemies in Trends',
+      detail: 'Operator Trends is now Trends, with an Enemies view on a log scale you can switch to linear.',
+      href: '/tools/trends',
+    }, {
+      title: 'Skill bonuses in Trends',
+      detail: 'Plot HP, Attack, Defense, Resistance and Block with each operator’s default skill or the skill that raises the stat most.',
+      href: '/tools/trends',
+    }, {
+      title: 'Choose an operator’s skill',
+      detail: 'Pick the skill for one operator on its card; an imported account uses your in-game default skill.',
+      href: '/tools/trends',
+    }, {
+      title: 'Filter Trends by damage type',
+      href: '/tools/trends',
+    }],
+  },
+  {
     at: '2026-12-02T12:00:00Z',
     changed: [{
       title: 'Deploying on a stage map costs DP',

@@ -70,10 +70,12 @@ interface GameChar {
   mainSkillLvl?: number;
   favorPoint?: number;
   currentEquip?: string | null;
+  /** The skill set as default in game, 0-based; -1 for an operator with no skill chosen. */
+  defaultSkillIndex?: number;
   skills?: GameSkill[];
   equip?: Record<string, GameEquip>;
   /** Amiya's forms: per form, its own skills and modules; promotion and level are shared. */
-  tmpl?: Record<string, { skills?: GameSkill[]; equip?: Record<string, GameEquip>; currentEquip?: string | null }>;
+  tmpl?: Record<string, { skills?: GameSkill[]; equip?: Record<string, GameEquip>; currentEquip?: string | null; defaultSkillIndex?: number }>;
   /** The form Amiya is in now, the one whose skills the training room trains. */
   currentTmpl?: string;
 }
@@ -105,7 +107,7 @@ const whole = (value: unknown, low: number, high: number, fallback: number) => {
   return Number.isFinite(number) ? Math.min(high, Math.max(low, number)) : fallback;
 };
 
-function owned(char: GameChar, form: { skills?: GameSkill[]; equip?: Record<string, GameEquip>; currentEquip?: string | null }, modules: Record<string, number>, thresholds?: number[]): Owned {
+function owned(char: GameChar, form: { skills?: GameSkill[]; equip?: Record<string, GameEquip>; currentEquip?: string | null; defaultSkillIndex?: number }, modules: Record<string, number>, thresholds?: number[]): Owned {
   const masteries: Owned['masteries'] = {};
   (Array.isArray(form.skills) ? form.skills : []).forEach((skill, index) => {
     const level = whole(skill?.specializeLevel, 0, 3, 0);
@@ -123,6 +125,10 @@ function owned(char: GameChar, form: { skills?: GameSkill[]; equip?: Record<stri
   const equipped = form.currentEquip;
   const equippedModule = typeof equipped === 'string' && equipped in modules && modules[equipped] in stages ? modules[equipped]
     : equipped === null || typeof equipped === 'string' && equipped.startsWith('uniequip_001_') ? null : undefined;
+  // A form (Amiya's) carries its own default; otherwise the character's. Kept only when it names a skill the record has.
+  const chosen = form.defaultSkillIndex ?? char.defaultSkillIndex;
+  const defaultSkill = typeof chosen === 'number' && Number.isInteger(chosen) && chosen >= 0
+    && chosen < (Array.isArray(form.skills) ? form.skills.length : 0) ? chosen : undefined;
   return {
     elite: whole(char.evolvePhase, 0, 2, 0),
     ...(typeof char.potentialRank === 'number' ? { potential: whole(char.potentialRank, 0, 5, 0) + 1 } : {}),
@@ -131,6 +137,7 @@ function owned(char: GameChar, form: { skills?: GameSkill[]; equip?: Record<stri
     level: whole(char.level, 1, 90, 1),
     skillLevel: whole(char.mainSkillLvl, 1, 7, 1),
     masteries,
+    ...(defaultSkill !== undefined ? { defaultSkill } : {}),
     ...(Object.keys(stages).length ? { modules: stages } : {}),
   };
 }

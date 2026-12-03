@@ -51,6 +51,8 @@ export interface PlotPoint {
   color: string;
   x: number;
   y: number;
+  /** Marks the point on the plot: an operator whose skill the reader chose. */
+  flag?: boolean;
 }
 
 export interface PlotNoun { one: string; many: string }

@@ -19,17 +19,19 @@ import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import { rankLabel } from '@/lib/dps/calculator';
 import { DAMAGE_TYPES, operatorDamageTypes, type TrendDamage } from '@/lib/trends/damageTypes';
+import { defaultSkillReason, type DefaultSkill } from '@/lib/trends/defaultSkill';
 import {
-  axisLabel, editTrendBuild, formatAxis, importedTrendModule, moduleStages, trendBuild, trendPoints,
-  trendsRelease, usesCommunity, usesSkillStats, usesStats,
-  type Axis, type TrendBuildEdit, type TrendModule, type TrendPoint, type TrendsOperator,
+  axisLabel, editTrendBuild, formatAxis, importedTrendModule, moduleStages, highestSkillLabel, trendBuild, trendDefaultSkill, trendPoints,
+  trendsRelease, unlockedSkills, usesCommunity, usesSkillStats, usesStats,
+  type Axis, type SkillMode, type TrendBuildEdit, type TrendModule, type TrendPoint, type TrendsOperator,
 } from '@/lib/trends/metrics';
 import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
+import { readChoices, readSkillChoices, writeChoices } from '@/lib/trends/urlState';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteServer } from '@/lib/time/siteServer';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import TrendChart from './TrendChart';
-import { ChartFrame, focusChart, options, Pick, PointsTable, useChartFullscreen, useDismissSelection } from './TrendParts';
+import { ChartFrame, ControlGroup, focusChart, options, Pick, PointsTable, useChartFullscreen, useDismissSelection, useLingering } from './TrendParts';
 import css from './Trends.module.css';
 
 const noun = { one: 'operator', many: 'operators' };
@@ -43,11 +45,13 @@ const modules: { value: TrendModule; label: string }[] = [
   { value: 'none', label: 'No modules' },
   ...moduleStages.map(level => ({ value: `p${level}` as const, label: `Primary · Lv ${level}` })),
 ];
-const skillModes = [{ value: '', label: 'No skill' }, { value: 'best', label: 'Best skill' }];
 const damageTypes = [{ value: '', label: 'All damage types' }, ...DAMAGE_TYPES.map(value => ({ value, label: value }))];
 const defaultQuery = {
   x: 'releaseDate', y: 'hp', class: '', branch: '', rarity: '', damage: '', operator: '',
-  pins: '', onlyPinned: '', module: 'none', modules: '', skills: '',
+  pins: '', onlyPinned: '', module: 'none', modules: '', skills: '', os: '',
+};
+const skillSources: Record<NonNullable<NonNullable<TrendPoint['skill']>['source']>, string> = {
+  chosen: 'your choice', default: 'default skill', highest: 'highest value',
 };
 const skillLabel = (skill: NonNullable<TrendPoint['skill']>) =>
   `S${skill.slot} ${skill.name}${skill.rank ? ` · ${rankLabel(skill.rank)}` : ''}`;
@@ -57,24 +61,24 @@ const assumptions: Record<string, string> = {
 const skillAssumes = (skill: NonNullable<TrendPoint['skill']>) =>
   (skill.assumes ?? []).map(note => assumptions[note] ?? note).join(', ');
 
-function readChoices(value: string, valid: RegExp) {
-  const choices = new Map<string, string>();
-  for (const token of value.split(',')) {
-    const match = /^([a-z0-9_]+):([^:]+)$/.exec(token);
-    if (match && valid.test(match[2])) choices.set(match[1], match[2]);
-  }
-  return choices;
+/** What the card needs to offer a skill for one operator. */
+interface SkillPicker {
+  /** The slot the reader chose, or 0 to follow the chart's skill setting. */
+  choice: number;
+  choose: (slot: number) => void;
+  fallback: DefaultSkill;
+  /** Community counts are still loading, so a community default may not be settled yet. */
+  pending: boolean;
+  /** What "Auto" does under the chart's current skill setting. */
+  auto: string;
 }
 
-function writeChoices(choices: ReadonlyMap<string, string | number>) {
-  return [...choices].map(([id, value]) => `${id}:${value}`).join(',');
-}
-
-function PointDetail({ operator, point, build, x, y, skillStats, pinned, pin, module, defaultModule, changeModule,
+function PointDetail({ operator, point, build, x, y, skillMode, picker, pinned, pin, module, defaultModule, changeModule,
   editBuild, resetBuild, clear, hasEdits, imported, assumed }: {
   operator: TrendsOperator; point?: TrendPoint; build?: Build; x: Axis; y: Axis;
-  /** The stat axes read with the best skill active. */
-  skillStats: boolean;
+  /** How the chart picks skills on its stat axes, or undefined when no axis is a skill stat. */
+  skillMode?: SkillMode;
+  picker?: SkillPicker;
   pinned: boolean; pin: () => void;
   module?: TrendModule; defaultModule: TrendModule; changeModule: (value: string) => void;
   editBuild: (build: Build) => void; resetBuild: () => void; clear: () => void;
@@ -125,9 +129,25 @@ function PointDetail({ operator, point, build, x, y, skillStats, pinned, pin, mo
         </dd></div>;
       })}
     </dl> : <p className="hint">No value for these axes with this build.</p>}
-    {point && skillStats && <p className={css.skillNote}>
-      {point.skill ? <>With <strong>{skillLabel(point.skill)}</strong> active{skillAssumes(point.skill) && `, ${skillAssumes(point.skill)}`}</> : 'No skill raises this stat. Showing the value without a skill.'}
+    {point && skillMode && (point.skill || skillMode === 'best') && <p className={css.skillNote}>
+      {point.skill ? <>With <strong>{skillLabel(point.skill)}</strong> active{skillAssumes(point.skill) && `, ${skillAssumes(point.skill)}`}
+        {point.skill.source && <span data-skill-source={point.skill.source}> ({skillSources[point.skill.source]})</span>}</>
+        : 'No skill raises this stat. Showing the value without a skill.'}
     </p>}
+    {picker && build && <div className={css.skillPicker} data-trends-reveal>
+      <SegmentedControl label="Skill" value={picker.choice} onChange={picker.choose} options={[
+        { value: 0, label: 'Auto', title: picker.auto },
+        ...unlockedSkills(build).map(skill => ({ value: skill.slot, label: `S${skill.slot}`, ariaLabel: `S${skill.slot} ${skill.name}`, title: skill.name })),
+      ]} />
+      <ul className={css.skillNames}>
+        {unlockedSkills(build).map(skill => <li key={skill.slot} data-current={point?.skill?.slot === skill.slot || undefined}>
+          <span className={css.skillSlot}>S{skill.slot}</span> {skill.name}
+          {skill.slot === picker.fallback.slot && <small data-default-skill> Default · {picker.pending && picker.fallback.reason === 'fallback'
+            ? 'Loading community data…' : defaultSkillReason(picker.fallback)}</small>}
+        </li>)}
+      </ul>
+      <p className="hint">{picker.choice ? 'Auto returns this operator to the chart’s setting.' : picker.auto}</p>
+    </div>}
     <div className={css.detailControls}>
       {!pinned && profile && <button type="button" className="ghost btn-sm" onClick={pin}>Pin operator</button>}
       {build && <details className={css.buildEditor}>
@@ -171,9 +191,18 @@ export default function OperatorTrends({ operators, reviewed, now }: {
 
   const hasModules = usesStats(x) || usesStats(y);
   const hasSkillStats = usesSkillStats(x) || usesSkillStats(y);
-  const skillStats = hasSkillStats && query.skills === 'best';
+  // No skill keeps earlier links and the plain roster stats; the other two put a skill on every operator.
+  const skillMode: SkillMode = !hasSkillStats ? 'none' : query.skills === 'best' ? 'best' : query.skills === 'default' ? 'default' : 'none';
+  const skillStats = skillMode !== 'none';
+  const highestLabel = highestSkillLabel(x, y);
+  const skillModes = useMemo(() => [
+    { value: '', label: 'No skill' }, { value: 'default', label: 'Default skills' }, { value: 'best', label: highestLabel },
+  ], [highestLabel]);
+  const skillChoices = useMemo(() => readSkillChoices(query.os), [query.os]);
   const damage = DAMAGE_TYPES.find(type => type === query.damage) ?? '';
   const community = usesCommunity(x) || usesCommunity(y);
+  // Default skills rank each operator's skills by community M3 counts, and the card explains its default.
+  const needsRanking = community || hasSkillStats && (skillMode === 'default' || !!query.operator);
   // Skill bonuses and skill damage types come from the calculator's skill descriptions.
   const loadProfiles = hasModules || pinsOpen || !!query.pins || !!query.operator || !!damage;
   const { roster, profiles, error, retry } = useCalculatorRoster(reviewed, loadProfiles);
@@ -182,7 +211,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const today = Math.floor(+serverCalendarTime(new Date(clock), siteServer) / DAY_MS) * DAY_MS;
 
   useEffect(() => {
-    if (!community || ranking) return;
+    if (!needsRanking || ranking) return;
     const controller = new AbortController();
     void fetch('/api/community/rankings?server=all&view=roster', { cache: 'no-store', signal: controller.signal })
       .then(response => {
@@ -192,7 +221,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         if (!controller.signal.aborted) { setRanking(value); setRankingError(false); }
       }).catch(() => { if (!controller.signal.aborted) setRankingError(true); });
     return () => controller.abort();
-  }, [community, ranking, rankingAttempt]);
+  }, [needsRanking, ranking, rankingAttempt]);
 
   const released = useMemo(() => operators.filter(op => {
     const release = trendsRelease(op);
@@ -229,9 +258,9 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   }, [pinsOpen, filtered, pins, profiles]);
   const onlyPinned = pins.size > 0 && query.onlyPinned === '1';
   const points = useMemo(() => trendPoints(filtered, profiles, {
-    x, y, skill: 'best', skillStats, pinnedSkills: pins, onlyPinned, module: defaultModule, modules: moduleOverrides,
+    x, y, skillMode, skillOverrides: skillChoices, pinnedSkills: pins, onlyPinned, module: defaultModule, modules: moduleOverrides,
     accountBuilds, edits, target: initialTarget, allies: 1, enemies: 1, today, rankings: ranking,
-  }), [filtered, profiles, x, y, skillStats, pins, onlyPinned, defaultModule, moduleOverrides, accountBuilds, edits, today, ranking]);
+  }), [filtered, profiles, x, y, skillMode, skillChoices, pins, onlyPinned, defaultModule, moduleOverrides, accountBuilds, edits, today, ranking]);
   const xAxis = useMemo((): PlotAxis => ({
     label: axisLabel(x) + (skillStats && usesSkillStats(x) ? ' with skills' : ''),
     kind: x === 'releaseDate' || x === 'birthday' ? 'date' : x === 'rarity' ? 'step' : undefined,
@@ -245,7 +274,7 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const plotted = useMemo(() => points.map((point): PlotPoint => ({
     id: point.operator.name, name: point.operator.name, icon: getOperatorIconPath(point.operator),
     color: point.operator.rarity ? `var(--rarity-${point.operator.rarity})` : 'var(--text-dim)',
-    x: point.x.value, y: point.y.value,
+    x: point.x.value, y: point.y.value, flag: point.skill?.source === 'chosen',
   })), [points]);
   const { aliases } = useOperatorSearchCatalogue(tableOpen && !!tableQuery.trim());
   const tableRank = useMemo(() => {
@@ -253,8 +282,11 @@ export default function OperatorTrends({ operators, reviewed, now }: {
     return (point: PlotPoint) => rank({ name: point.name });
   }, [tableQuery, aliases]);
   const skillByName = useMemo(() => new Map(points.flatMap(point => point.skill ? [[point.operator.name, skillLabel(point.skill) + (skillAssumes(point.skill) && ` (${skillAssumes(point.skill)})`)]] : [])), [points]);
-  const point = points.find(point => point.operator.name === query.operator);
-  const selected = point?.operator ?? filtered.find(op => op.name === query.operator);
+  // The chart follows the address at once. The card lingers a moment so it can fade out.
+  const plottedSelection = query.operator ? points.find(point => point.operator.name === query.operator)?.operator.name : undefined;
+  const card = useLingering(query.operator || undefined);
+  const point = points.find(point => point.operator.name === card.value);
+  const selected = point?.operator ?? filtered.find(op => op.name === card.value);
   const selectedProfile = selected ? nameToProfile.get(selected.name) : undefined;
   const selectedId = selectedProfile?.id;
   const selectedOwned = selected ? accountBuilds?.[selected.name] : undefined;
@@ -263,6 +295,23 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   const inheritedModule = selectedOwned && selectedProfile ? importedTrendModule(selectedProfile, selectedOwned) : defaultModule;
   const selectedPin = selectedId ? pins.get(selectedId) : undefined;
   const selectedBuild = selectedProfile && trendBuild(selectedProfile, selectedModule ?? inheritedModule, false, selectedOwned, selectedEdit);
+  const rankingRow = useMemo(() => selected ? ranking?.roster?.find(row => row.operator === selected.name) : undefined, [ranking, selected]);
+  const selectedChoice = selectedId ? skillChoices.get(selectedId) ?? 0 : 0;
+  function chooseSkill(slot: number) {
+    if (!selectedId) return;
+    const next = new Map(skillChoices);
+    if (slot) next.set(selectedId, slot);
+    else next.delete(selectedId);
+    update({ os: writeChoices(next) });
+  }
+  const picker: SkillPicker | undefined = hasSkillStats && selectedBuild && unlockedSkills(selectedBuild).length ? {
+    choice: unlockedSkills(selectedBuild).some(skill => skill.slot === selectedChoice) ? selectedChoice : 0,
+    choose: chooseSkill,
+    fallback: trendDefaultSkill(selectedBuild, selected?.rarity, rankingRow, selectedOwned),
+    pending: !ranking && !rankingError,
+    auto: skillMode === 'default' ? 'Auto uses the default skill.' : skillMode === 'best' ? `Auto uses the ${highestLabel.replace(/^Highest/, 'highest')}.`
+      : 'Auto shows the stat without a skill.',
+  } : undefined;
   const selectOperator = useCallback((operator: string) => update({ operator }), [update]);
   const clearOperator = useCallback(() => update({ operator: '' }), [update]);
   function selectFromList(operator: string) {
@@ -306,7 +355,10 @@ export default function OperatorTrends({ operators, reviewed, now }: {
       else next.delete(selectedId);
       return { ...previous, [editScope]: next };
     });
-    if (!build) setModule(selectedId, '');
+    if (!build) {
+      setModule(selectedId, '');
+      if (skillChoices.has(selectedId)) chooseSkill(0);
+    }
   }
   function pinOperator(id: string) {
     const profile = idToProfile.get(id);
@@ -315,18 +367,22 @@ export default function OperatorTrends({ operators, reviewed, now }: {
   }
 
   return <>
-    <div className={css.controls} data-trends-selection>
-      <Pick label="X axis" options={axes} value={x} change={x => update({ x })} />
-      <Pick label="Y axis" options={axes} value={y} change={y => update({ y })} />
-      <Pick label="Class" options={classes} value={className} change={value => update({ class: value, branch: '' })} />
-      <Pick label="Branch" options={branches} value={branch} change={branch => update({ branch })} />
-      <Pick label="Rarity" options={rarities} value={rarity} change={rarity => update({ rarity })} />
-      <Pick label="Damage type" options={damageTypes} value={damage} change={damage => update({ damage })} />
+    <div className={css.groups} data-trends-selection>
+      <ControlGroup label="Axes">
+        <Pick label="X axis" options={axes} value={x} change={x => update({ x })} />
+        <Pick label="Y axis" options={axes} value={y} change={y => update({ y })} />
+      </ControlGroup>
+      <ControlGroup label="Filters">
+        <Pick label="Class" options={classes} value={className} change={value => update({ class: value, branch: '' })} />
+        <Pick label="Branch" options={branches} value={branch} change={branch => update({ branch })} />
+        <Pick label="Rarity" options={rarities} value={rarity} change={rarity => update({ rarity })} />
+        <Pick label="Damage type" options={damageTypes} value={damage} change={damage => update({ damage })} />
+      </ControlGroup>
+      {(hasModules && !accountBuilds || hasSkillStats) && <ControlGroup label="Builds and skills" wide>
+        {hasModules && !accountBuilds && <Pick label="Default modules" options={modules} value={defaultModule} change={module => update({ module })} />}
+        {hasSkillStats && <Pick label="Skill bonuses" options={skillModes} value={skillMode === 'none' ? '' : skillMode} change={skills => update({ skills })} />}
+      </ControlGroup>}
     </div>
-    {(hasModules && !accountBuilds || hasSkillStats) && <div className={css.moduleDefaults} data-trends-selection>
-      {hasModules && !accountBuilds && <Pick label="Default modules" options={modules} value={defaultModule} change={module => update({ module })} />}
-      {hasSkillStats && <Pick label="Skill bonuses" options={skillModes} value={skillStats ? 'best' : ''} change={skills => update({ skills })} />}
-    </div>}
     <section className={css.pinSection} aria-label="Find and pin operators" data-trends-selection>
       <div className={css.pinToolbar}>
         <div className={css.pinSearch}>
@@ -371,13 +427,15 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         <p role="status" className="hint">{points.length} of {onlyPinned ? pins.size : filtered.length} {onlyPinned ? 'pinned ' : ''}operators plotted
           {calculatorLoading && ' · Loading build profiles…'}
           {communityLoading && ' · Loading community stats…'}
+          {!community && skillMode === 'default' && !ranking && !rankingError && ' · Loading community skill data…'}
+          {!community && skillMode === 'default' && rankingError && ' · Community skill data unavailable: using each operator’s last skill'}
           {community && ranking && !ranking.roster && ' · Waiting for enough community contributors'}
           {community && ranking?.roster && ` · ${ranking.contributors.toLocaleString('en-US')} opted-in accounts`}
         </p>
         <InfoPopover label="How Operator Trends works">
           <p>Portrait underlines and dots show rarity. Pinned operators keep a teal outline. Use the table or arrow keys to reach overlapping points. Release dates use the Global calendar. Stat axes include the build’s level, trust, potential and module.</p>
           <p>Max-level builds start at the highest promotion and level, full trust, potential 1 and no module. Imported builds use the saved account. Select an operator to edit its build.</p>
-          <p>Skill bonuses read HP, Attack, Defense, Resistance and Block count with each operator’s best skill active, at the build’s skill rank. The operator’s own stated bonuses count, including a bonus for a whole group it belongs to. Stacks count at their stated maximum and later-activation bonuses at their strongest; the selected card says so. Chance effects, uncapped stacks, bonuses given to nearby allies or summons, and talents are left out.</p>
+          <p>Skill bonuses read HP, Attack, Defense, Resistance and Block count with a skill active, at the build’s skill rank. Default skills uses the skill most accounts raise to Mastery 3, or your in-game default for an imported account. Highest picks the skill with the highest value on the named axis. Select an operator to choose its skill yourself; a teal corner marks those operators. The operator’s own stated bonuses count, including a bonus for a whole group it belongs to. Stacks count at their stated maximum and later-activation bonuses at their strongest; the selected card says so. Chance effects, uncapped stacks, bonuses given to nearby allies or summons, and talents are left out.</p>
           <p>Damage type keeps operators whose normal attack or any skill deals that type.</p>
           <p>Community stats come from opted-in accounts. Use class, branch and rarity to compare similar operators.</p>
         </InfoPopover>
@@ -389,15 +447,16 @@ export default function OperatorTrends({ operators, reviewed, now }: {
         }}>Retry community stats</button></>}
       </p>}
       <ChartFrame state={screen} label="Operator trends full screen">
-          {points.length ? <TrendChart key={[x, y, className, branch, rarity, damage, skillStats, accountMode, onlyPinned ? query.pins : ''].join(':')}
-            points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={point?.operator.name}
+          {points.length ? <TrendChart resetKey={[x, y, className, branch, rarity, damage, skillMode, accountMode, onlyPinned ? query.pins : ''].join(':')}
+            points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pinnedNames} selected={plottedSelection}
             onSelect={selectOperator} onClear={clearOperator} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
             : <div>
               {fullscreen && fullscreenControl}
               <p className={css.empty}>{calculatorLoading || communityLoading ? 'Loading chart…' : 'No operators have values for both axes with these settings.'}</p>
             </div>}
-          <span className="visually-hidden" role="status">{selected && `Selected operator: ${selected.name}`}</span>
-          {selected && <aside ref={detailRef} data-trends-selection className={`panel ${css.detail}`} aria-label="Selected operator"
+          <span className="visually-hidden" role="status">{selected && !card.leaving && `Selected operator: ${selected.name}`}</span>
+          {selected && <aside ref={detailRef} data-trends-selection data-trends-card data-leaving={card.leaving || undefined}
+            className={`panel ${css.detail}`} aria-label="Selected operator"
             onKeyDown={event => {
               if (event.key === 'Escape' && !event.defaultPrevented &&
                 !(event.target instanceof Element && event.target.closest('dialog[open]'))) {
@@ -405,7 +464,8 @@ export default function OperatorTrends({ operators, reviewed, now }: {
                 dismissDetail();
               }
             }}>
-            <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y} skillStats={skillStats}
+            <PointDetail key={selected.name} operator={selected} point={point} build={selectedBuild} x={x} y={y}
+              skillMode={hasSkillStats ? skillMode : undefined} picker={picker}
               pinned={selectedPin !== undefined} pin={() => { if (selectedId) setPin(selectedId, selected.name); }}
               module={selectedModule} defaultModule={inheritedModule}
               changeModule={choice => { if (selectedId) setModule(selectedId, choice); }}
@@ -415,15 +475,15 @@ export default function OperatorTrends({ operators, reviewed, now }: {
                 ...(selectedOwned.equippedModule === undefined ? ['no module'] : []),
                 ...(selectedOwned.equippedModule != null && inheritedModule === 'none' ? ['no module (equipped module unavailable)'] : []),
               ] : []}
-              hasEdits={!!selectedEdit || !!selectedModule}
+              hasEdits={!!selectedEdit || !!selectedModule || !!selectedChoice}
               editBuild={editSelected} resetBuild={() => editSelected()} clear={dismissDetail} />
           </aside>}
       </ChartFrame>
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>
         <summary>Plotted operators</summary>
-        {tableOpen && <PointsTable points={plotted} x={xAxis} y={yAxis} noun={noun} selected={point?.operator.name} onSelect={selectFromList}
+        {tableOpen && <PointsTable points={plotted} x={xAxis} y={yAxis} noun={noun} selected={plottedSelection} onSelect={selectFromList}
           query={tableQuery} setQuery={setTableQuery} rank={tableRank}
-          detail={skillStats ? row => skillByName.get(row.name) : undefined} />}
+          detail={skillStats || skillChoices.size ? row => skillByName.get(row.name) : undefined} />}
       </details>
     </section>
   </>;
