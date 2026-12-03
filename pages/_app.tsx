@@ -93,7 +93,7 @@ import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
 import type { PageWithMobileNav } from '@/lib/nav/mobileNavOverride';
 import { watchImageArrivals } from '@/lib/ui/imageArrival';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { watchBrowserDataReset } from '@/lib/account/resetData';
 import { useRouter } from 'next/router';
@@ -140,10 +140,14 @@ export default function App({ Component, pageProps }: AppProps) {
   // Once: the listener records every change after the first page.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.events]);
+  const contentTablesValue = useMemo(
+    () => (liveSponsors ? { ...pageProps.__contentTables, 'sponsor-campaigns': liveSponsors } : pageProps.__contentTables ?? {}),
+    [liveSponsors, pageProps.__contentTables],
+  );
   if (resetting) return <p role="status">Clearing saved data…</p>;
   return (
     <ContentContext.Provider value={pageProps.__contentRelease ?? null}>
-    <ContentTablesContext.Provider value={liveSponsors ? { ...pageProps.__contentTables, 'sponsor-campaigns': liveSponsors } : pageProps.__contentTables ?? {}}>
+    <ContentTablesContext.Provider value={contentTablesValue}>
     <CloudSyncProvider onRestore={onCloudRestore}>
     <ReplayDownloadProvider>
     <MusicPlayerProvider>

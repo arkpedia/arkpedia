@@ -211,3 +211,23 @@ test('preset codes preserve an empty risk selection and reject unavailable maps 
   assert.throws(() => validatePresetContents({ ...rules, risks: { ...rules.risks, mapId: 'missing' } }, seasons, []), /battlefield is unavailable/);
   assert.throws(() => validatePresetContents({ ...rules, risks: { ...rules.risks, contracts: ['missing'] } }, seasons, []), /contract that is unavailable/);
 });
+
+test('non-class ally selectors and enemy dynamic abilities produce readable labels', () => {
+  const tokenContract: Contract = {
+    id: 'test_token_cost', runeId: 'test_token_cost', name: 'Test', description: 'Token cost', score: 10, group: 'test',
+    exclusion: null, x: 0, y: 0, adjacent: [],
+    effects: [{ key: 'char_cost_add', selector: { professionMask: 256, heightTypeMask: 3 }, blackboard: [{ key: 'value', value: 10 }] }],
+  };
+  const zeroMaskContract: Contract = {
+    ...tokenContract, id: 'test_zero_cost', runeId: 'test_zero_cost',
+    effects: [{ key: 'char_cost_add', selector: { professionMask: 0 }, blackboard: [{ key: 'value', value: 5 }] }],
+  };
+  const dynamicContract: Contract = {
+    id: 'test_attracted_immune', runeId: 'test_attracted_immune', name: 'Test', description: 'Attract', score: 10, group: 'test',
+    exclusion: null, x: 0, y: 0, adjacent: [],
+    effects: [{ key: 'enemy_dynamic_ability_new', selector: {}, blackboard: [{ key: 'key', valueStr: 'AttractedImmune' }] }],
+  };
+  assert.equal(contractSummary(tokenContract), 'Allied tokens / devices: DP cost +10');
+  assert.equal(contractSummary(zeroMaskContract), 'Operators: DP cost +5');
+  assert.equal(contractSummary(dynamicContract), 'All enemies: shift / pull immunity');
+});

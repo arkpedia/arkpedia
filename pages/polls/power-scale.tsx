@@ -176,7 +176,7 @@ function Results({ iconMap }: Props) {
 
       {zoomedRow && (
         <div className="modal-overlay" onClick={() => setZoomedRow(null)}>
-          <div className="modal-box boxplot-zoom-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box boxplot-zoom-modal" role="dialog" aria-modal="true" aria-label={zoomedRow.operator_name} onClick={(e) => e.stopPropagation()}>
             <button type="button" className="back-btn" onClick={() => setZoomedRow(null)}>
               ‹ Back
             </button>

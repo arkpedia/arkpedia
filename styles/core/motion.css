@@ -493,11 +493,11 @@
   }
   [data-hcm-head] { animation: hcm-split 0.6s steps(1, end) 0.06s both; }
   @keyframes hcm-split {
-    0% { opacity: 0; transform: translateX(-6px); filter: drop-shadow(-6px 0 0 #c81e2d) drop-shadow(6px 0 0 #3fd6e0); }
-    20% { opacity: 1; transform: translateX(5px); filter: drop-shadow(5px 0 0 #c81e2d) drop-shadow(-5px 0 0 #3fd6e0); }
-    40% { opacity: 0.4; transform: translateX(-2px); filter: drop-shadow(-3px 0 0 #c81e2d) drop-shadow(3px 0 0 #3fd6e0); }
-    60% { opacity: 1; transform: none; filter: drop-shadow(2px 0 0 #c81e2d) drop-shadow(-2px 0 0 #3fd6e0); }
-    80% { opacity: 1; transform: none; filter: drop-shadow(-1px 0 0 #c81e2d) drop-shadow(1px 0 0 #3fd6e0); }
+    0% { opacity: 0; transform: translateX(-6px); filter: drop-shadow(-6px 0 0 var(--cat-red)) drop-shadow(6px 0 0 var(--scrim-teal)); }
+    20% { opacity: 1; transform: translateX(5px); filter: drop-shadow(5px 0 0 var(--cat-red)) drop-shadow(-5px 0 0 var(--scrim-teal)); }
+    40% { opacity: 0.4; transform: translateX(-2px); filter: drop-shadow(-3px 0 0 var(--cat-red)) drop-shadow(3px 0 0 var(--scrim-teal)); }
+    60% { opacity: 1; transform: none; filter: drop-shadow(2px 0 0 var(--cat-red)) drop-shadow(-2px 0 0 var(--scrim-teal)); }
+    80% { opacity: 1; transform: none; filter: drop-shadow(-1px 0 0 var(--cat-red)) drop-shadow(1px 0 0 var(--scrim-teal)); }
     100% { opacity: 1; transform: none; filter: none; }
   }
   [data-hcm-slot] {

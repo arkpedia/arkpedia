@@ -1,4 +1,11 @@
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.workspace {
+  --cc: var(--cat-red);
+  --cc-fill: color-mix(in srgb, var(--cc) 45%, var(--scrim-ground));
+  --cc-ink: var(--scrim-ink-bright);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
 .squadAnchor { min-width: 0; scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) + 24px); }
 .statIcon { width: 20px; height: 20px; flex: none; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -13,7 +20,7 @@
 .source li { margin: 8px 0; }
 .note { margin: 0; line-height: 1.6; }
 .fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.fields label { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-dim); min-width: 0; }
+.fields label, .field { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text-dim); min-width: 0; }
 .fields input, .inlineField input { width: 100%; min-height: var(--control-h); }
 .wide { grid-column: span 2; }
 .inlineField { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-dim); }
@@ -37,11 +44,6 @@
 .statLabel { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Season hub and contract board */
-.workspace {
-  --cc: var(--cat-red);
-  --cc-fill: color-mix(in srgb, var(--cc) 45%, var(--scrim-ground));
-  --cc-ink: var(--scrim-ink-bright);
-}
 .kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
 .mapOriginal { display: block; }
 
@@ -94,11 +96,10 @@
 .connections { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .connections path { fill: none; stroke: var(--line-soft); stroke-width: 4; }
 .connections .connected { stroke: var(--cc); }
-.contractNode { position: absolute; display: grid; justify-items: center; gap: 2px; width: 52px; cursor: pointer; }
+.contractNode { position: absolute; display: grid; justify-items: center; gap: 2px; width: 52px; padding: 0; background: none; border: 0; cursor: pointer; }
 .tile { position: relative; display: grid; place-items: center; width: 52px; height: 52px; background: var(--well); color: var(--text-dim); outline: 2px solid var(--panel); border-radius: var(--radius); }
 .tileGlyph { width: 36px; height: 36px; display: grid; place-items: center; }
 .contractNode:hover .tile { color: var(--text-bright); outline-color: var(--cc); }
-.contractNode { padding: 0; background: none; border: 0; }
 .contractNode:focus-visible { outline: none; }
 .contractNode:focus-visible .tile { outline: 2px solid var(--teal); outline-offset: 2px; }
 .selectedNode .tile { background: var(--cc-fill); color: var(--cc-ink); outline-color: var(--teal); }
@@ -186,7 +187,7 @@
   text-align: left;
   font-size: 12px;
 }
-.categoryDetails:hover { color: var(--teal); }
+.categoryDetails:hover, .categoryDetails:focus-visible { color: var(--teal); }
 .categoryDetails[aria-current="true"] { background: var(--teal-dim); color: var(--teal); }
 .categoryDetails .groupScore { justify-self: end; }
 .categoryGlyph { display: block; width: 20px; height: 20px; flex: none; }
@@ -217,7 +218,7 @@
   border-radius: var(--radius);
 }
 .enemyTile img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.enemyTile:hover, .enemyTile[aria-pressed="true"] { border-color: var(--teal); }
+.enemyTile:hover, .enemyTile:focus-visible, .enemyTile[aria-pressed="true"] { border-color: var(--teal); }
 .enemyTile[data-off] img { opacity: .45; }
 .enemyBlank { font: 700 15px var(--font-display); }
 .enemySummary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }

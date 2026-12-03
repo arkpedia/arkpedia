@@ -35,3 +35,11 @@ test('unlisted managed pages are omitted even when a release includes an old rou
   assert.ok(!sitemapRoutes(null).includes('/tools/operator-comparison'));
   assert.ok(sitemapRoutes(null, ['operator-comparison']).includes('/tools/operator-comparison'));
 });
+
+test('noindex and redirecting routes are excluded from sitemap.xml', () => {
+  const routes = sitemapRoutes(['/community/support-units', '/friends/profile', '/story/read', '/about']);
+  assert.ok(!routes.includes('/community/support-units'));
+  assert.ok(!routes.includes('/friends/profile'));
+  assert.ok(!routes.includes('/story/read'));
+  assert.ok(routes.includes('/about'));
+});

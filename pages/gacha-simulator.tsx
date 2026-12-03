@@ -1093,7 +1093,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
 
       {showSparkStore && banner && (
         <div className="modal-overlay" onClick={() => setShowSparkStore(false)}>
-          <div className="modal-box gacha-spark-store-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box gacha-spark-store-modal" role="dialog" aria-modal="true" aria-label="Spark Store" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="back-btn" onClick={() => setShowSparkStore(false)}>
               ‹ Back
             </button>
@@ -1152,7 +1152,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
             setGuidePageIndex(0);
           }}
         >
-          <div className="modal-box gacha-guide-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box gacha-guide-modal" role="dialog" aria-modal="true" aria-label="Banner guide" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className="back-btn"

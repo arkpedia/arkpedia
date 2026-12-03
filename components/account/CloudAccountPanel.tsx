@@ -168,7 +168,7 @@ export default function CloudAccountPanel({ onOpenData, hideSettingsButton = fal
               let response;
               try { response = await fetch('/api/account-profile', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ owner: remote.user.id, confirmation: typed }) }); } finally { await sync.resume(); }
-              if (!response.ok) { const result = await response.json(); throw new Error(result.error ?? 'Account deletion could not finish. Try again.'); }
+              if (!response.ok) { const result = await response.json().catch(() => ({} as { error?: string })); throw new Error(result.error ?? 'Account deletion could not finish. Try again.'); }
               setSettings(null); setConfirm(null); onSettingsClose?.();
             }
           })}>{working ? 'Working…' : confirm === 'cloud' ? 'Delete cloud saves' : confirm === 'revoke' ? 'Stop saving game data' : confirm === 'history' ? 'Delete cloud pull archive' : confirm === 'personal' ? 'Stop saving personal data' : 'Delete Arkpedia account'}</button>

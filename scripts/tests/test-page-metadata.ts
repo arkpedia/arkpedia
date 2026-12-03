@@ -33,7 +33,7 @@ test('every page carries PageMeta, or sets its own title and description, or is 
     if (/^(?:\s*(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/))*\s*export \{ default[^\n]*\} from '/.test(text)) continue; // another page under a second name
     if (file in EXCEPTIONS) {
       if (/<PageMeta/.test(text)) problems.push(`${file} has PageMeta: drop it from the exceptions`);
-      else if (/browse|enemies/.test(file) && !(/<title>/.test(text) && /name="description"/.test(text))) problems.push(`${file} no longer sets its own title and description`);
+      else if (/browse|enemies/.test(file) && !(/<title[\s>]/.test(text) && /name="description"/.test(text))) problems.push(`${file} no longer sets its own title and description`);
       continue;
     }
     if (!/<PageMeta\b/.test(text)) problems.push(`${file} has no PageMeta`);

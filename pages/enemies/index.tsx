@@ -15,6 +15,7 @@ import { releaseMarker } from '@/lib/operators/operatorAvailability';
 import { buildEnemyStatusCandidates, selectEnemyStatusOperators, type EnemyStatusCandidates, type EnemyStatusOperatorMap } from '@/lib/enemies/statusOperators';
 import PageHeader from '@/components/ui/PageHeader';
 import { fetchAsset } from '@/lib/assets/assetRetry';
+import { canonicalUrl } from '@/lib/seo/site';
 
 interface Props {
   /** Enough grid rows to paint immediately. The full 1,585 arrive from
@@ -75,6 +76,10 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
   /* The record's own name, once it is known. Every one of these used to share a
      single title -- there were 1,585 URLs and not one of them said what it was. */
   const title = detail ? `${detail.enemy.name} -- Enemy -- Arkpedia` : 'Enemy handbook -- Arkpedia';
+  const description = detail
+    ? `${detail.enemy.name}: stats, resistances, skills and every stage it appears in.`
+    : 'Every Arknights enemy, with stats, resistances and the stages they appear in.';
+  const canonical = canonicalUrl('/enemies');
 
   /**
    * Locks the frame to the viewport, and publishes the nav's height for the CSS that
@@ -120,13 +125,12 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
   return (
     <>
       <Head>
-        <title>{title}</title>
-        <meta
-          name="description"
-          content={detail
-            ? `${detail.enemy.name}: stats, resistances, skills and every stage it appears in.`
-            : 'Every Arknights enemy, with stats, resistances and the stages they appear in.'}
-        />
+        <title key="title">{title}</title>
+        <meta key="description" name="description" content={description} />
+        <link key="canonical" rel="canonical" href={canonical} />
+        <meta key="og:title" property="og:title" content={detail ? `${detail.enemy.name} — Enemies` : 'Enemies'} />
+        <meta key="og:description" property="og:description" content={description} />
+        <meta key="og:url" property="og:url" content={canonical} />
       </Head>
       {/* The page needs a title like every other section has one -- an eyebrow and
           an h1, the same shape as the operator roster. There is no breadcrumb: the

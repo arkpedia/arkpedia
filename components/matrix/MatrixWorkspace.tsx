@@ -69,7 +69,7 @@ export function MatrixBoard({ stage, selected, onToggle, onClear }: { stage: Mat
       <IndicatorRows label={T.extra} slots={indicatorSlots(stage, false)} selected={selected} onToggle={onToggle} />
       <p className={styles.stageText} lang={stage.description ? undefined : 'zh-CN'}>{text}</p>
     </div>
-    <aside className={styles.readout} data-hcm-readout aria-live="polite">
+    <aside className={styles.readout} data-hcm-readout>
       <div className={styles.readoutScroll}>
       <h3 className="entity-title entity-title-xs" lang={stage.series ? undefined : 'zh-CN'}>{stage.series ?? stage.originalSeries}</h3>
       <ul>{chosen.filter(row => row.essential).map(row => <li key={row.id}>
@@ -83,7 +83,7 @@ export function MatrixBoard({ stage, selected, onToggle, onClear }: { stage: Mat
     </aside>
     <footer className={styles.bar}>
       <span className={styles.thresholds}>{T.thresholds(stage.medalScore, stage.platedScore)}</span>
-      <button type="button" className="ghost btn-sm" disabled={!chosen.some(row => !row.essential)} onClick={onClear}>{T.clear}</button>
+      <button type="button" className="ghost btn-sm scrim-control" disabled={!chosen.some(row => !row.essential)} onClick={onClear}>{T.clear}</button>
       <span className={styles.medals}>
         <span data-on={score >= stage.medalScore || undefined}>{T.medal}</span>
         <span data-on={score >= stage.platedScore || undefined}>{T.trimmed}</span>
@@ -97,7 +97,8 @@ function IndicatorRows({ label, slots, selected, onToggle }: { label: string; sl
   return <div className={styles.band} role="group" aria-label={label}>
     <span className={styles.bandLabel}>{label}</span>
     <div className={styles.slots}>
-      {slots.map((slot, index) => <span key={slot.key} className={styles.slot} data-hcm-slot style={{ '--hcm-i': index } as CSSProperties} data-group={slot.alternatives.length > 1 || undefined}>
+      {slots.map((slot, index) => <span key={slot.key} className={styles.slot} data-hcm-slot style={{ '--hcm-i': index } as CSSProperties} data-group={slot.alternatives.length > 1 || undefined}
+        {...(slot.alternatives.length > 1 ? { role: 'group', 'aria-label': T.orHint } : {})}>
         {slot.fixed ? <span className={styles.mark} title={T.fixedHint}>{T.fixed}</span> : slot.alternatives.length > 1 || slot.alternatives[0].essential ? <span className={styles.mark} title={T.orHint}>{T.or}</span> : null}
         {slot.alternatives.map((row, index) => {
           const on = selected.includes(row.id), text = indicatorText(row);

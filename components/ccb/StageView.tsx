@@ -20,14 +20,14 @@ export default function StageView({ slug, tileLegend, rules, note }: { slug: str
   // The panel reads the clock for what is running today; this view opens in the browser only.
   const [now] = useState(() => Date.now());
   useEffect(() => {
-    let live = true;
+    const controller = new AbortController();
     setDetail(null);
     setFailed(false);
-    fetchAsset(contentUrl(`/stage-detail/${encodeURIComponent(slug)}.json`))
+    fetchAsset(contentUrl(`/stage-detail/${encodeURIComponent(slug)}.json`), { signal: controller.signal })
       .then(response => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then((data: StageDetailData) => { if (live) setDetail(data); })
-      .catch(() => { if (live) setFailed(true); });
-    return () => { live = false; };
+      .then((data: StageDetailData) => { if (!controller.signal.aborted) setDetail(data); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
   }, [slug, contentUrl]);
   return <>
     {note && <p className="hint">{note}</p>}
