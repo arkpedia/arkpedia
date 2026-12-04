@@ -89,31 +89,68 @@ export default function BattleplanStage({
   contracts,
   stageTileLegend,
   stageRules,
-  stageNote,
   onOpenMap,
-  onOpenStage,
 }: StageProps & {
   stageTileLegend?: unknown;
   stageRules?: StageRules;
-  stageNote?: string;
   onOpenMap?: () => void;
-  onOpenStage?: () => void;
 }) {
   const { battle, blocked } = stageModifiers(map.details?.battle, contracts);
   const inlinePlayer = Boolean(map.details && stageTileLegend !== undefined);
+  const layout = map.details?.layout;
+  const counts = { ground: 0, high: 0 };
+  if (layout) {
+    for (const location of blocked) {
+      const [row, col] = location.split(',').map(Number);
+      const tile = layout.tileLegend[layout.tileGrid[row]?.[col]];
+      if (tile) counts[tile.height === 'high' ? 'high' : 'ground']++;
+    }
+  }
+  const byHeight = [counts.ground ? `${counts.ground}\u00a0ground` : '', counts.high ? `${counts.high}\u00a0high` : ''].filter(Boolean);
+  const blockedDetail = counts.ground + counts.high === blocked.size ? byHeight.join(', ') : 'Terrain unknown';
+  const dpRecoveryChange = statChange(map.details?.battle.dpRecovery ?? null, battle.dpRecovery ?? null);
+  const deployChange = statChange(map.details?.battle.deployment ?? null, battle.deployment ?? null);
+  const squadChange = statChange(map.details?.battle.squadSize ?? null, battle.squadSize ?? null);
+
   return <section className={`panel op-section ${styles.stage}`} aria-label={`${map.name}: Stage`}>
     <div className={styles.head}>
       <h2 className="section-title">Stage</h2>
-      {onOpenStage && map.details && <button type="button" className="ghost btn-sm" aria-haspopup="dialog" aria-label={T.stageViewOpen(map.name)} onClick={onOpenStage}>{T.stageView}</button>}
+      {inlinePlayer && (
+        <dl className={styles.metaStrip} aria-label="Stage modifiers">
+          <div>
+            <dt>{T.dpRecovery}</dt>
+            <dd>
+              <strong>{formatStatValue(battle.dpRecovery ?? null)}</strong>
+              {dpRecoveryChange && <small className={dpRecoveryChange.direction}>{dpRecoveryChange.text}</small>}
+            </dd>
+          </div>
+          <div>
+            <dt>{T.deployLimit}</dt>
+            <dd>
+              <strong>{formatStatValue(battle.deployment ?? null)}</strong>
+              {deployChange && <small className={deployChange.direction}>{deployChange.text}</small>}
+            </dd>
+          </div>
+          <div>
+            <dt>Squad limit</dt>
+            <dd>
+              <strong>{formatStatValue(battle.squadSize ?? null)}</strong>
+              {squadChange && <small className={squadChange.direction}>{squadChange.text}</small>}
+            </dd>
+          </div>
+          <div className={styles.blockedMeta}>
+            <dt>Blocked tiles</dt>
+            <dd aria-live="polite">
+              <strong>{blocked.size}</strong>
+              <small>{blockedDetail}</small>
+            </dd>
+          </div>
+        </dl>
+      )}
     </div>
     {inlinePlayer ? (
-      <div className={styles.inlineStage}>
-        <div className={styles.factsBar}>
-          <StageFacts details={map.details} modified={battle} blocked={blocked} />
-        </div>
-        <div className={styles.playerWrap}>
-          <StageView slug={map.stage} tileLegend={stageTileLegend} rules={stageRules} note={stageNote} />
-        </div>
+      <div className={styles.playerWrap}>
+        <StageView slug={map.stage} tileLegend={stageTileLegend} rules={stageRules} embedded />
       </div>
     ) : (
       <div className={styles.stageGrid}>

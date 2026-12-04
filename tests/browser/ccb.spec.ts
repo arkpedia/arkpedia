@@ -46,6 +46,7 @@ async function checkPresetsFit(page: Page) {
 }
 
 const riskDialog = (page: Page) => page.getByRole('dialog', { name: 'Risks', exact: true });
+const riskCanvas = (page: Page) => page.getByRole('region', { name: 'Expanded contract canvas', exact: true });
 
 async function openRisks(page: Page) {
   const button = page.getByRole('button', { name: 'Risks', exact: true });
@@ -54,6 +55,12 @@ async function openRisks(page: Page) {
 
 async function closeRisks(page: Page) {
   if (await riskDialog(page).isVisible()) await page.keyboard.press('Escape');
+  else if (await riskCanvas(page).isVisible()) await riskCanvas(page).getByRole('button', { name: '« Back to map', exact: true }).click();
+}
+
+async function activeRisksSurface(page: Page) {
+  if (await riskDialog(page).isVisible()) return riskDialog(page);
+  return riskCanvas(page);
 }
 
 test('touching a team search result adds only that operator', async ({ page, isMobile }) => {
@@ -105,14 +112,19 @@ for (const theme of ['dark', 'light'] as const) {
     const categoryList = phone ? risks : page.getByRole('region', { name: 'Contract board' });
     const checkbox = categoryList.getByRole('checkbox', { name: 'Select Hostile Forces contracts' });
     const inspect = categoryList.getByRole('button', { name: 'View Hostile Forces contracts' });
-    const hostile = risks.getByRole('region', { name: 'Hostile Forces', exact: true });
     await inspect.click();
+    const surface = phone ? risks : riskCanvas(page);
+    const hostile = surface.getByRole('region', { name: 'Hostile Forces', exact: true });
     await expect(hostile).toBeFocused();
     await expect(hostile).toHaveAttribute('aria-current', 'true');
     await expect(hostile.getByRole('heading', { name: 'Hostile Forces', exact: true })).toBeInViewport();
-    await expect(risks.getByRole('button', { name: 'Close Risks', exact: true })).toBeInViewport({ ratio: 1 });
+    if (phone) {
+      await expect(risks.getByRole('button', { name: 'Close Risks', exact: true })).toBeInViewport({ ratio: 1 });
+    } else {
+      await expect(surface.getByRole('button', { name: '« Back to map', exact: true })).toBeInViewport({ ratio: 1 });
+    }
     await expect(hostile.getByRole('button', { name: /, \d+$/ })).toHaveCount(6);
-    await expect(risks.getByRole('region', { name: 'Restrictions', exact: true })).toHaveCount(1);
+    await expect(surface.getByRole('region', { name: 'Restrictions', exact: true })).toHaveCount(1);
     await hostile.getByRole('button', { name: /ATK.*, 30$/ }).click();
     await expect(hostile).toHaveAttribute('aria-current', 'true');
     expect(await hostile.locator('.mode-mark').first().evaluate(el => getComputedStyle(el).maskImage)).toMatch(/contingency-contract\/runeicon\//);
@@ -126,7 +138,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(checkbox).toHaveJSProperty('indeterminate', true);
     await closeRisks(page);
     await expect(score).toHaveText('▲ 30');
-    await page.getByRole('button', { name: 'Enemy stats', exact: true }).click();
+    await page.locator('#ccb-enemies').getByRole('button', { name: 'Military Hound', exact: true }).click();
     const enemy = page.getByRole('table', { name: 'Military Hound stat comparison' });
     const atk = enemy.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'ATK', exact: true }) });
     await expect(atk.getByRole('cell')).toHaveText(['290', '464', '+174']);
@@ -148,12 +160,12 @@ for (const theme of ['dark', 'light'] as const) {
     await closeRisks(page);
     await expect(score).toHaveText('▲ 0');
 
-    await page.getByRole('button', { name: 'Enlarge the map of Suspended Focus', exact: true }).click();
-    const map = page.getByRole('dialog', { name: 'Suspended Focus: Map' });
-    await expect(map.getByRole('img', { name: 'Tile map of Suspended Focus' })).toBeVisible();
-    await map.getByRole('button', { name: 'In-game screenshot' }).click();
-    await expect(map.getByRole('img', { name: 'In-game screenshot of Suspended Focus' })).toBeVisible();
-    await page.keyboard.press('Escape');
+    const stage = page.getByRole('region', { name: 'Suspended Focus: Stage', exact: true });
+    await expect(stage.getByRole('img', { name: /^Tile map for / })).toBeVisible();
+    await expect(stage.getByRole('button', { name: 'Paths', exact: true })).toBeVisible();
+    await expect(stage.getByRole('button', { name: 'Legend', exact: true })).toBeVisible();
+    await expect(stage.getByRole('button', { name: 'Next wave', exact: true })).toBeVisible();
+    await expect(stage.getByRole('heading', { name: 'Enemies', exact: true })).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: info.outputPath(`ccb-${theme}.png`) });
@@ -210,14 +222,20 @@ test('a team shares contracts while build and tile choices reload independently 
     ['Restrictions', 'Sniper / Caster: DP cost ×2, 20'],
   ]) {
     const risks = riskDialog(page);
+    const canvas = riskCanvas(page);
     const view = `View ${category} contracts`;
     if (await risks.isVisible()) {
       await risks.getByRole('button', { name: 'Categories', exact: true }).click();
       await risks.getByRole('button', { name: view, exact: true }).click();
-    } else await page.getByRole('button', { name: view, exact: true }).click();
-    const group = risks.getByRole('region', { name: category, exact: true });
+    } else if (await canvas.isVisible()) {
+      await canvas.getByRole('group', { name: 'Jump to contract category', exact: true }).getByRole('button', { name: new RegExp(`^${category}`) }).click();
+    } else {
+      await page.getByRole('button', { name: view, exact: true }).click();
+    }
+    const surface = await activeRisksSurface(page);
+    const group = surface.getByRole('region', { name: category, exact: true });
     await expect(group).toBeFocused();
-    await expect(risks.locator('section[aria-current="true"]')).toHaveCount(1);
+    await expect(surface.locator('section[aria-current="true"]')).toHaveCount(1);
     await expect(group).toHaveAttribute('aria-current', 'true');
     await group.getByRole('button', { name: label, exact: true }).click();
   }
@@ -289,89 +307,95 @@ test('stage limits and blocked tiles update with the selected contracts', async 
   const stage = page.getByRole('region', { name: 'Suspended Focus: Stage', exact: true });
   const deploy = stage.locator('dt').filter({ hasText: 'Deployment limit' }).locator('..').locator('dd strong');
   const dpRecovery = stage.locator('dt').filter({ hasText: 'DP per second' }).locator('..').locator('dd strong');
-  const lifePoints = stage.locator('dt').filter({ hasText: 'Life points' }).locator('..');
   const blockedTiles = stage.locator('dt').filter({ hasText: 'Blocked tiles' }).locator('..');
-  const blocked = stage.locator('svg [data-blocked-tile], svg [data-blocked="true"]');
+  const blocked = stage.locator('svg [data-blocked-tile]');
 
   await expect(stage.locator('svg').first()).toBeVisible();
   await expect(deploy).toHaveText('9');
   await expect(dpRecovery).toHaveText('1');
   await expect(blockedTiles.locator('dd strong')).toHaveText('0');
   await expect(blocked).toHaveCount(0);
+  await expect(stage.locator('.stage-hud-limit')).toContainText('9');
   await openRisks(page);
   const board = await riskDialog(page).isVisible() ? riskDialog(page) : page.getByRole('region', { name: 'Contract board' });
   for (const category of ['Deprivation', 'Restrictions']) {
     await board.getByRole('checkbox', { name: `Select ${category} contracts`, exact: true }).check();
   }
   await board.getByRole('button', { name: 'View Deprivation contracts', exact: true }).click();
-  await riskDialog(page).getByRole('button', { name: 'Deployment limit -4, 30', exact: true }).click();
+  const surface = await activeRisksSurface(page);
+  await surface.getByRole('button', { name: 'Deployment limit -4, 30', exact: true }).click();
   await closeRisks(page);
 
   await expect(deploy).toHaveText('5');
+  await expect(stage.locator('.stage-hud-limit')).toContainText('5');
   await expect(dpRecovery).toHaveText('0.5');
   await expect(blockedTiles.locator('dd strong')).toHaveText('4');
   await expect(blocked).toHaveCount(4);
-  const lifeBox = (await lifePoints.boundingBox())!;
-  const blockedBox = (await blockedTiles.boundingBox())!;
-  // Desktop lays the 6 stage facts in one horizontal bar; narrow viewports wrap Blocked tiles under Life points.
-  const sameRow = Math.abs(blockedBox.y - lifeBox.y) <= 2 && blockedBox.x > lifeBox.x;
-  const stacked = Math.abs(blockedBox.x - lifeBox.x) <= 1 && blockedBox.y >= lifeBox.y + lifeBox.height;
-  expect(sameRow || stacked).toBe(true);
-
-  await page.getByRole('button', { name: 'Enlarge the map of Suspended Focus', exact: true }).click();
-  const map = page.getByRole('dialog', { name: 'Suspended Focus: Map', exact: true });
-  await expect(map.locator('svg [data-blocked="true"]')).toHaveCount(4);
-  await page.keyboard.press('Escape');
 });
 
-test('the stage view applies the selected contracts and charges DP for a deployment', async ({ page }, testInfo) => {
+test('the inline stage replayer applies selected contracts, syncs operator team DP, and charges DP on deployment', async ({ page }, testInfo) => {
   await page.goto('/game-modes/ccb');
   await selectArclight(page);
   await openRisks(page);
   const board = await riskDialog(page).isVisible() ? riskDialog(page) : page.getByRole('region', { name: 'Contract board' });
-  // Restrictions bans four ground tiles, Arclight promotes the Arc Frontliner, Steel Armor fields the Traffic Towers.
+  // Restrictions bans four ground tiles & doubles Sniper/Caster DP, Arclight promotes the Arc Frontliner, Steel Armor fields the Traffic Towers.
   for (const category of ['Restrictions', 'Arclight', 'Steel Armor']) {
     await board.getByRole('checkbox', { name: `Select ${category} contracts`, exact: true }).check();
   }
   await closeRisks(page);
-  await page.getByRole('button', { name: 'Open the stage view of Suspended Focus', exact: true }).click();
-  const view = page.getByRole('dialog', { name: 'Suspended Focus: Stage view', exact: true });
-  await expect(view.locator('[data-blocked-tile]')).toHaveCount(4);
-  await expect(view.getByRole('button', { name: /^Arc Frontliner Leader,/ })).toBeVisible();
-  await expect(view.getByRole('button', { name: /^Arc Frontliner,/ })).toHaveCount(0);
-  // Its conditional spawns are a certainty now: one count, no "+2" of maybes.
-  await expect(view.getByRole('button', { name: /Traffic Tower.*, 6 in this stage$/ })).toBeVisible();
 
-  await view.getByRole('button', { name: 'Deploy', exact: true }).click();
-  const dp = view.locator('.stage-hud-dp-value');
+  const stage = page.getByRole('region', { name: 'Suspended Focus: Stage', exact: true });
+  await expect(stage.locator('[data-blocked-tile]')).toHaveCount(4);
+  // Embedded stage panel omits duplicate enemies roster and CCB mode badge.
+  await expect(stage.getByRole('heading', { name: 'Enemies', exact: true })).toHaveCount(0);
+  await expect(stage.getByText('Contingency Contract Battleplan', { exact: true })).toHaveCount(0);
+
+  // Full-width enemy table reflects promoted replacement and fielded enemy.
+  const enemies = page.locator('#ccb-enemies');
+  await expect(enemies.getByText('Replaced by Arc Frontliner Leader', { exact: true })).toBeVisible();
+  const trafficTowerRow = enemies.locator('tbody tr').filter({
+    has: page.getByRole('button', { name: /Traffic Tower/ }),
+  });
+  await expect(trafficTowerRow).not.toHaveAttribute('data-off', 'true');
+
+  // Adding a Supporter to the CCB Operator Team syncs it into the Stage Deploy tray with the doubled contract DP cost.
+  await addOperator(page, 'Angelina');
+  await stage.getByRole('button', { name: 'Deploy', exact: true }).click();
+  await expect(stage.getByRole('button', { name: 'Team (1)', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  const angelinaTile = stage.locator('.stage-deploy-op[title*="Angelina"]');
+  await expect(angelinaTile).toBeVisible();
+  await expect.poll(async () => Number(await angelinaTile.locator('.stage-deploy-op-cost').innerText())).toBeGreaterThanOrEqual(28);
+  await stage.getByRole('button', { name: 'All', exact: true }).click();
+
+  const dp = stage.locator('.stage-hud-dp-value');
   const before = Number(await dp.innerText());
-  const operator = view.locator('.stage-deploy-op:not(.short)[title*="Vanguard"]').first();
+  const operator = stage.locator('.stage-deploy-op:not(.short)[title*="Vanguard"]').first();
   const cost = Number(await operator.locator('.stage-deploy-op-cost').innerText());
   // A banned tile refuses the drop: no direction picker opens.
-  const banned = (await view.locator('[data-blocked-tile]').first().getAttribute('data-blocked-tile'))!.split(',');
+  const banned = (await stage.locator('[data-blocked-tile]').first().getAttribute('data-blocked-tile'))!.split(',');
   await operator.click();
   // The tiles that take the armed operator are outlined in a colour that can be seen (a 14% wash once hid it), never a banned one.
-  const taking = view.locator('.stage-tile.takes-drag');
+  const taking = stage.locator('.stage-tile.takes-drag');
   await expect(taking.first()).toBeVisible();
   expect(await taking.first().locator('rect').last().evaluate(rect => getComputedStyle(rect).stroke)).toMatch(/^rgb\(/);
-  await expect(view.locator(`.stage-tile.takes-drag[data-tile-row="${banned[0]}"][data-tile-col="${banned[1]}"]`)).toHaveCount(0);
-  await view.locator(`.stage-tile[data-tile-row="${banned[0]}"][data-tile-col="${banned[1]}"]`).click({ force: true });
-  await expect(view.locator('.stage-aim-frame')).toHaveCount(0);
+  await expect(stage.locator(`.stage-tile.takes-drag[data-tile-row="${banned[0]}"][data-tile-col="${banned[1]}"]`)).toHaveCount(0);
+  await stage.locator(`.stage-tile[data-tile-row="${banned[0]}"][data-tile-col="${banned[1]}"]`).click({ force: true });
+  await expect(stage.locator('.stage-aim-frame')).toHaveCount(0);
   await expect(operator).toHaveAttribute('aria-pressed', 'true');
   // The direction picker is aimed with the pointer at map coordinates, which the phone's scrolled map does not
   // hold still for: the spend and refund are driven at desktop width (and unit-tested in test-deploy-dp.ts).
   if (testInfo.project.name === 'mobile') return;
   // An open ground tile takes it, and the cost leaves the DP until the operator retreats.
-  const open = await view.locator('.stage-tile[data-tile-takes]:not([data-tile-takes="none"]):not([data-tile-takes="ranged"])').evaluateAll((tiles, blocked) => {
+  const open = await stage.locator('.stage-tile[data-tile-takes]:not([data-tile-takes="none"]):not([data-tile-takes="ranged"])').evaluateAll((tiles, blocked) => {
     const tile = tiles.find(row => !blocked.includes(`${row.getAttribute('data-tile-row')},${row.getAttribute('data-tile-col')}`))!;
     return [tile.getAttribute('data-tile-row'), tile.getAttribute('data-tile-col')];
-  }, await view.locator('[data-blocked-tile]').evaluateAll(rows => rows.map(row => row.getAttribute('data-blocked-tile'))));
-  await view.locator(`.stage-tile[data-tile-row="${open[0]}"][data-tile-col="${open[1]}"]`).click({ force: true });
-  const frame = (await view.locator('.stage-aim-frame').boundingBox())!;
+  }, await stage.locator('[data-blocked-tile]').evaluateAll(rows => rows.map(row => row.getAttribute('data-blocked-tile'))));
+  await stage.locator(`.stage-tile[data-tile-row="${open[0]}"][data-tile-col="${open[1]}"]`).click({ force: true });
+  const frame = (await stage.locator('.stage-aim-frame').boundingBox())!;
   await page.mouse.click(frame.x + frame.width * 0.85, frame.y + frame.height / 2);
   await expect(dp).toHaveText(String(before - cost));
-  await view.locator('.stage-deployed-hit').click({ force: true });
-  await view.locator('.stage-deployed-off').click({ force: true });
+  await stage.locator('.stage-deployed-hit').click({ force: true });
+  await stage.locator('.stage-deployed-off').click({ force: true });
   await expect(dp).toHaveText(String(before));
 });
 
@@ -393,7 +417,8 @@ test('mixed blocked tiles keep the overview steady beside larger enemy portraits
   await openRisks(page);
   const board = await riskDialog(page).isVisible() ? riskDialog(page) : page.getByRole('region', { name: 'Contract board' });
   await board.getByRole('button', { name: 'View Test criteria contracts', exact: true }).click();
-  await riskDialog(page).getByRole('button', { name: '3 map tiles become unavailable for deployment, 20', exact: true }).first().click();
+  const surface = await activeRisksSurface(page);
+  await surface.getByRole('button', { name: '3 map tiles become unavailable for deployment, 20', exact: true }).first().click();
   await closeRisks(page);
   await expect(stage.getByText('1 ground, 2 high', { exact: true })).toBeVisible();
   const stageAfter = (await stage.boundingBox())!;
@@ -411,17 +436,16 @@ test('Blood-Soaked Earth labels pollution separately from contract blocks', asyn
   await page.goto('/game-modes/ccb');
   const battlefields = page.getByRole('region', { name: 'Battlefields', exact: true });
   await battlefields.getByRole('group', { name: 'Seasons' }).getByRole('button', { name: /Extinguished Sins/ }).click();
-  await page.getByRole('button', { name: 'Enlarge the map of Blood-Soaked Earth', exact: true }).click();
-  const map = page.getByRole('dialog', { name: 'Blood-Soaked Earth: Map', exact: true });
-  const legend = map.getByRole('list', { name: 'Map legend', exact: true });
-  await expect(legend.getByText('Originium Pollution', { exact: false })).toContainText('reduces their SP recovery');
-  await expect(legend.getByText('Blocked by a contract', { exact: false })).toBeVisible();
-  const schematic = map.getByRole('img', { name: 'Tile map of Blood-Soaked Earth', exact: true });
-  await expect(schematic.locator('[data-blocked="true"]')).toHaveCount(0);
-  await expect(schematic.locator('title').filter({ hasText: 'Originium Pollution · Melee deployment' })).not.toHaveCount(0);
-  await expect(schematic.locator('title').filter({ hasText: 'Originium Pollution · Ranged deployment' })).not.toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await expect(map).toBeHidden();
+  const stage = page.getByRole('region', { name: 'Blood-Soaked Earth: Stage', exact: true });
+  await expect(stage.locator('[data-blocked-tile]')).toHaveCount(0);
+  await stage.getByRole('button', { name: 'Legend', exact: true }).click();
+  const legend = stage.locator('.stage-legend-overlay.open');
+  await expect(legend).toBeVisible();
+  await expect(legend.locator('.stage-legend-special').first()).toContainText('Originium Pollution');
+  await expect(legend.locator('.stage-legend-special').first()).toContainText('reduces their SP recovery');
+  await expect(legend.locator('.stage-legend')).toContainText('Blocked by a contract');
+  await stage.getByRole('button', { name: 'Legend', exact: true }).click();
+  await expect(legend).toHaveCount(0);
 });
 
 test('a team above 13 can be shared, imported, and loaded with its battlefield and contracts', async ({ page, context }, info) => {
@@ -562,7 +586,7 @@ test('switching Matrix indicators on does not resize the board beside its readou
   expect(Math.abs(await layoutHeight() - height)).toBeLessThanOrEqual(1);
 });
 
-test('a Matrix indicator that fields enemies puts them on the stage view map', async ({ page, request }) => {
+test('a Matrix indicator that fields enemies puts them on the inline stage replayer map', async ({ page, request }) => {
   // The map placement needs the importer's renumbered conditional routes (arkpedia-data, 2026-12-02); on records
   // pulled before that release the catalogue says so and the stage view places none.
   const manifest = await (await request.get('/_ccb/manifest.json')).json() as { catalogueUrl: string };
@@ -571,16 +595,40 @@ test('a Matrix indicator that fields enemies puts them on the stage view map', a
   await page.goto('/game-modes/hcm');
   await page.locator('button[class*="Matrix_batch"]').filter({ hasText: '#1' }).click();
   await page.locator('button[class*="Matrix_stage"]').filter({ hasText: '7-18' }).click();
-  const open = page.getByRole('button', { name: 'Open the stage view of Death of a Patriot', exact: true });
-  const view = page.getByRole('dialog', { name: 'Death of a Patriot: Stage view', exact: true });
-  const counter = view.locator('.stage-hud-corner').first();
-  await open.click();
+  const stage = page.getByRole('region', { name: 'Death of a Patriot: Stage', exact: true });
+  const counter = stage.locator('.stage-hud-corner').first();
   // Nothing has arrived at 0:00 under the base indicators.
   await expect(counter).toContainText('0/29');
-  await page.keyboard.press('Escape');
   // "Guerrilla Herald Leaders and Guerrilla Shieldguard Leaders will appear at start": nine of them, standing on the map.
   await page.locator('section[class*="Matrix_board"]').getByRole('button', { name: /Guerrilla Shieldguard Leaders> will appear at start/ }).click();
-  await open.click();
   await expect(counter).toContainText('9/38');
-  await expect(view.getByRole('button', { name: /^Guerrilla Shieldguard Leader, SP1, 6 \+6 in this stage$/ })).toBeVisible();
+  const enemies = page.locator('#ccb-enemies');
+  const shieldguardRow = enemies.locator('tbody tr').filter({ has: page.getByRole('button', { name: 'Guerrilla Shieldguard Leader', exact: true }) });
+  await expect(shieldguardRow).not.toHaveAttribute('data-off', 'true');
+});
+
+test('the 2D replayer steps waves and desktop RiskCanvas jumps between categories', async ({ page }, testInfo) => {
+  await page.goto('/game-modes/ccb');
+  await selectArclight(page);
+  const stage = page.getByRole('region', { name: 'Suspended Focus: Stage', exact: true });
+  const clock = stage.locator('.stage-clock');
+  await expect(clock).toContainText('0:00');
+  await stage.getByRole('button', { name: 'Next wave', exact: true }).click();
+  await expect(clock).not.toContainText(/^0:00/);
+  await stage.getByRole('button', { name: 'Step forward 5 seconds', exact: true }).click();
+  await stage.getByRole('button', { name: 'Step back 5 seconds', exact: true }).click();
+  await stage.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(clock).toContainText('0:00');
+
+  if (testInfo.project.name !== 'desktop') return;
+  await page.getByRole('button', { name: 'Expand risks canvas', exact: true }).click();
+  const canvas = riskCanvas(page);
+  await expect(canvas).toBeVisible();
+  const restrictionsChip = canvas.getByRole('group', { name: 'Jump to contract category', exact: true }).getByRole('button', { name: /^Restrictions/ });
+  await restrictionsChip.click();
+  await expect(restrictionsChip).toHaveAttribute('aria-pressed', 'true');
+  await expect(canvas.getByRole('region', { name: 'Restrictions', exact: true })).toBeFocused();
+  await canvas.getByRole('button', { name: '« Back to map', exact: true }).click();
+  await expect(canvas).toHaveCount(0);
+  await expect(stage).toBeVisible();
 });

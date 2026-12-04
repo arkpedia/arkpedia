@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
 import BattleplanDialog, { jumpToDialogSection } from './BattleplanDialog';
 import BattleplanStage, { BattleplanStageDetails } from './BattleplanStage';
-import StageView from './StageView';
+import type { TeamDeployOverride } from '@/components/stages/StageDeployBar';
 import { CcbGlyph } from './art';
 import SeasonHub from './SeasonHub';
 import { CCB_TEXT as T } from './strings';
@@ -42,16 +42,38 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   const [mapId, setMap] = useState(initialUrl.mapId);
   const [selections, setSelections] = useState<Record<string, string[]>>(initialUrl.selections);
   const [enemyId, setEnemy] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'map' | 'stage' | 'risks' | 'modifiers' | 'enemy' | 'presets' | null>(null);
+  const [dialog, setDialog] = useState<'map' | 'risks' | 'modifiers' | 'enemy' | 'presets' | null>(null);
   const [riskCanvasOpen, setRiskCanvasOpen] = useState(false);
   const [activeRiskGroup, setActiveRiskGroup] = useState<string | null>(null);
   const [handbook, setHandbook] = useState<BattleplanEnemy | null>(null);
+  const [teamOperators, setTeamOperators] = useState<ReadonlyMap<string, TeamDeployOverride>>(() => new Map());
+  const [activeSection, setActiveSection] = useState<string>('ccb-stage');
   const squad = useRef<HTMLDivElement>(null);
+  const handleTeamDeployChange = useCallback((next: ReadonlyMap<string, TeamDeployOverride>) => {
+    setTeamOperators(next);
+  }, []);
   useEffect(() => {
     if (window.location.hash !== '#ccb-squad') return;
     squad.current?.scrollIntoView();
     squad.current?.focus({ preventScroll: true });
   }, []);
+  useEffect(() => {
+    const ids = matrixMode
+      ? ['ccb-battlefields', 'ccb-indicators', 'ccb-stage', 'ccb-enemies', 'ccb-squad', 'ccb-guides']
+      : ['ccb-battlefields', 'ccb-stage', 'ccb-enemies', 'ccb-squad', 'ccb-guides'];
+    function syncActive() {
+      const offset = 150;
+      let current = ids[0];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= offset) current = id;
+      }
+      setActiveSection(current);
+    }
+    syncActive();
+    window.addEventListener('scroll', syncActive, { passive: true });
+    return () => window.removeEventListener('scroll', syncActive);
+  }, [matrixMode]);
 
   const map = season?.maps.find(row => row.id === mapId) ?? defaultSeasonMap(season);
   const identity = season && map ? `${season.id}/${map.id}` : '';
@@ -123,15 +145,23 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       const next = id === row.id ? undefined : details?.variants.find(other => other.id === id) ?? enemies.find(other => other.id === id);
       return next ? [[row.slug, { slug: next.slug, name: next.name, icon: next.icon }]] : [];
     }));
+    const { battle, blocked } = stageModifiers(details?.battle, active);
     return {
-      blockedTiles: stageModifiers(details?.battle, active).blocked,
+      blockedTiles: blocked,
       fieldedEnemies: fieldedMap,
       replacedEnemies: replaced,
       // Placed only when their route numbers are the map's own (BattleplanData.hiddenSpawnsPlaced).
       extraSpawns: hiddenSpawnsPlaced ? spawns : [],
       extraPaths: details?.hiddenPaths,
+      battleOverrides: {
+        initialDp: battle.initialDp ?? null,
+        dpRecovery: battle.dpRecovery ?? null,
+        deployment: battle.deployment ?? null,
+        life: battle.life ?? null,
+      },
+      teamOperators,
     };
-  }, [active, details?.battle, details?.hiddenSpawns, details?.hiddenPaths, details?.variants, enemies, hiddenSpawnsPlaced]);
+  }, [active, details?.battle, details?.hiddenSpawns, details?.hiddenPaths, details?.variants, enemies, hiddenSpawnsPlaced, teamOperators]);
 
   if (!season || !map) {
     return <main className={styles.workspace} data-mode={mode}><p className={styles.empty}>{T.noStage}</p></main>;
@@ -161,9 +191,16 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       {inline && <h2 className="section-title">Risks</h2>}
       <button className="ghost btn-sm" type="button" disabled={!selected.length} onClick={() => updateSelection(() => [])}>{T.clear}</button>
     </div>
-    <ContractBoard map={map} selected={selected} inDialog={!inline} currentGroupId={inline ? null : activeRiskGroup}
+    <ContractBoard map={map} selected={selected} currentGroupId={inline ? null : activeRiskGroup}
       onGroup={value => updateSelection(current => toggleContractGroup(current, value, all))}
-      onInspect={value => openRisks(value.id)} />
+      onInspect={value => {
+        if (inline) {
+          setActiveRiskGroup(value.id);
+          setRiskCanvasOpen(true);
+        } else {
+          openRisks(value.id);
+        }
+      }} />
     {inline && <button type="button" className="ghost btn-sm" aria-haspopup="dialog"
       onClick={() => setDialog('modifiers')}>Active modifiers</button>}
   </section>;
@@ -222,16 +259,14 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
         </div>
       </div>
       <nav className={styles.sectionNav} aria-label="Jump to section">
-        <a href="#ccb-battlefields" className="ghost btn-sm">{matrixMode ? MATRIX_TEXT.stagesJump : 'Battlefields'}</a>
-        {matrixMode && <a href="#ccb-indicators" className="ghost btn-sm">Indicators</a>}
-        <a href="#ccb-stage" className="ghost btn-sm">Stage</a>
-        <a href="#ccb-enemies" className="ghost btn-sm">Enemies</a>
-        <a href="#ccb-squad" className="ghost btn-sm">Operators</a>
-        <a href="#ccb-guides" className="ghost btn-sm">Guides</a>
+        <a href="#ccb-battlefields" className={styles.sectionLink} aria-current={activeSection === 'ccb-battlefields' ? 'location' : undefined}>{matrixMode ? MATRIX_TEXT.stagesJump : 'Battlefields'}</a>
+        {matrixMode && <a href="#ccb-indicators" className={styles.sectionLink} aria-current={activeSection === 'ccb-indicators' ? 'location' : undefined}>Indicators</a>}
+        <a href="#ccb-stage" className={styles.sectionLink} aria-current={activeSection === 'ccb-stage' ? 'location' : undefined}>Stage</a>
+        <a href="#ccb-enemies" className={styles.sectionLink} aria-current={activeSection === 'ccb-enemies' ? 'location' : undefined}>Enemies</a>
+        <a href="#ccb-squad" className={styles.sectionLink} aria-current={activeSection === 'ccb-squad' ? 'location' : undefined}>Operators</a>
+        <a href="#ccb-guides" className={styles.sectionLink} aria-current={activeSection === 'ccb-guides' ? 'location' : undefined}>Guides</a>
       </nav>
       <div className={styles.workspaceActions}>
-        <button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={!details?.preview && !details?.fullPreview && !details?.layout}
-          aria-label={T.mapOpen(map.name)} onClick={() => setDialog('map')}>Map</button>
         {!matrixMode && <button type="button" className={`ghost btn-sm ${styles.mobileRisks}`} aria-haspopup="dialog" onClick={() => openRisks(null)}>Risks</button>}
         <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => setDialog('presets')}>Presets</button>
         <div className={styles.riskReadout}>
@@ -258,10 +293,20 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
           score={score}
           max={max}
           activeGroupId={activeRiskGroup}
+          onSelectGroup={setActiveRiskGroup}
           onSelect={contract => updateSelection(current => toggleContract(current, contract, all))}
           onClear={() => updateSelection(() => [])}
           onOpenModifiers={() => setDialog('modifiers')}
-          onBack={() => setRiskCanvasOpen(false)}
+          onBack={() => {
+            const targetGroup = map.groups.find(group => group.id === activeRiskGroup);
+            setRiskCanvasOpen(false);
+            if (targetGroup) {
+              requestAnimationFrame(() => {
+                const selector = `[aria-label="View ${CSS.escape(targetGroup.name)} contracts"]`;
+                document.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true });
+              });
+            }
+          }}
         />
       ) : (
         <>
@@ -289,7 +334,6 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
               stageTileLegend={stageTileLegend}
               stageRules={stageRules}
               onOpenMap={() => setDialog('map')}
-              onOpenStage={() => setDialog('stage')}
             />
           </div>
         </>
@@ -310,12 +354,17 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
     />
 
     <div id="ccb-squad" ref={squad} className={styles.squadAnchor} tabIndex={-1}>
-      <OperatorComparison operators={operators} icons={operatorIcons ?? {}} contracts={active}
+      <OperatorComparison
+        operators={operators}
+        icons={operatorIcons ?? {}}
+        contracts={active}
+        onTeamDeployChange={handleTeamDeployChange}
         presetBoard={dialog === 'presets' ? {
           mode, matrix: matrixMode ? matrix : undefined,
           seasons, currentRisks: { seasonId: season.id, mapId: map.id, contracts: selected },
           onLoadRisks: loadRisks, onClose: close,
-        } : null} />
+        } : null}
+      />
     </div>
 
     <BattleplanGuides
@@ -328,10 +377,6 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
 
     {dialog === 'map' && details && <BattleplanDialog wide label={`${map.name}: ${T.map}`} onClose={close}>
       <BattleplanStageDetails map={map} contracts={active} />
-    </BattleplanDialog>}
-    {dialog === 'stage' && details && <BattleplanDialog wide label={`${map.name}: ${T.stageView}`} onClose={close}>
-      <StageView slug={map.stage} tileLegend={stageTileLegend} rules={stageRules}
-        note={active.length ? T.stageViewRules(stageRules.blockedTiles.size, stageRules.fieldedEnemies.size, Object.keys(stageRules.replacedEnemies).length) : undefined} />
     </BattleplanDialog>}
     {dialog === 'risks' && <BattleplanDialog label="Risks" className={styles.risksDialog} onClose={close}
       focusSection={activeRiskGroup === null ? null : riskSection(activeRiskGroup)}

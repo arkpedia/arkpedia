@@ -16,6 +16,7 @@ import { clampInteger } from '@/lib/operators/operatorStats';
 import BattleplanDialog from './BattleplanDialog';
 import PresetsDialog, { type PresetBoard } from './PresetsDialog';
 import StatComparison, { StatGlyph, formatStatValue, statChange } from './StatComparison';
+import type { TeamDeployOverride } from '@/components/stages/StageDeployBar';
 import shared from './Battleplan.module.css';
 import styles from './OperatorComparison.module.css';
 
@@ -37,11 +38,12 @@ const TEAM_COLUMNS = [
   { key: 'interval', label: 'Interval (s)' },
 ] as const;
 
-export default function OperatorComparison({ operators, icons, contracts, presetBoard }: {
+export default function OperatorComparison({ operators, icons, contracts, presetBoard, onTeamDeployChange }: {
   operators: string[];
   icons: Record<string, string>;
   contracts: Contract[];
   presetBoard: PresetBoard | null;
+  onTeamDeployChange?: (team: ReadonlyMap<string, TeamDeployOverride>) => void;
 }) {
   const account = useAccount();
   const [query, setQuery] = useState('');
@@ -133,6 +135,20 @@ export default function OperatorComparison({ operators, icons, contracts, preset
     }
     return { ...row, record, operator, build, stats: operator && build ? calculateOperatorBuild(operator, build, contracts) : null };
   });
+  const deploySummary = members.map(row => [
+    row.name,
+    row.stats?.modified.dp ?? null,
+    row.stats?.phase.elite ?? row.build?.elite ?? 2,
+  ] as const);
+  const deploySummaryKey = JSON.stringify(deploySummary);
+  useEffect(() => {
+    if (!onTeamDeployChange) return;
+    const next = new Map<string, TeamDeployOverride>();
+    for (const [name, dpCost, elite] of JSON.parse(deploySummaryKey) as [string, number | null, number][]) {
+      next.set(name, { dpCost, elite });
+    }
+    onTeamDeployChange(next);
+  }, [deploySummaryKey, onTeamDeployChange]);
   const selected = members.find(row => row.name === active);
   const teamNames = new Set(team.map(row => row.name));
   const matches = !query.trim() ? [] : getOperatorSearchResults(

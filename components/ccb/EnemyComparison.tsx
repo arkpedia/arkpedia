@@ -57,16 +57,6 @@ export default function EnemyComparison({
           {enemies.length}
           <span className="visually-hidden"> enemies</span>
         </span>
-        {activeEnemyId && (
-          <button
-            className="ghost btn-sm"
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => onInspect(activeEnemyId)}
-          >
-            Enemy stats
-          </button>
-        )}
       </div>
       {rows.length ? (
         <table className={styles.table} aria-label="Enemy stat comparison" role="table">

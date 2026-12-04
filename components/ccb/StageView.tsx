@@ -30,7 +30,7 @@ function loadStageDetail(url: string): Promise<StageDetailData> {
 
 /** The stage page's view of this battlefield, rendered inline in the Stage panel or in the wide dialog,
  *  under the ticked contracts' tile bans and enemy changes (`rules`). */
-export default function StageView({ slug, tileLegend, rules, note }: { slug: string; tileLegend: unknown; rules?: StageRules; note?: string }) {
+export default function StageView({ slug, tileLegend, rules, note, embedded = false }: { slug: string; tileLegend: unknown; rules?: StageRules; note?: string; embedded?: boolean }) {
   const contentUrl = useContentUrl();
   const url = contentUrl(`/stage-detail/${encodeURIComponent(slug)}.json`);
   // This page is not a content page: the one table the panel reads comes with the catalogue.
@@ -57,7 +57,7 @@ export default function StageView({ slug, tileLegend, rules, note }: { slug: str
   }, [url]);
   return <>
     {note && <p className="hint">{note}</p>}
-    {detail ? <ContentTablesContext.Provider value={tables}><StageDetailPanel key={detail.stage.slug} {...detail} now={now} rules={rules} /></ContentTablesContext.Provider>
+    {detail ? <ContentTablesContext.Provider value={tables}><StageDetailPanel key={detail.stage.slug} {...detail} now={now} rules={rules} embedded={embedded} /></ContentTablesContext.Provider>
       : <p className="hint">{failed ? T.stageViewFailed : T.stageViewLoading}</p>}
   </>;
 }

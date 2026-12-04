@@ -8,12 +8,11 @@ import styles from './Battleplan.module.css';
 
 type SelectionProps = { selected: string[]; names: Record<string, string>; onSelect: (contract: Contract) => void };
 
-export default function ContractBoard({ map, selected, onGroup, onInspect, inDialog = false, currentGroupId }: {
+export default function ContractBoard({ map, selected, onGroup, onInspect, currentGroupId }: {
   map: BattleplanMap;
   selected: string[];
   onGroup: (group: ContractGroup) => void;
   onInspect: (group: ContractGroup) => void;
-  inDialog?: boolean;
   currentGroupId?: string | null;
 }) {
   return <ul className={styles.riskChecklist}>{map.groups.map(group => {
@@ -28,7 +27,7 @@ export default function ContractBoard({ map, selected, onGroup, onInspect, inDia
           ref={input => { if (input) input.indeterminate = hasSelection && !complete; }}
           onChange={() => onGroup(group)} />
       </label>
-      <button type="button" className={`btn-bare ${styles.categoryDetails}`} aria-haspopup={inDialog ? undefined : 'dialog'}
+      <button type="button" className={`btn-bare ${styles.categoryDetails}`}
         aria-current={group.id === currentGroupId || undefined} aria-label={`View ${group.name} contracts`} onClick={() => onInspect(group)}>
         {icon ? <CcbGlyph kind="runeicon" id={icon} className={styles.categoryGlyph} /> : <span aria-hidden="true" />}
         <span>{group.name}</span>
