@@ -1,21 +1,31 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ContentContext } from '@/lib/content/context';
 import type { ContentRelease } from '@/lib/content/types';
 import type { CampaignEdit } from '@/lib/dashboard/campaignStore';
 import { samePlacements, type CampaignEvent } from '@/lib/sponsors/campaignSchedule';
 import { SPONSOR_PLACEMENTS, type SponsorArtwork, type SponsorCampaign } from '@/lib/sponsors/campaigns';
 import CampaignHistory from './CampaignHistory';
-import { useDashboardRequest } from './DashboardRequest';
+import { dashboardErrorMessage, formatLocalTimePreview, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import ArtworkPreview from './ArtworkPreview';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { loadAssetImage } from '@/lib/assets/assetRetry';
 import styles from './CampaignEditor.module.css';
 
 export interface Catalog { release?: ContentRelease | null; base: SponsorCampaign[]; edits: CampaignEdit[]; events: CampaignEvent[]; groups: Record<string, string> }
+type SaveAction = 'save' | 'restore' | 'remove';
 const blankArt: SponsorArtwork = { image: '', width: 0, height: 0, alt: '' };
 const blank: SponsorCampaign = { ...blankArt, id: '', sponsor: '', status: 'draft', url: '', placements: [...SPONSOR_PLACEMENTS], mainArtwork: null, startAt: null, endAt: null };
 export function campaignLabel(c: Pick<SponsorCampaign, 'id' | 'sponsor'>) {
   return c.id.split('-').map(word => word.toLowerCase() === c.sponsor.toLowerCase() ? c.sponsor : word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+
+function statusBadgeTone(group?: string): 'live' | 'waiting' | 'ended' | 'draft' {
+  if (!group) return 'draft';
+  const lower = group.toLowerCase();
+  if (lower.includes('live')) return 'live';
+  if (lower.includes('wait') || lower.includes('schedul')) return 'waiting';
+  if (lower.includes('end') || lower.includes('pause')) return 'ended';
+  return 'draft';
 }
 
 type Upload = { art: SponsorArtwork; encoded: string };
@@ -38,29 +48,56 @@ function ArtworkField({ title, art, fallback, shape, change, upload, clear, clea
 }) {
   const preview = art.image ? art : fallback;
   return <fieldset className={'panel ' + styles.artwork}><legend>{title}</legend>
-    {preview?.image && <ArtworkPreview art={preview} shape={shape} />}
-    {!preview?.image && empty && <p className="sub">{empty}</p>}
-    {!art.image && fallback?.image && <small>Using page artwork</small>}
-    <label>Image (600 KiB max)<input type="file" accept="image/png,image/jpeg,image/webp"
-      onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); }} /></label>
-    {art.image && <label>Image description<input type="text" required value={art.alt} onChange={e => change(e.target.value)} /></label>}
-    {clear && art.image && <button className="btn btn-sm" type="button" onClick={clear}>{clearLabel ?? 'Use page artwork on mobile'}</button>}
+    <div className={styles.artworkBody}>
+      {preview?.image && <ArtworkPreview art={preview} shape={shape} />}
+      {!preview?.image && empty && <p className="sub">{empty}</p>}
+      {!art.image && fallback?.image && <small>Using page artwork</small>}
+      <label>Image (600 KiB max)<input className={styles.fileInput} type="file" accept="image/png,image/jpeg,image/webp"
+        onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file); }} /></label>
+      {art.image && <label>Image description<input type="text" required value={art.alt} onChange={e => change(e.target.value)} /></label>}
+      {clear && art.image && <button className="btn btn-sm" type="button" onClick={clear}>{clearLabel ?? 'Use page artwork on mobile'}</button>}
+    </div>
   </fieldset>;
 }
 
-export default function CampaignEditor({ initial, historyId }: { initial: Catalog; historyId?: string }) {
+export default function CampaignEditor({ initial, historyId, historyTarget }: {
+  initial: Catalog; historyId?: string; historyTarget?: { id: string; seq: number } | null;
+}) {
+  const fetch = useDashboardRequest();
   const [catalog, setCatalog] = useState(initial);
-  const [selected, select] = useState(historyId ?? initial.base[0]?.id ?? '');
+  const [selected, select] = useState(historyTarget?.id ?? historyId ?? initial.base[0]?.id ?? '');
   const [draft, setDraft] = useState<SponsorCampaign>(blank);
   const [draftKey, setDraftKey] = useState(0);
+  const [formDirty, setFormDirty] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState('');
   const ids = [...new Set([...catalog.base.map(c => c.id), ...catalog.edits.filter(e => e.campaign).map(e => e.id)])];
   const records = ids.map(id => catalog.edits.find(e => e.id === id)?.campaign ?? catalog.base.find(c => c.id === id)!);
   const source = catalog.base.find(c => c.id === selected);
   const edit = catalog.edits.find(e => e.id === selected);
   const [message, setMessage] = useState('');
-  const [historyOpen, setHistoryOpen] = useState(!!historyId);
+  const [historyOpen, setHistoryOpen] = useState(!!(historyTarget?.id ?? historyId));
   const removed = !!edit && !edit.campaign && !source;
-  function startDraft(copy?: SponsorCampaign) {
+  const lastHistorySeq = useRef(historyTarget?.seq ?? 0);
+
+  function confirmDiscard(): boolean {
+    if (!formDirty) return true;
+    return window.confirm('Discard unsaved campaign changes?');
+  }
+
+  useEffect(() => {
+    if (!historyTarget || historyTarget.seq === lastHistorySeq.current) return;
+    lastHistorySeq.current = historyTarget.seq;
+    if (formDirty && !window.confirm('Discard unsaved campaign changes?')) return;
+    select(historyTarget.id);
+    setHistoryOpen(true);
+    setMessage('');
+    setRefreshError('');
+    setFormDirty(false);
+  }, [historyTarget, formDirty]);
+
+  function startDraft(copy?: SponsorCampaign, skipConfirm = false) {
+    if (!skipConfirm && !confirmDiscard()) return;
     setHistoryOpen(false);
     let id = '';
     if (copy) {
@@ -73,48 +110,85 @@ export default function CampaignEditor({ initial, historyId }: { initial: Catalo
     setDraftKey(n => n + 1);
     select('');
     setMessage('');
+    setRefreshError('');
+    setFormDirty(false);
   }
-  return <main className={styles.workspace}>
+
+  async function refreshCatalog() {
+    if (refreshing || !confirmDiscard()) return;
+    setRefreshing(true);
+    setRefreshError('');
+    try {
+      const response = await fetch('/api/dashboard/campaigns', { cache: 'no-store' });
+      const next = await readDashboardJson<Catalog>(response);
+      if (!response.ok || !next) throw new Error(dashboardErrorMessage(response, next, 'Could not refresh campaigns.'));
+      setCatalog(next);
+      setDraftKey(n => n + 1);
+      setFormDirty(false);
+      setMessage('Campaign catalog refreshed.');
+    } catch (err) {
+      setRefreshError(err instanceof Error ? err.message : 'Could not refresh campaigns.');
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  return <section className={styles.workspace}>
     <div className={'panel ' + styles.campaignBar}>
       <label className={styles.picker}>Campaign<StyledSelect label="Campaign" value={selected}
-        onChange={id => { select(id); setMessage(''); setHistoryOpen(false); }} options={[...(!selected ? [{ value: '', label: 'New draft' }] : []),
+        onChange={id => {
+          if (id === selected) return;
+          if (!confirmDiscard()) return;
+          select(id); setMessage(''); setRefreshError(''); setHistoryOpen(false); setFormDirty(false);
+        }} options={[...(!selected ? [{ value: '', label: 'New draft' }] : []),
           ...(removed ? [{ value: selected, label: campaignLabel({ id: selected, sponsor: '' }) + ' (removed)' }] : []),
           ...records.map(c => ({ value: c.id, label: campaignLabel(c), group: catalog.groups[c.id] }))]} /></label>
       <button type="button" className="btn-sm" onClick={() => startDraft()}>New draft</button>
       <button type="button" className="ghost" disabled={!selected || removed} onClick={() => startDraft(edit?.campaign ?? source)}>Duplicate</button>
+      <button type="button" className="btn-sm" disabled={refreshing} onClick={() => void refreshCatalog()}>
+        {refreshing ? 'Refreshing…' : 'Refresh'}
+      </button>
       {selected && !removed && <button type="button" className="filter-chip" aria-pressed={historyOpen} aria-expanded={historyOpen} aria-controls="campaign-history"
-        onClick={() => { setHistoryOpen(!historyOpen); setMessage(''); }}><span aria-hidden="true" className={styles.modeCheck}>✓</span>History</button>}
+        onClick={() => { setHistoryOpen(!historyOpen); setMessage(''); }}>
+        {historyOpen && <span aria-hidden="true" className={styles.modeCheck}>✓</span>}History</button>}
     </div>
+    {refreshError && <p role="alert">{refreshError}</p>}
     <ContentContext.Provider value={catalog.release ?? null}>
-      {removed ? <CampaignHistory campaignId={selected} currentRevision={edit.revision} /> : <CampaignForm key={selected + '-' + (edit?.revision ?? 0) + '-' + draftKey} source={source} edit={edit} selected={selected}
-        draft={draft} events={catalog.events} records={records} historyOpen={historyOpen}
+      {removed ? <CampaignHistory key={selected} campaignId={selected} currentRevision={edit.revision} /> : <CampaignForm key={selected + '-' + (edit?.revision ?? 0) + '-' + draftKey} source={source} edit={edit} selected={selected}
+        draft={draft} events={catalog.events} records={records} statusGroup={selected ? catalog.groups[selected] : 'New draft'} historyOpen={historyOpen}
         closeHistory={() => setHistoryOpen(false)}
-        onSave={(next, id) => {
-          setCatalog(next); setHistoryOpen(false);
-          if (id) select(id); else startDraft();
+        onDirtyChange={setFormDirty}
+        onSave={(next, id, action) => {
+          setCatalog(next); setHistoryOpen(false); setFormDirty(false); setRefreshError('');
+          if (id) select(id); else startDraft(undefined, true);
+          if (action === 'remove') { setMessage('Campaign removed.'); return; }
+          if (action === 'restore') { setMessage('Restored published version.'); return; }
           const group = next.groups[id];
           setMessage(group === 'Drafts' ? 'Draft saved.' : group === 'Waiting for Global dates'
             ? 'Saved. Waiting for confirmed Global dates.' : 'Saved. Open pages refresh campaigns within about two minutes.');
         }} />}
     </ContentContext.Provider>
-    <p role="status">{message}</p>
-  </main>;
+    {message && <p role="status">{message}</p>}
+  </section>;
 }
 
-function CampaignForm({ source, edit, selected, draft, events, records, historyOpen, closeHistory, onSave }: {
+function CampaignForm({ source, edit, selected, draft, events, records, statusGroup, historyOpen, closeHistory, onDirtyChange, onSave }: {
   source?: SponsorCampaign; edit?: CampaignEdit; selected: string;
-  draft: SponsorCampaign; events: CampaignEvent[]; records: SponsorCampaign[];
-  historyOpen: boolean; closeHistory: () => void;
-  onSave: (next: Catalog, id: string) => void;
+  draft: SponsorCampaign; events: CampaignEvent[]; records: SponsorCampaign[]; statusGroup?: string;
+  historyOpen: boolean; closeHistory: () => void; onDirtyChange: (dirty: boolean) => void;
+  onSave: (next: Catalog, id: string, action: SaveAction) => void;
 }) {
   const fetch = useDashboardRequest();
-  const [c, set] = useState<SponsorCampaign>(edit?.campaign ?? source ?? draft);
-  const [timing, setTiming] = useState((edit?.campaign ? edit.followsRelease : !!source) ? 'published'
-    : c.eventActivityId || !selected ? 'event' : 'fixed');
+  const initialCampaign = useMemo(() => edit?.campaign ?? source ?? draft, [edit, source, draft]);
+  const initialTiming = useMemo(() => (edit?.campaign ? edit.followsRelease : !!source) ? 'published'
+    : initialCampaign.eventActivityId || !selected ? 'event' : 'fixed', [edit, source, initialCampaign.eventActivityId, selected]);
+  const [c, set] = useState<SponsorCampaign>(initialCampaign);
+  const [timing, setTiming] = useState(initialTiming);
   const onlyHome = c.placements.length === 1 && c.placements[0] === 'home';
   const separateMain = c.placements.includes('home') && (!onlyHome || c.mainArtwork !== undefined);
   const mainArt = c.mainArtwork === undefined ? c : c.mainArtwork ?? blankArt;
   const event = events.find(e => e.id === c.eventActivityId);
+  const publishedEvent = source?.eventActivityId ? events.find(e => e.id === source.eventActivityId) : undefined;
   const previous = records.find(r => r.id === c.replacesCampaignId && r.id !== c.id && r.status === 'active' && samePlacements(r, c));
   const replacements = records.filter(r => r.id !== c.id && r.status === 'active' && samePlacements(r, c));
   const eventOptions = events.map(e => ({ value: e.id, label: e.name }));
@@ -123,10 +197,21 @@ function CampaignForm({ source, edit, selected, draft, events, records, historyO
   const [desktop, setDesktop] = useState<string>();
   const [mobile, setMobile] = useState<string>();
   const saveButton = useRef<HTMLButtonElement>(null);
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const [restored, setRestored] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const patch = (fields: Partial<SponsorCampaign>) => set(old => ({ ...old, ...fields }));
+
+  const dirty = useMemo(() => (
+    timing !== initialTiming
+    || !!main || !!desktop || !!mobile
+    || JSON.stringify(c) !== JSON.stringify(initialCampaign)
+  ), [c, initialCampaign, timing, initialTiming, main, desktop, mobile]);
+
+  useUnsavedChangesGuard(dirty);
+  useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
   async function upload(file: File, slot: 'main' | 'page' | 'mobile') {
     setBusy(true); setError(''); setRestored('');
@@ -140,6 +225,12 @@ function CampaignForm({ source, edit, selected, draft, events, records, historyO
   }
 
   async function save(reset = false, status = c.status) {
+    if (reset) {
+      const prompt = source
+        ? 'Restore the published version? Any admin overrides and unsaved edits for this campaign will be discarded.'
+        : 'Remove this campaign? This deletes the draft from the admin catalog.';
+      if (!window.confirm(prompt)) return;
+    }
     setBusy(true); setError('');
     try {
       const image = desktop ? '' : c.image;
@@ -153,9 +244,10 @@ function CampaignForm({ source, edit, selected, draft, events, records, historyO
       const response = await fetch('/api/dashboard/campaigns', { method: 'POST',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id, revision: edit?.revision ?? 0,
           campaign: reset ? null : campaign, creating: !selected, followsRelease: timing === 'published', mainUpload: main, desktopUpload: desktop, mobileUpload: mobile }) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Save failed.');
-      onSave(result, reset && !source ? '' : c.id);
+      const result = await readDashboardJson<Catalog>(response);
+      if (!response.ok || !result) throw new Error(dashboardErrorMessage(response, result, 'Save failed.'));
+      const action: SaveAction = reset ? (source ? 'restore' : 'remove') : 'save';
+      onSave(result, reset && !source ? '' : c.id, action);
     } catch (err) { setError(err instanceof Error ? err.message : 'Save failed.'); }
     finally { setBusy(false); }
   }
@@ -165,7 +257,23 @@ function CampaignForm({ source, edit, selected, draft, events, records, historyO
     const button = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     void save(false, button?.value === 'schedule' ? 'active' : c.status);
   }
-  const incomplete = !(onlyHome && separateMain ? mainArt.image : c.image) || !c.placements.length || (timing === 'event' && !c.eventActivityId);
+
+  function handleInvalid(e: FormEvent<HTMLFormElement>) {
+    const target = e.target;
+    if (!(target instanceof HTMLElement)) return;
+    if (detailsRef.current && detailsRef.current.contains(target) && !detailsRef.current.open) {
+      detailsRef.current.open = true;
+      setError('Complete the required fields in Campaign details before saving.');
+      requestAnimationFrame(() => target.focus());
+    }
+  }
+
+  const missingReasons: string[] = [];
+  if (!(onlyHome && separateMain ? mainArt.image : c.image)) missingReasons.push('artwork');
+  if (!c.placements.length) missingReasons.push('at least one placement');
+  if (timing === 'event' && !c.eventActivityId) missingReasons.push('a Global event');
+  const incomplete = missingReasons.length > 0;
+
   function restoreArtwork(version: SponsorCampaign, label: string) {
     const { image, width, height, alt } = version;
     patch({ image, width, height, alt, mainArtwork: version.mainArtwork, mobileArtwork: c.placements.includes('header') ? version.mobileArtwork : undefined });
@@ -175,17 +283,22 @@ function CampaignForm({ source, edit, selected, draft, events, records, historyO
     requestAnimationFrame(() => saveButton.current?.focus());
   }
   return <><section id="campaign-history" hidden={!historyOpen}>
-    {historyOpen && <CampaignHistory campaignId={selected} source={source} currentRevision={edit?.revision ?? 0}
+    {historyOpen && <CampaignHistory key={selected} campaignId={selected} source={source} currentRevision={edit?.revision ?? 0}
       disabled={busy} restore={restoreArtwork} />}
-  </section><form hidden={historyOpen} onSubmit={submit}><fieldset disabled={busy} className={styles.form}>
+  </section><form hidden={historyOpen} onSubmit={submit} onInvalid={handleInvalid}><fieldset disabled={busy} className={styles.form}>
     <div className={styles.fields}>
-      <h2 className="section-title">{selected ? campaignLabel(c) : 'New draft'}</h2>
+      <div className={styles.formHeader}>
+        <h2 className="section-title">{selected ? campaignLabel(c) : 'New draft'}</h2>
+        {statusGroup && <span className={styles.statusBadge} data-tone={statusBadgeTone(statusGroup)}>{statusGroup}</span>}
+      </div>
       <label>Timing<StyledSelect label="Timing" value={timing} onChange={setTiming} options={[
         { value: 'event', label: 'Follow a Global event' }, { value: 'fixed', label: 'Set dates or run continuously' },
         ...(source ? [{ value: 'published', label: 'Follow published campaign schedule' }] : []),
       ]} /></label>
       {timing === 'published' && source?.eventActivityId && <p className="notice">
-        {events.find(e => e.id === source.eventActivityId)?.name ?? source.eventActivityId} · Waiting for Global dates
+        {publishedEvent?.name ?? source.eventActivityId} · {publishedEvent?.startAt
+          ? 'Confirmed Global opening · ' + new Date(publishedEvent.startAt).toUTCString()
+          : 'Waiting for Global dates'}
       </p>}
       {timing === 'event' && <>
         <label>Global event<StyledSelect label="Global event" value={c.eventActivityId ?? ''} placeholder="Choose an event"
@@ -200,8 +313,16 @@ function CampaignForm({ source, edit, selected, draft, events, records, historyO
           {c.status === 'draft' && ' Choose Schedule campaign when ready.'}
         </p>}
       </>}
-      {timing === 'fixed' && (['startAt','endAt'] as const).map(key => <label key={key}>{key === 'startAt' ? 'Starts' : 'Ends'} (optional, with timezone)
-        <input type="text" placeholder="2026-12-01T15:00:00Z" value={c[key] ?? ''} onChange={e => patch({ [key]: e.target.value || null })} /></label>)}
+      {timing === 'fixed' && (['startAt','endAt'] as const).map(key => {
+        const value = c[key] ?? '';
+        const preview = formatLocalTimePreview(value);
+        return <label key={key}>{key === 'startAt' ? 'Starts' : 'Ends'} (optional, with timezone)
+          <input type="text" placeholder="2026-12-01T15:00:00Z" value={value} onChange={e => patch({ [key]: e.target.value || null })} />
+          <small className="hint">{value
+            ? (preview ?? 'Enter an ISO 8601 date with timezone, e.g. 2026-12-01T15:00:00Z.')
+            : 'ISO 8601 format with timezone, e.g. 2026-12-01T15:00:00Z.'}</small>
+        </label>;
+      })}
       <fieldset className={styles.placements}><legend>Placements</legend>{SPONSOR_PLACEMENTS.map(placement => <label key={placement} className="check"><input type="checkbox"
         checked={c.placements.includes(placement)} onChange={event => patch({
           placements: event.target.checked ? [...c.placements, placement] : c.placements.filter(value => value !== placement),
@@ -218,12 +339,12 @@ function CampaignForm({ source, edit, selected, draft, events, records, historyO
         change={alt => patch({ mobileArtwork: { ...(c.mobileArtwork ?? blankArt), alt } })} upload={f => upload(f, 'mobile')}
         clear={() => { patch({ mobileArtwork: undefined }); setMobile(undefined); }} />}
     </div>
-    <details className={'panel ' + styles.details} open={!selected && !draft.sponsor}>
+    <details ref={detailsRef} className={'panel ' + styles.details} open={!selected && !draft.sponsor}>
       <summary>Campaign details</summary>
       <div className={styles.detailsGrid}>
       <label>Campaign ID<input type="text" required pattern="[a-z0-9][a-z0-9\-]*" maxLength={100} readOnly={!!selected} value={c.id} onChange={e => patch({ id: e.target.value })} /></label>
       <label>Sponsor or site name<input type="text" required value={c.sponsor} onChange={e => patch({ sponsor: e.target.value })} /></label>
-      <label>Destination (HTTPS or Arkpedia path)<input type="text" required value={c.url ?? ''} placeholder="/music/discover" onChange={e => patch({ url: e.target.value })} /></label>
+      <label>Destination (HTTPS or Arkpedia path)<input type="text" required={c.status === 'active'} value={c.url ?? ''} placeholder="/music/discover" onChange={e => patch({ url: e.target.value })} /></label>
       <label>Status<StyledSelect label="Status" value={c.status} onChange={status => patch({ status: status as SponsorCampaign['status'] })}
         options={[{ value: 'active', label: 'Active' }, { value: 'ended', label: 'Paused' }, { value: 'draft', label: 'Draft' }]} /></label>
       </div>
@@ -232,6 +353,7 @@ function CampaignForm({ source, edit, selected, draft, events, records, historyO
       {c.status === 'draft' ? 'Save draft' : c.status === 'active' && timing === 'event' ? 'Schedule campaign' : 'Save campaign'}</button>
       {c.status === 'draft' && timing === 'event' && <button className="btn-sm" type="submit" value="schedule" disabled={incomplete}>Schedule campaign</button>}
       {edit?.campaign && <button className={source ? 'ghost' : 'danger'} type="button" onClick={() => void save(true)}>{source ? 'Restore published version' : 'Remove campaign'}</button>}
+      {incomplete && <small className="hint">Add {missingReasons.join(', ')} to save.</small>}
       {restored && <p role="status">{restored}</p>}
       {error && <p role="alert">{error}</p>}</div>
   </fieldset></form></>;

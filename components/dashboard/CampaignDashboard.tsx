@@ -46,12 +46,11 @@ const releaseViews = [
 ] as const;
 
 const navigationViews = [{ value: 'menu', label: 'Menu layout' }, { value: 'unlisted', label: 'Unlisted pages' }] as const;
-const reviewSections = sections.filter(section => ['campaigns', 'releases', 'navigation'].includes(section.value));
 
 export default function CampaignDashboard({ catalog, historyId, sample = false, sampleReleases }: DashboardProps) {
   const router = useRouter();
   const view = router.query.tab;
-  const options = sample ? reviewSections : sections;
+  const options = sections;
   const tab = view === 'updates' ? 'releases' : view === 'visibility' ? 'navigation' : options.find(section => section.value === view)?.value ?? 'campaigns';
   const navigationView = view === 'visibility' || router.query.view === 'unlisted' ? 'unlisted' : 'menu';
   const campaignView = campaignViews.find(option => option.value === view)?.value ?? 'campaigns';
@@ -59,15 +58,20 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
   const announcementsActive = tab === 'releases' && releaseView === 'announcements';
   const queueActive = tab === 'releases' && releaseView === 'queue';
   const [openedGuides, setOpenedGuides] = useState(tab === 'guides');
+  const [openedPolls, setOpenedPolls] = useState(tab === 'polls');
   const [openedAnnouncements, setOpenedAnnouncements] = useState(announcementsActive);
   const offlineEventsActive = tab === 'releases' && releaseView === 'offline-events';
   const [openedOfflineEvents, setOpenedOfflineEvents] = useState(offlineEventsActive);
   const [openedQueue, setOpenedQueue] = useState(queueActive);
   const [openedMaintenance, setOpenedMaintenance] = useState(tab === 'maintenance');
   const [openedNavigation, setOpenedNavigation] = useState(tab === 'navigation' && navigationView === 'menu');
+  const [historyTarget, setHistoryTarget] = useState<{ id: string; seq: number } | null>(
+    historyId ? { id: historyId, seq: 0 } : null,
+  );
 
   function selectView(value: string, subview?: string) {
     // Keep in-progress drafts and release notes when switching sections.
+    if (tab === 'polls') setOpenedPolls(true);
     if (announcementsActive) setOpenedAnnouncements(true);
     if (queueActive) setOpenedQueue(true);
     if (offlineEventsActive) setOpenedOfflineEvents(true);
@@ -76,12 +80,22 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
   }
 
+  function openCampaignHistory(id: string) {
+    setHistoryTarget(prev => ({ id, seq: (prev?.seq ?? 0) + 1 }));
+    void router.replace(
+      { pathname: router.pathname, query: { tab: 'campaigns', history: id } },
+      undefined,
+      { shallow: true, scroll: false },
+    );
+  }
+
   const title = sample ? 'Admin Preview' : 'Arkpedia admin';
-  return <>
+  return <div className={styles.dashboardShell}>
     <PageHeader eyebrow="Arkpedia // Editorial workspace" title={title} slim compact />
     {sample && <div className={styles.workspace}><p className="notice">This Preview uses sample data. Draft edits stay in this tab.</p></div>}
     <Tabs id="dashboard" label="Admin sections" className={styles.tabStrip} options={options} value={tab} onChange={value => {
       if (value === 'guides') setOpenedGuides(true);
+      if (value === 'polls') setOpenedPolls(true);
       if (value === 'maintenance') setOpenedMaintenance(true);
       selectView(value);
     }} />
@@ -89,20 +103,20 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       <Tabs id="dashboard-campaigns" label="Ad campaign views" className={`${styles.tabStrip} ${styles.subTabs}`}
         options={campaignViews} value={campaignView} onChange={selectView} />
       <div {...tabPanelProps('dashboard-campaigns', 'campaigns')} hidden={campaignView !== 'campaigns'}>
-        {catalog ? <CampaignEditor key={historyId} initial={catalog} historyId={historyId} /> : <p role="alert">Campaign storage is unavailable.</p>}
+        {catalog ? <CampaignEditor initial={catalog} historyId={historyId} historyTarget={historyTarget} /> : <p role="alert">Campaign storage is unavailable.</p>}
       </div>
       <div {...tabPanelProps('dashboard-campaigns', 'rotation')} hidden={campaignView !== 'rotation'}>
         <CampaignRotations active={tab === 'campaigns' && campaignView === 'rotation'} />
       </div>
       <div {...tabPanelProps('dashboard-campaigns', 'recent')} hidden={campaignView !== 'recent'}>
-        {tab === 'campaigns' && campaignView === 'recent' && <RecentCampaignChanges base={catalog?.base} historyPath={router.pathname} />}
+        {tab === 'campaigns' && campaignView === 'recent' && <RecentCampaignChanges base={catalog?.base} historyPath={router.pathname} onOpenHistory={openCampaignHistory} />}
       </div>
     </div>
     <div {...tabPanelProps('dashboard', 'guides')} hidden={tab !== 'guides'}>
-      {(tab === 'guides' || openedGuides) && <ContentContext.Provider value={catalog?.release ?? null}><OperatorGuides /></ContentContext.Provider>}
+      {(tab === 'guides' || openedGuides) && <ContentContext.Provider value={catalog?.release ?? null}><OperatorGuides sample={sample} /></ContentContext.Provider>}
     </div>
     <div {...tabPanelProps('dashboard', 'polls')} hidden={tab !== 'polls'}>
-      {tab === 'polls' && <PollControls />}
+      {(tab === 'polls' || openedPolls) && <PollControls sample={sample} />}
     </div>
     <div {...tabPanelProps('dashboard', 'navigation')} hidden={tab !== 'navigation'}>
       <Tabs id="dashboard-navigation" label="Navigation views" className={`${styles.tabStrip} ${styles.subTabs}`}
@@ -131,6 +145,7 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       </div>
     </div>
     <div {...tabPanelProps('dashboard', 'maintenance')} hidden={tab !== 'maintenance'}>
-      {(tab === 'maintenance' || openedMaintenance) && <PageMaintenance />}
-    </div></>;
+      {(tab === 'maintenance' || openedMaintenance) && <PageMaintenance active={tab === 'maintenance'} />}
+    </div>
+  </div>;
 }

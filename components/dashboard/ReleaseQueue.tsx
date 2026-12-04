@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import { LIVE_ORIGIN, PREVIEW_ORIGIN, reviewPaths, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData } from '@/lib/release-queue/types';
 import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/lib/site-updates/types';
+import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import styles from './ReleaseQueue.module.css';
 
 export interface ReleaseQueueClient {
@@ -11,18 +12,20 @@ export interface ReleaseQueueClient {
   send(command: ReleaseCommand): Promise<ReleaseQueueData>;
 }
 
-async function result(response: Response): Promise<ReleaseQueueData> {
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw Error(data?.error ?? 'The release queue is unavailable.');
+async function readReleaseQueue(response: Response): Promise<ReleaseQueueData> {
+  const data = await readDashboardJson<ReleaseQueueData>(response);
+  if (!response.ok || !data) throw Error(dashboardErrorMessage(response, data, 'The release queue is unavailable.'));
   return data;
 }
 
-const admin: ReleaseQueueClient = {
-  load: async signal => result(await fetch('/api/dashboard/releases', { cache: 'no-store', signal })),
-  send: async command => result(await fetch('/api/dashboard/releases', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command),
-  })),
-};
+function createAdminClient(request: typeof fetch): ReleaseQueueClient {
+  return {
+    load: async signal => readReleaseQueue(await request('/api/dashboard/releases', { cache: 'no-store', signal })),
+    send: async command => readReleaseQueue(await request('/api/dashboard/releases', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command),
+    })),
+  };
+}
 
 const labels = {
   queued: 'Queued',
@@ -40,34 +43,56 @@ const messageOf = (error: unknown) => error instanceof Error ? error.message : '
 
 const archived = (entry: ReleaseEntry) => entry.state === 'published' || entry.state === 'superseded';
 
+function formatTimestamp(ms?: number): string {
+  if (!ms || !Number.isFinite(ms)) return '';
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
+}
+
 function initialRelease(data: ReleaseQueueData) {
   return data.entries.find(entry => entry.state === 'publishing')
     ?? data.entries.find(entry => entry.state === 'queued' && entry.source === data.readySource)
     ?? data.entries.find(entry => !archived(entry));
 }
 
-export default function ReleaseQueue({ client = admin, demo = false }: { client?: ReleaseQueueClient; demo?: boolean }) {
+export default function ReleaseQueue({ client, demo = false }: { client?: ReleaseQueueClient; demo?: boolean }) {
+  const request = useDashboardRequest();
+  const activeClient = useMemo(() => client ?? createAdminClient(request), [client, request]);
   const Workspace = demo ? 'main' : 'section';
   const [data, setData] = useState<ReleaseQueueData | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [note, setNote] = useState<UpdateContent | null>(null);
+  const [noteEdited, setNoteEdited] = useState(false);
   const [dialog, setDialog] = useState<'queue' | 'note' | 'publish' | null>(null);
   const [pr, setPr] = useState('');
   const [paths, setPaths] = useState('');
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [historyFilter, setHistoryFilter] = useState<'all' | 'published' | 'superseded'>('all');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
   const [unconfirmed, setUnconfirmed] = useState<{ source: string; message: string }>();
   const detailsId = useId();
   const detailsHeading = useRef<HTMLHeadingElement>(null);
   const focusDetails = useRef(false);
+  const noteEditedRef = useRef(false);
+  const selectedRef = useRef<string | null>(null);
+  noteEditedRef.current = noteEdited;
+  selectedRef.current = selected;
   const entry = data?.entries.find(row => row.source === selected);
-  const dirty = JSON.stringify(note) !== JSON.stringify(entry?.note ?? null);
+  const dirty = noteEdited && JSON.stringify(note) !== JSON.stringify(entry?.note ?? null);
+  useUnsavedChangesGuard(dirty);
   const active = data?.entries.find(row => row.state === 'publishing');
   const publishingSource = active?.source;
   const publishingRevision = active?.revision;
   const current = !!entry && entry.source === data?.previewSource;
   const ready = !!entry && entry.source === data?.readySource;
   const reviewOrigin = entry?.state === 'superseded' ? null : data?.staged ? entry?.reviewOrigin : current ? PREVIEW_ORIGIN : null;
+
+  function updateNote(next: UpdateContent | null) {
+    setNote(next);
+    setNoteEdited(true);
+    setStatusMessage('');
+  }
 
   function status(row: ReleaseEntry) {
     if (row.source === unconfirmed?.source) return 'publishing';
@@ -81,28 +106,31 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   async function load() {
     setBusy(true);
     setError('');
+    setStatusMessage('');
     try {
-      const next = await client.load();
+      const next = await activeClient.load();
       setData(next);
       const nextSelection = next.entries.find(row => row.source === selected) ?? initialRelease(next);
       setSelected(nextSelection?.source ?? null);
       setNote(nextSelection?.note ?? null);
+      setNoteEdited(false);
     } catch (error) { setError(messageOf(error)); }
     finally { setBusy(false); }
   }
 
   useEffect(() => {
     const controller = new AbortController();
-    void client.load(controller.signal).then(value => {
+    void activeClient.load(controller.signal).then(value => {
       if (controller.signal.aborted) return;
       const first = initialRelease(value);
       setData(value);
       setSelected(first?.source ?? null);
       setNote(first?.note ?? null);
+      setNoteEdited(false);
     })
       .catch(error => { if (!controller.signal.aborted) setError(messageOf(error)); });
     return () => controller.abort();
-  }, [client]);
+  }, [activeClient]);
 
   useEffect(() => {
     if ((!publishingSource && !unconfirmed) || busy) return;
@@ -111,10 +139,14 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
     async function poll() {
       try {
         const next = publishingSource && publishingRevision !== undefined
-          ? await client.send({ action: 'refresh', source: publishingSource, revision: publishingRevision }).catch(() => client.load())
-          : await client.load();
+          ? await activeClient.send({ action: 'refresh', source: publishingSource, revision: publishingRevision }).catch(() => activeClient.load())
+          : await activeClient.load();
         if (!valid) return;
         setData(next);
+        if (!noteEditedRef.current) {
+          const currentRow = next.entries.find(row => row.source === selectedRef.current);
+          if (currentRow) setNote(currentRow.note);
+        }
         if (unconfirmed) {
           const state = next.entries.find(row => row.source === unconfirmed.source)?.state;
           if (state !== 'publishing' && state !== 'published') setError(unconfirmed.message);
@@ -128,39 +160,50 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
       }
     }
     return () => { valid = false; window.clearTimeout(timer); };
-  }, [publishingSource, publishingRevision, unconfirmed, busy, client]);
+  }, [publishingSource, publishingRevision, unconfirmed, busy, activeClient]);
 
   useEffect(() => {
-    if (focusDetails.current) detailsHeading.current?.focus();
+    if (focusDetails.current) {
+      detailsHeading.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      detailsHeading.current?.focus();
+    }
     focusDetails.current = false;
   }, [selected]);
 
   function choose(row: ReleaseEntry) {
     const compact = window.matchMedia('(max-width: 720px)').matches;
     if (selected === row.source) {
-      if (compact) detailsHeading.current?.focus();
+      if (compact) {
+        detailsHeading.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        detailsHeading.current?.focus();
+      }
       return;
     }
     if (dirty && !window.confirm('Discard the unsaved release note?')) return;
     focusDetails.current = compact;
     setSelected(row.source);
     setNote(row.note);
+    setNoteEdited(false);
     setError('');
+    setStatusMessage('');
   }
 
   async function send(command: ReleaseCommand) {
     if (busy) return;
     setBusy(true);
     setError('');
+    setStatusMessage('');
     try {
-      const next = await client.send(command);
+      const next = await activeClient.send(command);
       setData(next);
       if (command.action === 'queue') {
         const row = next.entries.find(row => row.source === next.previewSource && row.pullRequest === command.pullRequest);
-        if (row) { setSelected(row.source); setNote(row.note); }
+        if (row) { setSelected(row.source); setNote(row.note); setNoteEdited(false); }
         setPr(''); setPaths('');
       } else if (command.action === 'save-note') {
         setNote(next.entries.find(row => row.source === command.source)?.note ?? null);
+        setNoteEdited(false);
+        setStatusMessage('Update note saved.');
       }
       setDialog(null);
     } catch (error) {
@@ -168,7 +211,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
       const publication = command.action === 'publish' || command.action === 'refresh';
       // Recover the persisted state without discarding a locally edited note.
       try {
-        const next = await client.load();
+        const next = await activeClient.load();
         setData(next);
         if (!publication || !next.entries.some(row => row.source === command.source && (row.state === 'publishing' || row.state === 'published'))) {
           setError(message);
@@ -177,7 +220,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
         if (command.action === 'publish' && !demo) setUnconfirmed({ source: command.source, message });
         else if (command.action !== 'refresh' || demo) setError(message);
       }
-      setDialog(null);
+      if (command.action !== 'queue') setDialog(null);
     } finally { setBusy(false); }
   }
 
@@ -191,17 +234,39 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
   }
 
   const message = error && <p role="alert" className="notice notice-danger">{error}</p>;
-  const history = data?.entries.filter(archived) ?? [];
+  const history = useMemo(() => {
+    const rows = (data?.entries.filter(archived) ?? []).slice();
+    rows.sort((a, b) => (
+      b.pullRequest - a.pullRequest
+      || (a.state === 'published' ? -1 : b.state === 'published' ? 1 : 0)
+      || (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
+    ));
+    return rows;
+  }, [data]);
+  const filteredHistory = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    return history.filter(row => {
+      if (historyFilter !== 'all' && row.state !== historyFilter) return false;
+      if (!q) return true;
+      return row.title.toLowerCase().includes(q)
+        || String(row.pullRequest).includes(q)
+        || row.source.toLowerCase().includes(q);
+    });
+  }, [history, historyQuery, historyFilter]);
   const visible = data?.entries.filter(row => !archived(row)) ?? [];
-  const releaseList = (rows: ReleaseEntry[]) => <ul>{rows.map(row => <li key={row.source}>
-    <button className={`btn-bare pick-card release-status-panel ${styles.releaseChoice}`} data-release-status={status(row)} type="button"
-      disabled={busy} aria-pressed={selected === row.source} aria-controls={entry ? detailsId : undefined} onClick={() => choose(row)}>
-      <strong>{row.title}</strong>
-      <span className={styles.metadata}>
-        <span className="release-status-label">{statusLabel(row)}</span><span className="hint">PR #{row.pullRequest}</span>
-      </span>
-    </button>
-  </li>)}</ul>;
+  const releaseList = (rows: ReleaseEntry[]) => <ul>{rows.map(row => {
+    const stamp = formatTimestamp(row.updatedAt);
+    return <li key={row.source}>
+      <button className={`btn-bare pick-card release-status-panel ${styles.releaseChoice}`} data-release-status={status(row)} type="button"
+        disabled={busy} aria-pressed={selected === row.source} aria-controls={entry ? detailsId : undefined} onClick={() => choose(row)}>
+        <strong>{row.title}</strong>
+        <span className={styles.metadata}>
+          <span className="release-status-label">{statusLabel(row)}</span>
+          <span className="hint">PR #{row.pullRequest}{stamp ? ` · ${stamp}` : ''}</span>
+        </span>
+      </button>
+    </li>;
+  })}</ul>;
 
   return <Workspace className={styles.workspace} aria-label="Release queue">
     {dialog !== 'queue' && message}
@@ -210,7 +275,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
       <div className={styles.toolbar}>
         <h2 className="section-title">Release queue</h2>
         <div className={styles.row}>
-          <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => { setError(''); setDialog('queue'); }}>{data.staged ? 'Queue checked build' : 'Queue Preview'}</button>
+          <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setDialog('queue')}>{data.staged ? 'Queue checked build' : 'Queue Preview'}</button>
           <button type="button" className="ghost btn-sm" disabled={busy} aria-label="Refresh queue" onClick={() => {
             if (!dirty || window.confirm('Discard the unsaved release note?')) void load();
           }}>Refresh</button>
@@ -225,11 +290,25 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
             {visible.length ? releaseList(visible) : !data.build && <p className="sub">No active releases.</p>}
           </section>
           {history.length > 0 && <details className={styles.history}>
-            <summary>Release history</summary>
-            {releaseList(history)}
+            <summary>Release history ({history.length})</summary>
+            <div className={styles.historyControls}>
+              <input type="search" aria-label="Filter release history" placeholder="Filter by title, PR #, or commit…"
+                value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} />
+              <div className={styles.row} role="group" aria-label="History state filter">
+                {(['all', 'published', 'superseded'] as const).map(value => (
+                  <button key={value} type="button" className="filter-chip" aria-pressed={historyFilter === value}
+                    onClick={() => setHistoryFilter(value)}>
+                    {value === 'all' ? 'All' : value === 'published' ? 'Published' : 'Superseded'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className={styles.historyList}>
+              {filteredHistory.length ? releaseList(filteredHistory) : <p className="sub">No matching releases.</p>}
+            </div>
           </details>}
         </div>
-        {entry && <section id={detailsId} className={'panel release-status-panel ' + styles.detail} data-release-status={status(entry)} aria-label="Release details">
+        {entry ? <section id={detailsId} className={'panel release-status-panel ' + styles.detail} data-release-status={status(entry)} aria-label="Release details">
           <div className={styles.detailHeader}>
             <div className={styles.identity}>
               <h2 ref={detailsHeading} tabIndex={-1} className="entity-title entity-title-sm entity-title-name">{entry.title}</h2>
@@ -239,6 +318,7 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
                   <a href={'https://github.com/arkpedia/arkpedia/pull/' + entry.pullRequest} target="_blank" rel="noreferrer">PR #{entry.pullRequest} <ExternalLinkIcon /></a>
                   <code title={entry.source}>{entry.source.slice(0, 12)}</code>
                 </>}
+                {entry.updatedAt && <span className="hint">{formatTimestamp(entry.updatedAt)}</span>}
               </div>
             </div>
             {entry.state === 'queued' && ready && <button className="primary btn-sm" type="button"
@@ -265,16 +345,20 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
           {entry.state === 'superseded' && <p className="notice">A published build includes or replaces this release.</p>}
           {entry.state === 'queued' ? <fieldset className={styles.note} disabled={busy || entry.source === unconfirmed?.source}>
             <legend className="visually-hidden">Update note</legend>
-            <label className="check"><input type="checkbox" checked={note !== null} onChange={event => setNote(event.target.checked ? entry.note ?? emptyNote : null)} />Include an update note</label>
+            <label className="check"><input type="checkbox" checked={note !== null} onChange={event => updateNote(event.target.checked ? entry.note ?? emptyNote : null)} />Include an update note</label>
             {note && <>
-              <label>Note title<input type="text" maxLength={UPDATE_TITLE_LENGTH} value={note.title} onChange={event => setNote({ ...note, title: event.target.value })} /></label>
-              <label>Update notes<textarea rows={4} maxLength={UPDATE_BODY_LENGTH} value={note.body} onChange={event => setNote({ ...note, body: event.target.value })} /></label>
-              <label className="check"><input type="checkbox" checked={note.major} onChange={event => setNote({ ...note, major: event.target.checked })} />Show as a major-update pop-up</label>
+              <label><span className={styles.fieldLabel}>Note title<small className="hint">{note.title.length} / {UPDATE_TITLE_LENGTH}</small></span>
+                <input type="text" maxLength={UPDATE_TITLE_LENGTH} value={note.title} onChange={event => updateNote({ ...note, title: event.target.value })} /></label>
+              <label><span className={styles.fieldLabel}>Update notes<small className="hint">{note.body.length} / {UPDATE_BODY_LENGTH}</small></span>
+                <textarea rows={4} maxLength={UPDATE_BODY_LENGTH} value={note.body} onChange={event => updateNote({ ...note, body: event.target.value })} />
+                <small className="hint">Format links as [label](https://example.com).</small></label>
+              <label className="check"><input type="checkbox" checked={note.major} onChange={event => updateNote({ ...note, major: event.target.checked })} />Show as a major-update pop-up</label>
             </>}
             {(note || entry.note) && <div className={styles.row}>
               {note?.title.trim() && <button type="button" className="ghost btn-sm" onClick={() => setDialog('note')}>Preview note</button>}
               <button type="button" className="ghost btn-sm" disabled={!dirty || !!note && (!note.title.trim() || !note.body.trim())}
                 onClick={() => void send({ action: 'save-note', source: entry.source, revision: entry.revision, note })}>Save note</button>
+              {statusMessage && <span role="status" className="hint">{statusMessage}</span>}
             </div>}
           </fieldset> : entry.note && <button type="button" className="ghost btn-sm" onClick={() => { setNote(entry.note); setDialog('note'); }}>View update note</button>}
           {entry.state === 'queued' && !data.publicationEnabled && <p className="sub">Production publication has not been configured.</p>}
@@ -282,6 +366,8 @@ export default function ReleaseQueue({ client = admin, demo = false }: { client?
             {active ? 'Another release is publishing.' : data.staged ? 'Queue the current version to review and publish it.' : 'Publish appears after the current Preview has a reusable full Check against main.'}
           </p>}
           {dirty && <p className="sub">Save the update note before publishing the release.</p>}
+        </section> : <section className={'panel ' + styles.emptyDetail} aria-label="Release details">
+          <p className="sub">Select a release to inspect details.</p>
         </section>}
       </div>
     </> : error ? <button type="button" className="ghost btn-sm" onClick={() => void load()}>Retry</button> : <p role="status">Loading the release queue…</p>}

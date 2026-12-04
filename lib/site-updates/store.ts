@@ -83,6 +83,11 @@ export async function publishDraft(db: D1Database, id: string, revision: number,
     .bind(now, now, actor, id, revision).first<{ id: string }>();
 }
 
+export async function deleteDraft(db: D1Database, id: string, revision: number) {
+  return db.prepare(`DELETE FROM site_updates WHERE id = ? AND revision = ? AND published_at IS NULL RETURNING id`)
+    .bind(id, revision).first<{ id: string }>();
+}
+
 export async function readPublishedUpdates(db: D1Database, latestMajor: boolean): Promise<SiteUpdate[]> {
   const { results } = await db.prepare(`SELECT id, published_at AS publishedAt,
     json_remove(payload, '$.images') AS details,

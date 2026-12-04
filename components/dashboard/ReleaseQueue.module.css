@@ -26,8 +26,17 @@
 .eventFields input, .eventTimes input { width: 100%; min-width: 0; }
 .history { border-top: 1px solid var(--line-soft); }
 .history summary { min-height: var(--control-h); line-height: var(--control-h); cursor: pointer; }
+.historyControls { display: grid; gap: 8px; margin-bottom: 8px; }
+.historyControls input[type="search"] { width: 100%; min-width: 0; }
+.historyList { max-height: 28rem; overflow-y: auto; padding-inline-end: 2px; }
+.fieldLabel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.emptyDetail { padding: var(--card-inset); }
+.emptyDetail p { margin: 0; }
 .buildStatus { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: var(--card-inset); }
-@media (max-width: 720px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .historyList { max-height: 45vh; }
+}
 @media (max-width: 480px) {
   .pages li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .eventTimes { grid-template-columns: minmax(0, 1fr) 5.5rem; }

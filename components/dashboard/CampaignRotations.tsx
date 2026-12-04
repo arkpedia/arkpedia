@@ -4,7 +4,7 @@ import NumberInput from '@/components/ui/NumberInput';
 import { sponsorCampaignsFor, type SponsorCampaign, type SponsorCampaignTable } from '@/lib/sponsors/campaigns';
 import { maxTurnSeconds, rotationLabels, rotationSlots, rotationTurns, type RotationPlan, type RotationPlans, type RotationSlot, type RotationTurn } from '@/lib/sponsors/rotation';
 import { campaignLabel } from './CampaignEditor';
-import { useDashboardRequest } from './DashboardRequest';
+import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import styles from './CampaignEditor.module.css';
 
 interface RotationCatalog { table: SponsorCampaignTable; plans: RotationPlans }
@@ -18,6 +18,7 @@ function PlacementRotation({ slot, eligible, plan, refresh, saved }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  useUnsavedChangesGuard(!!draft);
   const turns = rotationTurns(eligible.map(c => c.id), draft?.turns ?? plan.turns);
   const shown = draft ? turns : turns.filter(t => t.enabled);
   const included = turns.filter(t => t.enabled);
@@ -47,10 +48,10 @@ function PlacementRotation({ slot, eligible, plan, refresh, saved }: {
     try {
       const response = await fetch('/api/dashboard/campaigns', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'rotation', slot, revision: draft.revision, turns: draft.turns }) });
-      const result = await response.json();
-      if (!response.ok) {
+      const result = await readDashboardJson<RotationPlan>(response);
+      if (!response.ok || !result) {
         if (response.status === 409) refresh();
-        throw new Error(result.error || 'Could not save the rotation.');
+        throw new Error(dashboardErrorMessage(response, result, 'Could not save the rotation.'));
       }
       saved(result); setDraft(null); setMessage('Rotation saved.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not confirm the save. Reload to check.'); }
@@ -98,7 +99,7 @@ export default function CampaignRotations({ active }: { active: boolean }) {
   const fetch = useDashboardRequest();
   const [catalog, setCatalog] = useState<RotationCatalog | null>(null);
   const [request, setRequest] = useState(0);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now);
   const refresh = () => setRequest(n => n + 1);
   useEffect(() => {
@@ -107,10 +108,12 @@ export default function CampaignRotations({ active }: { active: boolean }) {
     async function load() {
       try {
         const response = await fetch('/api/dashboard/campaigns?view=rotation', { cache: 'no-store', signal: controller.signal });
-        if (!response.ok) throw new Error();
-        const result: RotationCatalog = await response.json();
-        if (!controller.signal.aborted) { setCatalog(result); setNow(Date.now()); setError(false); }
-      } catch { if (!controller.signal.aborted) setError(true); }
+        const result = await readDashboardJson<RotationCatalog>(response);
+        if (!response.ok || !result) throw new Error(dashboardErrorMessage(response, result, 'Could not refresh the current rotation.'));
+        if (!controller.signal.aborted) { setCatalog(result); setNow(Date.now()); setError(''); }
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Could not refresh the current rotation.');
+      }
     }
     void load();
     const timer = window.setTimeout(refresh, 60000);
@@ -125,8 +128,8 @@ export default function CampaignRotations({ active }: { active: boolean }) {
     const timer = window.setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, next - Date.now()), 2147483647));
     return () => window.clearTimeout(timer);
   }, [active, catalog, now]);
-  return <main className={styles.workspace}>
-    {error && <p role="alert">Could not refresh the current rotation. <button type="button" className="btn-sm" onClick={refresh}>Retry</button></p>}
+  return <section className={styles.workspace}>
+    {error && <p role="alert">{error} <button type="button" className="btn-sm" onClick={refresh}>Retry</button></p>}
     {!catalog && !error && <p role="status">Loading current rotation…</p>}
     {catalog && <div className={styles.rotationGrid}>{rotationSlots.map(slot => <PlacementRotation key={slot} slot={slot}
       eligible={sponsorCampaignsFor({ ...catalog.table, rotations: undefined }, slot, now)}
@@ -134,5 +137,5 @@ export default function CampaignRotations({ active }: { active: boolean }) {
         setCatalog(current => current && { ...current, plans: { ...current.plans, [slot]: plan } });
         refresh();
       }} />)}</div>}
-  </main>;
+  </section>;
 }

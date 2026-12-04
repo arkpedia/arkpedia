@@ -57,7 +57,7 @@ export function acceptDashboardWrite(env: DashboardEnv, req: NextApiRequest, res
     res.status(403).end();
     return false;
   }
-  if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
+  if (req.headers['content-type']?.split(';')[0]?.trim().toLowerCase() !== 'application/json') {
     res.status(415).end();
     return false;
   }

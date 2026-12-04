@@ -3,10 +3,23 @@ import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib
 import { publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { offlineEventKey, parseOfflineEvent, parseOfflineEventBatch } from '@/lib/offline-events/drafts';
-import { decideOfflineEventDraft, importOfflineEventDrafts, listOfflineEventDrafts, saveOfflineEvent } from '@/lib/offline-events/store';
+import {
+  decideOfflineEventDraft,
+  importOfflineEventDrafts,
+  listOfflineEventDrafts,
+  readOfflineEventDraft,
+  removePublishedOfflineEvent,
+  saveOfflineEvent,
+} from '@/lib/offline-events/store';
 import type { CommunityEvent } from '@/lib/schedule/eventTypes';
 
 export const config = { api: { bodyParser: { sizeLimit: '96kb' } } };
+
+async function hasCatalogueCollision(event: CommunityEvent): Promise<boolean> {
+  const page = await readPublishedContentPageProps<{ events: CommunityEvent[] }>('/community');
+  const key = offlineEventKey(event);
+  return Boolean(page?.events.some(entry => offlineEventKey(entry) === key));
+}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const session = await dashboardRequest(req, res);
@@ -32,7 +45,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const added = await importOfflineEventDrafts(db, events.filter(event => !keys.has(offlineEventKey(event))), actor);
       return res.json({ entries: await listOfflineEventDrafts(db), added, skipped: events.length - added });
     }
-    if ((action !== 'save' && action !== 'update' && action !== 'publish' && action !== 'discard') || typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id) ||
+    if ((action !== 'save' && action !== 'update' && action !== 'publish' && action !== 'discard' && action !== 'unpublish') ||
+        typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id) ||
         !Number.isSafeInteger(revision) || revision < 1) {
       return res.status(400).json({ error: 'Choose a current event entry.' });
     }
@@ -41,21 +55,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       let event;
       try { event = parseOfflineEvent(content); }
       catch (error) { return res.status(400).json({ error: (error as Error).message }); }
-      if (action === 'update') {
-        const page = await readPublishedContentPageProps<{ events: CommunityEvent[] }>('/community');
-        const key = offlineEventKey(event);
-        if (page?.events.some(entry => offlineEventKey(entry) === key)) {
+      if (await hasCatalogueCollision(event)) {
+        return res.status(409).json({ error: 'The World catalogue already has an event with this name, country, and start date.' });
+      }
+      result = await saveOfflineEvent(db, id, revision, event, actor, action === 'update');
+    } else if (action === 'unpublish') {
+      result = await removePublishedOfflineEvent(db, id, revision);
+    } else {
+      if (action === 'publish') {
+        const draft = await readOfflineEventDraft(db, id);
+        if (draft && draft.publishedAt === null && draft.revision === revision && await hasCatalogueCollision(draft.event)) {
           return res.status(409).json({ error: 'The World catalogue already has an event with this name, country, and start date.' });
         }
       }
-      result = await saveOfflineEvent(db, id, revision, event, actor, action === 'update');
-    } else {
       result = await decideOfflineEventDraft(db, id, revision, action, actor);
     }
     if (!result) return res.status(409).json({ error: 'The event changed or matches another entry. Refresh and check it again.' });
     const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
     let refreshed = false;
-    if ((action === 'publish' || action === 'update') && origin) {
+    if ((action === 'publish' || action === 'update' || action === 'unpublish') && origin) {
       try {
         await revalidatePublicPath('/world', origin, req, res.revalidate);
         refreshed = true;

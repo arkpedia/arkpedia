@@ -3,7 +3,7 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import type { CampaignHistoryPage, CampaignRevision } from '@/lib/dashboard/campaignStore';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
 import ArtworkPreview from './ArtworkPreview';
-import { useDashboardRequest } from './DashboardRequest';
+import { dashboardErrorMessage, readDashboardJson, useDashboardRequest } from './DashboardRequest';
 import styles from './CampaignEditor.module.css';
 
 export default function CampaignHistory({ campaignId, source, currentRevision, disabled, restore }: {
@@ -26,19 +26,19 @@ export default function CampaignHistory({ campaignId, source, currentRevision, d
     async function load() {
       try {
         const response = await fetch(`/api/dashboard/campaigns?${params}`, { signal: controller.signal });
-        if (!response.ok) throw Error('History unavailable');
-        const page: CampaignHistoryPage = await response.json();
+        const page = await readDashboardJson<CampaignHistoryPage>(response);
+        if (!response.ok || !page) throw new Error(dashboardErrorMessage(response, page, 'Could not load campaign history.'));
         if (controller.signal.aborted) return;
         setVersions(previous => before ? [...previous, ...page.versions] : page.versions);
         setNextBefore(page.nextBefore);
-        select(page.versions[0] ? String(page.versions[0].revision) : 'published');
-      } catch {
-        if (!controller.signal.aborted) setError('Could not load campaign history.');
+        if (!before) select(page.versions[0] ? String(page.versions[0].revision) : (source ? 'published' : ''));
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Could not load campaign history.');
       } finally { if (!controller.signal.aborted) setBusy(false); }
     }
     void load();
     return () => controller.abort();
-  }, [campaignId, request, fetch]);
+  }, [campaignId, request, fetch, source]);
 
   function loadPage(before?: number) {
     setBusy(true); setError(''); setRequest({ before });
@@ -55,7 +55,7 @@ export default function CampaignHistory({ campaignId, source, currentRevision, d
     {error && <p role="alert">{error} <button className="btn-sm" type="button" onClick={() => loadPage(request.before)}>Try again</button></p>}
     {!busy && !error && !versions.length && <p>No admin saves recorded for this campaign.</p>}
     {(versions.length > 0 || source) && <div className={styles.toolbar}>
-      <label className={styles.picker}>Version<StyledSelect label="Version" value={selected} onChange={select}
+      <label className={styles.versionPicker}>Version<StyledSelect label="Version" value={selected} onChange={select}
         options={[...versions.map(row => ({ value: String(row.revision),
           label: 'v' + row.revision + ' · ' + row.actor + ' · ' + new Date(row.updatedAt).toLocaleString() })),
           ...(source ? [{ value: 'published', label: 'Published artwork' }] : [])]} /></label>
@@ -66,11 +66,15 @@ export default function CampaignHistory({ campaignId, source, currentRevision, d
     {version && !snapshot && <p>{source ? 'This save switched back to the published campaign.' : 'This save removed the campaign.'}</p>}
     {snapshot && <><div className={styles.historyPreviews}>
       {snapshot.placements.includes('home') && snapshot.mainArtwork !== undefined && <div><h3 className="section-title">Main artwork</h3>
-        {snapshot.mainArtwork ? <ArtworkPreview art={snapshot.mainArtwork} /> : <p className="sub">Awaiting main artwork</p>}</div>}
-      {(!onlyHome || snapshot.mainArtwork === undefined) && <div><h3 className="section-title">{onlyHome ? 'Main artwork' : 'Page artwork'}</h3><ArtworkPreview art={snapshot} shape={header ? 'header' : undefined} /></div>}
+        {snapshot.mainArtwork?.image ? <ArtworkPreview art={snapshot.mainArtwork} /> : <p className={styles.emptyPreview}>No main artwork recorded for this version.</p>}</div>}
+      {(!onlyHome || snapshot.mainArtwork === undefined) && <div><h3 className="section-title">{onlyHome ? 'Main artwork' : 'Page artwork'}</h3>
+        {snapshot.image ? <ArtworkPreview art={snapshot} shape={header ? 'header' : undefined} /> : <p className={styles.emptyPreview}>No artwork recorded for this version.</p>}</div>}
       {header && <div><h3 className="section-title">Mobile menu artwork</h3>
-        <ArtworkPreview art={snapshot.mobileArtwork ?? snapshot} shape="menu" />
-        {!snapshot.mobileArtwork && <p className="sub">Uses page artwork</p>}</div>}
-    </div>{restore && <div><button className="btn-sm" type="button" disabled={disabled} onClick={() => restore(snapshot, label)}>Restore artwork</button></div>}</>}
+        {(snapshot.mobileArtwork?.image || snapshot.image)
+          ? <ArtworkPreview art={snapshot.mobileArtwork?.image ? snapshot.mobileArtwork : snapshot} shape="menu" />
+          : <p className={styles.emptyPreview}>No mobile menu artwork recorded for this version.</p>}
+        {!snapshot.mobileArtwork?.image && snapshot.image && <p className="sub">Uses page artwork</p>}</div>}
+    </div>{restore && <div className={styles.actions}><button className="btn-sm" type="button" disabled={disabled || !versions.length} onClick={() => restore(snapshot, label)}>Restore artwork</button>
+      {!versions.length && <small className="hint">No prior admin saves to restore.</small>}</div>}</>}
   </div>;
 }
