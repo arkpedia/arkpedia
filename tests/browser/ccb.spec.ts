@@ -398,8 +398,8 @@ test('mixed blocked tiles keep the overview steady beside larger enemy portraits
   expect(teamAfter.y - stageAfter.y).toBeCloseTo(teamBefore.y - stageBefore.y, 0);
   if (info.project.name === 'desktop') {
     const enemyBox = (await enemies.boundingBox())!;
-    expect(enemyBox.y).toBeCloseTo(stageAfter.y, 0);
-    expect(enemyBox.height).toBeCloseTo(stageAfter.height, 0);
+    expect(enemyBox.y).toBeGreaterThanOrEqual(stageAfter.y + stageAfter.height - 1);
+    expect(enemyBox.width).toBeCloseTo((await team.boundingBox())!.width, 0);
   }
 });
 

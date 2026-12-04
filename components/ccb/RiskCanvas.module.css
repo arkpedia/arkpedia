@@ -1,0 +1,89 @@
+.canvasPanel {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: var(--card-inset);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.toolbarLeft,
+.toolbarRight {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zoomValue {
+  min-width: 4ch;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreBadge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-bright);
+  white-space: nowrap;
+}
+
+.scoreBadge > span {
+  color: var(--text-dim);
+}
+
+.hintBar {
+  margin: 0;
+  min-height: 1.5lh;
+  padding: 6px 10px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.viewport {
+  position: relative;
+  min-height: 460px;
+  max-height: 70dvh;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--well);
+  background-image: radial-gradient(circle, var(--line-soft) 1px, transparent 1px);
+  background-size: 20px 20px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.viewport[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+.stage {
+  transform-origin: 0 0;
+  padding: 16px;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
+.boardGrid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 1360px;
+}
