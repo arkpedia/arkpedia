@@ -266,15 +266,12 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
     setModal(next);
   }, []);
 
-  const close = useCallback((force = false) => {
-    if (!force && (editorDirty || (modal === 'import' && Boolean(batch.trim())))) {
-      if (!window.confirm('Discard unsaved offline event changes?')) return;
-    }
+  const close = useCallback(() => {
     setModal(undefined);
     setError('');
     setConflict(false);
     setEditorDirty(false);
-  }, [editorDirty, modal, batch]);
+  }, []);
 
   const refresh = useCallback(async (command?: Command) => {
     setBusy(true);
@@ -480,7 +477,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
                     : 'Edit offline event draft'
                   : eventDecisions[modal.action].title
           }
-          onClose={() => close(false)}
+          onClose={close}
           dismissible={!busy}
         >
           {error && (
@@ -493,7 +490,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
                     className="ghost btn-sm"
                     disabled={busy}
                     onClick={() => {
-                      close(true);
+                      close();
                       void refresh();
                     }}
                   >
@@ -518,7 +515,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
           ) : modal === 'create' ? (
             <EventEditor
               busy={busy}
-              close={() => close(false)}
+              close={close}
               onDirtyChange={setEditorDirty}
               save={content => void refresh({ action: 'create', content })}
             />
@@ -528,7 +525,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
               event={modal.draft.event}
               published={editingPublished}
               busy={busy}
-              close={() => close(false)}
+              close={close}
               onDirtyChange={setEditorDirty}
               save={content =>
                 void refresh({
@@ -562,7 +559,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
                     : 'Discarding permanently deletes this draft.'}
               </p>
               <div className={styles.row}>
-                <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => close(true)}>
+                <button type="button" className="ghost btn-sm" disabled={busy} onClick={close}>
                   Cancel
                 </button>
                 {decision && (

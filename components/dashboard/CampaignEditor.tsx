@@ -87,11 +87,13 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
   }
 
   useEffect(() => {
-    if (!historyId || historyId === lastHistoryId.current) {
-      lastHistoryId.current = historyId;
+    if (historyId === lastHistoryId.current) return;
+    const prev = lastHistoryId.current;
+    lastHistoryId.current = historyId;
+    if (!historyId) {
+      if (prev) setHistoryOpen(false);
       return;
     }
-    lastHistoryId.current = historyId;
     select(historyId);
     setHistoryOpen(true);
     setMessage('');

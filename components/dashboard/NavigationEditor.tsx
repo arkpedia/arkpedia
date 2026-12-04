@@ -205,7 +205,7 @@ export default function NavigationEditor({ sample }: { sample: boolean }) {
               >
                 <span className={styles.pageLabel}>{row.label || row.href}</span>
                 {(badge || (needle && row.group !== group)) && (
-                  <span className={styles.pageBadges}>
+                  <span className={styles.pageBadges} aria-hidden="true">
                     {badge && <span className={`${styles.visBadge} ${vis?.mode === 'scheduled' ? styles.visScheduled : styles.visUnlisted}`}>{badge}</span>}
                     {needle && row.group !== group && <span className={styles.groupTag}>{groupLabel(row.group)}</span>}
                   </span>

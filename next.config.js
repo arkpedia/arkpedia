@@ -64,8 +64,10 @@ const nextConfig = {
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /^libcurl\.js(\/|$)/ }));
     // CCB is client-only. Keep its calculator and board out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /\/ccb\/BattleplanLoader$/ }));
-    // The offline-event editor opens on the client and uses the authenticated API.
-    if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /^@\/components\/dashboard\/OfflineEvents$/ }));
+    // Client-only dashboard tabs open on the client and use the authenticated API.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^@\/components\/dashboard\/(OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates|ReleaseQueue)$/,
+    }));
     return config;
   },
   experimental: {
