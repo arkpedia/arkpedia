@@ -382,6 +382,20 @@ test('the inline stage replayer applies selected contracts, syncs operator team 
       const b = await ghost.boundingBox();
       return b ? Math.max(Math.abs(b.x + b.width / 2 - (cx + 90)), Math.abs(b.y + b.height / 2 - cy)) : Infinity;
     }).toBeLessThanOrEqual(2);
+    // Ranged highlight strokes only the raised tile face, never the 3D shadow ledge underneath,
+    // and rows render top-to-bottom (highest row index first) for proper 2.5D overlap.
+    const highTile = stage.locator('.stage-tile.takes-drag[data-tile-takes="ranged"]').first();
+    await expect(highTile).toBeVisible();
+    expect(await highTile.locator('rect').first().evaluate(rect => getComputedStyle(rect).stroke)).toBe('none');
+    const faceStyle = await highTile.locator('.stage-tile-face').evaluate(rect => {
+      const style = getComputedStyle(rect);
+      return { stroke: style.stroke, strokeWidth: style.strokeWidth };
+    });
+    expect(faceStyle.stroke).toMatch(/^rgb\(/);
+    expect(faceStyle.stroke).not.toBe('rgb(138, 140, 141)');
+    expect(faceStyle.strokeWidth).toBe('1.6px');
+    expect(Number(await stage.locator('.stage-tile').first().getAttribute('data-tile-row')))
+      .toBeGreaterThan(Number(await stage.locator('.stage-tile').last().getAttribute('data-tile-row')));
     await page.mouse.up();
     await expect(ghost).toHaveCount(0);
   }
@@ -411,7 +425,9 @@ test('the inline stage replayer applies selected contracts, syncs operator team 
     const tile = tiles.find(row => !blocked.includes(`${row.getAttribute('data-tile-row')},${row.getAttribute('data-tile-col')}`))!;
     return [tile.getAttribute('data-tile-row'), tile.getAttribute('data-tile-col')];
   }, await stage.locator('[data-blocked-tile]').evaluateAll(rows => rows.map(row => row.getAttribute('data-blocked-tile'))));
-  await stage.locator(`.stage-tile[data-tile-row="${open[0]}"][data-tile-col="${open[1]}"]`).click({ force: true });
+  const openTile = stage.locator(`.stage-tile[data-tile-row="${open[0]}"][data-tile-col="${open[1]}"]`);
+  await openTile.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await openTile.click({ force: true });
   const frame = (await stage.locator('.stage-aim-frame').boundingBox())!;
   await page.mouse.click(frame.x + frame.width * 0.85, frame.y + frame.height / 2);
   await expect(dp).toHaveText(String(before - cost));

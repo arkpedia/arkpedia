@@ -1442,8 +1442,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   role="img"
                   aria-label={`Tile map for ${stage.code || stage.slug}, ${map.cols} by ${map.rows}`}
                 >
-                  {geometry.tileGrid.map((row, r) =>
-                    row.map((tileIndex, c) => {
+                  {/* Draw top rows first (highest r) down to bottom row (r = 0) so each
+                      raised high-ground tile sits in front of the shadow ledge above it. */}
+                  {Array.from({ length: geometry.tileGrid.length }, (_, idx) => {
+                    const r = geometry.tileGrid.length - 1 - idx;
+                    const row = geometry.tileGrid[r];
+                    return row.map((tileIndex, c) => {
                       const tile = geometry.tileLegend[tileIndex];
                       if (!tile) return null;
                       const st = tileStyle({ k: tile.key, high: tile.height === 'high', build: tile.deployable, walk: tile.walkable, fly: tile.flyable });
@@ -1500,7 +1504,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           onClick={pick}
                         >
                           {lift > 0 && <rect x={px} y={py + lift} width={CELL} height={CELL - lift} rx={2} fill="#191a1a" />}
-                          <rect x={px} y={py - lift} width={CELL} height={CELL} rx={2} fill={st.fill}
+                          <rect className="stage-tile-face" x={px} y={py - lift} width={CELL} height={CELL} rx={2} fill={st.fill}
                             stroke={st.stroke || (tile.height === 'high' ? '#8a8c8d' : '#1b1c1d')} strokeWidth={st.stroke ? 1.4 : 1} />
                           {/* What the tile DOES, as a glyph. Only tiles that change
                               the fight carry one -- a reskin of ordinary ground gets
@@ -1519,8 +1523,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           )}
                         </g>
                       );
-                    })
-                  )}
+                    });
+                  })}
                   {/* The units the stage starts with: the towers, pillars, freezing
                       towers and crates a map is built around. Drawn under the
                       routes, because a route running past a tower is the point. */}
