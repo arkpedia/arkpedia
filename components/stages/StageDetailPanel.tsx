@@ -242,7 +242,7 @@ const PAD = 16;
  *  for all the lines and none per route. */
 const ROUTE_LINE_LIMIT = 20;
 
-export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom, enemyDetails, dropIcons, previewFile, fullPreviewFile, emergency, devices, playbackPaths, family, now, rules }: StageDetailData & { now: number; rules?: StageRules }) {
+export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom, enemyDetails, dropIcons, previewFile, fullPreviewFile, emergency, devices, playbackPaths, family, rules }: StageDetailData & { now: number; rules?: StageRules }) {
   /* The spawn schedule, built here rather than shipped.
    *
    * Every field of it -- the times, the enemy, the route, the speed -- is a function
@@ -1311,7 +1311,6 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     {/* Plain img rather than next/image: these are pre-sized
                         screenshots served straight from public/, and the camera
                         perspective means a responsive srcset buys nothing. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <ContentImg
                       src={`/stages-images/${encodeURIComponent(shownPreview)}`}
                       alt={`In-game view of ${stage.code || stage.slug}${emergencyOn ? ', Emergency Ops' : ''}`}
@@ -1364,7 +1363,6 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           title={group.mainIds.has(d.item.id) ? "This stage's main drop" : undefined}
                         >
                           {dropIcons[d.item.id] ? (
-                            // eslint-disable-next-line @next/next/no-img-element
                             <ContentImg
                               className={`stage-drop-icon${d.item.is_operator ? ' operator' : ''}`}
                               src={dropIcons[d.item.id]}
@@ -2028,7 +2026,6 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 aria-hidden="true"
               >
                 {dragging.op.icon && (
-                  /* eslint-disable-next-line @next/next/no-img-element */
                   <ContentImg src={dragging.op.icon} alt="" width={52} height={52} draggable={false} />
                 )}
               </span>
@@ -2191,7 +2188,6 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           onClick={() => setEnemyRecord({ slug: e.slug || detail?.slug || null, name, code: e.index ?? null, count, detail })}
                         >
                           {detail?.icon || swapIcon ? (
-                            // eslint-disable-next-line @next/next/no-img-element
                             <ContentImg src={detail?.icon ?? swapIcon ?? ''} alt="" />
                           ) : (
                             <span className="enemy-face-blank" aria-hidden="true" />

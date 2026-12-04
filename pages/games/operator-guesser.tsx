@@ -35,11 +35,12 @@ type GameStatus = 'notStarted' | 'playing' | 'won' | 'lost' | 'gaveUp';
 const NO_REPEAT_ROUNDS = 50;
 
 export default function GuesserPage({ operators, skins }: Props) {
+  const [mountedAt] = useState(() => Date.now());
   const realOperators = useMemo(
     () =>
       // The reader's clock: the answer pool is only used once a round starts, after hydration.
-      operators.filter((operator) => operatorRelease(operator) !== null && isOperatorReleased(operator, Date.now())),
-    [operators]
+      operators.filter((operator) => operatorRelease(operator) !== null && isOperatorReleased(operator, mountedAt)),
+    [operators, mountedAt]
   );
 
   const [recentNames, setRecentNames] = useState<string[]>([]);

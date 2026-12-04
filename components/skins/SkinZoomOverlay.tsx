@@ -1,5 +1,4 @@
 import { ContentImg } from '@/components/content/ContentImage';
-/* eslint-disable @next/next/no-img-element -- zoom deliberately loads the lossless public original. */
 import { useCallback, useEffect, useRef, useState, MouseEvent, TouchEvent, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import StyledSelect from '@/components/ui/StyledSelect';

@@ -228,7 +228,7 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
       if (open) setActive(index); else show(index);
     } else if (key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
-      const now = Date.now();
+      const now = event.timeStamp;
       const search = now - searchRef.current.time < 700 ? searchRef.current.text + key : key;
       searchRef.current = { text: search, time: now };
       const needle = search.toLocaleLowerCase();

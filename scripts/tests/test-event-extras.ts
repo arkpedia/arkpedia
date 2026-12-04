@@ -134,7 +134,7 @@ test('the event name rules load in plain Node, as a pipeline script would import
 
 test('CN pack previews keep CN dates, provenance and official artwork until the complete Global list replaces them', () => {
   const cn = group('packs', 'CN sale', [], { region: 'CN', source: 'https://ak.hypergryph.com/news/9686', packs: [{ name: 'CN-only offer', start: '2026-07-10T04:00:00.000Z', end: '2026-07-30T20:00:00.000Z', contents: [{ name: 'Orundum', count: 500, kind: 'currency' }] }] });
-  const art = (name: string, source: string) => ({ path: source.includes('hypergryph') ? '/content-art/cn-sale.webp' : '/content-art/global-sale.webp', layout: 'promo' as const });
+  const art = (_name: string, source: string) => ({ path: source.includes('hypergryph') ? '/content-art/cn-sale.webp' : '/content-art/global-sale.webp', layout: 'promo' as const });
   const preview = eventExtras([cn], () => null, art);
   const html = render(createElement(EventPacks, { groups: preview.packs }));
   assert.match(html, /CN packs/); assert.match(html, /Global availability, contents and prices may differ/);

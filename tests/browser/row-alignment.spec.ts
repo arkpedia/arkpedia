@@ -222,7 +222,7 @@ test("the calendar's head holds still through a year of months", async ({ page }
       const moved = now.filter((box, i) => {
         const [a, b] = [box, first[i]].map((entry) => entry.split(' ').pop()!.split('+').map(Number));
         return Math.abs(a[0] - b[0]) > 0.5 || Math.abs(a[1] - b[1]) > 0.5;
-      }).map((box, i) => `${box} (was ${first[now.indexOf(box)].split(' ').pop()})`);
+      }).map((box) => `${box} (was ${first[now.indexOf(box)].split(' ').pop()})`);
       expect(moved, `${w}px, ${month.replace(/\s+/g, ' ')}: the head's controls moved`).toEqual([]);
     }
   }

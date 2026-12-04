@@ -99,6 +99,12 @@
   --podium-bronze: #d29672;
   --danger: #d4685c;
   --status-positive: #62c48c;
+  /* Fixed dark ink on reader-picked colour swatches (tier lists, chart cells, sample rows). */
+  --swatch-ink-dark: #14181c;
+  /* Stronghold Companion alliance/footer status hues. */
+  --gm-status-blue: #4a9eff;
+  --gm-status-green: #22c55e;
+  --gm-status-yellow: #f5c542;
   --danger-dim: rgba(212, 104, 92, 0.14);
   /* --danger is tuned as TEXT on a dark panel, which makes it far too light to
      sit UNDER white text: a white LIVE badge on it measured 3.11:1. This is the
