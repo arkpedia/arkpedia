@@ -13,7 +13,7 @@ export const KEEP_SECONDS = 24 * 60 * 60;
 /** How long a build found live is trusted before it is checked again. A page from a build no
  *  longer deployed names script and style files the new deploy doesn't have, so after a deploy
  *  an isolate answers the old build's pages for at most this long. */
-export const BUILD_CHECK_SECONDS = 10;
+export const BUILD_CHECK_SECONDS = 30;
 
 /** Response header saying where a page came from: HIT, STALE (answered, refresh started), MISS
  *  (the site Worker answered and the copy was kept) or PASS (the site Worker answered, nothing

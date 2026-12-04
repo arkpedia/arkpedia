@@ -2,6 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { communityRankings, readCommunityRoster, type CommunityRankings } from './rankings';
 import {sharedRankingResult,type RankingBucket} from './sharedRankingsCache';
 
+export const STAGE_CACHE_MS=300_000;
 interface Entry { stamp:string; expires:number; result:Promise<CommunityRankings> }
 const caches=new WeakMap<D1Database,Map<string,Entry>>();
 
@@ -33,7 +34,7 @@ export async function cachedCommunityRankings(db:D1Database,server:string,stage:
   let cache=caches.get(db);if(!cache){cache=new Map();caches.set(db,cache);}
   const now=Date.now(),entry=cache.get(key);
   if(entry?.stamp===stamp&&entry.expires>now)return entry.result;
-  const next={stamp,expires:now+30_000,result:communityRankings(db,server,stage)};
+  const next={stamp,expires:now+STAGE_CACHE_MS,result:communityRankings(db,server,stage)};
   if(cache.size>=64)cache.delete(cache.keys().next().value!);
   cache.set(key,next);
   try{return await next.result;}

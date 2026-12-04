@@ -344,7 +344,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/mu
   writeLyricsFilesToPublic();
   const songLookup = getAllSongModalLookup();
   return { props: { songLookup } };
-}, { finalize: async props => {
+}, { revalidate: 3600, finalize: async props => {
   if (props.songLookup.every(song => song.albumId)) return props;
   const discover = await readPublishedContentPageProps<Pick<import('@/lib/music/albumsDataServer').DiscoverPageData, 'songs' | 'pendingSongs'>>('/music/discover');
   const rows = [...(Array.isArray(discover?.songs) ? discover.songs : []), ...(Array.isArray(discover?.pendingSongs) ? discover.pendingSongs : [])];

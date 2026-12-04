@@ -3,6 +3,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import { accountAuth, accountsEnv, type AccountsEnv } from './server';
 import { allowAccountRequest, accountLimited } from './limits';
 import { MAX_REPLAY_BYTES, STAGE_ID, validNamespace, validateFingerprint, validateReplay, replayHash } from '@/lib/replays/model';
+import { compressStoredJson, decompressStoredJson, summarizeReplayUnits } from './payloadCodec';
 
 export function createReplayHandler(resolveEnv:()=>AccountsEnv|null=accountsEnv) {
   return async (req:NextApiRequest,res:NextApiResponse) => {
@@ -28,8 +29,8 @@ export function createReplayHandler(resolveEnv:()=>AccountsEnv|null=accountsEnv)
         const stageId=req.query.stageId;
         if(stageId!==undefined){
           if(typeof stageId!=='string'||!STAGE_ID.test(stageId))return res.status(400).json({error:'Invalid stage.'});
-          const record=await db.prepare('SELECT stageId,fingerprint,hash,payload FROM auto_deploy WHERE userId=? AND namespace=? AND stageId=?').bind(owner,namespace,stageId).first();
-          return record?res.json({record}):res.status(404).json({error:'No saved auto-deploy.'});
+          const record=await db.prepare('SELECT stageId,fingerprint,hash,payload FROM auto_deploy WHERE userId=? AND namespace=? AND stageId=?').bind(owner,namespace,stageId).first<{stageId:string;fingerprint:string;hash:string;payload:string}>();
+          return record?res.json({record:{...record,payload:decompressStoredJson(record.payload)}}):res.status(404).json({error:'No saved auto-deploy.'});
         }
         const records=await db.prepare('SELECT stageId,fingerprint,hash FROM auto_deploy WHERE userId=? AND namespace=? ORDER BY stageId').bind(owner,namespace).all();
         return res.json({records:records.results});
@@ -60,16 +61,25 @@ export function createReplayHandler(resolveEnv:()=>AccountsEnv|null=accountsEnv)
       // Consent and optimistic concurrency are checked in the same SQL write, not only above.
       // RETURNING identifies the guarded write itself. D1 meta.changes also counts
       // quota-maintenance triggers, so a successful save can report multiple changes.
-      const result=await db.prepare(`INSERT INTO auto_deploy(userId,namespace,stageId,fingerprint,hash,payload,bytes)
-        SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM cloud_save WHERE userId=? AND syncReviewed=1 AND gameSync=1 AND paused=0)
-          AND (? IS NULL OR EXISTS(SELECT 1 FROM auto_deploy WHERE userId=? AND namespace=? AND stageId=? AND hash=?))
-        ON CONFLICT(userId,namespace,stageId) DO UPDATE SET fingerprint=excluded.fingerprint,hash=excluded.hash,payload=excluded.payload,bytes=excluded.bytes
-          WHERE auto_deploy.hash=? AND EXISTS(SELECT 1 FROM cloud_save WHERE userId=? AND syncReviewed=1 AND gameSync=1 AND paused=0)
-          AND NOT EXISTS(SELECT 1 FROM json_each(auto_deploy.fingerprint) old JOIN json_each(excluded.fingerprint) fresh ON old.key=fresh.key WHERE old.key IN (1,2,3) AND old.type='integer' AND (fresh.type!='integer' OR fresh.value<old.value))
-        RETURNING hash`)
-        .bind(owner,namespace,stageId,req.body.fingerprint,hash,payload,new TextEncoder().encode(payload).length,owner,
-          req.body.expectedHash,owner,namespace,stageId,req.body.expectedHash,req.body.expectedHash,owner).first<{hash:string}>();
-      if(result?.hash!==hash)return res.status(409).json({error:'Cloud data or saving choices changed. Resume to compare again; existing saves are safe.'});
+      const storedPayload=compressStoredJson(payload),uncompressedBytes=new TextEncoder().encode(payload).length,summaryUnits=summarizeReplayUnits(payload);
+      const results=await db.batch([
+        db.prepare(`INSERT INTO auto_deploy(userId,namespace,stageId,fingerprint,hash,payload,bytes)
+          SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM cloud_save WHERE userId=? AND syncReviewed=1 AND gameSync=1 AND paused=0)
+            AND (? IS NULL OR EXISTS(SELECT 1 FROM auto_deploy WHERE userId=? AND namespace=? AND stageId=? AND hash=?))
+          ON CONFLICT(userId,namespace,stageId) DO UPDATE SET fingerprint=excluded.fingerprint,hash=excluded.hash,payload=excluded.payload,bytes=excluded.bytes
+            WHERE auto_deploy.hash=? AND EXISTS(SELECT 1 FROM cloud_save WHERE userId=? AND syncReviewed=1 AND gameSync=1 AND paused=0)
+            AND NOT EXISTS(SELECT 1 FROM json_each(auto_deploy.fingerprint) old JOIN json_each(excluded.fingerprint) fresh ON old.key=fresh.key WHERE old.key IN (1,2,3) AND old.type='integer' AND (fresh.type!='integer' OR fresh.value<old.value))
+          RETURNING hash`)
+          .bind(owner,namespace,stageId,req.body.fingerprint,hash,storedPayload,uncompressedBytes,owner,
+            req.body.expectedHash,owner,namespace,stageId,req.body.expectedHash,req.body.expectedHash,owner),
+        db.prepare(`INSERT INTO auto_deploy_summary(userId,namespace,stageId,units,updatedAt)
+          SELECT ?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')
+          WHERE EXISTS(SELECT 1 FROM auto_deploy WHERE userId=? AND namespace=? AND stageId=? AND hash=?)
+          ON CONFLICT(userId,namespace,stageId) DO UPDATE SET units=excluded.units,updatedAt=excluded.updatedAt`)
+          .bind(owner,namespace,stageId,summaryUnits,owner,namespace,stageId,hash),
+      ]);
+      const written=results[0]?.results?.[0] as {hash?:string}|undefined;
+      if(written?.hash!==hash)return res.status(409).json({error:'Cloud data or saving choices changed. Resume to compare again; existing saves are safe.'});
       return res.json({hash});
     }catch(error){
       if(String(error).includes('ARKPEDIA_REPLAY_QUOTA'))return res.status(413).json({error:'Your auto-deploy cloud archive reached its 32 MiB / 3,000 replay limit. Existing saves are safe.'});

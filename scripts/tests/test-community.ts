@@ -10,9 +10,11 @@ import { communitySnapshot, parseCommunitySnapshot, type CommunityChoices, type 
 import { createCommunityHandler } from '../../lib/community/api';
 import { endfieldCards, ENDFIELD_POLL } from '../../lib/polls/endfield';
 import { readPollSetting, savePollSetting } from '../../lib/polls/settingsStore';
+import { FRESH_MS } from '../../lib/polls/resultSnapshot';
 import skinsData from '../../data/skins.json';
 import { previewStatistics } from '../../lib/community/preview-statistics';
 import { collectArkpediaLikes } from '../../lib/music/arkpediaLikesServer';
+import { compressStoredJson, summarizeReplayUnits } from '../../lib/cloud-account/payloadCodec';
 import { statisticsRefreshToken } from '../deploy/statistics-schedule.mjs';
 import type { RankingBucket } from '../../lib/community/sharedRankingsCache';
 
@@ -656,12 +658,12 @@ test('independent skin ratings persist per skin, resume privately, and retain re
     assert.equal((await h.call('skin-poll','rater','GET',undefined,personal)).result.mine.find((row:any)=>row.skin===ids[0]).revision,3);
     assert.equal((await h.call('skin-poll',null,'GET',undefined,results)).result.ratings,4);
     assert.equal(countScans(),1,'saves leave the public projection valid until refresh');
-    now+=30_000;
+    now+=FRESH_MS;
     assert.deepEqual((await h.call('skin-poll',null,'GET',undefined,q)).result.ranking.find((row:any)=>row.skin===ids[0]).histogram,[0,0,0,0,0,0,0,0,0,1]);
     assert.equal(countScans(),2);
     assert.equal((await h.call('skin-poll','rater','PUT',{skin:ids[0],rating:9,revision:0},q)).status,409);
     assert.equal((await h.call('skin-poll','rater','PUT',{skin:ids[0],rating:9,revision:3},q)).status,200);
-    h.sqlite.prepare('DELETE FROM "user" WHERE id=?').run('rater');now+=30_000;assert.equal((await h.call('skin-poll',null,'GET',undefined,q)).result.ratings,1);
+    h.sqlite.prepare('DELETE FROM "user" WHERE id=?').run('rater');now+=FRESH_MS;assert.equal((await h.call('skin-poll',null,'GET',undefined,q)).result.ratings,1);
     assert.equal((await h.call('skin-poll',null)).result.ballots,0,'the new scale never invents ranked ballots');
   }finally{h.sqlite.close();}
 });
@@ -1057,4 +1059,50 @@ test('Endfield is hidden at launch and can publish, accept a separate ballot, an
     await savePollSetting(h.db, {...again!, visible:true}, 'editor');
     assert.deepEqual((await h.call('endfield-poll', null)).result.choices, verdicts);
   } finally { h.sqlite.close(); }
+});
+
+test('collectArkpediaLikes reads mixed legacy JSON and gz-compressed saves, and summarizeReplayUnits matches SQLite triggers', async () => {
+  const { sqlite, db, user, publish } = harness();
+  try {
+    user('legacy-user');
+    user('gz-user');
+    assert.equal((await publish('legacy-user', '2001', statsOnly)).status, 200);
+    assert.equal((await publish('gz-user', '2002', statsOnly)).status, 200);
+    const tracks = ['abcdefghijk', 'msr:123'];
+    const legacyPayload = JSON.stringify({ musicFavorites: ['abcdefghijk', 'msr:123'] });
+    const largeGzPayloadObj = { musicFavorites: ['msr:123', ...Array.from({ length: 40 }, (_, i) => `other-track-${String(i).padStart(4, '0')}`)] };
+    const compressed = compressStoredJson(JSON.stringify(largeGzPayloadObj));
+    assert.ok(compressed.startsWith('gz:'));
+    sqlite.prepare('INSERT INTO cloud_save (userId,payload,musicFavorites,personalSync,paused,syncReviewed,updatedAt) VALUES(?,?,NULL,1,0,1,?)')
+      .run('legacy-user', legacyPayload, new Date(clock).toISOString());
+    sqlite.prepare('INSERT INTO cloud_save (userId,payload,musicFavorites,personalSync,paused,syncReviewed,updatedAt) VALUES(?,?,?,1,0,1,?)')
+      .run('gz-user', compressed, JSON.stringify(largeGzPayloadObj.musicFavorites), new Date(clock).toISOString());
+
+    const result = await collectArkpediaLikes(db, new Set(tracks));
+    assert.deepEqual(result.likes, { abcdefghijk: 1, 'msr:123': 2 });
+
+    // Compare TypeScript summarizeReplayUnits against migration 0015/0040 SQLite trigger output.
+    const replayPayload = JSON.stringify({
+      journal: {
+        squad: [
+          null,
+          'unknown',
+          { skinId: 'char_293_thorns@summer#1', skillIndex: 2 },
+          { charId: 'char_002_amiya', skillIndex: 1 },
+          { charId: 'invalid_prefix', skillIndex: 0 },
+        ],
+        logs: [
+          null,
+          { op: 0, signiture: { charId: 'char_293_thorns' } },
+          { op: 2, signiture: { charId: 'char_293_thorns' } },
+          { op: 0, signiture: { charId: 'char_103_angel' } },
+        ],
+      },
+    });
+    sqlite.prepare('INSERT INTO auto_deploy(userId,namespace,stageId,fingerprint,hash,payload,bytes) VALUES(?,?,?,?,?,?,?)')
+      .run('legacy-user', 'en:2001', 'main_01-01', '[]', 'hash1', replayPayload, replayPayload.length);
+    const triggerUnits = (sqlite.prepare('SELECT units FROM auto_deploy_summary WHERE userId=? AND stageId=?').get('legacy-user', 'main_01-01') as { units: string }).units;
+    assert.deepEqual(JSON.parse(summarizeReplayUnits(replayPayload)), JSON.parse(triggerUnits));
+    assert.equal(summarizeReplayUnits('{invalid'), '[]');
+  } finally { sqlite.close(); }
 });

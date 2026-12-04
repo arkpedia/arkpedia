@@ -26,6 +26,43 @@ function receipt(bytes, repository, revision) {
   return saved;
 }
 
+function isMissingObjectError(error) {
+  return error?.name === 'NoSuchKey' || error?.Code === 'NoSuchKey' || error?.$metadata?.httpStatusCode === 404;
+}
+
+/** Fast-path verification: confirm every pinned revision and transitive media dependency already has a valid R2 receipt without listing the bucket. */
+export async function verifyReadyPins(pins, destination) {
+  assert.ok(Array.isArray(pins) && pins.length && pins.length <= 10_000, 'An immutable source plan is required');
+  const queue = [...pins], visited = new Set(), identities = [], receipts = new Map();
+  for (const current of queue) {
+    const identity = pin(current);
+    if (visited.has(identity)) continue;
+    assert.ok(visited.size < 10_000, 'Too many referenced public revisions');
+    visited.add(identity);
+    const { repository, revision } = current;
+    let body;
+    try {
+      body = await destination.get(readyPath(repository, revision), 1_000_000);
+    } catch (error) {
+      if (isMissingObjectError(error)) return null;
+      throw error;
+    }
+    const saved = receipt(body, repository, revision);
+    receipts.set(identity, saved);
+    queue.push(...(saved.references || []));
+    identities.push({ repository, revision, reused: true });
+  }
+  const mediaDelivery = {};
+  for (const identity of identities) {
+    const saved = receipts.get(`${identity.repository}/${identity.revision}`);
+    if (saved?.native) {
+      mediaDelivery[identity.repository] ??= {};
+      mediaDelivery[identity.repository][identity.revision] = saved.native;
+    }
+  }
+  return { identities, mediaDelivery };
+}
+
 export async function planUnifiedAssets(pins, destination, resolveSource, { reuseMedia = false } = {}) {
   assert.ok(Array.isArray(pins) && pins.length && pins.length <= 10_000, 'An immutable source plan is required');
   const existing = await destination.list('');
@@ -204,15 +241,24 @@ export async function main(args = process.argv.slice(2)) {
     options[key] = value.join('=');
   }
   assert.ok(options['--pins'], 'Explicit immutable source pins are required');
+  const pins = JSON.parse(await readFile(options['--pins'], 'utf8'));
   const client = nativePublisherClient();
   let lease, heartbeat;
   try {
     if ('--apply' in options) {
+      const ready = await verifyReadyPins(pins, nativeStore(client, NATIVE_BUCKET));
+      if (ready) {
+        const summary = { existingBytes: null, newBytes: 0, newObjects: 0, totalBytes: null, skippedInventory: true,
+          identities: ready.identities, source: 'immutable GitHub repositories', destination: NATIVE_BUCKET,
+          oldBucketRequired: false, mediaDelivery: ready.mediaDelivery };
+        console.log(JSON.stringify(summary, null, 2));
+        if (options['--report']) await writeFile(options['--report'], JSON.stringify({ observedAt: new Date().toISOString(), applied: true, ...summary }, null, 2));
+        return;
+      }
       lease = await acquireNativeLease(client);
       heartbeat = setInterval(() => { lease.renew().catch(() => {}); }, 60_000); heartbeat.unref();
     }
     const destination = lease?.destination || nativeStore(client, NATIVE_BUCKET);
-    const pins = JSON.parse(await readFile(options['--pins'], 'utf8'));
     const cache = resolve(options['--cache'] || '.cache/github-unified');
     const plan = await planUnifiedAssets(pins, destination, (repository, revision) => source(repository, revision, cache), { reuseMedia: process.env.ARKPEDIA_NATIVE_MEDIA_REUSE === 'true' });
     console.log(JSON.stringify(plan.summary, null, 2));

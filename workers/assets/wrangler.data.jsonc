@@ -8,5 +8,9 @@
   "preview_urls": false,
   "routes": [],
   "r2_buckets": [{ "binding": "PUBLIC_ASSETS", "bucket_name": "arkpedia-public-assets-direct" }],
-  "observability": { "enabled": true }
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.05,
+    "logs": { "enabled": true, "head_sampling_rate": 0.05, "invocation_logs": true, "persist": true }
+  }
 }

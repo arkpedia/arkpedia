@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { withContentPage } from '../../lib/content/server';
+import { CLOCK_CONTENT_REVALIDATE, DEFAULT_CONTENT_REVALIDATE } from '../../lib/content/revalidation';
 import { pageFilePath } from '../../lib/content/pagePaths.mjs';
 import { contentPageClock } from '../../lib/content/pageClock';
 import bundledRevisions from '../../data/assets/revisions.json';
@@ -223,15 +224,15 @@ test('content snapshots omit presentation clocks and old or new snapshots get fr
 });
 
 
-test('clock pages cache for five minutes while detail discovery and explicit intervals stay intact', async () => {
+test('clock pages cache for one hour while detail discovery and explicit intervals stay intact', async () => {
   const keys = ['ARKPEDIA_CONTENT_DISABLED', 'ARKPEDIA_CONTENT_TEST'] as const;
   const before = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   Object.assign(process.env, { ARKPEDIA_CONTENT_DISABLED: '1', ARKPEDIA_CONTENT_TEST: '0' });
   try {
     const read = (route: string, revalidate?: number) => withContentPage(route, async () => ({ props: { value: 'bundled' } }), { revalidate })({ revalidateReason: 'build' });
     // Routes with no declared tables isolate the cache contract from data attachment.
-    assert.equal((await read('/enemies')).revalidate, 300);
-    assert.equal((await read('/operators/[name]')).revalidate, 60);
+    assert.equal((await read('/enemies')).revalidate, CLOCK_CONTENT_REVALIDATE);
+    assert.equal((await read('/operators/[name]')).revalidate, DEFAULT_CONTENT_REVALIDATE);
     assert.equal((await read('/enemies', 1500)).revalidate, 1500);
     process.env.ARKPEDIA_CONTENT_TEST = '1';
     assert.equal((await read('/enemies')).revalidate, 1, 'runtime update/rollback fixtures keep their short interval');

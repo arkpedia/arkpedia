@@ -6,6 +6,7 @@ import { assertNoCredentials, GAME_KEYS, validateCloudData, type CloudData } fro
 import { archiveStatements, readArchives } from './archive';
 import type { AccountProfile } from './profile';
 import { legacyArchives, mergePullArchives, parsePullArchives } from '@/lib/account/pullArchive';
+import { compressStoredJson, decompressStoredJson, musicFavoritesJson } from './payloadCodec';
 
 export interface CloudSave { syncReviewed: number; revision: number; archiveRevision: number; gameSync: number; historySync: number; personalSync: number; paused: number; payload: string; updatedAt: string }
 export function createCloudAccountHandler(resolveEnv: () => AccountsEnv | null = accountsEnv) {
@@ -27,18 +28,21 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!row) throw new Error('Missing save');
     // Capture imports written by an older Worker between migration and deployment.
     // A snapshot is projected only after its history is durably merged in the same transaction.
+    let decodedPayload = decompressStoredJson(row.payload);
     if (req.method === 'GET' && row.historySync && row.gameSync) {
-      const snapshot = JSON.parse(row.payload);
+      const snapshot = JSON.parse(decodedPayload);
       const legacy = legacyArchives(snapshot.arkpediaAccount, snapshot.arkpediaOtherAccounts);
       if (legacy.length) {
         const mutationId = crypto.randomUUID(), updatedAt = new Date().toISOString();
         const projected = validateCloudData(snapshot, true, !!row.personalSync);
+        const projectedJson = JSON.stringify(projected);
         const results = await db.batch([
-          db.prepare('UPDATE cloud_save SET payload = ?, mutationId = ?, revision = revision + 1, archiveRevision = archiveRevision + 1, updatedAt = ? WHERE userId = ? AND revision = ? RETURNING userId').bind(JSON.stringify(projected), mutationId, updatedAt, userId, row.revision),
+          db.prepare('UPDATE cloud_save SET payload = ?, musicFavorites = ?, mutationId = ?, revision = revision + 1, archiveRevision = archiveRevision + 1, updatedAt = ? WHERE userId = ? AND revision = ? RETURNING userId').bind(compressStoredJson(projectedJson), musicFavoritesJson(projected), mutationId, updatedAt, userId, row.revision),
           ...archiveStatements(db, userId, mutationId, legacy),
         ]);
         if (results[0].results.length !== 1) return res.status(409).json({ error: 'Another device updated your archive. Retry sync; existing pulls are safe.' });
-        row = { ...row, payload: JSON.stringify(projected), revision: row.revision + 1, archiveRevision: row.archiveRevision + 1, updatedAt };
+        decodedPayload = projectedJson;
+        row = { ...row, payload: projectedJson, revision: row.revision + 1, archiveRevision: row.archiveRevision + 1, updatedAt };
       }
     }
     const profile = await db.prepare('SELECT username, friendTag, friendServer, avatarId FROM arkpedia_profile WHERE userId = ?').bind(userId).first<AccountProfile>();
@@ -48,7 +52,7 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
       const linkedAccounts = (await db.prepare('SELECT id, providerId FROM account WHERE userId = ?').bind(userId).all<{ id: string; providerId: string }>()).results;
       return res.json({ user: { id: userId, name: profile?.username ?? '' }, profile, linkedAccounts,
         linkedProviders: linkedAccounts.map(p => p.providerId), providers, updatedAt: row.updatedAt,
-        ...await saved(row.revision, row.archiveRevision, JSON.parse(row.payload), !!row.personalSync, !!row.historySync, !!row.gameSync, !!row.paused,
+        ...await saved(row.revision, row.archiveRevision, JSON.parse(decodedPayload), !!row.personalSync, !!row.historySync, !!row.gameSync, !!row.paused,
           req.headers['x-arkpedia-archive-owner'] === userId && req.headers['x-arkpedia-archive-revision'] === String(row.archiveRevision)) });
     }
     if (req.body?.owner !== userId) return res.status(409).json({ error: 'Your signed-in account changed. Reload before syncing.' });
@@ -62,7 +66,7 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (!Number.isSafeInteger(req.body?.revision) || req.body.revision < 0) return res.status(400).json({ error: 'A save revision is required.' });
     if (req.body.revision !== row.revision) return res.status(409).json({ error: 'Your cloud save changed on another device. Retry with its latest revision.' });
     let personalSync = !!row.personalSync, historySync = !!row.historySync, gameSync = !!row.gameSync;
-    let data = JSON.parse(row.payload) as CloudData;
+    let data = JSON.parse(decodedPayload) as CloudData;
     if (req.method === 'PATCH') {
       const keys = ['personalSync', 'historySync', 'gameSync'];
       if (!keys.some(key => Object.hasOwn(req.body, key)) || keys.some(key => Object.hasOwn(req.body, key) && typeof req.body[key] !== 'boolean')) return res.status(400).json({ error: 'Choose which data to save.' });
@@ -97,8 +101,8 @@ return async function handler(req: NextApiRequest, res: NextApiResponse) {
       } catch (error) { return res.status(400).json({ error: (error as Error).message }); }
     }
     const archiveRevision = row.archiveRevision + (archiveInput !== undefined || historySync !== !!row.historySync || req.method === 'DELETE' ? 1 : 0);
-    statements.unshift(db.prepare('UPDATE cloud_save SET payload = ?, personalSync = ?, historySync = ?, gameSync = ?, paused = ?, syncReviewed = ?, mutationId = ?, revision = revision + 1, archiveRevision = ?, updatedAt = ? WHERE userId = ? AND revision = ? RETURNING userId')
-      .bind(JSON.stringify(data), personalSync ? 1 : 0, historySync ? 1 : 0, gameSync ? 1 : 0, paused ? 1 : 0, reviewing ? 1 : row.syncReviewed, mutationId, archiveRevision, updatedAt, userId, row.revision));
+    statements.unshift(db.prepare('UPDATE cloud_save SET payload = ?, musicFavorites = ?, personalSync = ?, historySync = ?, gameSync = ?, paused = ?, syncReviewed = ?, mutationId = ?, revision = revision + 1, archiveRevision = ?, updatedAt = ? WHERE userId = ? AND revision = ? RETURNING userId')
+      .bind(compressStoredJson(JSON.stringify(data)), musicFavoritesJson(data), personalSync ? 1 : 0, historySync ? 1 : 0, gameSync ? 1 : 0, paused ? 1 : 0, reviewing ? 1 : row.syncReviewed, mutationId, archiveRevision, updatedAt, userId, row.revision));
     const results = await db.batch(statements);
     // Consent withdrawal can cascade into replay deletions and quota updates.
     // Only the directly updated cloud_save row determines whether this CAS won.
