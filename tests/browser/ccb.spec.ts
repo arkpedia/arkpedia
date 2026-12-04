@@ -354,17 +354,17 @@ test('the inline stage replayer applies selected contracts, syncs operator team 
   const enemies = page.locator('#ccb-enemies');
   await expect(enemies.getByText('Replaced by Arc Frontliner Leader', { exact: true })).toBeVisible();
   const trafficTowerRow = enemies.locator('tbody tr').filter({
-    has: enemies.getByRole('button', { name: "'Traffic Tower' Production Model", exact: true }),
+    has: enemies.getByRole('button', { name: /Traffic Tower/ }),
   });
   await expect(trafficTowerRow).not.toHaveAttribute('data-off', 'true');
 
-  // Adding a Sniper to the CCB Operator Team syncs it into the Stage Deploy tray with the doubled contract DP cost.
-  await addOperator(page, 'Exusiai');
+  // Adding a Supporter to the CCB Operator Team syncs it into the Stage Deploy tray with the doubled contract DP cost.
+  await addOperator(page, 'Angelina');
   await stage.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(stage.getByRole('button', { name: 'Team (1)', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  const exusiaiTile = stage.locator('.stage-deploy-op[title*="Exusiai"]');
-  await expect(exusiaiTile).toBeVisible();
-  await expect.poll(async () => Number(await exusiaiTile.locator('.stage-deploy-op-cost').innerText())).toBeGreaterThanOrEqual(24);
+  const angelinaTile = stage.locator('.stage-deploy-op[title*="Angelina"]');
+  await expect(angelinaTile).toBeVisible();
+  await expect.poll(async () => Number(await angelinaTile.locator('.stage-deploy-op-cost').innerText())).toBeGreaterThanOrEqual(28);
   await stage.getByRole('button', { name: 'All', exact: true }).click();
 
   const dp = stage.locator('.stage-hud-dp-value');
