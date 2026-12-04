@@ -291,8 +291,9 @@ test('stage limits and blocked tiles update with the selected contracts', async 
   const dpRecovery = stage.locator('dt').filter({ hasText: 'DP per second' }).locator('..').locator('dd strong');
   const lifePoints = stage.locator('dt').filter({ hasText: 'Life points' }).locator('..');
   const blockedTiles = stage.locator('dt').filter({ hasText: 'Blocked tiles' }).locator('..');
-  const blocked = stage.locator('svg [data-blocked="true"]');
+  const blocked = stage.locator('svg [data-blocked-tile], svg [data-blocked="true"]');
 
+  await expect(stage.locator('svg').first()).toBeVisible();
   await expect(deploy).toHaveText('9');
   await expect(dpRecovery).toHaveText('1');
   await expect(blockedTiles.locator('dd strong')).toHaveText('0');
@@ -312,8 +313,10 @@ test('stage limits and blocked tiles update with the selected contracts', async 
   await expect(blocked).toHaveCount(4);
   const lifeBox = (await lifePoints.boundingBox())!;
   const blockedBox = (await blockedTiles.boundingBox())!;
-  expect(Math.abs(blockedBox.x - lifeBox.x)).toBeLessThanOrEqual(1);
-  expect(blockedBox.y).toBeGreaterThanOrEqual(lifeBox.y + lifeBox.height);
+  // Desktop lays the 6 stage facts in one horizontal bar; narrow viewports wrap Blocked tiles under Life points.
+  const sameRow = Math.abs(blockedBox.y - lifeBox.y) <= 2 && blockedBox.x > lifeBox.x;
+  const stacked = Math.abs(blockedBox.x - lifeBox.x) <= 1 && blockedBox.y >= lifeBox.y + lifeBox.height;
+  expect(sameRow || stacked).toBe(true);
 
   await page.getByRole('button', { name: 'Enlarge the map of Suspended Focus', exact: true }).click();
   const map = page.getByRole('dialog', { name: 'Suspended Focus: Map', exact: true });
@@ -381,6 +384,7 @@ test('mixed blocked tiles keep the overview steady beside larger enemy portraits
   const portrait = enemies.getByRole('button', { name: 'Bloodborn Spawn', exact: true });
   const team = page.locator('#ccb-squad');
   await expect(portrait).toBeVisible();
+  await expect(stage.locator('svg').first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   const stageBefore = (await stage.boundingBox())!;
   const teamBefore = (await team.boundingBox())!;

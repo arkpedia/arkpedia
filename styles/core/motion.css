@@ -531,4 +531,30 @@
   [data-trends-view], [data-trends-reveal] { animation: trends-rise-in var(--dur-2) var(--ease) backwards; }
   @keyframes trends-rise-in { from { opacity: 0; translate: 0 8px; } }
   @keyframes trends-sink-out { to { opacity: 0; translate: 0 8px; } }
+
+  /* CCB Risk Canvas: smooth drawer-style expansion across the map band, smooth zoom when
+     using toolbar buttons, and instant 1:1 tracking while pointer-dragging. */
+  [data-ccb-canvas] {
+    animation: ccb-canvas-expand var(--dur-2) var(--ease) both;
+  }
+  [data-ccb-stage-pane] {
+    animation: ccb-pane-restore var(--dur-1) var(--ease) both;
+  }
+  [data-ccb-canvas-stage] {
+    transition: transform var(--dur-1) var(--ease);
+  }
+  [data-ccb-canvas-viewport][data-dragging="true"] [data-ccb-canvas-stage] {
+    transition: none;
+  }
+  [data-ccb-canvas-handle] {
+    transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+  }
+  @keyframes ccb-canvas-expand {
+    from { opacity: 0; transform: translateX(-16px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ccb-pane-restore {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: none; }
+  }
 }

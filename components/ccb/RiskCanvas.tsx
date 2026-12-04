@@ -93,10 +93,10 @@ export default function RiskCanvas({
   }
 
   return (
-    <section className={`panel ${styles.canvasPanel}`} aria-label="Expanded contract canvas">
+    <section className={`panel ${styles.canvasPanel}`} data-ccb-canvas aria-label="Expanded contract canvas">
       <div className={styles.toolbar}>
         <div className={styles.toolbarLeft}>
-          <button type="button" className="ghost btn-sm" onClick={onBack}>
+          <button type="button" className="primary btn-sm" onClick={onBack}>
             « Back to map
           </button>
           <h2 className="section-title">Risks canvas</h2>
@@ -112,43 +112,46 @@ export default function RiskCanvas({
           <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={onOpenModifiers}>
             Active modifiers
           </button>
-          <button
-            type="button"
-            className="ghost btn-sm"
-            aria-label="Zoom out risk canvas"
-            disabled={zoom <= MIN_ZOOM}
-            onClick={() => setZoom(current => clampZoom(current - ZOOM_STEP))}
-          >
-            −
-          </button>
-          <span className={styles.zoomValue}>{Math.round(zoom * 100)}%</span>
-          <button
-            type="button"
-            className="ghost btn-sm"
-            aria-label="Zoom in risk canvas"
-            disabled={zoom >= MAX_ZOOM}
-            onClick={() => setZoom(current => clampZoom(current + ZOOM_STEP))}
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="ghost btn-sm"
-            disabled={zoom === 1 && offset.x === 0 && offset.y === 0}
-            onClick={resetView}
-          >
-            Reset view
-          </button>
+          <div className={styles.zoomGroup} role="group" aria-label="Canvas zoom">
+            <button
+              type="button"
+              className="ghost btn-sm"
+              aria-label="Zoom out risk canvas"
+              disabled={zoom <= MIN_ZOOM}
+              onClick={() => setZoom(current => clampZoom(current - ZOOM_STEP))}
+            >
+              −
+            </button>
+            <span className={styles.zoomValue}>{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              className="ghost btn-sm"
+              aria-label="Zoom in risk canvas"
+              disabled={zoom >= MAX_ZOOM}
+              onClick={() => setZoom(current => clampZoom(current + ZOOM_STEP))}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              className="ghost btn-sm"
+              disabled={zoom === 1 && offset.x === 0 && offset.y === 0}
+              onClick={resetView}
+            >
+              Reset
+            </button>
+          </div>
         </div>
       </div>
 
       <p className={styles.hintBar}>
-        Drag empty canvas space to pan, use + / − (or Ctrl + scroll) to zoom, and click contract nodes to toggle risks.
+        Drag empty space to pan · Ctrl + scroll or + / − to zoom · Click any node to toggle risks
       </p>
 
       <div
         ref={viewportRef}
         className={styles.viewport}
+        data-ccb-canvas-viewport
         data-dragging={dragging ? 'true' : undefined}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -157,6 +160,7 @@ export default function RiskCanvas({
       >
         <div
           className={styles.stage}
+          data-ccb-canvas-stage
           style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoom})` }}
         >
           <div className={styles.boardGrid}>
