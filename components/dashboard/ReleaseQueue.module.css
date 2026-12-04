@@ -34,6 +34,11 @@
 .emptyDetail { padding: var(--card-inset); }
 .emptyDetail p { margin: 0; }
 .buildStatus { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: var(--card-inset); }
+.suggestion { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin-bottom: var(--heading-gap); padding: var(--card-inset); }
+.suggestionInfo { display: grid; gap: 6px; min-width: 0; flex: 1 1 18rem; }
+.suggestionTitle { margin: 0; overflow-wrap: anywhere; }
+.suggestionPaths { display: flex; flex-wrap: wrap; gap: 6px; }
+.suggestionPaths code { font-size: 12px; }
 @media (max-width: 720px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .historyList { max-height: 45vh; }
