@@ -9,7 +9,7 @@ import { pythonTests, runPythonTests } from './run-python-tests.mjs';
 
 const workflow = name => yaml.load(fs.readFileSync(`.github/workflows/${name}.yml`, 'utf8'));
 const jobs = workflow('check').jobs;
-const steps = jobs.validation.steps, buildSteps = jobs['browser-build'].steps, contentSteps = jobs['content-check'].steps;
+const steps = jobs.validation.steps, staticSteps = jobs['validation-static'].steps, buildSteps = jobs['browser-build'].steps, contentSteps = jobs['content-check'].steps;
 
 test('browser pages and generated tables use pinned inputs in isolated build jobs', () => {
   for (const [name, buildName] of [['browser-build','Build'],['content-check','Pages render the live content release']]) {
@@ -87,7 +87,7 @@ test('Next type validation stays enabled outside Check; lint remains an explicit
     assert.deepEqual(config(env), { types: false, lintOption: false });
   }
   assert.deepEqual(config({ CI: 'true', ARKPEDIA_BUILD_CHECKS_PASSED: '1' }), { types: true, lintOption: false });
-  assert.equal(steps.find(step => step.name === 'Lint').run, 'npm run lint -- --max-warnings 15');
+  assert.equal(staticSteps.find(step => step.name === 'Lint').run, 'npm run lint -- --max-warnings 15');
   for (const job of Object.values(workflow('production-release').jobs)) {
     for (const step of job.steps ?? []) assert.equal(step.env?.ARKPEDIA_BUILD_CHECKS_PASSED, undefined);
     assert.equal(job.env?.ARKPEDIA_BUILD_CHECKS_PASSED, undefined);
@@ -115,11 +115,11 @@ test('next.config.js passes Next\'s own option schema: no ignored, moved or unkn
 });
 
 test('parallel builds retain output budgets and require independent validation before proof', () => {
-  const index=name=>steps.findIndex(s=>s.name===name);
-  for(const name of ['Compile and validate runtime content','Prepare build inputs','Typecheck','Lint'])assert.ok(index(name)>=0,name);
-  assert.ok(index('Compile and validate runtime content')<index('Prepare build inputs'));
+  const index=name=>staticSteps.findIndex(s=>s.name===name);
+  for(const name of ['Prepare build inputs','Typecheck','Lint'])assert.ok(index(name)>=0,name);
   assert.ok(index('Prepare build inputs')<index('Typecheck'));
-  assert.equal(steps[index('Typecheck')].run,'npm run typecheck');
+  assert.equal(staticSteps[index('Typecheck')].run,'npm run typecheck');
+  assert.ok(contentSteps.some(s=>s.name==='Prepare runtime content fixture'));
   for(const [own,name] of [[buildSteps,'Build'],[contentSteps,'Pages render the live content release']]){
     const build=own.find(s=>s.name===name);assert.equal(build.env.ARKPEDIA_BUILD_CHECKS_PASSED,'1');
     assert.equal(build.if,undefined,'build failures remain blocking');
@@ -129,10 +129,12 @@ test('parallel builds retain output budgets and require independent validation b
   assert.equal(scripts.build,'next build --webpack');
   assert.equal(scripts.postbuild,'npm run check:deployment-traces && npm run check:client-chunks');
   assert.match(contentSteps.find(s=>s.name==='Pages render the live content release').run,/grep -q/);
-  assert.ok(jobs.check.needs.includes('validation')&&jobs.check.needs.includes('production-build'));
+  assert.ok(jobs.check.needs.includes('validation')&&jobs.check.needs.includes('validation-static')&&jobs.check.needs.includes('production-build'));
   const guard=jobs.check.steps.find(s=>s.name==='Require parallel checks');
   assert.equal(guard.env.VALIDATION,'${{ needs.validation.result }}');
-  assert.equal(jobs.check.steps[4],guard,'independent gates are checked before artifacts or proof');
+  assert.equal(guard.env.STATIC,'${{ needs.validation-static.result }}');
+  const guardIndex=jobs.check.steps.indexOf(guard),downloadIndex=jobs.check.steps.findIndex(s=>s.name==='Download checked browser site');
+  assert.ok(guardIndex>=0&&guardIndex<downloadIndex,'independent gates are checked before artifacts or proof');
 });
 
 test('publication compatibility and rollback checks remain required before approval', () => {
@@ -150,7 +152,7 @@ test('only fresh hosted runners restore npm archives; every profile has one lock
     const installers = jobs.filter(job => job.steps?.some(ownsInstall));
     const cachesNpm = step => step.uses?.startsWith('actions/setup-node@') && step.with?.cache;
     const cached = jobs.flatMap(job => job.steps ?? []).filter(cachesNpm);
-    assert.equal(installers.length, name === 'check' ? 7 : 1, name);
+    assert.equal(installers.length, name === 'check' ? 8 : 1, name);
     assert.equal(cached.length, name === 'production-release' ? 0 : installers.length, 'production builds do not restore an npm cache');
     for (const job of installers) {
       assert.equal(job.steps.filter(ownsInstall).length, 1, 'one dependency install owner per selected job');

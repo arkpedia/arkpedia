@@ -63,7 +63,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Pull the live game records
         run: node scripts/content/pull-data.mjs
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
@@ -117,7 +124,14 @@ jobs:
           node-version: '24'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node24-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Pull the live game records
         run: node scripts/content/pull-data.mjs
       - name: Compile and check the production Worker
@@ -146,7 +160,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Pull the live game records
         run: node scripts/content/pull-data.mjs
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
@@ -164,23 +185,35 @@ jobs:
           wait "$python_pid" || regression_status=$?
           cat "$RUNNER_TEMP/python-tests.log"
           exit "$regression_status"
-      - name: External asset coverage
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: npm run check:assets && npm run check:published-assets
-      - name: Page payload budgets
-        run: npm run check:payload-budgets
-      - name: Style drift ratchet
-        run: npm run audit:styles
-      - name: Unused code and dependencies
-        run: npm run audit:unused
-      - name: Every rendered class is styled
-        run: npm run check:styles
-      - name: Compile and validate runtime content
-        run: npm run content:export -- --check && npm run content:validate
-        env:
-          NODE_ENV: production
-          ARKPEDIA_CONTENT_DISABLED: '1'
+  validation-static:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.checked != 'true' && !(github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Use disk-backed temporary storage
+        run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+          cache: npm
+          package-manager-cache: true
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Pull the live game records
+        run: node scripts/content/pull-data.mjs
       - name: Prepare build inputs
         run: npm run prebuild
         env:
@@ -194,6 +227,18 @@ jobs:
         run: npm run lint -- --max-warnings 15
       - name: Lint pipeline scripts
         run: npm run lint:scripts
+      - name: External asset coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run check:assets && npm run check:published-assets
+      - name: Page payload budgets
+        run: npm run check:payload-budgets
+      - name: Style drift ratchet
+        run: npm run audit:styles
+      - name: Unused code and dependencies
+        run: npm run audit:unused
+      - name: Every rendered class is styled
+        run: npm run check:styles
   content-check:
     needs: seen
     if: ${{ !cancelled() && needs.seen.outputs.checked != 'true' && !(github.event_name == 'pull_request' && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository) }}
@@ -213,7 +258,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Pull the live game records for runtime fixtures
         run: node scripts/content/pull-data.mjs
       - name: Prepare runtime content fixture
@@ -228,6 +280,7 @@ jobs:
         env:
           NODE_ENV: production
           ARKPEDIA_CONTENT_DISABLED: '1'
+          ARKPEDIA_KEEP_DPS_PROFILES: '1'
       - name: Cache Next compiler inputs
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -275,7 +328,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Pull the pinned game records for the browser specs
         run: node scripts/content/pull-data.mjs --pinned
       - name: Prepare pinned browser build inputs
@@ -283,6 +343,7 @@ jobs:
         env:
           NODE_ENV: production
           ARKPEDIA_CONTENT_DISABLED: '1'
+          ARKPEDIA_KEEP_DPS_PROFILES: '1'
       - name: Cache Next compiler inputs
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -348,7 +409,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Download checked browser site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -369,14 +437,14 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: .cache/browser-shard-report.json
           TMPDIR: ${{ runner.temp }}
-          PW_WORKERS: '2'
+          PW_WORKERS: '3'
       - name: Selected browser regressions
         if: needs.browser-build.outputs.lane == 'targeted'
         run: npm run test:browser -- --test-list .cache/browser-shard-tests.txt --project desktop --project mobile --reporter=list,json,github
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: .cache/browser-shard-report.json
           TMPDIR: ${{ runner.temp }}
-          PW_WORKERS: '2'
+          PW_WORKERS: '3'
       - name: Record browser shard
         env:
           SHARD_INDEX: ${{ matrix.index }}
@@ -406,6 +474,7 @@ jobs:
     needs:
       - seen
       - validation
+      - validation-static
       - production-build
       - content-check
       - browser-build
@@ -427,16 +496,25 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Require parallel checks
         run: |-
           test "$VALIDATION" = success
+          test "$STATIC" = success
           test "$CONTENT" = success
           test "$WORKER" = success
           test "$BUILD" = success
           if [ "$LANE" = none ]; then test "$BROWSERS" = skipped; else test "$BROWSERS" = success; fi
         env:
           VALIDATION: ${{ needs.validation.result }}
+          STATIC: ${{ needs.validation-static.result }}
           CONTENT: ${{ needs.content-check.result }}
           WORKER: ${{ needs.production-build.result }}
           BUILD: ${{ needs.browser-build.result }}
@@ -525,6 +603,7 @@ jobs:
       - check
       - production-build
       - validation
+      - validation-static
       - content-check
       - browser-build
       - browser-tests
@@ -543,11 +622,11 @@ jobs:
         with:
           node-version: '24'
       - name: Report a red Check on main
-        if: needs.seen.result == 'failure' || needs.check.result == 'failure' || needs.production-build.result == 'failure' || needs.validation.result == 'failure' || needs.content-check.result == 'failure' || needs.browser-build.result == 'failure' || needs.browser-tests.result == 'failure' || needs.seen.result == 'cancelled' || needs.check.result == 'cancelled' || needs.production-build.result == 'cancelled' || needs.validation.result == 'cancelled' || needs.content-check.result == 'cancelled' || needs.browser-build.result == 'cancelled' || needs.browser-tests.result == 'cancelled'
+        if: needs.seen.result == 'failure' || needs.check.result == 'failure' || needs.production-build.result == 'failure' || needs.validation.result == 'failure' || needs.validation-static.result == 'failure' || needs.content-check.result == 'failure' || needs.browser-build.result == 'failure' || needs.browser-tests.result == 'failure' || needs.seen.result == 'cancelled' || needs.check.result == 'cancelled' || needs.production-build.result == 'cancelled' || needs.validation.result == 'cancelled' || needs.validation-static.result == 'cancelled' || needs.content-check.result == 'cancelled' || needs.browser-build.result == 'cancelled' || needs.browser-tests.result == 'cancelled'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          JOB_STATUS: ${{ (needs.seen.result == 'failure' || needs.check.result == 'failure' || needs.production-build.result == 'failure' || needs.validation.result == 'failure' || needs.content-check.result == 'failure' || needs.browser-build.result == 'failure' || needs.browser-tests.result == 'failure') && 'failure' || 'cancelled' }}
+          JOB_STATUS: ${{ (needs.seen.result == 'failure' || needs.check.result == 'failure' || needs.production-build.result == 'failure' || needs.validation.result == 'failure' || needs.validation-static.result == 'failure' || needs.content-check.result == 'failure' || needs.browser-build.result == 'failure' || needs.browser-tests.result == 'failure') && 'failure' || 'cancelled' }}
         run: |
           set -euo pipefail
           if [ "$JOB_STATUS" = cancelled ] && [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
