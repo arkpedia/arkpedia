@@ -112,3 +112,30 @@ export function buildBattleplanCatalogues({ warnMissing = false } = {}): { ccb: 
     matrix: { seasons: [], matrix, ...shared },
   };
 }
+
+/** Compact server-side index written into `_ccb/manifest.json` so `/game-modes/ccb` and `/game-modes/hcm`
+ *  render meaningful overview markup in SSR HTML before the interactive catalogue downloads. */
+export function buildBattleplanManifestSummary(
+  catalogues: { ccb: BattleplanData; matrix: BattleplanData },
+): Pick<import('./types').BattleplanManifest, 'ccbSummary' | 'matrixSummary'> {
+  const ccbSummary = {
+    operatorCount: catalogues.ccb.operators.length,
+    seasons: catalogues.ccb.seasons.map(season => {
+      const permanentMap = season.maps.find(map => map.main) ?? season.maps[0];
+      return {
+        number: season.number,
+        name: season.name,
+        permanent: permanentMap ? `${permanentMap.name} (${permanentMap.area})` : '',
+        rotating: season.maps.filter(map => !map.main).map(map => map.name),
+      };
+    }),
+  };
+  const matrixSummary = {
+    operatorCount: catalogues.matrix.operators.length,
+    batches: catalogues.matrix.matrix.map(batch => ({
+      number: batch.number,
+      stages: batch.stages.map(stage => `${stage.code} ${stage.name ?? stage.originalName}`.trim()),
+    })),
+  };
+  return { ccbSummary, matrixSummary };
+}

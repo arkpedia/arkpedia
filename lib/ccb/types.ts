@@ -67,3 +67,32 @@ export interface BattleplanData {
   /** The Holographic Combat Matrix batches, newest first (lib/ccb/matrix.ts). */
   matrix: import('./matrix').MatrixCatalogue;
 }
+
+export interface CcbSeasonSummary {
+  number: number;
+  name: string;
+  permanent: string;
+  rotating: string[];
+}
+
+export interface MatrixBatchSummary {
+  number: number;
+  stages: string[];
+}
+
+export interface CcbOverviewSummary {
+  seasons: CcbSeasonSummary[];
+  operatorCount: number;
+}
+
+export interface MatrixOverviewSummary {
+  batches: MatrixBatchSummary[];
+  operatorCount: number;
+}
+
+export interface BattleplanManifest {
+  catalogueUrl: string;
+  matrixCatalogueUrl?: string;
+  ccbSummary?: CcbOverviewSummary;
+  matrixSummary?: MatrixOverviewSummary;
+}

@@ -1,22 +1,38 @@
 import dynamic from 'next/dynamic';
+import { useCallback, useState } from 'react';
 import type { GetServerSideProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
 import ModeMark from '@/components/stages/ModeMark';
 import PageHeader from '@/components/ui/PageHeader';
 import BattleplanLoading from '@/components/ccb/BattleplanLoading';
 import { MATRIX_TEXT as T } from '@/components/matrix/strings';
+import type { BattleplanManifest, MatrixOverviewSummary } from '@/lib/ccb/types';
+import { gameModeJsonLd } from '@/lib/seo/structuredData';
 
-interface MatrixPageProps { catalogueUrl: string; listed: boolean }
+interface MatrixPageProps {
+  catalogueUrl: string;
+  listed: boolean;
+  matrixSummary: MatrixOverviewSummary | null;
+}
 
 // The same workspace and catalogue as the Contingency Contract page, in its Matrix mode. Browser only, like that page.
-const BattleplanLoader = dynamic(() => import('@/components/ccb/BattleplanLoader'), { ssr: false, loading: () => <BattleplanLoading mode="matrix" /> });
+const BattleplanLoader = dynamic(() => import('@/components/ccb/BattleplanLoader'), { ssr: false });
 
-export default function MatrixPage({ catalogueUrl, listed }: MatrixPageProps) {
+export default function MatrixPage({ catalogueUrl, listed, matrixSummary }: MatrixPageProps) {
+  const [loaderActive, setLoaderActive] = useState(false);
+  const handleReady = useCallback(() => setLoaderActive(true), []);
   return <>
-    <PageMeta title={T.title} description={T.description} path="/game-modes/hcm" noindex={!listed} />
+    <PageMeta
+      title={T.title}
+      description={T.description}
+      path="/game-modes/hcm"
+      noindex={!listed}
+      jsonLd={gameModeJsonLd({ name: T.title, description: T.description, path: '/game-modes/hcm' })}
+    />
     <PageHeader slim inlineTrail back={{ href: '/game-modes', label: 'Game Modes' }}
       eyebrow={<><ModeMark name="holographic-combat-matrix.svg" className="head-mark" />{T.eyebrow}</>} title={T.title} />
-    <BattleplanLoader catalogueUrl={catalogueUrl} mode="matrix" />
+    {!loaderActive && <BattleplanLoading mode="matrix" matrixSummary={matrixSummary} />}
+    <BattleplanLoader catalogueUrl={catalogueUrl} mode="matrix" matrixSummary={matrixSummary} onReady={handleReady} />
   </>;
 }
 
@@ -25,9 +41,15 @@ export const getServerSideProps: GetServerSideProps<MatrixPageProps> = async ({ 
     import('@/lib/content/shippedTable'), import('@/lib/page-visibility/store'),
   ]);
   const [manifest, visibility] = await Promise.all([
-    readCcbManifest<{ catalogueUrl: string; matrixCatalogueUrl?: string }>(),
+    readCcbManifest<BattleplanManifest>(),
     readPublicPageVisibility(),
   ]);
   res.setHeader('Cache-Control', 'no-store');
-  return { props: { catalogueUrl: manifest.matrixCatalogueUrl ?? manifest.catalogueUrl, listed: visibility.listed.includes('matrix') } };
+  return {
+    props: {
+      catalogueUrl: manifest.matrixCatalogueUrl ?? manifest.catalogueUrl,
+      matrixSummary: manifest.matrixSummary ?? null,
+      listed: visibility.listed.includes('matrix'),
+    },
+  };
 };

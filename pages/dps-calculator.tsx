@@ -5,6 +5,7 @@ import BetaLabel from '@/components/ui/BetaLabel';
 import ActionPopover from '@/components/ui/ActionPopover';
 import XButton from '@/components/ui/XButton';
 import PageMeta from '@/components/layout/PageMeta';
+import { toolJsonLd } from '@/lib/seo/structuredData';
 import Image from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import ComparisonPlot, { color, fmt, Pick } from '@/components/dps/ComparisonPlot';
@@ -418,7 +419,12 @@ export default function DpsCalculator(props: CalculatorProps) {
   return (
     <>
       <PageMeta title="DPS Calculator" path="/dps-calculator" noindex={!props.listed}
-        description="Compare operator damage, healing and elemental burst timing, or test survival against an enemy." />
+        description="Compare operator damage, healing and elemental burst timing, or test survival against an enemy."
+        jsonLd={toolJsonLd({
+          name: 'DPS Calculator',
+          description: 'Compare operator damage, healing and elemental burst timing, or test survival against an enemy.',
+          path: '/dps-calculator',
+        })} />
       <PageHeader title={<>DPS Calculator <BetaLabel /></>} eyebrow="Tools // Combat analysis" slim />
       <main className={css.page}>
         <Tabs id={modeId} label="Calculator mode" options={modes} value={mode} onChange={value => {
