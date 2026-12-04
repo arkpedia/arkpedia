@@ -12,6 +12,7 @@ import PowerBoxPlot from '@/components/survey/PowerBoxPlot';
 import PowerDistributionCurve from '@/components/survey/PowerDistributionCurve';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import ModalDialog from '@/components/ui/ModalDialog';
 
 interface Props {
   iconMap: Record<string, string>;
@@ -175,48 +176,46 @@ function Results({ iconMap }: Props) {
       </main>
 
       {zoomedRow && (
-        <div className="modal-overlay" onClick={() => setZoomedRow(null)}>
-          <div className="modal-box boxplot-zoom-modal" role="dialog" aria-modal="true" aria-label={zoomedRow.operator_name} onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="back-btn" onClick={() => setZoomedRow(null)}>
-              ‹ Back
-            </button>
-            <div className="boxplot-zoom-header">
-              <Image src={iconMap[zoomedRow.operator_name]} alt={zoomedRow.operator_name} width={48} height={48} />
-              <div>
-                <h2 style={{ margin: 0 }}>{zoomedRow.operator_name}</h2>
-                <p className="hint" style={{ margin: 0 }}>
-                  {zoomedRow.n} response(s) · mean {zoomedRow.mean} · median {zoomedRow.median}
-                </p>
-              </div>
-            </div>
-            <h3 style={{ marginTop: 18, marginBottom: 6 }}>Box Plot</h3>
-            <PowerBoxPlot row={zoomedRow} width={560} height={86} showLabel={false} showGridlines />
-            <h3 style={{ marginTop: 18, marginBottom: 6 }}>Response Distribution</h3>
-            <PowerDistributionCurve histogram={histograms[zoomedRow.operator_name] || {}} width={560} height={176} showGridlines />
-            <div className="boxplot-zoom-stats">
-              <div>
-                <span className="boxplot-zoom-stat-label">5th pct</span>
-                <span className="boxplot-zoom-stat-value">{zoomedRow.p5}</span>
-              </div>
-              <div>
-                <span className="boxplot-zoom-stat-label">Q1</span>
-                <span className="boxplot-zoom-stat-value">{zoomedRow.q1}</span>
-              </div>
-              <div>
-                <span className="boxplot-zoom-stat-label">Median</span>
-                <span className="boxplot-zoom-stat-value">{zoomedRow.median}</span>
-              </div>
-              <div>
-                <span className="boxplot-zoom-stat-label">Q3</span>
-                <span className="boxplot-zoom-stat-value">{zoomedRow.q3}</span>
-              </div>
-              <div>
-                <span className="boxplot-zoom-stat-label">95th pct</span>
-                <span className="boxplot-zoom-stat-value">{zoomedRow.p95}</span>
-              </div>
+        <ModalDialog className="boxplot-zoom-modal" ariaLabel={zoomedRow.operator_name} onClose={() => setZoomedRow(null)}>
+          <button type="button" className="back-btn" onClick={() => setZoomedRow(null)}>
+            ‹ Back
+          </button>
+          <div className="boxplot-zoom-header">
+            <Image src={iconMap[zoomedRow.operator_name]} alt={zoomedRow.operator_name} width={48} height={48} />
+            <div>
+              <h2 style={{ margin: 0 }}>{zoomedRow.operator_name}</h2>
+              <p className="hint" style={{ margin: 0 }}>
+                {zoomedRow.n} response(s) · mean {zoomedRow.mean} · median {zoomedRow.median}
+              </p>
             </div>
           </div>
-        </div>
+          <h3 style={{ marginTop: 18, marginBottom: 6 }}>Box Plot</h3>
+          <PowerBoxPlot row={zoomedRow} width={560} height={86} showLabel={false} showGridlines />
+          <h3 style={{ marginTop: 18, marginBottom: 6 }}>Response Distribution</h3>
+          <PowerDistributionCurve histogram={histograms[zoomedRow.operator_name] || {}} width={560} height={176} showGridlines />
+          <div className="boxplot-zoom-stats">
+            <div>
+              <span className="boxplot-zoom-stat-label">5th pct</span>
+              <span className="boxplot-zoom-stat-value">{zoomedRow.p5}</span>
+            </div>
+            <div>
+              <span className="boxplot-zoom-stat-label">Q1</span>
+              <span className="boxplot-zoom-stat-value">{zoomedRow.q1}</span>
+            </div>
+            <div>
+              <span className="boxplot-zoom-stat-label">Median</span>
+              <span className="boxplot-zoom-stat-value">{zoomedRow.median}</span>
+            </div>
+            <div>
+              <span className="boxplot-zoom-stat-label">Q3</span>
+              <span className="boxplot-zoom-stat-value">{zoomedRow.q3}</span>
+            </div>
+            <div>
+              <span className="boxplot-zoom-stat-label">95th pct</span>
+              <span className="boxplot-zoom-stat-value">{zoomedRow.p95}</span>
+            </div>
+          </div>
+        </ModalDialog>
       )}
     </>
   );

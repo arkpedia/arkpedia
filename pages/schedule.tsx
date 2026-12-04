@@ -43,6 +43,7 @@ import SkinShelf from '@/components/skins/SkinShelf';
 import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import PageHeader from '@/components/ui/PageHeader';
+import ModalDialog from '@/components/ui/ModalDialog';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StickyControls from '@/components/ui/StickyControls';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
@@ -779,28 +780,31 @@ export default function SchedulePage({ events: globalEvents, operators: exported
       </main>
 
       {showAllSkins && (
-        <div className="modal-overlay" onClick={() => setShowAllSkins(false)}>
-          <div className="modal-box schedule-show-all-modal" role="dialog" aria-modal="true" aria-label={`${displayEvent?.name ?? 'Event'} — All Skins`} onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="back-btn" onClick={() => setShowAllSkins(false)}>
-              ‹ Back
-            </button>
-            <h2 style={{ marginBottom: 12 }}>{displayEvent?.name} — All Skins</h2>
-            <div className="schedule-show-all-grid">
-              {panelSkins.slice(0, showAllVisibleCount).map((s) => {
-                const prices = parsePrices(s.howToObtain);
-                return (
-                  <button key={s.name} type="button" className="btn-bare schedule-panel-skin" onClick={() => setActiveSkin(s)}>
-                    {s.image && (
-                      <Image src={s.image} alt={s.name} width={110} height={147} />
-                    )}
-                    {prices.length > 0 && <span className="schedule-panel-skin-price">{formatPrices(prices)}</span>}
-                  </button>
-                );
-              })}
-            </div>
-            <LoadOnScroll shown={showAllVisibleCount} total={panelSkins.length} onMore={() => setShowAllVisibleCount((c) => c + 20)} />
+        <ModalDialog
+          className="schedule-show-all-modal"
+          ariaLabel={`${displayEvent?.name ?? 'Event'} — All Skins`}
+          dismissible={!activeSkin}
+          onClose={() => setShowAllSkins(false)}
+        >
+          <button type="button" className="back-btn" onClick={() => setShowAllSkins(false)}>
+            ‹ Back
+          </button>
+          <h2 style={{ marginBottom: 12 }}>{displayEvent?.name} — All Skins</h2>
+          <div className="schedule-show-all-grid">
+            {panelSkins.slice(0, showAllVisibleCount).map((s) => {
+              const prices = parsePrices(s.howToObtain);
+              return (
+                <button key={s.name} type="button" className="btn-bare schedule-panel-skin" onClick={() => setActiveSkin(s)}>
+                  {s.image && (
+                    <Image src={s.image} alt={s.name} width={110} height={147} />
+                  )}
+                  {prices.length > 0 && <span className="schedule-panel-skin-price">{formatPrices(prices)}</span>}
+                </button>
+              );
+            })}
           </div>
-        </div>
+          <LoadOnScroll shown={showAllVisibleCount} total={panelSkins.length} onMore={() => setShowAllVisibleCount((c) => c + 20)} />
+        </ModalDialog>
       )}
 
       {collabArt && <CollabArtViewer image={collabArt.image} name={collabArt.name} dynamic={null} onClose={() => setCollabArt(null)} />}

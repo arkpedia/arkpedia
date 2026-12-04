@@ -48,7 +48,7 @@ a.story-list-card:hover { border-color: var(--teal); }
 
 /* The Manga page (pages/manga.tsx): each comic's cover beside what it is and where to read it. */
 .manga-grid > .manga-card { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); gap: 16px; }
-.manga-cover { display: block; align-self: start; aspect-ratio: 966 / 654; overflow: hidden; border-radius: 4px; background: var(--panel-dim); }
+.manga-cover { display: block; align-self: start; aspect-ratio: 966 / 654; overflow: hidden; border-radius: var(--radius-control); background: var(--panel-dim); }
 .manga-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .manga-cover:hover img { outline: 2px solid var(--teal); outline-offset: -2px; }
 .manga-cover-missing { display: flex; align-items: center; justify-content: center; height: 100%; padding: 12px; color: var(--text); text-align: center; }
@@ -85,7 +85,7 @@ a.story-list-card:hover { border-color: var(--teal); }
 .story-chapter-part { display: flex; align-items: center; gap: 4px; }
 .story-chapter-part > a { flex: 1; min-width: 0; justify-content: center; text-align: center; }
 .story-read-check { display: grid; place-items: center; border: 0; background: transparent; color: var(--text-dim); }
-.story-read-check span { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--text-dim); border-radius: 3px; font-size: 15px; line-height: 1; color: transparent; }
+.story-read-check span { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--text-dim); border-radius: var(--radius-frame); font-size: 15px; line-height: 1; color: transparent; }
 .story-read-check[aria-pressed="true"] span { color: var(--panel); background: var(--text-dim); }
 .story-read-check:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-radius: var(--radius); }
 .story-chapter-row.is-read .story-chapter-name { color: var(--text-dim); }

@@ -56,6 +56,9 @@ export default function PullPollPage(props: PageProps) {
   return <PollGate id={props.edition ?? 'pull-or-skip'}>{policy => <PullPoll policy={policy} key={`${props.edition ?? 'pull-or-skip'}:${sync.remote?.user.id ?? 'anonymous'}`} {...props} owner={sync.remote?.user.id ?? null}/>}</PollGate>;
 }
 const emptyPortraits: Record<string, PollPortrait> = {};
+function clearSubmissionIntent(submissionKey: string) {
+  try { sessionStorage.removeItem(submissionKey); } catch { /* private mode / disabled storage */ }
+}
 function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pull-or-skip',children}:PageProps & {policy:PublicPoll;owner:string|null}) {
   const endfield = edition === ENDFIELD_POLL;
   const path = endfield ? '/polls/endfield-pull-or-skip' : '/polls/pull-or-skip';
@@ -100,9 +103,9 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
     } catch { setNotice('This shared poll could not be opened. Your local draft is unchanged.'); }
     const params=new URLSearchParams(window.location.search),nonce=params.get(PULL_POLL_SUBMIT_PARAM);
     if(nonce){
-      let pending:PollSubmissionIntent|null=null;try{pending=submissionIntent(sessionStorage.getItem(submissionKey),nonce,activePollBanners(banners));}catch{}
+      let pending:PollSubmissionIntent|null=null;try{pending=submissionIntent(sessionStorage.getItem(submissionKey),nonce,activePollBanners(banners));}catch{ pending = null; /* unavailable or malformed sessionStorage */ }
       if(pending){ballotRef.current=pending.choices;setBallot(pending.choices);hadDraft.current=true;}
-      if(params.get('signin')==='failed'||!pending){try{sessionStorage.removeItem(submissionKey);}catch{}setNotice(params.get('signin')==='failed'?'Sign-in did not finish. Your draft is saved; choose how to submit again.':'Your sign-in submission expired. Review your draft and send it again.');}
+      if(params.get('signin')==='failed'||!pending){clearSubmissionIntent(submissionKey);setNotice(params.get('signin')==='failed'?'Sign-in did not finish. Your draft is saved; choose how to submit again.':'Your sign-in submission expired. Review your draft and send it again.');}
       else setContinuation(pending);
     }
     setHydrated(true);
@@ -132,7 +135,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
     receive();window.addEventListener(PULL_PLAN_EVENT,receive);window.addEventListener('storage',storage);window.addEventListener('focus',receive);window.addEventListener('arkpedia:cloud-restored',receive);
     return()=>{window.removeEventListener(PULL_PLAN_EVENT,receive);window.removeEventListener('storage',storage);window.removeEventListener('focus',receive);window.removeEventListener('arkpedia:cloud-restored',receive);};
   },[linked,hydrated,banners,owned]);
-  useEffect(()=>{if(!endfield && hydrated)try{localStorage.setItem(PULL_POLL_SYNC,linked?'1':'0');}catch{}},[linked,hydrated,endfield]);
+  useEffect(()=>{if(!endfield && hydrated)try{localStorage.setItem(PULL_POLL_SYNC,linked?'1':'0');}catch{ /* best-effort planner link persistence */ }},[linked,hydrated,endfield]);
   useEffect(()=>{
     const receive=()=>{const encoded=new URLSearchParams(window.location.hash.slice(1)).get('plan');if(!encoded)return;try{const next=decodeBallot(encoded,banners);edited.current=true;ballotRef.current=next;setBallot(next);setLinked(false);setNotice('Shared choices loaded as a draft. Nothing has been submitted.');}catch{setNotice('This shared poll could not be opened. Your local draft is unchanged.');}};
     window.addEventListener('hashchange',receive);return()=>window.removeEventListener('hashchange',receive);
@@ -171,7 +174,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   }
   async function submit(choices=ballot,selection=ownership) {
     if (!policy.open || request.current || !ready) return;
-    request.current = true; setSuccess(false);setContinuation(null);try{sessionStorage.removeItem(submissionKey);}catch{}setWorking(true); setError('');
+    request.current = true; setSuccess(false);setContinuation(null);clearSubmissionIntent(submissionKey);setWorking(true); setError('');
     const active = activePollBanners(banners), roster = readPollOwnedPotentials(portraits);
     const sent = constrainOwned(currentBallot(choices,active),roster);
     const ownedOperators=endfield?{}:selectedOwnedOperators(active,sent,roster,selection);
@@ -180,7 +183,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
       const response = await requestBallot(edition,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({owner,revision,choices:sent,ownedBanners:ownedBannerIds(active,sent,ownedOperators),...(!endfield&&{ownedOperators})})});
       const result = await response.json();
       if (!response.ok) { if(response.status===409){setReady(false);setPrompt(false);} throw Error(result.error ?? 'Your entry could not be submitted.'); }
-      setRevision(result.revision); setSubmitted(JSON.stringify(sent)); setSubmittedOwned(result.ownedOperators??ownedOperators); setNotice(owner?'Your poll entry has been submitted with your Arkpedia account.':'Your anonymous poll entry has been submitted.'); setPrompt(false);setSuccess(true);if(owner&&router.query[PULL_POLL_SUBMIT_PARAM])void accountActions.close([PULL_POLL_SUBMIT_PARAM]).catch(()=>{});
+      setRevision(result.revision); setSubmitted(JSON.stringify(sent)); setSubmittedOwned(result.ownedOperators??ownedOperators); setNotice(owner?'Your poll entry has been submitted with your Arkpedia account.':'Your anonymous poll entry has been submitted.'); setPrompt(false);setSuccess(true);if(owner&&router.query[PULL_POLL_SUBMIT_PARAM])void accountActions.close([PULL_POLL_SUBMIT_PARAM]).catch(()=>{ /* query cleanup is non-critical */ });
     } catch(e) { setError(e instanceof Error?e.message:'Submission failed. Your local draft is still here.'); }
     finally { setWorking(false); request.current = false; }
   }
@@ -200,22 +203,22 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
         const result = await accountClient.signIn.social({provider,callbackURL:returnPath,errorCallbackURL:submissionReturnPath(router.asPath,nonce,true)});
         if (result.error) throw Error('Sign-in could not start. Please try again.');
       }
-    } catch(e) { try{sessionStorage.removeItem(submissionKey);}catch{}setError(e instanceof Error?e.message:'Sign-in could not start.'); }
+    } catch(e) { clearSubmissionIntent(submissionKey);setError(e instanceof Error?e.message:'Sign-in could not start.'); }
     finally { setWorking(false); }
   }
   useEffect(()=>{
     if(continuation&&owner&&hydrated&&ready&&router.isReady&&sync.status==='setup'&&!sync.remote?.profile&&router.query.account!=='welcome'){
-      setContinuation(null);try{sessionStorage.removeItem(submissionKey);}catch{}setNotice('Account setup was cancelled. Your draft is saved; press Send it when you are ready.');
+      setContinuation(null);clearSubmissionIntent(submissionKey);setNotice('Account setup was cancelled. Your draft is saved; press Send it when you are ready.');
     }
   },[continuation,owner,hydrated,ready,router.isReady,router.query.account,sync.status,sync.remote?.profile,submissionKey]);
   const submitRef=useRef(submit);submitRef.current=submit;
   useEffect(()=>{
     if(!continuation||!owner||!hydrated||!ready||!router.isReady||!sync.remote?.profile||!sync.remote.syncReviewed||!['ready','paused'].includes(sync.status))return;
     setContinuation(null);
-    if(clock-continuation.createdAt>SUBMISSION_TTL){try{sessionStorage.removeItem(submissionKey);}catch{}setNotice('Your sign-in submission expired. Review your draft and send it again.');return;}
+    if(clock-continuation.createdAt>SUBMISSION_TTL){clearSubmissionIntent(submissionKey);setNotice('Your sign-in submission expired. Review your draft and send it again.');return;}
     void accountActions.close().then(()=>{if(mounted.current)void submitRef.current(continuation.choices,continuation.ownedOperators??submittedOwned);}).catch(()=>setNotice('Your draft is saved. Press Send it to finish submitting.'));
   },[continuation,owner,hydrated,ready,router.isReady,sync.remote?.profile,sync.remote?.syncReviewed,sync.status,accountActions,clock,submissionKey,submittedOwned]);
-  function closeSubmission(){setPrompt(false);setContinuation(null);try{sessionStorage.removeItem(submissionKey);}catch{}}
+  function closeSubmission(){setPrompt(false);setContinuation(null);clearSubmissionIntent(submissionKey);}
   function openSubmission(){
     if(owner&&!eligibleOwnership.length){void submit(ballot,currentOwnership);return;}
     setOwnership(currentOwnership);

@@ -8,7 +8,7 @@
 .profile :global(button.account-card-link) { color: inherit; text-align: inherit; }
 .profile :global(button.account-card-outfits-count) { width: 100%; }
 .profile :global(button.account-card-nation) { padding: 0; }
-.empty { min-height: 200px; display: flex; flex-direction: column; justify-content: center; padding: var(--card-inset); gap: 12px; border: 1px dashed var(--control-border); border-radius: 4px; background: var(--well); }
+.empty { min-height: 200px; display: flex; flex-direction: column; justify-content: center; padding: var(--card-inset); gap: 12px; border: 1px dashed var(--control-border); border-radius: var(--radius-control); background: var(--well); }
 .empty h2, .empty p { margin: 0; }
 .dialog { width: min(1080px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--control-border); border-radius: 6px; background: var(--panel); color: var(--text); box-shadow: var(--shadow-panel); }
 .dialog::backdrop { background: #000a; }
@@ -35,11 +35,11 @@
 .operatorName { font-size: 13px; font-weight: 600; min-height: 40px; display: grid; align-content: center; padding: 3px 5px; line-height: 1.25; }
 .skills { min-height: 29px; display: flex; justify-content: center; gap: 8px; }
 .skills > span { display: flex; align-items: center; gap: 2px; font-size: 12px; }
-.skills img { width: 22px; height: 22px; object-fit: contain; background: rgba(0, 0, 0, 0.72); border-radius: 3px; }
+.skills img { width: 22px; height: 22px; object-fit: contain; background: rgba(0, 0, 0, 0.72); border-radius: var(--radius-frame); }
 .skills small { color: var(--text-dim); font-size: 9px; }
 .modules { min-height: 28px; display: flex; justify-content: center; gap: 8px; padding: 2px 4px 5px; }
 .modules > span { display: flex; align-items: center; gap: 2px; }
-.modules img { width: 23px; height: 23px; object-fit: contain; background: rgba(0, 0, 0, 0.72); border-radius: 3px; }
+.modules img { width: 23px; height: 23px; object-fit: contain; background: rgba(0, 0, 0, 0.72); border-radius: var(--radius-frame); }
 .modules small { font-size: 10px; }
 .modules b { margin-left: 2px; color: var(--teal); }
 .skinGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
