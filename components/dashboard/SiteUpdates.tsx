@@ -180,7 +180,8 @@ export default function SiteUpdates({ active }: { active: boolean }) {
         </div>
         <fieldset className={styles.fields} disabled={busy || locked}>
           <label>Title<input type="text" value={content.title} onChange={event => change({ title: event.target.value })} maxLength={UPDATE_TITLE_LENGTH} required /></label>
-          <label>Update notes<textarea rows={4} value={content.body} onChange={event => change({ body: event.target.value })} maxLength={UPDATE_BODY_LENGTH} required /></label>
+          <label>Update notes<textarea rows={4} aria-describedby="site-update-notes-help" value={content.body} onChange={event => change({ body: event.target.value })} maxLength={UPDATE_BODY_LENGTH} required /></label>
+          <p id="site-update-notes-help" className="hint">Paste a full web address, or write <code>[label](https://example.com)</code> to name the link.</p>
           <label className="check"><input type="checkbox" checked={content.major} onChange={event => change({ major: event.target.checked })} />Show as a major-update pop-up</label>
           {content.images.map((image, index) => <div key={index} className={styles.image}>
             <div className={styles.row}><strong>Image {index + 1}</strong>

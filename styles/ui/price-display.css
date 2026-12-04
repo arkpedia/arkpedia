@@ -9,7 +9,7 @@
   gap: 3px;
 }
 .price-display-icon {
-  border-radius: 2px;
+  border-radius: var(--radius);
 }
 .price-display-sep {
   margin: 0 4px;

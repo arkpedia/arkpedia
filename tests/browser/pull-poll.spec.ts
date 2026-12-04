@@ -1,15 +1,15 @@
 import {expect,test,type Page} from '@playwright/test';
 import fs from 'node:fs/promises';
 import {readOnly} from './census-routes';
-import {type Ballot,type PullPollResults} from '../../lib/polls/pull-poll';
-import {shareOperatorName} from '../../lib/polls/pull-poll-share';
+import {setBannerChoice,type Ballot,type PollBanner,type PullPollResults} from '../../lib/polls/pull-poll';
 import {PULL_POLL_SUBMISSION} from '../../lib/polls/pull-poll-submission';
+import type {OwnedOperatorChoices} from '../../lib/polls/pull-poll-owned';
 import {emptyPullPlan,PULL_PLAN_EVENT} from '../../lib/polls/pull-poll-sync';
 
 async function setup(page:Page,theme:string){
   await readOnly(page);await page.addInitScript(theme=>localStorage.setItem('theme',theme),theme);
   const profile={username:'Poll Doctor',friendTag:null,friendServer:null,avatarId:null};
-  const state={choices:{} as Ballot,revision:0,conflict:false,writes:[] as Ballot[],owners:[] as (string|null)[],signedIn:false,profile:profile as typeof profile|null,reviewed:true,cloudRevision:0,results:{ballots:0,banners:[],operators:[]} as PullPollResults};
+  const state={choices:{} as Ballot,ownedBanners:[] as string[],ownedOperators:{} as OwnedOperatorChoices,revision:0,conflict:false,writes:[] as Ballot[],owners:[] as (string|null)[],signedIn:false,profile:profile as typeof profile|null,reviewed:true,cloudRevision:0,results:{ballots:0,banners:[],operators:[]} as PullPollResults};
   const remote=()=>({user:{id:'poll-user',name:'PRIVATE PROVIDER NAME'},profile:state.profile,linkedProviders:['google','discord'],linkedAccounts:[],syncReviewed:state.reviewed,revision:state.cloudRevision,archiveRevision:0,gameSync:false,personalSync:false,historySync:false,archives:[],paused:false,data:{},providers:['google','discord']});
   await page.route('**/api/cloud-account',async route=>{if(!state.signedIn)return route.fulfill({status:401,json:{providers:['google','discord']}});if(route.request().method()==='PATCH'){state.reviewed=route.request().postDataJSON().syncReviewed===true;state.cloudRevision++;}return route.fulfill({json:remote()});});
   await page.route('**/api/account-profile**',async route=>{if(route.request().method()==='GET')return route.fulfill({json:{available:true}});state.profile={...profile,username:route.request().postDataJSON().username};return route.fulfill({json:{profile:state.profile}});});
@@ -17,9 +17,9 @@ async function setup(page:Page,theme:string){
     if(new URL(route.request().url()).searchParams.get('view')==='results')return route.fulfill({json:state.results});
     if(route.request().method()==='PUT'){
       if(state.conflict){state.conflict=false;state.revision++;return route.fulfill({status:409,json:{error:'Your submitted choices changed on another device.'}});}
-      const body=route.request().postDataJSON();expect(body.owner).toBe(state.signedIn?'poll-user':null);state.owners.push(body.owner);state.writes.push(body.choices);state.choices=body.choices;state.revision++;
+      const body=route.request().postDataJSON();expect(body.owner).toBe(state.signedIn?'poll-user':null);state.owners.push(body.owner);state.writes.push(body.choices);state.choices=body.choices;state.ownedBanners=body.ownedBanners;state.ownedOperators=body.ownedOperators;state.revision++;
     }
-    return route.fulfill({json:{owner:state.signedIn?'poll-user':null,choices:state.choices,revision:state.revision}});
+    return route.fulfill({json:{owner:state.signedIn?'poll-user':null,choices:state.choices,ownedBanners:state.ownedBanners,ownedOperators:state.ownedOperators,revision:state.revision}});
   });return state;
 }
 async function dismissSubmissionSuccess(page:Page){
@@ -147,15 +147,12 @@ test('conflicting submissions refresh in place and keep the local draft',async({
 
 for(const theme of ['dark','light'])test(`one share PNG includes every answered banner (${theme})`,async({page},info)=>{
   test.setTimeout(45000);await setup(page,theme);await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});const banners=page.getByRole('article');await expect.poll(()=>banners.count()).toBeGreaterThanOrEqual(7);
-  for(let i=0;i<7;i++)await banners.nth(i).getByRole('button',{name:i===1?'Maybe':'Pull',exact:true}).click();
-  const maybeBanner = banners.nth(1);
-  const potentials = maybeBanner.getByRole('button', {name:/^Potentials for/});
-  if (await potentials.getAttribute('aria-expanded') === 'false') await potentials.click();
-  const maybeInterest = maybeBanner.getByRole('group', {name:/^Interest in/})
-    .filter({has:page.getByRole('button', {name:'Nice to have', exact:true, pressed:true})}).first();
-  const maybeOperator = (await maybeInterest.getAttribute('aria-label'))?.match(/^Interest in (.+?) on /)?.[1];
-  expect(maybeOperator, 'an operator marked Nice to have on the Maybe banner').toBeTruthy();
-  await expand(page);await potential(page,6).click();
+  for(let i=0;i<7;i++)await banners.nth(i).getByRole('button',{name:i===1?'Maybe':'Pull',exact:true}).click();await expand(page);await potential(page,6).click();
+  const maybeBanner=banners.nth(1);
+  const maybePotentials=maybeBanner.getByRole('button',{name:/^Potentials for/});
+  if(await maybePotentials.getAttribute('aria-expanded')==='false')await maybePotentials.click();
+  const maybeOperator=maybeBanner.getByRole('button',{name:/^Potential 1 for /}).first();
+  const maybeName=(await maybeOperator.getAttribute('aria-label'))!.replace(/^Potential 1 for /,'');
   await page.getByRole('button',{name:'Save as image',exact:true}).click();const dialog=page.getByRole('dialog',{name:'My pull plan',exact:true});await expect(dialog.getByRole('button',{name:'Download PNG'})).toBeEnabled({timeout:20000});
   const image=dialog.getByRole('img');await expect(image).toHaveAttribute('aria-label','Your pull plan share image with 7 answered banners');await expect(dialog.getByRole('button',{name:/Next page|Previous page/})).toHaveCount(0);
   expect(await image.evaluate(element=>{const canvas=element as HTMLCanvasElement,c=canvas.getContext('2d')!;return [...c.getImageData(1199,canvas.height-60,1,1).data].join(',')!==[...c.getImageData(10,10,1,1).data].join(',');})).toBe(true);
@@ -164,7 +161,7 @@ for(const theme of ['dark','light'])test(`one share PNG includes every answered 
   if(process.env.ARKPEDIA_QA_CAPTURE)await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/pull-poll-complete-${theme}-${info.project.name}.png`,animations:'disabled'});
   const imageHash=()=>image.evaluate(async element=>{const canvas=element as HTMLCanvasElement,pixels=canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data;return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',pixels.buffer as ArrayBuffer))).join(',');});const tabsBox=await dialog.getByRole('group',{name:'Share image display'}).boundingBox(),imageBox=await image.boundingBox();expect(imageBox!.y-(tabsBox!.y+tabsBox!.height)).toBeGreaterThanOrEqual(9);const simple=await imageHash();await dialog.getByRole('checkbox',{name:'Banner art with stamps',exact:true}).check();await expect(image).toHaveAttribute('data-display','stamps');await expect(dialog.getByRole('button',{name:'Download PNG'})).toBeEnabled({timeout:20000});await expect(dialog.locator('p.visually-hidden')).toContainText('Leviathan!!');await expect.poll(imageHash,{timeout:20000}).not.toBe(simple);expect(await image.getAttribute('width')).toBe('1200');await dialog.getByRole('button',{name:'Detailed',exact:true}).click();await expect(dialog.getByRole('button',{name:'Download PNG'})).toBeEnabled({timeout:20000});await expect(image).toHaveAttribute('data-display','detailed-stamps');
   const legend=dialog.getByRole('checkbox',{name:'Show legend',exact:true}),legendPixel=()=>image.evaluate(el=>{const c=(el as HTMLCanvasElement).getContext('2d')!;return [...c.getImageData(802,54,1,1).data].join(',')!==[...c.getImageData(10,10,1,1).data].join(',');});await expect(legend).toBeChecked();await expect.poll(legendPixel).toBe(true);await legend.uncheck();await expect(dialog.getByRole('button',{name:'Download PNG'})).toBeEnabled({timeout:20000});await expect.poll(legendPixel).toBe(false);await legend.check();await expect(dialog.getByRole('button',{name:'Download PNG'})).toBeEnabled({timeout:20000});await expect.poll(legendPixel).toBe(true);
-  await expect(dialog.locator('p.visually-hidden')).toContainText('6×');await expect(dialog.locator('p.visually-hidden')).toContainText(`Maybe ${shareOperatorName(maybeOperator!)}`);await expect(dialog.locator('p.visually-hidden')).not.toContainText('Owned');await expect(dialog.locator('p.visually-hidden')).not.toContainText('P6');await expect.poll(imageHash,{timeout:20000}).not.toBe(simple);await expect(image).toBeInViewport({ratio:1});await expect(dialog.getByRole('button',{name:'Download PNG'})).toBeInViewport({ratio:1});await expect(dialog.getByRole('button',{name:'Copy image',exact:true})).toBeInViewport({ratio:1});
+  await expect(dialog.locator('p.visually-hidden')).toContainText('6×');await expect(dialog.locator('p.visually-hidden')).toContainText(`Maybe ${maybeName}`);await expect(dialog.locator('p.visually-hidden')).not.toContainText('Owned');await expect(dialog.locator('p.visually-hidden')).not.toContainText('P6');await expect.poll(imageHash,{timeout:20000}).not.toBe(simple);await expect(image).toBeInViewport({ratio:1});await expect(dialog.getByRole('button',{name:'Download PNG'})).toBeInViewport({ratio:1});await expect(dialog.getByRole('button',{name:'Copy image',exact:true})).toBeInViewport({ratio:1});
 });
 for(const theme of ['dark','light'])test(`limited Pull selects featured operators only (${theme})`,async({page})=>{
   await setup(page,theme);await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
@@ -263,6 +260,65 @@ for(const theme of ['dark','light'])test(`simple symbols and default detailed st
   if(process.env.ARKPEDIA_QA_CAPTURE){await fs.mkdir(process.env.ARKPEDIA_QA_CAPTURE,{recursive:true});const png=await canvas.evaluate(el=>(el as HTMLCanvasElement).toDataURL().split(',')[1]);await fs.writeFile(`${process.env.ARKPEDIA_QA_CAPTURE}/restored-symbols-${theme}-${info.project.name}.png`,Buffer.from(png,'base64'));await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/restored-dialog-${theme}-${info.project.name}.png`,animations:'disabled'});}
 });
 
+test('a signed-in voter can update a legacy skip with roster ownership',async({page})=>{
+  const state=await setup(page,'dark');
+  state.signedIn=true;
+  await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
+  const title=await firstBanner(page).getAttribute('aria-label');
+  const entry=await page.evaluate(title=>(JSON.parse(document.getElementById('__NEXT_DATA__')!.textContent!).props.pageProps.banners as PollBanner[]).find(b=>b.name===title)!,title);
+  expect(entry.operators.length).toBeGreaterThan(0);
+  state.choices=setBannerChoice({},entry,'skip');
+  state.revision=1;
+  await page.addInitScript(({names,choices})=>{
+    localStorage.setItem('arkpediaAccount',JSON.stringify({
+      version:1,server:'en',importedAt:new Date().toISOString(),doctor:null,operators:names,skins:[],cleared:[],
+    }));
+    localStorage.setItem('arkpedia.pull-poll.v1',JSON.stringify(choices));
+  },{names:entry.operators.filter(name=>!entry.returningOperators?.includes(name)),choices:state.choices});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(firstBanner(page).getByRole('button',{name:'Skip',exact:true})).toHaveAttribute('aria-pressed','true');
+  const update=page.getByRole('button',{name:'Update entry',exact:true});
+  await expect(update).toBeEnabled();
+  const put=page.waitForRequest(request=>request.method()==='PUT'&&request.url().includes('/polls/pull-or-skip'));
+  await update.click();
+  await page.getByRole('button',{name:'Confirm update',exact:true}).click();
+  expect((await put).postDataJSON()).toEqual({owner:'poll-user',revision:1,choices:state.choices,ownedBanners:[entry.id],
+    ownedOperators:{[entry.id]:entry.operators.filter(name=>!entry.returningOperators?.includes(name))}});
+  await dismissSubmissionSuccess(page);
+  await update.click();
+  await expect(page.getByRole('button',{name:'Confirm update',exact:true})).toBeDisabled();
+});
+
+for(const theme of ['dark','light'])test(`anonymous voters can mark a skipped operator as owned (${theme})`,async({page})=>{
+  const state=await setup(page,theme);
+  await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
+  const banner=firstBanner(page);
+  await banner.getByRole('button',{name:'Skip',exact:true}).click();
+  await page.getByRole('button',{name:'Send it',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Submit your pull plan'});
+  const checks=dialog.getByRole('checkbox');
+  expect(await checks.count()).toBeGreaterThan(1);
+  const first=checks.first();
+  await first.focus();
+  await page.keyboard.press('Space');
+  await expect(first).toBeChecked();
+  const name=(await first.locator('..').innerText()).trim();
+  expect(state.writes).toHaveLength(0);
+  if(process.env.ARKPEDIA_QA_CAPTURE)await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/poll-owned-submission-${theme}-${page.viewportSize()?.width}.png`});
+  await dialog.getByRole('button',{name:'Submit anonymously'}).click();
+  await dismissSubmissionSuccess(page);
+  expect(state.ownedBanners).toEqual([]);
+  expect(Object.values(state.ownedOperators)).toEqual([[name]]);
+  expect(state.owners).toEqual([null]);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.getByRole('button',{name:'Update entry',exact:true}).click();
+  await expect(dialog.getByRole('checkbox',{name,exact:true})).toBeChecked();
+  await dialog.getByRole('checkbox',{name,exact:true}).uncheck();
+  await dialog.getByRole('button',{name:'Submit anonymously'}).click();
+  await dismissSubmissionSuccess(page);
+  expect(state.ownedOperators).toEqual({});
+});
+
 for(const theme of ['dark','light'])test(`export community results with banner and operator percentages (${theme})`,async({page},info)=>{
   test.setTimeout(70000);
   const state=await setup(page,theme);
@@ -284,12 +340,32 @@ for(const theme of ['dark','light'])test(`export community results with banner a
   const entry=catalogue.find(b=>b.name===title)!;
   expect(entry.operators.length).toBeGreaterThan(0);
   const name=entry.operators[0];
-  state.results={ballots:10,banners:[{id:entry.id,answers:8,pull:5,maybe:2,skip:1}],operators:[{banner:entry.id,name,answers:3,want:2,maybe:1,no:0,totalPotential:2,maxPotential:0,potentials:[2,0,0,0,0,0]}]};
+  state.results={ballots:10,banners:[{id:entry.id,answers:8,pull:2,maybe:2,skip:1,owned:3}],operators:[{banner:entry.id,name,answers:4,want:2,maybe:1,no:0,owned:1,totalPotential:2,maxPotential:0,potentials:[2,0,0,0,0,0]}]};
   await resultsTab.click();
+  const result=page.getByRole('article',{name:`${entry.name.replace(/^\[[^\]]*\]\s*/,'')} results`,exact:true});
+  await expect(result.getByText('owned 38%',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Detailed',exact:true}).click();
+  const split='Pull 25%, Maybe 25%, Skip 13%, Owned 38%';
+  await expect(result.getByRole('img',{name:split,exact:true})).toBeVisible();
+  await result.getByRole('button',{name:`View pull results for ${name}`,exact:false}).click();
+  const operator=page.getByRole('dialog',{name:`${name} · Pull plans`});
+  await expect(operator.locator('dt').getByText('Owned',{exact:true})).toBeVisible();
+  await expect(operator.locator('dd').filter({hasText:'1 · 25%'})).toHaveCount(2);
+  await operator.getByRole('checkbox',{name:'Include Skip'}).uncheck();
+  await expect(operator.locator('dt').getByText('Owned',{exact:true})).toBeVisible();
+  const includeOwned=operator.getByRole('checkbox',{name:'Include Owned',exact:true});
+  await expect(includeOwned).toBeChecked();
+  await includeOwned.uncheck();
+  await expect(operator.locator('dt').getByText('Owned',{exact:true})).toHaveCount(0);
+  await expect(operator.getByRole('img',{name:`${name}: potential distribution, 3 included answers`})).toBeVisible();
+  await includeOwned.check();
+  if(process.env.ARKPEDIA_QA_CAPTURE)await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/poll-owned-chart-${theme}-${page.viewportSize()?.width}.png`});
+  await operator.getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:'Simple',exact:true}).click();
   await exportButton.click();
   const dialog=page.getByRole('dialog',{name:'Community poll results'});
   const image=dialog.getByRole('img',{name:'Community poll results image'});
-  await expect(image).toHaveAccessibleDescription(/8 answers, Pull 63%, Maybe 25%, Skip 13%/);
+  await expect(image).toHaveAccessibleDescription(new RegExp('8 answers, '+split));
   const portraitPixels=()=>image.evaluate(element=>{
     const canvas=element as HTMLCanvasElement;
     const pixels=canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data;
@@ -301,7 +377,7 @@ for(const theme of ['dark','light'])test(`export community results with banner a
   for(const format of ['simple','detailed']){
     if(format==='detailed'){
       await dialog.getByRole('button',{name:'Detailed'}).click();
-      await expect(image).toHaveAccessibleDescription(new RegExp(name+' want a copy 67%'));
+      await expect(image).toHaveAccessibleDescription(new RegExp(name+' want a copy 50%'));
     }
     await expect(download).toBeEnabled({timeout:20000});
     if(format==='detailed')await expect.poll(portraitPixels,{timeout:20000}).toBeGreaterThan(1000);

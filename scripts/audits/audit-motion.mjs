@@ -110,7 +110,6 @@ export const MOTION_LEGACY = new Map([
   ['styles/gamemodes/gamemodes.css: ::view-transition-group(*) { animation-duration }', { count: 1, reason: VIEW_TRANSITION }],
   ['styles/gamemodes/gamemodes.css: ::view-transition-group(*) { animation-timing-function }', { count: 1, reason: VIEW_TRANSITION }],
   ['styles/gamemodes/gamemodes.css: .gm-co-rail i { transition }', { count: 1, reason: HOVER_FADE }],
-  ['styles/gamemodes/gamemodes.css: .gm-co-langchev { transition }', { count: 1, reason: DISCLOSURE }],
   ['styles/gamemodes/gamemodes.css: .gm-co-hintspot { transition }', { count: 1, reason: GLIDE }],
   ['styles/games/games.module.css: .card { transition }', { count: 1, reason: HOVER_FADE }],
   ['styles/home/front.css: .front-events-main { transition }', { count: 1, reason: HOVER_FADE }],

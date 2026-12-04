@@ -47,9 +47,7 @@ export default [
 
   { ignores: ['lib/vendor/**', '.next/**', '.open-next/**', '.wrangler/**', '.cache/**', 'out/**', 'build/**'] },
 
-  // ESLint 8 did not report a disable directive that matched nothing; ESLint 9 does, by default,
-  // as an error. This codebase carries directives for rules that later stopped firing.
-  { linterOptions: { reportUnusedDisableDirectives: 'off' } },
+  { linterOptions: { reportUnusedDisableDirectives: 'error' } },
 
   {
     // The site's rules, which use the Next and React plugins: not for scripts/ (above).
@@ -57,16 +55,13 @@ export default [
     rules: {
       '@next/next/no-img-element': 'warn',
       'no-restricted-syntax': ['error', PRIVATE_STATE],
-      // Next 16's preset turns on the React Compiler rule suite at error level. That is a
-      // migration of its own -- 284 findings across 133 refs and 109 setState-in-effect sites,
-      // none of them new bugs, all of them how the codebase was written before the compiler
-      // existed. Held at 'off' so this branch keeps the lint signal it had on Next 14; adopting
-      // them is a follow-up, not a config flag to flip inside a hosting spike.
+      // Next 16's preset turns on the React Compiler rule suite at error level.
+      // `react-hooks/purity` and `reportUnusedDisableDirectives` are enabled; the remaining
+      // rules below still have pre-existing sites to burn down incrementally.
       'react-hooks/refs': 'off',
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/preserve-manual-memoization': 'off',
       'react-hooks/immutability': 'off',
-      'react-hooks/purity': 'off',
     },
   },
 

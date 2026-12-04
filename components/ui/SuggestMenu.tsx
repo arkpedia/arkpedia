@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import styles from './StyledSelect.module.css';
 
 export interface SuggestMenuProps<T> {
@@ -38,14 +38,32 @@ export interface SuggestMenuProps<T> {
 /** How far a finger may move between press and lift and still count as a tap, not a scroll. */
 const TAP_SLOP = 8;
 
+function ignoreTouchClick({ currentTarget, clientX, clientY, pointerId, pointerType }: ReactPointerEvent<HTMLDivElement>) {
+  const document = currentTarget.ownerDocument;
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+  const timeout = setTimeout(() => controller.abort(), 800);
+  const clear = () => {
+    clearTimeout(timeout);
+    controller.abort();
+  };
+  document.addEventListener('pointerdown', clear, options);
+  document.addEventListener('click', click => {
+    if (click.detail === 0 || Math.hypot(click.clientX - clientX, click.clientY - clientY) > TAP_SLOP) return;
+    if (click instanceof PointerEvent && click.pointerType === pointerType && click.pointerId !== pointerId) return;
+    clear();
+    click.preventDefault();
+    click.stopImmediatePropagation();
+  }, options);
+}
+
 export default function SuggestMenu<T>({
   id, label, items, getKey, renderItem, describeItem, activeIndex, optionId, onPick, onHover, setItemRef, empty, upward = false,
 }: SuggestMenuProps<T>) {
   /* A touch picks on lift. The press is held back (preventDefault) so the field keeps focus, and
-     Safari then sends no click at all for that tap: the list closed with nothing picked (iPhone,
-     2026-10-07). Chrome still sends the click, which the timestamp skips so nothing picks twice. */
+     Safari can then send no click. Other browsers can send a click after onPick removes the list,
+     so intercept it before it reaches the control under the dismissed row. */
   const press = useRef<{ row: number; pointer: number; x: number; y: number } | null>(null);
-  const touchPick = useRef(-Infinity);
   return (
     <div id={id} role="listbox" aria-label={label}
       className={`${styles.menu} ${styles.suggest}${upward ? ` ${styles.suggestUp}` : ''}`}>
@@ -69,11 +87,11 @@ export default function SuggestMenu<T>({
             press.current = null;
             if (!start || start.row !== index || start.pointer !== event.pointerId
               || Math.hypot(event.clientX - start.x, event.clientY - start.y) > TAP_SLOP) return;
-            touchPick.current = event.timeStamp;
+            ignoreTouchClick(event);
             onPick(item);
           }}
           onPointerCancel={() => { press.current = null; }}
-          onClick={(event) => { if (event.timeStamp - touchPick.current > 800) onPick(item); }}>
+          onClick={() => onPick(item)}>
           <span className={styles.optionBody}>{renderItem(item, { active: index === activeIndex })}</span>
           {description && <span id={descriptionId} hidden>{description}</span>}
         </div>;

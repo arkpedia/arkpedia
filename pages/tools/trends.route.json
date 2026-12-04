@@ -1,0 +1,12 @@
+{
+  "sitemap": "static",
+  "outsideRelease": "Uses the published Operators and Enemies page data, the enemy index and the DPS Calculator catalogue without exporting duplicates.",
+  "nav": [
+    {
+      "group": "own",
+      "order": 16,
+      "label": "Trends",
+      "icon": "calculator"
+    }
+  ]
+}

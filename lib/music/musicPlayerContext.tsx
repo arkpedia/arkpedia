@@ -39,6 +39,21 @@ export interface YTPlayer extends PlaybackEngine {
   getPlaylist(): string[] | undefined;
 }
 
+// Fisher-Yates shuffle of every OTHER index, with currentIndex forced
+// to the front -- so shufflePosition starts at 0 and the currently-
+// playing track's position in the new order never has to jump.
+function generateShuffleOrder(length: number, currentIndex: number): number[] {
+  const rest = [];
+  for (let i = 0; i < length; i++) {
+    if (i !== currentIndex) rest.push(i);
+  }
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [currentIndex, ...rest];
+}
+
 declare global {
   interface Window {
     YT: {
@@ -780,21 +795,6 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     playerRef.current?.loadVideoById(track.id);
     noteHiddenLoad(track.id);
     return true;
-  }
-
-  // Fisher-Yates shuffle of every OTHER index, with currentIndex forced
-  // to the front -- so shufflePosition starts at 0 and the currently-
-  // playing track's position in the new order never has to jump.
-  function generateShuffleOrder(length: number, currentIndex: number): number[] {
-    const rest = [];
-    for (let i = 0; i < length; i++) {
-      if (i !== currentIndex) rest.push(i);
-    }
-    for (let i = rest.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [rest[i], rest[j]] = [rest[j], rest[i]];
-    }
-    return [currentIndex, ...rest];
   }
 
   // Translates a single queue index through the exact same splice-move

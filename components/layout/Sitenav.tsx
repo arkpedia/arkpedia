@@ -4,20 +4,17 @@ export { ICONS } from './NavIcons';
 import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import HeaderUtilities from './HeaderUtilities';
 import SiteSearchDialog, { useSiteSearchControl } from './SiteSearch';
 import MobileNavDrawer from './MobileNavDrawer';
 import type { MobileNavOverride } from '@/lib/nav/mobileNavOverride';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
-import { GROUPS, LOOSE, isActiveLink, isNavLinkListed, type NavLink } from '@/lib/nav/navLinks';
+import { isActiveLink, type NavLink } from '@/lib/nav/navLinks';
+import { resolveNavigation } from '@/lib/nav/navigationSettings';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { useChangelogUnseen } from '@/lib/changelog/seen';
-import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
-
-/* The registry of destinations -- LINKS, the menus, the loose links, NAV_ORDER and which
-   entry is lit -- is plain data in lib/nav/navLinks.ts, so a test can check every href
-   against the pages and the redirects without rendering the bar. */
-export { GROUPS, LOOSE, isActiveLink, type NavLink } from '@/lib/nav/navLinks';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 
 export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }) {
   const router = useRouter();
@@ -25,7 +22,15 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
   /* Which menu is open, by label, or null. One at a time: opening a second closes the
      first, the way a menu bar has always worked. */
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const listed = usePageVisibility(openMenu === 'guides');
+  const discovery = usePageDiscovery();
+  const { groups, loose } = useMemo(() => {
+    const navigation = resolveNavigation(discovery.navigation);
+    return {
+      groups: navigation.groups.map(group => ({ ...group, items: group.items.filter(link => pageIsDisclosed(link.href, discovery)) }))
+        .filter(group => group.items.length),
+      loose: navigation.loose.filter(link => pageIsDisclosed(link.href, discovery)),
+    };
+  }, [discovery]);
 
   /**
    * The nav's height, published for sticky page furniture to sit below.
@@ -120,7 +125,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
           </Link>
 
           <div className="site-nav-links">
-            {GROUPS.map((group) => {
+            {groups.map((group) => {
               const open = openMenu === group.id;
               const label = group.label;
               /* The menu lights when the page being read is one of its own. */
@@ -136,7 +141,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
                     onClick={() => setOpenMenu(open ? null : group.id)}
                   >
                     {group.icon && <span className="site-nav-icon" aria-hidden="true">{ICONS[group.icon]}</span>}
-                    {label}
+                    <span className="site-nav-menu-label" title={label}>{label}</span>
                     <span className="nav-menu-indicator" aria-hidden="true">
                     {changelogUnseen && group.items.some((l) => l.href === "/whats-new") ? <span className="nav-new-dot" /> : <svg className="site-nav-chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" width="11" height="11" aria-hidden="true">
                       <path d="M5 8 L10 13 L15 8" strokeLinecap="round" strokeLinejoin="round" />
@@ -147,14 +152,14 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
                       down would be the layout shift this rework exists to remove. */}
                   {open && (
                     <div id={`site-nav-${group.id}`} className="site-nav-pop" aria-label={label}>
-                      {group.items.filter(link => isNavLinkListed(link, listed)).map((l) => renderLink(l, `site-nav-popitem${group.dividersAfter?.includes(l.href) ? ' nav-group-end' : ''}`))}
+                      {group.items.map((l) => renderLink(l, `site-nav-popitem${group.dividersAfter?.includes(l.href) ? ' nav-group-end' : ''}`))}
                     </div>
                   )}
                 </div>
               );
             })}
 
-            {LOOSE.map((l) => renderLink(l, 'site-nav-link', l.href === '/support'))}
+            {loose.map((l) => renderLink(l, 'site-nav-link', l.href === '/support'))}
           </div>
 
           <HeaderUtilities search={search} onOpen={() => setOpenMenu(null)} />
@@ -166,7 +171,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
           page down by the bar on hydration: a 0.037 layout shift on each, 2026-10-27). */}
       <div className="site-nav-spacer" style={navHeight ? { height: navHeight } : undefined} aria-hidden="true" />
 
-      <MobileNavDrawer mobileNav={mobileNav} search={search} />
+      <MobileNavDrawer mobileNav={mobileNav} search={search} groups={groups} loose={loose} />
       {/* One pop-up for both bars and the keyboard (Ctrl/Cmd+K, "/"). */}
       <SiteSearchDialog control={search} />
     </>

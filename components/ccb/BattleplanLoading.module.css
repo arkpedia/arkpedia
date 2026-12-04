@@ -1,3 +1,9 @@
 /* Reserve the season hub's space while Next and the catalogue load. */
 .workspace { display: grid; min-height: 460px; }
-.loading { margin: 0; padding: var(--card-inset); background: var(--panel); border-radius: var(--radius); color: var(--text-dim); font-size: 13px; }
+.loading { margin: 0; padding: var(--card-inset); color: var(--text-dim); font-size: 13px; }
+.overview { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-soft); display: grid; gap: 12px; }
+.intro { margin: 0; color: var(--text); line-height: 1.5; max-width: 72ch; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.row { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--well); }
+.name { color: var(--text-bright); font-size: 13px; font-weight: 600; }
+.meta { color: var(--text-dim); font-size: 12px; line-height: 1.4; }

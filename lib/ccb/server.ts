@@ -5,11 +5,29 @@ import stageTileLegend from '@/data/stage-tile-legend.json';
 import { getStageBySlug, getStageEnemyDetails, getStageGeometryFor, getStagePreviewFile, getStagePreviewStem } from '@/lib/stages/stages';
 import type { TileLegend } from '@/lib/stages/stageTypes';
 import { getEnemyBundles } from '@/lib/enemies/enemies';
-import type { BattleplanSeason, MapDetails } from './types';
+import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
+import { getAllOperators } from '@/lib/operators/operators';
+import { buildPlaybackPathsFor } from '@/lib/stages/stagePlayback';
+import type { MatrixArchive } from './matrix';
+import type { BattleplanData, BattleplanSeason, HiddenSpawn, MapDetails } from './types';
 
 export const archive = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/ccb-archive.json'), 'utf8')) as { source: string; seasons: BattleplanSeason[] };
 const fullPreviews = new Set(ccbArt.fullStagePreviews);
 const tileDescriptions: TileLegend = stageTileLegend;
+
+/**
+ * Whether this stage's conditional spawns name routes of its own route list. Until arkpedia-data's importer
+ * renumbered them with the deduplicated routes (2026-12-02), they kept the level file's numbers, and some point
+ * past the end of the list. One stage that does not fit means the pulled records predate the fix.
+ */
+export function conditionalRoutesFit(stageId: string): boolean {
+  const stage = getStageBySlug(stageId);
+  const routes = stage ? getStageGeometryFor(stage).geometry?.routes.length ?? 0 : 0;
+  try {
+    const rows = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/stage-conditional', `${stageId}.json`), 'utf8')) as { route?: number | null }[];
+    return rows.every(row => typeof row.route !== 'number' || row.route < routes);
+  } catch { return true; }
+}
 
 export function mapDetails(stageId: string): MapDetails | null {
   const stage = getStageBySlug(stageId);
@@ -17,9 +35,15 @@ export function mapDetails(stageId: string): MapDetails | null {
   const geometry = getStageGeometryFor(stage).geometry;
   const details = getStageEnemyDetails(stage, geometry);
   const enemies = getEnemyBundles().flatMap(bundle => bundle.enemies);
-  let conditional: { enemy_id: string; condition?: { hidden_group?: string } }[] = [];
+  let conditional: { enemy?: string; enemy_id: string; count?: number; time?: number; route?: number; wave?: number; condition?: { hidden_group?: string } }[] = [];
   try { conditional = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/stage-conditional', `${stageId}.json`), 'utf8')); } catch { /* No conditional spawns. */ }
   const mainSlugs = new Set(Object.values(stage.enemies?.by_rank ?? {}).flat().map(row => row.slug));
+  // The spawns a contract can switch on, with the paths they walk: the stage view plays them once their group is on.
+  const hiddenSpawns: HiddenSpawn[] = conditional.flatMap(row => row.condition?.hidden_group && typeof row.route === 'number'
+    ? [{ group: row.condition.hidden_group, enemy: row.enemy ?? row.enemy_id, enemy_id: row.enemy_id, count: row.count ?? 1, time: row.time ?? 0, route: row.route, wave: row.wave ?? 0 }] : []);
+  // A route outside the map's list cannot be this map's: such a spawn is counted, never placed.
+  const routeCount = geometry?.routes.length ?? 0;
+  const hiddenPaths = buildPlaybackPathsFor(geometry, hiddenSpawns.map(row => row.route).filter(route => route >= 0 && route < routeCount));
   const preview = getStagePreviewFile(stage);
   const stem = getStagePreviewStem(stage);
   const fullPreview = stem ? `stages-images/${stem}-full.webp` : null;
@@ -29,6 +53,8 @@ export function mapDetails(stageId: string): MapDetails | null {
       tileDescriptions: Object.fromEntries(geometry.tileLegend.flatMap(({ key }) =>
         tileDescriptions[key] ? [[key, tileDescriptions[key]]] : [])),
     } : undefined,
+    hiddenSpawns,
+    hiddenPaths,
     preview: preview ? `/stages-images/${preview}` : null,
     fullPreview: fullPreview && fullPreviews.has(fullPreview) ? fullPreview : undefined,
     variants: (geometry?.enemyConfigurations ?? []).flatMap(config => {
@@ -51,4 +77,65 @@ export function mapDetails(stageId: string): MapDetails | null {
       };
     }),
   };
+}
+
+/** Build separate CCB and HCM catalogues so each route only downloads its own mode's stages while sharing operator and tile tables. */
+export function buildBattleplanCatalogues({ warnMissing = false } = {}): { ccb: BattleplanData; matrix: BattleplanData } {
+  const matrixArchive = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/ccb-matrix.json'), 'utf8')) as MatrixArchive;
+  const allOperators = getAllOperators();
+  const operators = allOperators.map(row => row.name).sort((a, b) => a.localeCompare(b));
+  const operatorIcons = Object.fromEntries(allOperators.map(row => [row.name, getOperatorIconPath(row)]));
+  const stageTileLegend = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/stage-tile-legend.json'), 'utf8')) as unknown;
+
+  const seasons = [...archive.seasons].reverse().map(season => ({
+    ...season,
+    maps: season.maps.map(map => {
+      const details = mapDetails(map.stage);
+      if (warnMissing && !details) console.warn(`CCB: no stage record for ${map.stage} yet (map ${map.id})`);
+      return { ...map, details };
+    }),
+  }));
+
+  const matrix = [...matrixArchive.batches].sort((a, b) => a.number - b.number).map(batch => ({
+    ...batch,
+    stages: batch.stages.map(stage => ({ ...stage, details: mapDetails(stage.id) })),
+  }));
+
+  const hiddenSpawnsPlaced = [
+    ...archive.seasons.flatMap(season => season.maps.map(map => map.stage)),
+    ...matrixArchive.batches.flatMap(batch => batch.stages.map(stage => stage.id)),
+  ].every(conditionalRoutesFit);
+
+  const shared = { operators, operatorIcons, source: archive.source, hiddenSpawnsPlaced, stageTileLegend };
+  return {
+    ccb: { seasons, matrix: [], ...shared },
+    matrix: { seasons: [], matrix, ...shared },
+  };
+}
+
+/** Compact server-side index written into `_ccb/manifest.json` so `/game-modes/ccb` and `/game-modes/hcm`
+ *  render meaningful overview markup in SSR HTML before the interactive catalogue downloads. */
+export function buildBattleplanManifestSummary(
+  catalogues: { ccb: BattleplanData; matrix: BattleplanData },
+): Pick<import('./types').BattleplanManifest, 'ccbSummary' | 'matrixSummary'> {
+  const ccbSummary = {
+    operatorCount: catalogues.ccb.operators.length,
+    seasons: catalogues.ccb.seasons.map(season => {
+      const permanentMap = season.maps.find(map => map.main) ?? season.maps[0];
+      return {
+        number: season.number,
+        name: season.name,
+        permanent: permanentMap ? `${permanentMap.name} (${permanentMap.area})` : '',
+        rotating: season.maps.filter(map => !map.main).map(map => map.name),
+      };
+    }),
+  };
+  const matrixSummary = {
+    operatorCount: catalogues.matrix.operators.length,
+    batches: catalogues.matrix.matrix.map(batch => ({
+      number: batch.number,
+      stages: batch.stages.map(stage => `${stage.code} ${stage.name ?? stage.originalName}`.trim()),
+    })),
+  };
+  return { ccbSummary, matrixSummary };
 }

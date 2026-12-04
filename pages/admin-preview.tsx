@@ -1,4 +1,4 @@
-import type { GetStaticProps } from 'next';
+import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
@@ -9,6 +9,9 @@ import { releaseQueueDemo } from '@/components/dashboard/releaseQueueDemo';
 import type { Catalog } from '@/components/dashboard/CampaignEditor';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
 import type { UpdateContent, UpdateDraft } from '@/lib/site-updates/types';
+import { dashboardEnv } from '@/lib/dashboard/access';
+import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigationSettings';
+import { defaultPageVisibility, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
 
 const campaign: SponsorCampaign = {
   id: 'lootbar-violet-orchid', sponsor: 'LootBar', status: 'active', url: 'https://www.lootbar.com/shop/kukkikaze',
@@ -26,10 +29,29 @@ const catalog: Catalog = {
 
 /** No Preview request reaches the private dashboard APIs. */
 function createSampleRequest(): typeof fetch {
+  let navigation: NavigationSettings = { layout: defaultNavigation, revision: 0 };
+  const visibility = new Map<PageVisibilitySetting['id'], PageVisibilitySetting>(
+    (['ccb', 'dps'] as const).map(id => [id, defaultPageVisibility(id)]));
   const drafts: UpdateDraft[] = [{ id: 'sample-update', revision: 1, publishedAt: null, images: [], major: false,
     title: 'Sample site update', body: 'Review the draft and open its preview before publishing.' }];
   return async (input, init) => {
     const url = new URL(String(input), 'https://preview.arkpedia.net');
+    if (url.pathname === '/api/dashboard/navigation') {
+      if (init?.method === 'PUT') {
+        const draft = JSON.parse(String(init.body)) as NavigationSettings;
+        navigation = { ...draft, revision: draft.revision + 1 };
+      }
+      return Response.json(navigation);
+    }
+    if (url.pathname === '/api/dashboard/page-visibility') {
+      if (init?.method === 'PUT') {
+        const draft = JSON.parse(String(init.body)) as PageVisibilitySetting;
+        const saved = { ...draft, revision: draft.revision + 1 };
+        visibility.set(saved.id, saved);
+        return Response.json(saved);
+      }
+      return Response.json([...visibility.values()]);
+    }
     if (url.pathname === '/api/dashboard/skin-shop-review') return skinShopReviewDemo(init);
     if (url.pathname === '/api/dashboard/site-updates') {
       if (init?.method === 'POST') {
@@ -64,6 +86,11 @@ export default function AdminPreview() {
   </DashboardRequest.Provider>;
 }
 
-export const getStaticProps: GetStaticProps = () =>
-  process.env.ARKPEDIA_PREVIEW === '1' || process.env.NODE_ENV === 'development'
+export const getServerSideProps: GetServerSideProps = async ({ res }) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const env = dashboardEnv();
+  // The private Worker authenticates all requests before forwarding them to Next.
+  const privateReview = env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging' && !!env.ARKPEDIA_APP_REVIEW_KEY;
+  return privateReview || process.env.ARKPEDIA_PREVIEW === '1' || process.env.NODE_ENV === 'development'
     ? { props: {} } : { notFound: true };
+};

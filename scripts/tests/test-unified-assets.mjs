@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { mirrorRevision, source, treeFiles } from '../content/mirror-github-assets.mjs';
 import { nativeKey } from '../content/native-assets.mjs';
-import { planUnifiedAssets, publishUnifiedAssets } from '../content/unified-assets.mjs';
+import { planUnifiedAssets, publishUnifiedAssets, verifyReadyPins } from '../content/unified-assets.mjs';
 import { planDedupData, publishDedupData } from '../content/migrate-dedup-data.mjs';
 import { MAX_BYTES, MAX_MEDIA_BYTES, objectKey, readyKey } from '../../workers/assets/contract.mjs';
 import { createDataDelivery } from '../../workers/assets/data-worker.mjs';
@@ -245,4 +245,31 @@ test('a failed body releases reservations and never publishes readiness', async 
   }), /Source unavailable/);
   assert.ok(puts.every(key => key.startsWith('github-v1/objects/')));
   await assert.rejects(mirrorRevision({ repository: mediaRepo, revision: mediaRev, files, known: new Map(), concurrency: 8, maxInFlightBytes: 9 }), /memory budget/);
+});
+
+test('verifyReadyPins skips bucket listing when all receipts exist, returns null on 404, and rejects corrupt receipts', async () => {
+  const f = memoryStore(), git = gitSources();
+  const pins = [{ repository: 'arkpedia-data', revision: dataRev }];
+  await publishUnifiedAssets(await planUnifiedAssets(pins, f.store, git.source), f.store, budgets);
+  const storeWithNoList = {
+    get: async key => {
+      if (!f.objects.has(key)) throw Object.assign(new Error('NoSuchKey'), { name: 'NoSuchKey', $metadata: { httpStatusCode: 404 } });
+      return f.objects.get(key);
+    },
+    list: async () => { throw new Error('verifyReadyPins must never list the bucket'); },
+  };
+  const verified = await verifyReadyPins(pins, storeWithNoList);
+  assert.ok(verified);
+  assert.deepEqual(verified.identities, [
+    { repository: 'arkpedia-data', revision: dataRev, reused: true },
+    { repository: mediaRepo, revision: mediaRev, reused: true },
+  ]);
+
+  // Missing transitive dependency falls back to null.
+  f.objects.delete(`__ready/${mediaRepo}/${mediaRev}`);
+  assert.equal(await verifyReadyPins(pins, storeWithNoList), null);
+
+  // Corrupt receipt fails closed rather than silently falling back.
+  f.objects.set(`__ready/${mediaRepo}/${mediaRev}`, Buffer.from('{bad-json'));
+  await assert.rejects(verifyReadyPins(pins, storeWithNoList));
 });

@@ -7,18 +7,18 @@ import yaml from 'js-yaml';
 const workflow=name=>yaml.load(fs.readFileSync('.github/workflows/'+name+'.yml','utf8'));
 const jobs=workflow('check').jobs,guard=jobs.check.steps.find(s=>s.name==='Require parallel checks');
 test('approval requires all parallel checks, including failures and skipped browser matrices',()=>{
-  const good={VALIDATION:'success',CONTENT:'success',WORKER:'success',BUILD:'success',BROWSERS:'success',LANE:'targeted'};
+  const good={VALIDATION:'success',STATIC:'success',CONTENT:'success',WORKER:'success',BUILD:'success',BROWSERS:'success',LANE:'targeted'};
   const run=env=>spawnSync('bash',['--noprofile','--norc','-eo','pipefail','-c',guard.run],{env:{...process.env,...env},encoding:'utf8',timeout:5000}).status;
   assert.equal(run(good),0);
-  for(const key of ['VALIDATION','CONTENT','WORKER','BUILD','BROWSERS'])for(const status of ['failure','cancelled','skipped',''])
+  for(const key of ['VALIDATION','STATIC','CONTENT','WORKER','BUILD','BROWSERS'])for(const status of ['failure','cancelled','skipped',''])
     assert.notEqual(run({...good,[key]:status}),0,key+' '+status);
   assert.equal(run({...good,LANE:'none',BROWSERS:'skipped'}),0);
   assert.notEqual(run({...good,LANE:'none'}),0);
 });
 test('build and validation jobs overlap; only the coordinator waits for every verdict',()=>{
-  for(const name of ['validation','production-build','browser-build','content-check'])assert.equal(jobs[name].needs,'seen',name);
+  for(const name of ['validation','validation-static','production-build','browser-build','content-check'])assert.equal(jobs[name].needs,'seen',name);
   assert.equal(jobs['browser-tests'].needs,'browser-build');
-  assert.deepEqual(jobs.check.needs,['seen','validation','production-build','content-check','browser-build','browser-tests']);
+  assert.deepEqual(jobs.check.needs,['seen','validation','validation-static','production-build','content-check','browser-build','browser-tests']);
   assert.equal(jobs['browser-tests'].strategy['fail-fast'],false,'one shard failure must not cancel evidence from others');
   assert.match(jobs['browser-tests'].strategy.matrix,/needs.browser-build.outputs.matrix/);
   assert.equal(jobs['browser-tests'].name,'browser ('+'$'+'{{ matrix.index }}/'+'$'+'{{ matrix.total }})');

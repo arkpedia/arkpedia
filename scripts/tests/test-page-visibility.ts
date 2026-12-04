@@ -4,17 +4,30 @@ import test from 'node:test';
 // @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
-import { managedPageForHref, pageIsListed, publicPageVisibility, validPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
+import { managedPageForHref, pageIsDisclosed, pageIsListed, publicPageVisibility, validPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
 import { readPageVisibility, savePageVisibility } from '../../lib/page-visibility/store';
+import { defaultNavigation, resolveNavigation, validNavigation } from '../../lib/nav/navigationSettings';
+import { readNavigation, saveNavigation } from '../../lib/nav/navigationStore';
 
 const day = Date.UTC(2026, 11, 1);
 const unlisted: PageVisibilitySetting = { id: 'ccb', mode: 'unlisted', showAt: null, hideAt: null, revision: 0 };
+const unlistedMatrix: PageVisibilitySetting = { ...unlisted, id: 'matrix' };
+const unlistedComparison: PageVisibilitySetting = { ...unlisted, id: 'operator-comparison' };
+const unlistedTrends: PageVisibilitySetting = { ...unlisted, id: 'operator-trends' };
 const unlistedDps: PageVisibilitySetting = { ...unlisted, id: 'dps' };
 
 test('managed page lookups include older direct links, queries and fragments', () => {
   assert.equal(managedPageForHref('/ccb#ccb-squad'), 'ccb');
   assert.equal(managedPageForHref('/game-modes/ccb?view=stage'), 'ccb');
   assert.equal(managedPageForHref('/game-modes'), undefined);
+  assert.equal(managedPageForHref('/guides/operator-trends?y=atk#chart'), unlistedTrends.id);
+  assert.equal(managedPageForHref('/tools/operator-trends?skills=best'), unlistedTrends.id);
+  assert.equal(managedPageForHref('/tools/trends?view=enemies'), unlistedTrends.id);
+  assert.ok(!pageIsDisclosed('/tools/trends', publicPageVisibility([], day)));
+  assert.ok(!pageIsDisclosed('/tools/operator-trends', publicPageVisibility([], day)));
+  assert.equal(managedPageForHref('/tools/operator-comparison?baseline=Amiya'), unlistedComparison.id);
+  assert.ok(!pageIsDisclosed('/tools/operator-comparison', publicPageVisibility([], day)));
+  assert.ok(pageIsDisclosed('/tools/operator-comparison', publicPageVisibility([{ ...unlistedComparison, mode: 'listed' }], day)));
 });
 
 test('a schedule lists at the show instant and unlists at the hide instant', () => {
@@ -39,15 +52,32 @@ test('visibility writes require a valid page and an ordered, non-empty schedule'
   assert.ok(!validPageVisibility({ ...unlisted, revision: -1 }));
 });
 
+test('site navigation edits preserve safe links, and ordinary pages can be unlisted without deleting the route', () => {
+  assert.ok(validNavigation({ revision: 0, layout: defaultNavigation }));
+  const settings = { revision: 0, layout: { groups: [{ id: 'own', label: 'Planning' }], items: [{ href: '/operators', group: 'guides', label: 'Operator index' }] } };
+  assert.ok(validNavigation(settings));
+  const resolved = resolveNavigation(settings.layout);
+  assert.equal(resolved.groups[0].label, 'Planning');
+  assert.equal(resolved.groups.find(menu => menu.id === 'guides')?.items[0].label, 'Operator index');
+  assert.equal(resolved.groups.flatMap(menu => menu.items).filter(row => row.href === '/operators').length, 1);
+  assert.ok(!validNavigation({ revision: 0, layout: { ...settings.layout, items: [{ href: '/intro', group: 'guides', label: 'Intro' }] } }));
+  const ordinary = { ...unlisted, id: '/operators' } as const;
+  assert.ok(validPageVisibility(ordinary));
+  assert.equal(pageIsDisclosed('/operators?filter=guard', publicPageVisibility([ordinary], day)), false);
+  assert.equal(pageIsDisclosed('/operators', publicPageVisibility([], day)), true);
+  assert.ok(!validPageVisibility({ ...ordinary, id: '/intro' }));
+});
+
 test('managed pages start unlisted and saves reject stale revisions', async () => {
   const sqlite = new DatabaseSync(':memory:');
   try {
     sqlite.exec(readFileSync('migrations/accounts/0032_page_visibility.sql', 'utf8'));
     const db = { prepare: (sql: string) => ({
       all: async () => ({ results: sqlite.prepare(sql).all() }),
+      first: async () => sqlite.prepare(sql).get() ?? null,
       bind: (...values: (string | number | null)[]) => ({ first: async () => sqlite.prepare(sql).get(...values) ?? null }),
     }) } as unknown as D1Database;
-    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedDps]);
+    assert.deepEqual((await readPageVisibility(db)).map(row => ({ ...row })), [unlisted, unlistedMatrix, unlistedComparison, unlistedTrends, unlistedDps]);
     const schedule = { ...unlisted, mode: 'scheduled', showAt: day, hideAt: day + 1_000 } as const;
     const saved = await savePageVisibility(db, schedule, 'test@example.org');
     assert.deepEqual({ ...saved }, { ...schedule, revision: 1 });
@@ -58,6 +88,18 @@ test('managed pages start unlisted and saves reject stale revisions', async () =
     assert.deepEqual({ ...await savePageVisibility(db, listedDps, 'test@example.org') }, { ...listedDps, revision: 1 });
     assert.equal(await savePageVisibility(db, unlistedDps, 'other@example.org'), null);
     assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).listed, ['ccb', 'dps']);
+    const operators = { ...unlisted, id: '/operators' } as const;
+    assert.ok(await savePageVisibility(db, operators, 'test@example.org'));
+    assert.deepEqual(publicPageVisibility(await readPageVisibility(db), day).unlisted, ['/operators']);
+    const listedComparison = { ...unlistedComparison, mode: 'listed' } as const;
+    assert.deepEqual({ ...await savePageVisibility(db, listedComparison, 'test@example.org') }, { ...listedComparison, revision: 1 });
+    assert.ok(publicPageVisibility(await readPageVisibility(db), day).listed.includes('operator-comparison'));
+    sqlite.exec(readFileSync('migrations/accounts/0037_navigation_settings.sql', 'utf8'));
+    assert.deepEqual((await readNavigation(db)).layout, defaultNavigation);
+    const layout = { ...defaultNavigation, groups: [{ id: 'own', label: 'Planning' }] };
+    assert.equal((await saveNavigation(db, { layout, revision: 0 }, 'test@example.org'))?.revision, 1);
+    assert.equal(await saveNavigation(db, { layout, revision: 0 }, 'another@example.org'), null);
+    assert.equal((await readNavigation(db)).layout.groups[0].label, 'Planning');
   } finally {
     sqlite.close();
   }

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-import { fontsSettled, openFilters, openPullableSimulator, plannerExperimental, PLANNER_PLAN, readOnly, refuseWebfonts } from './census-routes';
+import { fixturePageProps, fontsSettled, openFilters, openPullableSimulator, plannerExperimental, PLANNER_PLAN, readOnly, refuseWebfonts } from './census-routes';
 
 /*
  * Motion: option C, "Quiet polish" (maintainer, 2026-09-26), and the LIVE badge's
@@ -455,25 +455,32 @@ test.describe('cards lift, and only by paint', () => {
   for (const [route, least] of Object.entries(LIFT_ROUTES)) {
     test(`${route}: every picture card rises on hover and keyboard focus, moves no layout box, and does not shrink when pressed`, async ({ page }) => {
       await readOnly(page);
+      if (route === '/') {
+        const now = Date.now();
+        const start = new Date(now - 86_400_000).toISOString();
+        const end = new Date(now + 86_400_000).toISOString();
+        const banner = {
+          name: 'Motion test banner', category: 'standard_pool', pull_type: 'standard',
+          global_date: `${start.slice(0, 10)}–${end.slice(0, 10)}`,
+          global_window: { startAt: start, endAt: end }, start, end,
+          banner_image: '/event-preview/bg_hunter_1/background.webp',
+        };
+        await fixturePageProps(page, '/', (props: { ongoingBanners: typeof banner[]; ongoingSkins: unknown[]; now: number }) => {
+          props.now = now;
+          props.ongoingBanners = [banner, { ...banner, name: 'Second motion test banner' }];
+          // Keep the skin card stationary so Playwright can hover it while motion is enabled.
+          props.ongoingSkins = props.ongoingSkins.slice(0, 1);
+        });
+      }
       await page.goto(route);
       if (route === "/world") await page.getByRole('tab', { name: 'YouTube', exact: true }).click();
-      // The first banner follows today's schedule and may have no published art yet.
-      // Exercise the poster card using an illustrated banner, not its empty fallback.
       if (route === '/') {
-        const poster = page.locator('.front-gacha-poster-wrap img');
-        // With a single illustrated banner, the poster is already visible and has no thumbnail.
-        if (!await poster.isVisible()) await page.locator('.front-gacha-thumb:has(img)').first().click();
-        await expect(poster).toBeVisible();
+        await expect(page.locator('.front-gacha-poster-wrap img')).toBeVisible();
       }
       await settle(page);
       const cards = await pictureCards(page);
       const kinds = [...new Map(cards.filter((c) => !NO_LIFT[c.kind]).map((c) => [c.kind, c])).values()];
-      let minimum = least;
-      if (route === '/') {
-        expect(kinds.map(card => card.kind)).toContain('a.front-gacha-poster-wrap');
-        if (!(await page.locator('.front-gacha-thumb:has(img)').count())) minimum -= 1;
-      }
-      expect(kinds.length, `${route} shows at least ${minimum} kinds of picture card`).toBeGreaterThanOrEqual(minimum);
+      expect(kinds.length, `${route} shows at least ${least} kinds of picture card`).toBeGreaterThanOrEqual(least);
       for (const card of kinds) {
         const el = page.locator(`[data-motion-card="${card.id}"]`);
         await el.scrollIntoViewIfNeeded();

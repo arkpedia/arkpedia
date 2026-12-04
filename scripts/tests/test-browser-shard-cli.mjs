@@ -18,14 +18,14 @@ function fixture(t) {
   fs.mkdirSync(root+'/tests/browser',{recursive:true});fs.mkdirSync(root+'/.cache');
   fs.writeFileSync(root+'/package-lock.json','{}');fs.writeFileSync(root+'/tests/browser/data-pin.json','{}');
   fs.writeFileSync(root+'/playwright.config.cjs','module.exports={testDir:"./tests",workers:1,projects:[{name:"desktop",testIgnore:"**/layout-census-after.spec.ts"},{name:"mobile",testIgnore:"**/layout-census-after.spec.ts"},{name:"after-census",testMatch:"**/layout-census-after.spec.ts"}]};');
-  for(const [name,index] of [['alpha',1],['beta',2]])fs.writeFileSync(root+'/tests/'+name+'.spec.ts',[
+  for(const [name,index] of [['alpha',1],['beta',2],['gamma',3],['delta',4]])fs.writeFileSync(root+'/tests/'+name+'.spec.ts',[
     'const {test}=require("@playwright/test");const fs=require("node:fs");',
     'test("case",({},info)=>{fs.mkdirSync("test-results/layout-census-stack-align",{recursive:true});',
     'fs.writeFileSync("test-results/layout-census-stack-align/"+info.project.name+"-'+index+'.json",JSON.stringify({width:info.project.name==="desktop"?1440:390,route:"/'+name+'",seen:[]}));});',
   ].join('\n'));
   fs.writeFileSync(root+'/tests/layout-census-after.spec.ts',[
     'const {test,expect}=require("@playwright/test");const fs=require("node:fs");',
-    'test("global completion",()=>{expect(fs.readdirSync(process.env.ARKPEDIA_CENSUS_STACK_DIR).length).toBe(4);});',
+    'test("global completion",()=>{expect(fs.readdirSync(process.env.ARKPEDIA_CENSUS_STACK_DIR).length).toBe(8);});',
   ].join('\n'));
   const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
   git(['init','-q']);git(['config','user.email','ci-fixture@example.invalid']);git(['config','user.name','CI fixture']);
@@ -34,7 +34,7 @@ function fixture(t) {
   const env={...process.env,GITHUB_RUN_ID:'17',CI:'1'};
   const run=(file,args=[],extra={})=>execFileSync(process.execPath,[file,...args],{cwd:root,env:{...env,...extra},encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:30000});
   const inventory=JSON.parse(run(cli,['test','--list','--reporter=json']));
-  const coverage=coveragePlan({lane:'full',reason:'fixture',selected:['tests/browser/alpha.spec.ts','tests/browser/beta.spec.ts','tests/browser/layout-census-after.spec.ts'],omitted:[]},inventory);
+  const coverage=coveragePlan({lane:'full',reason:'fixture',selected:['tests/browser/alpha.spec.ts','tests/browser/beta.spec.ts','tests/browser/gamma.spec.ts','tests/browser/delta.spec.ts','tests/browser/layout-census-after.spec.ts'],omitted:[]},inventory);
   const plan={commit:git(['rev-parse','HEAD']),tree:git(['rev-parse','HEAD^{tree}']),runId:17,policySha256:'c'.repeat(64),coverage};
   fs.writeFileSync(root+'/.cache/browser-plan.json',JSON.stringify(plan));
   run(helper,['plan']);
@@ -44,12 +44,12 @@ test('real Playwright reporters survive partition, isolated execution, census co
   const {root,run,plan}=fixture(t);
   const partition=JSON.parse(fs.readFileSync(root+'/.cache/browser-shards-plan.json','utf8'));
   const prefix=root+'/.cache/browser-shard-downloads/browser-result-'+partition.planSha256+'-';
-  for(let index=1;index<=4;index++) {
-    run(helper,['prepare',String(index),'4']);
+  for(let index=1;index<=8;index++) {
+    run(helper,['prepare',String(index),'8']);
     const annotations=run(cli,['test','--test-list','.cache/browser-shard-tests.txt','--project','desktop','--project','mobile','--reporter=json,github'],
       {PLAYWRIGHT_JSON_OUTPUT_FILE:'.cache/browser-shard-report.json'});
     assert.match(annotations,/::notice .*Playwright Run Summary/);
-    run(helper,['record',String(index),'4']);
+    run(helper,['record',String(index),'8']);
     fs.mkdirSync(root+'/.cache/browser-shard-downloads',{recursive:true});
     fs.renameSync(root+'/.cache/browser-shard-result',prefix+index);
   }
@@ -60,8 +60,8 @@ test('real Playwright reporters survive partition, isolated execution, census co
   run(helper,['complete']);run(helper,['verify-full']);
   const merged=JSON.parse(fs.readFileSync(root+'/.cache/browser-results.json','utf8'));
   assert.equal(listedCases(merged).length,plan.coverage.selected.length);
-  assert.equal(fs.readdirSync(root+'/.cache/census-stack-align').length,4);
-  fs.rmSync(prefix+'4',{recursive:true});
+  assert.equal(fs.readdirSync(root+'/.cache/census-stack-align').length,8);
+  fs.rmSync(prefix+'8',{recursive:true});
   assert.throws(()=>run(helper,['merge']),/Command failed/);
 });
 test('the actual site archive excludes compiler caches and refuses changed fixture pins', {timeout:60000}, t=>{

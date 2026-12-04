@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import { useContentUrl } from '@/lib/content/context';
 import { canonicalUrl, pageTitle } from '@/lib/seo/site';
+import { serializeJsonLd, type JsonLdObject } from '@/lib/seo/structuredData';
 
 /**
  * What a page tells a tab, a search result and a share card about itself: its title and
@@ -15,7 +16,7 @@ import { canonicalUrl, pageTitle } from '@/lib/seo/site';
  * Props only, nothing read from the browser or the clock, so the server's markup and the
  * first client render agree.
  */
-export default function PageMeta({ title, fullTitle, description, path, image = null, noindex = false }: {
+export default function PageMeta({ title, fullTitle, description, path, image = null, noindex = false, jsonLd = null }: {
   /** The page's own name; "— Arkpedia" is added (pageTitle). */
   title: string;
   /** The whole tab title instead, for the home page, whose name is the site's. */
@@ -31,6 +32,8 @@ export default function PageMeta({ title, fullTitle, description, path, image = 
   image?: string | null;
   /** A page search engines should not list: the account, a search, a popout. */
   noindex?: boolean;
+  /** Optional Schema.org structured data emitted on indexed pages. */
+  jsonLd?: JsonLdObject | readonly JsonLdObject[] | null;
 }) {
   const contentUrl = useContentUrl();
   const tab = fullTitle ?? pageTitle(title);
@@ -48,6 +51,13 @@ export default function PageMeta({ title, fullTitle, description, path, image = 
       {picture && <meta key="og:image" property="og:image" content={picture} />}
       {picture && <meta key="twitter:card" name="twitter:card" content="summary_large_image" />}
       {noindex && <meta key="robots" name="robots" content="noindex" />}
+      {jsonLd && !noindex && (
+        <script
+          key="json-ld"
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+      )}
     </Head>
   );
 }

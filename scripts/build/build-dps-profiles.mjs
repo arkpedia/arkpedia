@@ -76,6 +76,9 @@ async function generateProfiles() {
     char_298_susuro: [1, 2],
     char_128_plosis: [1, 2],
     char_181_flower: [1, 2],
+    char_4179_monstr: [2],
+    char_1016_agoat2: [1, 2, 3],
+    char_4042_lumen: [3],
   };
   const rows = (value) => (Array.isArray(value) ? value : []);
   const board = (entries) => Object.fromEntries(entries.map(({ key, value }) => [key, value]));
@@ -184,7 +187,8 @@ async function generateProfiles() {
       branch: c.subProfessionId,
       rarity: Number(c.rarity.slice(-1)),
       trust: c.favorKeyFrames.at(-1).data.atk,
-      ...(['skadi2', 'haruka'].includes(short) && {
+      ...(['monstr', 'agoat2', 'lumen'].includes(short) && { basicAttack: 'Healing' }),
+      ...(['skadi2', 'haruka', 'monstr', 'lumen', 'agoat2'].includes(short) && {
         healingTrait: board(c.trait.candidates[0].blackboard),
       }),
       phases: c.phases.map(({ maxLevel, attributesKeyFrames: frames }) => ({
@@ -222,6 +226,9 @@ async function generateProfiles() {
           elite: elite(entry.unlockCond.phase),
           ranks: levels.map((r) => ({
             ...board(r.blackboard),
+            ...(short === 'agoat2' && slot === 2 && {
+              barrier_duration: r.blackboard.find(({ key }) => key === 'duration').value,
+            }),
             ...(short === 'cello' && slot === 1 || eventRecovery && r.spData.maxChargeTime > 1
               ? { charges: r.spData.maxChargeTime } : {}),
             sp: r.spData.spCost,
@@ -231,7 +238,8 @@ async function generateProfiles() {
         };
       }),
       module: readModule(moduleId),
-      alternateModule: ['angel', 'skadi', 'phatom', 'skadi2'].includes(short) ? readModule('uniequip_003_' + short) : null,
+      alternateModule: ['angel', 'skadi', 'phatom', 'skadi2', 'agoat2', 'lumen'].includes(short)
+        ? readModule('uniequip_003_' + short) : null,
     };
   });
   return { source, operators };
@@ -239,6 +247,9 @@ async function generateProfiles() {
 
 const profilesPath = 'config/dps-profiles.json';
 const checked = process.argv[2] === '--if-stale' ? await read(profilesPath) : null;
+if (checked && process.env.ARKPEDIA_KEEP_DPS_PROFILES === '1') {
+  process.exit(0);
+}
 if (checked?.source !== source) {
   const profiles = await generateProfiles();
   if (!checked || JSON.stringify(checked.operators) !== JSON.stringify(profiles.operators)) {

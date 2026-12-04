@@ -206,8 +206,8 @@
   opacity: 0.13;
   filter: blur(3px) saturate(0.75);
   /* Faded at both ends so the wash never collides with the line above or below. */
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 82%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 82%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 10%, black 82%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 82%, transparent);
   pointer-events: none;
 }
 /* The main story's squares. Narrower than a banner node so a 1:1 card does not make

@@ -1,5 +1,7 @@
 /** Original Unity UI curves and GLES3 programs, in a reviewed data-only scene. */
 import { fetchAsset } from '../assets/githubRetry.mjs';
+import type { createGameUiSpine } from './gameUiSpine';
+import { fetchGameUiSpineAssets, type GameUiSpineSource, type GameUiSpineText } from './gameUiSpineAssets';
 
 type Vec = number[];
 type Key = [number, number, number | null, number | null, number, number, number];
@@ -23,7 +25,7 @@ export type GameUiScene = { schemaVersion: 1; width: number; height: number; dur
   transparent?: boolean; continuous?: boolean;
   nodes: Node[]; textures: { file: string; width: number; height: number; wrapU: number; wrapV: number }[]; shaders: Shader[]; materials: Material[];
   curves: { node: number; property: string; keys: Key[]; duration?: number }[];
-  sound?: { file: string; offset: number; duration: number } };
+  sound?: { file: string; offset: number; duration: number }; spineGraphics?: GameUiSpineSource[] };
 
 function* particleInstances(node: Node, time: number): Generator<Node> {
   if (!node.particleTracks || !node.image) {
@@ -178,6 +180,7 @@ export class GameUiPlayer {
   private buffer: WebGLBuffer;
   private nodes: Node[];
   private assignments: { target: Record<string, unknown>; key: string; keys: Key[]; duration?: number }[];
+  private spineGraphics = new Map<number, ReturnType<typeof createGameUiSpine>>();
   private disposed = false;
   constructor(private canvas: HTMLCanvasElement, readonly scene: GameUiScene) {
     const gl = canvas.getContext('webgl2', { alpha: !!scene.transparent, antialias: true, stencil: true, preserveDrawingBuffer: true });
@@ -212,9 +215,9 @@ export class GameUiPlayer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     this.defaults.set(name, texture); return texture;
   }
-  async load(base: URL, signal: AbortSignal, blobs?: Blob[]): Promise<void> {
+  async load(base: URL, signal: AbortSignal, blobs?: Blob[], spine?: GameUiSpineText[]): Promise<void> {
     const gl = this.gl;
-    await Promise.all(this.scene.textures.map(async (t, index) => {
+    const textures = Promise.all(this.scene.textures.map(async (t, index) => {
       let blob = blobs?.[index];
       if (!blob) {
         const response = await fetchAsset(new URL(t.file, base).href, { signal });
@@ -231,6 +234,22 @@ export class GameUiPlayer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap(t.wrapU)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap(t.wrapV));
       bitmap.close(); this.textures[index] = texture;
     }));
+    await Promise.all([textures, this.loadSpineGraphics(base, signal, spine)]);
+  }
+  private async loadSpineGraphics(base: URL, signal: AbortSignal, prepared?: GameUiSpineText[]): Promise<void> {
+    const sources = this.scene.spineGraphics;
+    if (!sources?.length) return;
+    const [{ createGameUiSpine }, texts] = await Promise.all([
+      import('./gameUiSpine'), prepared ?? fetchGameUiSpineAssets(sources, base, signal),
+    ]);
+    if (this.disposed || signal.aborted) return;
+    sources.forEach((source, index) => {
+      const image = this.nodes[source.node]?.image;
+      const texture = image?.texture == null ? null : this.scene.textures[image.texture];
+      if (!texture) throw new Error('Event Spine artwork unavailable');
+      const { atlas, skeleton } = texts[index];
+      this.spineGraphics.set(source.node, createGameUiSpine(this.gl, source, texture, atlas, skeleton));
+    });
   }
   private program(vertex: string, fragment: string): Program {
     const gl = this.gl;
@@ -340,15 +359,18 @@ ${output}.a*=coverage; ${output}.rgb*=mix(1.0,coverage,arkPremultiplied); }`;
           else if (u.type === gl.FLOAT_MAT4 && Array.isArray(value)) gl.uniformMatrix4fv(u.location, false, value);
           else if (u.type === gl.INT || u.type === gl.BOOL) gl.uniform1i(u.location, Array.isArray(value) ? value[0] : value);
         }
-        const color = [...im.color]; color[3] *= pose.alpha;
-        const tex = im.texture === null ? { width: 1, height: 1 } : scene.textures[im.texture];
-        const mesh = n.mesh ?? imageMesh(im, size, n.pivot, tex);
-        const dimension = n.mesh ? 3 : 2;
-        const vertices: number[] = [];
-        const uv = im.uvRect ?? [0, 0, 1, 1];
-        for (let i = 0; i < mesh.length; i += dimension + 2) {
-          vertices.push(mesh[i], mesh[i + 1], n.mesh ? mesh[i + 2] : 0, 1, ...color,
-            uv[0] + mesh[i + dimension] * uv[2], uv[1] + mesh[i + dimension + 1] * uv[3]);
+        const spineGraphic = this.spineGraphics.get(index);
+        const vertices = spineGraphic ? spineGraphic(time, im.color, pose.alpha) : [];
+        if (!spineGraphic) {
+          const color = [...im.color]; color[3] *= pose.alpha;
+          const tex = im.texture === null ? { width: 1, height: 1 } : scene.textures[im.texture];
+          const mesh = n.mesh ?? imageMesh(im, size, n.pivot, tex);
+          const dimension = n.mesh ? 3 : 2;
+          const uv = im.uvRect ?? [0, 0, 1, 1];
+          for (let i = 0; i < mesh.length; i += dimension + 2) {
+            vertices.push(mesh[i], mesh[i + 1], n.mesh ? mesh[i + 2] : 0, 1, ...color,
+              uv[0] + mesh[i + dimension] * uv[2], uv[1] + mesh[i + dimension + 1] * uv[3]);
+          }
         }
         if (!vertices.length) continue;
         gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.DYNAMIC_DRAW);
@@ -362,6 +384,7 @@ ${output}.a*=coverage; ${output}.rgb*=mix(1.0,coverage,arkPremultiplied); }`;
     const gl = this.gl; for (const p of this.programs) gl.deleteProgram(p.handle);
     for (const t of [...this.textures, ...this.defaults.values()]) if (t) gl.deleteTexture(t);
     gl.deleteBuffer(this.buffer);
+    this.spineGraphics.clear();
   }
 }
 

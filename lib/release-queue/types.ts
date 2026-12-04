@@ -16,7 +16,7 @@ export interface ReleaseCandidate {
 
 export interface ReleaseEntry extends ReleaseCandidate {
   note: UpdateContent | null;
-  state: 'queued' | 'publishing' | 'published' | 'needs_review';
+  state: 'queued' | 'publishing' | 'published' | 'needs_review' | 'superseded';
   target: string | null;
   revision: number;
   updatedAt?: number;
@@ -28,6 +28,7 @@ export interface ReleaseQueueData {
   readySource: string | null;
   publicationEnabled: boolean;
   staged?: boolean;
+  build?: { source: string; state: 'checking' | 'staging' | 'needs_review' };
 }
 
 export type ReleaseCommand =
@@ -37,6 +38,11 @@ export type ReleaseCommand =
 
 export const validCommit = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
+
+export function matchesStagedReview(entry: ReleaseEntry, stage: Pick<ReleaseCandidate, 'source' | 'version' | 'fingerprint' | 'reviewOrigin'>) {
+  return entry.source === stage.source && entry.version === stage.version && entry.fingerprint === stage.fingerprint
+    && entry.reviewOrigin === stage.reviewOrigin;
+}
 
 export function reviewPaths(value: unknown): string[] {
   if (!Array.isArray(value) || !value.length || value.length > 12) throw Error('Enter 1–12 page paths to review.');

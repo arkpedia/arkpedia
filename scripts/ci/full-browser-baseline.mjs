@@ -12,14 +12,21 @@ const completedJob = (jobs,runId,name,steps) => {
 export function parallelValidationPassed(jobs,runId,{audit=false}={}) {
   if (!Array.isArray(jobs) || !id(runId)) return false;
   if (!completedJob(jobs,runId,'browser-build',['Build','Which browser regressions this change needs','Package checked browser site'])) return false;
-  return audit || [
+  if (audit) return true;
+  if (!completedJob(jobs,runId,'production-build',['Compile and check the production Worker'])) return false;
+  const split = [
+    ['validation',['Application and Python regression tests']],
+    ['validation-static',['Typecheck','Lint']],
+    ['content-check',['Prepare runtime content fixture','Pages render the live content release','Content updates and rollback without rebuilding']],
+  ].every(([name,steps]) => completedJob(jobs,runId,name,steps));
+  if (split) return true;
+  return [
     ['validation',['Application and Python regression tests','Typecheck','Lint','Compile and validate runtime content']],
     ['content-check',['Pages render the live content release','Content updates and rollback without rebuilding']],
-    ['production-build',['Compile and check the production Worker']],
   ].every(([name,steps]) => completedJob(jobs,runId,name,steps));
 }
 export function browserShardsPassed(jobs,runId,total,lane) {
-  if (!Array.isArray(jobs) || !id(runId) || ![0,1,4].includes(total)) return false;
+  if (!Array.isArray(jobs) || !id(runId) || ![0,1,4,8].includes(total)) return false;
   const shards=jobs.filter(job => /^browser \(/.test(job?.name??''));
   if(shards.length!==total)return false;
   return Array.from({length:total},(_,i)=>i+1).every(index => completedJob(jobs,runId,'browser ('+index+'/'+total+')',
@@ -43,7 +50,8 @@ export function fullBrowserBaseline({ run, jobs, repository, baseRef, commit, tr
     const executed = name => {const found=job.steps.filter(step=>step.name===name);return found.length===1&&successful(found[0]);};
     if (!executed('Validate full browser shard execution') || !executed('Full-census completion contract')
       || !executed('Validate browser execution evidence') || !executed(audit?'Require complete audit execution':'Require parallel checks')
-      || !parallelValidationPassed(jobs,run.id,{audit}) || !browserShardsPassed(jobs,run.id,4,'full')) return null;
+      || !parallelValidationPassed(jobs,run.id,{audit})
+      || !(browserShardsPassed(jobs,run.id,8,'full') || browserShardsPassed(jobs,run.id,4,'full'))) return null;
   }
 
   let artifactId = null;

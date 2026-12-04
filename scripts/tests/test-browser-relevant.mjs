@@ -101,7 +101,7 @@ test('Check plans scoped execution and validates actual reports after parallel e
     const step=runner.steps.find(s=>s.name===name);
     assert.equal(step.if,"needs.browser-build.outputs.lane == '"+lane+"'");
     assert.match(step.run,/--test-list \.cache\/browser-shard-tests\.txt --project desktop --project mobile/);
-    assert.equal(step.env.PW_WORKERS,'2');assert.equal(step.env.TMPDIR,'${{ runner.temp }}');
+    assert.equal(step.env.PW_WORKERS,'3');assert.equal(step.env.TMPDIR,'${{ runner.temp }}');
   }
   assert.equal(build.permissions.actions,'read');assert.equal(build.permissions['pull-requests'],'read');
   const names=check.steps.map(s=>s.name);

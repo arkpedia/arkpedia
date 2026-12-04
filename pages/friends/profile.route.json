@@ -1,5 +1,6 @@
 {
   "release": true,
+  "sitemap": "exclude",
   "tables": [
     "game-account-map"
   ]

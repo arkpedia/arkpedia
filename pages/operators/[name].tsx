@@ -5,6 +5,7 @@ import type { EditorialGuideEntry } from '@/lib/dashboard/operatorGuide';
 import { withOperatorGuides } from '@/lib/dashboard/operatorGuideStore';
 import { hasMasteryGuidance, hasMasteryPriority } from '@/lib/operators/skillRecommendation';
 import PageMeta from '@/components/layout/PageMeta';
+import { operatorJsonLd } from '@/lib/seo/structuredData';
 import BaseSkillText from '@/components/operators/BaseSkillText';
 import { getModuleStageEffects } from '@/lib/operators/moduleEffects';
 import { useContentUrl } from '@/lib/content/context';
@@ -934,9 +935,13 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   /* What a tab, a search result and a share card say about this operator. The picture is the
      default appearance, not the one the reader has picked: a card is fetched by someone else. */
   const metaDescription = `${operator.name}, ${operator.rarity ? `a ${operator.rarity}★ ` : 'an '}${[operator.class, operator.branch].filter(Boolean).join(' · ') || 'operator'} in Arknights: skills, talents, modules, base skills, outfits and voice lines.`;
+  const metaPath = operatorHref(operator.name, null);
+  const metaImage = appearances[0]?.fullPath ?? null;
+  const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
   return (
     <CombatKeywords keywords={operator.combatKeywords}>
-      <PageMeta title={operator.name} description={metaDescription} path={operatorHref(operator.name, null)} image={appearances[0]?.fullPath ?? null} />
+      <PageMeta title={operator.name} description={metaDescription} path={metaPath} image={metaImage}
+        jsonLd={operatorJsonLd({ name: operator.name, description: metaDescription, path: metaPath, image: metaPicture })} />
       {/* The frame is the viewport under the nav: the header, then the workspace
           (artwork | information) filling what is left, so on a desktop the page itself
           never scrolls and the information panel scrolls inside it. */}

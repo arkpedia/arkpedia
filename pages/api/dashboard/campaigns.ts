@@ -59,7 +59,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       await saveCampaign(db, actor, req.body);
       invalidateCampaignEdits();
       expireReaderCampaigns();
-    } else if (req.method !== 'GET') return void res.status(405).end();
+    } else if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET, POST');
+      return void res.status(405).end();
+    }
     res.json(await editorCatalog());
   } catch (error) {
     if (error instanceof InvalidEdit) return void res.status(400).json({ error: error.message });

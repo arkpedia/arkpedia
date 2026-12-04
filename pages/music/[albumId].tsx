@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import Head from 'next/head';
 import { useRouter } from 'next/router';
 
 // This route used to export a stale copy of the mini player
@@ -16,5 +17,9 @@ export default function AlbumRedirect() {
   useEffect(() => {
     router.replace('/music');
   }, [router]);
-  return null;
+  return (
+    <Head>
+      <meta key="robots" name="robots" content="noindex" />
+    </Head>
+  );
 }

@@ -1,6 +1,6 @@
 {
   "note": "Code-owned support list: reviewed native players only. Upcoming Global events use reviewed CN source packs when Global assets are unavailable. Game records and original recoveries remain in their data/asset repositories.",
-  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/81a3d411a6870bd711221877dab043a66e948b0f/",
+  "baseUrl": "https://assets.arkpedia.net/arkpedia/arkpedia-l2d-assets/f6a0838869aacd3f2c8346cdf0faf5f486f951ba/",
   "entries": [
     {
       "id": "act42side",
@@ -148,6 +148,303 @@
       ],
       "rerun": false,
       "folder": "event-transitions/players/cn/act55side/247e46c2cbd0"
+    },
+    {
+      "id": "act56side",
+      "server": "en",
+      "title": "星星不愿入睡",
+      "aliases": [
+        "Stars Don't Sleep"
+      ],
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act56side/9f98d444f55c"
+    },
+    {
+      "id": "act46sre",
+      "server": "en",
+      "title": "Retracing Our Steps",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act46sre/25076536690d"
+    },
+    {
+      "id": "act51side",
+      "server": "en",
+      "title": "People, A People",
+      "rerun": false,
+      "lobbyMusicDuringEntrance": { "cid": "953948", "offset": 1.3 },
+      "folder": "event-transitions/players/en/act51side/6fb9679707d2"
+    },
+    {
+      "id": "act48side",
+      "server": "en",
+      "title": "Medjehtiqedti Bound",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act48side/2f1e75b69d3c"
+    },
+    {
+      "id": "act43side",
+      "server": "en",
+      "title": "Act or Die",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act43side/a23d4f221875"
+    },
+    {
+      "id": "act19mini",
+      "server": "en",
+      "title": "Fantasy in the Mirage",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act19mini/f470c24f1ea6"
+    },
+    {
+      "id": "act20mini",
+      "server": "en",
+      "title": "Crossing",
+      "rerun": false,
+      "lobbyMusicDuringEntrance": { "cid": "232227", "offset": 1.4 },
+      "folder": "event-transitions/players/en/act20mini/17edffab492e"
+    },
+    {
+      "id": "act28sre",
+      "server": "en",
+      "title": "Come Catastrophes or Wakes of Vultures",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act28sre/ddf89c5e0fe0"
+    },
+    {
+      "id": "act30side",
+      "server": "en",
+      "title": "The Rides to Lake Silberneherze",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act30side/71be48dc4eea"
+    },
+    {
+      "id": "act30sre",
+      "server": "en",
+      "title": "The Rides to Lake Silberneherze",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act30sre/5b3ed699f027"
+    },
+    {
+      "id": "act31side",
+      "server": "en",
+      "title": "Here A People Sows",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act31side/58b8f590831d"
+    },
+    {
+      "id": "act33side",
+      "server": "en",
+      "title": "Babel",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act33side/bd1241191e6e"
+    },
+    {
+      "id": "act33sre",
+      "server": "en",
+      "title": "Babel",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act33sre/167ffcd04f3d"
+    },
+    {
+      "id": "act40side",
+      "server": "en",
+      "title": "Such is the Joy of Our Reunion",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act40side/e8ca4689643d"
+    },
+    {
+      "id": "act22sre",
+      "server": "en",
+      "title": "What the Firelight Casts",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act22sre/d5c3107eb77b"
+    },
+    {
+      "id": "act34side",
+      "server": "en",
+      "title": "Path of Life",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act34side/ec122068111b"
+    },
+    {
+      "id": "act34sre",
+      "server": "en",
+      "title": "Path of Life",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act34sre/39c44448daab"
+    },
+    {
+      "id": "act1r6sre",
+      "server": "en",
+      "title": "Operation Originium Dust",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act1r6sre/94fece85b8ae"
+    },
+    {
+      "id": "act16mini",
+      "server": "en",
+      "title": "To the Grinning Valley",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act16mini/3f0fde18f2b2"
+    },
+    {
+      "id": "act21sre",
+      "server": "en",
+      "title": "Il Siracusano",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act21sre/f94cfec540d1"
+    },
+    {
+      "id": "act23sre",
+      "server": "en",
+      "title": "Where Vernal Winds Will Never Blow",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act23sre/d1fce17c7b51"
+    },
+    {
+      "id": "act26sre",
+      "server": "en",
+      "title": "Hortus de Escapismo",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act26sre/e919af1658ed"
+    },
+    {
+      "id": "act37side",
+      "server": "en",
+      "title": "Ending a Grand Overture",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act37side/cee7049f9ebb"
+    },
+    {
+      "id": "act37sre",
+      "server": "en",
+      "title": "Ending a Grand Overture",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act37sre/a30888486b5e"
+    },
+    {
+      "id": "act1mainss",
+      "server": "en",
+      "title": "Absolved Will Be the Seekers",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act1mainss/bfefa9abcbc7"
+    },
+    {
+      "id": "act35side",
+      "server": "en",
+      "title": "Adventure That Cannot Wait for the Sun",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act35side/6a7f4f5170c6"
+    },
+    {
+      "id": "act35sre",
+      "server": "en",
+      "title": "Adventure That Cannot Wait for the Sun",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act35sre/6a31de2e1c15"
+    },
+    {
+      "id": "act29side",
+      "server": "en",
+      "title": "Zwillingstürme im Herbst",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act29side/7b0306c2ebb3"
+    },
+    {
+      "id": "act29sre",
+      "server": "en",
+      "title": "Zwillingstürme im Herbst",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act29sre/92480fb06a9d"
+    },
+    {
+      "id": "act18mini",
+      "server": "en",
+      "title": "See You Soon",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act18mini/f295dcb242db"
+    },
+    {
+      "id": "act39side",
+      "server": "en",
+      "title": "Exodus from the Pale Sea",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act39side/585249d333db"
+    },
+    {
+      "id": "act39sre",
+      "server": "en",
+      "title": "Exodus from the Pale Sea",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act39sre/0f3ad433ab2c"
+    },
+    {
+      "id": "act2mainss",
+      "server": "en",
+      "title": "Dissociative Recombination",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act2mainss/9b246f9a171f"
+    },
+    {
+      "id": "act25sre",
+      "server": "en",
+      "title": "Lone Trail",
+      "rerun": true,
+      "folder": "event-transitions/players/cn/act25sre/6898bb67cef1"
+    },
+    {
+      "id": "act27sre",
+      "server": "en",
+      "title": "So Long, Adele",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act27sre/bd6f36d0c595",
+      "dayNight": {
+        "dayStart": 6,
+        "nightStart": 18
+      }
+    },
+    {
+      "id": "act32side",
+      "server": "en",
+      "title": "Operation Lucent Arrowhead",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act32side/a136386cf525"
+    },
+    {
+      "id": "act17mini",
+      "server": "en",
+      "title": "A Kazdelian Rescue",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act17mini/24399bf48e52"
+    },
+    {
+      "id": "act38side",
+      "server": "en",
+      "title": "I Portatori dei Velluti",
+      "rerun": false,
+      "folder": "event-transitions/players/cn/act38side/735627373ad3"
+    },
+    {
+      "id": "act38sre",
+      "server": "en",
+      "title": "I Portatori dei Velluti",
+      "rerun": true,
+      "folder": "event-transitions/players/en/act38sre/c12b80399d84"
+    },
+    {
+      "id": "act3mainss",
+      "server": "en",
+      "title": "Abnormal Spectrum",
+      "rerun": false,
+      "folder": "event-transitions/players/en/act3mainss/3a8a20333988"
+    },
+    {
+      "id": "act4mainss",
+      "server": "en",
+      "title": "Critical Phase Transition",
+      "rerun": false,
+      "lobbyMusicDuringEntrance": { "cid": "779451", "offset": 1.1 },
+      "folder": "event-transitions/players/en/act4mainss/ca4e7d5efc43"
     }
   ]
 }

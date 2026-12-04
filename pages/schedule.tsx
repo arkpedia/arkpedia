@@ -35,6 +35,7 @@ import { getEventCalendar } from '@/lib/home/frontPageContent';
 import { currentEventRows, currentPullBannerLinks, pastScheduleEvents, pruneScheduleProps, timelineOperatorsAt, type EventRow, type EventRowView, type ExportedTimelineOperator, type PullBannerWindows } from '@/lib/schedule/eventRows';
 import { toServerTime } from '@/lib/time/servers.mjs';
 import { getBannerLineup, isLineupPending, lineupPendingNote } from '@/lib/gacha/bannerLineup';
+import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { publishedArt } from '@/lib/art/publishedArt';
 import { getEventCgImages } from '@/lib/events/eventCg';
 import { eventTitle } from '@/lib/events/eventName.mjs';
@@ -43,6 +44,7 @@ import SkinShelf from '@/components/skins/SkinShelf';
 import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import PageHeader from '@/components/ui/PageHeader';
+import ModalDialog from '@/components/ui/ModalDialog';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StickyControls from '@/components/ui/StickyControls';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
@@ -110,7 +112,7 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-function ScheduleRowLink({ name, modeId, bannerName, onOpen, children }: { name: string; modeId?: string; bannerName?: string; onOpen: () => void; children: ReactNode }) {
+function ScheduleRowLink({ name, bannerName, onOpen, children }: { name: string; modeId?: string; bannerName?: string; onOpen: () => void; children: ReactNode }) {
   return bannerName
     ? <button type="button" className="events-row-main btn-bare" onClick={onOpen}>{children}</button>
     : <Link prefetch={false} href={`/events/${encodeURIComponent(name)}`} className="events-row-main">{children}</Link>;
@@ -416,11 +418,13 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 <div key={e.name} className="events-row">
                   <ScheduleRowLink name={e.name} modeId={e.modeId} bannerName={e.bannerName} onOpen={() => { const event = eventByName.get(e.name); if (event) openEvent(event); }}>
                     <div className="events-row-poster-wrap">
-                      {e.poster && <Image src={e.poster} alt="" fill sizes="200px" style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />}
+                      {e.poster
+                        ? <Image src={e.poster} alt="" fill sizes="200px" style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
+                        : <span className="art-placeholder" aria-hidden="true">No art</span>}
                       {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? 'LAUNCH' : 'LIVE'}</span>}
                     </div>
                     <div className="events-row-info">
-                      <span className="events-row-name">{e.name}</span>
+                      <span className="events-row-name">{e.bannerName ? bannerDisplayName(e.name) : e.name}</span>
                       <span className="events-row-date">
                         {[`${e.modeId ? 'Launch: ' : ''}${e.dateRange}`, timingQualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? 'Permanent' : null].filter(Boolean).join(' · ')}
                       </span>
@@ -779,28 +783,31 @@ export default function SchedulePage({ events: globalEvents, operators: exported
       </main>
 
       {showAllSkins && (
-        <div className="modal-overlay" onClick={() => setShowAllSkins(false)}>
-          <div className="modal-box schedule-show-all-modal" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="back-btn" onClick={() => setShowAllSkins(false)}>
-              ‹ Back
-            </button>
-            <h2 style={{ marginBottom: 12 }}>{displayEvent?.name} — All Skins</h2>
-            <div className="schedule-show-all-grid">
-              {panelSkins.slice(0, showAllVisibleCount).map((s) => {
-                const prices = parsePrices(s.howToObtain);
-                return (
-                  <button key={s.name} type="button" className="btn-bare schedule-panel-skin" onClick={() => setActiveSkin(s)}>
-                    {s.image && (
-                      <Image src={s.image} alt={s.name} width={110} height={147} />
-                    )}
-                    {prices.length > 0 && <span className="schedule-panel-skin-price">{formatPrices(prices)}</span>}
-                  </button>
-                );
-              })}
-            </div>
-            <LoadOnScroll shown={showAllVisibleCount} total={panelSkins.length} onMore={() => setShowAllVisibleCount((c) => c + 20)} />
+        <ModalDialog
+          className="schedule-show-all-modal"
+          ariaLabel={`${displayEvent?.name ?? 'Event'} — All Skins`}
+          dismissible={!activeSkin}
+          onClose={() => setShowAllSkins(false)}
+        >
+          <button type="button" className="back-btn" onClick={() => setShowAllSkins(false)}>
+            ‹ Back
+          </button>
+          <h2 style={{ marginBottom: 12 }}>{displayEvent?.name} — All Skins</h2>
+          <div className="schedule-show-all-grid">
+            {panelSkins.slice(0, showAllVisibleCount).map((s) => {
+              const prices = parsePrices(s.howToObtain);
+              return (
+                <button key={s.name} type="button" className="btn-bare schedule-panel-skin" onClick={() => setActiveSkin(s)}>
+                  {s.image && (
+                    <Image src={s.image} alt={s.name} width={110} height={147} />
+                  )}
+                  {prices.length > 0 && <span className="schedule-panel-skin-price">{formatPrices(prices)}</span>}
+                </button>
+              );
+            })}
           </div>
-        </div>
+          <LoadOnScroll shown={showAllVisibleCount} total={panelSkins.length} onMore={() => setShowAllVisibleCount((c) => c + 20)} />
+        </ModalDialog>
       )}
 
       {collabArt && <CollabArtViewer image={collabArt.image} name={collabArt.name} dynamic={null} onClose={() => setCollabArt(null)} />}
@@ -869,11 +876,12 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/sc
   const scheduledBanners = resolveGachaSimulatorBanners(getAllHeadhuntingBanners());
   for (const event of bannerScheduleEvents(scheduledBanners)) {
     if (events.some(existing => existing.name === event.name)) continue;
-    events.push(event);
+    const poster = publishedArt(event.poster);
+    events.push({ ...event, poster });
     const range = parseGameWindow(event.global.dateRange, event.global);
     const banner = scheduledBanners.find(b => b.name === event.bannerName)!;
     eventRows.push({
-      name: event.name, bannerName: event.bannerName, poster: event.poster, dateRange: event.global.dateRange ?? 'Global date unannounced',
+      name: event.name, bannerName: event.bannerName, poster, dateRange: event.global.dateRange ?? 'Global date unannounced',
       isPredicted: !!range && !!banner.global_date_estimated, start: range?.start.getTime() ?? Number.MAX_SAFE_INTEGER, end: range?.end.getTime() ?? Number.MAX_SAFE_INTEGER,
       ...(event.global.releaseTiming ? { releaseTiming: event.global.releaseTiming } : {}),
       pullBanner: pullBanners[banner.name.toLowerCase()] ?? null,

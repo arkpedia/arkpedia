@@ -30,7 +30,6 @@ export interface StateFormModule {
 }
 
 export function OperatorStateForm({
-  mode,
   locked,
   rarity,
   skills,

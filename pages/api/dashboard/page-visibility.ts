@@ -1,7 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
-import { validPageVisibility } from '@/lib/page-visibility/settings';
+import { publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
+import { isManagedPage, managedPages, validPageVisibility } from '@/lib/page-visibility/settings';
 import { readPageVisibility, savePageVisibility } from '@/lib/page-visibility/store';
+
+const SSR_MANAGED_PAGES = new Set(['ccb', 'matrix']);
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const session = await dashboardRequest(req, res);
@@ -18,7 +21,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!acceptDashboardWrite(env, req, res)) return;
     if (!validPageVisibility(req.body)) return res.status(400).json({ error: 'Check the listing mode and scheduled times.' });
     const saved = await savePageVisibility(db, req.body, actor);
-    return saved ? res.json(saved) : res.status(409).json({ error: 'Another editor changed this page. Reload the settings before saving.' });
+    if (!saved) return res.status(409).json({ error: 'Another editor changed this page. Reload the settings before saving.' });
+    const route = isManagedPage(saved.id) ? (SSR_MANAGED_PAGES.has(saved.id) ? null : managedPages[saved.id].href) : saved.id;
+    const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
+    if (route && origin) {
+      try {
+        await revalidatePublicPath(route, origin, req, res.revalidate);
+      } catch {
+        /* ISR will still refresh on its schedule if on-demand revalidation is unavailable. */
+      }
+    }
+    return res.json(saved);
   } catch {
     return res.status(503).json({ error: 'Could not confirm page visibility. Reload to check.' });
   }

@@ -52,6 +52,11 @@
 .heading h2 {
   margin: 0;
 }
+.chartHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .row {
   gap: 12px;
 }
@@ -82,6 +87,70 @@
   border-left: 3px solid;
   margin-block: 8px;
 }
+.buildHeader,
+.buildToolbar,
+.buildActions,
+.targetCount,
+.targetCount label,
+.skillCaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.buildHeader,
+.skillCaption {
+  justify-content: space-between;
+}
+.buildHeader .row {
+  min-width: 0;
+}
+.buildToolbar {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-block-start: 8px;
+}
+.buildActions {
+  margin-inline-start: auto;
+}
+.buildMenu {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+}
+.targetCount {
+  flex-wrap: wrap;
+}
+.targetCount input {
+  inline-size: 54px;
+}
+.skillPicker {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin-block-start: 8px;
+}
+.skillButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.skillButton:global(.filter-chip) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 7px;
+}
+.skillButton:global(.filter-chip) > img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.skillCaption span {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
 .actions {
   margin-top: 8px;
   flex-wrap: wrap;
@@ -96,15 +165,18 @@
   font: 500 0.76rem var(--font-body);
   min-width: 0;
 }
-.field input {
+.field input,
+.targetCount input {
   background: var(--well);
   color: var(--text);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
   height: var(--control-h);
   padding-inline: 8px;
-  width: 85px;
   font: inherit;
+}
+.field input {
+  width: 85px;
 }
 .add {
   align-items: end;

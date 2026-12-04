@@ -59,6 +59,7 @@
 .resultLegend [data-choice="skip"] { background:var(--danger); }
 .resultLegend [data-choice="pull"] { background:var(--teal); }
 .resultLegend [data-choice="maybe"] { background:var(--amber); }
+.resultLegend [data-choice="owned"] { background:var(--text-bright); }
 .resultOperators { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); gap:8px 22px; }
 .resultOperator { display:flex; width:100%; text-align:left; align-items:center; gap:10px; min-width:0; }
 .resultOperator > div { flex:1; min-width:0; }
@@ -122,3 +123,5 @@
 
 .imageOptions { display:flex; flex-wrap:wrap; gap:8px 20px; }
 .submissionSuccess { --dialog-w:360px; }
+.ownershipList { display:grid; gap:12px; max-block-size:min(40dvh,20rem); overflow:auto; margin-bottom:16px; padding:2px 4px; }
+.ownershipList .actions { gap:0 16px; }

@@ -34,6 +34,62 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-03T10:34:34Z',
+    added: [{
+      title: 'Enemies in Trends',
+      detail: 'Operator Trends is now Trends, with an Enemies view on a log scale you can switch to linear.',
+      href: '/tools/trends',
+    }, {
+      title: 'Skill bonuses in Trends',
+      detail: 'Plot HP, Attack, Defense, Resistance and Block with each operator’s default skill or the skill that raises the stat most.',
+      href: '/tools/trends',
+    }, {
+      title: 'Choose an operator’s skill',
+      detail: 'Pick the skill for one operator on its card; an imported account uses your in-game default skill.',
+      href: '/tools/trends',
+    }, {
+      title: 'Filter Trends by damage type',
+      href: '/tools/trends',
+    }, {
+      title: 'Exclude outliers from Trends',
+      detail: 'Take a point such as a 100 million HP joke enemy off the chart, and put it back from the list under it.',
+      href: '/tools/trends',
+    }],
+    changed: [{
+      title: 'Original lobby music in event intros',
+      detail: 'With Event Music on, the original tracks start during “People, A People”, Crossing, and Critical Phase Transition.',
+      href: '/schedule?past=1',
+    }],
+  },
+  {
+    at: '2026-12-02T12:00:00Z',
+    changed: [{
+      title: 'Deploying on a stage map costs DP',
+      detail: 'Placing an operator on a stage map now spends its DP, and retreating it gives the DP back.',
+      href: '/stages',
+    }],
+  },
+  {
+    at: '2026-11-30T15:02:31Z',
+    added: [{
+      title: 'Mark operators as owned in Pull or Skip',
+      detail: 'Mark skipped operators as already owned when submitting, and toggle Owned votes in each operator’s results chart.',
+      href: '/polls/pull-or-skip',
+    }],
+  },
+  {
+    at: '2026-11-30T11:27:07Z',
+    added: [{
+      title: 'Owned votes in Pull or Skip',
+      detail: 'Fully owned banners count separately from skips, and you can label them Owned on your pull plan image.',
+      href: '/polls/pull-or-skip',
+    }],
+  },
+  {
+    at: '2026-11-30T11:00:00Z',
+    fixed: [{ title: 'Themed squad runs in Stage Clears', detail: 'Arknights Theme Play videos appear in Stage Clears, including the Monster Hunter squad run.', href: '/world/videos?videoTopic=clears' }],
+  },
+  {
     at: '2026-11-29T00:00:00Z',
     fixed: [{ title: 'Outfit shops follow the event calendar', detail: 'The Skin Planner and Pull Planner now use the same CN-based Global estimates as Schedule and event pages.', href: '/skin-planner' }],
   },

@@ -1,14 +1,14 @@
 import { approvePilotRelease, approvePreviewSource } from '../../scripts/deploy/release-approval.mjs';
-import { LIVE_ORIGIN, PREVIEW_ORIGIN, validCommit, type ReleaseCandidate } from './types';
+import { LIVE_ORIGIN, PREVIEW_ORIGIN, matchesStagedReview, validCommit, type ReleaseCandidate, type ReleaseEntry } from './types';
 import { cloudflareReleases, ReleaseProviderError } from './cloudflare';
+import { checksAppToken, GitHubError } from './github-auth';
 
 const repo = 'arkpedia/arkpedia';
 const repositoryId = 1455377998;
 const prefix = 'repos/' + repo;
 
-class GitHubError extends Error {
-  constructor(readonly status: number) { super('GitHub returned HTTP ' + status + '.'); }
-}
+const checkReadDenied = (error: unknown): error is GitHubError =>
+  error instanceof GitHubError && (error.status === 403 || error.status === 429);
 
 interface GitRepository { id?: number; full_name?: string }
 interface PullRequest {
@@ -25,7 +25,8 @@ interface PullRequest {
 
 interface GitCommit { sha: string; tree: { sha: string }; parents: { sha: string }[] }
 
-export function releaseGateway(token?: string, request: typeof fetch = fetch, cloudflareToken?: string) {
+export function releaseGateway(token?: string, request: typeof fetch = fetch, cloudflareToken?: string, checksApp?: string) {
+  let installationToken: Promise<string> | undefined;
   async function github<T>(path: string, init?: RequestInit, credential = token): Promise<T> {
     if (!path.startsWith(prefix + '/')) throw Error('Unexpected release repository.');
     const response = await request('https://api.github.com/' + path, {
@@ -56,6 +57,13 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
     const result = await github<{ commit: { sha: string } }>(prefix + '/branches/main');
     if (!validCommit(result.commit.sha)) throw Error('Could not verify main.');
     return result.commit.sha;
+  }
+
+  async function includesRelease(source: string, live: string) {
+    if (!validCommit(source) || !validCommit(live)) return false;
+    if (source === live) return true;
+    const compared = await github<{ status: string; merge_base_commit: { sha: string } }>(`${prefix}/compare/${source}...${live}?per_page=1`);
+    return compared.status === 'ahead' && compared.merge_base_commit?.sha === source;
   }
 
   async function review(pullRequest: number, paths: string[]) {
@@ -101,9 +109,22 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
 
   async function deployment(source: string): Promise<'pending' | 'success' | 'failed'> {
     const name = 'Workers Builds: arkpedia';
-    const { check_runs } = await github<{ check_runs: {
+    type CheckRuns = { check_runs: {
       id: number; name: string; head_sha: string; app: { id: number } | null; status: string; conclusion: string | null;
-    }[] }>(prefix + '/commits/' + source + '/check-runs?filter=latest&check_name=' + encodeURIComponent(name), undefined, '');
+    }[] };
+    const path = prefix + '/commits/' + source + '/check-runs?filter=latest&check_name=' + encodeURIComponent(name);
+    const { check_runs } = await github<CheckRuns>(path, undefined, '').catch(async (error: unknown) => {
+      if ((!token && !checksApp) || !checkReadDenied(error)) throw error;
+      try {
+        const credential = checksApp ? await (installationToken ??= checksAppToken(checksApp, repositoryId, request)) : token;
+        return await github<CheckRuns>(path, undefined, credential);
+      } catch (authenticatedError) {
+        // Retain the public denial for the previously verified queue-entry fallback.
+        const message = authenticatedError instanceof GitHubError
+          ? authenticatedError.message : 'GitHub did not confirm an authenticated Workers Builds check.';
+        throw new GitHubError(error.status, message);
+      }
+    });
     const latest = check_runs.filter(check => check.name === name && check.head_sha === source && check.app?.id === 85455)
       .sort((left, right) => right.id - left.id)[0];
     if (latest?.status !== 'completed') return 'pending';
@@ -113,14 +134,35 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
   const ownsRepository = (entry: GitRepository | null) => entry?.id === repositoryId && entry.full_name === repo;
   const cloudflare = cloudflareToken ? cloudflareReleases(cloudflareToken, request) : null;
   const staged = cloudflare && {
-    async ready() {
+    async buildStatus() {
+      const source = await main();
+      const { workflow_runs: runs } = await github<{ workflow_runs: { status: string; conclusion: string }[] }>(
+        `${prefix}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`);
+      const run = runs[0];
+      if (!run || run.status !== 'completed') return { source, state: 'checking' as const };
+      if (run.conclusion !== 'success') return { source, state: 'needs_review' as const };
+      const status = await deployment(source);
+      if (status === 'pending') return { source, state: 'staging' as const };
+      if (status === 'failed') return { source, state: 'needs_review' as const };
+    },
+    async ready(reviewed: readonly ReleaseEntry[] = []) {
       const source = await main();
       const { workflow_runs: runs } = await github<{ workflow_runs: { id: number; head_sha: string; conclusion: string }[] }>(
         `${prefix}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`);
       const run = runs[0];
       if (run?.head_sha !== source || run.conclusion !== 'success') return null;
       const candidate = await cloudflare.current(source, run.id);
-      if (!candidate || await deployment(source) !== 'success') return null;
+      if (!candidate) return null;
+      try {
+        if (await deployment(source) !== 'success') return null;
+      } catch (error) {
+        if (!token || !checkReadDenied(error)) throw error;
+        // Queue checked build saves a version only after Workers Builds succeeds.
+        // Reuse that evidence for this exact queued version if the public feed refuses the read.
+        const prior = reviewed.find(entry => entry.state === 'queued' && entry.target === null && matchesStagedReview(entry, candidate));
+        if (!prior) throw error;
+        if ((await identity('production')).source !== prior.base) return null;
+      }
       await approvePilotRelease({ repository: repo, runId: run.id, source, github: path => github(path) });
       return candidate;
     },
@@ -140,7 +182,7 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
   };
 
   const rejected = (error: unknown) => (error instanceof GitHubError || error instanceof ReleaseProviderError) && [401, 403, 404, 409, 422].includes(error.status);
-  return { review, advance, deployment, rejected, main, identity, enabled: !!(token || cloudflareToken), ...(staged && { staged }) };
+  return { review, advance, deployment, rejected, main, identity, includesRelease, enabled: !!(token || cloudflareToken), ...(staged && { staged }) };
 }
 
 export type ReleaseGateway = ReturnType<typeof releaseGateway>;

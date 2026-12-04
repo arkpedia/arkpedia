@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import type { Operator } from '@/lib/operators/operatorTypes';
 import { contentRoute } from '@/lib/content/types';
 import { readPublishedContentPageProps } from '@/lib/content/release';
+import { canDeployOnBothTiles } from '@/lib/ccb/operatorBuild';
 import type { OperatorBuildData } from '@/lib/ccb/types';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -19,7 +20,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     operator = getOperatorByName(name);
   }
   if (!operator) return res.status(404).json({ error: 'Operator not found' });
-  const data: OperatorBuildData = { name, rarity: operator.rarity, className: operator.class, position: operator.position, stats: operator.stats ?? null, potential: operator.potential, modules: operator.modules ?? [], bothTiles: /deployed on (?:ranged|melee|ground|high)/i.test(JSON.stringify([operator.trait, operator.modules ?? []])) };
+  const data: OperatorBuildData = {
+    name,
+    rarity: operator.rarity,
+    className: operator.class,
+    position: operator.position,
+    stats: operator.stats ?? null,
+    potential: operator.potential,
+    modules: operator.modules ?? [],
+    bothTiles: canDeployOnBothTiles(operator.trait, operator.modules),
+  };
   res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
   return res.status(200).json(data);
 }

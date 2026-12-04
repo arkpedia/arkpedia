@@ -4,9 +4,10 @@ import { skinKey } from '@/lib/skins/skinAvailability';
 import { loadAllEventYears } from '@/lib/events/loadEventsData';
 import { communityOperators } from '@/lib/community/catalogues';
 import PageAudio from '@/components/music/PageAudio';
-import { useReleaseTable } from '@/lib/content/context';
+import { useContentUrl, useReleaseTable } from '@/lib/content/context';
 import { eventMusicId, type PageMusicTable } from '@/lib/music/pageMusic';
 import PageMeta from '@/components/layout/PageMeta';
+import { eventJsonLd } from '@/lib/seo/structuredData';
 import { scheduleModeRelease } from '@/lib/schedule/modeReleases';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { permanentEventListing, modeDetails, type ModeDetails } from '@/lib/events/modeDetails';
@@ -75,8 +76,11 @@ import { rewardSummary, type RewardSummary } from '@/lib/events/rewardSummary';
 import { getAllOperators } from '@/lib/operators/operators';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorHref } from '@/lib/operators/operatorHref';
-import { eventEntrance, entranceAsset } from '@/lib/events/eventEntrance';
+import { entranceAsset } from '@/lib/events/eventEntrance';
+import { useEventEntranceArt } from '@/lib/events/eventEntranceContext';
 import EventStartTimesDialog from '@/components/schedule/EventStartTimesDialog';
+import { managedPages } from '@/lib/page-visibility/settings';
+import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 
 
 interface Props {
@@ -216,6 +220,14 @@ function RewardStorePanelGrid({ items }: { items: ResolvedRewardItem[] }) {
   );
 }
 
+function ObliterationActions({ children }: { children: ReactNode }) {
+  const listed = usePageVisibility().includes('ccb');
+  return <div className="event-detail-actions">
+    {listed && <Link className="ghost btn-sm" href={managedPages.ccb.href} prefetch={false}>Open CCB Battleplan</Link>}
+    {children}
+  </div>;
+}
+
 export default function EventDetailPage({
   poster,
   name,
@@ -242,6 +254,7 @@ export default function EventDetailPage({
   rewardNote = null,
   videos = [],
 }: Props) {
+  const contentUrl = useContentUrl();
   const pageMusic = useReleaseTable<PageMusicTable>('page-music');
   const { server, schedule, globalSchedule } = useRegionalTime();
   const regionalWindow = schedule?.events?.[name];
@@ -259,13 +272,17 @@ export default function EventDetailPage({
     startAt: sourcedStartAt, releaseTiming: globalTiming ?? (globalPredicted ? 'estimated' : 'confirmed'),
   }, ownWindow ? server : 'en', launchWindow);
   const [openLaunchCard, setOpenLaunchCard] = useState<EventStartCard | null>(null);
+  const isObliteration = name === 'Contingency Contract Obliteration';
+  const launchAction = launchCard && <button type="button" className="btn-sm event-launch-time" aria-haspopup="dialog"
+    onClick={() => setOpenLaunchCard(launchCard)}>Launch Time</button>;
   /* JP's and KR's own key art, from their in-game boards (regionalArt), else Global's. Read after
      hydration like the dates: both sit in boxes of a fixed shape, so the swap moves nothing. A CG
      set stays: the board's art stands in for the poster only. */
   const modeImages = mode?.poster ? [mode.poster] : images;
-  const entrance = eventEntrance(name, server);
+  const entrance = useEventEntranceArt(name, server);
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
-  const menuArt = entrance && failedMenu !== entrance.id ? entranceAsset(entrance, 'menu.webp') : null;
+  const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
+  const menuArt = menuUrl !== failedMenu ? menuUrl : null;
   const regionalImages = artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
   const shownImages = menuArt ? [menuArt, ...(artAspect === CG_ASPECT ? regionalImages : [])] : regionalImages;
   const shownBannerImage = bannerName ? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
@@ -396,14 +413,21 @@ export default function EventDetailPage({
   const extraOperators = [...welfareOperators.map(op => ({ ...op, kind: 'welfare' as const })), ...rewardOperators.map(op => ({ ...op, kind: 'free' as const }))];
 
 
+  const metaPath = `/events/${encodeURIComponent(name)}`;
+  const metaDescription = `${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`;
+  const metaImage = menuArt ?? images[0] ?? poster ?? bannerImage ?? null;
+  const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
+
   return (
     <RewardDetailsProvider tickets={tickets} onPreviewOpenChange={setPreviewSceneOpen}>
-      <PageAudio musicId={eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" suspended={previewSceneOpen} />
-      <PageMeta title={name} description={`${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`} path={`/events/${encodeURIComponent(name)}`} image={menuArt ?? images[0] ?? poster ?? bannerImage} />
+      <PageAudio musicId={eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
+      <PageMeta title={name} description={metaDescription} path={metaPath} image={metaImage}
+        jsonLd={eventJsonLd({ name, description: metaDescription, path: metaPath, image: metaPicture })} />
       <div className={activeImage ? 'event-page artwork-page' : 'event-page'}>
-      {activeImage && <div className="event-page-art" data-event-entrance-art={menuArt ? entrance?.id : undefined} aria-hidden="true">
-        <Image src={activeImage} alt="" fill sizes="100vw" style={{ objectFit: 'cover' }}
-          onError={() => { if (entrance && activeImage === menuArt) setFailedMenu(entrance.id); }} />
+      {activeImage && <div className="event-page-art" data-event-entrance-art={menuArt ? entrance?.id : undefined}
+        data-event-entrance-folder={menuArt ? entrance?.folder : undefined} aria-hidden="true">
+        <Image key={activeImage} src={activeImage} alt="" fill sizes="100vw" style={{ objectFit: 'cover' }}
+          onError={() => { if (activeImage === menuArt) setFailedMenu(menuArt); }} />
       </div>}
       <PageHeader slim={!!activeImage} inlineTrail={!!activeImage} className={activeImage ? 'artwork-heading' : undefined}
         back={{ href: '/schedule', label: 'Events' }}
@@ -415,7 +439,7 @@ export default function EventDetailPage({
       <main className="event-detail-layout">
         {/* Every tab shares the full reading frame and the same navigation edge. */}
         <div className="event-detail-right" ref={hold.ref} style={hold.style}>
-          {((sections.length > 1 && activeSection) || launchCard) && <div className="event-detail-nav">
+          {((sections.length > 1 && activeSection) || launchCard || isObliteration) && <div className="event-detail-nav">
             {sections.length > 1 && activeSection && <Tabs<SectionKey>
                 label="Event sections"
                 id="event-section"
@@ -424,8 +448,7 @@ export default function EventDetailPage({
                 onChange={changeSection}
                 options={sections.map((section) => ({ value: section.key, label: section.label }))}
               />}
-            {launchCard && <button type="button" className="btn-sm event-launch-time" aria-haspopup="dialog"
-              onClick={() => setOpenLaunchCard(launchCard)}>Launch Time</button>}
+            {isObliteration ? <ObliterationActions>{launchAction}</ObliterationActions> : launchAction}
           </div>}
           {activeSection === 'overview' && mode && (
             <section className="op-section" {...tabPanelProps('event-section', 'overview')}>
@@ -704,7 +727,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // from the original run's: only the missions, first clears and furniture a rerun repeats are.
   // The store as the wiki lists it now (data/event-stores.json, refreshed by the event-stores
   // stage; a rerun's from its /Rerun page), else the event record's one-off wiki import.
-  const storeEntry = ((await import('@/data/event-stores.json')).default as EventStoresFile).events[event.name];
+  const storeEntry = (await readShippedTable<EventStoresFile>('event-stores.json')).events[event.name];
   const wikiStores = storeEntry?.stores;
   const sourceStores: EventRewardBlock[] = wikiStores?.length
     ? wikiStoreBlocks(wikiStores, storeEntry?.region)

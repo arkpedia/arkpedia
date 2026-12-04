@@ -545,7 +545,7 @@ h4.enemy-section-head {
   height: 100%;
   object-fit: contain;
 }
-.enemy-range-icon .fallback {
+.enemy-range-icon .enemy-range-fallback {
   font-family: var(--font-display);
   font-weight: 700;
   color: var(--text-dim);
@@ -1230,7 +1230,7 @@ main.enemy-page {
   /* The ground is dark in both themes, so the ink is fixed too: the theme's --text went
      dark in the light theme and "B1" read 1.4:1 on it. */
   color: var(--scrim-ink);
-  border-bottom-right-radius: 3px;
+  border-bottom-right-radius: var(--radius-frame);
 }
 
 /* === The filter panel, over the detail rather than over the grid ============= */

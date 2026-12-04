@@ -81,7 +81,6 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
       setPosition((i) => i + 1);
     }, FADE_INTERVAL_MS);
     return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slides.length, featuredVideos.length, interactionKey, paused]);
 
   const goTo = (next: number) => {

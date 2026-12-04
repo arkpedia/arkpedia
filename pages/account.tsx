@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
 import type { GetStaticProps } from 'next';
 import dynamic from 'next/dynamic';
@@ -58,6 +58,7 @@ function age(iso: string, now: number): string {
 export default function AccountPage({ skins, operators }: Props) {
   const router = useRouter();
   const actions = useAccountActions();
+  const [now] = useState(() => Date.now());
   const account = useAccount();
   const { remote, providers } = useCloudSync();
   const cloudAvailable = providers.length > 0 || !!remote;
@@ -132,7 +133,7 @@ export default function AccountPage({ skins, operators }: Props) {
           )}
           {account && (
             <p className="hint">
-              {`${profile?.registeredAt ? `Registered ${day(profile.registeredAt)}, ${age(profile.registeredAt, Date.now())} ago. ` : ''}Imported ${day(account.importedAt)} from the ${SERVERS[account.server].label} server.${profile?.secretary ? ` Assistant: ${profile.secretary}.` : ''}`}
+              {`${profile?.registeredAt ? `Registered ${day(profile.registeredAt)}, ${age(profile.registeredAt, now)} ago. ` : ''}Imported ${day(account.importedAt)} from the ${SERVERS[account.server].label} server.${profile?.secretary ? ` Assistant: ${profile.secretary}.` : ''}`}
             </p>
           )}
         </section>

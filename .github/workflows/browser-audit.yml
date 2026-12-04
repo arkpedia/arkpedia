@@ -10,7 +10,51 @@ concurrency:
   group: browser-audit-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  check-needed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.fresh.outputs.skip }}
+    steps:
+      - name: Check whether main already has a recent full audit
+        id: fresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "schedule" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const fs = require("node:fs");
+            const repo = process.env.GITHUB_REPOSITORY;
+            const sha = process.env.HEAD_SHA;
+            const cutoff = Date.now() - 6 * 86400 * 1000;
+            let covered = false;
+            try {
+              const runs = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/actions/workflows/browser-audit.yml/runs?head_sha=${sha}&status=success&per_page=10`], { encoding: "utf8" })).workflow_runs || [];
+              for (const run of runs) {
+                if (Date.parse(run.created_at) < cutoff) continue;
+                const jobs = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`], { encoding: "utf8" })).jobs || [];
+                if (jobs.some(j => j.name === "audit" && j.status === "completed" && j.conclusion === "success")) {
+                  covered = true;
+                  break;
+                }
+              }
+            } catch (error) {
+              console.warn(`Recent audit check failed (${error.message}); running full audit.`);
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `skip=${covered}\n`);
+          '
   browser-build:
+    needs: check-needed
+    if: needs.check-needed.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -21,6 +65,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Use disk-backed temporary storage
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -28,7 +73,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Pull the pinned game records for the browser specs
         run: node scripts/content/pull-data.mjs --pinned
       - name: Prepare pinned browser build inputs
@@ -36,8 +88,9 @@ jobs:
         env:
           NODE_ENV: production
           ARKPEDIA_CONTENT_DISABLED: '1'
+          ARKPEDIA_KEEP_DPS_PROFILES: '1'
       - name: Cache Next compiler inputs
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: .next/cache
           key: ${{ runner.os }}-next-browser-node22-${{ hashFiles('package-lock.json', 'tests/browser/data-pin.json', 'next.config.js') }}-${{ github.sha }}
@@ -93,6 +146,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Use disk-backed temporary storage
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -100,7 +154,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Download checked browser site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -109,25 +170,31 @@ jobs:
       - name: Restore checked browser site
         run: node scripts/ci/browser-site.mjs restore
       - name: Install Chromium only
-        run: npx playwright install --with-deps chromium
+        uses: ./.github/actions/setup-playwright-chromium
       - name: Prepare browser shard
-        run: node scripts/ci/browser-shards.mjs prepare "${{ matrix.index }}" "${{ matrix.total }}"
+        env:
+          SHARD_INDEX: ${{ matrix.index }}
+          SHARD_TOTAL: ${{ matrix.total }}
+        run: node scripts/ci/browser-shards.mjs prepare "$SHARD_INDEX" "$SHARD_TOTAL"
       - name: Desktop and mobile browser regressions
         if: needs.browser-build.outputs.lane == 'full'
         run: npm run test:browser -- --test-list .cache/browser-shard-tests.txt --project desktop --project mobile --reporter=list,json,github
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: .cache/browser-shard-report.json
           TMPDIR: ${{ runner.temp }}
-          PW_WORKERS: '2'
+          PW_WORKERS: '3'
       - name: Selected browser regressions
         if: needs.browser-build.outputs.lane == 'targeted'
         run: npm run test:browser -- --test-list .cache/browser-shard-tests.txt --project desktop --project mobile --reporter=list,json,github
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: .cache/browser-shard-report.json
           TMPDIR: ${{ runner.temp }}
-          PW_WORKERS: '2'
+          PW_WORKERS: '3'
       - name: Record browser shard
-        run: node scripts/ci/browser-shards.mjs record "${{ matrix.index }}" "${{ matrix.total }}"
+        env:
+          SHARD_INDEX: ${{ matrix.index }}
+          SHARD_TOTAL: ${{ matrix.total }}
+        run: node scripts/ci/browser-shards.mjs record "$SHARD_INDEX" "$SHARD_TOTAL"
       - name: Share browser shard evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -151,7 +218,7 @@ jobs:
     needs:
       - browser-build
       - browser-tests
-    if: '!cancelled()'
+    if: '!cancelled() && needs.browser-build.result != ''skipped'''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -160,6 +227,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Use disk-backed temporary storage
         run: echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -167,7 +235,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Require complete audit execution
         run: |-
           test "$BUILD" = success
@@ -183,11 +258,19 @@ jobs:
       - name: Restore checked browser site
         run: node scripts/ci/browser-site.mjs restore
       - name: Download browser shard evidence
-        if: needs.browser-build.outputs.lane != 'none'
+        if: needs.browser-build.outputs.lane == 'full'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: browser-result-${{ needs.browser-build.outputs.partition }}-*
           path: .cache/browser-shard-downloads
+      # download-artifact flattens a single match into `path`, even for a pattern.
+      # Preserve the merger's named-shard contract for the targeted lane too.
+      - name: Download single browser shard evidence
+        if: needs.browser-build.outputs.lane == 'targeted'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: browser-result-${{ needs.browser-build.outputs.partition }}-1
+          path: .cache/browser-shard-downloads/browser-result-${{ needs.browser-build.outputs.partition }}-1
       - name: Merge browser shard evidence
         if: needs.browser-build.outputs.lane != 'none'
         run: node scripts/ci/browser-shards.mjs merge

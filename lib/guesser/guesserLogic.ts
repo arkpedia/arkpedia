@@ -113,7 +113,7 @@ export function buildHintPool(operator: GuesserOperator, enabledTypes: Set<HintT
     if (allSkills.length === 0) {
       hints.push({ type: 'skillIcon', label: 'Skill Icon', value: NOT_AVAILABLE });
     } else {
-      allSkills.forEach((skill, i) => {
+      allSkills.forEach((skill) => {
         const iconPath = skill.icon || getSkillIconPath(operator.name, skill.name);
         hints.push({
           type: 'skillIcon',
@@ -139,7 +139,7 @@ export function buildHintPool(operator: GuesserOperator, enabledTypes: Set<HintT
     if (namedTalents.length === 0) {
       hints.push({ type: 'talentName', label: 'Talent Name', value: NOT_AVAILABLE });
     } else {
-      namedTalents.forEach((talent, i) => {
+      namedTalents.forEach((talent) => {
         hints.push({
           type: 'talentName',
           label: 'Talent Name',
@@ -269,7 +269,7 @@ export function buildHintPool(operator: GuesserOperator, enabledTypes: Set<HintT
     if (operatorSkins.length === 0) {
       hints.push({ type: 'skinName', label: 'Skin Name', value: NOT_AVAILABLE });
     } else {
-      operatorSkins.forEach((skin, i) => {
+      operatorSkins.forEach((skin) => {
         hints.push({
           type: 'skinName',
           label: 'Skin Name',

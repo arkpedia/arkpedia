@@ -112,6 +112,9 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/search-feeds.ts': 'lib/search/siteSearch.ts',
   // The private request wrapper also runs the browser-local Admin Preview.
   'pages/api/dashboard/skin-shop-review.ts': 'components/dashboard/SkinShopReview.tsx',
+  'pages/api/dashboard/offline-events.ts': 'components/dashboard/OfflineEvents.tsx',
+  'pages/api/dashboard/navigation.ts': 'components/dashboard/NavigationEditor.tsx',
+  'pages/api/dashboard/page-visibility.ts': 'components/dashboard/PageVisibility.tsx',
   // A same-origin navigation opens the authenticated review handoff in a new tab.
   'pages/api/dashboard/release-review.ts': 'components/dashboard/ReleaseQueue.tsx',
 };

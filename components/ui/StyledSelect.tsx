@@ -130,15 +130,16 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
   const placeRef = useRef<() => void>(() => {});
   placeRef.current = () => {
     if (!triggerRef.current) return;
+    const win = triggerRef.current.ownerDocument.defaultView ?? window;
     const rect = triggerRef.current.getBoundingClientRect();
-    const below = window.innerHeight - rect.bottom - 16;
+    const below = win.innerHeight - rect.bottom - 16;
     const above = rect.top - 16;
     const upward = below < 240 && above > below;
-    const width = Math.min(Math.max(rect.width, menuMinWidth), window.innerWidth - 24);
+    const width = Math.min(Math.max(rect.width, menuMinWidth), win.innerWidth - 24);
     const wanted = align === 'end' ? rect.right - width : rect.left;
     setPosition({
-      left: Math.max(12, Math.min(wanted, window.innerWidth - width - 12)),
-      ...(upward ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
+      left: Math.max(12, Math.min(wanted, win.innerWidth - width - 12)),
+      ...(upward ? { bottom: win.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
       width,
       maxHeight: Math.max(80, Math.min(menuMaxHeight, upward ? above : below)),
     });
@@ -150,6 +151,8 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
 
   useEffect(() => {
     if (!open) return;
+    const doc = triggerRef.current?.ownerDocument ?? document;
+    const win = doc.defaultView ?? window;
     const outside = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!triggerRef.current?.contains(target) && !listRef.current?.contains(target)) setOpen(false);
@@ -159,26 +162,28 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
        focusing the trigger scrolls it into view and the site nav then collapses,
        which is a scroll too, and closing on that shut the list the moment it opened.
        It closes only once the trigger has left the screen. */
+    const WinNode = (win as unknown as typeof globalThis).Node ?? Node;
     const scroll = (event: Event) => {
-      if (event.target instanceof Node && listRef.current?.contains(event.target)) return;
+      if (event.target instanceof WinNode && listRef.current?.contains(event.target)) return;
       const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect || rect.bottom < 0 || rect.top > window.innerHeight) close();
+      if (!rect || rect.bottom < 0 || rect.top > win.innerHeight) close();
       else placeRef.current();
     };
-    document.addEventListener('pointerdown', outside);
-    window.addEventListener('resize', close);
-    window.addEventListener('scroll', scroll, true);
+    doc.addEventListener('pointerdown', outside);
+    win.addEventListener('resize', close);
+    win.addEventListener('scroll', scroll, true);
     return () => {
-      document.removeEventListener('pointerdown', outside);
-      window.removeEventListener('resize', close);
-      window.removeEventListener('scroll', scroll, true);
+      doc.removeEventListener('pointerdown', outside);
+      win.removeEventListener('resize', close);
+      win.removeEventListener('scroll', scroll, true);
     };
   }, [open]);
 
   useClientLayoutEffect(() => {
     if (!open || multiple) return;
     const list = listRef.current;
-    const row = document.getElementById(`${listId}-${active}`);
+    const doc = list?.ownerDocument ?? document;
+    const row = doc.getElementById(`${listId}-${active}`);
     if (!list || !row) return;
     // Scroll only the popup, so keyboard movement cannot shift the page.
     const top = row.offsetTop;
@@ -223,7 +228,7 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
       if (open) setActive(index); else show(index);
     } else if (key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
-      const now = Date.now();
+      const now = event.timeStamp;
       const search = now - searchRef.current.time < 700 ? searchRef.current.text + key : key;
       searchRef.current = { text: search, time: now };
       const needle = search.toLocaleLowerCase();
@@ -260,6 +265,10 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
       </div>
     );
   };
+  const trigger = triggerRef.current;
+  const doc = open ? (trigger?.ownerDocument ?? (typeof document !== 'undefined' ? document : null)) : null;
+  const fullscreenRoot = doc?.fullscreenElement?.contains(trigger) ? doc.fullscreenElement : null;
+  const menuRoot = doc && (trigger?.closest('dialog, [data-fullscreen-mode="window"]') ?? fullscreenRoot ?? doc.body);
   const selectionLabel = props.multiple ? options.filter(option => props.value.includes(option.value)).map(option => option.label).join(', ') : '';
 
   return <div className={`${styles.root} ${size === 'title' ? styles.title : ''} ${className ?? ''}`} style={style}>
@@ -272,7 +281,7 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
       <span className={styles.value}>{multiple ? selectionLabel || placeholder || label : selected ? (renderValue ? renderValue(selected) : selected.label) : (placeholder ?? '')}</span>
       <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m4 6 4 4 4-4" /></svg>
     </button>
-    {open && createPortal(<div id={listId} ref={listRef} role={multiple ? "dialog" : "listbox"} aria-label={label}
+    {menuRoot && createPortal(<div id={listId} ref={listRef} role={multiple ? "dialog" : "listbox"} aria-label={label}
       onKeyDown={multiple ? event => {
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus(); }
         if (event.key === 'Tab') {
@@ -288,6 +297,6 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
             {run.items.map((option, i) => row(option, run.start + i))}
           </div>
         : run.items.map((option, i) => row(option, run.start + i)))}
-    </div>, triggerRef.current?.closest('dialog') ?? document.body)}
+    </div>, menuRoot)}
   </div>;
 }

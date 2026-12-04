@@ -16,6 +16,12 @@
 }
 .community-map-main { flex: 1; min-width: 0; }
 .community-event-list { display: flex; flex-direction: column; gap: 6px; }
+.community-event-divider { margin: 0; }
+.community-event-item + .community-event-divider {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
 /* Each event opens its organiser's page: a link card on the one panel (.panel, its ground,
    edge and depth), teal on hover. */
 .community-event-item {
@@ -75,7 +81,7 @@
   padding: 3px 7px;
   border-radius: var(--radius);
   background: rgba(0, 0, 0, 0.75);
-  color: #fff;
+  color: white;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 11px;
@@ -90,7 +96,7 @@
   padding: 3px 7px;
   border-radius: var(--radius);
   background: rgba(0, 0, 0, 0.75);
-  color: #fff;
+  color: white;
   font-family: var(--font-mono);
   font-size: 10px;
 }

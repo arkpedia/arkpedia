@@ -6,10 +6,28 @@ import {
   parseModuleStatBonuses,
   type StatValues,
 } from '@/lib/operators/operatorStats';
+import type { OperatorModule } from '@/lib/operators/operatorTypes';
 import type { Owned } from '@/lib/planner/roster';
 import { modifiedStats } from './modifiers';
 import type { TeamBuild } from './teamPreset';
 import type { Contract, OperatorBuildData } from './types';
+
+const BOTH_TILES_PATTERN = /\bdeployed on (?:ranged|melee|ground|high)\b/i;
+
+/** Whether the operator's trait or an upgrade module allows deploying on both ground and high tiles. */
+export function canDeployOnBothTiles(
+  trait: string | Record<string, string> | null | undefined,
+  modules: readonly OperatorModule[] | null | undefined,
+): boolean {
+  if (typeof trait === 'string' && BOTH_TILES_PATTERN.test(trait)) return true;
+  if (trait && typeof trait === 'object' && Object.values(trait).some(value => typeof value === 'string' && BOTH_TILES_PATTERN.test(value))) {
+    return true;
+  }
+  return (modules ?? []).some(
+    module => module.type === 'Upgrade'
+      && module.stages.some(stage => typeof stage.effectText === 'string' && BOTH_TILES_PATTERN.test(stage.effectText)),
+  );
+}
 
 export function accountBuild(operator: OperatorBuildData, owned?: Owned): TeamBuild {
   const upgradeSlots = operator.modules.flatMap((row, index) => row.type === 'Upgrade' ? [index] : []);

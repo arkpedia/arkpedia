@@ -27,6 +27,7 @@ import { applyVideoTopicAssignments, type VideoTopicAssignments } from '@/lib/mu
 import type { VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
 import { useLiveTwitchStreams } from '@/lib/community/useLiveTwitchStreams';
 import { EVENTS } from '@/lib/schedule/eventsConfig';
+import { withPublishedOfflineEvents } from '@/lib/offline-events/server';
 import { CommunityEvent } from '@/lib/schedule/eventTypes';
 import WorldMapEvents from '@/components/schedule/WorldMapEvents';
 import EventListPanel from '@/components/schedule/EventListPanel';
@@ -57,7 +58,6 @@ export default function CommunityHub({
   videoContext,
   events,
   now,
-  hasYouTubeApiKey,
 }: Props) {
   const { streams: twitchStreams, loading: twitchLoading, available: twitchAvailable } = useLiveTwitchStreams();
   const { channels: YOUTUBE_CHANNELS } = useReleaseTable<{ channels: YouTubeChannelConfig[] }>('youtube-creators');
@@ -125,6 +125,7 @@ async function withLiveFeeds(props: Props, context: GetStaticPropsContext): Prom
 
   return {
     ...rest,
+    events: await withPublishedOfflineEvents(props.events),
     directory,
     videos,
     videoContext,

@@ -6,7 +6,7 @@ import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
 import { ICONS } from '@/components/layout/NavIcons';
-import { regionalPullBanners, regionalPullEvents, regionalSkinCollections, withLightRegionalTable } from '@/lib/time/regional';
+import { regionalPullBanners, regionalPullEvents, regionalSkinCollections, withAnnouncedSkinShops, withLightRegionalTable } from '@/lib/time/regional';
 import { planningWindowEnd, planningDayEnd, planningDeadline } from '@/lib/pulls/planningWindows';
 import { useReaderValue } from '@/lib/time/readerClock';
 import { serverCalendarTime, serverOffsetLabel } from '@/lib/time/servers.mjs';
@@ -100,7 +100,7 @@ function Field({
 }) {
   return (
     <label className="pulls-field" title={icon ? label : undefined}>
-      <span className="pulls-field-label">{/* eslint-disable-next-line @next/next/no-img-element */}
+      <span className="pulls-field-label">
         {icon && <ContentImg src={icon} alt="" width="28" height="28" />}{label}</span>
       <span className="pulls-field-box">
         <input
@@ -197,10 +197,13 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
      reserves counts the outfits sold for OP that the imported account does not own yet. */
   const savedSkinKeys = useMemo(() => skinPlanKeys(skinCatalogue), [skinCatalogue]);
   const account = useAccount();
-  const { server, schedule } = useRegionalTime();
+  const { server, schedule, globalSchedule } = useRegionalTime();
   const scheduledBanners = useMemo(() => regionalPullBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
   const scheduledEvents = useMemo(() => regionalPullEvents(globalEvents, schedule, server), [globalEvents, schedule, server]);
-  const skinCollections = useMemo(() => regionalSkinCollections(globalCollections, schedule, server), [globalCollections, schedule, server]);
+  const skinCollections = useMemo(() => {
+    const shops = withAnnouncedSkinShops(globalCollections, skinCatalogue, globalSchedule);
+    return server === 'en' ? shops : regionalSkinCollections(shops, schedule, server);
+  }, [globalCollections, skinCatalogue, globalSchedule, schedule, server]);
   /* The Past events ticks, shared with the OP Tracker (lib/pulls/usePastRewards.ts): ticked
      once per import from its cleared stages, the reader's to change after that. */
   // The Reward Tracker's stage toggles are its own; the forecast counts every stage.
@@ -625,7 +628,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
             <input id="forecast-date" type="date" className="pulls-date" aria-label="Forecast date" max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setUntil(e.target.value); setBannerName(''); }} />
             <div className="pulls-day-options" role="group" aria-label="Forecast day">{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => picked && setUntil(picked[day])}>{day === 'start' ? 'First day' : 'Last day'}</button>)}</div>
           </div>
-          {picked && <div className="pulls-target-preview">{/* eslint-disable-next-line @next/next/no-img-element */}
+          {picked && <div className="pulls-target-preview">
             {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || picked.name}</b><small>{[`${picked.start} – ${picked.end}`, pullTimingLabel(picked, true), until === picked.end && 'through banner close'].filter(Boolean).join(' · ')}</small></span></div>}
           {extraRewards.length > 0 && <section className={workspace.incomeOptions} aria-labelledby="pull-orundum-extras">
             <h3 id="pull-orundum-extras">Optional Orundum</h3>

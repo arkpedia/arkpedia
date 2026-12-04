@@ -44,8 +44,9 @@ function parallelFixture(lane='targeted') {
   ];
   input.jobs.push(
     job('browser-build',['Build','Which browser regressions this change needs','Package checked browser site'],51),
-    job('validation',['Application and Python regression tests','Typecheck','Lint','Compile and validate runtime content'],52),
-    job('content-check',['Pages render the live content release','Content updates and rollback without rebuilding'],53),
+    job('validation',['Application and Python regression tests'],52),
+    job('validation-static',['Typecheck','Lint'],56),
+    job('content-check',['Prepare runtime content fixture','Pages render the live content release','Content updates and rollback without rebuilding'],53),
     job('production-build',['Compile and check the production Worker'],54),
   );
   if(lane==='targeted')input.jobs.push(job('browser (1/1)',['Selected browser regressions','Record browser shard','Share browser shard evidence'],55));
@@ -54,7 +55,7 @@ function parallelFixture(lane='targeted') {
 test('parallel targeted and no-impact proofs require every independent gate and actual shard execution',()=>{
   for(const lane of ['targeted','none']){
     const input=parallelFixture(lane);assert.equal(policyVouching(input),input.record);
-    for(const required of ['validation','content-check','production-build','browser-build']){
+    for(const required of ['validation','validation-static','content-check','production-build','browser-build']){
       const missing=parallelFixture(lane);missing.jobs=missing.jobs.filter(j=>j.name!==required);
       assert.equal(policyVouching(missing),null,required);
     }

@@ -9,8 +9,9 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { releaseGateway, type ReleaseGateway } from '../../lib/release-queue/github';
 import { releaseQueue } from '../../lib/release-queue/service';
 import { releaseStore } from '../../lib/release-queue/store';
-import { reviewPaths, type ReleaseCandidate } from '../../lib/release-queue/types';
+import { reviewPaths, type ReleaseCandidate, type ReleaseCommand } from '../../lib/release-queue/types';
 import { readPublishedUpdates } from '../../lib/site-updates/store';
+import { stagedChecksApp, stagedPr, stagedReleaseProviders, stagedSource, stagedVersion, servingVersion } from './helpers/staged-release-providers';
 
 const A = 'a'.repeat(40);
 const B = 'b'.repeat(40);
@@ -68,6 +69,36 @@ test('the Worker can read the Cloudflare staging inventory without forwarding cr
   } finally { await mf.dispose(); }
 });
 
+test('the Worker signs a PKCS#1 Checks App request and checks the acknowledged installation', async () => {
+  const app = stagedChecksApp();
+  const fixture = stagedReleaseProviders('fixture-github', app);
+  fixture.state.publicStatus = 403;
+  fixture.state.authenticatedCheckStatus = 200;
+  const { outputFiles } = await build({
+    stdin: { resolveDir: process.cwd(), contents: `
+      import { releaseGateway } from './lib/release-queue/github.ts';
+      export default { async fetch(_, env) {
+        const status = await releaseGateway('fixture-github', fetch, 'fixture-cloudflare', env.CHECKS_APP).deployment('${stagedSource}');
+        return Response.json({ status });
+      } }` },
+    bundle: true, format: 'esm', platform: 'node', write: false,
+  });
+  const worker = new Miniflare(convertV4MiniflareOptions({
+    modules: true, compatibilityDate: '2026-10-19', compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
+    script: outputFiles[0].text, bindings: { CHECKS_APP: app.configuration },
+    outboundService: async request => fixture.fetcher(request.url, {
+      method: request.method, headers: Object.fromEntries(request.headers.entries()), redirect: 'manual',
+      ...(request.method === 'POST' ? { body: await request.text() } : {}),
+    }),
+  }));
+  try {
+    const response = await worker.dispatchFetch('http://localhost');
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { status: 'success' });
+    assert.deepEqual(fixture.checksReads(), { public: 1, authenticated: 1, minted: 1 });
+  } finally { await worker.dispose(); }
+});
+
 function database() {
   const sqlite = new DatabaseSync(':memory:');
   for (const migration of ['0033_site_updates', '0034_release_queue', '0036_staged_app_releases']) {
@@ -110,6 +141,7 @@ test('a note is private until the confirmed release fingerprint is live', async 
       review: async () => ({ candidate: reviewed, target: C, reusableCheck }),
       main: async () => main,
       advance: async target => { assert.equal(target, C); writes++; main = target; },
+      includesRelease: async () => false,
       rejected: () => false,
     };
     const queue = releaseQueue(store, gateway);
@@ -154,7 +186,22 @@ test('one release in flight blocks another without dropping either draft', async
   } finally { close(); }
 });
 
-test('staged publication activates the queued Worker version and waits for public health', async () => {
+test('publishing a newer build archives earlier copies of the same PR and retains their drafts', async () => {
+  const { db, close } = database();
+  try {
+    const store = releaseStore(db);
+    await store.queue(candidate, actor);
+    await store.saveNote((await store.read(A))!, note, actor);
+    await store.queue({ ...candidate, source: T }, actor);
+    await store.start((await store.read(T))!, C, actor);
+    await store.finish((await store.read(T))!);
+    assert.equal((await store.read(A))?.state, 'superseded');
+    assert.deepEqual((await store.read(A))?.note, note);
+    assert.deepEqual((await store.list()).map(row => row.state).sort(), ['published', 'superseded']);
+  } finally { close(); }
+});
+
+test('staged publication distinguishes a rejection from a lost response and verifies the exact Worker', async () => {
   const { db, close } = database();
   try {
     const store = releaseStore(db);
@@ -162,33 +209,180 @@ test('staged publication activates the queued Worker version and waits for publi
     const previousVersion = 'a0000000-0000-4000-8000-000000000002';
     const reviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
     const staged = { ...candidate, version, reviewOrigin };
-    let ready = { ...staged, previousVersion, checkRun: 180 };
+    let ready: (typeof staged & { previousVersion: string; checkRun: number }) | null = { ...staged, previousVersion, checkRun: 180 };
     let healthy = false;
+    let rejectActivation = true;
+    let verifications = 0;
+    const rejection = new Error('Cloudflare rejected the deployment');
     const activated: string[] = [];
     const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
     const gateway: ReleaseGateway = {
-      enabled: true, identity: legacy, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      enabled: true, identity: async role => {
+        assert.equal(role, 'production');
+        return { source: B, fingerprint: candidate.fingerprint };
+      }, deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: error => error === rejection,
+      includesRelease: async (source, live) => source === T && live === B,
       staged: {
+        buildStatus: async () => ({ source: A, state: 'checking' }),
         ready: async () => ready,
         review: async () => staged,
-        activate: async (id, baseline) => { assert.equal(baseline, previousVersion); activated.push(id); },
-        verify: async () => healthy ? 'success' : 'pending',
+        activate: async (id, baseline) => {
+          assert.equal(baseline, previousVersion);
+          if (rejectActivation) throw rejection;
+          activated.push(id);
+          throw new TypeError('Connection closed before the response arrived');
+        },
+        verify: async () => { verifications++; return healthy ? 'success' : 'pending'; },
       },
     };
     const queue = releaseQueue(store, gateway);
+    await store.queue({ ...candidate, source: T, pullRequest: 171 }, actor);
     await queue.run({ action: 'queue', pullRequest: 172, paths: ['/pulls'] }, actor);
+    assert.equal((await queue.snapshot()).entries.find(row => row.source === T)?.state, 'superseded');
+    assert.equal((await queue.snapshot()).readySource, A);
+    const checked = ready;
+    ready = null;
+    const checking = await queue.snapshot();
+    assert.equal(checking.readySource, null);
+    assert.deepEqual(checking.build, { source: A, state: 'checking' });
+    ready = checked;
     await queue.run({ action: 'save-note', source: A, revision: 1, note }, actor);
     ready = { ...ready, version: previousVersion };
     await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /staged build or its production base changed/);
     assert.deepEqual(activated, []);
     ready = { ...ready, version };
-    await queue.run({ action: 'publish', source: A, revision: 2 }, actor);
+    await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /Cloudflare rejected the deployment/);
+    const queued = (await store.read(A))!;
+    assert.equal(queued.state, 'queued');
+    assert.equal(verifications, 0);
+    rejectActivation = false;
+    const pending = await queue.run({ action: 'publish', source: A, revision: queued.revision }, actor);
     assert.deepEqual(activated, [version]);
+    assert.equal(pending.entries.find(row => row.source === A)?.state, 'publishing');
+    assert.equal(verifications, 1);
     assert.deepEqual(await readPublishedUpdates(db, false), []);
     healthy = true;
-    await queue.run({ action: 'refresh', source: A, revision: 3 }, actor);
+    await queue.run({ action: 'refresh', source: A, revision: queued.revision + 1 }, actor);
     assert.equal((await store.read(A))?.state, 'published');
+    assert.deepEqual(activated, [version]);
     assert.deepEqual((await readPublishedUpdates(db, true)).map(update => update.title), [note.title]);
+  } finally { close(); }
+});
+
+test('Admin publishes the exact checked stage when GitHub rate-limits the public Workers Builds feed', async () => {
+  const { db, close } = database();
+  try {
+    const { fetcher, state, activation, publicReads } = stagedReleaseProviders();
+    const store = releaseStore(db);
+    const gateway = releaseGateway('fixture-github', fetcher, 'fixture-cloudflare');
+    const queue = releaseQueue(store, gateway);
+    const queueBuild: ReleaseCommand = { action: 'queue', pullRequest: stagedPr, paths: ['/pull-planner'] };
+    const publish = { action: 'publish', source: stagedSource, revision: 1 } as const;
+    state.publicBuild = 'pending';
+    await assert.rejects(queue.run(queueBuild, actor), /Queue the merged pull request/);
+    state.publicBuild = 'failed';
+    await assert.rejects(queue.run(queueBuild, actor), /Queue the merged pull request/);
+    state.publicBuild = 'success';
+    state.publicStatus = 403;
+    await assert.rejects(queue.run(queueBuild, actor), /GitHub returned HTTP 403/);
+    assert.equal(await store.read(stagedSource), null);
+    state.publicStatus = 200;
+    await queue.run(queueBuild, actor);
+    for (const status of ['pending', 'failed']) {
+      state.publicBuild = status;
+      assert.equal((await queue.snapshot()).readySource, null);
+      await assert.rejects(queue.run(publish, actor), /staged build or its production base changed/);
+    }
+    state.publicBuild = 'success';
+    state.publicStatus = 403;
+    await assert.rejects(gateway.deployment(stagedSource), /GitHub returned HTTP 403/);
+    assert.equal((await queue.snapshot()).readySource, stagedSource);
+    state.publicStatus = 429;
+    assert.equal((await queue.snapshot()).readySource, stagedSource);
+    state.publicStatus = 403;
+
+    const uncredentialed = stagedReleaseProviders(null);
+    uncredentialed.state.publicStatus = 403;
+    const withoutToken = releaseQueue(store, releaseGateway(undefined, uncredentialed.fetcher, 'fixture-cloudflare'));
+    assert.equal((await withoutToken.snapshot()).readySource, null);
+    await assert.rejects(withoutToken.run(publish, actor), /GitHub returned HTTP 403/);
+    assert.deepEqual(uncredentialed.activation, []);
+
+    state.inactiveVersion = 'a0000000-0000-4000-8000-000000000002';
+    assert.equal((await queue.snapshot()).readySource, null);
+    await assert.rejects(queue.run(publish, actor), /GitHub returned HTTP 403/);
+    state.inactiveVersion = stagedVersion;
+    state.main = T;
+    await assert.rejects(queue.run(publish, actor), /staged build or its production base changed/);
+    state.main = stagedSource;
+    state.checkRun++;
+    await assert.rejects(queue.run(publish, actor), /staged build or its production base changed/);
+    state.checkRun--;
+    state.activeVersion = 'b0000000-0000-4000-8000-000000000002';
+    await assert.rejects(queue.run(publish, actor), /staged build or its production base changed/);
+    state.activeVersion = servingVersion;
+    const productionSource = state.productionSource;
+    state.productionSource = T;
+    await assert.rejects(queue.run(publish, actor), /staged build or its production base changed/);
+    state.productionSource = productionSource;
+    state.authenticatedStatus = 403;
+    await assert.rejects(queue.run(publish, actor), /GitHub returned HTTP 403/);
+    assert.deepEqual(activation, []);
+    assert.equal((await store.read(stagedSource))?.state, 'queued');
+
+    state.authenticatedStatus = 200;
+    const publicReadsBeforePublish = publicReads();
+    const result = await queue.run(publish, actor);
+    assert.deepEqual(activation, [{ version: stagedVersion, publicReads: publicReadsBeforePublish + 1 }]);
+    assert.equal(result.entries.find(row => row.source === stagedSource)?.state, 'published');
+    assert.equal((await store.read(stagedSource))?.target, stagedSource);
+  } finally { close(); }
+});
+
+test('a new release can only queue from exact authenticated Checks evidence after a public 403', async () => {
+  const { db, close } = database();
+  try {
+    const app = stagedChecksApp();
+    const store = releaseStore(db);
+    const { fetcher, state, activation, checksReads } = stagedReleaseProviders('fixture-github', app);
+    const gateway = releaseGateway('fixture-github', fetcher, 'fixture-cloudflare', app.configuration);
+    const queue = releaseQueue(store, gateway);
+    const queueBuild: ReleaseCommand = { action: 'queue', pullRequest: stagedPr, paths: ['/pull-planner'] };
+    const publish: ReleaseCommand = { action: 'publish', source: stagedSource, revision: 1 };
+
+    state.publicBuild = 'failed';
+    assert.equal(await gateway.deployment(stagedSource), 'failed');
+    assert.deepEqual(checksReads(), { public: 1, authenticated: 0, minted: 0 });
+    state.publicStatus = 403;
+    const invalidApp = releaseQueue(store, releaseGateway('fixture-github', fetcher, 'fixture-cloudflare', '{}'));
+    await assert.rejects(invalidApp.run(queueBuild, actor), /did not confirm an authenticated Workers Builds check/);
+    assert.equal(checksReads().minted, 0);
+    await assert.rejects(queue.run(queueBuild, actor), /GitHub returned HTTP 403/);
+    state.authenticatedCheckStatus = 200;
+    for (const outcome of ['pending', 'failed', 'stale']) {
+      state.authenticatedBuild = outcome;
+      assert.equal((await queue.snapshot()).readySource, null);
+      await assert.rejects(queue.run(queueBuild, actor), /Queue the merged pull request/);
+      assert.equal(await store.read(stagedSource), null);
+    }
+    state.authenticatedBuild = 'success';
+    const before = await queue.snapshot();
+    assert.equal(before.previewSource, stagedSource);
+    assert.equal(before.readySource, null);
+    const queued = await queue.run(queueBuild, actor);
+    assert.equal(queued.readySource, stagedSource);
+    assert.equal((await store.read(stagedSource))?.version, stagedVersion);
+
+    state.authenticatedBuild = 'failed';
+    await assert.rejects(queue.run(publish, actor), /staged build or its production base changed/);
+    assert.equal(activation.length, 0);
+    state.authenticatedBuild = 'success';
+    state.publicStatus = 429;
+    const result = await queue.run(publish, actor);
+    assert.equal(result.entries.find(row => row.source === stagedSource)?.state, 'published');
+    assert.deepEqual(activation.map(item => item.version), [stagedVersion]);
+    assert.equal((await store.read(stagedSource))?.target, stagedSource);
+    assert.equal(checksReads().minted, 1);
   } finally { close(); }
 });
 

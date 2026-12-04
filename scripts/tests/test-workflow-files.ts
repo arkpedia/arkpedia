@@ -148,18 +148,18 @@ test("pushes and same-repository PRs reuse only a successful exact-tree Check", 
   assert.equal(seen.permissions?.actions, 'read', 'it lists artifacts');
   assert.equal(seen.outputs?.checked, '${{ steps.seen.outputs.checked }}');
   assert.ok(seen.steps!.some(step => step.run === 'node scripts/ci/already-checked.mjs >> "$GITHUB_OUTPUT"'));
-  assert.deepEqual(check.needs,['seen','validation','production-build','content-check','browser-build','browser-tests']);
+  assert.deepEqual(check.needs,['seen','validation','validation-static','production-build','content-check','browser-build','browser-tests']);
   // A failed or skipped lookup still runs everything; only an explicit true skips.
   assert.match(String(check.if), /!cancelled\(\) && needs\.seen\.outputs\.checked != 'true'/);
   const steps = (check.steps ?? []) as (Step & { with?: Record<string, unknown> })[];
   const record = steps.find(step => step.name === 'Record the code this Check passed');
   assert.ok(record, 'a green pull request Check records its tree');
-  assert.equal(String(record!.if), "success() && github.event_name == 'pull_request' && needs.browser-build.outputs.lane == 'full'");
+  assert.equal(String(record!.if), "success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.browser-build.outputs.lane == 'full'");
   assert.equal(String(record!.with?.name), 'checked-tree-${{ steps.tree.outputs.tree }}');
   const scoped = steps.find(step => step.name === 'Record selected browser coverage');
   assert.ok(scoped, 'partial coverage has an independently named artifact');
   assert.equal(String(scoped!.with?.name), 'checked-policy-tree-${{ steps.tree.outputs.tree }}-${{ steps.tree.outputs.policy }}');
-  assert.equal(String(scoped!.if), "success() && github.event_name == 'pull_request' && (needs.browser-build.outputs.lane == 'targeted' || needs.browser-build.outputs.lane == 'none')");
+  assert.equal(String(scoped!.if), "success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.browser-build.outputs.lane == 'targeted' || needs.browser-build.outputs.lane == 'none')");
   assert.ok(steps.findIndex(step => step.name === 'Validate browser execution evidence') < steps.indexOf(record!));
   // Both artifacts are recorded last and only after actual execution validation.
   const last = steps.map(step => step.name).filter(name => name && !['Report a red Check on main', 'Close the red-Check report'].includes(name));

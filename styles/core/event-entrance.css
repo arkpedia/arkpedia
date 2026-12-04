@@ -12,7 +12,7 @@
   background: transparent;
   overflow: hidden;
 }
-.event-entrance::backdrop { background: #000; }
+.event-entrance::backdrop { background: black; }
 .event-entrance-stage {
   position: absolute;
   inset: 0 auto auto 0;
@@ -44,4 +44,15 @@
 .event-entrance-skip:focus-visible { outline-offset: -4px; }
 @media (prefers-reduced-motion: reduce) {
   .event-entrance[open]::backdrop { animation: none; }
+}
+@media (orientation: portrait) {
+  .event-entrance .event-entrance-stage:has(canvas[data-portrait-fit="contain"]) { transform: none; }
+  .event-entrance-stage canvas[data-portrait-fit="contain"] {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100%, 100dvh * var(--entrance-aspect));
+    height: auto;
+    aspect-ratio: var(--entrance-aspect);
+  }
 }

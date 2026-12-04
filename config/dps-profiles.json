@@ -1,5 +1,5 @@
 {
- "source": "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/4cf0cdfdfa28e2b30c0c7c87b271073fcb7ec062/en/gamedata/excel/",
+ "source": "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/50489b289cc4283a6a2fa00d5ab543de3b190b33/en/gamedata/excel/",
  "operators": [
   {
    "id": "chen",
@@ -19471,6 +19471,1172 @@
     ]
    },
    "alternateModule": null
+  },
+  {
+   "id": "monstr",
+   "name": "Mon3tr",
+   "region": "EN",
+   "branch": "chainhealer",
+   "rarity": 6,
+   "trust": 30,
+   "basicAttack": "Healing",
+   "healingTrait": {
+    "attack@chain.max_target": 3,
+    "attack@chain.atk_scale": 0.75
+   },
+   "phases": [
+    {
+     "maxLevel": 50,
+     "start": 184,
+     "end": 303,
+     "interval": 2.85
+    },
+    {
+     "maxLevel": 80,
+     "start": 303,
+     "end": 422,
+     "interval": 2.85
+    },
+    {
+     "maxLevel": 90,
+     "start": 422,
+     "end": 528,
+     "interval": 2.85
+    }
+   ],
+   "potential": [
+    {
+     "COST": -1
+    },
+    {},
+    {
+     "ATK": 25
+    },
+    {
+     "COST": -1
+    },
+    {}
+   ],
+   "talents": [
+    [
+     {
+      "elite": 0,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "cnt": 1,
+       "atk": 0.03
+      }
+     },
+     {
+      "elite": 0,
+      "level": 1,
+      "potential": 3,
+      "values": {
+       "cnt": 1,
+       "atk": 0.08
+      }
+     },
+     {
+      "elite": 1,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "cnt": 1,
+       "atk": 0.05
+      }
+     },
+     {
+      "elite": 1,
+      "level": 1,
+      "potential": 3,
+      "values": {
+       "cnt": 1,
+       "atk": 0.1
+      }
+     },
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "cnt": 1,
+       "atk": 0.15
+      }
+     },
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 3,
+      "values": {
+       "cnt": 1,
+       "atk": 0.2
+      }
+     }
+    ],
+    [
+     {
+      "elite": 1,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "buff_duration": 10,
+       "attack_speed": 10
+      }
+     },
+     {
+      "elite": 1,
+      "level": 1,
+      "potential": 6,
+      "values": {
+       "buff_duration": 10,
+       "attack_speed": 12
+      }
+     },
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "buff_duration": 10,
+       "attack_speed": 20
+      }
+     },
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 6,
+      "values": {
+       "buff_duration": 10,
+       "attack_speed": 22
+      }
+     }
+    ]
+   ],
+   "skills": [
+    {
+     "slot": 2,
+     "manual": false,
+     "eventRecovery": {
+      "kind": "attack",
+      "automatic": false
+     },
+     "token": null,
+     "name": "Stratagem: Overload",
+     "elite": 1,
+     "ranks": [
+      {
+       "talent_scale": 1.5,
+       "sp": 15,
+       "initialSp": 5,
+       "duration": 30
+      },
+      {
+       "talent_scale": 1.6,
+       "sp": 15,
+       "initialSp": 5,
+       "duration": 30
+      },
+      {
+       "talent_scale": 1.7,
+       "sp": 15,
+       "initialSp": 5,
+       "duration": 30
+      },
+      {
+       "talent_scale": 1.8,
+       "sp": 15,
+       "initialSp": 7,
+       "duration": 30
+      },
+      {
+       "talent_scale": 2,
+       "sp": 15,
+       "initialSp": 7,
+       "duration": 30
+      },
+      {
+       "talent_scale": 2.1,
+       "sp": 15,
+       "initialSp": 7,
+       "duration": 30
+      },
+      {
+       "talent_scale": 2.3,
+       "sp": 15,
+       "initialSp": 8,
+       "duration": 30
+      },
+      {
+       "talent_scale": 2.5,
+       "sp": 15,
+       "initialSp": 9,
+       "duration": 30
+      },
+      {
+       "talent_scale": 2.6,
+       "sp": 15,
+       "initialSp": 10,
+       "duration": 30
+      },
+      {
+       "talent_scale": 2.8,
+       "sp": 15,
+       "initialSp": 13,
+       "duration": 30
+      }
+     ]
+    }
+   ],
+   "module": {
+    "name": "XAH-X",
+    "level": 60,
+    "stages": [
+     {
+      "stats": {
+       "atk": 40,
+       "def": 30
+      },
+      "tokenStats": {},
+      "trait": {
+       "attack@chain.max_target": 3,
+       "attack@chain.atk_scale": 0.85
+      },
+      "talents": {
+       "-1": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "attack@chain.max_target": 3,
+          "attack@chain.atk_scale": 0.85
+         }
+        }
+       ]
+      }
+     },
+     {
+      "stats": {
+       "atk": 55,
+       "def": 35
+      },
+      "tokenStats": {},
+      "trait": {
+       "attack@chain.max_target": 3,
+       "attack@chain.atk_scale": 0.85
+      },
+      "talents": {
+       "0": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "cnt": 1,
+          "atk": 0.2
+         }
+        },
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 3,
+         "values": {
+          "cnt": 1,
+          "atk": 0.25
+         }
+        }
+       ],
+       "-1": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "attack@chain.max_target": 3,
+          "attack@chain.atk_scale": 0.85
+         }
+        }
+       ]
+      }
+     },
+     {
+      "stats": {
+       "atk": 65,
+       "def": 40
+      },
+      "tokenStats": {},
+      "trait": {
+       "attack@chain.max_target": 3,
+       "attack@chain.atk_scale": 0.85
+      },
+      "talents": {
+       "0": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "cnt": 1,
+          "atk": 0.25,
+          "attack@chain.extra_cnt": 1
+         }
+        },
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 3,
+         "values": {
+          "cnt": 1,
+          "atk": 0.3,
+          "attack@chain.extra_cnt": 1
+         }
+        }
+       ],
+       "-1": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "attack@chain.max_target": 3,
+          "attack@chain.atk_scale": 0.85
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "alternateModule": null
+  },
+  {
+   "id": "agoat2",
+   "name": "Eyjafjalla the Hvít Aska",
+   "region": "EN",
+   "branch": "wandermedic",
+   "rarity": 6,
+   "trust": 45,
+   "basicAttack": "Healing",
+   "healingTrait": {
+    "ep_heal_ratio": 0.5
+   },
+   "phases": [
+    {
+     "maxLevel": 50,
+     "start": 148,
+     "end": 244,
+     "interval": 2.85
+    },
+    {
+     "maxLevel": 80,
+     "start": 244,
+     "end": 339,
+     "interval": 2.85
+    },
+    {
+     "maxLevel": 90,
+     "start": 339,
+     "end": 424,
+     "interval": 2.85
+    }
+   ],
+   "potential": [
+    {
+     "COST": -1
+    },
+    {
+     "RESPAWN_TIME": -4
+    },
+    {
+     "ATK": 23
+    },
+    {},
+    {
+     "COST": -1
+    }
+   ],
+   "talents": [
+    [
+     {
+      "elite": 1,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "heal_scale": 0.08,
+       "duration": 4,
+       "max_stack_cnt": 3
+      }
+     },
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "heal_scale": 0.1,
+       "duration": 6,
+       "max_stack_cnt": 3
+      }
+     }
+    ],
+    [
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "max_hp": 0.06,
+       "ep_damage_resistance": 0.12
+      }
+     },
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 5,
+      "values": {
+       "max_hp": 0.08,
+       "ep_damage_resistance": 0.12
+      }
+     }
+    ]
+   ],
+   "skills": [
+    {
+     "slot": 1,
+     "manual": false,
+     "token": null,
+     "name": "Soundless Sustenance",
+     "elite": 0,
+     "ranks": [
+      {
+       "atk": 0.1,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.02,
+       "sp": 80,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.1,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.03,
+       "sp": 78,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.1,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.04,
+       "sp": 76,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.2,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.04,
+       "sp": 74,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.2,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.05,
+       "sp": 72,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.2,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.06,
+       "sp": 70,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.3,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.06,
+       "sp": 68,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.3,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.07,
+       "sp": 64,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.3,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.08,
+       "sp": 62,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "atk": 0.4,
+       "agoat2_s_1[aura].ep_heal_ratio": 0.08,
+       "sp": 60,
+       "initialSp": 0,
+       "duration": -1
+      }
+     ]
+    },
+    {
+     "slot": 2,
+     "manual": true,
+     "token": null,
+     "name": "Cloudmist Shelter",
+     "elite": 1,
+     "ranks": [
+      {
+       "agoat2_s_2[shield].atk_scale": 3.5,
+       "duration": -1,
+       "barrier_duration": 10,
+       "sp": 30,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 4,
+       "duration": -1,
+       "barrier_duration": 10,
+       "sp": 29,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 4.5,
+       "duration": -1,
+       "barrier_duration": 10,
+       "sp": 28,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 5,
+       "duration": -1,
+       "barrier_duration": 12,
+       "sp": 27,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 5.5,
+       "duration": -1,
+       "barrier_duration": 12,
+       "sp": 26,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 6,
+       "duration": -1,
+       "barrier_duration": 12,
+       "sp": 25,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 6.5,
+       "duration": -1,
+       "barrier_duration": 14,
+       "sp": 24,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 7.5,
+       "duration": -1,
+       "barrier_duration": 16,
+       "sp": 22,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 8,
+       "duration": -1,
+       "barrier_duration": 18,
+       "sp": 21,
+       "initialSp": 0
+      },
+      {
+       "agoat2_s_2[shield].atk_scale": 9,
+       "duration": -1,
+       "barrier_duration": 20,
+       "sp": 20,
+       "initialSp": 0
+      }
+     ]
+    },
+    {
+     "slot": 3,
+     "manual": true,
+     "token": null,
+     "name": "Volcanic Echoes",
+     "elite": 2,
+     "ranks": [
+      {
+       "attack@heal_scale": 0.25,
+       "talent_scale": 2,
+       "sp": 80,
+       "initialSp": 20,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.25,
+       "talent_scale": 2.3,
+       "sp": 79,
+       "initialSp": 20,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.25,
+       "talent_scale": 2.6,
+       "sp": 78,
+       "initialSp": 20,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.35,
+       "talent_scale": 2.9,
+       "sp": 75,
+       "initialSp": 30,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.35,
+       "talent_scale": 3.2,
+       "sp": 74,
+       "initialSp": 30,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.35,
+       "talent_scale": 3.5,
+       "sp": 73,
+       "initialSp": 30,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.45,
+       "talent_scale": 3.8,
+       "sp": 70,
+       "initialSp": 40,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.5,
+       "talent_scale": 4.2,
+       "sp": 66,
+       "initialSp": 40,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.55,
+       "talent_scale": 4.6,
+       "sp": 63,
+       "initialSp": 40,
+       "duration": 50
+      },
+      {
+       "attack@heal_scale": 0.6,
+       "talent_scale": 5,
+       "sp": 60,
+       "initialSp": 40,
+       "duration": 50
+      }
+     ]
+    }
+   ],
+   "module": {
+    "name": "WDM-X",
+    "level": 60,
+    "stages": [
+     {
+      "stats": {
+       "max_hp": 110,
+       "atk": 25
+      },
+      "tokenStats": {},
+      "trait": {
+       "ep_heal_ratio": 0.6
+      },
+      "talents": {}
+     },
+     {
+      "stats": {
+       "max_hp": 125,
+       "atk": 36
+      },
+      "tokenStats": {},
+      "trait": {
+       "ep_heal_ratio": 0.6
+      },
+      "talents": {
+       "1": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "max_hp": 0.06,
+          "ep_damage_resistance": 0.14
+         }
+        },
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 5,
+         "values": {
+          "max_hp": 0.08,
+          "ep_damage_resistance": 0.14
+         }
+        }
+       ]
+      }
+     },
+     {
+      "stats": {
+       "max_hp": 140,
+       "atk": 44
+      },
+      "tokenStats": {},
+      "trait": {
+       "ep_heal_ratio": 0.6
+      },
+      "talents": {
+       "1": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "max_hp": 0.08,
+          "ep_damage_resistance": 0.14
+         }
+        },
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 5,
+         "values": {
+          "max_hp": 0.1,
+          "ep_damage_resistance": 0.14
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "alternateModule": {
+    "name": "WDM-Y",
+    "level": 60,
+    "stages": [
+     {
+      "stats": {
+       "atk": 35
+      },
+      "tokenStats": {},
+      "trait": {
+       "attack_speed": 8,
+       "ep_heal_ratio": 0.5
+      },
+      "talents": {}
+     },
+     {
+      "stats": {
+       "atk": 48
+      },
+      "tokenStats": {},
+      "trait": {
+       "attack_speed": 8,
+       "ep_heal_ratio": 0.5
+      },
+      "talents": {
+       "0": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "heal_scale": 0.12,
+          "duration": 7,
+          "max_stack_cnt": 3
+         }
+        }
+       ]
+      }
+     },
+     {
+      "stats": {
+       "atk": 60
+      },
+      "tokenStats": {},
+      "trait": {
+       "attack_speed": 8,
+       "ep_heal_ratio": 0.5
+      },
+      "talents": {
+       "0": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "heal_scale": 0.13,
+          "duration": 8,
+          "max_stack_cnt": 3
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "lumen",
+   "name": "Lumen",
+   "region": "EN",
+   "branch": "healer",
+   "rarity": 6,
+   "trust": 45,
+   "basicAttack": "Healing",
+   "healingTrait": {
+    "heal_scale": 0.8
+   },
+   "phases": [
+    {
+     "maxLevel": 50,
+     "start": 189,
+     "end": 311,
+     "interval": 2.85
+    },
+    {
+     "maxLevel": 80,
+     "start": 311,
+     "end": 432,
+     "interval": 2.85
+    },
+    {
+     "maxLevel": 90,
+     "start": 432,
+     "end": 540,
+     "interval": 2.85
+    }
+   ],
+   "potential": [
+    {
+     "COST": -1
+    },
+    {
+     "RESPAWN_TIME": -10
+    },
+    {
+     "COST": -1
+    },
+    {},
+    {
+     "COST": -1
+    }
+   ],
+   "talents": [
+    [
+     {
+      "elite": 1,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "status_resistance[limit]": 2,
+       "lumen_t_1[special].status_resistance[limit]": 4,
+       "one_minus_status_resistance": -0.5,
+       "lumen_t_1[special].one_minus_status_resistance": -0.5,
+       "hp_ratio": 0.75
+      }
+     },
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "status_resistance[limit]": 4,
+       "lumen_t_1[special].status_resistance[limit]": 6,
+       "one_minus_status_resistance": -0.5,
+       "lumen_t_1[special].one_minus_status_resistance": -0.5,
+       "hp_ratio": 0.75
+      }
+     }
+    ],
+    [
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 1,
+      "values": {
+       "heal_scale": 0.8,
+       "duration": 12
+      }
+     },
+     {
+      "elite": 2,
+      "level": 1,
+      "potential": 5,
+      "values": {
+       "heal_scale": 0.8,
+       "duration": 10
+      }
+     }
+    ]
+   ],
+   "skills": [
+    {
+     "slot": 3,
+     "manual": true,
+     "token": null,
+     "name": "This Lantern Undying",
+     "elite": 2,
+     "ranks": [
+      {
+       "attack_speed": 10,
+       "heal_scale": 1.2,
+       "attack@trigger_time": 3,
+       "atk": 0.2,
+       "sp": 65,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 10,
+       "heal_scale": 1.25,
+       "attack@trigger_time": 3,
+       "atk": 0.23,
+       "sp": 64,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 10,
+       "heal_scale": 1.3,
+       "attack@trigger_time": 4,
+       "atk": 0.26,
+       "sp": 63,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 20,
+       "heal_scale": 1.35,
+       "attack@trigger_time": 4,
+       "atk": 0.3,
+       "sp": 61,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 20,
+       "heal_scale": 1.4,
+       "attack@trigger_time": 5,
+       "atk": 0.33,
+       "sp": 60,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 20,
+       "heal_scale": 1.45,
+       "attack@trigger_time": 5,
+       "atk": 0.36,
+       "sp": 59,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 20,
+       "heal_scale": 1.5,
+       "attack@trigger_time": 6,
+       "atk": 0.4,
+       "sp": 57,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 30,
+       "heal_scale": 1.7,
+       "attack@trigger_time": 6,
+       "atk": 0.45,
+       "sp": 55,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 30,
+       "heal_scale": 1.85,
+       "attack@trigger_time": 7,
+       "atk": 0.5,
+       "sp": 53,
+       "initialSp": 0,
+       "duration": -1
+      },
+      {
+       "attack_speed": 30,
+       "heal_scale": 2,
+       "attack@trigger_time": 8,
+       "atk": 0.55,
+       "sp": 50,
+       "initialSp": 0,
+       "duration": -1
+      }
+     ]
+    }
+   ],
+   "module": {
+    "name": "WAH-X",
+    "level": 60,
+    "stages": [
+     {
+      "stats": {
+       "max_hp": 120,
+       "atk": 30
+      },
+      "tokenStats": {},
+      "trait": {
+       "heal_scale": 0.8,
+       "taunt_level": -1,
+       "one_minus_status_resistance": -0.5
+      },
+      "talents": {}
+     },
+     {
+      "stats": {
+       "max_hp": 140,
+       "atk": 40
+      },
+      "tokenStats": {},
+      "trait": {
+       "heal_scale": 0.8,
+       "taunt_level": -1,
+       "one_minus_status_resistance": -0.5
+      },
+      "talents": {
+       "0": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "status_resistance[limit]": 5,
+          "lumen_t_1[special].status_resistance[limit]": 7,
+          "one_minus_status_resistance": -0.5,
+          "lumen_t_1[special].one_minus_status_resistance": -0.5,
+          "hp_ratio": 0.75
+         }
+        }
+       ]
+      }
+     },
+     {
+      "stats": {
+       "max_hp": 160,
+       "atk": 45
+      },
+      "tokenStats": {},
+      "trait": {
+       "heal_scale": 0.8,
+       "taunt_level": -1,
+       "one_minus_status_resistance": -0.5
+      },
+      "talents": {
+       "0": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "status_resistance[limit]": 5,
+          "lumen_t_1[special].status_resistance[limit]": 8,
+          "one_minus_status_resistance": -0.5,
+          "lumen_t_1[special].one_minus_status_resistance": -0.5,
+          "hp_ratio": 0.75
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "alternateModule": {
+    "name": "WAH-Y",
+    "level": 60,
+    "stages": [
+     {
+      "stats": {
+       "atk": 30,
+       "def": 20
+      },
+      "tokenStats": {},
+      "trait": {
+       "heal_scale": 1
+      },
+      "talents": {}
+     },
+     {
+      "stats": {
+       "atk": 40,
+       "def": 25
+      },
+      "tokenStats": {},
+      "trait": {
+       "heal_scale": 1
+      },
+      "talents": {
+       "1": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "heal_scale": 0.9,
+          "duration": 11
+         }
+        },
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 5,
+         "values": {
+          "heal_scale": 0.9,
+          "duration": 9
+         }
+        }
+       ]
+      }
+     },
+     {
+      "stats": {
+       "atk": 45,
+       "def": 28
+      },
+      "tokenStats": {},
+      "trait": {
+       "heal_scale": 1
+      },
+      "talents": {
+       "1": [
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 1,
+         "values": {
+          "heal_scale": 1,
+          "duration": 10
+         }
+        },
+        {
+         "elite": 2,
+         "level": 60,
+         "potential": 5,
+         "values": {
+          "heal_scale": 1,
+          "duration": 8
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
   }
  ]
 }

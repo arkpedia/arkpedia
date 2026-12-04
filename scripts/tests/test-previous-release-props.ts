@@ -17,6 +17,7 @@ import { pageSource } from '../content/page-source.mjs';
 import { getSeasonalChallenge, seasonalFromRelease } from '../../lib/stages/terminal';
 import { discoverFromRelease, getDiscoverPageData, type DiscoverPageData } from '../../lib/music/albumsDataServer';
 import { releaseRoutes as CONTENT_ROUTES } from '../../lib/routes/catalogue.cjs';
+import reviewedCalculator from '../../config/dps-profiles.json';
 
 /*
  * A deploy renders against the live content release, and right after one that release is
@@ -124,14 +125,14 @@ async function pageModule(template: string): Promise<PageModule> {
  *  (lib/content/server.ts) and answers from it again under the same id, at the old
  *  server's address. */
 let releases = 0;
-async function withRelease<T>(routes: string[], run: (release: string) => Promise<T>, env: Partial<Record<typeof ENV_KEYS[number], string>> = {}): Promise<T> {
+async function withRelease<T>(routes: string[], run: (release: string) => Promise<T>, env: Partial<Record<typeof ENV_KEYS[number], string>> = {}, pageBodies: Record<string, string> = {}): Promise<T> {
   const documents = new Map<string, string>();
   const id = sha(`previous-release-props ${process.pid} ${releases++}`);
   const revision = id.slice(0, 40), release = sha(id);
   const manifest: ContentManifest = { schema: CONTENT_SCHEMA, release, generatedAt: PREVIOUS.generatedAt, generator: PREVIOUS.generator,
     assets: { 'arkpedia-image-assets': revision, 'arkpedia-skin-assets': revision }, pages: {}, files: {} };
-  for (const route of routes) {
-    const body = previousPage(route), at = pageFilePath(route);
+  for (const route of new Set([...routes, ...Object.keys(pageBodies)])) {
+    const body = pageBodies[route] ?? previousPage(route), at = pageFilePath(route);
     documents.set(`/${revision}/release/${at}`, body);
     manifest.pages[route] = { path: at, bytes: Buffer.byteLength(body), sha256: sha(body) };
   }
@@ -636,6 +637,18 @@ for (const template of UNPUBLISHED) {
     }
   });
 }
+
+test('/dps-calculator uses the deployed healing models with older published content', async () => {
+  const page = await pageModule('/dps-calculator');
+  const published = { profiles: [], dataSource: 'previous release', enemies: [{ id: 'published-enemy' }] };
+  await withRelease([], async release => {
+    const props = await propsOf(page.getStaticProps, {}, 'stale');
+    assert.equal((props.__contentRelease as { release: string }).release, release);
+    assert.deepEqual(props.enemies, published.enemies);
+    assert.equal(props.dataSource, reviewedCalculator.source);
+    assert.deepEqual(props.profiles, reviewedCalculator.operators);
+  }, {}, { '/dps-calculator': JSON.stringify({ props: published }) });
+});
 
 test('/stages/seasonal takes the previous release\'s vector and trials as challenges', async () => {
   const { page, props } = await fromPreviousRelease('/stages/seasonal');

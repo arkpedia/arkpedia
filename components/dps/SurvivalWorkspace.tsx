@@ -5,7 +5,8 @@ import { isHealingProfile } from '@/lib/dps/healing';
 import { frame, framesPerSecond } from '@/lib/dps/skillCasts';
 import { defenderStats, healerSkillCycle, patriotAttack, patriotFight, simulateSurvival, type ActiveDefense, type Defense, type PatriotPosition, type SurvivalHealer } from '@/lib/dps/survival';
 import { loadDpsCatalogue, survivalRosterVersion, type AttackType, type Attacker, type Defender, type SurvivalRoster } from '@/lib/dps/survivalRoster';
-import BuildEditor, { DamageSource } from './BuildEditor';
+import BuildEditor, { DamageSource, SkillButtons } from './BuildEditor';
+import { getSkillIconPath } from '@/lib/operators/operatorIconPaths';
 import BuildSearch, { operatorChoice } from './BuildSearch';
 import { fmt, Pick } from './ComparisonPlot';
 import SurvivalPlot, { survivalTimeWindows } from './SurvivalPlot';
@@ -68,10 +69,13 @@ function DefenderSkillControls({ build, update, attackInterval }: {
     ? 'Promote this defender to unlock a modeled skill.' : 'No defender skills modeled for this operator.'}</small>;
   return (
     <div className={css.quickSource}>
-      <Pick label="Defender skill" value={selected?.slot ?? 0} options={[
-        { value: '0', label: 'No skill' },
-        ...choices.map(skill => ({ value: String(skill.slot), label: `S${skill.slot} · ${skill.name}` })),
-      ]} change={value => update({ ...build, skill: Number(value), rank: 10, skillStart: 0, cycle: undefined })} />
+      <SkillButtons label="Defender skill" selected={selected?.slot ?? 0} choices={[
+        { slot: 0, name: 'No skill' },
+        ...choices.map(skill => ({ ...skill, icon: skill.icon ?? getSkillIconPath(build.operator.name, skill.name) })),
+      ]} onSelect={slot => {
+        if (slot !== (selected?.slot ?? 0)) update({ ...build, skill: slot, rank: 10, skillStart: 0, cycle: undefined });
+      }} />
+      {selected && <div className={css.skillCaption}><span>{selected.name}</span></div>}
       {effects && <>
         <div className={css.fields}>
           <Pick label="Defender skill rank" value={rank} options={numbers(ranks).map(value => ({ value: String(value), label: rankLabel(value) }))}
@@ -300,7 +304,7 @@ export default function SurvivalWorkspace({ profiles, enemyIcons }: { profiles: 
             </div>
             <div>
               <h3>Defending operator</h3>
-              <BuildSearch label="Choose defender" placeholder={defender ? 'Change defender…' : 'Search operators…'} choices={operatorChoices}
+              <BuildSearch operators label="Choose defender" placeholder={defender ? 'Change defender…' : 'Search operators…'} choices={operatorChoices}
                 pick={id => {
                   const operator = roster.operators.find(op => op.id === id)!;
                   const elite = operator.stats.phases.length - 1;
@@ -319,12 +323,11 @@ export default function SurvivalWorkspace({ profiles, enemyIcons }: { profiles: 
 
         <section className={css.panel}>
           <h2 className="section-title">Healers</h2>
-          {healerChoices.length > 0 && <BuildSearch label="Add healer" placeholder="Search healers…" choices={healerChoices}
+          {healerChoices.length > 0 && <BuildSearch operators label="Add healer" placeholder="Search healers…" choices={healerChoices}
             pick={id => {
               const build = createBuild(profiles.find(p => p.id === id)!, nextHealer.current++);
               setHealers(previous => [...previous, { build, delay: 0 }]);
             }} />}
-          {!healers.length && <small>Optional. Add a healer to compare against the defender alone.</small>}
           {healers.map(({ build: b, delay, cycle }) => (
             <article className={css.build} key={b.id} aria-label={profile(b).name} style={{ borderColor: 'var(--line)' }}>
               <div className={css.heading}>

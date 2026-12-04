@@ -477,6 +477,8 @@ export const TYPE_LABELS: Record<string, string> = {
   climb_tower: 'Stationary Security Service',
   reclamation: 'Reclamation Algorithm',
   contingency_contract: 'Contingency Contract Battleplan',
+  // Not in TYPE_ORDER: the Matrix levels are kept out of the stage list; the badge shows in the mode page's stage view.
+  holographic_combat_matrix: 'Holographic Combat Matrix',
   guide: 'Tutorial',
 };
 

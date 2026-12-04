@@ -1,6 +1,5 @@
 import { useContentUrl } from '@/lib/content/context';
 import { ContentImg } from '@/components/content/ContentImage';
-/* eslint-disable @next/next/no-img-element -- picture sources are prebuilt in the asset repository. */
 import { CSSProperties, MouseEventHandler, ReactEventHandler } from 'react';
 import { getSkinArtworkSources, skinArtworkSrcSet } from '@/lib/assets/skinArtwork';
 

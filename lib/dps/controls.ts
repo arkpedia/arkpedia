@@ -1,4 +1,6 @@
 import { calculate, initialTarget, type Build, type DamageType, type Target } from './calculator';
+import { damagePerActivation } from './damageTimeline';
+import { healingMeasures } from './healing';
 
 const hpAxes = [
   ['def', 'Physical'],
@@ -7,7 +9,13 @@ const hpAxes = [
 ] as const satisfies readonly [keyof Target, DamageType][];
 
 export type DefenseAxis = (typeof hpAxes)[number][0] | 'injuryRes';
-export type ChartMetric = 'dps' | 'damage' | 'hps' | 'injuryRate' | 'injury' | 'seconds' | 'repeat';
+const healingMetrics = ['hps', 'healingPerHeal', 'totalHealing', 'elementalPerHeal', 'elementalPerSecond',
+  'totalElementalRecovery', 'injuryBarrier'] as const;
+type HealingMetric = typeof healingMetrics[number];
+export type ChartMetric = 'dps' | 'damage' | 'damagePerHit' | 'totalSkillDamage' | HealingMetric | 'injuryRate' | 'injury' | 'seconds' | 'repeat';
+export function isHealingMetric(metric: ChartMetric): metric is HealingMetric {
+  return healingMetrics.some(value => value === metric);
+}
 
 const unmitigated = { def: 0, res: 0, elementalRes: 0, injuryRes: 0 } as const;
 const opening = 'None';
@@ -44,12 +52,15 @@ export function chartControls(builds: Build[], target: Target, preferred?: Chart
   const damage = current.some(result => result.damage > 0);
   const rate = current.some(result => (result.dps ?? 0) > 0);
   const healing = current.some(result => result.hps !== null);
+  const instantHeal = current.some(result => result.healing?.cast);
   const injury = current.some(result => result.injury > 0);
   const injuryRate = current.some(result => (result.injuryRate ?? 0) > 0);
   const metrics: ChartMetric[] = [];
   if (rate) metrics.push('dps');
-  if (damage) metrics.push('damage');
-  if (healing) metrics.push('hps');
+  if (damage) metrics.push('damage', 'damagePerHit');
+  if (builds.some((build, index) => build.skill && damagePerActivation(build, neutral, current[index]) !== null)) metrics.push('totalSkillDamage');
+  const heals = builds.flatMap((build, i) => current[i].healing ? [healingMeasures(build, current[i].healing!, 1)] : []);
+  metrics.push(...healingMetrics.filter(metric => heals.some(output => output[metric] !== null)));
   if (injuryRate) metrics.push('injuryRate');
   if (injury) metrics.push('injury');
   if (burstTimeline) metrics.push('seconds', 'repeat');
@@ -58,18 +69,25 @@ export function chartControls(builds: Build[], target: Target, preferred?: Chart
   const singleAction = current.some(result => result.damage > 0 && result.interval === null);
   const defaultMetric = damage
     ? singleAction || !rate ? 'damage' : 'dps'
-    : burstTimeline && (injuryRate || !injury) ? 'seconds' : injury ? 'injury' : healing ? 'hps' : metrics[0];
+    : burstTimeline && (injuryRate || !injury) ? 'seconds' : injury ? 'injury'
+      : instantHeal ? 'healingPerHeal' : healing ? 'hps' : metrics[0];
   const metric = preferred && metrics.includes(preferred) ? preferred : defaultMetric;
 
   let axes: DefenseAxis[];
-  if (metric === 'hps') {
+  if (isHealingMetric(metric)) {
     axes = [];
-  } else if (metric === 'damage' || metric === 'dps') {
+  } else if (metric === 'totalSkillDamage') {
+    axes = hpAxes.flatMap(([axis]) => builds.some((build, index) => {
+      if (!build.skill) return false;
+      const modified = { ...neutral, [axis]: axis === 'def' ? 3000 : 100 };
+      return damagePerActivation(build, modified, calculate(build, modified)) !== damagePerActivation(build, neutral, current[index]);
+    }) ? [axis] : []);
+  } else if (metric === 'damage' || metric === 'damagePerHit' || metric === 'dps') {
     axes = hpAxes.map(([axis, component]) => ({
       axis,
-      amount: current.reduce((sum, result) => sum + (metric === 'damage'
-        ? result.components[component]
-        : result.interval ? result.components[component] / result.interval : 0), 0),
+      amount: current.reduce((sum, result) => sum + (metric === 'dps'
+        ? result.interval ? result.components[component] / result.interval : 0
+        : result.components[component]), 0),
     })).filter(row => row.amount > 0).sort((a, b) => b.amount - a.amount).map(row => row.axis);
   } else {
     const timing = metric === 'seconds' || metric === 'repeat';

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { managedPages, publicPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
+import { defaultNavigation, type NavigationSettings } from '../../lib/nav/navigationSettings';
+import { setTheme } from './overlay-checks';
 
 const { href, title } = managedPages.ccb;
 
@@ -31,6 +33,25 @@ test('unlisted DPS Calculator opens by direct link and stays out of public disco
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible();
 });
 
+test('the Game Modes page rows for CCB and the Matrix appear only once each page is listed', async ({ page }) => {
+  const rows = page.locator('.terminal-row-name');
+  await page.goto('/game-modes');
+  await expect(rows.filter({ hasText: 'Stronghold Protocol' })).toBeVisible();
+  await expect(rows.filter({ hasText: managedPages.ccb.title })).toHaveCount(0);
+  await expect(rows.filter({ hasText: managedPages.matrix.title })).toHaveCount(0);
+
+  await page.route('**/api/page-visibility', route => route.fulfill({ json: { listed: ['ccb', 'matrix'], refreshAfterMs: 60_000 } }));
+  await page.goto('/game-modes');
+  for (const id of ['ccb', 'matrix'] as const) {
+    const row = page.getByRole('link', { name: new RegExp(`^${managedPages[id].title}`) });
+    await expect(row).toHaveAttribute('href', managedPages[id].href);
+    // Its own emblem, drawn: a mark that fails to load leaves the mask empty.
+    const mark = row.locator('.mode-mark');
+    await expect(mark).toBeVisible();
+    await expect.poll(() => mark.evaluate(element => getComputedStyle(element).maskImage || getComputedStyle(element).webkitMaskImage)).toContain(id === 'ccb' ? 'contingency-contract.svg' : 'holographic-combat-matrix.svg');
+  }
+});
+
 test('unlisted CCB opens by direct link and stays out of the sitemap', async ({ page }) => {
   await page.goto(href);
   await expect(page.getByRole('heading', { level: 1, name: 'Contingency Contract', exact: true })).toBeVisible();
@@ -48,7 +69,12 @@ test('admin can schedule a page to appear and disappear from public discovery', 
   const start = Date.UTC(2026, 11, 1, 16);
   let serverTime = start;
   let setting: PageVisibilitySetting = { id: 'ccb', mode: 'unlisted', showAt: null, hideAt: null, revision: 0 };
-  await page.addInitScript(theme => localStorage.setItem('theme', theme), info.project.name === 'mobile' ? 'light' : 'dark');
+  await page.addInitScript(({ theme, savedAt }) => {
+    localStorage.setItem('theme', theme);
+    localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({
+      version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt,
+    }));
+  }, { theme: info.project.name === 'mobile' ? 'light' : 'dark', savedAt: start });
   await page.clock.install({ time: start });
   await page.route('**/api/page-visibility', route => route.fulfill({ json: publicPageVisibility([setting], serverTime) }));
   await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
@@ -65,6 +91,7 @@ test('admin can schedule a page to appear and disappear from public discovery', 
     .next.router.push('/dashboard/campaigns?tab=visibility'));
   await expect(page.getByRole('form', { name: managedPages.dps.title }).getByText('Unlisted now', { exact: true })).toBeVisible();
   const editor = page.getByRole('form', { name: title });
+  await expect(editor.getByRole('link', { name: `Open ${title}` })).toHaveAttribute('href', `https://www.arkpedia.net${href}`);
   const save = editor.getByRole('button', { name: 'Save visibility' });
   const chooseListing = async (name: string) => {
     await editor.getByRole('combobox', { name: 'Listing' }).click();
@@ -109,4 +136,64 @@ test('admin can schedule a page to appear and disappear from public discovery', 
   await expect(link).toHaveCount(0);
   await page.goto('/game-modes', { waitUntil: 'domcontentloaded' });
   await expect(link).toHaveCount(0);
+});
+
+for (const theme of ['dark', 'light'] as const) test(`Admin navigation updates the reader menu (${theme})`, async ({ page }, info) => {
+  let navigation: NavigationSettings = { layout: defaultNavigation, revision: 0 };
+  const settings = new Map<string, PageVisibilitySetting>();
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/navigation', route => {
+    if (route.request().method() === 'PUT') {
+      const draft: NavigationSettings = route.request().postDataJSON();
+      expect(draft.revision).toBe(navigation.revision);
+      navigation = { ...draft, revision: draft.revision + 1 };
+    }
+    return route.fulfill({ json: navigation });
+  });
+  await page.route('**/api/dashboard/page-visibility', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [...settings.values()] });
+    const draft: PageVisibilitySetting = route.request().postDataJSON();
+    expect(draft.revision).toBe(settings.get(draft.id)?.revision ?? 0);
+    const saved = { ...draft, revision: draft.revision + 1 };
+    settings.set(draft.id, saved);
+    return route.fulfill({ json: saved });
+  });
+  await page.route('**/api/page-visibility', route => route.fulfill({ json: { ...publicPageVisibility([...settings.values()], Date.now()),
+    ...(navigation.revision && { navigation: navigation.layout }),
+  } }));
+  await page.goto('/game-modes');
+  await setTheme(page, theme);
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
+    .next.router.push('/dashboard/campaigns?tab=navigation'));
+  const editor = page.getByRole('region', { name: 'Navigation menu', exact: true });
+  await editor.getByLabel('Menu label').fill('Archive');
+  await editor.getByRole('button', { name: 'Move menu later' }).click();
+  await editor.getByRole('button', { name: 'Operators', exact: true }).click();
+  await editor.getByLabel('Page label').fill('Operator index');
+  await editor.getByRole('combobox', { name: 'Move to menu' }).click();
+  await page.getByRole('option', { name: 'Guides', exact: true }).click();
+  await editor.getByRole('button', { name: 'Move page up' }).click();
+  await editor.getByRole('button', { name: 'Save navigation' }).click();
+  await expect(editor.getByText('Navigation saved.', { exact: true })).toBeVisible();
+  expect(navigation.layout.groups[1].label).toBe('Archive');
+  expect(navigation.layout.items.find(row => row.href === '/operators')).toMatchObject({ label: 'Operator index', group: 'guides' });
+  const visibility = page.getByRole('form', { name: 'Operators', exact: true });
+  const changeListing = async (name: 'Listed' | 'Unlisted') => {
+    await visibility.getByRole('combobox', { name: 'Listing' }).click();
+    await page.getByRole('option', { name, exact: true }).click();
+    await visibility.getByRole('button', { name: 'Save visibility' }).click();
+    await expect(visibility.getByText(`${name} now`, { exact: true })).toBeVisible();
+  };
+  await changeListing('Unlisted');
+  await expect(visibility.getByRole('link', { name: 'Open Operators' })).toHaveAttribute('href', 'https://www.arkpedia.net/operators');
+  await editor.getByRole('button', { name: 'Farming', exact: true }).click();
+  await editor.getByRole('button', { name: 'Operator index', exact: true }).click();
+  await expect(visibility.getByText('Unlisted now', { exact: true })).toBeVisible();
+  await changeListing('Listed');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Open navigation menu' }).click();
+  await expect(page.getByRole('button', { name: 'Archive', exact: true })).toBeVisible();
+  const guides = page.getByRole('button', { name: 'Guides', exact: true });
+  if (await guides.getAttribute('aria-expanded') !== 'true') await guides.click();
+  await expect(page.getByRole('link', { name: 'Operator index', exact: true })).toHaveAttribute('href', '/operators');
 });

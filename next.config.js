@@ -64,6 +64,8 @@ const nextConfig = {
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /^libcurl\.js(\/|$)/ }));
     // CCB is client-only. Keep its calculator and board out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /\/ccb\/BattleplanLoader$/ }));
+    // The offline-event editor opens on the client and uses the authenticated API.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /^@\/components\/dashboard\/OfflineEvents$/ }));
     return config;
   },
   experimental: {
@@ -124,6 +126,9 @@ const nextConfig = {
         destination: assetUrl('arkpedia-skin-assets', 'variants/:format/:width/:path*'),
         permanent: false,
       },
+      // Trends was Operator Trends, first a guide and then a tool. Both keep their query settings.
+      { source: '/guides/operator-trends', destination: '/tools/trends', permanent: true },
+      { source: '/tools/operator-trends', destination: '/tools/trends', permanent: true },
       { source: '/friends', destination: '/account?panel=following', permanent: true },
       { source: '/community/livestreams', destination: '/world/videos', permanent: true },
       { source: '/story/read', destination: '/story?view=list', permanent: false },
@@ -164,6 +169,8 @@ const nextConfig = {
       },
       { source: '/guesser/palette', destination: '/games/color-palette', permanent: true },
       { source: '/guesser/recruitment', destination: '/games/recruitment-guesser', permanent: true },
+      { source: '/home', destination: '/', permanent: true },
+      { source: '/music/:albumId((?!discover$|discover/|guesser$).+)', destination: '/music', permanent: true },
     ];
   },
   images: {
@@ -311,6 +318,8 @@ const nextConfig = {
       // a copy kept by any cache would let a release through that the running build cannot
       // read, or hold one it can. After the broad .json rule, so it replaces that value.
       { source: '/build-info.json', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
+      { source: '/_ccb/catalogue-:hash.json', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: '/_ccb/matrix-:hash.json', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ];
   },
 };

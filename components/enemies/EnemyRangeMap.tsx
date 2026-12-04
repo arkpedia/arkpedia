@@ -109,7 +109,7 @@ export default function EnemyRangeMap({
           {icon ? (
             <Image src={icon} alt={name} width={72} height={72} unoptimized />
           ) : (
-            <span className="fallback">{name[0]}</span>
+            <span className="enemy-range-fallback">{name[0]}</span>
           )}
         </span>
       </div>

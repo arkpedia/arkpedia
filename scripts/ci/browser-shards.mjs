@@ -7,14 +7,27 @@ import {pathToFileURL} from 'node:url';
 import {executionEvidence, listedCases} from './browser-coverage.mjs';
 
 const AFTER = 'after-census', ROOT = '.cache/browser-shard-result';
+export const FULL_SHARD_COUNT = 8;
+const SPEC_WEIGHTS = {
+  'tier-list.spec.ts': 7,
+  'home-preview.spec.ts': 7,
+  'account-import.spec.ts': 5,
+  'event-entrance.spec.ts': 4.5,
+  'cloud-accounts.spec.ts': 4,
+  'music-unified-player.spec.ts': 4,
+  'community-sharing.spec.ts': 3,
+  'layout-census.spec.ts': 3,
+};
+const caseWeight = item => SPEC_WEIGHTS[item.file] ?? 2;
+const groupWeight = items => items.reduce((sum, item) => sum + caseWeight(item), 0);
 const digest = value => createHash('sha256').update(value).digest('hex');
 const json = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const write = (file, value) => {fs.mkdirSync(path.dirname(file), {recursive:true});fs.writeFileSync(file, JSON.stringify(value));};
 const requireValue = (value, message) => {if (!value) throw Error(message);};
 
-export function shardPlan(plan, count = 4) {
+export function shardPlan(plan, count = FULL_SHARD_COUNT) {
   requireValue(['full','targeted','none'].includes(plan?.coverage?.lane), 'Missing browser coverage plan');
-  requireValue(Number.isInteger(count) && count >= 1 && count <= 4, 'Invalid shard count');
+  requireValue(Number.isInteger(count) && count >= 1 && count <= FULL_SHARD_COUNT, 'Invalid shard count');
   const total = plan.coverage.lane === 'full' ? count : 1;
   const groups = new Map(), completion = [];
   for (const item of plan.coverage.selected) {
@@ -23,17 +36,19 @@ export function shardPlan(plan, count = 4) {
     const key = item.file === 'layout-census.spec.ts' ? item.line : item.project + ':' + item.file;
     const group = groups.get(key) ?? [];group.push(item);groups.set(key, group);
   }
-  const shards = Array.from({length:total}, (_, i) => ({index:i+1,total,cases:[]}));
-  for (const [key, group] of [...groups].sort((a,b) => b[1].length-a[1].length || a[0].localeCompare(b[0],'en'))) {
-    const target = [...shards].sort((a,b) => a.cases.length-b.cases.length || a.index-b.index)[0];
+  const shards = Array.from({length:total}, (_, i) => ({index:i+1,total,cases:[],weight:0}));
+  for (const [, group] of [...groups].sort((a,b) => groupWeight(b[1])-groupWeight(a[1]) || b[1].length-a[1].length || a[0].localeCompare(b[0],'en'))) {
+    const target = [...shards].sort((a,b) => a.weight-b.weight || a.cases.length-b.cases.length || a.index-b.index)[0];
     target.cases.push(...group);
+    target.weight += groupWeight(group);
   }
   for (const shard of shards) shard.cases.sort((a,b) => a.line.localeCompare(b.line,'en'));
-  const all = [...shards.flatMap(s => s.cases),...completion].map(c => c.line);
+  const outputShards = shards.map(({index,total:shardTotal,cases}) => ({index,total:shardTotal,cases}));
+  const all = [...outputShards.flatMap(s => s.cases),...completion].map(c => c.line);
   requireValue(new Set(all).size === all.length && all.length === plan.coverage.selected.length, 'Duplicate selected browser identities');
   requireValue(plan.coverage.lane !== 'full' || completion.length === 1, 'Full coverage needs one completion contract');
   return {schema:1,commit:plan.commit,tree:plan.tree,runId:plan.runId,policySha256:plan.policySha256,
-    planSha256:digest(JSON.stringify(plan)),shards,completion};
+    planSha256:digest(JSON.stringify(plan)),shards:outputShards,completion};
 }
 
 export function validateShard(record, report, plan, partition) {
@@ -87,7 +102,7 @@ function main() {
   requireValue(partition.planSha256 === digest(JSON.stringify(plan)), 'Browser partition belongs to another plan');
   if (command === 'verify-full' || command === 'verify-targeted') {
     const lane = command === 'verify-full' ? 'full' : 'targeted';
-    requireValue(plan.coverage.lane === lane && partition.shards.length === (lane === 'full' ? 4 : 1), 'Browser execution lane differs');
+    requireValue(plan.coverage.lane === lane && partition.shards.length === (lane === 'full' ? FULL_SHARD_COUNT : 1), 'Browser execution lane differs');
     const report = json('.cache/browser-results.json');
     executionEvidence(plan.coverage,report);
     if (lane === 'full') requireValue(listedCases(report,true).filter(c => c.project === AFTER)

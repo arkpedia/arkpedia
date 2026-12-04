@@ -39,6 +39,7 @@ test('pilot configuration retains the existing account, cache and queue resource
 
 for (const [name, change] of Object.entries({
   'new route': config => { config.routes = [{ pattern: 'arkpedia.net/*' }]; },
+  're-enabled workers.dev': config => { config.workers_dev = true; },
   'changed statistics schedule': config => { config.triggers.crons = ['* * * * *']; },
   'environment override': config => { config.env = { production: {} }; },
   'different Worker': config => { config.name = 'arkpedia-staging'; },

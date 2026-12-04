@@ -10,8 +10,11 @@ const sha=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex'
 const entry=(project,file,title)=>({project,file,titlePath:[title],line:'['+project+'] › '+file+' › '+title});
 function plan(lane='full'){
   const selected=[];
-  for(const project of ['desktop','mobile'])for(const file of ['account.spec.ts','story.spec.ts','layout-census.spec.ts'])
-    for(let i=0;i<4;i++)selected.push(entry(project,file,file+' case '+i));
+  for(const project of ['desktop','mobile']) {
+    for(const file of ['account-import.spec.ts','cloud-accounts.spec.ts','story.spec.ts','tier-list.spec.ts'])
+      for(let i=0;i<3;i++)selected.push(entry(project,file,file+' case '+i));
+    for(let i=0;i<16;i++)selected.push(entry(project,'layout-census.spec.ts','layout-census.spec.ts case '+i));
+  }
   if(lane==='full')selected.push(entry('after-census','layout-census-after.spec.ts','global completion'));
   return {commit:'a'.repeat(40),tree:'b'.repeat(40),runId:17,policySha256:'c'.repeat(64),
     coverage:{policy:'shadow-coverage-v1',lane,reusableCheckProof:false,selected,omitted:[],inventorySha256:'d'.repeat(64)}};
@@ -25,13 +28,16 @@ function results(p,partition){
       policySha256:p.policySha256,planSha256:sha(p),reportSha256:sha(data),census:{}}};
   });
 }
-test('four full runners preserve serial files, distribute parallel census cases and reserve the global guard',()=>{
+test('eight full runners preserve serial files, distribute heavy suites and parallel census cases, and reserve the global guard',()=>{
   const p=plan(),partition=shardPlan(p);
-  assert.equal(partition.shards.length,4);assert.equal(partition.completion.length,1);
-  for(const project of ['desktop','mobile'])for(const file of ['account.spec.ts','story.spec.ts'])
+  assert.equal(partition.shards.length,8);assert.equal(partition.completion.length,1);
+  for(const project of ['desktop','mobile'])for(const file of ['account-import.spec.ts','cloud-accounts.spec.ts','story.spec.ts','tier-list.spec.ts'])
     assert.equal(partition.shards.filter(s=>s.cases.some(c=>c.project===project&&c.file===file)).length,1);
   assert.ok(partition.shards.every(s=>s.cases.some(c=>c.file==='layout-census.spec.ts')));
   assert.ok(partition.shards.every(s=>s.cases.every(c=>c.project!=='after-census')));
+  const accountImportShard=partition.shards.findIndex(s=>s.cases.some(c=>c.project==='desktop'&&c.file==='account-import.spec.ts'));
+  const cloudAccountsShard=partition.shards.findIndex(s=>s.cases.some(c=>c.project==='desktop'&&c.file==='cloud-accounts.spec.ts'));
+  assert.notEqual(accountImportShard,cloudAccountsShard);
   assert.deepEqual(shardPlan({...p,coverage:{...p.coverage,selected:[...p.coverage.selected].reverse()}}).shards,partition.shards);
   assert.equal(shardPlan(plan('targeted')).shards.length,1);
   assert.throws(()=>shardPlan({...p,coverage:{...p.coverage,selected:[...p.coverage.selected,p.coverage.selected[0]]}}),/Duplicate/);
@@ -73,25 +79,37 @@ const step=name=>({name,status:'completed',conclusion:'success'});
 const job=(name,names,id=1)=>({name,id,run_id:17,status:'completed',conclusion:'success',steps:names.map(step)});
 const build=()=>job('browser-build',['Build','Which browser regressions this change needs','Package checked browser site']);
 const quality=()=>[
-  build(),job('validation',['Application and Python regression tests','Typecheck','Lint','Compile and validate runtime content']),
+  build(),
+  job('validation',['Application and Python regression tests']),
+  job('validation-static',['Typecheck','Lint']),
+  job('content-check',['Prepare runtime content fixture','Pages render the live content release','Content updates and rollback without rebuilding']),
+  job('production-build',['Compile and check the production Worker']),
+];
+const legacyQuality=()=>[
+  build(),
+  job('validation',['Application and Python regression tests','Typecheck','Lint','Compile and validate runtime content']),
   job('content-check',['Pages render the live content release','Content updates and rollback without rebuilding']),
   job('production-build',['Compile and check the production Worker']),
 ];
-const shards=(total=4)=>Array.from({length:total},(_,i)=>job('browser ('+(i+1)+'/'+total+')',
+const shards=(total=8)=>Array.from({length:total},(_,i)=>job('browser ('+(i+1)+'/'+total+')',
   ['Desktop and mobile browser regressions','Record browser shard','Share browser shard evidence'],i+10));
 test('a green merge coordinator cannot stand in for missing quality checks or unexecuted matrix jobs',()=>{
   assert.equal(parallelValidationPassed(quality(),17),true);
+  assert.equal(parallelValidationPassed(legacyQuality(),17),true);
   for(const missing of quality())assert.equal(parallelValidationPassed(quality().filter(j=>j.name!==missing.name),17),false,missing.name);
-  assert.equal(browserShardsPassed(shards(),17,4,'full'),true);
-  assert.equal(browserShardsPassed(shards().slice(1),17,4,'full'),false);
+  assert.equal(browserShardsPassed(shards(),17,8,'full'),true);
+  assert.equal(browserShardsPassed(shards(4),17,4,'full'),true);
+  assert.equal(browserShardsPassed(shards().slice(1),17,8,'full'),false);
   const noExecution=shards();noExecution[0].steps.shift();
-  assert.equal(browserShardsPassed(noExecution,17,4,'full'),false);
+  assert.equal(browserShardsPassed(noExecution,17,8,'full'),false);
   const run={id:17,status:'completed',conclusion:'success',path:'.github/workflows/check.yml',event:'push',
     head_sha:'a'.repeat(40),head_branch:'main',repository:{full_name:'arkpedia/arkpedia'},head_repository:{full_name:'arkpedia/arkpedia'}};
   const coordinator=job('check',['Validate full browser shard execution','Full-census completion contract',
     'Validate browser execution evidence','Require parallel checks']);
   const args={run,jobs:[...quality(),...shards(),coordinator],repository:'arkpedia/arkpedia',baseRef:'main',commit:'a'.repeat(40),tree:'b'.repeat(40)};
   assert.equal(fullBrowserBaseline(args)?.coverage,'full');
+  assert.equal(fullBrowserBaseline({...args,jobs:[...legacyQuality(),...shards(4),coordinator]})?.coverage,'full');
   assert.equal(fullBrowserBaseline({...args,jobs:args.jobs.filter(j=>j.name!=='validation')}),null);
-  assert.equal(fullBrowserBaseline({...args,jobs:args.jobs.filter(j=>j.name!=='browser (4/4)')}),null);
+  assert.equal(fullBrowserBaseline({...args,jobs:args.jobs.filter(j=>j.name!=='validation-static')}),null);
+  assert.equal(fullBrowserBaseline({...args,jobs:args.jobs.filter(j=>j.name!=='browser (8/8)')}),null);
 });

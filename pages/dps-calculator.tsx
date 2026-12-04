@@ -1,14 +1,15 @@
 import { withContentPage } from '@/lib/content/server';
-import { useContentUrl } from '@/lib/content/context';
-import { Fragment, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Fragment, useMemo, useRef, useState, type RefObject } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import BetaLabel from '@/components/ui/BetaLabel';
+import ActionPopover from '@/components/ui/ActionPopover';
+import XButton from '@/components/ui/XButton';
 import PageMeta from '@/components/layout/PageMeta';
+import { toolJsonLd } from '@/lib/seo/structuredData';
 import Image from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import ComparisonPlot, { color, fmt, Pick } from '@/components/dps/ComparisonPlot';
 import {
-  buildLabel,
   calculate,
   createBuild as buildFromProfile,
   type Profile,
@@ -22,13 +23,14 @@ import {
   burstThreshold,
 } from '@/lib/dps/calculator';
 import { firstBurst, fallout } from '@/lib/dps/breakpoints';
+import { healingMeasures } from '@/lib/dps/healing';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
-import BuildEditor, { DamageSource } from '@/components/dps/BuildEditor';
+import BuildEditor, { CustomSkillDamage, DamageSource, TargetsHit } from '@/components/dps/BuildEditor';
 import SurvivalWorkspace from '@/components/dps/SurvivalWorkspace';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import type { EnemyPreset, EnemyLevel } from '@/lib/dps/enemyTargets';
-import { loadDpsCatalogue, type CalculatorRoster } from '@/lib/dps/survivalRoster';
+import { useCalculatorRoster } from '@/lib/dps/useCalculatorRoster';
 import { deploymentSequence } from '@/lib/dps/deployment';
 import { targetControls } from '@/lib/dps/controls';
 import { damageBasis, dpsLabel } from '@/lib/dps/damageLabels';
@@ -128,7 +130,7 @@ function DamageComposition({ builds, target }: { builds: Build[]; target: Target
     Elemental: 'var(--teal)',
   };
   const rows = builds.map((b, index) => ({ b, index, result: calculate(b, target) }))
-    .filter(({ result }) => result.hps === null || result.damage > 0);
+    .filter(({ result }) => result.available && (!result.healing || result.damage > 0));
   const max = Math.max(1, ...rows.map((row) => row.result.damage));
   return (
     <details className={css.panel}>
@@ -162,7 +164,7 @@ function DamageComposition({ builds, target }: { builds: Build[]; target: Target
   );
 }
 
-function HealingBreakdown({ builds, results }: { builds: Build[]; results: ReturnType<typeof calculate>[] }) {
+function HealingBreakdown({ builds, results, allies }: { builds: Build[]; results: ReturnType<typeof calculate>[]; allies: number }) {
   const rows = results.flatMap((result, index) => result.healing ? [{ healing: result.healing, index }] : []);
   if (!rows.length) return null;
   return (
@@ -171,28 +173,37 @@ function HealingBreakdown({ builds, results }: { builds: Build[]; results: Retur
       <div className={`${css.scroll} sidescroll`}>
         <table>
           <thead>
-            <tr><th>Build</th><th>Direct heal</th><th>Regen per second</th><th>HPS per ally</th></tr>
+            <tr><th>Build</th><th>Direct heal</th><th>Regen per second</th><th>{allies === 1 ? 'HPS per ally' : 'Combined HPS'}</th></tr>
           </thead>
           <tbody>
             {rows.map(({ healing, index }) => {
               const b = builds[index];
+              const { healingPerHeal, hps, totalHealing, directTargets, regenerationRate, elementalPerSecond } = healingMeasures(b, healing, allies);
+              const hasNotes = healing.note || healing.conditional || healing.cast || elementalPerSecond !== null || healing.support;
               return (
                 <Fragment key={b.id}>
-                  <tr className={healing.note || healing.conditional ? css.healingWithNotes : undefined}>
+                  <tr className={hasNotes ? css.healingWithNotes : undefined}>
                     <th scope="row">#{index + 1} {profile(b).name} {b.skill ? 'S' + b.skill : ''}</th>
                     <td>
                       {healing.direct ? <>
-                        {fmt(healing.direct.amount)} per heal
-                        <small>Every {fmt(healing.direct.interval)} s · up to {healing.direct.targets} {healing.direct.targets === 1 ? 'ally' : 'allies'}</small>
+                        {fmt(healingPerHeal)} {healing.direct.repeats ? 'per sequence' : 'per heal'}
+                        <small>Every {fmt(healing.direct.interval)} s · {directTargets} {directTargets === 1 ? 'ally' : 'allies'} healed</small>
+                      </> : healing.cast ? <>
+                        {allies === 1 ? `${fmt(healingPerHeal)} per ally on cast` : `${fmt(healingPerHeal)} across ${directTargets} allies on cast`}
                       </> : '—'}
                     </td>
-                    <td>{healing.regeneration ? fmt(healing.regeneration) : '—'}</td>
-                    <td>{healing.hps === null ? '—' : fmt(healing.hps)}</td>
+                    <td>{regenerationRate ? fmt(regenerationRate) : '—'}</td>
+                    <td>{fmt(hps)}
+                      {totalHealing !== null && !healing.cast && <small>{fmt(totalHealing)} HP per activation</small>}
+                    </td>
                   </tr>
-                  {(healing.note || healing.conditional) && (
+                  {hasNotes && (
                     <tr>
                       <td colSpan={4}>
                         {healing.note && <small>{healing.note}</small>}
+                        {healing.cast && <small>Shared barrier · {fmt(healing.cast.barrier.amount)} Elemental Injury · {fmt(healing.cast.barrier.duration)} s</small>}
+                        {elementalPerSecond !== null && <small>Elemental Injury recovery · {fmt(elementalPerSecond)} per second</small>}
+                        {healing.support && <small>Volcanic Ash Remedy · +{fmt(100 * healing.support.maxHp)}% ally max HP · {fmt(100 * healing.support.injuryReduction)}% less Elemental Injury taken</small>}
                         {healing.conditional && (
                           <small>{healing.conditional.label} · {fmt(healing.conditional.amount)} per pop</small>
                         )}
@@ -254,6 +265,7 @@ function Deployment({
       </p>
       <div className={css.add}>
         <BuildSearch
+          operators
           label="Add timeline ally"
           placeholder="Search all operators…"
           choices={choices}
@@ -312,7 +324,7 @@ function Deployment({
               />
             </div>
           )}
-          <details key={'atk-' + a.id} open={!profile(a).skills.length || undefined}>
+          <details key={'atk-' + a.id} open={!profile(a).skills.some(skill => !skill.useArchiveAction) || undefined}>
             <summary>Custom ally ATK</summary>
             <label className={css.field}>
               Ally ATK at impact
@@ -403,32 +415,16 @@ export default function DpsCalculator(props: CalculatorProps) {
   const [mode, setMode] = useState<(typeof modes)[number]['value']>('comparison');
   const [visitedSurvival, setVisitedSurvival] = useState(false);
   const hold = useSwitchHold(modeId);
-  const [roster, setRoster] = useState<CalculatorRoster>();
-  const [rosterError, setRosterError] = useState(false);
-  const [retryRoster, setRetryRoster] = useState(0);
-  const contentUrl = useContentUrl();
-  useEffect(() => {
-    const controller = new AbortController();
-    const path = '/dps-roster.json';
-    loadDpsCatalogue<CalculatorRoster>(contentUrl(path), path, controller.signal).then(value => {
-      if (!controller.signal.aborted) { setRoster(value); setRosterError(false); }
-    }).catch(() => { if (!controller.signal.aborted) setRosterError(true); });
-    return () => controller.abort();
-  }, [retryRoster, contentUrl]);
-  const profiles = useMemo(() => {
-    if (!roster) return props.profiles;
-    const combined = new Map(roster.operators.map(p => [p.id, p]));
-    for (const profile of props.profiles) {
-      const details = combined.get(profile.id);
-      combined.set(profile.id, details ? { ...profile, icon: details.icon, subclass: details.subclass,
-        aliases: details.aliases, skillTiming: details.skillTiming } : profile);
-    }
-    return [...combined.values()];
-  }, [roster, props.profiles]);
+  const { roster, profiles, error: rosterError, retry: retryRoster } = useCalculatorRoster(props.profiles);
   return (
     <>
       <PageMeta title="DPS Calculator" path="/dps-calculator" noindex={!props.listed}
-        description="Compare operator damage, healing and elemental burst timing, or test survival against an enemy." />
+        description="Compare operator damage, healing and elemental burst timing, or test survival against an enemy."
+        jsonLd={toolJsonLd({
+          name: 'DPS Calculator',
+          description: 'Compare operator damage, healing and elemental burst timing, or test survival against an enemy.',
+          path: '/dps-calculator',
+        })} />
       <PageHeader title={<>DPS Calculator <BetaLabel /></>} eyebrow="Tools // Combat analysis" slim />
       <main className={css.page}>
         <Tabs id={modeId} label="Calculator mode" options={modes} value={mode} onChange={value => {
@@ -438,10 +434,7 @@ export default function DpsCalculator(props: CalculatorProps) {
           setMode(value);
         }} />
         {rosterError && <p role="status">The full roster couldn’t load.{' '}
-          <button type="button" className="ghost btn-sm" onClick={() => {
-            setRosterError(false);
-            setRetryRoster(count => count + 1);
-          }}>Retry</button>
+          <button type="button" className="ghost btn-sm" onClick={retryRoster}>Retry</button>
         </p>}
         <div ref={hold.ref} style={hold.style}>
           <div {...tabPanelProps(modeId, 'comparison')} hidden={mode !== 'comparison'} className={css.modePanel}>
@@ -492,6 +485,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
     return character && character !== build.character ? { ...build, character } : build;
   }), [buildDrafts, profiles]);
   const [baselineChoice, setBaseline] = useState<number>();
+  const [allies, setAllies] = useState(1);
   const timelineRef = useRef<HTMLTableElement>(null);
   const next = useRef(1),
     [targetInput, setTarget] = useState<Target>(initialTarget);
@@ -507,7 +501,9 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
     ? { name: enemyName, hp: enemyLevel.hp, fight: enemyLevel.fight,
       forms: enemyLevel.forms, selectedForm: enemyForm?.id } : undefined;
   const targetResults = useMemo(() => builds.map(build => calculate(build, target)), [builds, target]);
-  const hasDamageSource = targetResults.some(result => result.hps === null || result.damage > 0);
+  const hasModeledSource = targetResults.some(result => result.available);
+  const hasDamageSource = targetResults.some(result => result.available && (!result.healing || result.damage > 0));
+  const multipleTargets = targetResults.some(result => result.targetCount > 1 || result.openingTargets > 1);
   const openingResults = useMemo(() => target.burst === 'None'
     ? targetResults : builds.map(build => calculate(build, { ...target, burst: 'None' })), [builds, target, targetResults]);
   const hasBuildup = (result: (typeof openingResults)[number]) =>
@@ -539,71 +535,68 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
           <div className={css.left}>
             <section className={css.panel}>
               <div className={css.heading}>
-                <h2 className="section-title">Builds</h2>
+                <h2 className="section-title">Operators</h2>
                 <div className={css.controls}>
-                  <small>100% trust</small>
-                  {builds.length > 0 && <a className={'ghost btn-sm ' + css.chartJump} href="#damage-comparison">View chart</a>}
+                  {hasModeledSource && <a className={'ghost btn-sm ' + css.chartJump} href="#damage-comparison">View chart</a>}
                 </div>
               </div>
               <div className={css.add}>
                 <BuildSearch
+                  operators
                   label="Add operator"
                   placeholder="Search operators…"
                   choices={pickOps}
                   pick={(id) => add([createBuild(id, next.current++)])}
                 />
               </div>
-              {builds.map((b, index) => (
-                <article key={b.id} className={css.build} style={{ borderLeftColor: color(index) }}>
-                  <div className={css.row}>
-                    <Image src={profile(b).icon ?? getOperatorIconPath(profile(b))} alt="" width={48} height={48} />
-                    <div>
-                      <strong>{profile(b).name}</strong>
-                      <small>
-                        #{index + 1} · {buildLabel(b)}
-                      </small>
-                      {profile(b).basicAttack && <small>{profile(b).skills.length ? 'Basic stats and listed skills' : 'Basic stats only'} · Special traits unmodeled</small>}
+              {builds.map((b, index) => {
+                const selected = b.character.skills.find(skill => skill.slot === b.skill);
+                const hasArchiveAction = !!selected?.archive?.actions[b.rank - 1];
+                return (
+                  <article key={b.id} className={css.build} style={{ borderLeftColor: color(index) }}>
+                    <div className={css.buildHeader}>
+                      <div className={css.row}>
+                        <Image src={profile(b).icon ?? getOperatorIconPath(profile(b))} alt="" width={40} height={40} />
+                        <div>
+                          <strong>{profile(b).name}</strong>
+                          <small>#{index + 1} · E{b.elite} Lv {b.level}
+                            {b.potential > 1 && ' · P' + b.potential}
+                            {b.stage > 0 && ' · ' + selectedModule(b)!.name + b.stage}</small>
+                        </div>
+                      </div>
+                      <XButton label="Remove" onClick={() => setBuilds(prev => prev.filter(x => x.id !== b.id))} />
                     </div>
-                  </div>
-                  <div className={css.quickSource}><DamageSource b={b} update={update} /></div>
-                  <div className={css.actions}>
-                    <button
-                      className="ghost btn-sm"
-                      aria-expanded={edit === b.id}
-                      onClick={() => setEdit(edit === b.id ? null : b.id)}
-                    >
-                      {edit === b.id ? 'Close settings' : 'Edit build'}
-                    </button>
-                    <button className="ghost btn-sm" onClick={() => add([{ ...b, id: next.current++ }])}>
-                      Duplicate
-                    </button>
-                    <button
-                      className="ghost btn-sm"
-                      onClick={() => setBuilds((prev) => prev.filter((x) => x.id !== b.id))}
-                    >
-                      Remove
-                    </button>
-                    {builds.length > 1 && (
-                      <button type="button" className="filter-chip" aria-pressed={baselineId === b.id}
-                        onClick={() => setBaseline(b.id)}>Baseline</button>
+                    <DamageSource b={b} update={update} />
+                    <div className={css.buildToolbar}>
+                      <TargetsHit b={b} update={update} />
+                      <div className={css.buildActions}>
+                        <button type="button" className="ghost btn-sm" aria-expanded={edit === b.id}
+                          onClick={() => setEdit(edit === b.id ? null : b.id)}>Edit build</button>
+                        <ActionPopover label="More build actions" trigger={<span aria-hidden="true">···</span>} width={180} align="end">
+                          <div className={css.buildMenu}>
+                            <button type="button" className="ghost btn-sm" onClick={() => add([{ ...b, id: next.current++ }])}>Duplicate</button>
+                            {builds.length > 1 && <button type="button" className="filter-chip" aria-pressed={baselineId === b.id}
+                              onClick={() => setBaseline(b.id)}>Baseline</button>}
+                          </div>
+                        </ActionPopover>
+                      </div>
+                    </div>
+                    {selected?.useArchiveAction && !hasArchiveAction && <CustomSkillDamage b={b} update={update} />}
+                    {edit === b.id && (
+                      <BuildEditor
+                        b={b}
+                        update={update}
+                        hideSource
+                      />
                     )}
-                  </div>
-                  {edit === b.id && (
-                    <BuildEditor
-                      b={b}
-                      update={update}
-                      hideSource
-                    />
-                  )}
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </section>
             {(!builds.length || hasDamageSource) && <section className={css.panel}>
               <div className={css.heading}>
                 <h2 className="section-title">Target</h2>
-                <strong>
-                  {enemy ? [enemy.name, enemy.code].filter(Boolean).join(' · ') : 'Custom target'}
-                </strong>
+                {enemy && <strong>{[enemy.name, enemy.code].filter(Boolean).join(' · ')}</strong>}
               </div>
               {enemies.length > 0 && (
                 <BuildSearch
@@ -618,8 +611,6 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
               )}
               {enemy && enemyLevel && (
                 <>
-                  <small>{enemyForm ? 'Form defenses' : 'Base combat stats'} · {enemyLevel.tier}</small>
-                  {!enemyLevel.hp && <small>Enemy HP is unavailable for this level.</small>}
                   <div className={css.preset}>
                     {enemy.levels.length > 1 && (
                       <Pick
@@ -669,9 +660,6 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                 ))}
               </div>
               {enemyLevel?.defenseNote && <small>{enemyLevel.defenseNote}</small>}
-              {builds.length > 0 && capabilities.defenses.size === 0 && (
-                <small>The selected sources do not use target defenses.</small>
-              )}
               {(capabilities.bursts.length > 0 || capabilities.buildup) && (
                 <details className={css.chartSettings}>
                   <summary>Elemental scenario</summary>
@@ -714,7 +702,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
               </section>
             ) : (
               <>
-                <ComparisonPlot
+                {hasModeledSource ? <ComparisonPlot
                   timelineRef={timelineRef}
                   targetName={targetName}
                   targetNote={enemyLevel?.defenseNote}
@@ -723,7 +711,11 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                   builds={builds}
                   target={target}
                   baselineId={baselineId}
-                />
+                  allies={allies}
+                  setAllies={setAllies}
+                /> : <section className={css.panel}><h2 className="section-title">Build comparison</h2>
+                  <p>Select a modeled damage or healing source to plot a comparison.</p>
+                </section>}
                 {hasDamageSource && <section className={css.panel}>
                   <h2 className="section-title">Damage breakdown</h2>
                   <div className={css.scroll}>
@@ -739,7 +731,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                       <tbody>
                         {builds.map((b, index) => {
                           const r = targetResults[index];
-                          if (r.hps !== null && r.damage === 0) return null;
+                          if (!r.available || r.healing && r.damage === 0) return null;
                           return (
                             <tr key={b.id}>
                               <th>
@@ -762,11 +754,13 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                     </table>
                   </div>
                   <small>
-                    Damage sums all modeled hits in the listed attack, tick or use against one enemy.
+                    {multipleTargets
+                      ? 'Damage totals all enemies hit. Injury and enemy HP follow one enemy. All enemies use the selected defenses.'
+                      : 'Damage sums all modeled hits in the listed attack, tick or use against one enemy.'}
                     DPS averages repeating damage while the source is active. A single cast or trigger shows its damage total.
                   </small>
                 </section>}
-                <HealingBreakdown builds={builds} results={targetResults} />
+                <HealingBreakdown builds={builds} results={targetResults} allies={allies} />
               </>
             )}
           </div>
@@ -918,16 +912,19 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
   );
 }
 
-export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator', async () => {
+async function reviewedCalculatorData() {
   const { default: archive } = await import('@/config/dps-profiles.json');
+  return { profiles: archive.operators as unknown as Profile[], dataSource: archive.source };
+}
+
+export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator', async () => {
   const enemies = process.env.ARKPEDIA_EXPORT_CONTENT === '1'
     ? (await import('@/lib/dps/enemyTargets')).enemyTargets()
     : (await import('@/data/dps-enemy-presets.json')).default as EnemyPreset[];
   return {
     props: {
       enemies,
-      profiles: archive.operators as unknown as Profile[],
-      dataSource: archive.source,
+      ...await reviewedCalculatorData(),
     },
   };
 }, {
@@ -935,6 +932,8 @@ export const getStaticProps = withContentPage<CalculatorProps>('/dps-calculator'
   finalize: async props => {
     const { readPublicPageVisibility } = await import('@/lib/page-visibility/store');
     const visibility = await readPublicPageVisibility();
-    return { ...props, listed: visibility.listed.includes('dps') };
+    // Reviewed profiles belong to the deployed calculator, as in Trends.
+    // The live content release can still carry a snapshot from the previous build.
+    return { ...props, ...await reviewedCalculatorData(), listed: visibility.listed.includes('dps') };
   },
 });

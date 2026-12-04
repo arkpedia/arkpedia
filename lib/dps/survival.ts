@@ -294,9 +294,12 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
 
   const healerCycles: { id: number; name: string; casts: { start: number; end: number | null }[] }[] = [];
   for (const { build, delay, cycle } of healers) {
-    const b = normalize({ ...build, lowCostHealingTarget: defender.dp <= 10, healingTargetBelowHalf: false });
+    const b = normalize({ ...build, lowCostHealingTarget: defender.dp <= 10, healingTargetBelowHalf: false,
+      // The survival encounter does not model cleansable statuses.
+      healingTargetHasStatus: false });
     const basic = { ...b, skill: 0 };
-    const duration = b.character.skills.find(s => s.slot === b.skill)?.ranks[b.rank - 1]?.duration ?? 0;
+    const instantHeal = b.skill ? calculate(b, initialTarget).healing?.cast : undefined;
+    const duration = instantHeal ? 0 : b.character.skills.find(s => s.slot === b.skill)?.ranks[b.rank - 1]?.duration ?? 0;
     const sp = cycle ? healerSkillCycle(b) : undefined;
     const harukaS2 = b.operator === 'haruka' && b.skill === 2;
     const permanent = duration < 0 || harukaS2 && !sp && !b.firstHealingCast;
@@ -308,11 +311,17 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
     for (const [i, cast] of casts.entries()) {
       if (cast.start >= end) break;
       phases.push([previousEnd, cast.start, basic]);
+      if (instantHeal && !defender.blocksDirectHealing) {
+        eventAt(attacks, cast.start).heals.push({ amount: instantHeal.amount, belowHalf: instantHeal.amount });
+      }
       const active = sp && harukaS2 ? { ...b, firstHealingCast: i === 0 } : b;
       previousEnd = Math.min(end, cast.end);
       phases.push([cast.start, previousEnd, active]);
     }
     phases.push([previousEnd, end, basic]);
+    let mistStacks = 0;
+    let mistRate = 0;
+    let mistExpires = 0;
     for (const [from, until, source] of phases) {
       if (from >= until) continue;
       const healing = calculate(source, initialTarget).healing;
@@ -322,15 +331,30 @@ export function simulateSurvival(enemy: Attack | EnemyPhase[], defender: Defense
         eventAt(attacks, until).regenerationChange -= healing.regeneration;
       }
       if (!healing.direct || defender.blocksDirectHealing) continue;
-      const { amount, interval: healInterval } = healing.direct;
+      const { amount, interval: healInterval, echoDelay, repeats = 1 } = healing.direct;
       const belowHalf = source.operator === 'susuro' && source.stage > 0
         ? calculate({ ...source, healingTargetBelowHalf: true }, initialTarget).healing?.direct?.amount ?? amount
         : amount;
       const step = Math.max(1, frame(healInterval));
       for (let tick = from + step; tick <= until; tick += step) {
-        eventAt(attacks, tick).heals.push({ amount, belowHalf });
+        eventAt(attacks, tick).heals.push({ amount: amount * repeats, belowHalf: belowHalf * repeats });
+        if (echoDelay && tick + frame(echoDelay) <= end) eventAt(attacks, tick + frame(echoDelay)).heals.push({ amount, belowHalf });
+        if (healing.mist) {
+          // Approximate each attack sequence as one event and its healing over time as a rate.
+          if (mistRate && mistExpires <= tick) {
+            eventAt(attacks, mistExpires).regenerationChange -= mistRate;
+            mistRate = 0;
+            mistStacks = 0;
+          }
+          mistStacks = Math.min(mistStacks + repeats, healing.mist.stacks);
+          const rate = mistStacks * healing.mist.amount;
+          eventAt(attacks, tick).regenerationChange += rate - mistRate;
+          mistRate = rate;
+          mistExpires = tick + frame(healing.mist.duration);
+        }
       }
     }
+    if (mistRate && mistExpires <= end) eventAt(attacks, mistExpires).regenerationChange -= mistRate;
   }
   const healed = healers.length ? trace(attacks, defender, windows) : alone;
   const defeated = healed.defeatedAt === null ? Infinity : frame(healed.defeatedAt);

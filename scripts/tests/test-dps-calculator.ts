@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculate,
+  buildTargetLimit,
   createBuild as buildFromProfile,
   type Profile,
   initialTarget,
@@ -13,17 +14,100 @@ import { deploymentSequence } from '../../lib/dps/deployment';
 import { firstBurst, fallout } from '../../lib/dps/breakpoints';
 import { elements } from '../../lib/dps/sources';
 import { chartControls, targetControls } from '../../lib/dps/controls';
+import { healingDuration, healingForTargets, healingMeasures } from '../../lib/dps/healing';
 import { damageBasis, dpsLabel } from '../../lib/dps/damageLabels';
 import { damageAtTime, damageCasts, damageTimeline, fullFightDamageTimeline, simulateEnemyHp } from '../../lib/dps/damageTimeline';
 import type { EnemyFightPhase } from '../../lib/dps/enemyFightPhases';
 import { frame } from '../../lib/dps/skillCasts';
 import { hpAt, patriotAttack, patriotFight, simulateSurvival, type Defense } from '../../lib/dps/survival';
-import { loadDpsCatalogue, survivalRosterVersion, type PatriotStances, type SurvivalRoster } from '../../lib/dps/survivalRoster';
+import { calculatorRosterVersion, loadDpsCatalogue, mergeCalculatorProfiles, survivalRosterVersion, type PatriotStances, type SurvivalRoster } from '../../lib/dps/survivalRoster';
+import { deploymentAllies } from '../../lib/dps/deploymentAllies';
+import { getAllOperators } from '../../lib/operators/operators';
+import { getSkillList } from '../../lib/operators/operatorTypes';
 const profiles = archive.operators as unknown as Profile[];
 const createBuild = (id: string, number: number) =>
   buildFromProfile(profiles.find((p) => p.id === id)!, number);
 const dummy = { ...initialTarget, def: 0, res: 0 };
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.00001, a + ' vs ' + b);
+
+const fullProfiles = () => mergeCalculatorProfiles({ version: calculatorRosterVersion, operators: deploymentAllies(), enemyIcons: {} }, profiles);
+
+test('every archived operator skill and rank reaches the calculator alongside reviewed models', () => {
+  const roster = fullProfiles();
+  const byId = new Map(roster.map(p => [p.id, p]));
+  for (const op of getAllOperators()) {
+    if (!op.internalName || !op.stats?.phases.length) continue;
+    const p = byId.get(op.internalName.split('_').at(-1)!)!;
+    assert.ok(p, op.name);
+    for (const [index, skill] of getSkillList(op).entries()) {
+      const entry = p.skills.find(s => s.slot === index + 1);
+      assert.ok(entry, op.name + ' S' + (index + 1));
+      assert.equal(entry.archive?.descriptions.length, skill.levels.length);
+      assert.equal(entry.ranks.length, skill.levels.length);
+    }
+  }
+  const ulpianus = byId.get('ulpia')!;
+  assert.deepEqual(ulpianus.skills.map(s => s.slot), [1, 2, 3]);
+  assert.equal(ulpianus.skills[2].useArchiveAction, undefined);
+  assert.equal(buildFromProfile(byId.get('svash2')!, 1).skill, 2);
+});
+
+test('multi-target damage respects rank caps, separate splash packets and single-target bonuses', () => {
+  const roster = fullProfiles();
+  const build = (id: string, slot: number) => ({ ...buildFromProfile(roster.find(p => p.id === id)!, 1), skill: slot });
+  const slash = build('svrash', 3);
+  const one = calculate(slash, initialTarget);
+  const six = calculate({ ...slash, targetCount: 50 }, initialTarget);
+  assert.equal(buildTargetLimit(slash).maximum, 6);
+  near(one.primaryDamage, Math.max(one.atk * 0.05, one.atk - initialTarget.def));
+  assert.equal(six.targetCount, 6);
+  near(six.damage, one.damage * 6);
+  near(six.dps!, one.dps! * 6);
+
+  const ignition = build('amgoat', 2);
+  const splash = calculate({ ...ignition, targetCount: 3 }, initialTarget);
+  near(splash.damage, calculate(ignition, initialTarget).damage * 2);
+  assert.equal(splash.dps, null);
+  const volcano = calculate({ ...build('amgoat', 3), targetCount: 9 }, initialTarget);
+  assert.equal(volcano.targetCount, 6);
+  assert.equal(volcano.attackInterval, 0.5);
+
+  const bombs = build('cqbw', 3);
+  assert.equal(buildTargetLimit(bombs).clustered, true);
+  near(calculate({ ...bombs, targetCount: 6 }, initialTarget).damage, calculate(bombs, initialTarget).damage * 4 * 6);
+
+  const surtr = build('surtr', 2);
+  near(calculate(surtr, dummy).primaryDamage / calculate({ ...surtr, targetCount: 2 }, dummy).primaryDamage, 1.6);
+  assert.equal(buildTargetLimit(build('popka', 1)).maximum, 2);
+});
+
+test('group DPS and an enemy HP bar use the same attacks with different target totals', () => {
+  const profile = fullProfiles().find(p => p.id === 'svrash')!;
+  const build = { ...buildFromProfile(profile, 1), skill: 3, targetCount: 6 };
+  const one = { ...build, targetCount: 1 };
+  const setup = { target: initialTarget, maxHp: 1_000_000, activation: 0, duration: 20 };
+  const timeline = damageTimeline(build, initialTarget)!;
+  near(timeline.skill!.dps, damageTimeline(one, initialTarget)!.skill!.dps * 6);
+  assert.deepEqual(simulateEnemyHp({ ...setup, build })!.points, simulateEnemyHp({ ...setup, build: one })!.points);
+  const ulpianus = buildFromProfile(fullProfiles().find(p => p.id === 'ulpia')!, 1);
+  const groupAnchor = damageTimeline({ ...ulpianus, targetCount: 5 }, initialTarget)!;
+  const singleAnchor = damageTimeline(ulpianus, initialTarget)!;
+  near(groupAnchor.opening!.damage, singleAnchor.opening!.damage * 5);
+  near(groupAnchor.skill!.dps, singleAnchor.skill!.dps * 2);
+});
+
+test('unmodeled actions require explicit damage values before entering the comparison', () => {
+  const p = fullProfiles().find(p => p.name === 'Goldenglow')!;
+  const build = { ...buildFromProfile(p, 1), skill: 3 };
+  const unknown = calculate(build, initialTarget);
+  assert.equal(unknown.available, false);
+  assert.equal(unknown.dps, null);
+  const configured = { ...build, customDamage: { type: 'Arts', percent: 200, hits: 2 }, targetCount: 3 } as const;
+  const r = calculate(configured, initialTarget);
+  near(r.damage, mitigate(r.base * 2, 'Arts', initialTarget) * 6);
+  assert.equal(r.custom, true);
+  assert.equal(damageTimeline(configured, initialTarget), null);
+});
 
 test('Survival uses the bundled roster until published content understands event recovery', async t => {
   const path = '/dps-survival.json';
@@ -424,7 +508,8 @@ test('target inputs and chart defaults follow the selected skill and its damage'
   const arts = { ...amiya, skill: 1 };
   const physical = chartControls([skadi], initialTarget, 'seconds');
   assert.deepEqual(physical.axes, ['def']);
-  assert.deepEqual(physical.metrics, ['dps', 'damage']);
+  assert.deepEqual(physical.metrics, ['dps', 'damage', 'damagePerHit']);
+  assert.ok(chartControls([arts], initialTarget).metrics.includes('totalSkillDamage'));
   assert.equal(physical.metric, 'dps');
   assert.equal(physical.burstTimeline, false);
   assert.deepEqual([...targetControls([skadi]).defenses], ['def']);
@@ -483,7 +568,7 @@ test('Haruka S2 compares first and later healing activations per ally', () => {
   near(normal.healing!.conditional!.amount, 133.75);
   const setup = chartControls([b], dummy);
   assert.equal(setup.defaultMetric, 'hps');
-  assert.deepEqual(setup.metrics, ['hps']);
+  assert.deepEqual(setup.metrics, ['hps', 'healingPerHeal']);
   assert.deepEqual(setup.axes, []);
   assert.equal(targetControls([b]).defenses.size, 0);
   const mixed = chartControls([b, createBuild('skadi', 2)], dummy, 'hps');
@@ -503,6 +588,116 @@ test('Skadi uses her own ATK for regeneration and switches to True damage on S3'
   assert.equal(damage.hps, null);
   near(damage.dps!, 310.156);
   near(damage.components.True, damage.dps!);
+});
+
+test('Mon3tr S2 sends two falloff chains through Reconstruction and applies Tactical Coordination', () => {
+  const b = createBuild('monstr', 1);
+  const r = calculate(b, dummy);
+  assert.equal(b.skill, 2);
+  near(r.atk, 558 * 1.15);
+  near(r.attackInterval, 55 / 30);
+  const heal = r.healing!;
+  near(heal.direct!.echoDelay!, 0.6);
+  const combined = healingForTargets(heal, 4, healingDuration(b));
+  assert.equal(combined.directTargets, 3);
+  near(combined.perHeal, r.atk * (1 + 0.75 + 0.75 ** 2));
+  near(combined.perSecond!, combined.perHeal * 2 / r.attackInterval);
+  near(combined.total!, combined.perSecond! * 30);
+  const upgraded = calculate({ ...b, stage: 3 }, dummy);
+  near(healingForTargets(upgraded.healing!, 3).perHeal, upgraded.atk * (2 + 0.85));
+});
+
+test('Eyjafjalla S2 has a group heal and one shared Elemental Injury barrier', () => {
+  const b = createBuild('agoat2', 1);
+  const r = calculate(b, dummy);
+  assert.equal(b.skill, 2);
+  assert.equal(r.available, true);
+  assert.equal(r.damage, 0);
+  assert.equal(r.dps, null);
+  assert.equal(r.hps, null);
+  assert.equal(r.healingPerHeal, 469);
+  assert.deepEqual(r.healing!.cast, { amount: 469, barrier: { amount: 4221, duration: 20 } });
+  const { perHeal, perSecond, total, directTargets } = healingForTargets(r.healing!, 4, healingDuration(b));
+  assert.deepEqual({ perHeal, perSecond, total, directTargets }, { perHeal: 1876, perSecond: null, total: 1876, directTargets: 4 });
+  assert.equal(healingMeasures(b, r.healing!, 4).injuryBarrier, 4221);
+  assert.equal(calculate({ ...b, rank: 1 }, dummy).healing!.cast!.barrier.duration, 10);
+  assert.equal(chartControls([b], dummy).defaultMetric, 'healingPerHeal');
+  assert.deepEqual(chartControls([b], dummy).metrics, ['healingPerHeal', 'totalHealing', 'injuryBarrier']);
+  assert.equal(chartControls([b, createBuild('haruka', 2)], dummy).defaultMetric, 'healingPerHeal');
+});
+
+test('Eyjafjalla S1 and S3 include Replenishing Mist and independent Elemental Injury recovery', () => {
+  const s1 = { ...createBuild('agoat2', 1), skill: 1 };
+  const first = calculate(s1, dummy);
+  const s1Measures = healingMeasures(s1, first.healing!, 4);
+  const interval = 86 / 30;
+  const boostedAtk = 469 * 1.4;
+  assert.equal(s1Measures.directTargets, 2);
+  assert.equal(s1Measures.elementalTargets, 4);
+  assert.equal(s1Measures.totalHealing, null);
+  near(s1Measures.hps!, 2 * boostedAtk / interval + 2 * 3 * 0.1 * boostedAtk);
+  near(s1Measures.elementalPerSecond!, boostedAtk / interval + 2 * 3 * 0.1 * boostedAtk + 4 * 0.08 * boostedAtk);
+
+  const s3 = { ...s1, skill: 3 };
+  const third = calculate(s3, dummy);
+  const fourAllies = healingMeasures(s3, third.healing!, 4);
+  const oneAlly = healingMeasures(s3, third.healing!, 1);
+  const sequence = 469 * 0.6 * 5;
+  near(fourAllies.healingPerHeal!, sequence);
+  near(oneAlly.healingPerHeal!, sequence);
+  near(fourAllies.hps!, sequence / interval + 4 * 3 * 46.9);
+  near(oneAlly.hps!, sequence / interval + 3 * 46.9);
+  near(fourAllies.totalHealing!, fourAllies.hps! * 50 - 10 * interval * 46.9);
+  near(fourAllies.totalElementalRecovery!, fourAllies.totalHealing! - sequence / interval * 50 * 0.5);
+  near(third.healing!.support!.maxHp, 0.3);
+  near(third.healing!.support!.injuryReduction, 0.6);
+});
+
+test('Eyjafjalla module stages change recovery, talent strength, and conditional cadence', () => {
+  const s3 = { ...createBuild('agoat2', 1), skill: 3, stage: 3 };
+  const x = calculate(s3, dummy);
+  near(x.atk, 513);
+  near(x.healing!.elemental!.ratio, 0.6);
+  near(x.healing!.support!.maxHp, 0.4);
+  near(x.healing!.support!.injuryReduction, 0.7);
+  const alternate = { ...s3, alternateModule: true };
+  const y = calculate(alternate, dummy);
+  near(y.atk, 529);
+  near(y.healing!.mist!.amount, 529 * 0.13);
+  assert.equal(y.healing!.mist!.duration, 8);
+  near(y.attackInterval, 86 / 30);
+  const injured = calculate({ ...alternate, traitActive: true }, dummy);
+  near(injured.attackInterval, 79 / 30);
+  near(injured.hps!, 5 * 529 * 0.6 / (79 / 30) + 3 * 529 * 0.13);
+});
+
+test('Lumen S3 spends ammo only on cleanses and respects the target distance', () => {
+  const b = createBuild('lumen', 1);
+  const r = calculate(b, dummy);
+  assert.equal(b.skill, 3);
+  near(r.attackInterval, 2.2);
+  near(r.healingPerHeal!, 906.75);
+  assert.equal(healingForTargets(r.healing!, 1, healingDuration(b)).total, null);
+  const cleansing = { ...b, healingTargetHasStatus: true };
+  const statusHeal = calculate(cleansing, dummy);
+  near(statusHeal.healingPerHeal!, 1813.5);
+  assert.equal(statusHeal.healing!.direct!.ammo, 8);
+  const combined = healingForTargets(statusHeal.healing!, 4, healingDuration(cleansing));
+  assert.equal(combined.directTargets, 1);
+  near(combined.total!, 14508);
+  near(calculate({ ...cleansing, distantHealingTarget: true }, dummy).healingPerHeal!, statusHeal.healingPerHeal! * 0.8);
+  assert.equal(calculate({ ...cleansing, rank: 1 }, dummy).healing!.direct!.ammo, 3);
+});
+
+test('Survival applies Eyjafjalla S2 at cast and Mon3tr’s second heal after its delay', () => {
+  const defender: Defense = { hp: 3000, def: 0, res: 0, dp: 20, blocksDirectHealing: false };
+  const enemy = { atk: 1400, interval: 1, type: 'Physical' } as const;
+  const eyja = simulateSurvival(enemy, defender, [{ build: createBuild('agoat2', 1), delay: 1.5 }], 4);
+  near(hpAt(eyja.healed.points, 1), 1600);
+  near(hpAt(eyja.healed.points, 1.5), 2069);
+  const mon3tr = simulateSurvival(enemy, defender, [{ build: createBuild('monstr', 1), delay: 0 }], 4);
+  near(hpAt(mon3tr.healed.points, 1.9), 2241.7);
+  near(hpAt(mon3tr.healed.points, 2.5), 1483.4);
 });
 
 test('direct-healing Medics account for cadence, target count and regeneration', () => {
@@ -607,7 +802,8 @@ test('supported ranks, operators, modules and target states return finite number
           for (const burst of ['None', elements[p.id] ?? 'Burn']) {
             const b = normalize({ ...createBuild(p.id, 1), skill: skill.slot, rank, stage });
             const r = calculate(b, { ...dummy, burst });
-            for (const n of [r.damage, r.injury, r.dps, r.hps, r.injuryRate, r.summon?.damage, r.summon?.injury])
+            const healing = r.healing ? Object.values(healingMeasures(b, r.healing, 4)) : [];
+            for (const n of [r.damage, r.injury, r.dps, r.hps, r.injuryRate, r.summon?.damage, r.summon?.injury, ...healing])
               assert.ok(
                 n == null || (Number.isFinite(n) && n >= 0),
                 p.id + ' S' + skill.slot + ' Lv' + rank + ' module ' + stage,
