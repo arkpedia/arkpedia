@@ -1,7 +1,9 @@
 import { ContentArt } from '@/components/content/ContentImage';
 import { stageModifiers } from '@/lib/ccb/modifiers';
 import type { BattleplanMap, CcbStageStats, Contract, MapDetails } from '@/lib/ccb/types';
+import type { StageRules } from '@/components/stages/StageDetailPanel';
 import BattleplanMapView from './BattleplanMapView';
+import StageView from './StageView';
 import { CCB_TEXT as T } from './strings';
 import { formatStatValue, statChange } from './StatComparison';
 import styles from './BattleplanStage.module.css';
@@ -80,17 +82,43 @@ function MapFigure({ map, blocked, onOpen, detail = false }: {
   </figure>;
 }
 
-export default function BattleplanStage({ map, contracts, onOpenMap, onOpenStage }: StageProps & { onOpenMap?: () => void; onOpenStage?: () => void }) {
+export default function BattleplanStage({
+  map,
+  contracts,
+  stageTileLegend,
+  stageRules,
+  stageNote,
+  onOpenMap,
+  onOpenStage,
+}: StageProps & {
+  stageTileLegend?: unknown;
+  stageRules?: StageRules;
+  stageNote?: string;
+  onOpenMap?: () => void;
+  onOpenStage?: () => void;
+}) {
   const { battle, blocked } = stageModifiers(map.details?.battle, contracts);
+  const inlinePlayer = Boolean(map.details && stageTileLegend !== undefined);
   return <section className={`panel op-section ${styles.stage}`} aria-label={`${map.name}: Stage`}>
     <div className={styles.head}>
       <h2 className="section-title">Stage</h2>
       {onOpenStage && map.details && <button type="button" className="ghost btn-sm" aria-haspopup="dialog" aria-label={T.stageViewOpen(map.name)} onClick={onOpenStage}>{T.stageView}</button>}
     </div>
-    <div className={styles.stageGrid}>
-      <MapFigure map={map} blocked={blocked} onOpen={onOpenMap} />
-      <StageFacts details={map.details} modified={battle} blocked={blocked} />
-    </div>
+    {inlinePlayer ? (
+      <div className={styles.inlineStage}>
+        <div className={styles.factsBar}>
+          <StageFacts details={map.details} modified={battle} blocked={blocked} />
+        </div>
+        <div className={styles.playerWrap}>
+          <StageView slug={map.stage} tileLegend={stageTileLegend} rules={stageRules} note={stageNote} />
+        </div>
+      </div>
+    ) : (
+      <div className={styles.stageGrid}>
+        <MapFigure map={map} blocked={blocked} onOpen={onOpenMap} />
+        <StageFacts details={map.details} modified={battle} blocked={blocked} />
+      </div>
+    )}
   </section>;
 }
 

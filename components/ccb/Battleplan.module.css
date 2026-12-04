@@ -180,23 +180,57 @@
 .riskReadout output { min-width: 5ch; font: 700 15px var(--font-display); color: var(--text-bright); }
 .stageBand {
   display: grid;
-  grid-template-columns: 280px auto minmax(0, 1fr);
+  grid-template-columns: 304px minmax(0, 1fr);
   align-items: stretch;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
   scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) + 24px);
 }
 /* HCM draws its indicators above, and expanded Risk Canvas covers the map band. */
 .stageBand.fullWidth { grid-template-columns: minmax(0, 1fr); }
+.riskRailShell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px;
+  align-items: stretch;
+  align-self: start;
+  max-height: calc(100dvh - var(--nav-h, 60px) - var(--control-h) - 36px);
+  min-width: 0;
+}
 .canvasHandle {
-  align-self: center;
-  min-width: 28px;
-  padding: 24px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 2px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-inline-start: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.canvasHandle:hover,
+.canvasHandle:focus-visible {
+  background: var(--teal-dim);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.canvasHandleIcon {
+  font-family: var(--font-display);
   font-size: 18px;
   line-height: 1;
 }
+.canvasHandleText {
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 .riskRail {
-  max-height: calc(100dvh - var(--nav-h, 60px) - var(--control-h) - 36px);
+  border-radius: var(--radius) 0 0 var(--radius);
+  min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
   padding: var(--card-inset);
@@ -229,36 +263,6 @@
   font-size: 12px;
   color: var(--text-dim);
 }
-.enemySection { padding: var(--card-inset); display: grid; align-content: start; gap: 8px; scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) + 24px); }
-.enemyGrid {
-  --enemy-gap: 4px;
-  --enemy-min: 38px;
-  --enemy-max: 48px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--enemy-gap);
-}
-.enemyTile {
-  display: grid;
-  place-items: center;
-  width: clamp(var(--enemy-min), calc((100% + var(--enemy-gap)) / var(--enemy-columns) - var(--enemy-gap)), var(--enemy-max));
-  aspect-ratio: 1;
-  padding: 0;
-  background: var(--well);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-}
-.enemyTile img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.enemyTile:hover, .enemyTile:focus-visible, .enemyTile[aria-pressed="true"] { border-color: var(--teal); }
-.enemyTile[data-off] img { opacity: .45; }
-.enemyBlank { font: 700 15px var(--font-display); }
-.enemySummary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
-.enemySummary strong { width: min(100%, 24ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.enemySummary dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; flex: 1 1 400px; }
-.enemySummary dl > div { min-width: 0; }
-.enemySummary dt { display: flex; align-items: center; gap: 2px; color: var(--text-dim); font-size: 11px; }
-.enemySummary dd { margin: 0; font: 12px var(--font-mono); font-variant-numeric: tabular-nums; }
-.enemySummary dd small { display: block; min-height: 1lh; font-size: 11px; }
 .mobileRisks { display: none; }
 
 .dialog { --dialog-w: 620px; }
@@ -278,19 +282,17 @@
 
 @media (max-width: 1120px) {
   .stageBand { grid-template-columns: minmax(0, 1fr); }
-  .riskRail, .canvasHandle { display: none; }
+  .riskRailShell { display: none; }
   .mobileRisks { display: inline-flex; }
 }
 @media (max-width: 720px) {
-  .squadAnchor, .sectionAnchor, .stageBand, .stageAnchor, .enemySection { scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) * 3 + 24px); }
+  .squadAnchor, .sectionAnchor, .stageBand, .stageAnchor { scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) * 3 + 24px); }
   .workspaceBar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-inline: 6px; }
   .sectionNav { gap: 4px; }
   .workspaceActions { gap: 4px; flex-wrap: wrap; }
   .riskReadout { margin-inline-start: auto; gap: 3px; }
   .workspace:not([data-mode="matrix"]) .riskReadout .kicker { display: none; }
   .workspace[data-mode="matrix"] .riskReadout output { min-width: auto; }
-  .enemySummary dl { gap: 4px; }
-  .enemyGrid { --enemy-gap: 3px; --enemy-min: 28px; --enemy-max: 42px; }
 }
 @media (max-width: 390px) {
   .sectionNav > a,
