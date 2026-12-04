@@ -30,7 +30,7 @@ a.sponsored-slot-art:focus-visible { border-color: var(--teal); }
   line-height: 1;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--scrim-ink-bright);
+  color: white;
   background: rgb(0 0 0 / 0.6);
   border-radius: var(--radius);
   pointer-events: none;

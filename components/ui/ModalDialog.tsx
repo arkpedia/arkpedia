@@ -12,6 +12,8 @@ interface ModalDialogProps {
   dismissible?: boolean;
   /** Optional control to focus on open instead of letting the browser default to the first focusable child. */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /** Optional ref to the outer `<dialog>` element. */
+  dialogRef?: RefObject<HTMLDialogElement | null>;
   /** Optional ref to the inner `.modal-box` container. */
   boxRef?: RefObject<HTMLDivElement | null>;
   /** Optional tabIndex for the inner `.modal-box` container when callers focus the dialog box itself. */
@@ -34,12 +36,13 @@ export default function ModalDialog({
   overlayClassName,
   dismissible = true,
   initialFocusRef,
+  dialogRef: externalDialogRef,
   boxRef,
   boxTabIndex,
   restoreFocusFallback,
   children,
 }: ModalDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeRef = useRef(onClose);
   const dismissibleRef = useRef(dismissible);
   const initialFocusRefHolder = useRef(initialFocusRef);
@@ -67,7 +70,11 @@ export default function ModalDialog({
 
   return (
     <dialog
-      ref={dialogRef}
+      ref={(el) => {
+        dialogRef.current = el;
+        if (externalDialogRef) externalDialogRef.current = el;
+      }}
+      tabIndex={-1}
       className={`modal-overlay${overlayClassName ? ` ${overlayClassName}` : ''}`}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}

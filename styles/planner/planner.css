@@ -305,7 +305,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 /* .danger .btn-sm: the control height and padding are the primitive's; the fixed width
    keeps Clear and its armed "Confirm?" the same size. */
 .planner-clear-button { width:84px; min-width:84px; flex-shrink:0; }
-.planner-clear-button[data-armed="true"] { background:var(--danger-solid); border-color:var(--danger-solid); color:var(--scrim-ink-bright); }
+.planner-clear-button[data-armed="true"] { background:var(--danger-solid); border-color:var(--danger-solid); color:white; }
 
 .state-level { margin-top:10px; }
 .state-level .state-level-number { width:58px; min-width:58px; flex:0 0 58px; height:var(--control-h); padding:0 6px; text-align:center; border:1px solid var(--control-border); border-radius:var(--radius); background:var(--bg); color:var(--text); font:600 22px var(--font-display); appearance:textfield; }

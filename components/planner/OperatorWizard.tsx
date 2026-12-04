@@ -91,6 +91,7 @@ export function OperatorWizard({
   children?: React.ReactNode;
 }) {
   const activeSummary = operators.find((operator) => operator.name === queue[index]);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   /* The grid's filters live here so they survive the trip into an operator and
@@ -114,7 +115,7 @@ export function OperatorWizard({
        and Chromium carries :focus-visible from a field to whatever script focuses
        next, so the borderless × (ui-primitives rule 21) opened inside the site's
        teal focus ring, a box round the glyph, for a reader who had only clicked. */
-    if (step === 'one') boxRef.current?.focus({ preventScroll: true });
+    if (step === 'one') dialogRef.current?.focus({ preventScroll: true });
     const body = boxRef.current?.querySelector('.wizard-body');
     if (body) body.scrollTop = 0;
   }, [step, simpleStep]);
@@ -131,8 +132,8 @@ export function OperatorWizard({
     <ModalDialog
       className={`wizard-box${simpleStep ? ' simple-wizard' : ''}`}
       ariaLabel={simpleStep ? `${queue[index]} — ${simpleStep === 'current' ? 'Set starting level' : 'Set goal'}` : RAIL[flow][step === 'pick' ? 0 : 1]}
+      dialogRef={dialogRef}
       boxRef={boxRef}
-      boxTabIndex={-1}
       restoreFocusFallback={() => document.getElementById('planner-search')?.focus()}
       onClose={onClose}
     >

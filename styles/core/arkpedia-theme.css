@@ -557,7 +557,7 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   border: 0;
   border-radius: var(--radius);
   background: var(--danger-solid);
-  color: var(--scrim-ink-bright);
+  color: white;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
