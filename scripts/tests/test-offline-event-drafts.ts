@@ -5,7 +5,15 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { mergeOfflineEvents, parseOfflineEvent, parseOfflineEventBatch } from '../../lib/offline-events/drafts';
-import { decideOfflineEventDraft, importOfflineEventDrafts, listOfflineEventDrafts, readPublishedOfflineEvents, saveOfflineEvent } from '../../lib/offline-events/store';
+import {
+  decideOfflineEventDraft,
+  importOfflineEventDrafts,
+  listOfflineEventDrafts,
+  readOfflineEventDraft,
+  readPublishedOfflineEvents,
+  removePublishedOfflineEvent,
+  saveOfflineEvent,
+} from '../../lib/offline-events/store';
 
 const event = {
   name: 'Sample Endfield pop-up', country: 'Japan', lat: 35.67, lng: 139.76,
@@ -81,7 +89,15 @@ test('duplicates and stale decisions are safe and World only receives approved e
     const [, updated] = await listOfflineEventDrafts(db);
     assert.deepEqual(updated, { ...published, revision: published.revision + 1, event: corrected });
     assert.equal(await decideOfflineEventDraft(db, updated.id, updated.revision, 'publish', editor), null);
+    assert.equal(await removePublishedOfflineEvent(db, newDraft.id, newDraft.revision), null);
+    assert.deepEqual(await readOfflineEventDraft(db, newDraft.id), newDraft);
     assert.ok(await decideOfflineEventDraft(db, newDraft.id, newDraft.revision, 'discard', editor));
+    assert.equal(await readOfflineEventDraft(db, newDraft.id), null);
     assert.deepEqual(await readPublishedOfflineEvents(db), [corrected]);
+
+    assert.equal(await removePublishedOfflineEvent(db, updated.id, updated.revision - 1), null);
+    assert.ok(await removePublishedOfflineEvent(db, updated.id, updated.revision));
+    assert.deepEqual(await readPublishedOfflineEvents(db), []);
+    assert.deepEqual(await listOfflineEventDrafts(db), []);
   } finally { sqlite.close(); }
 });

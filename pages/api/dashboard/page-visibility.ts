@@ -24,14 +24,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!saved) return res.status(409).json({ error: 'Another editor changed this page. Reload the settings before saving.' });
     const route = isManagedPage(saved.id) ? (SSR_MANAGED_PAGES.has(saved.id) ? null : managedPages[saved.id].href) : saved.id;
     const origin = publicPageOrigin(env.ARKPEDIA_DEPLOYMENT_ROLE, env.ARKPEDIA_AUTH_URL);
+    let refreshed = true;
     if (route && origin) {
       try {
         await revalidatePublicPath(route, origin, req, res.revalidate);
       } catch {
         /* ISR will still refresh on its schedule if on-demand revalidation is unavailable. */
+        refreshed = false;
       }
     }
-    return res.json(saved);
+    return res.json(refreshed ? saved : { ...saved, refreshed: false });
   } catch {
     return res.status(503).json({ error: 'Could not confirm page visibility. Reload to check.' });
   }

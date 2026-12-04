@@ -10,8 +10,12 @@ import type { Catalog } from '@/components/dashboard/CampaignEditor';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
 import type { UpdateContent, UpdateDraft } from '@/lib/site-updates/types';
 import { dashboardEnv } from '@/lib/dashboard/access';
+import type { GuideDocument, GuideField, GuideValue } from '@/lib/dashboard/operatorGuide';
+import { REFRESH_PAGES, type MaintenanceStatus, type RefreshPage } from '@/lib/dashboard/refreshPages';
 import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigationSettings';
-import { defaultPageVisibility, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
+import { defaultPageVisibility, managedPages, type ManagedPage, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
+import { defaultPollSettings, type PollSettings } from '@/lib/polls/settings';
+import { PREVIEW_ORIGIN } from '@/lib/release-queue/types';
 
 const campaign: SponsorCampaign = {
   id: 'lootbar-violet-orchid', sponsor: 'LootBar', status: 'active', url: 'https://www.lootbar.com/shop/kukkikaze',
@@ -27,11 +31,51 @@ const catalog: Catalog = {
   events: [], groups: { [campaign.id]: 'Live now' },
 };
 
+const SAMPLE_PUBLISHED_SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccddeeff';
+const SAMPLE_STALE_SHA = '00112233445566778899aabbccddeeffa1b2c3d4e5f60718293a4b5c6d7e8f90';
+
+function createSampleGuide(name: string): GuideDocument {
+  const s1Source: GuideValue = {
+    kind: 'mastery',
+    entries: [
+      { mastery: 'm3', priority: 'main', order: '1st', explanation: 'Core skill for consistent DPS uptime.' },
+    ],
+  };
+  const s2Source: GuideValue = { kind: 'mastery', entries: [] };
+  const videoSource: GuideValue = {
+    kind: 'video',
+    label: `${name} Complete Guide & Mastery Showcase`,
+    creator: 'Sample Guide Creator',
+  };
+  return {
+    name,
+    fields: [
+      { key: 's1', title: 'Skill 1 · Tactical Chant γ', source: s1Source, value: s1Source, revision: 0, customized: false },
+      { key: 's2', title: 'Skill 2 · Spirit Burst', source: s2Source, value: s2Source, revision: 0, customized: false },
+      { key: 'video:dQw4w9WgXcQ', title: videoSource.label, source: videoSource, value: videoSource, revision: 0, customized: false },
+    ],
+  };
+}
+
 /** No Preview request reaches the private dashboard APIs. */
 function createSampleRequest(): typeof fetch {
   let navigation: NavigationSettings = { layout: defaultNavigation, revision: 0 };
   const visibility = new Map<PageVisibilitySetting['id'], PageVisibilitySetting>(
-    (['ccb', 'dps'] as const).map(id => [id, defaultPageVisibility(id)]));
+    (Object.keys(managedPages) as ManagedPage[]).map(id => [id, defaultPageVisibility(id)]),
+  );
+  let polls: PollSettings[] = defaultPollSettings();
+  const guides = new Map<string, GuideDocument>();
+  const maintenance: MaintenanceStatus = {
+    published: SAMPLE_PUBLISHED_SHA,
+    checkedAt: new Date().toISOString(),
+    historyAvailable: true,
+    pages: REFRESH_PAGES.map((route, idx) => ({
+      route,
+      href: `${PREVIEW_ORIGIN}${route}`,
+      served: idx === 1 ? SAMPLE_STALE_SHA : SAMPLE_PUBLISHED_SHA,
+      lastRefresh: idx === 0 ? new Date(Date.now() - 3_600_000).toISOString() : null,
+    })),
+  };
   const drafts: UpdateDraft[] = [{ id: 'sample-update', revision: 1, publishedAt: null, images: [], major: false,
     title: 'Sample site update', body: 'Review the draft and open its preview before publishing.' }];
   return async (input, init) => {
@@ -52,10 +96,68 @@ function createSampleRequest(): typeof fetch {
       }
       return Response.json([...visibility.values()]);
     }
+    if (url.pathname === '/api/dashboard/polls') {
+      if (init?.method === 'PUT') {
+        const draft = JSON.parse(String(init.body)) as PollSettings;
+        const current = polls.find(p => p.id === draft.id);
+        if (!current || current.revision !== draft.revision) {
+          return Response.json({ error: 'Another editor changed this poll. Reload its settings before saving.' }, { status: 409 });
+        }
+        const saved: PollSettings = { ...draft, revision: draft.revision + 1 };
+        polls = polls.map(p => (p.id === saved.id ? saved : p));
+        return Response.json(saved);
+      }
+      return Response.json(polls);
+    }
+    if (url.pathname === '/api/dashboard/operator-guides') {
+      const name = url.searchParams.get('operator') ?? '';
+      if (!name) return Response.json({ error: 'Operator name is required.' }, { status: 400 });
+      let doc = guides.get(name);
+      if (!doc) {
+        doc = createSampleGuide(name);
+        guides.set(name, doc);
+      }
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as { key: string; revision: number; source: GuideValue; value: GuideValue | null };
+        const existing = doc.fields.find(f => f.key === body.key);
+        if (!existing || existing.revision !== body.revision) {
+          return Response.json({ error: 'This guide changed in another session. Reload before saving.' }, { status: 409 });
+        }
+        const updated: GuideField = {
+          ...existing,
+          value: body.value ?? existing.source,
+          customized: body.value !== null,
+          revision: existing.revision + 1,
+        };
+        doc = { ...doc, fields: doc.fields.map(f => (f.key === body.key ? updated : f)) };
+        guides.set(name, doc);
+        return Response.json({ ...updated, refreshed: true });
+      }
+      return Response.json(doc);
+    }
+    if (url.pathname === '/api/dashboard/maintenance') {
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as { action?: string; route?: RefreshPage };
+        const page = maintenance.pages.find(p => p.route === body.route);
+        if (!page) return Response.json({ error: 'Choose a valid public page to refresh.' }, { status: 400 });
+        page.served = SAMPLE_PUBLISHED_SHA;
+        page.lastRefresh = new Date().toISOString();
+        maintenance.checkedAt = new Date().toISOString();
+        return Response.json({ refreshed: page.route });
+      }
+      maintenance.checkedAt = new Date().toISOString();
+      return Response.json({ ...maintenance, pages: maintenance.pages.map(p => ({ ...p })) });
+    }
     if (url.pathname === '/api/dashboard/skin-shop-review') return skinShopReviewDemo(init);
     if (url.pathname === '/api/dashboard/site-updates') {
       if (init?.method === 'POST') {
         const command = JSON.parse(String(init.body)) as { action: string; id: string | null; revision: number; content: UpdateContent };
+        if (command.action === 'delete' && command.id) {
+          const idx = drafts.findIndex(d => d.id === command.id && d.revision === command.revision && d.publishedAt === null);
+          if (idx === -1) return Response.json({ error: 'This draft changed.' }, { status: 409 });
+          drafts.splice(idx, 1);
+          return Response.json({ deleted: true });
+        }
         if (command.action !== 'save') return Response.json({ error: 'This Preview keeps site updates as drafts.' }, { status: 403 });
         const existing = drafts.findIndex(draft => draft.id === command.id);
         const next: UpdateDraft = { ...command.content, id: command.id ?? crypto.randomUUID(), revision: command.revision + 1, publishedAt: null };

@@ -53,7 +53,9 @@ function StageFacts({ details, modified, blocked }: { details: MapDetails | null
     })}
     <div className={styles.blockedFact}>
       <dt>
-        <span aria-hidden="true" className={`${styles.factIcon} ${styles.legendSwatch}`} data-active={blocked.size > 0 || undefined}>×</span>
+        <svg aria-hidden="true" viewBox="0 0 16 16" className={`${styles.factIcon} ${styles.legendSwatch}`} data-active={blocked.size > 0 || undefined}>
+          <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+        </svg>
         <span>Blocked tiles</span>
       </dt>
       <dd aria-live="polite">

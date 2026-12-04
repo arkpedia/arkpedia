@@ -130,6 +130,7 @@ export default function App({ Component, pageProps }: AppProps) {
   useEffect(() => watchImageArrivals(document), []);
   // The pages this tab has shown, for a detail page's Back (lib/nav/pageTrail.ts).
   const router = useRouter();
+  const isDashboardRoute = router.pathname.startsWith('/dashboard/');
   // Keep the watcher across page transitions; it tracks its current URL internally.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => watchScrollRestoration(router), [router.events]);
@@ -216,10 +217,10 @@ export default function App({ Component, pageProps }: AppProps) {
         <Component key={cloudRestoreVersion} {...pageProps} />
       </div>
       {!hideSiteChrome && <MusicPlayer />}
-      {!hideSiteChrome && <MajorUpdateNotice pathname={router.pathname} />}
-      {!hideSiteChrome && introPreviewEnabled && <IntroInvitation pathname={router.pathname} />}
-      <ExternalMediaPrompt />
-      <StatisticsPrompt />
+      {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice pathname={router.pathname} />}
+      {!hideSiteChrome && !isDashboardRoute && introPreviewEnabled && <IntroInvitation pathname={router.pathname} />}
+      {!isDashboardRoute && <ExternalMediaPrompt />}
+      {!isDashboardRoute && <StatisticsPrompt />}
       {process.env.ARKPEDIA_WEB_ANALYTICS === '1' && <SiteAnalytics />}
     </AccountActions>
     </SharingProvider>

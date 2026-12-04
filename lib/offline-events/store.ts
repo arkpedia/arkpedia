@@ -10,6 +10,14 @@ export async function listOfflineEventDrafts(db: D1Database): Promise<OfflineEve
   return results.map(({ payload, ...draft }) => ({ ...draft, event: JSON.parse(payload) }));
 }
 
+export async function readOfflineEventDraft(db: D1Database, id: string): Promise<OfflineEventDraft | null> {
+  const row = await db.prepare(`SELECT id, revision, published_at AS publishedAt, payload
+    FROM offline_events WHERE id = ?`).bind(id).first<Row>();
+  if (!row) return null;
+  const { payload, ...draft } = row;
+  return { ...draft, event: JSON.parse(payload) };
+}
+
 export async function readPublishedOfflineEvents(db: D1Database): Promise<CommunityEvent[]> {
   const { results } = await db.prepare('SELECT payload FROM offline_events WHERE published_at IS NOT NULL')
     .all<{ payload: string }>();
@@ -40,4 +48,9 @@ export async function decideOfflineEventDraft(db: D1Database, id: string, revisi
     ? db.prepare(`UPDATE offline_events SET published_at = ?, updated_at = ?, actor = ?, revision = revision + 1 ${pending}`)
       .bind(now, now, actor, id, revision).first<{ id: string }>()
     : db.prepare(`DELETE FROM offline_events ${pending}`).bind(id, revision).first<{ id: string }>();
+}
+
+export async function removePublishedOfflineEvent(db: D1Database, id: string, revision: number) {
+  return db.prepare('DELETE FROM offline_events WHERE id = ? AND revision = ? AND published_at IS NOT NULL RETURNING id')
+    .bind(id, revision).first<{ id: string }>();
 }

@@ -4,7 +4,7 @@ import test from 'node:test';
 // @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
-import { listDrafts, parseUpdate, publishDraft, readDraft, readPublishedImage, readPublishedUpdates, saveDraft } from '../../lib/site-updates/store';
+import { deleteDraft, listDrafts, parseUpdate, publishDraft, readDraft, readPublishedImage, readPublishedUpdates, saveDraft } from '../../lib/site-updates/store';
 
 const screenshot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yf2kAAAAASUVORK5CYII=';
 const update = {
@@ -60,6 +60,14 @@ test('major updates remain private until an editor publishes the saved revision'
     assert.equal((await readPublishedUpdates(db, true))[0].id, id);
     assert.deepEqual(new Set((await readPublishedUpdates(db, false)).map(row => row.id)), new Set([id, minor.id]));
     assert.deepEqual((await listDrafts(db)).filter(row => row.publishedAt === null), [starter]);
+
+    // Deleting a published update or wrong revision is rejected; deleting a matching draft succeeds.
+    assert.equal(await deleteDraft(db, id, 3), null);
+    const removable = await saveDraft(db, null, 0, parseUpdate({ ...update, title: 'Disposable draft', major: false }), 'editor@example.com');
+    assert.ok(removable);
+    assert.equal(await deleteDraft(db, removable.id, 99), null);
+    assert.equal((await deleteDraft(db, removable.id, 1))?.id, removable.id);
+    assert.equal(await readDraft(db, removable.id), null);
   } finally { sqlite.close(); }
 });
 

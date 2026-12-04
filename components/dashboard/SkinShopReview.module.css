@@ -2,8 +2,10 @@
 .header, .panel { min-width: 0; padding: var(--card-inset); }
 .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--heading-gap); }
 .summary { display: grid; min-width: 0; gap: 4px; }
-.summary h2, .summary p, .panel h3, .panel p, .error { margin: 0; }
-.error { flex-basis: 100%; }
+.summary h2, .summary p, .panel h3, .panel p, .error, .feedback { margin: 0; }
+.error, .feedback { flex-basis: 100%; }
+.feedback { color: var(--teal); font-size: 0.85rem; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.82rem; color: var(--text-dim); }
 .status, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .status span, .status time { color: var(--text-dim); }
 .actions { gap: 8px; }
@@ -32,7 +34,11 @@
 }
 .batches { display: grid; gap: 8px; padding: 4px 0 8px; }
 .batches span { color: var(--text-dim); }
-.batches ul { margin: 4px 0 0; }
+.outfitList { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.outfitList li { display: flex; align-items: baseline; gap: 6px; }
+.skinTag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius); border: 1px solid var(--line); font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; flex: none; }
+.skinTag[data-kind="new"] { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
+.skinTag[data-kind="returning"] { border-color: var(--control-border); color: var(--muted); }
 @media (max-width: 760px) {
   .data { grid-template-columns: minmax(0, 1fr); }
   .actions { justify-content: start; }
