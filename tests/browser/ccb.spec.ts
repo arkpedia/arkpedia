@@ -162,6 +162,9 @@ for (const theme of ['dark', 'light'] as const) {
 
     const stage = page.getByRole('region', { name: 'Suspended Focus: Stage', exact: true });
     await expect(stage.getByRole('img', { name: /^Tile map for / })).toBeVisible();
+    // Embedded map sits on a dark inset ground with a subtly visible padded void grid in both themes.
+    expect(await stage.locator('.stage-map-area').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(15, 21, 27)');
+    expect(await stage.locator('.stage-tile-void').first().evaluate(el => getComputedStyle(el).stroke)).not.toBe('none');
     await expect(stage.getByRole('button', { name: 'Paths', exact: true })).toBeVisible();
     await expect(stage.getByRole('button', { name: 'Legend', exact: true })).toBeVisible();
     await expect(stage.getByRole('button', { name: 'Next wave', exact: true })).toBeVisible();
