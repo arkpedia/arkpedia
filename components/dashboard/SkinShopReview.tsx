@@ -99,7 +99,7 @@ export default function SkinShopReview() {
               <time dateTime={new Date(publishAt).toISOString()}>Auto-publish at {formatDate.format(publishAt)} Zurich time</time>)}
           </div>
           <div className={styles.meta}>
-            <span>Prepared <time dateTime={candidate.preparedAt}>{formatPreparedAt(candidate.preparedAt)}</time></span>
+            <span title={candidate.preparedAt}>Prepared {formatPreparedAt(candidate.preparedAt)}</span>
             <code title={candidate.id}>{candidate.id.slice(0, 12)}</code>
           </div>
         </>}

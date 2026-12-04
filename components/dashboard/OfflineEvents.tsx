@@ -244,7 +244,7 @@ interface OfflineEventsApiResult {
 
 export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
   const dashboardRequest = useDashboardRequest();
-  const [sampleRequest] = useState(() => (demo ? offlineEventsDemo() : undefined));
+  const [sampleRequest] = useState(() => (demo ? offlineEventsDemo({ seeded: true }) : undefined));
   const request = sampleRequest ?? dashboardRequest;
   const [entries, setEntries] = useState<OfflineEventDraft[]>();
   const [modal, setModal] = useState<'import' | 'create' | { action: 'edit' | Decision; draft: OfflineEventDraft }>();

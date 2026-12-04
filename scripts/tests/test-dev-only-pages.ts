@@ -111,6 +111,10 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   // The site search's YouTube and Twitch rows, loaded through its shared fetch (fetchSiteSearch).
   'pages/api/search-feeds.ts': 'lib/search/siteSearch.ts',
   // The private request wrapper also runs the browser-local Admin Preview.
+  'pages/api/dashboard/maintenance.ts': 'components/dashboard/PageMaintenance.tsx',
+  'pages/api/dashboard/operator-guides.ts': 'components/dashboard/OperatorGuides.tsx',
+  'pages/api/dashboard/polls.ts': 'components/dashboard/PollControls.tsx',
+  'pages/api/dashboard/releases.ts': 'components/dashboard/ReleaseQueue.tsx',
   'pages/api/dashboard/skin-shop-review.ts': 'components/dashboard/SkinShopReview.tsx',
   'pages/api/dashboard/offline-events.ts': 'components/dashboard/OfflineEvents.tsx',
   'pages/api/dashboard/navigation.ts': 'components/dashboard/NavigationEditor.tsx',

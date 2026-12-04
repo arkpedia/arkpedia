@@ -290,11 +290,11 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
             {visible.length ? releaseList(visible) : !data.build && <p className="sub">No active releases.</p>}
           </section>
           {history.length > 0 && <details className={styles.history}>
-            <summary>Release history ({history.length})</summary>
+            <summary><span>Release history</span> <span className="sub">({history.length})</span></summary>
             <div className={styles.historyControls}>
               <input type="search" aria-label="Filter release history" placeholder="Filter by title, PR #, or commit…"
                 value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} />
-              <div className={styles.row} role="group" aria-label="History state filter">
+              <div className={styles.historyChips} role="group" aria-label="History state filter">
                 {(['all', 'published', 'superseded'] as const).map(value => (
                   <button key={value} type="button" className="filter-chip" aria-pressed={historyFilter === value}
                     onClick={() => setHistoryFilter(value)}>

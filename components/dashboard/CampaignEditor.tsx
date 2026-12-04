@@ -79,11 +79,25 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
   const [historyOpen, setHistoryOpen] = useState(!!(historyTarget?.id ?? historyId));
   const removed = !!edit && !edit.campaign && !source;
   const lastHistorySeq = useRef(historyTarget?.seq ?? 0);
+  const lastHistoryId = useRef(historyId);
 
   function confirmDiscard(): boolean {
     if (!formDirty) return true;
     return window.confirm('Discard unsaved campaign changes?');
   }
+
+  useEffect(() => {
+    if (!historyId || historyId === lastHistoryId.current) {
+      lastHistoryId.current = historyId;
+      return;
+    }
+    lastHistoryId.current = historyId;
+    select(historyId);
+    setHistoryOpen(true);
+    setMessage('');
+    setRefreshError('');
+    setFormDirty(false);
+  }, [historyId]);
 
   useEffect(() => {
     if (!historyTarget || historyTarget.seq === lastHistorySeq.current) return;

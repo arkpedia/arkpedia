@@ -33,8 +33,10 @@ const seedEntries: OfflineEventDraft[] = [
   },
 ];
 
-export function offlineEventsDemo(): typeof fetch {
-  let entries: OfflineEventDraft[] = seedEntries.map(entry => ({ ...entry, event: { ...entry.event } }));
+export function offlineEventsDemo({ seeded = false }: { seeded?: boolean } = {}): typeof fetch {
+  let entries: OfflineEventDraft[] = seeded
+    ? seedEntries.map(entry => ({ ...entry, event: { ...entry.event } }))
+    : [];
   return async (_input, init) => {
     if (init?.method !== 'POST') return Response.json({ entries });
     const command = JSON.parse(String(init.body));

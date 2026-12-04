@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
+import ContentImg from '@/components/content/ContentImage';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import StyledSelect from '@/components/ui/StyledSelect';
 import XButton from '@/components/ui/XButton';
@@ -223,7 +224,7 @@ export default function SiteUpdates({ active }: { active: boolean }) {
           {drafts.length ? updateList(drafts) : <p className="hint">No drafts queued.</p>}
         </section>
         {!!published.length && <details className={styles.history}>
-          <summary>Published updates ({published.length})</summary>
+          <summary><span>Published updates</span> <span className="sub">({published.length})</span></summary>
           {updateList(published)}
         </details>}
       </div>
@@ -246,8 +247,7 @@ export default function SiteUpdates({ active }: { active: boolean }) {
             <div className={styles.row}><strong>Image {index + 1}</strong>
               <XButton label={`Remove image ${index + 1}`} onClick={() => change({ images: content.images.filter((_, i) => i !== index) })} />
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className={styles.imageThumb} src={image.src} alt="" />
+            <ContentImg className={styles.imageThumb} src={image.src} alt="" />
             <label>Image description<input type="text" aria-label={`Image ${index + 1} description`} value={image.alt} maxLength={180} required
               onChange={event => updateImage(index, { alt: event.target.value })} /></label>
             <StyledSelect label={`Show image ${index + 1} on`} value={image.device} options={DEVICES}

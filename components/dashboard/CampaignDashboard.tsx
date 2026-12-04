@@ -5,20 +5,21 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { ContentContext } from '@/lib/content/context';
 import { ICONS } from '@/components/layout/NavIcons';
 import CampaignRotations from '@/components/dashboard/CampaignRotations';
-import OperatorGuides from '@/components/dashboard/OperatorGuides';
 import RecentCampaignChanges from '@/components/dashboard/RecentCampaignChanges';
-import PollControls from '@/components/dashboard/PollControls';
-import PageMaintenance from '@/components/dashboard/PageMaintenance';
 import PageVisibility from '@/components/dashboard/PageVisibility';
-import NavigationEditor from '@/components/dashboard/NavigationEditor';
-import SkinShopReview from '@/components/dashboard/SkinShopReview';
-import SiteUpdates from '@/components/dashboard/SiteUpdates';
-import ReleaseQueue, { type ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
+import type { ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
 import styles from '@/components/dashboard/CampaignEditor.module.css';
 import navigationStyles from '@/components/dashboard/NavigationEditor.module.css';
 import CampaignEditor, { type Catalog } from '@/components/dashboard/CampaignEditor';
 import PageHeader from '@/components/ui/PageHeader';
 
+const OperatorGuides = dynamic(() => import('@/components/dashboard/OperatorGuides'), { ssr: false });
+const PollControls = dynamic(() => import('@/components/dashboard/PollControls'), { ssr: false });
+const PageMaintenance = dynamic(() => import('@/components/dashboard/PageMaintenance'), { ssr: false });
+const NavigationEditor = dynamic(() => import('@/components/dashboard/NavigationEditor'), { ssr: false });
+const SkinShopReview = dynamic(() => import('@/components/dashboard/SkinShopReview'), { ssr: false });
+const SiteUpdates = dynamic(() => import('@/components/dashboard/SiteUpdates'), { ssr: false });
+const ReleaseQueue = dynamic(() => import('@/components/dashboard/ReleaseQueue'), { ssr: false });
 const OfflineEvents = dynamic(() => import('@/components/dashboard/OfflineEvents'), { ssr: false });
 
 export interface DashboardProps { catalog: Catalog | null; historyId?: string; sample?: boolean; sampleReleases?: ReleaseQueueClient }

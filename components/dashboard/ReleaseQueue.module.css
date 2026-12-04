@@ -27,6 +27,7 @@
 .history { border-top: 1px solid var(--line-soft); }
 .history summary { min-height: var(--control-h); line-height: var(--control-h); cursor: pointer; }
 .historyControls { display: grid; gap: 8px; margin-bottom: 8px; }
+.historyChips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .historyControls input[type="search"] { width: 100%; min-width: 0; }
 .historyList { max-height: 28rem; overflow-y: auto; padding-inline-end: 2px; }
 .fieldLabel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }

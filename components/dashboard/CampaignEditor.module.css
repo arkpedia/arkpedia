@@ -68,9 +68,8 @@
 .guideControls, .guideHeading { display: flex; flex-wrap: wrap; align-items: end; gap: var(--heading-gap); }
 .guideHeading { justify-content: space-between; align-items: center; margin-bottom: var(--heading-gap); }
 .guideHeading h2, .guideSidebar h3 { margin: 0; }
-.guideTitle { text-transform: none; }
 .guideLockHint { margin: 0 0 8px; padding: 6px 8px; border-radius: var(--radius); border: 1px solid var(--amber); color: var(--amber); font-size: 0.8rem; }
-.guideItemBadge { margin-inline-start: auto; padding: 1px 6px; border-radius: 999px; font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid var(--teal); color: var(--teal); background: var(--teal-dim); flex: none; }
+.guideItemBadge { margin-inline-start: auto; padding: 1px 6px; border-radius: var(--radius-control); font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid var(--teal); color: var(--teal); background: var(--teal-dim); flex: none; }
 .entryActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pollHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 .pollActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

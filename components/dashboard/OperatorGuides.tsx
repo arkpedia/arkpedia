@@ -313,7 +313,7 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
           ) : (
             <>
               <div className={styles.guideHeading}>
-                <h2 className={`section-title ${styles.guideTitle}`}>{field.title}</h2>
+                <h2 className="section-title">{field.title}</h2>
                 <a
                   className="ghost"
                   href={`${publicSiteOrigin(sample)}${operatorHref(name, value.kind === 'mastery' ? 'mastery' : 'guides')}`}

@@ -7,7 +7,6 @@ export function publicSiteOrigin(sample = false): string {
   if (sample) return PREVIEW_ORIGIN;
   if (typeof window !== 'undefined') {
     const host = window.location.hostname.toLowerCase();
-    if (host === 'localhost' || host === '127.0.0.1') return window.location.origin;
     if (host.includes('preview') || host.includes('staging')) return PREVIEW_ORIGIN;
   }
   return LIVE_ORIGIN;
@@ -62,8 +61,11 @@ export function formatLocalTimePreview(isoOrUtc: string): string | null {
   const date = new Date(normalized);
   if (Number.isNaN(date.getTime())) return null;
   const local = new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
     timeZoneName: 'short',
   }).format(date);
   const utc = `${new Intl.DateTimeFormat('en-GB', {
