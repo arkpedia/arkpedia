@@ -11,6 +11,7 @@ import {
   validatePresetContents, writeCcbPresets,
 } from '../../lib/ccb/presets';
 import { TEAM_PRESET_KEY } from '../../lib/ccb/teamPreset';
+import { buildYouTubeSearchUrl, matchBattleplanVideos } from '../../lib/ccb/videos';
 
 const { batches } = archive as unknown as MatrixArchive;
 const patriot = batches[0].stages[0];
@@ -114,4 +115,65 @@ test('resolvedDescription strips Arknights rich-text tags and decodes HTML entit
     description: '<@ba.vup>ATK +20%</> &amp; <Guerrilla Shieldguard Leaders> gain &lt;Shield&gt;',
   });
   assert.equal(resolvedDescription(sample), 'ATK +20% & <Guerrilla Shieldguard Leaders> gain <Shield>');
+});
+
+test('matchBattleplanVideos ranks map/stage guides and clears and builds YouTube search fallback URLs', () => {
+  const sampleVideos = [
+    {
+      videoId: 'v-ccb-map',
+      title: 'Arknights CCB #5 Cursed Bonefield Risk 800 Clear Guide',
+      url: 'https://www.youtube.com/watch?v=v-ccb-map',
+      thumbnail: 'https://i.ytimg.com/vi/v-ccb-map/hqdefault.jpg',
+      publishedAt: '2026-11-20T00:00:00Z',
+      channelLabel: 'KyostinV',
+      isLivestream: false,
+      liveStatus: 'none' as const,
+    },
+    {
+      videoId: 'v-hcm-stage',
+      title: 'Arknights HCM 7-18 Max Score Clear',
+      url: 'https://www.youtube.com/watch?v=v-hcm-stage',
+      thumbnail: 'https://i.ytimg.com/vi/v-hcm-stage/hqdefault.jpg',
+      publishedAt: '2026-11-22T00:00:00Z',
+      channelLabel: 'Dr. Leon',
+      isLivestream: false,
+      liveStatus: 'none' as const,
+    },
+    {
+      videoId: 'v-unrelated',
+      title: 'Arknights Top 10 Operator Skins Showcase',
+      url: 'https://www.youtube.com/watch?v=v-unrelated',
+      thumbnail: 'https://i.ytimg.com/vi/v-unrelated/hqdefault.jpg',
+      publishedAt: '2026-11-25T00:00:00Z',
+      channelLabel: 'Showcase',
+      isLivestream: false,
+      liveStatus: 'none' as const,
+    },
+  ];
+
+  const ccbMatches = matchBattleplanVideos(sampleVideos, {
+    mode: 'ccb',
+    seasonNumber: 5,
+    seasonName: 'Operation Arclight',
+    mapName: 'Cursed Bonefield',
+  });
+  assert.equal(ccbMatches.length, 1);
+  assert.equal(ccbMatches[0].video.videoId, 'v-ccb-map');
+  assert.equal(ccbMatches[0].kind, 'guides');
+
+  const hcmMatches = matchBattleplanVideos(sampleVideos, {
+    mode: 'matrix',
+    seasonNumber: 1,
+    seasonName: 'Batch #1',
+    mapName: 'Death of a Patriot',
+    stageCode: '7-18',
+  });
+  assert.equal(hcmMatches.length, 1);
+  assert.equal(hcmMatches[0].video.videoId, 'v-hcm-stage');
+  assert.equal(hcmMatches[0].kind, 'clears');
+
+  assert.match(
+    buildYouTubeSearchUrl({ mode: 'matrix', seasonNumber: 1, mapName: 'Death of a Patriot', stageCode: '7-18' }),
+    /youtube\.com\/results\?search_query=Arknights\+Holographic\+Combat\+Matrix\+7-18\+clear\+guide/,
+  );
 });

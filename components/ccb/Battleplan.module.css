@@ -151,24 +151,51 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 6px 12px;
   padding: 6px var(--card-inset);
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-frame);
 }
+.sectionNav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.sectionAnchor,
+.stageAnchor {
+  min-width: 0;
+  scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) + 24px);
+}
+.stageAnchor {
+  display: flex;
+  flex-direction: column;
+}
 .workspaceActions, .riskReadout, .dialogActions { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .workspaceActions { white-space: nowrap; }
 .riskReadout { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
 .riskReadout output { min-width: 5ch; font: 700 15px var(--font-display); color: var(--text-bright); }
-.resultsGrid { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: start; gap: 12px; }
-/* The Matrix draws its indicators above, across the page: no rail. */
-.resultsGrid.noRail { grid-template-columns: minmax(0, 1fr); }
-.results { display: grid; gap: 12px; min-width: 0; }
-.overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.stageBand {
+  display: grid;
+  grid-template-columns: 280px auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) + 24px);
+}
+/* HCM draws its indicators above, and expanded Risk Canvas covers the map band. */
+.stageBand.fullWidth { grid-template-columns: minmax(0, 1fr); }
+.canvasHandle {
+  align-self: center;
+  min-width: 28px;
+  padding: 24px 6px;
+  font-size: 18px;
+  line-height: 1;
+}
 .riskRail {
-  position: sticky;
-  top: calc(var(--nav-h, 60px) + var(--control-h) + 24px);
   max-height: calc(100dvh - var(--nav-h, 60px) - var(--control-h) - 36px);
   overflow: auto;
   scrollbar-gutter: stable;
@@ -202,7 +229,7 @@
   font-size: 12px;
   color: var(--text-dim);
 }
-.enemySection { padding: var(--card-inset); display: grid; align-content: start; gap: 6px; }
+.enemySection { padding: var(--card-inset); display: grid; align-content: start; gap: 8px; scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) + 24px); }
 .enemyGrid {
   --enemy-gap: 4px;
   --enemy-min: 38px;
@@ -250,16 +277,14 @@
 .dialogBody { display: grid; gap: 12px; min-width: 0; padding: var(--card-inset); overflow: auto; overscroll-behavior: contain; }
 
 @media (max-width: 1120px) {
-  .resultsGrid { grid-template-columns: minmax(0, 1fr); }
-  .riskRail { display: none; }
+  .stageBand { grid-template-columns: minmax(0, 1fr); }
+  .riskRail, .canvasHandle { display: none; }
   .mobileRisks { display: inline-flex; }
 }
-@media (max-width: 900px) {
-  .overview { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 720px) {
-  .squadAnchor { scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) + var(--control-h) + 24px); }
+  .squadAnchor, .sectionAnchor, .stageBand, .stageAnchor, .enemySection { scroll-margin-top: calc(var(--nav-h, 60px) + var(--control-h) * 3 + 24px); }
   .workspaceBar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-inline: 6px; }
+  .sectionNav { gap: 4px; }
   .workspaceActions { gap: 4px; flex-wrap: wrap; }
   .riskReadout { margin-inline-start: auto; gap: 3px; }
   .workspace:not([data-mode="matrix"]) .riskReadout .kicker { display: none; }
@@ -268,12 +293,14 @@
   .enemyGrid { --enemy-gap: 3px; --enemy-min: 28px; --enemy-max: 42px; }
 }
 @media (max-width: 390px) {
+  .sectionNav > a,
   .workspaceActions > :is(button, a) { padding-inline: 8px; }
   .risksDialog .dialogHead { gap: 4px; padding-inline: 8px; }
   .risksDialog .dialogActions { gap: 4px; }
   .risksDialog .dialogActions > button:first-of-type { padding-inline: 8px; }
 }
 @media (max-width: 350px) {
+  .sectionNav > a,
   .workspaceActions > :is(button, a) { padding-inline: 5px; }
   .riskReadout output { min-width: auto; }
   .risksDialog .dialogHead { display: grid; grid-template-columns: minmax(0, 1fr) auto; }

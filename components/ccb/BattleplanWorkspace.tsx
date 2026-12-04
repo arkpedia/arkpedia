@@ -9,6 +9,8 @@ import SeasonHub from './SeasonHub';
 import { CCB_TEXT as T } from './strings';
 import OperatorComparison from './OperatorComparison';
 import ContractBoard, { ContractTree } from './ContractBoard';
+import RiskCanvas from './RiskCanvas';
+import BattleplanGuides from './BattleplanGuides';
 import StatComparison, { StatGlyph, formatStatValue, statChange } from './StatComparison';
 import {
   activeModifierSummaries, board, groupComplete, maximumRisk, modifiedStats,
@@ -41,6 +43,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
   const [selections, setSelections] = useState<Record<string, string[]>>(initialUrl.selections);
   const [enemyId, setEnemy] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'map' | 'stage' | 'risks' | 'modifiers' | 'enemy' | 'presets' | null>(null);
+  const [riskCanvasOpen, setRiskCanvasOpen] = useState(false);
   const [activeRiskGroup, setActiveRiskGroup] = useState<string | null>(null);
   const [handbook, setHandbook] = useState<BattleplanEnemy | null>(null);
   const squad = useRef<HTMLDivElement>(null);
@@ -218,8 +221,15 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
           <span className={styles.kicker}>{matrixStage ? `${MATRIX_TEXT.batch(season.number)} · ${matrixStage.code}` : T.seasonLabel(season.number)} · {map.area}</span>
         </div>
       </div>
-      <div className={styles.workspaceActions}>
+      <nav className={styles.sectionNav} aria-label="Jump to section">
         <a href="#ccb-battlefields" className="ghost btn-sm">{matrixMode ? MATRIX_TEXT.stagesJump : 'Battlefields'}</a>
+        {matrixMode && <a href="#ccb-indicators" className="ghost btn-sm">Indicators</a>}
+        <a href="#ccb-stage" className="ghost btn-sm">Stage</a>
+        <a href="#ccb-enemies" className="ghost btn-sm">Enemies</a>
+        <a href="#ccb-squad" className="ghost btn-sm">Operators</a>
+        <a href="#ccb-guides" className="ghost btn-sm">Guides</a>
+      </nav>
+      <div className={styles.workspaceActions}>
         <button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={!details?.preview && !details?.fullPreview && !details?.layout}
           aria-label={T.mapOpen(map.name)} onClick={() => setDialog('map')}>Map</button>
         {!matrixMode && <button type="button" className={`ghost btn-sm ${styles.mobileRisks}`} aria-haspopup="dialog" onClick={() => openRisks(null)}>Risks</button>}
@@ -232,48 +242,91 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       </div>
     </div>
 
-    {matrixStage && <MatrixBoard key={matrixStage.id} stage={matrixStage} selected={selected}
-      onToggle={id => updateSelection(current => toggleIndicator(matrixStage, current, id))}
-      onClear={() => updateSelection(() => initial)} />}
-    <div className={`${styles.resultsGrid} ${matrixMode ? styles.noRail : ''}`}>
-      {!matrixMode && <aside className={`panel ${styles.riskRail}`}>{renderRiskBoard(true)}</aside>}
-      <div className={styles.results}>
-        <div className={styles.overview}>
-          <BattleplanStage map={map} contracts={active} onOpenMap={() => setDialog('map')} onOpenStage={() => setDialog('stage')} />
-          <section className={`panel ${styles.enemySection}`} aria-label={T.enemies}>
-            <div className={styles.row}><h2 className="section-title">Enemies</h2>
-              {enemy && <button className="ghost btn-sm" type="button" aria-haspopup="dialog" onClick={() => setDialog('enemy')}>Enemy stats</button>}
-            </div>
-            {!!enemies.length && <div className={styles.enemyGrid} role="group" aria-label={T.enemies}
-              style={{ '--enemy-columns': Math.min(enemies.length, 9) } as CSSProperties}>
-              {enemies.map(row => <button type="button" key={row.id} className={`btn-bare ${styles.enemyTile}`}
-                aria-label={row.name} aria-pressed={row.id === enemy?.id}
-                data-off={!fielded(row) || undefined} title={fielded(row) ? row.name : `${row.name} · ${T.conditional}`} onClick={() => setEnemy(row.id)}>
-                {row.icon ? <ContentImg src={row.icon} alt="" width={48} height={48} /> : <span className={styles.enemyBlank}>{row.name[0]}</span>}
-              </button>)}
-            </div>}
-            {enemy && enemyStats ? <div className={styles.enemySummary}>
-              <strong title={enemy.name}>{enemy.name}</strong>
-              <dl>{ENEMY_STATS.map(key => {
-                const change = statChange(enemy.stats[key] ?? null, enemyStats[key] ?? null);
-                return <div key={key}>
-                  <dt><StatGlyph stat={key} />{key.toUpperCase()}</dt>
-                  <dd>{formatStatValue(enemyStats[key] ?? null)} <small className={change?.direction}>{change?.text}</small></dd>
-                </div>;
-              })}</dl>
-            </div> : <p className={styles.empty}>{details ? 'No enemy records are available for this map.' : T.noStage}</p>}
-          </section>
-        </div>
-        <div id="ccb-squad" ref={squad} className={styles.squadAnchor} tabIndex={-1}>
-          <OperatorComparison operators={operators} icons={operatorIcons ?? {}} contracts={active}
-            presetBoard={dialog === 'presets' ? {
-              mode, matrix: matrixMode ? matrix : undefined,
-              seasons, currentRisks: { seasonId: season.id, mapId: map.id, contracts: selected },
-              onLoadRisks: loadRisks, onClose: close,
-            } : null} />
-        </div>
-      </div>
+    {matrixStage && <div id="ccb-indicators" className={styles.sectionAnchor}>
+      <MatrixBoard key={matrixStage.id} stage={matrixStage} selected={selected}
+        onToggle={id => updateSelection(current => toggleIndicator(matrixStage, current, id))}
+        onClear={() => updateSelection(() => initial)} />
+    </div>}
+
+    <div id="ccb-stage" className={`${styles.stageBand} ${matrixMode || riskCanvasOpen ? styles.fullWidth : ''}`}>
+      {!matrixMode && riskCanvasOpen ? (
+        <RiskCanvas
+          key={identity}
+          map={map}
+          names={names}
+          selected={selected}
+          score={score}
+          max={max}
+          activeGroupId={activeRiskGroup}
+          onSelect={contract => updateSelection(current => toggleContract(current, contract, all))}
+          onClear={() => updateSelection(() => [])}
+          onOpenModifiers={() => setDialog('modifiers')}
+          onBack={() => setRiskCanvasOpen(false)}
+        />
+      ) : (
+        <>
+          {!matrixMode && (
+            <>
+              <aside className={`panel ${styles.riskRail}`}>{renderRiskBoard(true)}</aside>
+              <button
+                type="button"
+                className={`ghost ${styles.canvasHandle}`}
+                aria-label="Expand risks canvas"
+                aria-expanded={false}
+                title="Expand risks canvas"
+                onClick={() => setRiskCanvasOpen(true)}
+              >
+                »
+              </button>
+            </>
+          )}
+          <div className={styles.stageAnchor}>
+            <BattleplanStage map={map} contracts={active} onOpenMap={() => setDialog('map')} onOpenStage={() => setDialog('stage')} />
+          </div>
+        </>
+      )}
     </div>
+
+    <section id="ccb-enemies" className={`panel ${styles.enemySection}`} aria-label={T.enemies}>
+      <div className={styles.row}><h2 className="section-title">Enemies</h2>
+        {enemy && <button className="ghost btn-sm" type="button" aria-haspopup="dialog" onClick={() => setDialog('enemy')}>Enemy stats</button>}
+      </div>
+      {!!enemies.length && <div className={styles.enemyGrid} role="group" aria-label={T.enemies}
+        style={{ '--enemy-columns': Math.min(enemies.length, 16) } as CSSProperties}>
+        {enemies.map(row => <button type="button" key={row.id} className={`btn-bare ${styles.enemyTile}`}
+          aria-label={row.name} aria-pressed={row.id === enemy?.id}
+          data-off={!fielded(row) || undefined} title={fielded(row) ? row.name : `${row.name} · ${T.conditional}`} onClick={() => setEnemy(row.id)}>
+          {row.icon ? <ContentImg src={row.icon} alt="" width={48} height={48} /> : <span className={styles.enemyBlank}>{row.name[0]}</span>}
+        </button>)}
+      </div>}
+      {enemy && enemyStats ? <div className={styles.enemySummary}>
+        <strong title={enemy.name}>{enemy.name}</strong>
+        <dl>{ENEMY_STATS.map(key => {
+          const change = statChange(enemy.stats[key] ?? null, enemyStats[key] ?? null);
+          return <div key={key}>
+            <dt><StatGlyph stat={key} />{key.toUpperCase()}</dt>
+            <dd>{formatStatValue(enemyStats[key] ?? null)} <small className={change?.direction}>{change?.text}</small></dd>
+          </div>;
+        })}</dl>
+      </div> : <p className={styles.empty}>{details ? 'No enemy records are available for this map.' : T.noStage}</p>}
+    </section>
+
+    <div id="ccb-squad" ref={squad} className={styles.squadAnchor} tabIndex={-1}>
+      <OperatorComparison operators={operators} icons={operatorIcons ?? {}} contracts={active}
+        presetBoard={dialog === 'presets' ? {
+          mode, matrix: matrixMode ? matrix : undefined,
+          seasons, currentRisks: { seasonId: season.id, mapId: map.id, contracts: selected },
+          onLoadRisks: loadRisks, onClose: close,
+        } : null} />
+    </div>
+
+    <BattleplanGuides
+      mode={mode}
+      seasonNumber={season.number}
+      seasonName={season.name}
+      mapName={map.name}
+      stageCode={matrixStage?.code}
+    />
 
     {dialog === 'map' && details && <BattleplanDialog wide label={`${map.name}: ${T.map}`} onClose={close}>
       <BattleplanStageDetails map={map} contracts={active} />
