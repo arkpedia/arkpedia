@@ -85,6 +85,7 @@ jobs:
   publish:
     needs: [authorize, build]
     if: github.ref == 'refs/heads/main'
+    environment: preview
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
