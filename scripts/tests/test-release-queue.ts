@@ -7,6 +7,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { releaseGateway, type ReleaseGateway } from '../../lib/release-queue/github';
+import { inferReviewPaths } from '../../lib/release-queue/paths';
 import { releaseQueue } from '../../lib/release-queue/service';
 import { releaseStore } from '../../lib/release-queue/store';
 import { reviewPaths, type ReleaseCandidate, type ReleaseCommand } from '../../lib/release-queue/types';
@@ -448,4 +449,113 @@ test('GitHub uses the exact reviewed test merge and a non-forced update', async 
   assert.equal(writes, 0);
   await gateway.advance(C);
   assert.equal(writes, 1);
+});
+
+test('inferReviewPaths maps changed repo files to deduplicated reader-facing routes', () => {
+  assert.deepEqual(
+    inferReviewPaths([
+      'pages/pulls.tsx',
+      'pages/game-modes/ccb.tsx',
+      'pages/index.tsx',
+      'pages/operators/[id].tsx',
+      'pages/events/[slug].tsx',
+      'pages/stages/[...slug].tsx',
+    ]),
+    ['/pulls', '/game-modes/ccb', '/', '/operators', '/events', '/stages'],
+  );
+
+  assert.deepEqual(
+    inferReviewPaths([
+      'pages/api/dashboard/releases.ts',
+      'pages/dashboard/campaigns.tsx',
+      'pages/dev/ui.tsx',
+      'pages/_app.tsx',
+      'pages/404.tsx',
+      'components/dashboard/ReleaseQueue.tsx',
+      'lib/release-queue/github.ts',
+      'lib/site-updates/types.ts',
+      'lib/skin-shop-review/store.ts',
+      'lib/page-visibility/store.ts',
+      'lib/sponsors/store.ts',
+    ]),
+    ['/admin-preview'],
+  );
+
+  assert.deepEqual(
+    inferReviewPaths([
+      'components/ccb/Board.tsx',
+      'lib/dps/calc.ts',
+      'components/gacha/Sim.tsx',
+      'styles/skins/Card.module.css',
+      'components/schedule/Timeline.tsx',
+      'lib/base/optimizer.ts',
+      'components/music/Player.tsx',
+      'lib/enemies/data.ts',
+    ]),
+    ['/game-modes/ccb', '/dps', '/pulls', '/skins', '/events', '/base', '/music', '/stages'],
+  );
+
+  assert.deepEqual(
+    inferReviewPaths([
+      'components/community/Grid.tsx',
+      'components/offline-events/Map.tsx',
+      'components/polls/Chart.tsx',
+      'components/home/Hero.tsx',
+      'pages/operators/index.tsx',
+    ]),
+    ['/world', '/polls', '/', '/operators'],
+  );
+
+  assert.deepEqual(inferReviewPaths(['README.md', 'pages/api/health.ts', 'scripts/deploy/check.mjs']), ['/']);
+
+  const manyFiles = Array.from({ length: 15 }, (_, index) => `pages/route-${index}.tsx`);
+  const capped = inferReviewPaths(manyFiles);
+  assert.equal(capped.length, 8);
+  assert.deepEqual(capped, manyFiles.slice(0, 8).map((_, index) => `/route-${index}`));
+});
+
+test('staged snapshot suggests the unqueued merged PR and clears suggestion once queued', async () => {
+  const { db, close } = database();
+  try {
+    const app = stagedChecksApp();
+    const store = releaseStore(db);
+    const { fetcher, state } = stagedReleaseProviders('fixture-github', app);
+    state.authenticatedCheckStatus = 200;
+    const gateway = releaseGateway('fixture-github', fetcher, 'fixture-cloudflare', app.configuration);
+    const queue = releaseQueue(store, gateway);
+
+    const before = await queue.snapshot();
+    assert.equal(before.readySource, null);
+    assert.deepEqual(before.suggested, {
+      source: stagedSource,
+      pullRequest: stagedPr,
+      title: 'Staged planner update',
+      paths: ['/pull-planner', '/admin-preview'],
+    });
+
+    const queued = await queue.run({ action: 'queue', pullRequest: stagedPr, paths: before.suggested!.paths }, actor);
+    assert.equal(queued.readySource, stagedSource);
+    assert.equal(queued.suggested, null);
+  } finally { close(); }
+});
+
+test('staged snapshot ignores suggestion errors without failing the queue load', async () => {
+  const { db, close } = database();
+  try {
+    const store = releaseStore(db);
+    const { fetcher } = stagedReleaseProviders();
+    const failingFetcher: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('/commits/' + stagedSource + '/pulls')) {
+        return Response.json({ message: 'Forbidden' }, { status: 403 });
+      }
+      return fetcher(input, init);
+    };
+    const gateway = releaseGateway('fixture-github', failingFetcher, 'fixture-cloudflare');
+    const queue = releaseQueue(store, gateway);
+    const snap = await queue.snapshot();
+    assert.equal(snap.previewSource, stagedSource);
+    assert.equal(snap.readySource, null);
+    assert.equal(snap.suggested, null);
+  } finally { close(); }
 });

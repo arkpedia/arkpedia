@@ -1,7 +1,8 @@
 import { approvePilotRelease, approvePreviewSource } from '../../scripts/deploy/release-approval.mjs';
-import { LIVE_ORIGIN, PREVIEW_ORIGIN, matchesStagedReview, validCommit, type ReleaseCandidate, type ReleaseEntry } from './types';
+import { LIVE_ORIGIN, PREVIEW_ORIGIN, matchesStagedReview, validCommit, type ReleaseCandidate, type ReleaseEntry, type SuggestedRelease } from './types';
 import { cloudflareReleases, ReleaseProviderError } from './cloudflare';
 import { checksAppToken, GitHubError } from './github-auth';
+import { inferReviewPaths } from './paths';
 
 const repo = 'arkpedia/arkpedia';
 const repositoryId = 1455377998;
@@ -16,6 +17,7 @@ interface PullRequest {
   state: string;
   draft: boolean;
   merged?: boolean;
+  merged_at?: string | null;
   title: string;
   mergeable: boolean | null;
   merge_commit_sha: string | null;
@@ -177,6 +179,23 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
       const { source, fingerprint, reviewOrigin, version } = build;
       return { source, fingerprint, reviewOrigin, version, base: live.source, pullRequest, title: pr.title, paths };
     },
+    async suggest(source: string): Promise<SuggestedRelease | null> {
+      if (!validCommit(source)) return null;
+      try {
+        const pulls = await github<PullRequest[]>(`${prefix}/commits/${source}/pulls?per_page=5`);
+        const pr = pulls.find(item => (item.merged || Boolean(item.merged_at))
+          && item.base.ref === 'main'
+          && ownsRepository(item.base.repo)
+          && ownsRepository(item.head.repo)
+          && item.merge_commit_sha === source);
+        if (!pr) return null;
+        const files = await github<{ filename: string }[]>(`${prefix}/pulls/${pr.number}/files?per_page=100`)
+          .catch(() => []);
+        return { source, pullRequest: pr.number, title: pr.title, paths: inferReviewPaths(files.map(file => file.filename)) };
+      } catch {
+        return null;
+      }
+    },
     activate: cloudflare.activate,
     verify: cloudflare.verify,
   };
@@ -185,4 +204,9 @@ export function releaseGateway(token?: string, request: typeof fetch = fetch, cl
   return { review, advance, deployment, rejected, main, identity, includesRelease, enabled: !!(token || cloudflareToken), ...(staged && { staged }) };
 }
 
-export type ReleaseGateway = ReturnType<typeof releaseGateway>;
+type RawReleaseGateway = ReturnType<typeof releaseGateway>;
+export type ReleaseGateway = Omit<RawReleaseGateway, 'staged'> & {
+  staged?: Omit<NonNullable<RawReleaseGateway['staged']>, 'suggest'> & {
+    suggest?: (source: string) => Promise<SuggestedRelease | null>;
+  };
+};

@@ -77,8 +77,14 @@ export function stagedReleaseProviders(githubToken: string | null = 'fixture-git
       }
       assert.equal(auth, githubToken ? 'Bearer ' + githubToken : null);
       if (resource === 'branches/main') return Response.json({ commit: { sha: state.main } });
+      if (resource === 'commits/' + stagedSource + '/pulls') return Response.json([{ number: stagedPr, title: 'Staged planner update',
+        state: 'closed', merged_at: '2026-11-29T00:00:00Z', merge_commit_sha: stagedSource, base: { ref: 'main', repo }, head: { repo } }]);
       if (resource === 'pulls/' + stagedPr) return Response.json({ number: stagedPr, title: 'Staged planner update',
         merged: true, merge_commit_sha: stagedSource, base: { ref: 'main', repo }, head: { repo } });
+      if (resource === 'pulls/' + stagedPr + '/files') return Response.json([
+        { filename: 'pages/pull-planner.tsx' },
+        { filename: 'components/dashboard/ReleaseQueue.tsx' },
+      ]);
       if (resource === 'actions/workflows/check.yml/runs') return Response.json({ workflow_runs: [{ ...check, id: state.checkRun }] });
       if (resource === 'actions/workflows/check.yml') return Response.json({ id: 101, path, name: 'Check', state: 'active' });
       if (resource === 'actions/runs/' + checkRun) return Response.json(check);

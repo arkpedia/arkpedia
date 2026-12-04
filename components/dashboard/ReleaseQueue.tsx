@@ -65,6 +65,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   const [dialog, setDialog] = useState<'queue' | 'note' | 'publish' | null>(null);
   const [pr, setPr] = useState('');
   const [paths, setPaths] = useState('');
+  const [queuePrefilled, setQueuePrefilled] = useState<string | null>(null);
   const [historyQuery, setHistoryQuery] = useState('');
   const [historyFilter, setHistoryFilter] = useState<'all' | 'published' | 'superseded'>('all');
   const [busy, setBusy] = useState(false);
@@ -87,6 +88,19 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   const current = !!entry && entry.source === data?.previewSource;
   const ready = !!entry && entry.source === data?.readySource;
   const reviewOrigin = entry?.state === 'superseded' ? null : data?.staged ? entry?.reviewOrigin : current ? PREVIEW_ORIGIN : null;
+  const suggested = data?.suggested && !data.entries.some(row => row.source === data.suggested?.source && row.state === 'queued')
+    ? data.suggested
+    : null;
+
+  function openQueueDialog() {
+    if (suggested && ((!pr.trim() && !paths.trim()) || (queuePrefilled !== null && queuePrefilled !== suggested.source))) {
+      setPr(String(suggested.pullRequest));
+      setPaths(suggested.paths.join('\n'));
+      setQueuePrefilled(suggested.source);
+    }
+    setError('');
+    setDialog('queue');
+  }
 
   function updateNote(next: UpdateContent | null) {
     setNote(next);
@@ -199,7 +213,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       if (command.action === 'queue') {
         const row = next.entries.find(row => row.source === next.previewSource && row.pullRequest === command.pullRequest);
         if (row) { setSelected(row.source); setNote(row.note); setNoteEdited(false); }
-        setPr(''); setPaths('');
+        setPr(''); setPaths(''); setQueuePrefilled(null);
       } else if (command.action === 'save-note') {
         setNote(next.entries.find(row => row.source === command.source)?.note ?? null);
         setNoteEdited(false);
@@ -275,12 +289,31 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       <div className={styles.toolbar}>
         <h2 className="section-title">Release queue</h2>
         <div className={styles.row}>
-          <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setDialog('queue')}>{data.staged ? 'Queue checked build' : 'Queue Preview'}</button>
+          <button type="button" className="ghost btn-sm" disabled={busy} onClick={openQueueDialog}>{data.staged ? 'Queue checked build' : 'Queue Preview'}</button>
           <button type="button" className="ghost btn-sm" disabled={busy} aria-label="Refresh queue" onClick={() => {
             if (!dirty || window.confirm('Discard the unsaved release note?')) void load();
           }}>Refresh</button>
         </div>
       </div>
+      {suggested && <div className={`panel ${styles.suggestion}`} role="region" aria-label="Detected staged build">
+        <div className={styles.suggestionInfo}>
+          <p className={styles.suggestionTitle}>
+            <strong>Staged build detected:</strong> PR #{suggested.pullRequest} — {suggested.title}
+          </p>
+          <div className={styles.suggestionPaths}>
+            {suggested.paths.map(path => <code key={path}>{path}</code>)}
+          </div>
+        </div>
+        <div className={styles.row}>
+          <button type="button" className="primary btn-sm" disabled={busy}
+            onClick={() => void send({ action: 'queue', pullRequest: suggested.pullRequest, paths: suggested.paths })}>
+            Queue PR #{suggested.pullRequest}
+          </button>
+          <button type="button" className="ghost btn-sm" disabled={busy} onClick={openQueueDialog}>
+            Review &amp; queue PR #{suggested.pullRequest}
+          </button>
+        </div>
+      </div>}
       <div className={styles.layout}>
         <div className={styles.list}>
           <section className={styles.active} aria-label="Active releases">
@@ -374,6 +407,9 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     {dialog === 'queue' && <ImportDialog title={data?.staged ? 'Queue a checked build' : 'Queue the current Preview'} onClose={() => setDialog(null)} dismissible={!busy}>
       <form className={styles.note} onSubmit={queue}>
         {message}
+        {suggested && pr === String(suggested.pullRequest) && (
+          <p className="hint">Auto-detected from staged build (PR #{suggested.pullRequest} — {suggested.title}). Edit if needed.</p>
+        )}
         <label>Pull request number<input type="number" min="1" step="1" required value={pr} onChange={event => setPr(event.target.value)} /></label>
         <label>Page paths, one per line<textarea rows={3} required value={paths} placeholder={'/pull-planner\n/schedule'} onChange={event => setPaths(event.target.value)} /></label>
         <div><button type="submit" className="primary btn-sm" disabled={busy}>Queue checked build</button></div>

@@ -22,6 +22,13 @@ export interface ReleaseEntry extends ReleaseCandidate {
   updatedAt?: number;
 }
 
+export interface SuggestedRelease {
+  source: string;
+  pullRequest: number;
+  title: string;
+  paths: string[];
+}
+
 export interface ReleaseQueueData {
   entries: ReleaseEntry[];
   previewSource: string | null;
@@ -29,6 +36,7 @@ export interface ReleaseQueueData {
   publicationEnabled: boolean;
   staged?: boolean;
   build?: { source: string; state: 'checking' | 'staging' | 'needs_review' };
+  suggested?: SuggestedRelease | null;
 }
 
 export type ReleaseCommand =

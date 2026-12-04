@@ -30,11 +30,13 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
       const readySource = !pending && ready
         ? entries.find(entry => entry.state === 'queued' && matchesStagedReview(entry, ready))?.source ?? null
         : null;
-      const [visible, build] = await Promise.all([
+      const shouldSuggest = Boolean(ready && !pending && readySource === null);
+      const [visible, build, suggested] = await Promise.all([
         archiveIncludedBuilds(entries, ready?.source),
         ready ? undefined : gateway.staged.buildStatus().catch(() => undefined),
+        shouldSuggest ? (gateway.staged.suggest?.(ready!.source).catch(() => null) ?? null) : null,
       ]);
-      return { entries: visible, previewSource: ready?.source ?? null, readySource, publicationEnabled: true, staged: true, build };
+      return { entries: visible, previewSource: ready?.source ?? null, readySource, publicationEnabled: true, staged: true, build, suggested };
     }
     const [entries, previewSource] = await Promise.all([
       store.list(), gateway.identity('staging').then(info => info.source).catch(() => null),
