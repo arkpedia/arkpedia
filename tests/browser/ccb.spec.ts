@@ -350,10 +350,12 @@ test('the inline stage replayer applies selected contracts, syncs operator team 
   await expect(stage.getByRole('heading', { name: 'Enemies', exact: true })).toHaveCount(0);
   await expect(stage.getByText('Contingency Contract Battleplan', { exact: true })).toHaveCount(0);
 
-  // Full-width enemy table reflects promoted replacement and fielded conditional enemy.
+  // Full-width enemy table reflects promoted replacement and fielded enemy.
   const enemies = page.locator('#ccb-enemies');
   await expect(enemies.getByText('Replaced by Arc Frontliner Leader', { exact: true })).toBeVisible();
-  const trafficTowerRow = enemies.locator('tbody tr').filter({ has: enemies.getByRole('button', { name: 'Traffic Tower', exact: true }) });
+  const trafficTowerRow = enemies.locator('tbody tr').filter({
+    has: enemies.getByRole('button', { name: "'Traffic Tower' Production Model", exact: true }),
+  });
   await expect(trafficTowerRow).not.toHaveAttribute('data-off', 'true');
 
   // Adding a Sniper to the CCB Operator Team syncs it into the Stage Deploy tray with the doubled contract DP cost.
@@ -439,8 +441,8 @@ test('Blood-Soaked Earth labels pollution separately from contract blocks', asyn
   await stage.getByRole('button', { name: 'Legend', exact: true }).click();
   const legend = stage.locator('.stage-legend-overlay.open');
   await expect(legend).toBeVisible();
-  await expect(legend.locator('.stage-legend-special')).toContainText('Originium Pollution');
-  await expect(legend.locator('.stage-legend-special')).toContainText('reduces their SP recovery');
+  await expect(legend.locator('.stage-legend-special').first()).toContainText('Originium Pollution');
+  await expect(legend.locator('.stage-legend-special').first()).toContainText('reduces their SP recovery');
   await expect(legend.locator('.stage-legend')).toContainText('Blocked by a contract');
   await stage.getByRole('button', { name: 'Legend', exact: true }).click();
   await expect(legend).toHaveCount(0);
