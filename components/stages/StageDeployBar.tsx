@@ -127,7 +127,7 @@ export default function StageDeployBar({
         <SearchInput
           className="stage-deploy-search"
           label="Search operators"
-          placeholder="Search operator or class..."
+          placeholder="Search operator or class"
           value={query}
           onChange={setQuery}
         />

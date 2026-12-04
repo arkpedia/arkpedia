@@ -425,7 +425,9 @@ test('the inline stage replayer applies selected contracts, syncs operator team 
     const tile = tiles.find(row => !blocked.includes(`${row.getAttribute('data-tile-row')},${row.getAttribute('data-tile-col')}`))!;
     return [tile.getAttribute('data-tile-row'), tile.getAttribute('data-tile-col')];
   }, await stage.locator('[data-blocked-tile]').evaluateAll(rows => rows.map(row => row.getAttribute('data-blocked-tile'))));
-  await stage.locator(`.stage-tile[data-tile-row="${open[0]}"][data-tile-col="${open[1]}"]`).click({ force: true });
+  const openTile = stage.locator(`.stage-tile[data-tile-row="${open[0]}"][data-tile-col="${open[1]}"]`);
+  await openTile.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await openTile.click({ force: true });
   const frame = (await stage.locator('.stage-aim-frame').boundingBox())!;
   await page.mouse.click(frame.x + frame.width * 0.85, frame.y + frame.height / 2);
   await expect(dp).toHaveText(String(before - cost));
