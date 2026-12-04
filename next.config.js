@@ -66,7 +66,7 @@ const nextConfig = {
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /\/ccb\/BattleplanLoader$/ }));
     // Client-only dashboard tabs open on the client and use the authenticated API.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
-      resourceRegExp: /^@\/components\/dashboard\/(OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates|ReleaseQueue)$/,
+      resourceRegExp: /^@\/components\/dashboard\/(OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates)$/,
     }));
     return config;
   },

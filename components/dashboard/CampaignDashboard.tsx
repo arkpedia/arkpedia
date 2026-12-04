@@ -7,7 +7,7 @@ import { ICONS } from '@/components/layout/NavIcons';
 import CampaignRotations from '@/components/dashboard/CampaignRotations';
 import RecentCampaignChanges from '@/components/dashboard/RecentCampaignChanges';
 import PageVisibility from '@/components/dashboard/PageVisibility';
-import type { ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
+import ReleaseQueue, { type ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
 import styles from '@/components/dashboard/CampaignEditor.module.css';
 import navigationStyles from '@/components/dashboard/NavigationEditor.module.css';
 import CampaignEditor, { type Catalog } from '@/components/dashboard/CampaignEditor';
@@ -19,7 +19,6 @@ const PageMaintenance = dynamic(() => import('@/components/dashboard/PageMainten
 const NavigationEditor = dynamic(() => import('@/components/dashboard/NavigationEditor'), { ssr: false });
 const SkinShopReview = dynamic(() => import('@/components/dashboard/SkinShopReview'), { ssr: false });
 const SiteUpdates = dynamic(() => import('@/components/dashboard/SiteUpdates'), { ssr: false });
-const ReleaseQueue = dynamic(() => import('@/components/dashboard/ReleaseQueue'), { ssr: false });
 const OfflineEvents = dynamic(() => import('@/components/dashboard/OfflineEvents'), { ssr: false });
 
 export interface DashboardProps { catalog: Catalog | null; historyId?: string; sample?: boolean; sampleReleases?: ReleaseQueueClient }
