@@ -23,10 +23,13 @@ interface ModalDialogProps {
   children: ReactNode;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * Shared native `<dialog>` wrapper for `.modal-overlay` / `.modal-box` dialogs.
  * Locks body scroll while open, routes Escape through `onCancel`, closes on backdrop click,
- * and restores prior focus on unmount.
+ * wraps Tab/Shift+Tab inside the dialog, and restores prior focus on unmount.
  */
 export default function ModalDialog({
   onClose,
@@ -43,6 +46,7 @@ export default function ModalDialog({
   children,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const innerBoxRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef(onClose);
   const dismissibleRef = useRef(dismissible);
   const initialFocusRefHolder = useRef(initialFocusRef);
@@ -83,12 +87,37 @@ export default function ModalDialog({
         event.stopPropagation();
         if (dismissibleRef.current) closeRef.current();
       }}
+      onKeyDown={(event) => {
+        if (!dismissibleRef.current || event.key !== 'Tab') return;
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const target = event.target as HTMLElement | null;
+        if (target?.closest('dialog[open]') !== dialog) return;
+        const box = innerBoxRef.current;
+        const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+          (el) => el.tabIndex >= 0 && el.getClientRects().length > 0,
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = dialog.ownerDocument.activeElement;
+        if (event.shiftKey && (active === first || active === dialog || active === box || !dialog.contains(active))) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+          event.preventDefault();
+          first.focus();
+        }
+      }}
       onClick={(event) => {
         if (dismissibleRef.current && event.target === event.currentTarget) closeRef.current();
       }}
     >
       <div
-        ref={boxRef}
+        ref={(el) => {
+          innerBoxRef.current = el;
+          if (boxRef) boxRef.current = el;
+        }}
         tabIndex={boxTabIndex}
         className={`modal-box${className ? ` ${className}` : ''}`}
         onClick={(event) => event.stopPropagation()}
