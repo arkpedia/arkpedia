@@ -354,7 +354,7 @@ test('the inline stage replayer applies selected contracts, syncs operator team 
   const enemies = page.locator('#ccb-enemies');
   await expect(enemies.getByText('Replaced by Arc Frontliner Leader', { exact: true })).toBeVisible();
   const trafficTowerRow = enemies.locator('tbody tr').filter({
-    has: enemies.getByRole('button', { name: /Traffic Tower/ }),
+    has: page.getByRole('button', { name: /Traffic Tower/ }),
   });
   await expect(trafficTowerRow).not.toHaveAttribute('data-off', 'true');
 
@@ -603,7 +603,7 @@ test('a Matrix indicator that fields enemies puts them on the inline stage repla
   await page.locator('section[class*="Matrix_board"]').getByRole('button', { name: /Guerrilla Shieldguard Leaders> will appear at start/ }).click();
   await expect(counter).toContainText('9/38');
   const enemies = page.locator('#ccb-enemies');
-  const shieldguardRow = enemies.locator('tbody tr').filter({ has: enemies.getByRole('button', { name: 'Guerrilla Shieldguard Leader', exact: true }) });
+  const shieldguardRow = enemies.locator('tbody tr').filter({ has: page.getByRole('button', { name: 'Guerrilla Shieldguard Leader', exact: true }) });
   await expect(shieldguardRow).not.toHaveAttribute('data-off', 'true');
 });
 
