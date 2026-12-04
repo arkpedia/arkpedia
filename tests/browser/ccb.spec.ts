@@ -362,10 +362,13 @@ test('the inline stage replayer applies selected contracts, syncs operator team 
   await addOperator(page, 'Angelina');
   await stage.getByRole('button', { name: 'Deploy', exact: true }).click();
   await expect(stage.getByRole('button', { name: 'Team (1)', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // In Team mode, operators use their Operator Team builds so the manual E0/E1/E2 switch is hidden.
+  await expect(stage.getByRole('group', { name: 'Promotion', exact: true })).toHaveCount(0);
   const angelinaTile = stage.locator('.stage-deploy-op[title*="Angelina"]');
   await expect(angelinaTile).toBeVisible();
   await expect.poll(async () => Number(await angelinaTile.locator('.stage-deploy-op-cost').innerText())).toBeGreaterThanOrEqual(28);
   await stage.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(stage.getByRole('group', { name: 'Promotion', exact: true })).toBeVisible();
 
   const dp = stage.locator('.stage-hud-dp-value');
   const before = Number(await dp.innerText());
@@ -628,6 +631,28 @@ test('the 2D replayer steps waves and desktop RiskCanvas jumps between categorie
   await restrictionsChip.click();
   await expect(restrictionsChip).toHaveAttribute('aria-pressed', 'true');
   await expect(canvas.getByRole('region', { name: 'Restrictions', exact: true })).toBeFocused();
+  // Smooth cursor-anchored pinch/Ctrl+wheel zoom: small deltaY zooms gently and shifts transform toward cursor.
+  await canvas.getByRole('button', { name: 'Reset', exact: true }).click();
+  const viewport = canvas.locator('[data-ccb-canvas-viewport]');
+  const stageEl = canvas.locator('[data-ccb-canvas-stage]');
+  const box = (await viewport.boundingBox())!;
+  await viewport.dispatchEvent('wheel', {
+    ctrlKey: true,
+    deltaY: -10,
+    clientX: box.x + box.width * 0.75,
+    clientY: box.y + box.height * 0.75,
+  });
+  await expect.poll(async () => {
+    const t = await stageEl.evaluate(el => (el as HTMLElement).style.transform);
+    const match = t.match(/translate3d\(([-\d.]+)px,\s*([-\d.]+)px,\s*0(?:px)?\)\s*scale\(([-\d.]+)\)/);
+    return match ? Number(match[3]) : 1;
+  }).toBeGreaterThan(1.01);
+  const transformAfter = await stageEl.evaluate(el => (el as HTMLElement).style.transform);
+  const parsed = transformAfter.match(/translate3d\(([-\d.]+)px,\s*([-\d.]+)px,\s*0(?:px)?\)\s*scale\(([-\d.]+)\)/)!;
+  const [, tx, ty, tz] = parsed.map(Number);
+  expect(tz).toBeLessThan(1.05);
+  expect(tx).toBeLessThan(0);
+  expect(ty).toBeLessThan(0);
   await canvas.getByRole('button', { name: '« Back to map', exact: true }).click();
   await expect(canvas).toHaveCount(0);
   await expect(stage).toBeVisible();

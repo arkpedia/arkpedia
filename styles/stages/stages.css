@@ -148,7 +148,7 @@
 /* Words that are worth their room on a desktop and are noise on a phone. */
 .wide-only { display: inline; }
 
-.stage-mapwrap { overflow-x: scroll; }
+.stage-mapwrap { overflow-x: auto; overflow-y: hidden; }
 /* The map is a dark diagram in BOTH themes -- its tile colours are the game's
    (lib/stages/stageTiles.ts) -- so what marks the picked tile and a supplied operator
    is the dark theme's teal in both. The light theme's --teal is a dark green drawn for
@@ -1385,48 +1385,56 @@ button.stage-tile-pop-close:hover { color: white; }
 
 /* --- Deploying an operator on the map -------------------------------------- */
 
-/* The squad bar, under the playback row in fullscreen: promotion on the left because
-   it changes what every tile in the strip means, then the search, then the operators. */
-/* The tile's size lives here, once, because three other rules are derived from it: the
-   strip's floor, the note's box, and the ghost. Nothing in this row may change size
-   with its contents -- an empty search must occupy exactly what a full one does. */
+/* The deploy tray: a compact toolbar row on top (pool, promotion, search, status,
+   Clear) over a full-width horizontal portrait strip whose floor is one tile tall so
+   empty search results never resize the panel. */
 .stage-deploy {
-  --op-w: 74px;
-  --op-foot: 14px;
+  --op-w: 68px;
+  --op-foot: 16px;
   --op-h: calc(var(--op-w) + var(--op-foot));
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
   min-width: 0;
-  padding: 6px 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-frame);
   background: var(--panel);
 }
-/* Promotion is a SegmentedControl (the pinned .filter-chip); only its place in the row
-   is this file's. */
+.stage-deploy-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+/* Pool / promotion controls are SegmentedControl (.filter-chip). */
 .stage-deploy-elite { flex: none; flex-wrap: nowrap; gap: 4px; }
-.stage-deploy-search { flex: none; width: 210px; }
+.stage-deploy-search { flex: 1 1 200px; max-width: 280px; min-width: 160px; }
+.stage-deploy-status {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.stage-deploy-status.live {
+  color: var(--teal);
+  font-weight: 500;
+}
 
-/* The strip scrolls sideways: 407 operators is the point of the search box, but an
-   unfiltered strip should still be reachable.
-   
-   The scrollbar is drawn and always there rather than the overlay kind that fades: a
-   mouse with only a vertical wheel has no other way along the row, so the bar has to be
-   a thing you can grab. `overflow-x: scroll` reserves the gutter and shared.css dresses
-   it, the same as every other side-scroller; padding-bottom keeps it off the portraits. */
+/* Full-width portrait strip: scrolls horizontally only when operators overflow, so a
+   short Team list or filtered search never shows an empty scrollbar track. */
 .stage-deploy-row {
   display: flex;
   align-items: stretch;
-  gap: 4px;
-  flex: 1 1 auto;
+  gap: 6px;
   min-width: 0;
-  overflow-x: scroll;
+  overflow-x: auto;
   overflow-y: hidden;
-  /* Its floor is one tile tall, so "no operator matches that" leaves the row exactly
-     the height it had a keystroke ago. */
   min-height: var(--op-h);
-  padding-bottom: 8px;
+  padding-bottom: 4px;
 }
 /* Fills the strip rather than sitting in it, so it cannot be shorter than the tiles it
    stands in for. */
@@ -1439,14 +1447,9 @@ button.stage-tile-pop-close:hover { color: white; }
   font-size: 11px;
   color: var(--text-faint);
 }
-/* Always laid out, only sometimes shown: appearing would narrow the strip and slide
-   every operator in it sideways. Wide enough for a three-figure count so the count
-   itself cannot resize it either. */
 .stage-deploy-clear {
   flex: none;
-  min-width: 74px;
 }
-.stage-deploy-clear[hidden] { display: block; visibility: hidden; }
 
 /* One operator. The game stacks the class over the portrait and the DP cost in the
    corner, with rarity as the colour of the frame. */
@@ -1478,13 +1481,17 @@ button.stage-tile-pop-close:hover { color: white; }
   position: absolute;
   top: 2px;
   left: 2px;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.9));
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--scrim-ground) 82%, transparent);
 }
 .stage-deploy-op-cost {
   position: absolute;
   top: 0;
   right: 0;
-  padding: 0 4px;
+  padding: 1px 4px;
   /* The page's ground as the plate, so the themed text on it holds in both themes. */
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   font-family: var(--font-mono);
@@ -1499,12 +1506,12 @@ button.stage-tile-pop-close:hover { color: white; }
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 1px 3px;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  padding: 2px 3px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
   font-size: 10px;
   line-height: 1.2;
   letter-spacing: 0.01em;
-  color: var(--text);
+  color: var(--text-bright);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1667,17 +1674,13 @@ button.stage-tile-pop-close:hover { color: white; }
 @media (max-width: 700px) {
   .stage-deploy {
     --op-w: 62px;
-    --op-foot: 13px;
-    flex-wrap: wrap;
+    --op-foot: 15px;
     gap: 6px;
-    padding: 5px 6px;
+    padding: 6px 8px;
   }
-  /* Three rows: promotion and Clear share the first, the search takes the second,
-     the operators keep the third. Clear beside the elite buttons rather than on a
-     row of its own -- reserved space in a wrapping container costs a whole line. */
-  .stage-deploy-search { flex: 1 1 100%; width: auto; min-width: 0; }
-  .stage-deploy-row { flex: 1 1 100%; }
-  .stage-deploy-clear { min-width: 0; margin-left: auto; }
+  .stage-deploy-search { flex: 1 1 100%; max-width: none; min-width: 0; }
+  .stage-deploy-status { margin-left: 0; white-space: normal; }
+  .stage-deploy-clear { margin-left: auto; }
 }
 
 /* --- the map's own head on a phone -----------------------------------------------
