@@ -6,6 +6,7 @@ import ModeMark from '@/components/stages/ModeMark';
 import PageHeader from '@/components/ui/PageHeader';
 import { managedPages } from '@/lib/page-visibility/settings';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { gameModeJsonLd } from '@/lib/seo/structuredData';
 
 interface Mode {
   /** null while the mode has no page of its own -- the row is still listed. */
@@ -49,7 +50,12 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
   const listed = usePageVisibility();
   return (
     <>
-      <PageMeta title="Game modes" description="Arknights game modes, and what each one is made of." path="/game-modes" />
+      <PageMeta
+        title="Game modes"
+        description="Arknights game modes, and what each one is made of."
+        path="/game-modes"
+        jsonLd={gameModeJsonLd({ name: 'Game Modes', description: 'Arknights game modes, and what each one is made of.', path: '/game-modes' })}
+      />
       <PageHeader
         slim
         eyebrow="Rhodes Island // Mode rulebooks"

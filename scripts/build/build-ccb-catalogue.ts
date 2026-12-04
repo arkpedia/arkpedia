@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildBattleplanCatalogues } from '../../lib/ccb/server';
+import { buildBattleplanCatalogues, buildBattleplanManifestSummary } from '../../lib/ccb/server';
 
-const { ccb, matrix } = buildBattleplanCatalogues({ warnMissing: true });
+const catalogues = buildBattleplanCatalogues({ warnMissing: true });
+const { ccb, matrix } = catalogues;
 const output = path.join(process.cwd(), 'public/_ccb');
 fs.mkdirSync(output, { recursive: true });
 
@@ -21,5 +22,6 @@ function writeCatalogue(prefix: 'catalogue' | 'matrix', data: unknown): string {
 
 const catalogueUrl = writeCatalogue('catalogue', ccb);
 const matrixCatalogueUrl = writeCatalogue('matrix', matrix);
-fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify({ catalogueUrl, matrixCatalogueUrl }));
+const summary = buildBattleplanManifestSummary(catalogues);
+fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify({ catalogueUrl, matrixCatalogueUrl, ...summary }));
 console.log(`Built CCB catalogue: ${ccb.seasons.length} seasons, ${matrix.matrix.length} matrix batches, ${ccb.operators.length} operators`);

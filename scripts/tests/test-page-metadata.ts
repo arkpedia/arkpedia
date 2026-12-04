@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { canonicalUrl, pageTitle, SITE_ORIGIN } from '../../lib/seo/site';
-import { breadcrumbJsonLd, eventJsonLd, operatorJsonLd, serializeJsonLd, websiteJsonLd } from '../../lib/seo/structuredData';
+import { breadcrumbJsonLd, eventJsonLd, gameModeJsonLd, operatorJsonLd, serializeJsonLd, toolJsonLd, websiteJsonLd } from '../../lib/seo/structuredData';
 
 /* Every page says what it is: a title, a description and the address it is indexed under, through
  * PageMeta (components/layout/PageMeta.tsx). Before it, 794 of the 839 published pages shared
@@ -104,4 +104,27 @@ test('structured data helpers produce valid Schema.org payloads and escape closi
   });
   assert.equal((event[1] as { '@type': string })['@type'], 'WebPage');
   assert.equal('primaryImageOfPage' in event[1], false);
+
+  const ccb = gameModeJsonLd({
+    name: 'Contingency Contract',
+    description: 'Battleplan archive',
+    path: '/game-modes/ccb',
+  });
+  assert.equal((ccb[0] as { itemListElement: unknown[] }).itemListElement.length, 3);
+  assert.equal((ccb[1] as { url: string }).url, 'https://www.arkpedia.net/game-modes/ccb');
+
+  const modesIndex = gameModeJsonLd({
+    name: 'Game Modes',
+    description: 'Arknights game modes',
+    path: '/game-modes',
+  });
+  assert.equal((modesIndex[0] as { itemListElement: unknown[] }).itemListElement.length, 2);
+
+  const tool = toolJsonLd({
+    name: 'Trends',
+    description: 'Operator and enemy statistics',
+    path: '/tools/trends',
+  });
+  assert.equal((tool[0] as { itemListElement: unknown[] }).itemListElement.length, 2);
+  assert.equal((tool[1] as { url: string }).url, 'https://www.arkpedia.net/tools/trends');
 });

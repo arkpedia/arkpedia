@@ -5,7 +5,7 @@ import matrixArchive from '../../config/ccb-matrix.json';
 import { activeModifierSummaries, contractSummary, groupComplete, maximumContractScore, maximumRisk, modifiedStats, replacementId, resolvedDescription, stageModifiers, toggleContract, toggleContractGroup, totalRisk } from '../../lib/ccb/modifiers';
 import { baseSelection, matrixSeasons, type MatrixBatch } from '../../lib/ccb/matrix';
 import { canDeployOnBothTiles } from '../../lib/ccb/operatorBuild';
-import { buildBattleplanCatalogues } from '../../lib/ccb/server';
+import { buildBattleplanCatalogues, buildBattleplanManifestSummary } from '../../lib/ccb/server';
 import { buildBattleplanSearch, parseBattleplanUrl } from '../../lib/ccb/urlState';
 import type { BattleplanSeason, Contract } from '../../lib/ccb/types';
 import { decodeCcbPreset, encodeCcbPreset, readCcbPresets, validatePresetContents, writeCcbPresets } from '../../lib/ccb/presets';
@@ -348,7 +348,8 @@ test('canDeployOnBothTiles checks trait and upgrade module effectText without ma
 });
 
 test('buildBattleplanCatalogues splits CCB and HCM stages while sharing operator and legend tables', () => {
-  const { ccb, matrix } = buildBattleplanCatalogues();
+  const catalogues = buildBattleplanCatalogues();
+  const { ccb, matrix } = catalogues;
   assert.ok(ccb.seasons.length > 0);
   assert.equal(ccb.matrix.length, 0);
   assert.equal(matrix.seasons.length, 0);
@@ -356,4 +357,14 @@ test('buildBattleplanCatalogues splits CCB and HCM stages while sharing operator
   assert.deepEqual(ccb.operators, matrix.operators);
   assert.deepEqual(ccb.operatorIcons, matrix.operatorIcons);
   assert.equal(ccb.hiddenSpawnsPlaced, matrix.hiddenSpawnsPlaced);
+
+  const summary = buildBattleplanManifestSummary(catalogues);
+  assert.ok(summary.ccbSummary);
+  assert.equal(summary.ccbSummary.seasons.length, ccb.seasons.length);
+  assert.equal(summary.ccbSummary.operatorCount, ccb.operators.length);
+  assert.ok(summary.ccbSummary.seasons.every(season => season.name.length > 0 && season.permanent.length > 0));
+  assert.ok(summary.matrixSummary);
+  assert.equal(summary.matrixSummary.batches.length, matrix.matrix.length);
+  assert.equal(summary.matrixSummary.operatorCount, matrix.operators.length);
+  assert.ok(summary.matrixSummary.batches.every(batch => batch.stages.length > 0));
 });

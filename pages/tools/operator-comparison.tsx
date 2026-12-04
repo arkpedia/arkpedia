@@ -6,6 +6,7 @@ import { loadRelease, readPageProps } from '@/lib/content/release';
 import { withSiteTables } from '@/lib/content/server';
 import { rosterStats, type RosterOperator } from '@/lib/operators/rosterSort';
 import { readPublicPageVisibility } from '@/lib/page-visibility/store';
+import { toolJsonLd } from '@/lib/seo/structuredData';
 
 interface Props {
   operators: ComparisonOperator[];
@@ -15,7 +16,12 @@ interface Props {
 export default function OperatorComparisonPage({ operators, listed }: Props) {
   return <>
     <PageMeta title="Operator Comparison" path="/tools/operator-comparison" noindex={!listed}
-      description="Compare Arknights operators side by side and see how their base stats differ from a baseline operator." />
+      description="Compare Arknights operators side by side and see how their base stats differ from a baseline operator."
+      jsonLd={toolJsonLd({
+        name: 'Operator Comparison',
+        description: 'Compare Arknights operators side by side and see how their base stats differ from a baseline operator.',
+        path: '/tools/operator-comparison',
+      })} />
     <PageHeader title="Operator Comparison" eyebrow="Tools // Personnel archive" slim />
     <OperatorComparison operators={operators} />
   </>;

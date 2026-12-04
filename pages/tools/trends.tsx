@@ -8,6 +8,7 @@ import type { Profile } from '@/lib/dps/calculator';
 import type { EnemyContent } from '@/lib/enemies/enemyTypes';
 import type { TrendsOperator } from '@/lib/trends/metrics';
 import type { RosterOperator } from '@/lib/operators/rosterSort';
+import { toolJsonLd } from '@/lib/seo/structuredData';
 
 interface Props {
   operators: TrendsOperator[];
@@ -21,7 +22,12 @@ interface Props {
 export default function TrendsPage({ operators, profiles, enemyContents, now, listed }: Props) {
   return <>
     <PageMeta title="Trends" path="/tools/trends" noindex={!listed}
-      description="Plot Arknights operator stats, skill bonuses and community stats across Global release dates, and compare enemy stats by introduction date." />
+      description="Plot Arknights operator stats, skill bonuses and community stats across Global release dates, and compare enemy stats by introduction date."
+      jsonLd={toolJsonLd({
+        name: 'Trends',
+        description: 'Plot Arknights operator stats, skill bonuses and community stats across Global release dates, and compare enemy stats by introduction date.',
+        path: '/tools/trends',
+      })} />
     <PageHeader title="Trends" eyebrow="Tools // Operator and enemy statistics" slim />
     <Trends operators={operators} reviewed={profiles} now={now} enemyContents={enemyContents} />
   </>;

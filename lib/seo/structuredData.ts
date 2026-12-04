@@ -86,3 +86,17 @@ export function eventJsonLd(input: { name: string; description: string; path: st
     input,
   );
 }
+
+export function gameModeJsonLd(input: { name: string; description: string; path: string; image?: string | null }): JsonLdObject[] {
+  const breadcrumbs: BreadcrumbItem[] = input.path === '/game-modes'
+    ? [{ name: 'Home', path: '/' }, { name: input.name, path: input.path }]
+    : [{ name: 'Home', path: '/' }, { name: 'Game Modes', path: '/game-modes' }, { name: input.name, path: input.path }];
+  return webPageJsonLd(breadcrumbs, input);
+}
+
+export function toolJsonLd(input: { name: string; description: string; path: string; image?: string | null }): JsonLdObject[] {
+  return webPageJsonLd(
+    [{ name: 'Home', path: '/' }, { name: input.name, path: input.path }],
+    input,
+  );
+}
