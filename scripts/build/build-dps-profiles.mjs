@@ -247,6 +247,9 @@ async function generateProfiles() {
 
 const profilesPath = 'config/dps-profiles.json';
 const checked = process.argv[2] === '--if-stale' ? await read(profilesPath) : null;
+if (checked && process.env.ARKPEDIA_KEEP_DPS_PROFILES === '1') {
+  process.exit(0);
+}
 if (checked?.source !== source) {
   const profiles = await generateProfiles();
   if (!checked || JSON.stringify(checked.operators) !== JSON.stringify(profiles.operators)) {

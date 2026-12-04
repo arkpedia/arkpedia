@@ -26,7 +26,7 @@ test('only same-repository drafts take quick feedback; ready/manual/push/fork us
 
 test('draft readiness changes start a new run and the branch protection check keeps its identity', () => {
   for (const event of ['opened', 'synchronize', 'reopened', 'ready_for_review', 'converted_to_draft']) assert.ok(workflow.on.pull_request.types.includes(event));
-  assert.deepEqual(check.needs,['seen','validation','production-build','content-check','browser-build','browser-tests']);
+  assert.deepEqual(check.needs,['seen','validation','validation-static','production-build','content-check','browser-build','browser-tests']);
   assert.equal(workflow.concurrency.group, 'check-${{ github.ref }}');
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
 });
@@ -35,7 +35,7 @@ test('drafts retain regression verdicts/types/lint and cannot publish or create 
   const step = (job, name) => job.steps.find(item => item.name === name);
   assert.equal(step(draft, 'Application and Python regression tests').run, step(validation, 'Application and Python regression tests').run);
   assert.equal(step(draft, 'Typecheck').run, 'npm run typecheck');
-  assert.equal(step(draft, 'Lint').run, step(validation, 'Lint').run);
+  assert.equal(step(draft, 'Lint').run, step(workflow.jobs['validation-static'], 'Lint').run);
   assert.equal(step(draft, 'Prepare build inputs').env.ARKPEDIA_CONTENT_DISABLED, '1');
   assert.deepEqual(draft.permissions, { contents: 'read' });
   for (const item of draft.steps) {

@@ -73,7 +73,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Pull the pinned game records for the browser specs
         run: node scripts/content/pull-data.mjs --pinned
       - name: Prepare pinned browser build inputs
@@ -81,6 +88,7 @@ jobs:
         env:
           NODE_ENV: production
           ARKPEDIA_CONTENT_DISABLED: '1'
+          ARKPEDIA_KEEP_DPS_PROFILES: '1'
       - name: Cache Next compiler inputs
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -146,7 +154,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Download checked browser site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -167,14 +182,14 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: .cache/browser-shard-report.json
           TMPDIR: ${{ runner.temp }}
-          PW_WORKERS: '2'
+          PW_WORKERS: '3'
       - name: Selected browser regressions
         if: needs.browser-build.outputs.lane == 'targeted'
         run: npm run test:browser -- --test-list .cache/browser-shard-tests.txt --project desktop --project mobile --reporter=list,json,github
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: .cache/browser-shard-report.json
           TMPDIR: ${{ runner.temp }}
-          PW_WORKERS: '2'
+          PW_WORKERS: '3'
       - name: Record browser shard
         env:
           SHARD_INDEX: ${{ matrix.index }}
@@ -220,7 +235,14 @@ jobs:
           node-version: '22'
           cache: npm
           package-manager-cache: true
-      - run: npm ci
+      - name: Cache node_modules
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-modules-v1-node22-${{ hashFiles('package-lock.json', 'scripts/build/patch-opennext-queue.mjs') }}
+      - if: steps.node-modules.outputs.cache-hit != 'true'
+        run: npm ci
       - name: Require complete audit execution
         run: |-
           test "$BUILD" = success

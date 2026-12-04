@@ -148,7 +148,7 @@ test("pushes and same-repository PRs reuse only a successful exact-tree Check", 
   assert.equal(seen.permissions?.actions, 'read', 'it lists artifacts');
   assert.equal(seen.outputs?.checked, '${{ steps.seen.outputs.checked }}');
   assert.ok(seen.steps!.some(step => step.run === 'node scripts/ci/already-checked.mjs >> "$GITHUB_OUTPUT"'));
-  assert.deepEqual(check.needs,['seen','validation','production-build','content-check','browser-build','browser-tests']);
+  assert.deepEqual(check.needs,['seen','validation','validation-static','production-build','content-check','browser-build','browser-tests']);
   // A failed or skipped lookup still runs everything; only an explicit true skips.
   assert.match(String(check.if), /!cancelled\(\) && needs\.seen\.outputs\.checked != 'true'/);
   const steps = (check.steps ?? []) as (Step & { with?: Record<string, unknown> })[];
