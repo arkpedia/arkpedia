@@ -27,12 +27,15 @@ import {
   type OpeningBand,
 } from '@/lib/gamemodes/strongholdOpening';
 import PipWindow, { pipSupported, usePipWindow } from '@/components/ui/PipWindow';
+import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 /* The address the New tab button points at and the phone link navigates to. Its own
    module because _document needs it too, before the first paint; see the file. */
 import { COMPANION_PAGE, COMPANION_POPOUT } from '@/lib/gamemodes/companionRoute';
 import CompanionScrollRow from '@/components/gamemodes/CompanionScrollRow';
 import { useWakeLock } from '@/lib/hooks/useWakeLock';
 import { useQueryState } from '@/lib/hooks/useQueryState';
+
+const LANGUAGE_OPTIONS: readonly SelectOption[] = LANGUAGES.map((l) => ({ value: l.code, label: l.name }));
 
 /**
  * A stable view-transition-name for one moving thing on the screen.
@@ -1066,25 +1069,6 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     setLanguage(code);
     try { window.localStorage?.setItem('gm-co-lang', code); } catch { /* ignore */ }
   };
-  /** The language picker's own open state -- a small popover off the
-   *  Language button, closed by picking a language, pressing Escape, or a
-   *  press anywhere else. */
-  const [langOpen, setLangOpen] = useState(false);
-  useEffect(() => {
-    if (!langOpen) return undefined;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLangOpen(false); };
-    const onDown = (e: PointerEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (el?.closest('.gm-co-langbox')) return;
-      setLangOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onDown);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('pointerdown', onDown);
-    };
-  }, [langOpen]);
 
   const [zoom, setZoom] = useState(1);
   /**
@@ -2779,40 +2763,21 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 is often the very first screen a player sees -- no reason the
                 instructions below should stay English-only until they find the
                 control elsewhere. */}
-            <span className="gm-co-langbox">
-              <button
-                type="button"
-                className={`gm-co-banbtn gm-co-langbtn${langOpen ? ' current' : ''}`}
-                aria-haspopup="listbox"
-                aria-expanded={langOpen}
-                onClick={() => setLangOpen((v) => !v)}
-                /* The label is two letters, so the language's own name lives in the
-                   accessible name and the tooltip instead of on the button. */
-                aria-label={`Language: ${currentLanguage?.name ?? 'English'}`}
-                title={`Reading in ${currentLanguage?.name ?? 'English'} \u2014 read this step in another language`}
-              >
-                <span className="gm-co-langcode">{language.toUpperCase()}</span>
-                <svg className="gm-co-langchev" viewBox="0 0 10 6" width="8" height="5" aria-hidden="true">
-                  <path d="M0 0h10L5 6z" fill="currentColor" />
-                </svg>
-              </button>
-              {langOpen && (
-                <ul className="gm-picklist" role="listbox" aria-label="Language">
-                  {LANGUAGES.map((l) => (
-                    <li key={l.code}>
-                      <button
-                        type="button"
-                        role="option"
-                        aria-selected={l.code === language}
-                        className={`gm-pickopt${l.code === language ? ' current' : ''}`}
-                        onClick={() => { chooseLanguage(l.code); setLangOpen(false); }}
-                      >
-                        {l.name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <span
+              className="gm-co-langbox"
+              title={`Reading in ${currentLanguage?.name ?? 'English'} \u2014 read this step in another language`}
+            >
+              <StyledSelect
+                label={`Language: ${currentLanguage?.name ?? 'English'}`}
+                options={LANGUAGE_OPTIONS}
+                value={language}
+                onChange={chooseLanguage}
+                align="end"
+                menuMinWidth={180}
+                menuMaxHeight={260}
+                className="gm-co-langselect"
+                renderValue={(opt) => <span className="gm-co-langcode">{opt.value.toUpperCase()}</span>}
+              />
             </span>
             {/* One mark a step, filled as far as you have come. The count says it in
                 words for anything that reads them, and this says it at a glance. */}
@@ -3273,38 +3238,21 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               left are read left to right in the order you'd reach for them, and
               Language is the one you set once and rarely touch again, same as
               Reset+Collapse sit apart from row one's more frequent presses. */}
-          <span className="gm-co-langbox gm-co-langpush">
-            <button
-              type="button"
-              className={`gm-co-banbtn gm-co-langbtn${langOpen ? ' current' : ''}`}
-              aria-haspopup="listbox"
-              aria-expanded={langOpen}
-              onClick={() => setLangOpen((v) => !v)}
-              aria-label={`Tip language: ${currentLanguage?.name ?? 'English'}`}
-              title={`Tips are in ${currentLanguage?.name ?? 'English'} \u2014 view them in another language`}
-            >
-              <span className="gm-co-langcode">{language.toUpperCase()}</span>
-              <svg className="gm-co-langchev" viewBox="0 0 10 6" width="8" height="5" aria-hidden="true">
-                <path d="M0 0h10L5 6z" fill="currentColor" />
-              </svg>
-            </button>
-            {langOpen && (
-              <ul className="gm-picklist" role="listbox" aria-label="Language">
-                {LANGUAGES.map((l) => (
-                  <li key={l.code}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={l.code === language}
-                      className={`gm-pickopt${l.code === language ? ' current' : ''}`}
-                      onClick={() => { chooseLanguage(l.code); setLangOpen(false); }}
-                    >
-                      {l.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <span
+            className="gm-co-langbox gm-co-langpush"
+            title={`Tips are in ${currentLanguage?.name ?? 'English'} \u2014 view them in another language`}
+          >
+            <StyledSelect
+              label={`Tip language: ${currentLanguage?.name ?? 'English'}`}
+              options={LANGUAGE_OPTIONS}
+              value={language}
+              onChange={chooseLanguage}
+              align="end"
+              menuMinWidth={180}
+              menuMaxHeight={260}
+              className="gm-co-langselect"
+              renderValue={(opt) => <span className="gm-co-langcode">{opt.value.toUpperCase()}</span>}
+            />
           </span>
         </CompanionScrollRow>
         </div>

@@ -58,7 +58,7 @@
 .site-brand-mark {
   width: 26px;
   height: 26px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: linear-gradient(135deg, var(--teal), #1C4E45);
   color: #06211C;
   font-family: var(--font-display);

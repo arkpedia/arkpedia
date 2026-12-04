@@ -346,48 +346,7 @@
    the bar has to say at a glance which of the five are doing something. */
 .gm-pickbox.set > button[aria-haspopup] { border-color: var(--teal); color: var(--teal); }
 
-/* The companion's language list (components/gamemodes/StrongholdCompanion) still hangs
-   these off its own trigger: StyledSelect portals its menu into the main document, and
-   the companion also runs in a Picture-in-Picture window, where that menu would open in
-   the wrong window. */
-.gm-picklist {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 3px);
-  left: 0;
-  /* The button may be a narrow share of the row; the list it opens is read, not
-     shared, so it takes the width its longest option needs. */
-  min-width: max(100%, 200px);
-  width: max-content;
-  max-width: min(320px, 90vw);
-  max-height: 320px;
-  overflow-y: auto;
-  margin: 0;
-  padding: 3px;
-  list-style: none;
-  border: 1px solid var(--teal-dim);
-  background: var(--bg, #0B0F14);
-  box-shadow: 0 10px 24px rgb(0 0 0 / 0.5);
-  border-radius: var(--radius-control);
-}
-.gm-picklist:focus { outline: none; }
-.gm-pickopt {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-dim);
-  white-space: nowrap;
-  cursor: pointer;
-  --gm-badge: 18px;
-}
 .gm-pickoptname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Pointer and keyboard share one highlight, so the row the keys are on is the row a
-   click would take -- two different marks for the same thing read as two cursors. */
-.gm-pickopt.active { background: color-mix(in srgb, var(--teal) 10%, transparent); color: var(--text); }
-.gm-pickopt.current { color: var(--teal); }
 .gm-pickoptname + .gm-pick-n, .gm-pickoptname ~ .gm-pick-n { margin-left: auto; }
 
 /* --- the mode's enemy pools, as the game draws them ----------------------------- */
@@ -997,7 +956,7 @@ body:not(.gm-popout) .gm-co-page .gm-co-stepfoot { padding-right: 54px; }
 .gm-pipbody {
   margin: 0;
   padding: 8px;
-  background: var(--bg, #0B0F14);
+  background: var(--bg);
   color: var(--text);
   /* --font-sans does not exist -- the tokens are mono/display/body -- so this
      resolved to nothing and the popped-out window rendered in the browser's
@@ -1060,7 +1019,7 @@ body:not(.gm-popout) .gm-co-page .gm-co-stepfoot { padding-right: 54px; }
   gap: 3px;
   margin-top: -8px;
   padding: 7px 0 5px;
-  background: var(--bg, #0B0F14);
+  background: var(--bg);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -1627,7 +1586,7 @@ body:not(.gm-popout) .gm-co-page .gm-co-stepfoot { padding-right: 54px; }
   gap: 6px;
   padding: 5px 6px;
   border: 1px solid var(--line-soft);
-  background: var(--bg, #0B0F14);
+  background: var(--bg);
   border-radius: var(--radius-control);
 }
 /* Everything but the instruction, stacked: faces first, then whatever words are left,
@@ -1874,7 +1833,7 @@ div.gm-co-threat { cursor: default; }
   width: 15px;
   height: 15px;
   background: var(--teal);
-  color: var(--bg, #0B0F14);
+  color: var(--bg);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
@@ -2102,7 +2061,7 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
   padding: 0 3px;
   font-size: 9px;
   white-space: nowrap;
-  background: var(--bg, #0B0F14);
+  background: var(--bg);
   z-index: 1;
 }
 .gm-co-facewithiso .gm-co-isoitem { --gm-badge: 14px; }
@@ -2189,7 +2148,7 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
   padding: 1px;
   border: 0;
   background: rgb(11 15 20 / 0.85);
-  border-top-left-radius: 4px;
+  border-top-left-radius: var(--radius-control);
   /* A NEUTRAL seam against the portrait underneath. It used to be teal here, in
      the base state, which is why marking one changed nothing you could see:
      teal was already the resting colour, so it could not also mean "chosen". */
@@ -2547,16 +2506,16 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
 .gm-co-dialswrap { gap: 8px; }
 .gm-co-railwrap { position: relative; }
 .gm-co-railwrap.at-end > .gm-co-scroller {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 26px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 26px), transparent);
 }
 .gm-co-railwrap.at-start > .gm-co-scroller {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 26px);
-  mask-image: linear-gradient(to right, transparent, #000 26px);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 26px);
+  mask-image: linear-gradient(to right, transparent, black 26px);
 }
 .gm-co-railwrap.at-start.at-end > .gm-co-scroller {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 26px, black calc(100% - 26px), transparent);
+  mask-image: linear-gradient(to right, transparent, black 26px, black calc(100% - 26px), transparent);
 }
 /* 2px and a 3px gap. The tier bands' own comment is that a control bar which changes
    height makes the list underneath jump, so this has to be a constant -- which it is:
@@ -2847,7 +2806,7 @@ body.gm-companionpage .gm-co-setup { min-height: 70dvh; }
   margin-top: auto;
   padding-top: 9px;
   padding-bottom: 8px;
-  background: var(--bg, #0B0F14);
+  background: var(--bg);
   border-top: 1px solid var(--line-soft);
 }
 /* Back and Next are the site's own buttons -- class="ghost" and class="primary" in the
@@ -3047,6 +3006,11 @@ body.gm-companionpage .gm-co-setup { min-height: 70dvh; }
   padding: 0 10px;
   font-size: 11px;
 }
+.gm-co-dials .gm-co-langselect > button[role="combobox"] {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 11px;
+}
 .gm-co-dials .gm-co-size button { min-height: 32px; min-width: 30px; font-size: 13px; }
 .gm-co-dials .gm-co-size button.gm-co-sizenow { font-size: 11px; min-width: 40px; }
 /* The second row -- tip controls and the overlay toggle, previously floating over
@@ -3067,61 +3031,41 @@ body.gm-companionpage .gm-co-setup { min-height: 70dvh; }
   align-items: stretch;
   gap: 4px;
 }
-/* Anchors the language popover -- the button reuses .gm-co-banbtn and the
-   list itself reuses .gm-picklist/.gm-pickopt wholesale, so this is only
-   what the absolutely-positioned list needs to hang off. */
-/* --- the language picker ---------------------------------------------------------
-
-   It borrows .gm-picklist and .gm-pickopt from the roster filter on the Stronghold
-   PAGE, which is a different size of thing: that list hangs off a wide toolbar with a
-   whole browser window under it, and this one hangs off the top-right of a 390px
-   pop-out. Three consequences, fixed here rather than by forking the rules.
-
-   1. It opened leftwards from a button pinned to the right, so the long names ran off
-      the edge of the window. It is anchored to the right now.
-   2. Twelve languages at 320px was taller than the window it lives in, so the last of
-      them sat below the bottom edge with no way to reach it. Capped to the viewport,
-      scrolling inside itself.
-   3. .gm-pickopt was written for a <li>, and these are <button>s inside one, so each
-      arrived wearing shared.css's own button border and background. That is the
-      ragged column of little boxes. */
+/* Anchors the StyledSelect language picker in setup steps and the companion topbar.
+   Uses `.gm-co-langselect > button[role="combobox"]` so CONTROL_HEIGHT_EXEMPT covers
+   the compact companion scale and specificity beats StyledSelect.module.css `.root .trigger`. */
 .gm-co-langbox { position: relative; display: inline-flex; align-self: stretch; }
-.gm-co-langbox .gm-picklist {
-  left: auto;
-  right: 0;
-  min-width: max-content;
-  max-width: min(240px, 80vw);
-  max-height: min(320px, 60dvh);
-}
-.gm-co-langbox .gm-picklist li { display: block; }
-.gm-co-langbox .gm-pickopt {
-  width: 100%;
-  min-height: 0;
-  border: 0;
-  border-radius: 0;
+.gm-co-langselect { align-self: stretch; }
+.gm-co-langselect > button[role="combobox"] {
+  box-sizing: border-box;
+  min-height: 26px;
+  padding: 0 7px;
+  gap: 4px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-control);
   background: none;
-  text-align: left;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-.gm-co-langbox .gm-pickopt:hover { background: color-mix(in srgb, var(--teal) 10%, transparent); color: var(--text); }
-.gm-co-langbox .gm-co-banbtn { align-self: stretch; }
+.gm-co-langselect > button[role="combobox"]:hover,
+.gm-co-langselect > button[role="combobox"][aria-expanded="true"] {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: none;
+}
+.gm-co-langselect > button[role="combobox"] > svg {
+  width: 11px;
+  height: 11px;
+  color: currentColor;
+  opacity: 0.75;
+}
 .gm-co-langpush { margin-left: auto; }
-/* The trigger is the language's CODE and a chevron, not its name. Two reasons, and the
-   second is the one that decided it: the names are not a set of comparable widths --
-   "EN" against "Bahasa Indonesia" is 2 characters against 16, so the button changed
-   size with the choice and took the row's layout with it. And on a phone the toolbar
-   has no 16 characters to give. The name is not lost; it is the button's accessible
-   name and its tooltip, which is where a reader who does not recognise a two-letter
-   code goes looking. */
 .gm-co-langcode { letter-spacing: 0.1em; }
-/* Points down at a closed list and up at an open one, the same way the site nav's own
-   menus turn theirs. */
-.gm-co-langchev {
-  flex: none;
-  opacity: 0.65;
-  transition: transform 0.18s ease;
-}
-.gm-co-langbtn.current .gm-co-langchev { transform: rotate(180deg); opacity: 1; }
 
 /* --- the compact layout: the Picture-in-Picture window, and a phone -----------------
    LAST IN THE FILE ON PURPOSE, and it has to stay last.
@@ -3304,7 +3248,7 @@ body.gm-pipbody .gm-co-pairings { grid-template-columns: minmax(0, 1fr); }
   padding: 10px 12px;
   border: 1px solid var(--teal);
   border-radius: var(--radius-control);
-  background: var(--bg, #0B0F14);
+  background: var(--bg);
   text-align: center;
 }
 .gm-co-hintcard p {
@@ -3340,7 +3284,7 @@ body.gm-pipbody .gm-co-pairings { grid-template-columns: minmax(0, 1fr); }
   transform: translateX(-50%) rotate(45deg);
   border-left: 1px solid var(--teal);
   border-top: 1px solid var(--teal);
-  background: var(--bg, #0B0F14);
+  background: var(--bg);
 }
 .gm-co-hintcard.above .gm-co-hintarrow {
   top: auto;

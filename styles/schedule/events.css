@@ -439,7 +439,7 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 .event-furniture-pieces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 14px; }
 .event-furniture-overview { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
 .event-furniture-description { margin: 0; min-width: 0; }
-.event-furniture-art { width: 226px; max-width: 100%; height: auto; flex: 0 0 auto; object-fit: contain; border-radius: 4px; }
+.event-furniture-art { width: 226px; max-width: 100%; height: auto; flex: 0 0 auto; object-fit: contain; border-radius: var(--radius-control); }
 @media (max-width: 600px) {
   .event-furniture-overview { flex-direction: column; gap: 10px; }
 }

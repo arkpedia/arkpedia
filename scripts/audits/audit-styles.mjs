@@ -19,6 +19,8 @@
  *                  left out: their class names are hashed per file and cannot collide.
  *   fontSizes      a font-size off the site's scale, including fractional nudges
  *   rawHex         a hex literal for a colour a token in shared.css already names
+ *   literalHex     any remaining hex literal outside token blocks and rarity rules
+ *   literalRadius  a literal non-pill pixel border-radius outside shared.css
  *   rarityLiteral  a colour literal in a rule whose selector names rarity, a star,
  *                  a pull tile or .r1-.r6, or in a custom property named for rarity
  *                  under any selector but a :root token block -- rarity colour
@@ -119,7 +121,7 @@
  * STRICT rules reached zero when the page families landed (2026-09-25) and take no
  * baseline at all: any occurrence fails, --update refuses to accept one, and a
  * baseline that lists one fails too. Fix the rule instead. The others (collisions,
- * fontSizes, nativeControls) still carry accepted cases and stay ratchets.
+ * fontSizes, cardShading, literalHex, literalRadius) still carry accepted cases and stay ratchets.
  *
  * Static analysis has limits, stated so nobody over-trusts a clean run: a weight on a
  * rule that inherits its font family, an <h1 className={styles.title}>, and a colour
@@ -598,7 +600,7 @@ function collect() {
   const cssFiles = [...walk('styles', ['.css']), ...walk('components', ['.css'])];
   const owners = new Map();   // class -> Set<file>
   const out = {
-    collisions: [], fontSizes: [], rawHex: [], rarityLiteral: [], oldTeal: [],
+    collisions: [], fontSizes: [], rawHex: [], literalHex: [], literalRadius: [], rarityLiteral: [], oldTeal: [],
     pills: [], h1Rules: [], fontWeights: [], nativeControls: [], scrollbarThumb: [], primaryToggle: [],
     tealDecoration: [], checkboxPrimitive: [], tglOutsideToolbar: [],
     headingRules: [], cardShading: [],
@@ -646,15 +648,23 @@ function collect() {
 
     for (const { selector, body } of rules(raw)) {
       const decls = declarations(body);
-      // A rarity rule's colours, and a custom property named for rarity anywhere
-      // (--gacha-rarity-border: #F5D547 on .gacha-featured-chip-5 hid a literal behind a
-      // selector that does not say rarity). Only the token blocks may hold the hex.
-      if (!TOKEN_BLOCK.test(selector)) {
+      if (path !== 'styles/core/shared.css' && !TOKEN_BLOCK.test(selector)) {
         const raritySelector = RARITY_SELECTOR.test(selector);
         for (const d of decls) {
-          if (!raritySelector && !(d.prop.startsWith('--') && /rarity/i.test(d.prop))) continue;
-          for (const lit of d.value.matchAll(COLOUR_LITERAL)) {
-            out.rarityLiteral.push(`${path}: ${selector} { ${d.prop}: ${lit[0]} }`);
+          const isRarityProp = raritySelector || (d.prop.startsWith('--') && /rarity/i.test(d.prop));
+          if (isRarityProp) {
+            for (const lit of d.value.matchAll(COLOUR_LITERAL)) {
+              out.rarityLiteral.push(`${path}: ${selector} { ${d.prop}: ${lit[0]} }`);
+            }
+          } else {
+            for (const lit of d.value.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+              const hex = lit[0].toLowerCase();
+              if (!tokens.has(hex) && !OLD_TEAL.test(hex)) {
+                OLD_TEAL.lastIndex = 0;
+                out.literalHex.push(`${path}: ${selector} { ${d.prop}: ${hex} }`);
+              }
+              OLD_TEAL.lastIndex = 0;
+            }
           }
         }
       }
@@ -680,6 +690,13 @@ function collect() {
             const subject = part.split(/\s*[\s>+~]\s*/).pop() || '';
             if ((roundControl(subject) || !ROUND_OK.test(subject)) && !ROUND_EXEMPT[part]) out.pills.push(`${path}: ${part} { ${d.prop}: ${d.value} }`);
           }
+        }
+        if (path !== 'styles/core/shared.css'
+          && /^border(?:-(?:top|bottom)-(?:left|right)|-(?:start|end)-(?:start|end))?-radius$/.test(d.prop)
+          && /(?:^|[\s(])[1-9]\d*(?:\.\d+)?px\b/.test(d.value)
+          && !/var\(\s*--radius/.test(d.value)
+          && !/\b9{3,}px\b/.test(d.value)) {
+          out.literalRadius.push(`${path}: ${selector} { ${d.prop}: ${d.value} }`);
         }
         const thumb = d.prop === 'scrollbar-color' ? d.value.trim().split(/\s+(?![^(]*\))/)[0]
           : /::-webkit-scrollbar-thumb/.test(selector) && (d.prop === 'background' || d.prop === 'background-color') ? d.value : null;
@@ -782,6 +799,8 @@ const LABELS = {
   collisions: 'the same bare class styled in more than one global stylesheet, so load order decides which wins',
   fontSizes: 'font-size off the scale (9-13 body, 15/18/22/26/30 display)',
   rawHex: 'a hex literal for a colour a token already names, so the light theme does not reach it',
+  literalHex: 'a non-token hex literal outside shared.css -- promote recurring values to CSS tokens in shared.css so light/dark theming reaches them',
+  literalRadius: 'a literal pixel border-radius outside shared.css -- use var(--radius), var(--radius-frame), or var(--radius-control)',
   rarityLiteral: 'a colour literal in a rarity rule -- use var(--rarity-N), .rarity-N, .tier-N or .tier-fill-N',
   oldTeal: 'the pre-token teal literal -- use var(--teal) or color-mix(in srgb, var(--teal) N%, transparent)',
   pills: 'a 999px pill radius, or a 50% one on a control or surface (only avatars, dots, images and slider thumbs are round, and a control -- a button, a .btn-icon -- never is) -- use var(--radius), var(--radius-frame) or var(--radius-control)',
@@ -798,7 +817,7 @@ const LABELS = {
   ...CHOICE_BADGE_LABELS,
 };
 
-const STRICT = ['rawHex', 'rarityLiteral', 'oldTeal', 'pills', 'h1Rules', 'fontWeights', 'scrollbarThumb', 'primaryToggle', 'tealDecoration', 'checkboxPrimitive', 'tglOutsideToolbar', 'headingRules', 'deadResponsiveOverride',
+const STRICT = ['rawHex', 'rarityLiteral', 'oldTeal', 'pills', 'h1Rules', 'fontWeights', 'nativeControls', 'scrollbarThumb', 'primaryToggle', 'tealDecoration', 'checkboxPrimitive', 'tglOutsideToolbar', 'headingRules', 'deadResponsiveOverride',
   ...Object.keys(CHOICE_BADGE_LABELS)];
 // controlHeight (r9 controls)
 LABELS.controlHeight = 'a literal height or min-height on a control outside styles/core, or on a primitive inside it -- controls take var(--control-h) from the primitives (.btn-sm for a base or primary button in a row, .btn-icon for a square icon button); a control that is not a row control goes in CONTROL_HEIGHT_EXEMPT with its reason';

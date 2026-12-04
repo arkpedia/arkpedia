@@ -30,6 +30,7 @@ import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtua
 import StyledSelect from '@/components/ui/StyledSelect';
 import PageHeader from '@/components/ui/PageHeader';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
+import ModalDialog from '@/components/ui/ModalDialog';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import XButton from '@/components/ui/XButton';
 import { historyCsvFilename, pullHistoryCsv } from '@/lib/gacha/historyCsv';
@@ -164,21 +165,6 @@ function BannerDetails({ banner, dateLabel, onClose, onSelect, previewOpen }: {
   previewOpen: boolean;
 }) {
   const closeButton = useRef<HTMLButtonElement>(null);
-  const closeAction = useRef(onClose);
-  const previewActive = useRef(previewOpen);
-  closeAction.current = onClose;
-  previewActive.current = previewOpen;
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeButton.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !previewActive.current) closeAction.current();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => { document.removeEventListener('keydown', onKeyDown); document.body.style.overflow = previousOverflow; previousFocus?.focus(); };
-  }, []);
 
   // `item?.`: a pool entry without an operator is a lineup the engine should have
   // dropped (allocate), and it must not take the whole page down with it.
@@ -198,8 +184,15 @@ function BannerDetails({ banner, dateLabel, onClose, onSelect, previewOpen }: {
     { rarity: 3, items: banner.threeStarPool },
   ];
 
-  return <div className="modal-overlay gacha-details-overlay" aria-hidden={previewOpen} onClick={() => { if (!previewOpen) onClose(); }}>
-    <div className="modal-box gacha-details-modal" role="dialog" aria-modal={!previewOpen} aria-labelledby="gacha-details-title" onClick={(event) => event.stopPropagation()}>
+  return (
+    <ModalDialog
+      overlayClassName="gacha-details-overlay"
+      className="gacha-details-modal"
+      ariaLabelledBy="gacha-details-title"
+      dismissible={!previewOpen}
+      initialFocusRef={closeButton}
+      onClose={onClose}
+    >
       <div className="gacha-details-header">
         <div><span className="gacha-pull-preview-rarity">{dateLabel}</span><h2 id="gacha-details-title">Banner details</h2><p>{banner.label}</p></div>
         <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label="Close banner details" />
@@ -225,8 +218,8 @@ function BannerDetails({ banner, dateLabel, onClose, onSelect, previewOpen }: {
           {items.length ? <div className="gacha-details-name-list">{[...items].sort((a, b) => a.name.localeCompare(b.name)).map((item) => <button type="button" key={item.name} onClick={() => openOperator(item, rarity)}>{item.name}</button>)}</div> : <p className="gacha-details-caption">No other {rarity}★ operators in this banner.</p>}
         </div>)}
       </section>
-    </div>
-  </div>;
+    </ModalDialog>
+  );
 }
 
 function selectionStatus(banner: BannerConfig, state: GachaState) {
@@ -1092,164 +1085,161 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
       {previewedPull && <OperatorPreviewModal key={previewedPull.name} item={previewedPull} onClose={closePreview} />}
 
       {showSparkStore && banner && (
-        <div className="modal-overlay" onClick={() => setShowSparkStore(false)}>
-          <div className="modal-box gacha-spark-store-modal" role="dialog" aria-modal="true" aria-label="Spark Store" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="back-btn" onClick={() => setShowSparkStore(false)}>
-              ‹ Back
-            </button>
-            <h2>Spark Store</h2>
-            <p className="hint" style={{ marginBottom: 14 }}>
-              Guaranteed at 300 spark for a six-star, 75 for a featured five-star.
-            </p>
-            <div className="gacha-spark-store-grid">
-              {[
-                ...banner.sixStarFeatured,
-                ...(banner.rateUpSixStars || []),
-                ...banner.otherSixStarPool.filter((item) => howToObtainLookup[item.name]?.Limited === 'Yes'),
-              ]
-                .slice()
-                .sort((a, b) => {
-                  const dateA = getReleaseDate(a.name, releaseLookup);
-                  const dateB = getReleaseDate(b.name, releaseLookup);
-                  if (!dateA && !dateB) return 0;
-                  if (!dateA) return 1; // no known date -- sort to the end
-                  if (!dateB) return -1;
-                  return dateB.getTime() - dateA.getTime(); // newest first
-                })
-                .map((item) => (
-                <div key={item.name} className="gacha-spark-store-item">
-                  {item.icon ? (
-                    <Image src={item.icon} alt={item.name} width={56} height={56} />
-                  ) : (
-                    <div className="gacha-pull-icon-placeholder">6★</div>
-                  )}
-                  <span>{item.name}</span>
-                  <span className="gacha-spark-store-cost">{getSparkCost(item.name, parseBannerDate(selectedBanner), releaseLookup, operatorSeriesMap[item.name])}</span>
-                </div>
-              ))}
-              {banner.fiveStarFeatured.map((item) => (
-                <div key={item.name} className="gacha-spark-store-item">
-                  {item.icon ? (
-                    <Image src={item.icon} alt={item.name} width={56} height={56} />
-                  ) : (
-                    <div className="gacha-pull-icon-placeholder">5★</div>
-                  )}
-                  <span>{item.name}</span>
-                  <span className="gacha-spark-store-cost">75</span>
-                </div>
-              ))}
-            </div>
+        <ModalDialog className="gacha-spark-store-modal" ariaLabel="Spark Store" onClose={() => setShowSparkStore(false)}>
+          <button type="button" className="back-btn" onClick={() => setShowSparkStore(false)}>
+            ‹ Back
+          </button>
+          <h2>Spark Store</h2>
+          <p className="hint" style={{ marginBottom: 14 }}>
+            Guaranteed at 300 spark for a six-star, 75 for a featured five-star.
+          </p>
+          <div className="gacha-spark-store-grid">
+            {[
+              ...banner.sixStarFeatured,
+              ...(banner.rateUpSixStars || []),
+              ...banner.otherSixStarPool.filter((item) => howToObtainLookup[item.name]?.Limited === 'Yes'),
+            ]
+              .slice()
+              .sort((a, b) => {
+                const dateA = getReleaseDate(a.name, releaseLookup);
+                const dateB = getReleaseDate(b.name, releaseLookup);
+                if (!dateA && !dateB) return 0;
+                if (!dateA) return 1; // no known date -- sort to the end
+                if (!dateB) return -1;
+                return dateB.getTime() - dateA.getTime(); // newest first
+              })
+              .map((item) => (
+              <div key={item.name} className="gacha-spark-store-item">
+                {item.icon ? (
+                  <Image src={item.icon} alt={item.name} width={56} height={56} />
+                ) : (
+                  <div className="gacha-pull-icon-placeholder">6★</div>
+                )}
+                <span>{item.name}</span>
+                <span className="gacha-spark-store-cost">{getSparkCost(item.name, parseBannerDate(selectedBanner), releaseLookup, operatorSeriesMap[item.name])}</span>
+              </div>
+            ))}
+            {banner.fiveStarFeatured.map((item) => (
+              <div key={item.name} className="gacha-spark-store-item">
+                {item.icon ? (
+                  <Image src={item.icon} alt={item.name} width={56} height={56} />
+                ) : (
+                  <div className="gacha-pull-icon-placeholder">5★</div>
+                )}
+                <span>{item.name}</span>
+                <span className="gacha-spark-store-cost">75</span>
+              </div>
+            ))}
           </div>
-        </div>
+        </ModalDialog>
       )}
 
       {showGuide && (
-        <div
-          className="modal-overlay"
-          onClick={() => {
+        <ModalDialog
+          className="gacha-guide-modal"
+          ariaLabel="Banner guide"
+          onClose={() => {
             setShowGuide(false);
             setGuidePhase('question');
             setGuidePageIndex(0);
           }}
         >
-          <div className="modal-box gacha-guide-modal" role="dialog" aria-modal="true" aria-label="Banner guide" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="back-btn"
-              onClick={() => {
-                setShowGuide(false);
-                setGuidePhase('question');
-                setGuidePageIndex(0);
-              }}
-            >
-              ‹ Back
-            </button>
+          <button
+            type="button"
+            className="back-btn"
+            onClick={() => {
+              setShowGuide(false);
+              setGuidePhase('question');
+              setGuidePageIndex(0);
+            }}
+          >
+            ‹ Back
+          </button>
 
-            {guidePhase === 'question' && (
-              <div className="gacha-tutorial-question">
-                <p>Do you understand the basics of Arknights banners?</p>
-                <div className="gacha-tutorial-question-actions">
-                  <button
-                    type="button"
-                    className="gacha-tutorial-yes-btn"
-                    onClick={() => {
-                      setGuidePhase('banner');
-                      setGuidePageIndex(0);
-                    }}
-                  >
-                    Yes
+          {guidePhase === 'question' && (
+            <div className="gacha-tutorial-question">
+              <p>Do you understand the basics of Arknights banners?</p>
+              <div className="gacha-tutorial-question-actions">
+                <button
+                  type="button"
+                  className="gacha-tutorial-yes-btn"
+                  onClick={() => {
+                    setGuidePhase('banner');
+                    setGuidePageIndex(0);
+                  }}
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  className="gacha-tutorial-no-btn"
+                  onClick={() => {
+                    setGuidePhase('basics');
+                    setGuidePageIndex(0);
+                  }}
+                >
+                  No
+                </button>
+              </div>
+            </div>
+          )}
+
+          {guidePhase !== 'question' && (() => {
+            const bannerPages = bannerTutorialPages(banner);
+            const pages = guidePhase === 'basics' || !bannerPages ? BASICS_PAGES : bannerPages;
+            const { Visual } = pages[guidePageIndex];
+            const isLastPage = guidePageIndex === pages.length - 1;
+            // Continue into the banner's own pages only when it has some.
+            const isLastBasicsPage = guidePhase === 'basics' && isLastPage && bannerPages !== null;
+            return (
+              <div className="gacha-tutorial-page">
+                <div className="gacha-tutorial-visual">
+                  <Visual />
+                </div>
+                <p className="gacha-tutorial-text">{pages[guidePageIndex].text}</p>
+                <div className="gacha-tutorial-nav">
+                  {/* Previous, not Back: a page of the guide, beside Next. "‹ Back" on the
+                      site always leaves where you are (a sheet, a page). */}
+                  <button type="button" className="ghost" disabled={guidePageIndex === 0} onClick={() => setGuidePageIndex((s) => s - 1)}>
+                    ‹ Previous
                   </button>
-                  <button
-                    type="button"
-                    className="gacha-tutorial-no-btn"
-                    onClick={() => {
-                      setGuidePhase('basics');
-                      setGuidePageIndex(0);
-                    }}
-                  >
-                    No
-                  </button>
+                  <span className="gacha-tutorial-progress">
+                    {guidePhase === 'basics' ? 'Basics ' : "Banner "}
+                    {guidePageIndex + 1} / {pages.length}
+                  </span>
+                  {isLastBasicsPage ? (
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => {
+                        setGuidePhase('banner');
+                        setGuidePageIndex(0);
+                      }}
+                    >
+                      Continue ›
+                    </button>
+                  ) : isLastPage ? (
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => {
+                        setShowGuide(false);
+                        setGuidePhase('question');
+                        setGuidePageIndex(0);
+                      }}
+                    >
+                      Done
+                    </button>
+                  ) : (
+                    <button type="button" className="primary" onClick={() => setGuidePageIndex((s) => s + 1)}>
+                      Next ›
+                    </button>
+                  )}
                 </div>
               </div>
-            )}
-
-            {guidePhase !== 'question' && (() => {
-              const bannerPages = bannerTutorialPages(banner);
-              const pages = guidePhase === 'basics' || !bannerPages ? BASICS_PAGES : bannerPages;
-              const { Visual } = pages[guidePageIndex];
-              const isLastPage = guidePageIndex === pages.length - 1;
-              // Continue into the banner's own pages only when it has some.
-              const isLastBasicsPage = guidePhase === 'basics' && isLastPage && bannerPages !== null;
-              return (
-                <div className="gacha-tutorial-page">
-                  <div className="gacha-tutorial-visual">
-                    <Visual />
-                  </div>
-                  <p className="gacha-tutorial-text">{pages[guidePageIndex].text}</p>
-                  <div className="gacha-tutorial-nav">
-                    {/* Previous, not Back: a page of the guide, beside Next. "‹ Back" on the
-                        site always leaves where you are (a sheet, a page). */}
-                    <button type="button" className="ghost" disabled={guidePageIndex === 0} onClick={() => setGuidePageIndex((s) => s - 1)}>
-                      ‹ Previous
-                    </button>
-                    <span className="gacha-tutorial-progress">
-                      {guidePhase === 'basics' ? 'Basics ' : "Banner "}
-                      {guidePageIndex + 1} / {pages.length}
-                    </span>
-                    {isLastBasicsPage ? (
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={() => {
-                          setGuidePhase('banner');
-                          setGuidePageIndex(0);
-                        }}
-                      >
-                        Continue ›
-                      </button>
-                    ) : isLastPage ? (
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={() => {
-                          setShowGuide(false);
-                          setGuidePhase('question');
-                          setGuidePageIndex(0);
-                        }}
-                      >
-                        Done
-                      </button>
-                    ) : (
-                      <button type="button" className="primary" onClick={() => setGuidePageIndex((s) => s + 1)}>
-                        Next ›
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        </div>
+            );
+          })()}
+        </ModalDialog>
       )}
     </>
   );
