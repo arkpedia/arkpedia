@@ -223,7 +223,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
         <button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={!details?.preview && !details?.fullPreview && !details?.layout}
           aria-label={T.mapOpen(map.name)} onClick={() => setDialog('map')}>Map</button>
         {!matrixMode && <button type="button" className={`ghost btn-sm ${styles.mobileRisks}`} aria-haspopup="dialog" onClick={() => openRisks(null)}>Risks</button>}
-        {!matrixMode && <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => setDialog('presets')}>Presets</button>}
+        <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => setDialog('presets')}>Presets</button>
         <div className={styles.riskReadout}>
           <span className={styles.kicker}>{matrixMode ? MATRIX_TEXT.score : T.totalRisk}</span>
           <output aria-label={matrixMode ? MATRIX_TEXT.score : 'Contract score'} aria-live="polite">{matrixMode ? '' : '▲ '}{score}</output>
@@ -267,6 +267,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
         <div id="ccb-squad" ref={squad} className={styles.squadAnchor} tabIndex={-1}>
           <OperatorComparison operators={operators} icons={operatorIcons ?? {}} contracts={active}
             presetBoard={dialog === 'presets' ? {
+              mode, matrix: matrixMode ? matrix : undefined,
               seasons, currentRisks: { seasonId: season.id, mapId: map.id, contracts: selected },
               onLoadRisks: loadRisks, onClose: close,
             } : null} />
