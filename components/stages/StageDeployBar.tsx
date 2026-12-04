@@ -57,6 +57,11 @@ export function matchOperators(operators: DeployOperator[], query: string): Depl
   return operators.filter((op) => words.every((word) => op.q.includes(word)));
 }
 
+export interface TeamDeployOverride {
+  dpCost: number | null;
+  elite: number;
+}
+
 export default function StageDeployBar({
   data,
   elite,
@@ -65,6 +70,7 @@ export default function StageDeployBar({
   onArm,
   placedCount,
   dp,
+  teamOperators,
   onClear,
   onDragStart,
 }: {
@@ -76,14 +82,37 @@ export default function StageDeployBar({
   placedCount: number;
   /** The DP to spend right now; null on a stage that states none, where nothing is charged. */
   dp: number | null;
+  /** Optional CCB/HCM Operator Team members with contract-modified DP cost and promotion. */
+  teamOperators?: ReadonlyMap<string, TeamDeployOverride>;
   onClear: () => void;
   onDragStart: (op: DeployOperator, x: number, y: number) => void;
 }) {
   const [query, setQuery] = useState('');
-  const shown = useMemo(() => matchOperators(data?.operators || [], query), [data, query]);
+  const hasTeam = Boolean(teamOperators && teamOperators.size > 0);
+  const [scope, setScope] = useState<'team' | 'all'>('team');
+  const effectiveScope = hasTeam ? scope : 'all';
+  const shown = useMemo(() => {
+    const all = data?.operators || [];
+    const base = effectiveScope === 'team' && teamOperators
+      ? all.filter((op) => teamOperators.has(op.name))
+      : all;
+    return matchOperators(base, query);
+  }, [data, query, effectiveScope, teamOperators]);
 
   return (
     <div className="stage-deploy">
+      {hasTeam && teamOperators && (
+        <SegmentedControl<'team' | 'all'>
+          className="stage-deploy-elite"
+          label="Deploy pool"
+          value={effectiveScope}
+          onChange={setScope}
+          options={[
+            { value: 'team', label: `Team (${teamOperators.size})` },
+            { value: 'all', label: 'All' },
+          ]}
+        />
+      )}
       {/* Left, because it changes what every tile in the strip means: promotion moves
           both the DP cost and the range. */}
       <SegmentedControl
@@ -105,17 +134,23 @@ export default function StageDeployBar({
       <div className="stage-deploy-row sidescroll" role="group" aria-label="Operators">
         {!data && <span className="stage-deploy-note">loading operators...</span>}
         {data && !shown.length && <span className="stage-deploy-note">no operator matches that</span>}
-        {shown.map((op) => (
-          <OperatorTile
-            key={op.id}
-            op={op}
-            elite={elite}
-            armed={armed?.id === op.id}
-            short={dp != null && (phaseAt(op, elite).cost ?? 0) > dp}
-            onArm={() => onArm(armed?.id === op.id ? null : op)}
-            onDragStart={onDragStart}
-          />
-        ))}
+        {shown.map((op) => {
+          const override = teamOperators?.get(op.name);
+          const opElite = override ? override.elite : elite;
+          const opCost = override?.dpCost ?? phaseAt(op, opElite).cost;
+          return (
+            <OperatorTile
+              key={op.id}
+              op={op}
+              elite={opElite}
+              costOverride={opCost}
+              armed={armed?.id === op.id}
+              short={dp != null && (opCost ?? 0) > dp}
+              onArm={() => onArm(armed?.id === op.id ? null : op)}
+              onDragStart={onDragStart}
+            />
+          );
+        })}
       </div>
       {/* Rendered always and hidden when there is nothing to clear: taking it out of
           the layout would widen the strip and slide every operator in it sideways the
@@ -137,6 +172,7 @@ export default function StageDeployBar({
 function OperatorTile({
   op,
   elite,
+  costOverride,
   armed,
   short,
   onArm,
@@ -144,6 +180,7 @@ function OperatorTile({
 }: {
   op: DeployOperator;
   elite: number;
+  costOverride?: number | null;
   armed: boolean;
   /** Costs more DP than there is: dimmed as in game, and the map refuses the drop. */
   short: boolean;
@@ -151,6 +188,7 @@ function OperatorTile({
   onDragStart: (op: DeployOperator, x: number, y: number) => void;
 }) {
   const phase = phaseAt(op, elite);
+  const cost = costOverride ?? phase.cost;
   const classIcon = getClassIconPath(op.cls);
   return (
     <button
@@ -167,7 +205,7 @@ function OperatorTile({
         onDragStart(op, e.clientX, e.clientY);
       }}
       onClick={onArm}
-      title={`${op.name} -- ${op.cls}, ${phase.cost} DP at ${ELITE_LABELS[Math.min(elite, op.phases.length - 1)]}${short ? ' (not enough DP)' : ''}`}
+      title={`${op.name} -- ${op.cls}, ${cost} DP at ${ELITE_LABELS[Math.min(elite, op.phases.length - 1)]}${short ? ' (not enough DP)' : ''}`}
     >
       {/* unoptimized: these names carry apostrophes and diacritics the image optimizer
           rejects outright, and a 44px thumbnail of an already-webp 14 kB file has
@@ -180,7 +218,7 @@ function OperatorTile({
       {classIcon && (
         <Image className="stage-deploy-op-class" src={classIcon} alt="" width={12} height={12} unoptimized />
       )}
-      {phase.cost != null && <span className="stage-deploy-op-cost">{phase.cost}</span>}
+      {cost != null && <span className="stage-deploy-op-cost">{cost}</span>}
       <span className="stage-deploy-op-name">{op.name}</span>
     </button>
   );

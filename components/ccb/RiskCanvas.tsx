@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ContractTree } from './ContractBoard';
 import { CCB_TEXT as T } from './strings';
 import type { BattleplanMap, Contract } from '@/lib/ccb/types';
@@ -19,6 +19,7 @@ export default function RiskCanvas({
   score,
   max,
   activeGroupId,
+  onSelectGroup,
   onSelect,
   onClear,
   onOpenModifiers,
@@ -30,6 +31,7 @@ export default function RiskCanvas({
   score: number;
   max: number;
   activeGroupId: string | null;
+  onSelectGroup: (groupId: string) => void;
   onSelect: (contract: Contract) => void;
   onClear: () => void;
   onOpenModifiers: () => void;
@@ -39,7 +41,37 @@ export default function RiskCanvas({
   const [zoom, setZoom] = useState(1);
   const [dragging, setDragging] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number } | null>(null);
+
+  const centerGroup = useCallback((groupId: string) => {
+    const viewport = viewportRef.current;
+    const stage = stageRef.current;
+    const node = stage?.querySelector<HTMLElement>(`#ccb-canvas-${CSS.escape(groupId)}`);
+    if (!viewport || !stage || !node) return;
+    const targetX = Math.min(0, Math.round((viewport.clientWidth - node.offsetWidth) / 2 - node.offsetLeft));
+    const targetY = Math.min(0, Math.round(16 - node.offsetTop));
+    setZoom(1);
+    setOffset({ x: targetX, y: targetY });
+    node.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (!activeGroupId) return;
+    const id = requestAnimationFrame(() => centerGroup(activeGroupId));
+    return () => cancelAnimationFrame(id);
+  }, [activeGroupId, centerGroup]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      onBack();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onBack]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -144,6 +176,27 @@ export default function RiskCanvas({
         </div>
       </div>
 
+      <div className={styles.categoryBar} role="group" aria-label="Jump to contract category">
+        {map.groups.map(group => {
+          const picked = group.contracts.filter(row => selected.includes(row.id)).reduce((sum, row) => sum + row.score, 0);
+          return (
+            <button
+              key={group.id}
+              type="button"
+              className={`filter-chip ${styles.catChip}`}
+              aria-pressed={group.id === activeGroupId}
+              onClick={() => {
+                onSelectGroup(group.id);
+                centerGroup(group.id);
+              }}
+            >
+              <span>{group.name}</span>
+              {picked > 0 && <small>▲{picked}</small>}
+            </button>
+          );
+        })}
+      </div>
+
       <p className={styles.hintBar}>
         Drag empty space to pan · Ctrl + scroll or + / − to zoom · Click any node to toggle risks
       </p>
@@ -159,6 +212,7 @@ export default function RiskCanvas({
         onPointerCancel={handlePointerUp}
       >
         <div
+          ref={stageRef}
           className={styles.stage}
           data-ccb-canvas-stage
           style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoom})` }}

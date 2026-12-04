@@ -1,0 +1,79 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 10px;
+}
+
+.transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.trackWrap {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 140px;
+  display: grid;
+  align-items: center;
+}
+
+.waveTicks {
+  position: absolute;
+  inset: 0 7px;
+  pointer-events: none;
+}
+
+.waveTick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  background: var(--text-faint);
+  opacity: 0.7;
+}
+
+.waveTick[data-kind='elite'] {
+  height: 13px;
+  background: var(--amber);
+  opacity: 0.9;
+}
+
+.waveTick[data-kind='boss'] {
+  width: 3px;
+  height: 16px;
+  background: var(--cat-red);
+  opacity: 1;
+}
+
+.scrub {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.clock {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.clockTotal {
+  color: var(--text-dim);
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}

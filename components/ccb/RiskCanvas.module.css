@@ -1,9 +1,26 @@
 .canvasPanel {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
   padding: var(--card-inset);
+}
+
+.categoryBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.catChip {
+  gap: 5px;
+}
+
+.catChip small {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.85;
 }
 
 .toolbar {

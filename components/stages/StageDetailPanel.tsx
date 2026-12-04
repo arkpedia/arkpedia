@@ -4,7 +4,8 @@ import { ContentImg } from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { ExpandGlyph, HudBar, HudChip, HudDp, StatLabel } from '@/components/stages/StageHud';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-import StageDeployBar, { DeployData, DeployOperator, phaseAt } from '@/components/stages/StageDeployBar';
+import StageDeployBar, { DeployData, DeployOperator, phaseAt, type TeamDeployOverride } from '@/components/stages/StageDeployBar';
+import StagePlaybackBar, { type TimelineMarker } from '@/components/stages/StagePlaybackBar';
 import { dpAt, type DpEvent } from '@/lib/stages/deployDp';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSchedule, stateAt, PlaybackPath } from '@/lib/stages/stagePlayback';
@@ -150,6 +151,7 @@ interface Dragging {
 interface Pending {
   op: DeployOperator;
   elite: number;
+  cost: number;
   col: number;
   row: number;
 }
@@ -160,6 +162,9 @@ interface Placed {
   /** The promotion it was placed at, kept per unit so changing the bar's E-level
    *  does not silently redraw a range the reader already positioned. */
   elite: number;
+  /** The DP cost paid when placed, so retreating refunds the exact spend even if
+   *  external contract modifiers or team overrides change later. */
+  cost: number;
   col: number;
   row: number;
   facing: Facing;
@@ -205,6 +210,15 @@ export interface StageRules {
   /** Spawns these rules add to the waves (a hidden group switched on), by wave index, and the paths of their routes. */
   extraSpawns?: readonly { wave: number; enemy: string; enemy_id: string; count: number; time: number; route: number }[];
   extraPaths?: Readonly<Record<number, PlaybackPath>>;
+  /** Contract-modified stage parameters (initial DP, DP/s, deploy limit, life points). */
+  battleOverrides?: {
+    initialDp?: number | null;
+    dpRecovery?: number | null;
+    deployment?: number | null;
+    life?: number | null;
+  };
+  /** CCB/HCM Operator Team members with contract-modified DP cost and promotion. */
+  teamOperators?: ReadonlyMap<string, TeamDeployOverride>;
 }
 
 export interface StageDetailData {
@@ -234,6 +248,7 @@ export interface StageDetailData {
 const CELL = 34;
 const GAP = 2;
 const PAD = 16;
+const PAD_TOP = 38;
 
 /** A dozen paths on a map is still readable where forty is a scribble, so a map
  *  above this opens with its paths down rather than painting 66 polylines. 478 of
@@ -242,7 +257,7 @@ const PAD = 16;
  *  for all the lines and none per route. */
 const ROUTE_LINE_LIMIT = 20;
 
-export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom, enemyDetails, dropIcons, previewFile, fullPreviewFile, emergency, devices, playbackPaths, family, rules }: StageDetailData & { now: number; rules?: StageRules }) {
+export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom, enemyDetails, dropIcons, previewFile, fullPreviewFile, emergency, devices, playbackPaths, family, rules, embedded = false }: StageDetailData & { now: number; rules?: StageRules; embedded?: boolean }) {
   /* The spawn schedule, built here rather than shipped.
    *
    * Every field of it -- the times, the enemy, the route, the speed -- is a function
@@ -270,7 +285,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     const paths = { ...playbackPaths };
     for (const row of extra) if (rules?.extraPaths?.[row.route]) paths[row.route] = rules.extraPaths[row.route];
     return buildSchedule({ ...geometry, waves }, speedByEnemy, paths);
-  }, [geometry, enemyDetails, playbackPaths, rules]);
+  }, [geometry, enemyDetails, playbackPaths, rules?.extraSpawns, rules?.replacedEnemies, rules?.extraPaths]);
   // Playback clock, in seconds from the start of the battle. Driven by rAF while
   // playing; the scrubber writes it directly.
   const [time, setTime] = useState(0);
@@ -368,15 +383,19 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   const [dpEvents, setDpEvents] = useState<DpEvent[]>([]);
   const dpNow = useMemo(() => {
     const b = stage.battle;
-    if (b?.initial_dp == null) return null;
+    const initial = rules?.battleOverrides?.initialDp ?? b?.initial_dp;
+    if (initial == null) return null;
+    const overrideRecovery = rules?.battleOverrides?.dpRecovery;
+    const interval = overrideRecovery !== undefined && overrideRecovery !== null
+      ? (overrideRecovery > 0 ? 1 / overrideRecovery : null)
+      : (b?.dp_recovery_interval_seconds ?? null);
     // 99 on nearly every stage, but 999 on 57 of them and 500 on one, so the ceiling
     // comes from the stage rather than from a constant here.
-    return dpAt({ initial: b.initial_dp, interval: b.dp_recovery_interval_seconds ?? null, max: b.max_dp ?? null }, dpEvents, time);
-  }, [stage.battle, dpEvents, time]);
+    return dpAt({ initial, interval, max: b?.max_dp ?? null }, dpEvents, time);
+  }, [stage.battle, rules?.battleOverrides?.initialDp, rules?.battleOverrides?.dpRecovery, dpEvents, time]);
   // The handlers read the clock and the DP of the moment they run, without being rebuilt every frame.
   const dpRef = useRef({ time, dp: dpNow });
   dpRef.current = { time, dp: dpNow };
-  const unitCost = (unit: { op: DeployOperator; elite: number }) => phaseAt(unit.op, unit.elite).cost ?? 0;
   /* Its own control rather than a side effect of fullscreen. iOS Safari grants
      fullscreen to <video> and nothing else, so gating the bar on it meant the whole
      feature was unreachable on a phone -- and on any desktop browser where fullscreen
@@ -409,7 +428,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   const [selected, setSelected] = useState<string | null>(null);
   const undeploy = useCallback((key: string) => {
     const unit = placed.find((p) => p.key === key);
-    if (unit) setDpEvents((list) => [...list, { at: dpRef.current.time, delta: unitCost(unit) }]);
+    if (unit) setDpEvents((list) => [...list, { at: dpRef.current.time, delta: unit.cost }]);
     setPlaced((list) => list.filter((p) => p.key !== key));
     setSelected(null);
   }, [placed]);
@@ -509,12 +528,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
       rows,
       cols,
       width: cols * (CELL + GAP) - GAP + PAD * 2,
-      height: rows * (CELL + GAP) - GAP + PAD * 2,
+      height: rows * (CELL + GAP) - GAP + PAD_TOP + PAD,
       x: (c: number) => PAD + c * (CELL + GAP),
       // The pipeline states its own orientation: row 0 is the BOTTOM row as
       // drawn in game (see geometry.coordinate_system), so drawing top-down
       // means flipping it here rather than trusting the array order.
-      y: (r: number) => PAD + (rows - 1 - r) * (CELL + GAP),
+      y: (r: number) => PAD_TOP + (rows - 1 - r) * (CELL + GAP),
     };
   }, [geometry]);
 
@@ -552,7 +571,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     if (!local) return null;
     const col = Math.floor((local.x - PAD) / (CELL + GAP));
     // The drawn row, flipped back: row 0 is the bottom one. Same flip as map.y.
-    const row = map.rows - 1 - Math.floor((local.y - PAD) / (CELL + GAP));
+    const row = map.rows - 1 - Math.floor((local.y - PAD_TOP) / (CELL + GAP));
     if (col < 0 || row < 0 || col >= map.cols || row >= map.rows) return null;
     const tile = geometry.tileLegend[geometry.tileGrid[row]?.[col] ?? -1];
     return tile ? { col, row, takes: tile.deployable } : null;
@@ -575,10 +594,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     if (rules?.blockedTiles?.has(`${row},${col}`)) return false;
     // Not enough DP: the game refuses the drop too. Whoever stands on the tile is
     // replaced, so their cost comes back first.
-    const cost = phaseAt(op, elite).cost ?? 0;
+    const teamOverride = rules?.teamOperators?.get(op.name);
+    const effectiveElite = Math.min(teamOverride ? teamOverride.elite : elite, op.phases.length - 1);
+    const cost = teamOverride?.dpCost ?? phaseAt(op, effectiveElite).cost ?? 0;
     const replaced = placed.find((u) => u.col === col && u.row === row);
-    if (dpRef.current.dp != null && cost > dpRef.current.dp + (replaced ? unitCost(replaced) : 0)) return false;
-    setPending({ op, elite: Math.min(elite, op.phases.length - 1), col, row });
+    if (dpRef.current.dp != null && cost > dpRef.current.dp + (replaced ? replaced.cost : 0)) return false;
+    setPending({ op, elite: effectiveElite, cost, col, row });
     setAim(null);
     setArmed(null);
     setOpenTile(null);
@@ -586,7 +607,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     // Placing something else supersedes whatever was being looked at.
     setSelected(null);
     return true;
-  }, [elite, tileTakes, placed, rules]);
+  }, [elite, tileTakes, placed, rules?.blockedTiles, rules?.teamOperators]);
 
   /**
    * Aiming: the direction under the pointer while the picker is open, or null for the
@@ -618,10 +639,10 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     // there, which is what the game does too. Its cost is refunded as a retreat's is.
     const replaced = placed.find((u) => u.col === p.col && u.row === p.row);
     const at = dpRef.current.time;
-    setDpEvents((list) => [...list, ...(replaced ? [{ at, delta: unitCost(replaced) }] : []), { at, delta: -unitCost(p) }]);
+    setDpEvents((list) => [...list, ...(replaced ? [{ at, delta: replaced.cost }] : []), { at, delta: -p.cost }]);
     setPlaced((list) => [
       ...list.filter((u) => u.col !== p.col || u.row !== p.row),
-      { key: `${p.op.id}@${p.col},${p.row}`, op: p.op, elite: p.elite, col: p.col, row: p.row, facing },
+      { key: `${p.op.id}@${p.col},${p.row}`, op: p.op, elite: p.elite, cost: p.cost, col: p.col, row: p.row, facing },
     ]);
   }, [pending, placed]);
 
@@ -938,9 +959,9 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     exp: stage.exp ? String(stage.exp) : '',
     lmd: stage.lmd ? String(stage.lmd) : '',
     recommended: stage.difficulty?.recommended_level || '',
-    limit: stage.battle?.unit_limit != null ? String(stage.battle.unit_limit) : '',
-    life: stage.battle?.max_life != null ? String(stage.battle.max_life) : '',
-    dp: stage.battle?.initial_dp != null ? String(stage.battle.initial_dp) : '',
+    limit: (rules?.battleOverrides?.deployment ?? stage.battle?.unit_limit) != null ? String(rules?.battleOverrides?.deployment ?? stage.battle?.unit_limit) : '',
+    life: (rules?.battleOverrides?.life ?? stage.battle?.max_life) != null ? String(rules?.battleOverrides?.life ?? stage.battle?.max_life) : '',
+    dp: (rules?.battleOverrides?.initialDp ?? stage.battle?.initial_dp) != null ? String(rules?.battleOverrides?.initialDp ?? stage.battle?.initial_dp) : '',
     // Conditional spawns are shown as an addition rather than folded into the
     // count, because they may never fire -- but a stage whose whole roster is
     // conditional would otherwise read "0".
@@ -979,6 +1000,32 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   /** How many the schedule holds, and whether that is fewer than the stage fields. */
   const staged = playback?.spawns.length ?? 0;
   const heldBack = Math.max(0, enemyTotals.certain + enemyTotals.conditional - staged);
+
+  // Clustered wave / Elite / Boss spawn timestamps for timeline markers and Next-wave jump.
+  const timelineMarkers = useMemo<TimelineMarker[]>(() => {
+    if (!playback?.spawns.length) return [];
+    const rankOf = (enemyName: string): 'normal' | 'elite' | 'boss' => {
+      const rank = (detailByName[enemyName]?.rank ?? '').toUpperCase();
+      if (rank.includes('BOSS')) return 'boss';
+      if (rank.includes('ELITE')) return 'elite';
+      return 'normal';
+    };
+    const priority = { normal: 0, elite: 1, boss: 2 } as const;
+    const clusters: TimelineMarker[] = [];
+    for (const sp of playback.spawns) {
+      const kind = rankOf(sp.enemy);
+      const last = clusters[clusters.length - 1];
+      if (last && sp.at - last.at < 2.5) {
+        if (priority[kind] > priority[last.kind]) {
+          last.kind = kind;
+          last.label = sp.enemy;
+        }
+      } else {
+        clusters.push({ at: Math.round(sp.at * 2) / 2, kind, label: sp.enemy });
+      }
+    }
+    return clusters;
+  }, [playback, detailByName]);
 
   const stats = [
     { label: 'Sanity', value: hud.sanity || '--', icon: 'sanity' as const },
@@ -1119,7 +1166,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
       ref={detailColRef}
       style={reservedDetailHeight ? { minHeight: reservedDetailHeight } : undefined}
     >
-        <section className="op-section stage-brief">
+        {!embedded && <section className="op-section stage-brief">
           {emergency && (
             /* Metrics are identical across both states -- only the colour says
                which form you are reading. The site's pick-one control: it switches
@@ -1188,7 +1235,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
               ))}
             </div>
           )}
-        </section>
+        </section>}
 
         {/* `shownPreview` alone is enough to earn this section: the 103 Story
             Environment forms have no map of their own but do borrow their base's
@@ -1205,7 +1252,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
              the scrubber come with the map rather than the reader being locked out of
              the controls at the moment the map is worth watching. */
           <section
-            className="op-section"
+            className={embedded ? 'stage-embedded' : 'op-section'}
             ref={simulator}
             /* The game's pointer for fullscreen (see .op-section:fullscreen), pinned to
                the page's release like every other piece of art. */
@@ -1214,12 +1261,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
             <div className="stage-section-head">
               {/* A stage with no schematic and no render has no map to head --
                   what the section holds there is the briefing itself. */}
-              <h2>{hasSchematic || shownPreview ? 'Map' : 'Briefing'}</h2>
+              {!embedded && <h2>{hasSchematic || shownPreview ? 'Map' : 'Briefing'}</h2>}
               <div className="stage-map-tools">
                 {/* Only where there is a schematic to go back to: with no
                     schematic the briefing is the whole section, and a button that
                     cannot be switched off is not a toggle. */}
-                {hasBriefing && hasSchematic && (
+                {hasBriefing && hasSchematic && (!embedded || description.length > 0) && (
                   <button
                     type="button"
                     className="filter-chip"
@@ -1242,7 +1289,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       setShowRoutes((v) => (showingBriefing ? true : !v));
                     }}
                   >
-                    <span className="wide-only">Toggle </span>Paths
+                    Paths
                   </button>
                 )}
                 {hasSchematic && (
@@ -1255,7 +1302,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       setLegendOpen((v) => (showingBriefing ? true : !v));
                     }}
                   >
-                    <span className="wide-only">Toggle </span>Legend
+                    Legend
                   </button>
                 )}
                 {/* Operators. Its own button so the feature does not depend on
@@ -1701,7 +1748,6 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       {placed.map((unit) => {
                         const cx = map.x(unit.col) + CELL / 2;
                         const cy = map.y(unit.row) + CELL / 2;
-                        const phase = phaseAt(unit.op, unit.elite);
                         const R = CELL * 0.42;
                         return (
                           <g key={unit.key} className="stage-deployed">
@@ -1729,7 +1775,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                                 placement. */}
                             <circle className="stage-deployed-hit" cx={cx} cy={cy} r={R}
                               onClick={(e) => { e.stopPropagation(); setSelected(unit.key); }}>
-                              <title>{`${unit.op.name} -- ${phase.cost} DP, facing ${FACING_WORDS[unit.facing]}`}</title>
+                              <title>{`${unit.op.name} -- ${unit.cost} DP, facing ${FACING_WORDS[unit.facing]}`}</title>
                             </circle>
                             {unit.key === selected && (
                               <g className="stage-deployed-off"
@@ -1918,6 +1964,16 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           {l.label}
                         </span>
                       ))}
+                      {rules?.blockedTiles && (
+                        <span>
+                          <i className="stage-legend-blocked">
+                            <svg viewBox="0 0 14 14" aria-hidden="true">
+                              <path className="stage-tile-mark" d="M3 3l8 8m0-8l-8 8" />
+                            </svg>
+                          </i>
+                          Blocked by a contract
+                        </span>
+                      )}
                     </div>
                     {properties.length > 0 && (
                       <>
@@ -2042,6 +2098,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 onArm={setArmed}
                 placedCount={placed.length}
                 dp={dpNow}
+                teamOperators={rules?.teamOperators}
                 onClear={() => { dragRef.current = null; setDragging(null); setPlaced([]); setDpEvents([]); setArmed(null); setPending(null); setSelected(null); setAim(null); }}
                 onDragStart={(op, x, y) => {
                   // Keep the prior arm until drop/click so a second click can toggle it off.
@@ -2053,38 +2110,16 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
             )}
 
             {!showingBriefing && playback && playback.spawns.length > 0 && (
-              <div className="stage-playback">
-                {/* One look whether playing or not: the label says which, and a button
-                    whose label changes is not a toggle (no aria-pressed), so it must not
-                    borrow .primary's fill to mean "on" either. */}
-                <button type="button" className="ghost" onClick={() => setPlaying((v) => !v)}>
-                  {playing ? 'Pause' : 'Play'}
-                </button>
-                <input
-                  type="range"
-                  className="stage-scrub"
-                  min={0}
-                  max={Math.ceil(playback.duration)}
-                  step={0.5}
-                  value={time}
-                  onChange={(e) => scrub(Number(e.target.value))}
-                  aria-label="Scrub the battle timeline"
-                />
-                <span className="stage-clock">
-                  {Math.floor(time / 60)}:{String(Math.floor(time % 60)).padStart(2, '0')}
-                  <span className="stage-clock-total"> / {Math.floor(playback.duration / 60)}:{String(Math.floor(playback.duration % 60)).padStart(2, '0')}</span>
-                </span>
-                {/* Metrics identical across the three, so changing rate cannot
-                    shift the row. */}
-                <SegmentedControl
-                  className="stage-playback-rates"
-                  label="Playback speed"
-                  value={rate}
-                  onChange={setRate}
-                  options={[1, 2, 4].map((option) => ({ value: option, label: `${option}x`, ariaLabel: `${option} times speed` }))}
-                />
-                <button type="button" className="ghost" onClick={() => scrub(0)}>Reset</button>
-              </div>
+              <StagePlaybackBar
+                duration={playback.duration}
+                time={time}
+                playing={playing}
+                rate={rate}
+                markers={timelineMarkers}
+                onTogglePlay={() => setPlaying((v) => !v)}
+                onScrub={scrub}
+                onRate={setRate}
+              />
             )}
 
             {/* Said only where the form has no level file of its own. A Challenge
@@ -2135,7 +2170,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
             Hidden only when there is a map to go back to: on the 231 stages with
             no schematic the briefing is the whole page, and hiding the roster
             there would put it nowhere. */}
-        {enemyGroups.length > 0 && !(showingBriefing && hasSchematic) && (
+        {!embedded && enemyGroups.length > 0 && !(showingBriefing && hasSchematic) && (
           <section className="op-section">
             <div className="stage-section-head">
               <h2>Enemies</h2>

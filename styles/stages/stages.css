@@ -301,7 +301,15 @@
    the page, which is not a problem the screen has -- and the map's own box goes
    definite-height instead, letting the svg letterbox inside it exactly as it does
    in the page. */
-.op-section:fullscreen {
+.stage-embedded {
+  margin-bottom: 0;
+}
+.stage-embedded .stage-section-head {
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.op-section:fullscreen,
+.stage-embedded:fullscreen {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -322,7 +330,8 @@
      (test-css-asset-urls). Unset, it is the system cursor. */
   cursor: var(--stage-cursor, default);
 }
-.op-section:fullscreen .stage-map-area {
+.op-section:fullscreen .stage-map-area,
+.stage-embedded:fullscreen .stage-map-area {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
@@ -331,11 +340,14 @@
    swap cursors over its own buttons either, and a control that flickered back to the
    system arrow was the one thing that gave the illusion away. The search box is the
    exception: a text field with no I-beam is a text field nobody finds. */
-.op-section:fullscreen *:not(input) { cursor: inherit; }
-.op-section:fullscreen input[type="search"] { cursor: text; }
+.op-section:fullscreen *:not(input),
+.stage-embedded:fullscreen *:not(input) { cursor: inherit; }
+.op-section:fullscreen input[type="search"],
+.stage-embedded:fullscreen input[type="search"] { cursor: text; }
 /* Painted behind the section, and seen only if the section ever fails to fill the
    screen -- black by default, which would not be this site. */
-.op-section:fullscreen::backdrop { background: var(--bg); }
+.op-section:fullscreen::backdrop,
+.stage-embedded:fullscreen::backdrop { background: var(--bg); }
 
 /* The list row: code with its name beneath, details to the right. */
 .stage-row-ident { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -1641,6 +1653,10 @@ button.stage-tile-pop-close:hover { color: white; }
   height: 100%;
 }
 .stage-legend i > svg .stage-tile-mark { stroke: rgb(235 240 245 / 0.85); stroke-width: 1.5; }
+.stage-legend i.stage-legend-blocked {
+  background: color-mix(in srgb, var(--cat-red) 72%, var(--scrim-ground));
+  border: 1px solid var(--scrim-ink-bright);
+}
 
 /* --- the deploy bar on a phone ---------------------------------------------------
    AFTER the rules above rather than in the media block further up this file: these
@@ -1683,6 +1699,10 @@ button.stage-tile-pop-close:hover { color: white; }
        line of its own. Wrapping follows DOM order otherwise, and the control is the
        last child. */
     order: 1;
+  }
+  .stage-embedded .stage-map-tools {
+    flex: 1 1 auto;
+    order: 0;
   }
   .stage-map-tools button { font-size: 11px; padding: 8px 10px; }
   /* "Toggle Paths" becomes "Paths": the verb is doing no work on a phone. */
