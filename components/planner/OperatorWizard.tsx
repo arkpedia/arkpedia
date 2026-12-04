@@ -5,6 +5,7 @@ import type { PlannerOperatorSummary } from '@/lib/operators/operatorTypes';
 import type { Roster } from '@/lib/planner/roster';
 import { NO_FILTERS, RosterGrid, type RosterFilters } from './RosterGrid';
 import XButton from '@/components/ui/XButton';
+import ModalDialog from '@/components/ui/ModalDialog';
 
 /**
  * A grid of operators, then one operator -- for either of the two errands.
@@ -106,37 +107,6 @@ export function OperatorWizard({
      Back, cleared when the next tile is opened. */
   const [returnTo, setReturnTo] = useState<string | null>(null);
 
-  /**
-   * Dialog behaviour, the same as the site's nav drawer: Escape closes, focus
-   * moves in on open and Tab wraps inside, because the page behind the overlay
-   * is still in the DOM and would otherwise be reachable blind.
-   */
-  useEffect(() => {
-    const box = boxRef.current;
-    const focusables = () => Array.from(
-      box?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])') ?? [],
-    ).filter((el) => el.tabIndex >= 0 && el.getClientRects().length > 0);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
-      if (e.key !== 'Tab') return;
-      const els = focusables();
-      if (!els.length) return;
-      const first = els[0];
-      const last = els[els.length - 1];
-      const active = document.activeElement;
-      // The box itself holds focus when an operator opens (below), and Shift+Tab from
-      // it would otherwise leave for the page behind the overlay.
-      if (e.shiftKey && (active === first || active === box || !box?.contains(active))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && (active === last || !box?.contains(active))) { e.preventDefault(); first.focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    return () => { if (previous?.isConnected) previous.focus(); else document.getElementById('planner-search')?.focus(); };
-  }, []);
   useEffect(() => {
     /* An operator opened: focus goes to the dialog, which a screen reader announces
        by its name ("Surtr — Set starting level"), and the first Tab reaches the ×.
@@ -149,13 +119,6 @@ export function OperatorWizard({
     if (body) body.scrollTop = 0;
   }, [step, simpleStep]);
 
-  /* Scroll behind an overlay is scroll you cannot see the result of. Same
-     one-line lock the nav drawer uses, released on unmount either way. */
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
-
   useEffect(() => {
     /* Focus lands on the search when you arrive at the grid from the page, and
        on the tile you were editing when you arrive from an operator -- the
@@ -165,16 +128,14 @@ export function OperatorWizard({
   }, [step]);
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className={`modal-box wizard-box${simpleStep ? ' simple-wizard' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        tabIndex={-1}
-        aria-label={simpleStep ? `${queue[index]} — ${simpleStep === 'current' ? 'Set starting level' : 'Set goal'}` : RAIL[flow][step === 'pick' ? 0 : 1]}
-        ref={boxRef}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalDialog
+      className={`wizard-box${simpleStep ? ' simple-wizard' : ''}`}
+      ariaLabel={simpleStep ? `${queue[index]} — ${simpleStep === 'current' ? 'Set starting level' : 'Set goal'}` : RAIL[flow][step === 'pick' ? 0 : 1]}
+      boxRef={boxRef}
+      boxTabIndex={-1}
+      restoreFocusFallback={() => document.getElementById('planner-search')?.focus()}
+      onClose={onClose}
+    >
         <div className="wizard-head">
           {/* Two steps, and the rail says which one you are on and what the
               other one is -- the thing none of the three old screens did. */}
@@ -254,7 +215,6 @@ export function OperatorWizard({
             </div>}
           </>
         )}
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

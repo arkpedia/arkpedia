@@ -9,7 +9,7 @@
 .sets, .list { display: grid; gap: 14px; }
 .set { display: grid; grid-template-columns: 2.3fr 1fr; border: 1px solid var(--line); border-radius: var(--radius-frame); overflow: hidden; }
 .setArt { background: linear-gradient(125deg, var(--medal-set-color), #141c24); display: flex; flex-direction: column; justify-content: center; gap: 0; }
-.completion { padding: 7px 10px; background: #141c2499; color: #fff; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
+.completion { padding: 7px 10px; background: #141c2499; color: var(--scrim-ink-bright); font-size: 13px; display: flex; justify-content: space-between; gap: 8px; }
 .completion small { font-size: 12px; }
 .canvas { position: relative; width: 100%; overflow: hidden; }
 .background { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }

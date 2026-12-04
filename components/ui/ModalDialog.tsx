@@ -12,13 +12,19 @@ interface ModalDialogProps {
   dismissible?: boolean;
   /** Optional control to focus on open instead of letting the browser default to the first focusable child. */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /** Optional ref to the inner `.modal-box` container. */
+  boxRef?: RefObject<HTMLDivElement | null>;
+  /** Optional tabIndex for the inner `.modal-box` container when callers focus the dialog box itself. */
+  boxTabIndex?: number;
+  /** Optional fallback invoked on unmount if the previously focused opener is no longer connected. */
+  restoreFocusFallback?: () => void;
   children: ReactNode;
 }
 
 /**
  * Shared native `<dialog>` wrapper for `.modal-overlay` / `.modal-box` dialogs.
  * Locks body scroll while open, routes Escape through `onCancel`, closes on backdrop click,
- * and restores prior focus (and parent dialog scroll) on unmount.
+ * and restores prior focus on unmount.
  */
 export default function ModalDialog({
   onClose,
@@ -28,15 +34,20 @@ export default function ModalDialog({
   overlayClassName,
   dismissible = true,
   initialFocusRef,
+  boxRef,
+  boxTabIndex,
+  restoreFocusFallback,
   children,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef(onClose);
   const dismissibleRef = useRef(dismissible);
   const initialFocusRefHolder = useRef(initialFocusRef);
+  const restoreFocusFallbackRef = useRef(restoreFocusFallback);
   closeRef.current = onClose;
   dismissibleRef.current = dismissible;
   initialFocusRefHolder.current = initialFocusRef;
+  restoreFocusFallbackRef.current = restoreFocusFallback;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -49,7 +60,8 @@ export default function ModalDialog({
     return () => {
       if (dialog?.open) dialog.close();
       doc.body.style.overflow = previousOverflow;
-      previousFocus?.focus({ preventScroll: true });
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+      else restoreFocusFallbackRef.current?.();
     };
   }, []);
 
@@ -68,7 +80,12 @@ export default function ModalDialog({
         if (dismissibleRef.current && event.target === event.currentTarget) closeRef.current();
       }}
     >
-      <div className={`modal-box${className ? ` ${className}` : ''}`} onClick={(event) => event.stopPropagation()}>
+      <div
+        ref={boxRef}
+        tabIndex={boxTabIndex}
+        className={`modal-box${className ? ` ${className}` : ''}`}
+        onClick={(event) => event.stopPropagation()}
+      >
         {children}
       </div>
     </dialog>

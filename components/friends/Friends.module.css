@@ -11,7 +11,7 @@
 .empty { min-height: 200px; display: flex; flex-direction: column; justify-content: center; padding: var(--card-inset); gap: 12px; border: 1px dashed var(--control-border); border-radius: var(--radius-control); background: var(--well); }
 .empty h2, .empty p { margin: 0; }
 .dialog { width: min(1080px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--control-border); border-radius: 6px; background: var(--panel); color: var(--text); box-shadow: var(--shadow-panel); }
-.dialog::backdrop { background: #000a; }
+.dialog::backdrop { background: rgb(0 0 0 / 0.67); }
 .dialogHead { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--control-border); }
 .dialogHead h2 { margin: 0; }
 .filters { display: flex; gap: 12px; align-items: center; padding: 14px 20px; }
