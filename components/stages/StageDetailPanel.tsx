@@ -1478,7 +1478,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                         return (
                           <rect
                             key={`${r}-${c}`}
-                            className={open ? 'stage-tile stage-map-on' : 'stage-tile'}
+                            className={open ? 'stage-tile stage-tile-void stage-map-on' : 'stage-tile stage-tile-void'}
                             data-tile-col={c}
                             data-tile-row={r}
                             data-tile-takes={tile.deployable}
@@ -1488,7 +1488,6 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                             height={CELL - 8}
                             rx={2}
                             fill="none"
-                            stroke={open ? undefined : '#1c1c1e'}
                             onClick={pick}
                           />
                         );

@@ -308,6 +308,20 @@
   justify-content: flex-end;
   margin-bottom: 8px;
 }
+/* Give the embedded CCB/HCM schematic the same dark ground as /stages/browse so the
+   padded outer void grid stays clearly legible against the lighter .panel surface. */
+.stage-embedded .stage-map-area {
+  background: var(--scrim-ground);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  box-sizing: border-box;
+}
+.stage-tile-void:not(.stage-map-on) {
+  stroke: var(--line);
+}
+.stage-embedded .stage-tile-void:not(.stage-map-on) {
+  stroke: color-mix(in srgb, var(--scrim-ink) 14%, transparent);
+}
 .op-section:fullscreen,
 .stage-embedded:fullscreen {
   display: flex;
