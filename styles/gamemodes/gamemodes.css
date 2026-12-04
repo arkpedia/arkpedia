@@ -1478,15 +1478,15 @@ body:not(.gm-popout) .gm-co-page .gm-co-stepfoot { padding-right: 54px; }
    count. An ordinary add-on short of its count gets no status colour at
    all -- just .dimmed above, since there is no particular colour a chip
    with nothing to report yet should wear. */
-.gm-co-ally.status-yellow { border-color: #f5c542; }
-.gm-co-ally.status-yellow b { color: #f5c542; }
-.gm-co-ally.status-green { border-color: #22c55e; }
-.gm-co-ally.status-green b { color: #22c55e; }
-.gm-co-ally.status-blue { border-color: #4a9eff; }
-.gm-co-ally.status-blue b { color: #4a9eff; }
+.gm-co-ally.status-yellow { border-color: var(--gm-status-yellow); }
+.gm-co-ally.status-yellow b { color: var(--gm-status-yellow); }
+.gm-co-ally.status-green { border-color: var(--gm-status-green); }
+.gm-co-ally.status-green b { color: var(--gm-status-green); }
+.gm-co-ally.status-blue { border-color: var(--gm-status-blue); }
+.gm-co-ally.status-blue b { color: var(--gm-status-blue); }
 /* The viewed border for a chip with no status colour of its own -- blue,
    the generic "this is what you're looking at" signal. */
-.gm-co-ally.only { border-color: #4a9eff; }
+.gm-co-ally.only { border-color: var(--gm-status-blue); }
 /* A viewed chip that ALSO carries a status colour keeps that colour on its
    border rather than being forced to the generic blue above -- the status
    is still true regardless of what's being looked at, so overriding it read
@@ -1495,9 +1495,9 @@ body:not(.gm-popout) .gm-co-page .gm-co-stepfoot { padding-right: 54px; }
    one consistent colour rather than a green/yellow border on a teal fill.
    Three classes each, so these outrank the plainer .only rule above on
    specificity alone, whatever order they happen to sit in. */
-.gm-co-ally.only.status-yellow { border-color: #f5c542; background: rgb(245 197 66 / 0.16); }
-.gm-co-ally.only.status-green { border-color: #22c55e; background: rgb(34 197 94 / 0.16); }
-.gm-co-ally.only.status-blue { border-color: #4a9eff; background: rgb(74 158 255 / 0.16); }
+.gm-co-ally.only.status-yellow { border-color: var(--gm-status-yellow); background: rgb(245 197 66 / 0.16); }
+.gm-co-ally.only.status-green { border-color: var(--gm-status-green); background: rgb(34 197 94 / 0.16); }
+.gm-co-ally.only.status-blue { border-color: var(--gm-status-blue); background: rgb(74 158 255 / 0.16); }
 /* New Player mode's own selection state -- amber rather than the teal .only/.lit
    wear elsewhere, so "picked for New Player" reads as a different kind of mark
    than "this is what the shop is showing you" or "this Core is active". */
@@ -2644,8 +2644,8 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
    traffic light rather than the neutral teal "current" treatment the rest
    of this button shares, since these two specifically read as a state pair
    (on or off) rather than as "pressed" or "the active choice among several". */
-.gm-co-footbtn.gm-co-on { border-color: #22c55e; color: #22c55e; background: rgb(34 197 94 / 0.1); }
-.gm-co-footbtn.gm-co-on:hover { border-color: #22c55e; color: #22c55e; background: rgb(34 197 94 / 0.18); }
+.gm-co-footbtn.gm-co-on { border-color: var(--gm-status-green); color: var(--gm-status-green); background: rgb(34 197 94 / 0.1); }
+.gm-co-footbtn.gm-co-on:hover { border-color: var(--gm-status-green); color: var(--gm-status-green); background: rgb(34 197 94 / 0.18); }
 .gm-co-footbtn.gm-co-off { border-color: var(--danger); color: var(--danger); }
 .gm-co-footbtn.gm-co-off:hover { border-color: var(--danger); color: var(--danger); }
 

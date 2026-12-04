@@ -545,7 +545,7 @@ h4.enemy-section-head {
   height: 100%;
   object-fit: contain;
 }
-.enemy-range-icon .fallback {
+.enemy-range-icon .enemy-range-fallback {
   font-family: var(--font-display);
   font-weight: 700;
   color: var(--text-dim);

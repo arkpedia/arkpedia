@@ -100,7 +100,7 @@ function Field({
 }) {
   return (
     <label className="pulls-field" title={icon ? label : undefined}>
-      <span className="pulls-field-label">{/* eslint-disable-next-line @next/next/no-img-element */}
+      <span className="pulls-field-label">
         {icon && <ContentImg src={icon} alt="" width="28" height="28" />}{label}</span>
       <span className="pulls-field-box">
         <input
@@ -612,7 +612,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
             <input id="forecast-date" type="date" className="pulls-date" aria-label="Forecast date" max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setUntil(e.target.value); setBannerName(''); }} />
             <div className="pulls-day-options" role="group" aria-label="Forecast day">{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => picked && setUntil(picked[day])}>{day === 'start' ? 'First day' : 'Last day'}</button>)}</div>
           </div>
-          {picked && <div className="pulls-target-preview">{/* eslint-disable-next-line @next/next/no-img-element */}
+          {picked && <div className="pulls-target-preview">
             {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || picked.name}</b><small>{[`${picked.start} – ${picked.end}`, pullTimingLabel(picked, true), until === picked.end && 'through banner close'].filter(Boolean).join(' · ')}</small></span></div>}
           {extraRewards.length > 0 && <section className={workspace.incomeOptions} aria-labelledby="pull-orundum-extras">
             <h3 id="pull-orundum-extras">Optional Orundum</h3>

@@ -21,7 +21,6 @@ export default function BannerPicker({ banners, selected, odds, onAdd }: {
         const names = operators.length ? operators.map(op => op.name).join(' · ') : banner.sixStars.join(' · ');
         return <button type="button" key={banner.name} className={`btn-bare pick-card ${styles.bannerChoice}`} onClick={() => { if (!added) onAdd(banner); }} aria-disabled={added} aria-label={`${added ? 'Added' : 'Add'} ${names || bannerDisplayName(banner.name)}`}>
           <span className={styles.pickerPortraits}>{operators.filter(op => op.icon).slice(0, 2).map(op => (
-            // eslint-disable-next-line @next/next/no-img-element
             <ContentImg key={op.name} src={op.icon!} alt="" width="68" height="68" />
           ))}</span>
           <span className={styles.pickerCopy}><strong>{names || bannerDisplayName(banner.name)}</strong><small>{banner.globalLineupPending ? 'Awaiting Global lineup confirmation' : bannerDisplayName(banner.name).replace(/^\[[^\]]*\]\s*/, '')}</small><small>{[`${formatDayMonth(banner.start)} – ${formatDayMonth(banner.end)}`, pullTimingLabel(banner)].filter(Boolean).join(' · ')}</small></span>

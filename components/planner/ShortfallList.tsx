@@ -245,7 +245,6 @@ const storePriceOf = (source: Source) => source.buy;
 /** One material: what the plan wants, what is covered, and what to do about it. */
 function NeedCard({
   row,
-  depot,
   crafting,
   buying,
   open,
@@ -674,7 +673,6 @@ export function ShortfallList({
 export function OperatorBill({
   bill,
   shares,
-  depot,
 }: {
   bill: { name: string; quantity: number | string }[];
   shares: Map<string, number>;

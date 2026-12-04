@@ -24,7 +24,8 @@
         "*"
       ]
     },
-    "noUnusedLocals": true
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "include": [
     "next-env.d.ts",

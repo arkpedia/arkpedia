@@ -30,7 +30,6 @@ export default function PullBannerRow({row,rules,expanded,onExpand,onAvailable,o
   return <article className={styles.banner} data-expanded={expanded}>
     <div className={styles.bannerRow}>
       <button className={styles.bannerIdentity} type="button" onClick={onExpand} aria-expanded={expanded} aria-label={`Edit ${row.goal.banner}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         {row.banner?.image ? <ContentImg src={row.banner.image} alt="" width="96" height="60" /> : <span className={styles.bannerArtPending} aria-hidden="true" />}
         <span><strong>{names}</strong><small>{row.goal.banner.replace(/^\[[^\]]*\]\s*/,'')}</small><em>{expanded?'Hide goals':'Edit goals'} <span aria-hidden="true">{expanded?'−':'+'}</span></em></span>
       </button>

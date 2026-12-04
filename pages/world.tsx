@@ -58,7 +58,6 @@ export default function CommunityHub({
   videoContext,
   events,
   now,
-  hasYouTubeApiKey,
 }: Props) {
   const { streams: twitchStreams, loading: twitchLoading, available: twitchAvailable } = useLiveTwitchStreams();
   const { channels: YOUTUBE_CHANNELS } = useReleaseTable<{ channels: YouTubeChannelConfig[] }>('youtube-creators');
