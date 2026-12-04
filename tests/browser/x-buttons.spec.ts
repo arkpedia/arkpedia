@@ -417,7 +417,7 @@ test("the planner's operator dialog opens on itself, and Tab still reaches its Ã
   await search.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('role')), { message: 'focus is on the dialog' }).toBe('dialog');
+  await expect.poll(() => page.evaluate(() => document.activeElement?.matches('dialog, [role="dialog"]') ?? false), { message: 'focus is on the dialog' }).toBe(true);
   // The box is :focus-visible here (a keyboard open), and draws no ring of its own.
   expect(await dialog.evaluate((el) => getComputedStyle(el).outlineStyle), 'the focused dialog draws no ring round itself').toBe('none');
   const close = dialog.getByRole('button', { name: 'Close', exact: true });
@@ -426,5 +426,5 @@ test("the planner's operator dialog opens on itself, and Tab still reaches its Ã
   expect(await close.evaluate((el) => el.matches(':focus-visible')), 'a keyboard reader sees the ring on it').toBe(true);
   await dialog.focus();
   await page.keyboard.press('Shift+Tab');
-  expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')), 'Shift+Tab from the box stays in the dialog').toBe(true);
+  expect(await page.evaluate(() => !!document.activeElement?.closest('dialog, [role="dialog"]')), 'Shift+Tab from the box stays in the dialog').toBe(true);
 });

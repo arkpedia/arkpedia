@@ -1,6 +1,5 @@
 import { PlannerStateLabel } from "./PromotionIcon";
 import Image from '@/components/content/ContentImage';
-import { useEffect, useRef } from 'react';
 import { getEssentialIconPath, getMaterialIconPath } from '@/lib/operators/operatorIconPaths';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import type { CostGroup, PlannerOperatorSummary } from '@/lib/operators/operatorTypes';
@@ -8,6 +7,7 @@ import type { BuildPlan } from '@/lib/planner/build';
 import { compactBadge } from '@/lib/planner/format';
 import type { Goal } from '@/lib/planner/goals';
 import XButton from '@/components/ui/XButton';
+import ModalDialog from '@/components/ui/ModalDialog';
 
 /**
  * Building, as its own screen.
@@ -113,47 +113,11 @@ export function BuildDialog({
   onUndo: () => void;
   onClose: () => void;
 }) {
-  const boxRef = useRef<HTMLDivElement | null>(null);
-
-  /* The same dialog behaviour as the roster: Escape closes, Tab wraps inside,
-     and the page behind does not scroll under it. */
-  useEffect(() => {
-    const box = boxRef.current;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
-      if (e.key !== 'Tab') return;
-      const els = Array.from(
-        box?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled])') ?? [],
-      ).filter((el) => el.tabIndex >= 0);
-      if (!els.length) return;
-      const first = els[0];
-      const last = els[els.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && (active === first || !box?.contains(active))) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && (active === last || !box?.contains(active))) { e.preventDefault(); first.focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
-
   const ready = steps.filter((s) => s.ready && s.plan?.ok).length;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className="modal-box build-box"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Build ${name}`}
-        ref={boxRef}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="build-head">
+    <ModalDialog className="build-box" ariaLabel={`Build ${name}`} onClose={onClose}>
+      <div className="build-head">
           <span className="planner-buildface">
             <Image src={getOperatorIconPath(op)} alt="" width={44} height={44} />
             <span className={`planner-buildrarity tier-${op.rarity || 1}`} />
@@ -237,7 +201,6 @@ export function BuildDialog({
             <button type="button" className="primary" onClick={onClose}>Done</button>
           </span>
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

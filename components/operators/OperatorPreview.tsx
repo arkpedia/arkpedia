@@ -36,7 +36,7 @@ function usePanelFloor(page: string) {
   return { ref, hold, style: floor && floor.page === page ? { minHeight: floor.px } : undefined };
 }
 
-export function OperatorPreview({ item, onClose, nativeModal = false }: { item: OperatorPreviewItem; onClose: () => void; nativeModal?: boolean }) {
+export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; onClose: () => void; nativeModal?: boolean }) {
   const modal = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [details, setDetails] = useState<GachaOperatorPreview | null>(null);
@@ -53,21 +53,17 @@ export function OperatorPreview({ item, onClose, nativeModal = false }: { item: 
     const parentDialog = previousFocus?.closest('dialog');
     const parentScrollTop = parentDialog?.scrollTop;
     const previousOverflow = ownerDocument.body.style.overflow;
-    // A native preview sits above the selector, which owns its scroll lock.
-    if (!nativeModal) ownerDocument.body.style.overflow = 'hidden';
-    if (nativeModal) element?.showModal();
+    if (!parentDialog) ownerDocument.body.style.overflow = 'hidden';
+    if (element && !element.open) element.showModal();
     closeButton.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    if (!nativeModal) ownerDocument.addEventListener('keydown', onKeyDown);
     return () => {
-      ownerDocument.removeEventListener('keydown', onKeyDown);
-      if (nativeModal) element?.close();
-      if (!nativeModal) ownerDocument.body.style.overflow = previousOverflow;
+      if (element?.open) element.close();
+      if (!parentDialog) ownerDocument.body.style.overflow = previousOverflow;
       previousFocus?.focus({ preventScroll: true });
       // Closing a native dialog can scroll its opener before preventScroll focus runs.
       if (parentDialog && parentScrollTop !== undefined) parentDialog.scrollTop = parentScrollTop;
     };
-  }, [onClose, nativeModal]);
+  }, [onClose]);
   useEffect(() => {
     const controller = new AbortController();
     setDetails(null);
@@ -92,7 +88,7 @@ export function OperatorPreview({ item, onClose, nativeModal = false }: { item: 
   const moduleStage = selectedModuleData?.stages[selectedStage];
   const skill = details?.skills[selectedSkill];
   const content = (
-      <div className="modal-box gacha-pull-preview" role={nativeModal ? undefined : "dialog"} aria-modal={nativeModal ? undefined : true} aria-labelledby={nativeModal ? undefined : "gacha-pull-preview-title"} onClick={(event) => event.stopPropagation()}>
+      <div className="modal-box gacha-pull-preview" onClick={(event) => event.stopPropagation()}>
         <div className="gacha-pull-preview-header">
           <div><span className="gacha-pull-preview-rarity"><Rarity n={rarityLevel(item.rarity)} /> Operator{details?.className ? ` · ${details.className}` : ''}{details?.branch ? ` / ${details.branch}` : ''}</span><h2 id="gacha-pull-preview-title">{item.name}</h2></div>
           <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label="Close operator preview" />
@@ -209,10 +205,9 @@ export function OperatorPreview({ item, onClose, nativeModal = false }: { item: 
         </div>
       </div>
   );
-  // A selector is already a native dialog. Its preview needs its own top-layer
-  // dialog so it remains interactive while the selector keeps its scroll and focus.
-  return <CombatKeywords keywords={details?.combatKeywords}>{nativeModal ? <dialog ref={modal} className="operator-preview-dialog" aria-labelledby="gacha-pull-preview-title"
+  // Always render as a native top-layer <dialog> so previews stack cleanly above parent modals.
+  return <CombatKeywords keywords={details?.combatKeywords}><dialog ref={modal} className="operator-preview-dialog" aria-labelledby="gacha-pull-preview-title"
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onClick={onClose}>
     {content}
-  </dialog> : <div className="modal-overlay gacha-operator-overlay" onClick={onClose}>{content}</div>}</CombatKeywords>;
+  </dialog></CombatKeywords>;
 }

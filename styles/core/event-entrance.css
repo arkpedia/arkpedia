@@ -12,7 +12,7 @@
   background: transparent;
   overflow: hidden;
 }
-.event-entrance::backdrop { background: #000; }
+.event-entrance::backdrop { background: black; }
 .event-entrance-stage {
   position: absolute;
   inset: 0 auto auto 0;

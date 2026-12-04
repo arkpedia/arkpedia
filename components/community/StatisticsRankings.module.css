@@ -16,14 +16,14 @@
 .heroNumber { margin:0; font-family:var(--font-display); font-size:30px; font-weight:700; line-height:1; color:var(--text-bright); font-variant-numeric:tabular-nums; }
 .heroLabel { margin:0; font-family:var(--font-mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim); }
 .heroArt { position:absolute; top:-18%; right:0; width:420px; height:136%; }
-.heroImage { width:100%; height:100%; object-fit:contain; object-position:center; mask-image:linear-gradient(to right, transparent 0, #000 35%); -webkit-mask-image:linear-gradient(to right, transparent 0, #000 35%); }
+.heroImage { width:100%; height:100%; object-fit:contain; object-position:center; mask-image:linear-gradient(to right, transparent 0, black 35%); -webkit-mask-image:linear-gradient(to right, transparent 0, black 35%); }
 .heroCaption { position:relative; grid-column:2; display:flex; flex-direction:column; gap:2px; align-self:end; margin:0 0 2px; text-align:right; }
 .count { display:inline-block; text-align:right; font-variant-numeric:tabular-nums; }
 .rankingCard { position:relative; display:flex; flex-direction:column; text-align:left; overflow:hidden; }
 /* The illustration of the operator leading a ranking, behind its rows on the card's right edge. */
 .cardArt { position:absolute; top:-4%; right:-6%; width:64%; height:108%; opacity:0.4; pointer-events:none; }
 /* Fades in from the names and eases off again under the numbers, so both stay readable over it. */
-.cardArt img { width:100%; height:100%; object-fit:contain; object-position:right center; mask-image:linear-gradient(to right, transparent 0, #000 45%, #000 72%, rgba(0,0,0,0.5) 100%); -webkit-mask-image:linear-gradient(to right, transparent 0, #000 45%, #000 72%, rgba(0,0,0,0.5) 100%); }
+.cardArt img { width:100%; height:100%; object-fit:contain; object-position:right center; mask-image:linear-gradient(to right, transparent 0, black 45%, black 72%, rgba(0,0,0,0.5) 100%); -webkit-mask-image:linear-gradient(to right, transparent 0, black 45%, black 72%, rgba(0,0,0,0.5) 100%); }
 .cardImage { width:100%; height:100%; }
 .rankingCard > :not(.cardArt) { position:relative; }
 .cardTitle { margin-bottom:6px; }

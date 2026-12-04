@@ -1098,6 +1098,9 @@ dialog.modal-overlay {
 dialog.modal-overlay:not([open]) {
   display: none;
 }
+dialog.modal-overlay:focus {
+  outline: none;
+}
 dialog.modal-overlay::backdrop {
   background: rgba(4, 7, 10, 0.75);
   backdrop-filter: blur(2px);

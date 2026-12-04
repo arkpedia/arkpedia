@@ -4,6 +4,7 @@ import fixture from './fixtures/gacha-release.json';
 import { CATEGORIES, displayCategory, groupSimulatorBanners } from '../../lib/gacha/bannerCategories';
 import { getMechanicType } from '../../lib/gacha/realGachaBanners';
 import { bannerTimingLabel } from '../../lib/gacha/bannerTimingLabel';
+import { bannerDisplayName } from '../../lib/gacha/bannerDisplayName';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 
 test('Limited includes every crossover and limited record once without changing records or mechanics', () => {
@@ -29,4 +30,11 @@ test('timing labels distinguish client datamines, estimates, official windows an
   assert.equal(bannerTimingLabel({ ...b, cn_date: null, global_date_estimated: true }), `Estimated Global · ${b.global_date}`);
   assert.equal(bannerTimingLabel({ ...b, globalScheduleStatus: 'announced' }), b.global_date);
   assert.equal(bannerTimingLabel({ ...b, global_date: null }), `CN · ${b.cn_date}`);
+});
+
+test('bannerDisplayName strips Global suffix and normalizes lowercase [jo] prefix without mutating keys', () => {
+  assert.equal(bannerDisplayName('[jo] Joint Operation 22'), 'Joint Operation 22');
+  assert.equal(bannerDisplayName('[jo] Special Run'), '[JO] Special Run');
+  assert.equal(bannerDisplayName('Standard Pool #180 (Global)'), 'Standard Pool #180');
+  assert.equal(bannerDisplayName('Joint Operation #21'), 'Joint Operation #21');
 });
