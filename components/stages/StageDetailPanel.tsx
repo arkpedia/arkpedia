@@ -8,6 +8,7 @@ import StageDeployBar, { DeployData, DeployOperator, phaseAt, type TeamDeployOve
 import StagePlaybackBar, { type TimelineMarker } from '@/components/stages/StagePlaybackBar';
 import { dpAt, type DpEvent } from '@/lib/stages/deployDp';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { buildSchedule, stateAt, PlaybackPath } from '@/lib/stages/stagePlayback';
 import { Stage, StageDevice, StageDrop, StageGeometry, StageEnemyDetail, StageEnemyEntry, StageSummary, TileLegend, TYPE_LABELS, RARITY_ORDER, UNRANKED, baseFormLabel, rosterRank, variantLabel } from '@/lib/stages/stageTypes';
 import { tileStyle, stageTileMark, ROUTE_COLORS, TileMark } from '@/lib/stages/stageTiles';
@@ -2072,20 +2073,24 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
               )}
             </div>
             )}
-            {/* The operator under the pointer on its way to a tile. Fixed to the
-                viewport rather than placed in the map, because a drag that wanders off
-                the map still has to keep its ghost. */}
-            {dragging && (
-              <span
-                className={`stage-drag-ghost${dragging.over ? ' over' : ''}`}
-                style={{ left: dragging.x, top: dragging.y }}
-                aria-hidden="true"
-              >
-                {dragging.op.icon && (
-                  <ContentImg src={dragging.op.icon} alt="" width={52} height={52} draggable={false} />
-                )}
-              </span>
-            )}
+            {/* The operator under the pointer on its way to a tile. Portaled to
+                document.body outside fullscreen so transformed/animated ancestors never
+                create a shifted containing block for position: fixed; kept inside the
+                section in fullscreen so it stays in the browser top layer. */}
+            {dragging && (() => {
+              const ghost = (
+                <span
+                  className={`stage-drag-ghost${dragging.over ? ' over' : ''}`}
+                  style={{ left: dragging.x, top: dragging.y }}
+                  aria-hidden="true"
+                >
+                  {dragging.op.icon && (
+                    <ContentImg src={dragging.op.icon} alt="" width={52} height={52} draggable={false} />
+                  )}
+                </span>
+              );
+              return !fullscreen && typeof document !== 'undefined' ? createPortal(ghost, document.body) : ghost;
+            })()}
 
             {/* Fullscreen only. It is a wide row of portraits and the page has the
                 stage rail down its left; the screen is where there is room for it. */}

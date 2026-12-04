@@ -367,6 +367,24 @@ test('the inline stage replayer applies selected contracts, syncs operator team 
   const angelinaTile = stage.locator('.stage-deploy-op[title*="Angelina"]');
   await expect(angelinaTile).toBeVisible();
   await expect.poll(async () => Number(await angelinaTile.locator('.stage-deploy-op-cost').innerText())).toBeGreaterThanOrEqual(28);
+  // Dragging an operator keeps the fixed drag ghost centered directly on the pointer (no transformed-ancestor offset).
+  if (testInfo.project.name === 'desktop') {
+    await angelinaTile.scrollIntoViewIfNeeded();
+    const tileBox = (await angelinaTile.boundingBox())!;
+    const cx = tileBox.x + tileBox.width / 2;
+    const cy = tileBox.y + tileBox.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 90, cy);
+    const ghost = page.locator('.stage-drag-ghost');
+    await expect(ghost).toBeVisible();
+    await expect.poll(async () => {
+      const b = await ghost.boundingBox();
+      return b ? Math.max(Math.abs(b.x + b.width / 2 - (cx + 90)), Math.abs(b.y + b.height / 2 - cy)) : Infinity;
+    }).toBeLessThanOrEqual(2);
+    await page.mouse.up();
+    await expect(ghost).toHaveCount(0);
+  }
   await stage.getByRole('button', { name: 'All', exact: true }).click();
   await expect(stage.getByRole('group', { name: 'Promotion', exact: true })).toBeVisible();
 

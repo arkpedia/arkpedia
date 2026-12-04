@@ -535,10 +535,10 @@
   /* CCB Risk Canvas: smooth drawer-style expansion across the map band, smooth zoom when
      using toolbar buttons, and instant 1:1 tracking while pointer-dragging. */
   [data-ccb-canvas] {
-    animation: ccb-canvas-expand var(--dur-2) var(--ease) both;
+    animation: ccb-canvas-expand var(--dur-2) var(--ease) backwards;
   }
   [data-ccb-stage-pane] {
-    animation: ccb-pane-restore var(--dur-1) var(--ease) both;
+    animation: ccb-pane-restore var(--dur-1) var(--ease) backwards;
   }
   [data-ccb-canvas-stage] {
     transition: transform var(--dur-1) var(--ease);
