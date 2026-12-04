@@ -4,12 +4,30 @@ import { CCB_TEXT as T } from './strings';
 import type { BattleplanMap, Contract } from '@/lib/ccb/types';
 import styles from './RiskCanvas.module.css';
 
-const MIN_ZOOM = 0.65;
-const MAX_ZOOM = 1.4;
-const ZOOM_STEP = 0.15;
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 1.6;
+const BUTTON_ZOOM_STEP = 0.15;
+const WHEEL_ZOOM_SENSITIVITY = 0.0022;
+const WHEEL_DELTA_CAP = 80;
 
 function clampZoom(value: number) {
-  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100));
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 1000) / 1000));
+}
+
+function zoomAroundPoint(
+  current: { x: number; y: number; zoom: number },
+  nextZoomRaw: number,
+  focalX: number,
+  focalY: number,
+) {
+  const nextZoom = clampZoom(nextZoomRaw);
+  if (nextZoom === current.zoom) return current;
+  const ratio = nextZoom / current.zoom;
+  return {
+    x: Math.round((focalX - (focalX - current.x) * ratio) * 100) / 100,
+    y: Math.round((focalY - (focalY - current.y) * ratio) * 100) / 100,
+    zoom: nextZoom,
+  };
 }
 
 export default function RiskCanvas({
@@ -37,8 +55,7 @@ export default function RiskCanvas({
   onOpenModifiers: () => void;
   onBack: () => void;
 }) {
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
+  const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
   const [dragging, setDragging] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -51,8 +68,7 @@ export default function RiskCanvas({
     if (!viewport || !stage || !node) return;
     const targetX = Math.min(0, Math.round((viewport.clientWidth - node.offsetWidth) / 2 - node.offsetLeft));
     const targetY = Math.min(0, Math.round(16 - node.offsetTop));
-    setZoom(1);
-    setOffset({ x: targetX, y: targetY });
+    setView({ x: targetX, y: targetY, zoom: 1 });
     node.focus({ preventScroll: true });
   }, []);
 
@@ -79,11 +95,25 @@ export default function RiskCanvas({
     function onWheel(event: WheelEvent) {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      setZoom(current => clampZoom(current + (event.deltaY < 0 ? ZOOM_STEP : -ZOOM_STEP)));
+      const box = viewport?.getBoundingClientRect();
+      if (!box) return;
+      const rawDelta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * 240 : event.deltaY;
+      const clamped = Math.max(-WHEEL_DELTA_CAP, Math.min(WHEEL_DELTA_CAP, rawDelta));
+      const factor = Math.exp(-clamped * WHEEL_ZOOM_SENSITIVITY);
+      const focalX = event.clientX - box.left;
+      const focalY = event.clientY - box.top;
+      setView(current => zoomAroundPoint(current, current.zoom * factor, focalX, focalY));
     }
     viewport.addEventListener('wheel', onWheel, { passive: false });
     return () => viewport.removeEventListener('wheel', onWheel);
   }, []);
+
+  function stepZoom(delta: number) {
+    const viewport = viewportRef.current;
+    const focalX = viewport ? viewport.clientWidth / 2 : 0;
+    const focalY = viewport ? viewport.clientHeight / 2 : 0;
+    setView(current => zoomAroundPoint(current, current.zoom + delta, focalX, focalY));
+  }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -93,8 +123,8 @@ export default function RiskCanvas({
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      originX: offset.x,
-      originY: offset.y,
+      originX: view.x,
+      originY: view.y,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
@@ -103,10 +133,9 @@ export default function RiskCanvas({
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     const state = dragRef.current;
     if (!state || state.pointerId !== event.pointerId) return;
-    setOffset({
-      x: state.originX + (event.clientX - state.startX),
-      y: state.originY + (event.clientY - state.startY),
-    });
+    const nextX = state.originX + (event.clientX - state.startX);
+    const nextY = state.originY + (event.clientY - state.startY);
+    setView(current => ({ ...current, x: nextX, y: nextY }));
   }
 
   function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
@@ -120,8 +149,7 @@ export default function RiskCanvas({
   }
 
   function resetView() {
-    setOffset({ x: 0, y: 0 });
-    setZoom(1);
+    setView({ x: 0, y: 0, zoom: 1 });
   }
 
   return (
@@ -149,25 +177,25 @@ export default function RiskCanvas({
               type="button"
               className="ghost btn-sm"
               aria-label="Zoom out risk canvas"
-              disabled={zoom <= MIN_ZOOM}
-              onClick={() => setZoom(current => clampZoom(current - ZOOM_STEP))}
+              disabled={view.zoom <= MIN_ZOOM}
+              onClick={() => stepZoom(-BUTTON_ZOOM_STEP)}
             >
               −
             </button>
-            <span className={styles.zoomValue}>{Math.round(zoom * 100)}%</span>
+            <span className={styles.zoomValue}>{Math.round(view.zoom * 100)}%</span>
             <button
               type="button"
               className="ghost btn-sm"
               aria-label="Zoom in risk canvas"
-              disabled={zoom >= MAX_ZOOM}
-              onClick={() => setZoom(current => clampZoom(current + ZOOM_STEP))}
+              disabled={view.zoom >= MAX_ZOOM}
+              onClick={() => stepZoom(BUTTON_ZOOM_STEP)}
             >
               +
             </button>
             <button
               type="button"
               className="ghost btn-sm"
-              disabled={zoom === 1 && offset.x === 0 && offset.y === 0}
+              disabled={view.zoom === 1 && view.x === 0 && view.y === 0}
               onClick={resetView}
             >
               Reset
@@ -198,7 +226,7 @@ export default function RiskCanvas({
       </div>
 
       <p className={styles.hintBar}>
-        Drag empty space to pan · Ctrl + scroll or + / − to zoom · Click any node to toggle risks
+        Drag empty space to pan · Pinch or Ctrl + scroll to zoom at cursor · Click any node to toggle risks
       </p>
 
       <div
@@ -215,7 +243,7 @@ export default function RiskCanvas({
           ref={stageRef}
           className={styles.stage}
           data-ccb-canvas-stage
-          style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoom})` }}
+          style={{ transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.zoom})` }}
         >
           <div className={styles.boardGrid}>
             {map.groups.map(group => (

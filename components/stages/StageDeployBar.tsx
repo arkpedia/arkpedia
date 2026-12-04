@@ -54,7 +54,7 @@ export function phaseAt(op: DeployOperator, elite: number): DeployPhase {
 export function matchOperators(operators: DeployOperator[], query: string): DeployOperator[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return operators;
-  return operators.filter((op) => words.every((word) => op.q.includes(word)));
+  return operators.filter((op) => words.every((word) => op.q.includes(word) || op.cls.toLowerCase().includes(word)));
 }
 
 export interface TeamDeployOverride {
@@ -101,36 +101,56 @@ export default function StageDeployBar({
 
   return (
     <div className="stage-deploy">
-      {hasTeam && teamOperators && (
-        <SegmentedControl<'team' | 'all'>
-          className="stage-deploy-elite"
-          label="Deploy pool"
-          value={effectiveScope}
-          onChange={setScope}
-          options={[
-            { value: 'team', label: `Team (${teamOperators.size})` },
-            { value: 'all', label: 'All' },
-          ]}
+      <div className="stage-deploy-head">
+        {hasTeam && teamOperators && (
+          <SegmentedControl<'team' | 'all'>
+            className="stage-deploy-elite"
+            label="Deploy pool"
+            value={effectiveScope}
+            onChange={setScope}
+            options={[
+              { value: 'team', label: `Team (${teamOperators.size})` },
+              { value: 'all', label: 'All' },
+            ]}
+          />
+        )}
+        {/* Shown when browsing the full roster; Team operators use their Operator Team promotion. */}
+        {effectiveScope === 'all' && (
+          <SegmentedControl
+            className="stage-deploy-elite"
+            label="Promotion"
+            value={elite}
+            onChange={onElite}
+            options={ELITE_LABELS.map((label, i) => ({ value: i, label }))}
+          />
+        )}
+        <SearchInput
+          className="stage-deploy-search"
+          label="Search operators"
+          placeholder="Search operator or class..."
+          value={query}
+          onChange={setQuery}
         />
-      )}
-      {/* Left, because it changes what every tile in the strip means: promotion moves
-          both the DP cost and the range. */}
-      <SegmentedControl
-        className="stage-deploy-elite"
-        label="Promotion"
-        value={elite}
-        onChange={onElite}
-        options={ELITE_LABELS.map((label, i) => ({ value: i, label }))}
-      />
-      <SearchInput
-        className="stage-deploy-search"
-        label="Search operators"
-        placeholder="wisadel, chen alter, pozemka..."
-        value={query}
-        onChange={setQuery}
-      />
-      {/* A row of tiles you arm one at a time (aria-pressed), not a dropdown: a group,
-          under the site's drawn sideways bar. */}
+        <span className={`stage-deploy-status${armed ? ' live' : ''}`}>
+          {armed
+            ? `Click a highlighted tile to deploy ${armed.name}`
+            : effectiveScope === 'team'
+              ? 'Team builds & contract DP · drag or click to deploy'
+              : data
+                ? `${shown.length} ${shown.length === 1 ? 'operator' : 'operators'} · drag or click to deploy`
+                : 'Loading operators...'}
+        </span>
+        {placedCount > 0 && (
+          <button
+            type="button"
+            className="ghost btn-sm stage-deploy-clear"
+            onClick={onClear}
+          >
+            Clear {placedCount}
+          </button>
+        )}
+      </div>
+      {/* Full-width portrait strip; scrolls horizontally only when operators overflow. */}
       <div className="stage-deploy-row sidescroll" role="group" aria-label="Operators">
         {!data && <span className="stage-deploy-note">loading operators...</span>}
         {data && !shown.length && <span className="stage-deploy-note">no operator matches that</span>}
@@ -152,19 +172,6 @@ export default function StageDeployBar({
           );
         })}
       </div>
-      {/* Rendered always and hidden when there is nothing to clear: taking it out of
-          the layout would widen the strip and slide every operator in it sideways the
-          moment the first one was placed. */}
-      <button
-        type="button"
-        className="ghost stage-deploy-clear"
-        onClick={onClear}
-        hidden={placedCount === 0}
-        aria-hidden={placedCount === 0}
-        tabIndex={placedCount === 0 ? -1 : undefined}
-      >
-        Clear {placedCount || ''}
-      </button>
     </div>
   );
 }
