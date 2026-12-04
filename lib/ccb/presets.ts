@@ -1,12 +1,17 @@
 import { deflateSync, inflateSync } from 'fflate';
 import { normalizeUsername } from '@/lib/cloud-account/profile';
 import { parseTeamMember, parseTeamPreset, TEAM_PRESET_KEY, type TeamPresetMember } from './teamPreset';
+import { indicatorSlots, type MatrixCatalogue } from './matrix';
 import { toggleContract } from './modifiers';
 import type { BattleplanSeason } from './types';
 
+export type PresetMode = 'ccb' | 'matrix';
 export const CCB_PRESETS_KEY = 'arkpediaCcbPresets';
+export const HCM_PRESETS_KEY = 'arkpediaHcmPresets';
 export const PRESET_NAME_LENGTH = 60;
-const CODE_PREFIX = 'ccb1.';
+const CODE_PREFIX: Record<PresetMode, string> = { ccb: 'ccb1.', matrix: 'hcm1.' };
+const STORAGE_KEY: Record<PresetMode, string> = { ccb: CCB_PRESETS_KEY, matrix: HCM_PRESETS_KEY };
+const MODE_LABEL: Record<PresetMode, string> = { ccb: 'CCB', matrix: 'HCM' };
 export const PRESET_CODE_LENGTH = 256 * 1024;
 const MAX_PRESET_BYTES = 256 * 1024;
 
@@ -63,22 +68,24 @@ export function parseCcbPreset(value: unknown): CcbPreset {
   throw new Error('The preset is missing risks and operators.');
 }
 
-export function encodeCcbPreset(preset: CcbPreset): string {
+export function encodeCcbPreset(preset: CcbPreset, mode: PresetMode = 'ccb'): string {
   const bytes = new TextEncoder().encode(JSON.stringify(parseCcbPreset(preset)));
   if (bytes.length > MAX_PRESET_BYTES) throw new Error('This preset is too large to share.');
   const packed = deflateSync(bytes);
   let binary = '';
   for (const byte of packed) binary += String.fromCharCode(byte);
-  const code = CODE_PREFIX + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const code = CODE_PREFIX[mode] + btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   if (code.length > PRESET_CODE_LENGTH) throw new Error('This preset is too large to share.');
   return code;
 }
 
-export function decodeCcbPreset(raw: string): CcbPreset {
+export function decodeCcbPreset(raw: string, mode: PresetMode = 'ccb'): CcbPreset {
   const code = raw.trim();
-  const body = code.slice(CODE_PREFIX.length);
-  if (code.length > PRESET_CODE_LENGTH || !code.startsWith(CODE_PREFIX) || !/^[\w-]+$/.test(body)) {
-    throw new Error('Enter a valid CCB preset code.');
+  const prefix = CODE_PREFIX[mode];
+  const label = MODE_LABEL[mode];
+  const body = code.slice(prefix.length);
+  if (code.length > PRESET_CODE_LENGTH || !code.startsWith(prefix) || !/^[\w-]+$/.test(body)) {
+    throw new Error(`Enter a valid ${label} preset code.`);
   }
   try {
     const binary = atob(body.replace(/-/g, '+').replace(/_/g, '/'));
@@ -88,23 +95,46 @@ export function decodeCcbPreset(raw: string): CcbPreset {
     const json = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     return parseCcbPreset(JSON.parse(json));
   } catch {
-    throw new Error('This CCB preset code is incomplete or invalid.');
+    throw new Error(`This ${label} preset code is incomplete or invalid.`);
   }
 }
 
-export function validatePresetContents(preset: CcbPreset, seasons: BattleplanSeason[], availableOperators: readonly string[]) {
+export function validatePresetContents(
+  preset: CcbPreset,
+  seasons: BattleplanSeason[],
+  availableOperators: readonly string[],
+  matrix?: MatrixCatalogue,
+) {
   if (preset.risks) {
     const { seasonId, mapId, contracts } = preset.risks;
-    const map = seasons.find(season => season.id === seasonId)?.maps.find(site => site.id === mapId);
-    if (!map) throw new Error('This preset’s battlefield is unavailable.');
-    const all = map.groups.flatMap(group => group.contracts);
-    let selected: string[] = [];
-    for (const id of contracts) {
-      const contract = all.find(row => row.id === id);
-      if (!contract) throw new Error('This preset contains a contract that is unavailable.');
-      selected = toggleContract(selected, contract, all);
+    if (matrix) {
+      const stage = matrix.find(batch => batch.id === seasonId)?.stages.find(row => row.id === mapId);
+      if (!stage) throw new Error('This preset’s stage is unavailable.');
+      const validIds = new Set(stage.indicators.map(row => row.id));
+      for (const id of contracts) {
+        if (!validIds.has(id)) throw new Error('This preset contains an indicator that is unavailable.');
+      }
+      const chosen = new Set(contracts);
+      for (const slot of indicatorSlots(stage, true)) {
+        const picked = slot.alternatives.filter(row => chosen.has(row.id));
+        if (picked.length !== 1) throw new Error('This preset contains conflicting or incomplete indicators.');
+      }
+      for (const slot of indicatorSlots(stage, false)) {
+        const picked = slot.alternatives.filter(row => chosen.has(row.id));
+        if (picked.length > 1) throw new Error('This preset contains conflicting or incomplete indicators.');
+      }
+    } else {
+      const map = seasons.find(season => season.id === seasonId)?.maps.find(site => site.id === mapId);
+      if (!map) throw new Error('This preset’s battlefield is unavailable.');
+      const all = map.groups.flatMap(group => group.contracts);
+      let selected: string[] = [];
+      for (const id of contracts) {
+        const contract = all.find(row => row.id === id);
+        if (!contract) throw new Error('This preset contains a contract that is unavailable.');
+        selected = toggleContract(selected, contract, all);
+      }
+      if (selected.length !== contracts.length) throw new Error('This preset contains conflicting contracts.');
     }
-    if (selected.length !== contracts.length) throw new Error('This preset contains conflicting contracts.');
   }
   if (preset.operators) {
     const catalogue = new Set(availableOperators);
@@ -113,9 +143,14 @@ export function validatePresetContents(preset: CcbPreset, seasons: BattleplanSea
   }
 }
 
-export function readCcbPresets(storage: Pick<Storage, 'getItem'>, operators: readonly string[]): SavedCcbPreset[] {
-  const raw = storage.getItem(CCB_PRESETS_KEY);
+export function readCcbPresets(
+  storage: Pick<Storage, 'getItem'>,
+  operators: readonly string[],
+  mode: PresetMode = 'ccb',
+): SavedCcbPreset[] {
+  const raw = storage.getItem(STORAGE_KEY[mode]);
   if (raw === null) {
+    if (mode !== 'ccb') return [];
     const legacy = parseTeamPreset(storage.getItem(TEAM_PRESET_KEY), operators);
     return legacy.length ? [{ id: 'legacy-team', name: 'Saved team', operators: legacy }] : [];
   }
@@ -131,7 +166,11 @@ export function readCcbPresets(storage: Pick<Storage, 'getItem'>, operators: rea
   });
 }
 
-export function writeCcbPresets(storage: Pick<Storage, 'setItem'>, presets: SavedCcbPreset[]) {
+export function writeCcbPresets(
+  storage: Pick<Storage, 'setItem'>,
+  presets: SavedCcbPreset[],
+  mode: PresetMode = 'ccb',
+) {
   // Keep the legacy slot intact. Once this list exists it owns the saved presets.
-  storage.setItem(CCB_PRESETS_KEY, JSON.stringify({ version: 1, presets }));
+  storage.setItem(STORAGE_KEY[mode], JSON.stringify({ version: 1, presets }));
 }

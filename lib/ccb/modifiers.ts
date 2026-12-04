@@ -246,11 +246,16 @@ export function modifiedStats(base: CombatStats, contracts: Contract[], subject:
 
 export function resolvedDescription(contract: Contract): string {
   const values = Object.assign({}, ...contract.effects.map(board));
-  return contract.description.replace(/\{([^}:]+)(?::([^}]+))?\}/g, (raw, key: string, format: string) => {
-    const stored = values[key.startsWith('-') ? key.slice(1) : key];
-    const v = typeof stored === 'number' && key.startsWith('-') ? -stored : stored;
-    return typeof v === 'number' ? format?.includes('%') ? `${Math.round(v * 100)}%` : String(v) : typeof v === 'string' ? v : raw;
-  });
+  return contract.description
+    .replace(/\{([^}:]+)(?::([^}]+))?\}/g, (raw, key: string, format: string) => {
+      const stored = values[key.startsWith('-') ? key.slice(1) : key];
+      const v = typeof stored === 'number' && key.startsWith('-') ? -stored : stored;
+      return typeof v === 'number' ? format?.includes('%') ? `${Math.round(v * 100)}%` : String(v) : typeof v === 'string' ? v : raw;
+    })
+    .replace(/<@[^>]+>|<\/>/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
 }
 
 const DYNAMIC_ABILITIES: Record<string, string> = {

@@ -4,16 +4,19 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import XButton from '@/components/ui/XButton';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
 import {
-  CCB_PRESETS_KEY, PRESET_CODE_LENGTH, PRESET_NAME_LENGTH, decodeCcbPreset, encodeCcbPreset,
+  CCB_PRESETS_KEY, HCM_PRESETS_KEY, PRESET_CODE_LENGTH, PRESET_NAME_LENGTH, decodeCcbPreset, encodeCcbPreset,
   parseCcbPreset, readCcbPresets, validatePresetContents, writeCcbPresets,
-  type CcbPreset, type PresetContents, type PresetRisks, type SavedCcbPreset,
+  type CcbPreset, type PresetContents, type PresetMode, type PresetRisks, type SavedCcbPreset,
 } from '@/lib/ccb/presets';
+import type { MatrixCatalogue } from '@/lib/ccb/matrix';
 import { TEAM_PRESET_KEY, type TeamPresetMember } from '@/lib/ccb/teamPreset';
 import type { BattleplanSeason } from '@/lib/ccb/types';
 import BattleplanDialog from './BattleplanDialog';
 import styles from './PresetsDialog.module.css';
 
 export interface PresetBoard {
+  mode?: PresetMode;
+  matrix?: MatrixCatalogue;
   seasons: BattleplanSeason[];
   currentRisks: PresetRisks;
   onLoadRisks: (risks: PresetRisks) => void;
@@ -25,23 +28,31 @@ const TABS = [
   { value: 'save', label: 'Save current' },
   { value: 'import', label: 'Import code' },
 ] as const;
-const SCOPES = [
-  { value: 'both', label: 'Risks + operators' },
-  { value: 'risks', label: 'Risks only' },
-  { value: 'operators', label: 'Operators only' },
-] as const;
+const SCOPES_BY_MODE = {
+  ccb: [
+    { value: 'both', label: 'Risks + operators' },
+    { value: 'risks', label: 'Risks only' },
+    { value: 'operators', label: 'Operators only' },
+  ],
+  matrix: [
+    { value: 'both', label: 'Indicators + operators' },
+    { value: 'risks', label: 'Indicators only' },
+    { value: 'operators', label: 'Operators only' },
+  ],
+} as const;
 
-export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onClose, operators, currentTeam, onLoadTeam }: PresetBoard & {
+export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRisks, onLoadRisks, onClose, operators, currentTeam, onLoadTeam }: PresetBoard & {
   operators: string[];
   currentTeam: TeamPresetMember[] | null;
   onLoadTeam: (members: TeamPresetMember[]) => void;
 }) {
+  const scopes = SCOPES_BY_MODE[mode];
   const { remote } = useCloudSync();
   const identity = remote?.profile ? { id: remote.user.id, username: remote.profile.username } : null;
   const identityKey = identity ? JSON.stringify([identity.id, identity.username]) : null;
   const tabsId = useId();
   const [tab, setTab] = useState<typeof TABS[number]['value']>('saved');
-  const [scope, setScope] = useState<typeof SCOPES[number]['value']>(currentTeam ? 'both' : 'risks');
+  const [scope, setScope] = useState<'both' | 'risks' | 'operators'>(currentTeam ? 'both' : 'risks');
   const [presets, setPresets] = useState<SavedCcbPreset[]>([]);
   const [name, setName] = useState('');
   const [importCode, setImportCode] = useState('');
@@ -55,10 +66,11 @@ export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onCl
   const ownName = identity && includeNameFor === identityKey ? identity.username : undefined;
 
   useEffect(() => {
+    const storageKey = mode === 'matrix' ? HCM_PRESETS_KEY : CCB_PRESETS_KEY;
     function syncPresets(event?: StorageEvent) {
-      if (event && event.key !== null && event.key !== CCB_PRESETS_KEY && event.key !== TEAM_PRESET_KEY) return;
+      if (event && event.key !== null && event.key !== storageKey && !(mode === 'ccb' && event.key === TEAM_PRESET_KEY)) return;
       try {
-        setPresets(readCcbPresets(localStorage, operators));
+        setPresets(readCcbPresets(localStorage, operators, mode));
       } catch {
         setError('Saved presets could not be read from this browser.');
       }
@@ -66,7 +78,7 @@ export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onCl
     syncPresets();
     window.addEventListener('storage', syncPresets);
     return () => window.removeEventListener('storage', syncPresets);
-  }, [operators]);
+  }, [operators, mode]);
 
   useEffect(() => {
     if (focusId && tab === 'saved') {
@@ -76,9 +88,9 @@ export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onCl
   }, [focusId, tab]);
 
   function updateSaved(update: (current: SavedCcbPreset[]) => SavedCcbPreset[]) {
-    const current = readCcbPresets(localStorage, operators);
+    const current = readCcbPresets(localStorage, operators, mode);
     const next = update(current);
-    if (next !== current) writeCcbPresets(localStorage, next);
+    if (next !== current) writeCcbPresets(localStorage, next, mode);
     setPresets(next);
     return next;
   }
@@ -108,8 +120,8 @@ export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onCl
     setError('');
     let preset: CcbPreset;
     try {
-      preset = decodeCcbPreset(importCode);
-      validatePresetContents(preset, seasons, operators);
+      preset = decodeCcbPreset(importCode, mode);
+      validatePresetContents(preset, seasons, operators, matrix);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The preset could not be imported.');
       return;
@@ -132,7 +144,7 @@ export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onCl
   function load(preset: SavedCcbPreset) {
     setMessage('');
     try {
-      validatePresetContents(preset, seasons, operators);
+      validatePresetContents(preset, seasons, operators, matrix);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The preset could not be loaded.');
       return;
@@ -166,7 +178,7 @@ export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onCl
     setError('');
     let code: string;
     try {
-      code = encodeCcbPreset({ ...preset, creator: preset.imported ? preset.creator : ownName });
+      code = encodeCcbPreset({ ...preset, creator: preset.imported ? preset.creator : ownName }, mode);
       setShareCode(code);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'The share code could not be created.');
@@ -193,7 +205,7 @@ export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onCl
           {presets.map(preset => {
             const season = seasons.find(season => season.id === preset.risks?.seasonId);
             const map = season?.maps.find(map => map.id === preset.risks?.mapId);
-            const type = preset.risks ? (preset.operators ? SCOPES[0].label : SCOPES[1].label) : SCOPES[2].label;
+            const type = preset.risks ? (preset.operators ? scopes[0].label : scopes[1].label) : scopes[2].label;
             return <li key={preset.id} className={styles.listItem}>
               <div className={styles.summary}>
                 <div className={styles.identity}>
@@ -232,7 +244,7 @@ export default function PresetsDialog({ seasons, currentRisks, onLoadRisks, onCl
         <label className={styles.field}>Preset name
           <input value={name} onChange={event => setName(event.target.value)} maxLength={PRESET_NAME_LENGTH} required />
         </label>
-        <SegmentedControl label="Preset contents" value={scope} onChange={setScope} options={SCOPES} />
+        <SegmentedControl label="Preset contents" value={scope} onChange={setScope} options={scopes} />
         <p className="hint">{scope !== 'risks' && !currentTeam ? 'Add operators and wait for their builds to load to save a team.' : 'Presets are saved in this browser.'}</p>
         <div><button className="primary btn-sm" type="submit" disabled={!name.trim() || scope !== 'risks' && !currentTeam}>Save preset</button></div>
       </form>}
