@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { timingSafeEqual } from 'node:crypto';
 import { RELEASE_REFRESH_ROUTES } from '@/lib/content/releaseRefresh';
+import { evictEdgePageCache, publicPageOrigin } from '@/lib/dashboard/pageMaintenance';
 import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
 
 /**
@@ -29,12 +30,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(401).json({ error: 'Unauthorized' });
   }
   const routes = req.query.scope === 'skin-planner' ? ['/skin-planner', '/pulls'] : RELEASE_REFRESH_ROUTES;
+  const origin = publicPageOrigin(process.env.ARKPEDIA_DEPLOYMENT_ROLE, process.env.ARKPEDIA_AUTH_URL);
   const refreshed: Record<string, string> = {};
   for (let start = 0; start < routes.length; start += 3) {
     await Promise.all(routes.slice(start, start + 3).map(async (route) => {
       try {
         // Content keys stay stable; ISR must refresh the page readers actually visit.
         await res.revalidate(canonicalPublicHref(route));
+        if (origin) await evictEdgePageCache(route, origin);
         refreshed[route] = 'regenerated';
       } catch (error) {
         refreshed[route] = `failed: ${error instanceof Error ? error.message : String(error)}`;

@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import React, { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 // @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
+import SiteUpdateText from '../../components/site-updates/SiteUpdateText';
 import { deleteDraft, listDrafts, parseUpdate, publishDraft, readDraft, readPublishedImage, readPublishedUpdates, saveDraft } from '../../lib/site-updates/store';
+
+(globalThis as { React?: typeof React }).React = React;
 
 const screenshot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yf2kAAAAASUVORK5CYII=';
 const update = {
@@ -75,4 +80,25 @@ test('update pictures require described, supported raster images', () => {
   assert.throws(() => parseUpdate({ ...update, images: [{ ...update.images[0], alt: '' }] }), /Describe/);
   assert.throws(() => parseUpdate({ ...update, images: [{ ...update.images[0], device: 'all', src: 'data:image/svg+xml;base64,AAAA' }] }), /Choose a PNG/);
   assert.throws(() => parseUpdate({ ...update, images: [{ ...update.images[0], device: 'ipad' }] }), /display option/);
+});
+
+test('SiteUpdateText renders bold, inline code, labeled links, bare URLs, and keeps unmatched markers or HTML safe', () => {
+  const render = (text: string, newTab = false) => renderToStaticMarkup(createElement(SiteUpdateText, { text, newTab }));
+  assert.equal(
+    render('Use **Event Pages** with `#rewards` and [Wiki (EN)](https://example.com/wiki_(en)) or https://www.arkpedia.net/schedule.'),
+    'Use <strong>Event Pages</strong> with <code>#rewards</code> and <a href="https://example.com/wiki_(en)">Wiki (EN)</a> or <a href="https://www.arkpedia.net/schedule">https://www.arkpedia.net/schedule</a>.',
+  );
+  assert.equal(
+    render('**Bold with `code` and [link](https://www.arkpedia.net)**', true),
+    '<strong>Bold with <code>code</code> and <a href="https://www.arkpedia.net" target="_blank" rel="noreferrer">link</a></strong>',
+  );
+  assert.equal(
+    render('Unmatched **bold and `code and <script>alert(1)</script>'),
+    'Unmatched **bold and `code and &lt;script&gt;alert(1)&lt;/script&gt;',
+  );
+  const whatsNewSample = '• **Interactive 3D Base Dormitory** — Click furniture or chibis, or toggle `Chibis` in [Events](https://www.arkpedia.net/schedule).';
+  assert.equal(
+    render(whatsNewSample),
+    '• <strong>Interactive 3D Base Dormitory</strong> — Click furniture or chibis, or toggle <code>Chibis</code> in <a href="https://www.arkpedia.net/schedule">Events</a>.',
+  );
 });

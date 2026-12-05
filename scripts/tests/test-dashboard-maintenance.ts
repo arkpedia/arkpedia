@@ -26,6 +26,7 @@ test('page checks use the published pointer, public page identity and recorded r
   assert.equal(data.historyAvailable, true);
   assert.deepEqual(data.pages.map(p => [p.route, p.served, p.lastRefresh]), [
     ['/', previous, recorded.toISOString()], ['/about', null, null], ['/support', null, null], ['/schedule', published, null],
+    ['/skins', published, null], ['/stages/browse', published, null],
   ]);
   assert.equal((await maintenanceStatus(origin)).historyAvailable, false);
 });
@@ -47,4 +48,40 @@ test('a refresh targets the public host, restores admin headers and only records
   assert.ok((await refreshPublicPage('/', origin, req, run, { put: async () => { throw Error('storage'); } })).warning);
   assert.equal(publicPageOrigin('staging', origin), null);
   assert.equal(publicPageOrigin('production', origin), origin);
+});
+
+test('refreshPublicPage evicts both front-edge HTML and matching _next/data cache entries only after revalidate succeeds', async () => {
+  const req = { headers: { host: 'admin.arkpedia.net' } };
+  const bucket = { put: async () => {} };
+  const deleted: string[] = [];
+  const edgeCache = {
+    match: async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === `${origin}/` || url === `${origin}/skins`) {
+        return new Response('<script src="/_next/static/build_abc123/_buildManifest.js"></script>');
+      }
+      return undefined;
+    },
+    delete: async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      deleted.push(url);
+      return true;
+    },
+  };
+
+  await refreshPublicPage('/', origin, req, async () => {}, bucket, edgeCache);
+  await refreshPublicPage('/skins', origin, req, async () => {}, bucket, edgeCache);
+  assert.deepEqual(deleted, [
+    `${origin}/_next/data/build_abc123/index.json`,
+    `${origin}/`,
+    `${origin}/_next/data/build_abc123/skins.json`,
+    `${origin}/skins`,
+  ]);
+
+  deleted.length = 0;
+  await assert.rejects(
+    refreshPublicPage('/skins', origin, req, async () => { throw new Error('revalidate failed'); }, bucket, edgeCache),
+    /revalidate failed/,
+  );
+  assert.deepEqual(deleted, []);
 });

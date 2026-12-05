@@ -38,15 +38,31 @@ function isWebUrl(href: string) {
   }
 }
 
-export default function SiteUpdateText({ text, newTab = false }: { text: string; newTab?: boolean }) {
-  const tokens = /\[([^\]\r\n[]*)\]\(|\bhttps?:\/\/[^\s<>"'“”‘’]+/gi;
+function renderInline(text: string, newTab: boolean, allowBold: boolean, keyPrefix = ''): ReactNode[] {
+  const tokens = allowBold
+    ? /\[([^\]\r\n[]*)\]\(|\bhttps?:\/\/[^\s<>"'“”‘’]+|`([^`\r\n]+)`|\*\*([^*\r\n]+(?:\*(?!\*)[^*\r\n]*)*)\*\*/gi
+    : /\[([^\]\r\n[]*)\]\(|\bhttps?:\/\/[^\s<>"'“”‘’]+|`([^`\r\n]+)`/gi;
   const parts: ReactNode[] = [];
   let end = 0;
   for (let match = tokens.exec(text); match; match = tokens.exec(text)) {
-    const label = match[1]?.trim();
+    const [, linkLabel, codeText, boldText] = match;
+    if (codeText !== undefined) {
+      parts.push(text.slice(end, match.index), <code key={`${keyPrefix}c${match.index}`}>{codeText}</code>);
+      end = tokens.lastIndex;
+      continue;
+    }
+    if (boldText !== undefined) {
+      parts.push(
+        text.slice(end, match.index),
+        <strong key={`${keyPrefix}b${match.index}`}>{renderInline(boldText, newTab, false, `${keyPrefix}b${match.index}-`)}</strong>,
+      );
+      end = tokens.lastIndex;
+      continue;
+    }
+    const label = linkLabel?.trim();
     let href: string;
     let linkEnd: number;
-    if (match[1] !== undefined) {
+    if (linkLabel !== undefined) {
       // Skip the candidate's address even if the labeled link is malformed, so it remains plain text.
       const destination = readDestination(text, tokens.lastIndex);
       tokens.lastIndex = destination.end;
@@ -58,9 +74,16 @@ export default function SiteUpdateText({ text, newTab = false }: { text: string;
       linkEnd = match.index + href.length;
     }
     if (!isWebUrl(href)) continue;
-    parts.push(text.slice(end, match.index),
-      <a key={match.index} href={href} target={newTab ? '_blank' : undefined} rel={newTab ? 'noreferrer' : undefined}>{label ?? href}</a>);
+    parts.push(
+      text.slice(end, match.index),
+      <a key={`${keyPrefix}a${match.index}`} href={href} target={newTab ? '_blank' : undefined} rel={newTab ? 'noreferrer' : undefined}>{label ?? href}</a>,
+    );
     end = linkEnd;
   }
-  return <>{parts}{text.slice(end)}</>;
+  if (end < text.length) parts.push(text.slice(end));
+  return parts;
+}
+
+export default function SiteUpdateText({ text, newTab = false }: { text: string; newTab?: boolean }) {
+  return <>{renderInline(text, newTab, true)}</>;
 }

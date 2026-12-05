@@ -25,7 +25,7 @@ const BATTLEPLAN: Mode = {
   name: managedPages.ccb.title,
   mark: 'contingency-contract.svg',
   blurb: 'Compare squads under archived contracts.',
-  holds: 'Archive',
+  holds: 'v1.0',
 };
 
 // The Matrix's own mark: the striped hexagon of the game's emblem (arkpedia-image-assets, sources/matrix-mode-mark.json).
@@ -34,7 +34,7 @@ const MATRIX: Mode = {
   name: managedPages.matrix.title,
   mark: 'holographic-combat-matrix.svg',
   blurb: 'Pick indicators on archived stages and see the score, map and enemies.',
-  holds: 'Archive',
+  holds: 'v1.0',
 };
 
 /**
