@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { loadVideoArchive } from '@/lib/music/youtubeArchiveServer';
-import { matchBattleplanVideos, type BattleplanVideoMatch } from '@/lib/ccb/videos';
+import { reviewedBattleplanVideos, isReviewedVideo } from '@/lib/ccb/reviewedVideos';
+import { matchBattleplanVideos, type BattleplanVideoQuery, type BattleplanVideoMatch } from '@/lib/ccb/videos';
 
 interface VideosResponse {
   videos: BattleplanVideoMatch[];
@@ -44,22 +45,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     return res.status(200).json({ videos: [] });
   }
 
+  const query: BattleplanVideoQuery = {
+    mode, seasonNumber, mapName, seasonName: seasonName || undefined,
+    stageCode: stageCode || undefined, isMainMap, otherMapNames, otherStageCodes,
+  };
+  const stageId = queryString(req.query.stageId);
+  const reviewed = reviewedBattleplanVideos(stageId, query);
   try {
     const archive = await loadVideoArchive();
-    const videos = matchBattleplanVideos(archive, {
-      mode,
-      seasonNumber,
-      seasonName: seasonName || undefined,
-      mapName,
-      stageCode: stageCode || undefined,
-      isMainMap,
-      otherMapNames,
-      otherStageCodes,
-    });
+    const candidates = stageId ? archive.filter(video => !isReviewedVideo(video.videoId)) : archive;
+    const discovered = matchBattleplanVideos(candidates, query, 12 - reviewed.length);
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
-    return res.status(200).json({ videos });
+    return res.status(200).json({ videos: [...reviewed, ...discovered] });
   } catch {
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ videos: [] });
+    return res.status(200).json({ videos: reviewed });
   }
 }

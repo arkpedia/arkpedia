@@ -7,6 +7,7 @@ import styles from './BattleplanGuides.module.css';
 type FilterKind = 'all' | BattleplanVideoKind;
 
 export default function BattleplanGuides({
+  stageId,
   mode,
   seasonNumber,
   seasonName,
@@ -16,6 +17,7 @@ export default function BattleplanGuides({
   otherMapNames,
   otherStageCodes,
 }: {
+  stageId: string;
   mode: 'ccb' | 'matrix';
   seasonNumber: number;
   seasonName: string;
@@ -37,6 +39,7 @@ export default function BattleplanGuides({
     setVideos([]);
     setFilter('all');
     const params = new URLSearchParams({
+      stageId,
       mode,
       season: String(seasonNumber),
       seasonName,
@@ -62,7 +65,7 @@ export default function BattleplanGuides({
       });
 
     return () => controller.abort();
-  }, [mode, seasonNumber, seasonName, mapName, stageCode, isMainMap, otherMapsParam, otherCodesParam]);
+  }, [stageId, mode, seasonNumber, seasonName, mapName, stageCode, isMainMap, otherMapsParam, otherCodesParam]);
 
   const guideCount = useMemo(() => videos.filter(item => item.kind === 'guides').length, [videos]);
   const clearCount = useMemo(() => videos.filter(item => item.kind === 'clears').length, [videos]);

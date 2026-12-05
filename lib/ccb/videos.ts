@@ -30,6 +30,10 @@ const CCB_SEASON_MENTION = /\b(?:ccb|cc\s*b|cc|battleplan)\s*#?\s*([1-9]\d?)\b(?
 const HCM_BATCH_MENTION = /\b(?:(?:hcm|matrix)\s*#\s*|batch\s*#?\s*)([1-9]\d?)\b(?!-\d)/gi;
 const ROTATING_MAP_HINT = /\b(?:rotating|daily)\s+(?:map|site|stage)\b|轮换图|日替/i;
 
+// On the five archived Battleplans every rotating site tops out at 470 or below.
+// Only a permanent site can support a 600+ score (the contract-board test checks this).
+const MAIN_SITE_SCORE = /\b(?:[6-9]\d{2}\s*(?:points|score)|(?:risk|score|rating|difficulty|cc)\s*[6-9]\d{2})\b|(?<!\d)[6-9]\d{2}分/i;
+
 function extractMentionedNumbers(title: string, mode: 'ccb' | 'matrix'): Set<number> {
   const regex = mode === 'ccb' ? CCB_SEASON_MENTION : HCM_BATCH_MENTION;
   regex.lastIndex = 0;
@@ -105,24 +109,23 @@ export function matchBattleplanVideos(
     let relevanceLabel = '';
 
     if (query.mode === 'matrix') {
+      if (otherMapMatch || otherStageMatch) continue;
       if (stageMatch && modeMatch) {
         score = 6;
         relevanceLabel = `HCM · ${query.stageCode}`;
       } else if (mapMatch && modeMatch) {
         score = 5;
         relevanceLabel = `HCM · ${query.mapName}`;
-      } else if (!otherMapMatch && !otherStageMatch && seasonNumMatch && modeMatch) {
-        score = 3;
-        relevanceLabel = `HCM Batch #${query.seasonNumber}`;
       }
     } else {
-      if (mapMatch) {
+      if (otherMapMatch) continue;
+      if (mapMatch && (seasonNumMatch || seasonNameMatch || (query.isMainMap && modeMatch))) {
         score = seasonNumMatch ? 7 : modeMatch ? 6 : 5;
         relevanceLabel = query.mapName;
       } else if (
-        !otherMapMatch &&
         !ROTATING_MAP_HINT.test(title) &&
-        query.isMainMap !== false &&
+        query.isMainMap === true &&
+        query.seasonNumber >= 1 && query.seasonNumber <= 5 && MAIN_SITE_SCORE.test(title) &&
         (seasonNumMatch || seasonNameMatch)
       ) {
         score = 4;
