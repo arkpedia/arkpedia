@@ -34,6 +34,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-05T18:18:00Z',
+    changed: [{
+      title: 'More compact Battleplan enemy cards',
+      detail: 'On phones, stat labels sit beside their values so more enemies fit on screen.',
+      href: '/game-modes/ccb',
+    }, {
+      title: 'More compact HCM enemy cards',
+      detail: 'Attack intervals and damage percentages show their units beside the values on phones.',
+      href: '/game-modes/hcm',
+    }],
+  },
+  {
     at: '2026-12-05T15:35:00Z',
     changed: [{
       title: 'Chapter links for community videos',
