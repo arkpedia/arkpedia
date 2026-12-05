@@ -107,6 +107,20 @@ as game data, while ordinary controls use the site's usual selected/focus states
 Numerically lower stats use `--cat-red`, higher stats `--cat-green`, independently
 of whether that change helps the player. Both also show signed numerical deltas.
 
+## Stage guide curation
+
+When adding or refreshing a battlefield in `config/ccb-stage-videos.json`, search KyoStinV
+and Eckogen separately for that exact stage. Include one verified guide from each when
+available, along with useful clears. Match the season and rotation for reused CCB sites;
+for HCM, verify both the mode and stage code. A multi-stage video must have a verified
+`startSeconds` at the beginning of that stage’s successful run. Assign it only to those
+stages and classify gameplay without instruction as a clear.
+
+Record the YouTube channel ID. Set `guidanceLanguage` only when the video's narration,
+instructional captions, on-screen text or accompanying written strategy establishes it.
+An English title and the game server do not establish the language of a guide. Keep
+useful CN or language-independent runs when English guides are scarce.
+
 ## Checks
 
 ```

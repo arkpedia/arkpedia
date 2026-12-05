@@ -54,11 +54,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   try {
     const archive = await loadVideoArchive();
     const candidates = stageId ? archive.filter(video => !isReviewedVideo(video.videoId)) : archive;
-    const discovered = matchBattleplanVideos(candidates, query, 12 - reviewed.length);
+    const videos = matchBattleplanVideos(candidates, query, 12, reviewed);
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
-    return res.status(200).json({ videos: [...reviewed, ...discovered] });
+    return res.status(200).json({ videos });
   } catch {
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ videos: reviewed });
+    return res.status(200).json({ videos: matchBattleplanVideos([], query, 12, reviewed) });
   }
 }
