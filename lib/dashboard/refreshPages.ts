@@ -1,7 +1,7 @@
-export const REFRESH_PAGES = ['/', '/about', '/support', '/schedule'] as const;
+export const REFRESH_PAGES = ['/', '/about', '/support', '/schedule', '/skins', '/stages/browse'] as const;
 export type RefreshPage = typeof REFRESH_PAGES[number];
 export const PAGE_NAMES: Record<RefreshPage, string> = {
-  '/': 'Home', '/about': 'About', '/support': 'Support', '/schedule': 'Schedule',
+  '/': 'Home', '/about': 'About', '/support': 'Support', '/schedule': 'Schedule', '/skins': 'Skins', '/stages/browse': 'Stages',
 };
 
 export interface MaintenanceStatus {
