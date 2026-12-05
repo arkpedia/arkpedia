@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from '@/components/content/ContentImage';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { packDay } from '@/lib/events/packDay';
-import { VIDEO_KIND_LABELS, VIDEO_RUN_LABELS, type EventVideo, type EventVideoRun } from '@/lib/events/eventVideos';
+import { VIDEO_KIND_LABELS, VIDEO_RUN_LABELS, VIDEO_VOICE_LABELS, type EventVideo, type EventVideoRun } from '@/lib/events/eventVideos';
 
 /*
  * The event page's PVs tab: the event's official videos (data/event-videos.json), each a
@@ -24,10 +24,25 @@ function embedUrl(videoId: string): string {
   return `${EMBED_ORIGIN}/embed/${videoId}?${params}`;
 }
 
+function bilibiliEmbedUrl(bvid: string): string {
+  return `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&autoplay=0`;
+}
+
+function isBilibiliVideo(video: EventVideo): boolean {
+  return video.platform === 'bilibili' || (!!video.bvid && video.platform !== 'youtube');
+}
+
+/** Prefer Global/EN videos when present; show CN PVs only when no Global PVs exist. */
+export function visibleEventVideos(videos: readonly EventVideo[]): EventVideo[] {
+  const global = videos.filter((video) => video.region !== 'CN');
+  return global.length > 0 ? global : [...videos];
+}
+
 /** `run`: the page's own run. Where the list holds another run's videos too (a rerun's page lists
  *  its launch's trailer, PVs and EPs), each video says which run it was released for. */
 export function EventVideos({ videos, run, className = '' }: { videos: EventVideo[]; run: EventVideoRun; className?: string }) {
-  const mixed = videos.some((video) => video.run && video.run !== run);
+  const shown = visibleEventVideos(videos);
+  const mixed = shown.some((video) => video.run && video.run !== run);
   const music = useMusicPlayer();
   const [playing, setPlaying] = useState<string | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -41,40 +56,71 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
     songWasOn.current = songOn;
   }, [songOn, playing]);
 
-  function play(videoId: string) {
+  function play(key: string) {
     requestExternalMedia(() => {
       if (music.isPlaying || music.buffering) music.pausePlayback();
-      setPlaying(videoId);
+      setPlaying(key);
     });
   }
 
   return (
     <div className={`event-videos ${className}`}>
-      {videos.map((video) => {
+      {shown.map((video) => {
         const label = VIDEO_KIND_LABELS[video.kind] ?? VIDEO_KIND_LABELS.video;
+        const bilibili = isBilibiliVideo(video);
+        const bvid = video.bvid ?? video.videoId;
+        const key = bilibili ? `bili:${bvid}:${video.voice ?? ''}` : video.videoId;
+        const watchUrl = video.url ?? (bilibili ? `https://www.bilibili.com/video/${encodeURIComponent(bvid)}` : `https://www.youtube.com/watch?v=${video.videoId}`);
+        const voiceLabel = video.voice ? VIDEO_VOICE_LABELS[video.voice] : null;
         return (
-          <figure key={video.videoId} className="event-video">
+          <figure key={key} className="event-video">
             {/* One box for the picture and the player, 16:9 either way: pressing play changes no height. */}
             <div className="event-video-frame">
-              {playing === video.videoId ? (
-                <iframe
-                  ref={frameRef}
-                  src={embedUrl(video.videoId)}
-                  title={video.title}
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
+              {playing === key ? (
+                bilibili ? (
+                  <iframe
+                    src={bilibiliEmbedUrl(bvid)}
+                    title={video.title}
+                    allow="fullscreen"
+                    allowFullScreen
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <iframe
+                    ref={frameRef}
+                    src={embedUrl(video.videoId)}
+                    title={video.title}
+                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                    referrerPolicy="strict-origin-when-cross-origin"
+                  />
+                )
+              ) : bilibili ? (
+                <button type="button" className="btn-bare event-video-play event-video-play-bilibili" onClick={() => play(key)} aria-label={`Play ${video.title}`}>
+                  <span className="event-video-bili-placeholder" aria-hidden="true">
+                    <span className="event-video-bili-source">Bilibili{voiceLabel ? ` · ${voiceLabel}` : ''}</span>
+                    <span className="event-video-bili-bvid">{bvid}</span>
+                  </span>
+                  <span className="event-video-play-icon" aria-hidden="true" />
+                </button>
               ) : (
-                <button type="button" className="btn-bare event-video-play" onClick={() => play(video.videoId)} aria-label={`Play ${video.title}`}>
+                <button type="button" className="btn-bare event-video-play" onClick={() => play(key)} aria-label={`Play ${video.title}`}>
                   <Image src={`https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`} alt="" fill sizes="(max-width: 700px) 100vw, 400px" style={{ objectFit: 'cover' }} />
                   <span className="event-video-play-icon" aria-hidden="true" />
                 </button>
               )}
             </div>
             <figcaption className="event-video-copy">
-              <span className="event-video-meta">{label}{mixed ? ` · ${VIDEO_RUN_LABELS[video.run ?? run]}` : ''}{video.published ? ` · ${packDay(video.published)}` : ''}</span>
-              <a className="event-video-title" href={`https://www.youtube.com/watch?v=${video.videoId}`} target="_blank" rel="noopener noreferrer">{video.title}</a>
+              <span className="event-video-meta">
+                {label}
+                {voiceLabel && <> · <span className={`event-video-voice event-video-voice-${video.voice}`}>{voiceLabel}</span></>}
+                {video.region === 'CN' && !voiceLabel ? ' · CN' : ''}
+                {mixed ? ` · ${VIDEO_RUN_LABELS[video.run ?? run]}` : ''}
+                {video.published ? ` · ${packDay(video.published)}` : ''}
+              </span>
+              <a className="event-video-title" href={watchUrl} target="_blank" rel="noopener noreferrer">
+                {video.title}{bilibili ? ' ↗' : ''}
+              </a>
             </figcaption>
           </figure>
         );

@@ -23,6 +23,9 @@ interface Props {
   details?: ReactNode;
   voiceOperator?: string;
   closeLabel?: string;
+  onPrev?: () => void;
+  onNext?: () => void;
+  positionLabel?: string;
   onClose: () => void;
 }
 
@@ -45,7 +48,7 @@ function writeSound(on: boolean) {
   try { window.localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch { /* not remembered */ }
 }
 
-export default function SkinZoomOverlay({ image, name, dynamic: original, alternate = null, details, voiceOperator, closeLabel = 'Close', onClose }: Props) {
+export default function SkinZoomOverlay({ image, name, dynamic: original, alternate = null, details, voiceOperator, closeLabel = 'Close', onPrev, onNext, positionLabel, onClose }: Props) {
   const [variant, setVariant] = useState('original');
   const model = variant === 'alternate' && alternate ? alternate : original;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -58,8 +61,21 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
 
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [navMotion, setNavMotion] = useState<{ dir: 'prev' | 'next'; seq: number } | null>(null);
   const dragState = useRef<{ startX: number; startY: number; startOffsetX: number; startOffsetY: number } | null>(null);
   const pinchState = useRef<{ startDist: number; startScale: number } | null>(null);
+
+  const handlePrev = useCallback(() => {
+    if (!onPrev) return;
+    setNavMotion((prev) => ({ dir: 'prev', seq: (prev?.seq ?? 0) + 1 }));
+    onPrev();
+  }, [onPrev]);
+
+  const handleNext = useCallback(() => {
+    if (!onNext) return;
+    setNavMotion((prev) => ({ dir: 'next', seq: (prev?.seq ?? 0) + 1 }));
+    onNext();
+  }, [onNext]);
 
   function clampScale(next: number) {
     return Math.min(MAX_SCALE, Math.max(MIN_SCALE, next));
@@ -79,20 +95,33 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
       setScale(next);
       if (next === MIN_SCALE) setOffset({ x: 0, y: 0 });
     };
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+    const onKeyDown = (event: KeyboardEvent) => {
       if (dialogRef.current?.querySelector('[role="combobox"][aria-expanded="true"]')) return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+      if (event.key === 'ArrowLeft' && onPrev) {
+        event.preventDefault();
+        event.stopPropagation();
+        handlePrev();
+      } else if (event.key === 'ArrowRight' && onNext) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleNext();
+      }
     };
     overlay.addEventListener('wheel', onWheel, { passive: false });
-    document.addEventListener('keydown', onEscape, true);
+    document.addEventListener('keydown', onKeyDown, true);
     return () => {
       overlay.removeEventListener('wheel', onWheel);
-      document.removeEventListener('keydown', onEscape, true);
+      document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [scale, onClose]);
+  }, [scale, onClose, onPrev, onNext, handlePrev, handleNext]);
 
   function handleMouseDown(e: MouseEvent) {
     if (scale === MIN_SCALE) return;
@@ -153,6 +182,17 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   const [status, setStatus] = useState<DynamicArtworkStatus | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
   const [request, setRequest] = useState<{ name: string; id: number } | null>(null);
+
+  // Reset zoom, pan, and animation state when cycling to another skin in fullscreen view.
+  useEffect(() => {
+    setScale(1);
+    setOffset({ x: 0, y: 0 });
+    setVariant('original');
+    setView('still');
+    setStatus(null);
+    setPlaying(null);
+    setRequest(null);
+  }, [image, name]);
   // The view opens on a click, never on the server, so the stored choice can be read at once.
   const [sound, setSound] = useState(readSound);
   const [volume, setVolume] = useState(() => {
@@ -204,9 +244,29 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
+        {onPrev && (
+          <button
+            type="button"
+            className="btn-bare skin-zoom-nav skin-zoom-prev"
+            onClick={(e) => { e.stopPropagation(); handlePrev(); }}
+            aria-label="Previous skin"
+          >
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
+        )}
+        {onNext && (
+          <button
+            type="button"
+            className="btn-bare skin-zoom-nav skin-zoom-next"
+            onClick={(e) => { e.stopPropagation(); handleNext(); }}
+            aria-label="Next skin"
+          >
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+        )}
         {/* The canvas takes the still picture's box and its zoom and pan; the picture stays as the
             poster until the first frame is drawn. */}
-        <div className="skin-zoom-stage">
+        <div key={navMotion?.seq ?? 0} className={`skin-zoom-stage${navMotion ? ` skin-slide-${navMotion.dir}` : ''}`}>
           <ContentImg
             src={getSkinArtworkOriginal(image)}
             alt={name}
@@ -277,6 +337,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
           options={[{ value: 'original', label: 'Version 1', disabled: view !== 'animated' }, { value: 'alternate', label: 'Version 2', disabled: view !== 'animated' }]}
           onChange={next => { setVariant(next); setStatus(null); setPlaying(null); setRequest(null); }} /></div>}
       <div className="skin-zoom-controls">
+        {positionLabel && <span className="skin-zoom-position" aria-live="polite">{positionLabel}</span>}
         {model !== null && <SegmentedControl label="Artwork" options={VIEW_OPTIONS} value={view} onChange={pickView} />}
         <div className="skin-zoom-actions">
           <button type="button" className="ghost" onClick={reset} disabled={scale === MIN_SCALE}>

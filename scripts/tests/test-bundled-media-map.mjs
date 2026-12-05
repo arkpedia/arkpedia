@@ -54,6 +54,50 @@ test('malformed readiness is rejected even when its unused fields would be omitt
   assert.throws(()=>bundledMediaMap(repo,old,{...native,overrides:{...native.overrides,'../bad':physical}},{entrances,fullReferences:new Set()}),/Invalid/);
   assert.throws(()=>bundledMediaMap(repo,old,{...native,unexpected:true},{entrances,fullReferences:new Set()}),/Invalid/);
 });
+test('dorm-scenes scoping keeps only dorm-scenes overrides and unions with entrances when sharing a revision', () => {
+  const dormRev = 'e'.repeat(40);
+  const dormScenes = { baseUrl: `https://assets.arkpedia.net/arkpedia/${repo}/${dormRev}/`, themes: ['furni_set_Airship', 'furni_set_yanPrivateSchool'] };
+  const dormNative = {
+    version: 1,
+    baseRevision: base,
+    overrides: {
+      'dorm-scenes/furni_set_Airship': dormRev,
+      'dorm-scenes/furni_set_yanPrivateSchool': physical,
+      'event-transitions/runtime': old,
+      'models/unrelated/123456abcdef': old,
+    },
+  };
+  const compact = bundledMediaMap(repo, dormRev, dormNative, { entrances, dormScenes, fullReferences: new Set() });
+  assert.equal(mediaRevision({ [repo]: { [dormRev]: compact } }, repo, dormRev, 'dorm-scenes/furni_set_Airship/scene.json'), dormRev);
+  assert.equal(mediaRevision({ [repo]: { [dormRev]: compact } }, repo, dormRev, 'dorm-scenes/furni_set_yanPrivateSchool/floor.webp'), physical);
+  assert.ok(!Object.hasOwn(compact.overrides, 'event-transitions/runtime'));
+  assert.ok(!Object.hasOwn(compact.overrides, 'models/unrelated/123456abcdef'));
+  // When both entrances and dormScenes share the same revision, keep the union of both prefixes.
+  const sharedDorm = { ...dormScenes, baseUrl: entrances.baseUrl };
+  const union = bundledMediaMap(repo, old, dormNative, { entrances, dormScenes: sharedDorm, fullReferences: new Set() });
+  assert.ok(Object.hasOwn(union.overrides, 'dorm-scenes/furni_set_Airship'));
+  assert.ok(Object.hasOwn(union.overrides, 'event-transitions/runtime'));
+  assert.ok(!Object.hasOwn(union.overrides, 'models/unrelated/123456abcdef'));
+  // Full reference retains complete map.
+  assert.equal(bundledMediaMap(repo, dormRev, dormNative, { entrances, dormScenes, fullReferences: new Set([`${repo}/${dormRev}`]) }), dormNative);
+  // Uniform-target dormScenes rebases to that target and collapses overrides to {}.
+  const uniformNative = {
+    version: 1,
+    baseRevision: base,
+    overrides: {
+      'dorm-scenes': dormRev,
+      'dorm-scenes/furni_set_Airship': dormRev,
+      'dorm-scenes/furni_set_yanPrivateSchool': dormRev,
+      'models/unrelated/123456abcdef': old,
+    },
+  };
+  const collapsed = bundledMediaMap(repo, dormRev, uniformNative, { entrances, dormScenes, fullReferences: new Set() });
+  assert.equal(collapsed.baseRevision, dormRev);
+  assert.deepEqual(collapsed.overrides, {});
+  for (const theme of dormScenes.themes) {
+    assert.equal(mediaRevision({ [repo]: { [dormRev]: collapsed } }, repo, dormRev, `dorm-scenes/${theme}/scene.json`), dormRev);
+  }
+});
 
 test('the real build loader scopes an independent entrance revision but never drops catalogue mappings',async t=>{
   const {mkdtemp,mkdir,writeFile,readFile,rm}=await import('node:fs/promises');

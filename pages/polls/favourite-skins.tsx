@@ -150,7 +150,7 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
             <div className={styles.navigation}><button className="ghost btn-sm" disabled={filtered.findIndex(skin=>skin.id===selected.id)<=0} onClick={()=>navigate(-1)}>Previous skin</button><button className="ghost btn-sm" disabled={!filtered.length||filtered.findIndex(skin=>skin.id===selected.id)===filtered.length-1} onClick={()=>navigate(1)}>Next skin</button></div>
           </div>
         </div>
-        {zooming&&selected.image&&<SkinZoomOverlay image={selected.image} name={selected.name} voiceOperator={selected.operator} dynamic={selected.dynamic??null} alternate={selected.alternate??null} closeLabel="Back to rating" onClose={()=>setZooming(false)}/>}
+        {zooming&&selected.image&&(()=>{const idx=filtered.findIndex(skin=>skin.id===selected.id);const canPrev=idx>0;const canNext=idx>=0&&idx<filtered.length-1;return <SkinZoomOverlay image={selected.image} name={selected.name} voiceOperator={selected.operator} dynamic={selected.dynamic??null} alternate={selected.alternate??null} onPrev={canPrev?()=>navigate(-1):undefined} onNext={canNext?()=>navigate(1):undefined} positionLabel={idx>=0&&filtered.length>1?`${idx+1} / ${filtered.length}`:undefined} closeLabel="Back to rating" onClose={()=>setZooming(false)}/>;})()}
       </ImportDialog>}
     </main>
   </>;

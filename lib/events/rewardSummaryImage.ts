@@ -1,6 +1,9 @@
 import { loadAssetImage } from '@/lib/assets/assetRetry';
 import type { RewardSummary, SummaryItem } from './rewardSummary';
 import { withRewardRowTotal } from './rewardRowTotals';
+import { WISHING_WALL_ORUNDUM } from './tableRewards';
+
+const DAILY_FREE_ROLL = 'Daily free headhunting roll';
 
 /** Download-only renderer: no export library, DOM capture or new totals calculation. */
 type Options = {
@@ -202,10 +205,32 @@ export async function drawRewardSummary({ title, summary, artwork, rewardNote, r
         const w = image.naturalWidth * ratio, h = image.naturalHeight * ratio;
         ctx.drawImage(image, center - w / 2, top + (ICON - h) / 2, w, h);
       }
+      if (item.name === DAILY_FREE_ROLL) {
+        ctx.save();
+        ctx.globalAlpha = 0.88;
+        ctx.fillStyle = 'rgba(10, 14, 20, 0.78)';
+        ctx.fillRect(center - 6, top + ICON - 22, 46, 18);
+        ctx.fillStyle = '#5eead4';
+        ctx.font = `700 13px ${font}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('daily', center + 17, top + ICON - 20);
+        ctx.restore();
+      } else if (item.name === WISHING_WALL_ORUNDUM) {
+        ctx.save();
+        ctx.globalAlpha = 0.86;
+        ctx.fillStyle = 'rgba(10, 14, 20, 0.78)';
+        ctx.fillRect(center + 4, top + ICON - 22, 34, 18);
+        ctx.fillStyle = amber;
+        ctx.font = `700 13px ${font}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('avg', center + 21, top + ICON - 20);
+        ctx.restore();
+      }
       ctx.textAlign = 'center'; ctx.fillStyle = text; ctx.font = `18px ${font}`;
       lines(ctx, item.name, cell - 12).forEach((line, n) => ctx.fillText(line, center, top + ICON + 8 + n * LABEL));
       ctx.fillStyle = amber; ctx.font = `700 30px ${display}`;
-      ctx.fillText(`×${item.count.toLocaleString('en-US')}`, center, card.y + HEAD + (Math.floor(i / card.perRow) + 1) * card.tileHeight - 28);
+      const prefix = item.name === WISHING_WALL_ORUNDUM ? '~' : '×';
+      ctx.fillText(`${prefix}${item.count.toLocaleString('en-US')}`, center, card.y + HEAD + (Math.floor(i / card.perRow) + 1) * card.tileHeight - 28);
       ctx.textAlign = 'left';
     });
     if (card.total) {

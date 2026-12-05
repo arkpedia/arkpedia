@@ -9,6 +9,7 @@ import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';
 import { packCosmeticPreview, type CosmeticEventExtras, type CosmeticPack, type CosmeticPreview } from '@/lib/events/cosmeticPreviews';
+import EventDormPreview, { type DormOperatorChibi } from './EventDormPreview';
 export { packDay } from '@/lib/events/packDay';
 const PackArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
 
@@ -85,26 +86,51 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
   </>;
 }
 
-export function EventFurniture({ sets }: { sets: EventExtras['furniture'] }) {
+export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furniture']; chibis?: DormOperatorChibi[] }) {
   return (
     <div className="event-extras">
-      {sets.map((set) => (
-        <article key={set.title} className="panel event-furniture-set">
-          <h3>{set.title}</h3>
-          <div className="event-furniture-overview">
-            {set.imagePath && <Image className="event-furniture-art" src={set.imagePath} alt={`${set.title} in-game shop artwork`} width={226} height={169} />}
+      {sets.map((set, index) => {
+        const totalAmbience = set.pieces.reduce((sum, piece) => sum + (piece.comfort ?? 0), 0);
+        return (
+          <article key={set.title} className="panel event-furniture-set">
+            <h3>{set.title}</h3>
+            {(set.imagePath || set.themeId || (index === 0 && chibis.length > 0)) && (
+              <EventDormPreview
+                title={set.title}
+                themeId={set.themeId}
+                imagePath={set.imagePath}
+                pieces={set.pieces}
+                chibis={index === 0 ? chibis : []}
+              />
+            )}
             {set.description && <p className="event-furniture-description hint">{set.description}</p>}
-          </div>
-          <ul className="event-furniture-pieces">
-            {set.pieces.map((piece) => (
-              <li key={piece.id}>
-                <span className="event-furniture-piece-name">{piece.name}</span>
-                <span className="event-furniture-piece-meta">{[piece.obtain, piece.comfort != null ? `+${piece.comfort} Ambience` : null].filter(Boolean).join(' · ')}</span>
-              </li>
-            ))}
-          </ul>
-        </article>
-      ))}
+            <details className="event-furniture-details">
+              <summary className="event-furniture-details-summary">
+                <span className="event-furniture-details-title">Furniture pieces ({set.pieces.length})</span>
+                <span className="event-furniture-details-meta">
+                  {totalAmbience > 0 && <span>+{totalAmbience.toLocaleString('en-US')} Ambience</span>}
+                  <svg className="event-furniture-details-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+              </summary>
+              <ul className="event-furniture-pieces">
+                {set.pieces.map((piece) => (
+                  <li key={piece.id} className="event-furniture-piece-row">
+                    {piece.iconPath && (
+                      <Image className="event-furniture-piece-icon" src={piece.iconPath} alt="" width={36} height={36} />
+                    )}
+                    <div className="event-furniture-piece-copy">
+                      <span className="event-furniture-piece-name">{piece.name}</span>
+                      <span className="event-furniture-piece-meta">{[piece.obtain, piece.comfort != null ? `+${piece.comfort} Ambience` : null].filter(Boolean).join(' · ')}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </article>
+        );
+      })}
     </div>
   );
 }

@@ -8,12 +8,14 @@ import { packDay } from '@/lib/events/packDay';
 import { packCosmeticPreview, type CosmeticPack } from '@/lib/events/cosmeticPreviews';
 import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { VIDEOS_COMING_SOON } from '@/lib/selectors/videosComingSoon';
+import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { combinedRecommendation, pointLabel, rankByRecommendation, type Recommendation } from '@/lib/selectors/scoring';
 
 export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
   /** howToUseVideoId: Kukkikaze's How to Use video, set by the selector guide only (lib/selectors/howToUse.ts). */
   operators: { name: string; iconPath: string; href: string; howToUseVideoId?: string | null }[];
   pools?: { name: string; operators: ResolvedTicket['operators'] }[];
+  iconPath?: string | null;
 }
 type Detail = { name: string; ticket: ResolvedTicket } | { name: string; pack: CosmeticPack; source: string };
 const Details = createContext<{ tickets: Record<string, ResolvedTicket>; open: (detail: Detail, trigger: HTMLElement) => void } | null>(null);
@@ -120,10 +122,10 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
         <div className="event-details-head">
           <div>
             {stack.length > 1 && <button type="button" className="btn" onClick={() => setStack(current => current.slice(0, -1))}>← Pack contents</button>}
-            <h2 id="event-details-title" ref={heading} className="entity-title" tabIndex={-1}>{active.name}</h2>
+            <h2 id="event-details-title" ref={heading} className="entity-title" tabIndex={-1}>{'ticket' in active ? ticketDisplayName(active.name) : active.name}</h2>
             {'ticket' in active && recommendationSettings && <button ref={settingsTrigger} type="button" className="btn btn-sm selector-personalize-button" aria-expanded={showSettings} aria-controls="event-selector-content" onClick={toggleSettings}>{showSettings ? 'Show recommendations' : 'Personalize recommendations'}</button>}
           </div>
-          <XButton onClick={close} label={`Close ${active.name}`} />
+          <XButton onClick={close} label={`Close ${'ticket' in active ? ticketDisplayName(active.name) : active.name}`} />
         </div>
         {'ticket' in active ? <div id="event-selector-content">{showSettings ? recommendationSettings : <>
           <p>{active.ticket.description}</p>

@@ -60,7 +60,10 @@ export default function SkinRatingResults({ownRatings,skins,result,error,onRetry
   const details=(row:SkinRatingRow)=>onChange({detail:row.id});
   const openArt=(row:SkinRatingRow)=>setViewing(skins.find(skin=>skin.id===row.id)??skins.find(skin=>skin.image===row.image&&skin.operator===row.operator)??null);
   const artwork=(row:SkinRatingRow,size:number)=>row.image&&<button type="button" className={`btn-bare ${styles.rankingArt}`} aria-haspopup="dialog" aria-label={`View full artwork of ${row.name}`} onClick={()=>openArt(row)}><ContentImg src={row.image} width={size} height={size} alt=""/></button>;
-  const viewer=viewing?.image&&<SkinZoomOverlay image={viewing.image} name={viewing.name} voiceOperator={viewing.operator} dynamic={viewing.dynamic??null} alternate={viewing.alternate??null} closeLabel={selected?'Back to statistics':'Back to ranking'} onClose={()=>setViewing(null)}/>;
+  const viewableSkins=useMemo(()=>{const seen=new Set<string>();const list:PollSkin[]=[];for(const row of matching){const s=skins.find(skin=>skin.id===row.id)??skins.find(skin=>skin.image===row.image&&skin.operator===row.operator);if(s?.image&&!seen.has(s.id)){seen.add(s.id);list.push(s);}}return list;},[matching,skins]);
+  const viewingIndex=viewing?viewableSkins.findIndex(s=>s.id===viewing.id):-1;
+  const canCycleViewing=viewingIndex>=0&&viewableSkins.length>1;
+  const viewer=viewing?.image&&<SkinZoomOverlay image={viewing.image} name={viewing.name} voiceOperator={viewing.operator} dynamic={viewing.dynamic??null} alternate={viewing.alternate??null} onPrev={canCycleViewing?()=>setViewing(viewableSkins[(viewingIndex-1+viewableSkins.length)%viewableSkins.length]):undefined} onNext={canCycleViewing?()=>setViewing(viewableSkins[(viewingIndex+1)%viewableSkins.length]):undefined} positionLabel={canCycleViewing?`${viewingIndex+1} / ${viewableSkins.length}`:undefined} closeLabel={selected?'Back to statistics':'Back to ranking'} onClose={()=>setViewing(null)}/>;
   return <>
     <div inert={!!viewing}>
     <div className={rankingStyles.resultToolbar}>

@@ -185,7 +185,19 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   );
   return (
     <div className="skin-plan">
-      {viewing?.image && <SkinZoomOverlay voiceOperator={viewing.operator} image={viewing.image} name={`${viewing.operator} — ${viewing.name}`} dynamic={viewing.dynamic ?? null} alternate={viewing.alternate ?? null} details={<div><h2>{viewing.name}</h2><p>{viewing.operator} · {viewing.series} · {viewing.op} OP</p>{viewing.illustrator && <p>Illustrator: {viewing.illustrator}</p>}{viewing.description && <p>{viewing.description}</p>}{viewing.howToObtain && <p>{viewing.howToObtain}</p>}</div>} onClose={() => setViewing(null)} />}
+      {viewing?.image && (() => {
+        const viewable = [
+          ...visibleUndated.filter((s) => !!s.image),
+          ...eventGroups.flatMap((g) => g.shops.flatMap((row) => row.skins.filter((s) => !!s.image && shows(s)))),
+        ].filter((s, i, arr) => arr.findIndex((x) => x.id === s.id) === i);
+        const idx = viewable.findIndex((s) => s.id === viewing.id);
+        const canCycle = idx >= 0 && viewable.length > 1;
+        return <SkinZoomOverlay voiceOperator={viewing.operator} image={viewing.image} name={`${viewing.operator} — ${viewing.name}`} dynamic={viewing.dynamic ?? null} alternate={viewing.alternate ?? null}
+          onPrev={canCycle ? () => setViewing(viewable[(idx - 1 + viewable.length) % viewable.length]) : undefined}
+          onNext={canCycle ? () => setViewing(viewable[(idx + 1) % viewable.length]) : undefined}
+          positionLabel={canCycle ? `${idx + 1} / ${viewable.length}` : undefined}
+          details={<div><h2>{viewing.name}</h2><p>{viewing.operator} · {viewing.series} · {viewing.op} OP</p>{viewing.illustrator && <p>Illustrator: {viewing.illustrator}</p>}{viewing.description && <p>{viewing.description}</p>}{viewing.howToObtain && <p>{viewing.howToObtain}</p>}</div>} onClose={() => setViewing(null)} />;
+      })()}
 
       <div className="skin-plan-main">
         {/* The search, then the filters on the left and the order on the right: the roster's and

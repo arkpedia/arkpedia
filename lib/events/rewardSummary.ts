@@ -25,7 +25,7 @@ type Row = (typeof ROWS)[number];
  *  Headhunting Permit (ten-roll)", "Awakening Commemoration Permit (ten-roll)", the CN
  *  "封缄诺言寻访凭证 (ten-roll)"). Without the suffix none of the 30-odd limited permits matched, and
  *  they reached Headhunting only by the tables' kind, which a store row does not carry. */
-export const isPullCurrency = (name: string) => /^(Orundum|Originite Prime|Daily free headhunting roll)$|(Headhunting Permit|寻访凭证)( \(ten-roll\))?$|Permit \(ten-roll\)$/.test(name);
+export const isPullCurrency = (name: string) => /^(Orundum|Wishing Wall Orundum \(avg\)|Originite Prime|Daily free headhunting roll)$|(Headhunting Permit|寻访凭证)( \(ten-roll\))?$|Permit \(ten-roll\)$/.test(name);
 
 export interface SummaryContext {
   /** The material catalogue's groups ("Tier 5", "Skills & modules", ...), for the tiers. */

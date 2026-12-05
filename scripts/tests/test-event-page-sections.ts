@@ -81,7 +81,7 @@ test('announcements stay in Rewards when the event also sells packs', () => {
   assert.doesNotMatch(right, /Nothing here\./);
   assert.doesNotMatch(right, />All</, 'no All tab with nothing to total');
   assert.match(right, /id="event-section-tab-packs"/);
-  assert.doesNotMatch(right, /Announced<[\s\S]*>Packs</);
+  assert.match(right, /id="event-section-panel-packs"/);
 });
 
 test('a published event can show a standalone background when its props predate the preview', () => {
@@ -140,7 +140,7 @@ test('an event with announced news has a News tab after its other sections; one 
   const store = [{ type: 'Event Store', name: 'Store', items: [{ name: 'Device', quantity: 1, price: 10, currency: 'Token', stock: '3', iconPath: null }] }];
   const right = column(page({ rewardStores: store, extras: extras({ news }) }));
   assert.match(right, />Rewards<[\s\S]*>News</, 'News comes after Rewards');
-  assert.doesNotMatch(right, /SANITY LIMIT INCREASE/, 'it opens on Rewards, not News');
+  assert.match(right, /id="event-section-panel-rewards"[\s\S]*id="event-section-panel-news"[\s\S]*SANITY LIMIT INCREASE/, 'News section renders after Rewards');
   // Only news: the page opens on it, keys as labels, a "- " list as a list, the post linked once.
   const only = column(page({ extras: extras({ news }) }));
   assert.match(only, /<h3>SANITY LIMIT INCREASE<\/h3>/);

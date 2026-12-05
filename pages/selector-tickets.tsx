@@ -11,6 +11,7 @@ import { RewardClick, RewardDetailsProvider } from '@/components/events/RewardDe
 import { useAccount } from '@/lib/account/accountStore';
 import type { buildSelectorCatalogue } from '@/lib/selectors/catalogue';
 import { recommendation, ratingPoints } from '@/lib/selectors/scoring';
+import { eventTitle } from '@/lib/events/eventName.mjs';
 import SelectorPersonalization, { useSelectorPreferences } from '@/components/selectors/SelectorPersonalization';
 
 type Props = ReturnType<typeof buildSelectorCatalogue>;
@@ -34,7 +35,9 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
       <RewardDetailsProvider tickets={tickets} recommendations={scores} recommendationNote={note} recommendationSettings={<SelectorPersonalization candidates={candidates} ownedNames={account?.operators ?? null} preferences={preferences} onChange={setPreferences} />}>
         <div className="selector-cards">{cards.map(card => <RewardClick key={card.name} name={card.name} className="selector-card">
           <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
-          <strong>{card.label}</strong><span>{card.name}</span><span className="hint">{card.pack ?? 'To Look Back on Terra · 3-day login gift'}</span>
+          <strong>{card.label}{card.region === 'CN' ? ' · CN' : ''}</strong>
+          <span>{card.displayName ?? card.name}</span>
+          <span className="hint">{card.event ? `${eventTitle(card.event)}${card.pack ? ` · ${card.pack}` : ' · Free reward'}` : card.pack ?? 'To Look Back on Terra · 3-day login gift'}</span>
           <span className="selector-card-action">View operators</span>
         </RewardClick>)}</div>
       </RewardDetailsProvider>

@@ -17,10 +17,17 @@ if (process.env.ARKPEDIA_CONTENT_DISABLED !== '1') {
   refs.push({ repository: project.repository, revision: project.revision });
   refs.push(JSON.parse(await fs.readFile('config/ccb-art.json', 'utf8')));
   const entrances = JSON.parse(await fs.readFile('config/event-entrances.json', 'utf8'));
+  const dormScenes = await fs.readFile('config/dorm-scenes.json', 'utf8')
+    .then(JSON.parse)
+    .catch(err => (err?.code === 'ENOENT' ? null : Promise.reject(err)));
   const fullReferences = new Set(refs.map(ref => `${ref.repository}/${ref.revision}`));
   // Any additional absolute addresses in the catalogue keep their full map too.
   for (const ref of assetReferences(JSON.stringify({ ...entrances, baseUrl: '' }))) fullReferences.add(`${ref.repository}/${ref.revision}`);
   refs.push(...assetReferences(JSON.stringify(entrances)));
+  if (dormScenes) {
+    for (const ref of assetReferences(JSON.stringify({ ...dormScenes, baseUrl: '' }))) fullReferences.add(`${ref.repository}/${ref.revision}`);
+    refs.push(...assetReferences(JSON.stringify(dormScenes)));
+  }
   await Promise.all([...new Map(refs.map(ref => [`${ref.repository}/${ref.revision}`, ref])).values()].map(async ({ repository, revision }) => {
     const response = await fetchAsset(`https://assets.arkpedia.net/__ready/${repository}/${revision}`, { signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw Error(`Bundled media not ready: ${repository}/${revision} (${response.status})`);
@@ -33,7 +40,7 @@ if (process.env.ARKPEDIA_CONTENT_DISABLED !== '1') {
     }
     const ready = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (ready.version !== 1 || ready.repository !== repository || ready.revision !== revision) throw Error('Invalid bundled media readiness');
-    if (ready.native) { maps[repository] ??= {}; maps[repository][revision] = bundledMediaMap(repository, revision, ready.native, { entrances, fullReferences }); }
+    if (ready.native) { maps[repository] ??= {}; maps[repository][revision] = bundledMediaMap(repository, revision, ready.native, { entrances, dormScenes, fullReferences }); }
   }));
 }
 validateMediaDelivery(maps);

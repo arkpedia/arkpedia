@@ -811,8 +811,15 @@ export default function SchedulePage({ events: globalEvents, operators: exported
       )}
 
       {collabArt && <CollabArtViewer image={collabArt.image} name={collabArt.name} dynamic={null} onClose={() => setCollabArt(null)} />}
-      {activeSkin && <SkinDetailDialog skin={activeSkin} onClose={() => setActiveSkin(null)}
-        footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(activeSkin.name)}`}>View in outfit gallery</Link>} />}
+      {activeSkin && (() => {
+        const idx = panelSkins.findIndex((s) => s.name === activeSkin.name && s.model === activeSkin.model);
+        const canCycle = idx >= 0 && panelSkins.length > 1;
+        return <SkinDetailDialog skin={activeSkin} onClose={() => setActiveSkin(null)}
+          onPrev={canCycle ? () => setActiveSkin(panelSkins[(idx - 1 + panelSkins.length) % panelSkins.length]) : undefined}
+          onNext={canCycle ? () => setActiveSkin(panelSkins[(idx + 1) % panelSkins.length]) : undefined}
+          positionLabel={canCycle ? `${idx + 1} / ${panelSkins.length}` : undefined}
+          footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(activeSkin.name)}`}>View in outfit gallery</Link>} />;
+      })()}
 
     </>
   );

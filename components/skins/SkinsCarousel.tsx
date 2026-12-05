@@ -15,8 +15,15 @@ export default function SkinsCarousel({ skins }: { skins: Skin[] }) {
         <p className="hint">No ongoing skins right now.</p>
       </>}
 
-      {active && <SkinDetailDialog skin={active} onClose={() => setActive(null)}
-        footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(active.name)}`}>View in outfit gallery</Link>} />}
+      {active && (() => {
+        const idx = skins.findIndex((s) => s.name === active.name && s.model === active.model);
+        const canCycle = idx >= 0 && skins.length > 1;
+        return <SkinDetailDialog skin={active} onClose={() => setActive(null)}
+          onPrev={canCycle ? () => setActive(skins[(idx - 1 + skins.length) % skins.length]) : undefined}
+          onNext={canCycle ? () => setActive(skins[(idx + 1) % skins.length]) : undefined}
+          positionLabel={canCycle ? `${idx + 1} / ${skins.length}` : undefined}
+          footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(active.name)}`}>View in outfit gallery</Link>} />;
+      })()}
 
     </section>
   );

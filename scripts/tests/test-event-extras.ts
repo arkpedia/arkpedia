@@ -43,13 +43,18 @@ const groups: TableRewardGroup[] = [
   group('packs', 'No packs', [], { packs: [] }),
 ];
 
-test('each group of rewards to total becomes a block under its tab; draws, packs, notices and sets do not', () => {
+test('each group of rewards to total becomes a block under its tab; Wishing Wall uses average Orundum; packs, notices and sets do not', () => {
   const blocks = tableRewardStores(groups, (reward) => `/icons/${reward.name}`);
   assert.deepEqual(blocks.map((block) => [block.type, block.name]), [
     ['Login event', 'Sign-in'], ['Headhunting', 'Banner gift'], ['Headhunting', 'Daily free rolls'],
     ['Missions', 'Event missions'], ['Milestones', 'Point rewards'], ['First clears', 'Event stage first clears'],
+    ['Wishing Wall', 'Lucky draw'],
   ]);
-  for (const kind of ['pray', 'packs', 'notice', 'furniture-set'] as const) assert.equal(TABLE_REWARD_LABEL[kind], null, kind);
+  assert.equal(TABLE_REWARD_LABEL.pray, 'Wishing Wall');
+  assert.equal(blocks[6].items[0]?.name, 'Wishing Wall Orundum (avg)');
+  assert.ok(Number(blocks[6].items[0]?.quantity) > 0, 'Wishing Wall emits averaged Orundum');
+  assert.match(blocks[6].note ?? '', /Wishing Wall average/);
+  for (const kind of ['packs', 'notice', 'furniture-set'] as const) assert.equal(TABLE_REWARD_LABEL[kind], null, kind);
   // Tokens are the store's currency: in no block, and a group of nothing else is no block at all.
   assert.ok(blocks.every((block) => block.items.every((reward) => reward.name !== 'Dusk Inkstick')));
   assert.equal(blocks.some((block) => block.name === 'Daily missions'), false);

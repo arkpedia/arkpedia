@@ -314,12 +314,20 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
         </div>
       </main>
 
-      {active && <SkinDetailDialog key={active.name} skin={active} onClose={closeSkin}
-        availability={availability.get(skinKey(active))}
-        dataminedDebut={dataminedSkinDebut(active, availability.get(skinKey(active)), clock)}
-        wishlist={{wished:isWished(active),owned:ownedSkins.has(active.skinId ?? ''),toggle:()=>toggleWishlist(active)}}
-        dynamic={active.skinId ? dynamicArt[active.skinId] ?? null : null}
-        alternate={active.skinId ? dynamicArt[`${active.skinId}^sp_dyn`] ?? null : null} />}
+      {active && (() => {
+        const idx = filteredSkins.findIndex((s) => skinKey(s) === skinKey(active));
+        const canCycle = idx >= 0 && filteredSkins.length > 1;
+        const step = (delta: number) => openSkin(filteredSkins[(idx + delta + filteredSkins.length) % filteredSkins.length]);
+        return <SkinDetailDialog skin={active} onClose={closeSkin}
+          onPrev={canCycle ? () => step(-1) : undefined}
+          onNext={canCycle ? () => step(1) : undefined}
+          positionLabel={canCycle ? `${idx + 1} / ${filteredSkins.length}` : undefined}
+          availability={availability.get(skinKey(active))}
+          dataminedDebut={dataminedSkinDebut(active, availability.get(skinKey(active)), clock)}
+          wishlist={{wished:isWished(active),owned:ownedSkins.has(active.skinId ?? ''),toggle:()=>toggleWishlist(active)}}
+          dynamic={active.skinId ? dynamicArt[active.skinId] ?? null : null}
+          alternate={active.skinId ? dynamicArt[`${active.skinId}^sp_dyn`] ?? null : null} />;
+      })()}
 
     </>
   );
