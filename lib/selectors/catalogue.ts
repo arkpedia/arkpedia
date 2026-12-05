@@ -12,7 +12,7 @@ import { resolvePackArt } from '@/lib/events/packArt.mjs';
 import { publishedArt } from '@/lib/art/publishedArt';
 import { eventTitle } from '@/lib/events/eventName.mjs';
 import { getEventCalendar } from '@/lib/home/frontPageContent';
-import { englishSelectorTicketName, packDisplayName } from './ticketDisplayName';
+import { englishSelectorTicketName, isSelectorCardVisible, packDisplayName } from './ticketDisplayName';
 import type { EventRewardsFile, TableRewardGroup } from '@/lib/events/tableRewards';
 import { FINAL_STATS_ROWS } from '@/lib/results/finalPollResults';
 import ratingsData from '@/data/selector-ratings.json';
@@ -41,15 +41,8 @@ interface SelectorTicketOverride { name: string; label: string; pack: string | n
 const EVENT = selectorTickets.event;
 const OVERRIDES = selectorTickets.tickets as SelectorTicketOverride[];
 const FREE_TICKET_KINDS = new Set<TableRewardGroup['kind']>(['login', 'banner-gift', 'mail', 'notice']);
-const PAST_GRACE_MS = 7 * 86_400_000;
 
-/** Pure visibility filter evaluated at request/render time against the reader's clock. */
-export function isSelectorCardVisible(card: SelectorTicketCard, nowMs: number | null): boolean {
-  if (!card.eventEndAt || nowMs === null) return true;
-  const endMs = Date.parse(card.eventEndAt);
-  if (!Number.isFinite(endMs)) return true;
-  return endMs >= nowMs - PAST_GRACE_MS;
-}
+export { isSelectorCardVisible };
 
 function englishTicketName(ticketName: string, isPaid: boolean, eventName: string): string | undefined {
   return englishSelectorTicketName(ticketName, isPaid, eventTitle(eventName));

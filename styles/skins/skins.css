@@ -68,7 +68,8 @@
 
 /* --- the detail dialog ---------------------------------------------------------------- */
 .skin-modal { --dialog-w: 1080px; }
-.skin-modal .dialog-head { flex-wrap: wrap; row-gap: 8px; }
+.skin-modal > header { flex-wrap: wrap; row-gap: 8px; }
+.skin-modal > header > div { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .skin-detail-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; max-width: 100%; }
 .skin-nav-position { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); white-space: nowrap; }
 .skin-nav-stepper {
@@ -91,7 +92,6 @@
   border-radius: var(--radius);
   color: var(--text-dim);
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease;
 }
 .btn-bare.skin-nav-stepper-btn svg { display: block; flex: none; width: 16px; height: 16px; }
 .btn-bare.skin-nav-stepper-btn:hover:not(:disabled),
@@ -117,7 +117,6 @@
   color: var(--scrim-ink-bright);
   filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.72));
   cursor: pointer;
-  transition: color 0.18s ease, filter 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .btn-bare.skin-nav-arrow svg { display: block; flex: none; width: 32px; height: 32px; }
 .btn-bare.skin-nav-arrow:hover,
@@ -136,20 +135,6 @@
 }
 @media (max-width: 1219px) {
   .btn-bare.skin-nav-arrow { display: none; }
-}
-@keyframes skinSlideInNext {
-  from { opacity: 0; transform: translateX(18px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-@keyframes skinSlideInPrev {
-  from { opacity: 0; transform: translateX(-18px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-.skin-slide-next { animation: skinSlideInNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.skin-slide-prev { animation: skinSlideInPrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .skin-slide-next, .skin-slide-prev { animation: none; }
-  .btn-bare.skin-nav-arrow, .btn-bare.skin-zoom-nav { transition: none; }
 }
 .skin-detail-wishlist { min-width: 120px; }
 @media (max-width: 480px) {
@@ -208,7 +193,6 @@
   color: var(--scrim-ink-bright);
   filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.78));
   cursor: pointer;
-  transition: color 0.18s ease, filter 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .btn-bare.skin-zoom-nav svg { display: block; flex: none; width: 44px; height: 44px; }
 .btn-bare.skin-zoom-nav:hover,

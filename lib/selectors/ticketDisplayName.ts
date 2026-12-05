@@ -29,3 +29,13 @@ export function packDisplayName(packName: string | null): string | null {
   const trimmed = packName.trim();
   return CN_PACK_NAMES[trimmed] ?? trimmed;
 }
+
+const PAST_GRACE_MS = 7 * 86_400_000;
+
+/** Pure visibility filter evaluated at request/render time against the reader's clock. */
+export function isSelectorCardVisible(card: { eventEndAt?: string | null }, nowMs: number | null): boolean {
+  if (!card.eventEndAt || nowMs === null) return true;
+  const endMs = Date.parse(card.eventEndAt);
+  if (!Number.isFinite(endMs)) return true;
+  return endMs >= nowMs - PAST_GRACE_MS;
+}

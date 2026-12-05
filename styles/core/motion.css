@@ -82,6 +82,55 @@
   .music-wave-visualizer[data-playing="false"] .music-wave { animation-play-state: paused; }
   @keyframes music-wave-scroll { to { transform: translateX(-100px); } }
 
+  /* Event page sticky jump-nav, furniture fold-out, chibi lounge, dorm preview, and skin gallery motion. */
+  .event-furniture-details-summary { transition: color 0.15s ease; }
+  .event-furniture-details-chevron { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .event-detail-sticky-nav { transition: background-color 0.18s ease; }
+  .btn-bare.event-jump-link { transition: color 0.16s ease; }
+  .btn-bare.event-jump-link::after { transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .event-dorm-hotspot { transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease; }
+  @keyframes chibiPropPop {
+    from { opacity: 0; transform: translateX(-50%) scale(0.75); }
+    to { opacity: 1; transform: translateX(-50%) scale(1); }
+  }
+  .event-banner-chibi-prop { animation: chibiPropPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes chibiZzzFloat {
+    0% { opacity: 0; transform: translate(0, 4px) scale(0.8); }
+    30% { opacity: 0.9; transform: translate(4px, -4px) scale(1); }
+    100% { opacity: 0; transform: translate(10px, -16px) scale(1.1); }
+  }
+  .event-banner-chibi-zzz { animation: chibiZzzFloat 2s ease-in-out infinite; }
+  @keyframes dormHotspotPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(78, 205, 196, 0.45); }
+    50% { box-shadow: 0 0 0 6px rgba(78, 205, 196, 0); }
+  }
+  .event-dorm-hotspot.is-active { animation: dormHotspotPulse 2s ease-in-out infinite; }
+  @keyframes dormFallbackBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  .btn-bare.event-dorm-chibi-fallback { animation: dormFallbackBob 2.4s ease-in-out infinite; }
+  @keyframes dormReactionFloat {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
+    22% { opacity: 1; transform: translate(-50%, -4px) scale(1.12); }
+    75% { opacity: 1; transform: translate(-50%, -12px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -20px) scale(0.9); }
+  }
+  .event-dorm-reaction { animation: dormReactionFloat 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .btn-bare.skin-nav-stepper-btn { transition: color 0.15s ease, background-color 0.15s ease; }
+  .btn-bare.skin-nav-arrow,
+  .btn-bare.skin-zoom-nav { transition: color 0.18s ease, filter 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes skinSlideInNext {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes skinSlideInPrev {
+    from { opacity: 0; transform: translateX(-18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .skin-slide-next { animation: skinSlideInNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .skin-slide-prev { animation: skinSlideInPrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
   /* The home Community panel's slide fades in as it turns (components/home/CommunityFader.tsx). */
   .front-community-slide[data-current] { animation: front-community-fade-in 0.4s ease; }
   @keyframes front-community-fade-in { from { opacity: 0; } to { opacity: 1; } }

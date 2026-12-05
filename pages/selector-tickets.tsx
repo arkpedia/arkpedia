@@ -10,7 +10,7 @@ import Image from '@/components/content/ContentImage';
 import { RewardClick, RewardDetailsProvider } from '@/components/events/RewardDetails';
 import { useAccount } from '@/lib/account/accountStore';
 import type { buildSelectorCatalogue } from '@/lib/selectors/catalogue';
-import { isSelectorCardVisible } from '@/lib/selectors/catalogue';
+import { isSelectorCardVisible } from '@/lib/selectors/ticketDisplayName';
 import { recommendation, ratingPoints } from '@/lib/selectors/scoring';
 import { eventTitle } from '@/lib/events/eventName.mjs';
 import { useReaderValue } from '@/lib/time/readerClock';

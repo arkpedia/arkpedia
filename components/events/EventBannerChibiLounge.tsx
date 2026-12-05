@@ -17,7 +17,7 @@ interface LoungeActor {
   flipped: boolean;
   moving: boolean;
   activity: ChibiActivity;
-  animation: string;
+  clip: string;
   animationSequence: number;
   reaction: 'heart' | 'sparkle' | null;
 }
@@ -73,7 +73,7 @@ function initialLoungeActors(chibis: readonly DormOperatorChibi[]): LoungeActor[
     flipped: i % 2 === 1,
     moving: false,
     activity: 'idle',
-    animation: 'Relax',
+    clip: 'Relax',
     animationSequence: 0,
     reaction: null,
   }));
@@ -221,7 +221,7 @@ export default function EventBannerChibiLounge({
                   ...a,
                   moving: false,
                   activity: choice.trust ? 'trust-tap' : 'tap',
-                  animation: choice.clip,
+                  clip: choice.clip,
                   animationSequence: a.animationSequence + 1,
                   reaction: choice.trust ? 'heart' : 'sparkle',
                 }
@@ -232,7 +232,7 @@ export default function EventBannerChibiLounge({
               const idle = chibiIdleAnimation(animationsRef.current[name] ?? []) ?? 'Relax';
               setActors((prev) => prev.map((a) => (
                 a.name === name
-                  ? { ...a, moving: false, activity: 'idle', animation: idle, animationSequence: a.animationSequence + 1, reaction: null }
+                  ? { ...a, moving: false, activity: 'idle', clip: idle, animationSequence: a.animationSequence + 1, reaction: null }
                   : a
               )));
             }, holdMs);
@@ -246,7 +246,7 @@ export default function EventBannerChibiLounge({
             const nextAct: ChibiActivity = choice.kind === 'sit' ? 'sit' : choice.kind === 'sleep' ? 'sleep' : 'idle';
             setActors((prev) => prev.map((a) => (
               a.name === name
-                ? { ...a, moving: false, activity: nextAct, animation: choice.clip, animationSequence: a.animationSequence + 1, reaction: null }
+                ? { ...a, moving: false, activity: nextAct, clip: choice.clip, animationSequence: a.animationSequence + 1, reaction: null }
                 : a
             )));
           }
@@ -286,7 +286,7 @@ export default function EventBannerChibiLounge({
           ...a,
           moving: false,
           activity: tap?.activity ?? (isTrust ? 'trust-tap' : 'tap'),
-          animation: tap?.clip ?? a.animation,
+          clip: tap?.clip ?? a.clip,
           animationSequence: a.animationSequence + 1,
           reaction: isTrust ? 'heart' : 'sparkle',
         }
@@ -298,7 +298,7 @@ export default function EventBannerChibiLounge({
       const idle = chibiIdleAnimation(animationsRef.current[name] ?? []) ?? 'Relax';
       setActors((prev) => prev.map((a) => (
         a.name === name
-          ? { ...a, moving: false, activity: 'idle', animation: idle, animationSequence: a.animationSequence + 1, reaction: null }
+          ? { ...a, moving: false, activity: 'idle', clip: idle, animationSequence: a.animationSequence + 1, reaction: null }
           : a
       )));
     }, holdMs);
@@ -349,7 +349,7 @@ export default function EventBannerChibiLounge({
                   <ChibiCanvas
                     model={op.model}
                     label={op.name}
-                    animation={actor.animation}
+                    animation={actor.clip}
                     onAnimationChange={NOOP}
                     onAnimationsChange={(values, durations) => registerAnimations(op.name, values, durations)}
                     onLoadError={() => markFailed(op.name)}

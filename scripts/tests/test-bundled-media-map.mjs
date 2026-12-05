@@ -41,8 +41,8 @@ test('broad game-data use, other revisions and unrecognized catalogue layouts re
     assert.equal(bundledMediaMap(repo,old,native,{entrances:catalogue,fullReferences:new Set()}),native);
   }
 });
-test('duplicate historical model mappings can be omitted without raising the combined 64 KB limit',()=>{
-  const oldMap={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:470},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
+test('duplicate historical model mappings can be omitted without raising the combined limit',()=>{
+  const oldMap={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:960},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
   const currentMap={...oldMap,baseRevision:physical};
   const original={[repo]:{[old]:oldMap,[current]:currentMap}};
   assert.ok(Buffer.byteLength(JSON.stringify(original))>MAX_MEDIA_DELIVERY_BYTES);
@@ -115,7 +115,7 @@ test('the real build loader scopes an independent entrance revision but never dr
   await writeFile(join(root,'config/community-project-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
   await writeFile(join(root,'config/pull-poll-art.json'),'{}');
   await writeFile(join(root,'config/ccb-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
-  const large={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:470},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
+  const large={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:960},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
   const mock=join(root,'readiness.mjs');
   await writeFile(mock,`globalThis.fetch=async input=>{const [,repository,revision]=String(input).match(/\\/__ready\\/([^/]+)\\/([a-f0-9]{40})$/);return new Response(JSON.stringify({version:1,repository,revision,...(repository===${JSON.stringify(repo)}?{native:${JSON.stringify(large)}}:{})}));};`);
   const run=()=>execFileSync(process.execPath,['--import',pathToFileURL(mock).href,fileURLToPath(new URL('../build/load-media-delivery.mjs',import.meta.url))],{cwd:root,env:{...process.env,ARKPEDIA_CONTENT_DISABLED:'0'},encoding:'utf8',stdio:'pipe'});

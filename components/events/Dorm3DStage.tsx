@@ -98,7 +98,7 @@ interface Chibi3DActor {
   flipped: boolean;
   moving: boolean;
   activity: ChibiActivity;
-  animation: string;
+  clip: string;
   animationSequence: number;
   reaction: 'heart' | 'sparkle' | null;
   seatKey: string | null;
@@ -613,7 +613,7 @@ function initial3DActors(chibis: readonly DormOperatorChibi[], grid: DormWalkGri
       flipped: i % 2 === 1,
       moving: false,
       activity: 'idle',
-      animation: 'Relax',
+      clip: 'Relax',
       animationSequence: 0,
       reaction: null,
       seatKey: null,
@@ -722,7 +722,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
           flipped: endWx < a.wx ? true : endWx > a.wx ? false : a.flipped,
           moving: false,
           activity: chosen.activity,
-          animation: chosen.clip,
+          clip: chosen.clip,
           animationSequence: a.animationSequence + 1,
           reaction: spot?.action === 'inspect' ? 'sparkle' : null,
           seatKey: spot?.key ?? null,
@@ -790,7 +790,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
           waypoints: [],
           finalSeat: null,
           activity: tap?.activity ?? (isTrust ? 'trust-tap' : 'tap'),
-          animation: tap?.clip ?? a.animation,
+          clip: tap?.clip ?? a.clip,
           animationSequence: a.animationSequence + 1,
           reaction: isTrust ? 'heart' : 'sparkle',
           pendingAction: null,
@@ -803,7 +803,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
       const idle = chibiIdleAnimation(animationsRef.current[name] ?? []) ?? 'Relax';
       setActors((prev) => prev.map((a) => (
         a.name === name
-          ? { ...a, activity: 'idle', animation: idle, animationSequence: a.animationSequence + 1, reaction: null }
+          ? { ...a, activity: 'idle', clip: idle, animationSequence: a.animationSequence + 1, reaction: null }
           : a
       )));
     }, holdMs);
@@ -1326,7 +1326,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
               finalSeat: null,
               moving: false,
               activity: chosen.activity,
-              animation: chosen.clip,
+              clip: chosen.clip,
               animationSequence: a.animationSequence + 1,
               reaction: a.pendingAction === 'inspect' ? 'sparkle' : null,
               seatKey: a.pendingSeatKey,
@@ -1452,7 +1452,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
                   <ChibiCanvas
                     model={op.model}
                     label={op.name}
-                    animation={actor.animation}
+                    animation={actor.clip}
                     onAnimationChange={NOOP}
                     onAnimationsChange={(values, durations) => registerAnimations(op.name, values, durations)}
                     paused={false}

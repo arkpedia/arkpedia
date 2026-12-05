@@ -43,7 +43,7 @@ interface ChibiActorState {
   flipped: boolean;
   moving: boolean;
   activity: ChibiActivity;
-  animation: string;
+  clip: string;
   animationSequence: number;
   moveDurationMs: number;
   reaction: 'heart' | 'sparkle' | null;
@@ -155,7 +155,7 @@ function initialActors(chibis: readonly DormOperatorChibi[]): ChibiActorState[] 
       flipped: i % 2 === 1,
       moving: false,
       activity: 'idle',
-      animation: 'Relax',
+      clip: 'Relax',
       animationSequence: 0,
       moveDurationMs: 0,
       reaction: null,
@@ -291,7 +291,7 @@ export default function EventDormPreview({
               ...a,
               moving: false,
               activity: chosen.activity,
-              animation: chosen.clip,
+              clip: chosen.clip,
               animationSequence: a.animationSequence + 1,
               reaction: hotspot.action === 'inspect' ? 'sparkle' : null,
               hotspotId: hotspot.id,
@@ -302,7 +302,7 @@ export default function EventDormPreview({
             ...a,
             moving: false,
             activity: 'idle',
-            animation: idle,
+            clip: idle,
             animationSequence: a.animationSequence + 1,
             reaction: null,
             hotspotId: null,
@@ -367,7 +367,7 @@ export default function EventDormPreview({
         ...actor,
         moving: false,
         activity: tap?.activity ?? (isTrust ? 'trust-tap' : 'tap'),
-        animation: tap?.clip ?? actor.animation,
+        clip: tap?.clip ?? actor.clip,
         animationSequence: actor.animationSequence + 1,
         reaction,
       };
@@ -377,7 +377,7 @@ export default function EventDormPreview({
       const idle = chibiIdleAnimation(animationsRef.current[name] ?? []) ?? 'Relax';
       setActors((prev) => prev.map((actor) => (
         actor.name === name
-          ? { ...actor, activity: 'idle', animation: idle, animationSequence: actor.animationSequence + 1, reaction: null }
+          ? { ...actor, activity: 'idle', clip: idle, animationSequence: actor.animationSequence + 1, reaction: null }
           : actor
       )));
     }, holdMs);
@@ -490,7 +490,6 @@ export default function EventDormPreview({
                 left: `${actor.x}%`,
                 top: `${actor.y}%`,
                 zIndex: Math.round(actor.y),
-                transitionDuration: actor.moveDurationMs > 0 ? `${actor.moveDurationMs}ms` : '0ms',
               }}
             >
               {actor.reaction && (
@@ -516,7 +515,7 @@ export default function EventDormPreview({
                   <ChibiCanvas
                     model={op.model}
                     label={op.name}
-                    animation={actor.animation}
+                    animation={actor.clip}
                     onAnimationChange={NOOP}
                     onAnimationsChange={(values, durations) => registerAnimations(op.name, values, durations)}
                     onLoadError={() => markChibiFailed(op.name)}
