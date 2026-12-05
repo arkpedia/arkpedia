@@ -116,7 +116,7 @@ for HCM, verify both the mode and stage code. A multi-stage video must have a ve
 `startSeconds` at the beginning of that stage’s successful run. Assign it only to those
 stages and classify gameplay without instruction as a clear.
 
-Record the YouTube channel ID. Set `guidanceLanguage` only when the video's narration,
+Record the YouTube channel ID once in `config/ccb-video-channels.json` and reference its channel label on each clip. Set `guidanceLanguage` only when the video's narration,
 instructional captions, on-screen text or accompanying written strategy establishes it.
 An English title and the game server do not establish the language of a guide. Keep
 useful CN or language-independent runs when English guides are scarce.

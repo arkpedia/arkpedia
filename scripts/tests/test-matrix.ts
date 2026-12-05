@@ -265,7 +265,8 @@ test('reviewed videos belong to their precise map and season, including repeated
     const clips = reviewedBattleplanVideos(stage.stageId, stage);
     assert.ok(clips.length > 0, stage.stageId);
     const ids = new Set<string>();
-    for (const { video } of clips) {
+    for (const { video, channelId } of clips) {
+      assert.match(channelId ?? '', /^UC[a-zA-Z0-9_-]{22}$/, `missing verified channel ID: ${video.channelLabel}`);
       assert.match(video.videoId, /^[a-zA-Z0-9_-]{11}$/);
       const url = new URL(video.url);
       assert.equal(url.origin + url.pathname, 'https://www.youtube.com/watch');

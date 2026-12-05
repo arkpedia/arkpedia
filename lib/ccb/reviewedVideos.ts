@@ -1,12 +1,12 @@
 import catalogue from '@/config/ccb-stage-videos.json';
+import channels from '@/config/ccb-video-channels.json';
 import { formatSeconds } from '@/lib/ui/formatSeconds';
 import type { BattleplanVideoKind, BattleplanVideoMatch, BattleplanVideoQuery } from './videos';
 
 type ReviewedClip = {
   videoId: string;
   title: string;
-  channelLabel: string;
-  channelId: string;
+  channelLabel: keyof typeof channels;
   guidanceLanguage?: string;
   kind: BattleplanVideoKind;
   publishedAt: string;
@@ -32,7 +32,7 @@ export function reviewedBattleplanVideos(stageId: string, query: BattleplanVideo
   const label = query.mode === 'matrix' ? `HCM · ${query.stageCode || query.mapName}` : query.mapName;
   return (stage?.videos ?? []).map(clip => ({
     kind: clip.kind,
-    channelId: clip.channelId,
+    channelId: channels[clip.channelLabel],
     guidanceLanguage: clip.guidanceLanguage,
     relevanceLabel: clip.startSeconds ? `${label} · Starts at ${chapterTime(clip.startSeconds)}` : label,
     score: 10,
