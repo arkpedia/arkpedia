@@ -115,7 +115,7 @@ for (const shuffled of [false, true]) {
     await input.end();
     await expect.poll(async () => (await order(page)).slice(0, 5)).toEqual([before[0], before[3], before[1], before[2], before[4]]);
     expect(await youtube(page)).toMatchObject({ state: 1, videoId: playing!.videoId, players: 1 });
-    await expect(page.locator('.music-song-drag-ghost')).toHaveCount(0);
+    await expect(page.locator('.reorder-ghost')).toHaveCount(0);
   });
 }
 
@@ -137,7 +137,7 @@ test('edge scrolling is fast, loads more than one batch, and an outside drop can
   await expect.poll(() => list.evaluate(el => el.scrollTop), { timeout: 1800 }).toBeGreaterThan(700);
   await expect.poll(() => rows(page).count(), { timeout: 3000 }).toBeGreaterThan(50);
   await input.move(8, box.y + box.height / 2);
-  await expect(page.locator('.music-song-drag-ghost')).toContainText('Release to cancel');
+  await expect(page.locator('.reorder-ghost')).toContainText('Release to cancel');
   const stoppedAt = await list.evaluate(el => el.scrollTop);
   // Stationary outside the list: the scroll loop stops, and releasing does not commit the old target.
   await expect.poll(() => list.evaluate(el => el.scrollTop)).toBe(stoppedAt);

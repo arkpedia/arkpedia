@@ -348,26 +348,9 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
 .music-song-row-actions { display: flex; flex-shrink: 0; gap: 4px; }
 .music-song-row-actions > button { width: var(--control-h); height: var(--control-h); min-height: var(--control-h); padding: 0; }
 /* A queue row's handle comes last, so its art keeps the inset every other list's has. */
-.music-song-row-handle { flex-shrink: 0; align-self: stretch; width: 28px; padding: 0; color: var(--text-faint); cursor: grab; touch-action: none; }
+.music-song-row-handle { flex-shrink: 0; align-self: stretch; width: 28px; padding: 0; color: var(--text-faint); }
 .music-song-row-handle-spacer { display: inline-block; }
 .music-song-row.draggable { user-select: none; } /* a drag that starts mid-text moves the row */
-.music-song-row.dragging { opacity: .4; }
-/* Where a dragged song lands: a teal line in the gap above or below the row it is over. The
-   list's 4px gap is centred on it. It grows in (motion.css). */
-.music-song-row.drop-before::before,
-.music-song-row.drop-after::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--teal);
-  box-shadow: 0 0 6px var(--teal);
-  pointer-events: none;
-}
-.music-song-row.drop-before::before { top: -3px; }
-.music-song-row.drop-after::after { bottom: -3px; }
 /* An icon action's name, beside it on hover and keyboard focus (data-tip; aria-label carries the
    song too). To its left, inside the row, so a list's scroll box never clips it. */
 .music-song-row [data-tip] { position: relative; }
@@ -403,10 +386,7 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
 /* The bar's YouTube link draws as its other icon buttons (a link styled as one). */
 .music-autoplay-kept-out { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .music-song-mobile-actions { display: none; }
-.music-song-drag-ghost { position: fixed; top: 0; left: 0; z-index: 150; pointer-events: none; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--teal); border-radius: var(--radius-frame); background: var(--panel); box-shadow: 0 12px 32px rgb(0 0 0 / .3); }
-.music-song-drag-ghost > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.music-song-drag-ghost > small { color: var(--text-muted); }
-.music-song-drag-ghost.cancelling { border-color: var(--text-muted); opacity: .75; }
+
 @media (max-width: 720px) {
   .music-song-desktop-actions { display: none; }
   .music-song-mobile-actions { display: flex; }
