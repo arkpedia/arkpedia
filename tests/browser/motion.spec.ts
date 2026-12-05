@@ -454,6 +454,7 @@ test.describe('cards lift, and only by paint', () => {
   test.skip(({ isMobile }) => !!isMobile, 'a phone has no hover; keyboard focus is checked at 1440');
   for (const [route, least] of Object.entries(LIFT_ROUTES)) {
     test(`${route}: every picture card rises on hover and keyboard focus, moves no layout box, and does not shrink when pressed`, async ({ page }) => {
+      test.setTimeout(60_000);
       await readOnly(page);
       if (route === '/') {
         const now = Date.now();

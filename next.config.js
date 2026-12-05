@@ -68,9 +68,9 @@ const nextConfig = {
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
       resourceRegExp: /^@\/components\/dashboard\/(OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates)$/,
     }));
-    // 3D dorm stage, dorm preview, chibi lounge, Spine/Live2D canvases, and canvas PNG exporter are client-only; keep them out of the Worker bundle.
+    // 3D dorm stage, dorm preview, chibi lounge, Spine/Live2D canvases, base optimizer, imported friends, and canvas PNG exporter are client-only; keep them out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
-      resourceRegExp: /^(?:@\/components\/events\/(Dorm3DStage|EventDormPreview|EventBannerChibiLounge)|\.\/(Dorm3DStage|EventDormPreview|ChibiCanvas|DynamicArtwork)|@\/components\/operators\/ChibiCanvas|@\/components\/community\/DesktopChibisArt|@\/lib\/events\/rewardSummaryImage)$/,
+      resourceRegExp: /^(?:@\/components\/events\/(Dorm3DStage|EventDormPreview|EventBannerChibiLounge)|\.\/(Dorm3DStage|EventDormPreview|ChibiCanvas|DynamicArtwork)|@\/components\/operators\/ChibiCanvas|@\/components\/community\/DesktopChibisArt|@\/components\/base\/BaseAccountOptimizer|@\/components\/friends\/ImportedFriends|@\/lib\/events\/rewardSummaryImage)$/,
     }));
     return config;
   },
