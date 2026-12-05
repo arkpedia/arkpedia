@@ -41,13 +41,15 @@ for (const theme of ['dark', 'light']) {
 
     await panel.getByRole('button', { name: 'Edit Revised guide' }).click();
     await dialog.getByRole('button', { name: 'Change placement' }).click();
-    await dialog.getByRole('combobox', { name: 'Destination section' }).selectOption('ccb');
+    await dialog.getByRole('combobox', { name: 'Destination section' }).click();
+    await page.getByRole('listbox', { name: 'Destination section' }).getByRole('option', { name: 'Contingency Contract', exact: true }).click();
     const destination = dialog.getByRole('combobox', { name: 'Destination', exact: true });
     await destination.fill('#4 Federal Prison');
     await expect(dialog.getByRole('option', { name: 'CCB #4 · Federal Prison' })).toBeVisible();
     await destination.press('ArrowDown');
     await destination.press('Enter');
-    await dialog.getByLabel('Category').selectOption('guides');
+    await dialog.getByRole('combobox', { name: 'Category' }).click();
+    await page.getByRole('listbox', { name: 'Category' }).getByRole('option', { name: 'Guide', exact: true }).click();
     await dialog.getByRole('button', { name: 'Move video' }).click();
     await expect(panel.getByRole('heading', { name: 'CCB #4 · Federal Prison' })).toBeVisible();
     await expect(panel.getByRole('link', { name: /Revised guide/ })).toBeVisible();
@@ -71,7 +73,8 @@ for (const theme of ['dark', 'light']) {
     await expect(panel.getByRole('link', { name: /Federal Prison 200 Score/ })).toBeVisible();
     await expect(panel.getByRole('link', { name: /Revised guide/ })).toHaveCount(0);
 
-    await panel.getByRole('combobox', { name: 'Placement section' }).selectOption('community');
+    await panel.getByRole('combobox', { name: 'Placement section' }).click();
+    await page.getByRole('listbox', { name: 'Placement section' }).getByRole('option', { name: 'YouTube / Community', exact: true }).click();
     await expect(panel.getByRole('link', { name: /The Era of Casters/ })).toBeVisible();
     await expect(panel.getByRole('link', { name: /Revised guide/ })).toHaveCount(0);
     await panel.getByRole('button', { name: 'Add video' }).click();

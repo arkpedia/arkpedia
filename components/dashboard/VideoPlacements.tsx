@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import SearchInput from '@/components/ui/SearchInput';
+import StyledSelect from '@/components/ui/StyledSelect';
 import ModalDialog from '@/components/ui/ModalDialog';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { fetchVideoOEmbedInfo } from '@/lib/music/youtube';
@@ -22,14 +23,16 @@ function PlacementPicker({ targets, selected, onPick, label }: {
   const options = targets.filter(t => t.scope === scope);
   const matching = options.filter(t => searchable(t.label + ' ' + t.id, search)).slice(0, 30);
   return <div className={styles.picker}>
-    <label>Section<select aria-label={label + ' section'} value={scope} onChange={event => {
-      const next = event.target.value as VideoTarget['scope'];
-      setScope(next); setSearch('');
-      const choices = targets.filter(t => t.scope === next);
-      onPick(choices.length === 1 ? choices[0] : null);
-    }}>
-      {Object.entries(sections).filter(([key]) => targets.some(t => t.scope === key)).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-    </select></label>
+    <div className={styles.pickerField}><span>Section</span>
+      <StyledSelect label={label + ' section'} value={scope}
+        options={(Object.keys(sections) as VideoTarget['scope'][]).filter(key => targets.some(t => t.scope === key))
+          .map(value => ({ value, label: sections[value] }))}
+        onChange={next => {
+          setScope(next); setSearch('');
+          const choices = targets.filter(t => t.scope === next);
+          onPick(choices.length === 1 ? choices[0] : null);
+        }} />
+    </div>
     {(options.length > 1 || (!selected && options.length === 1)) && <div className={styles.pickerField}><label htmlFor={id}>{label}</label><SearchInput id={id} label={label} value={search} placeholder={selected?.label ?? 'Search by name or stage'}
       onChange={value => { setSearch(value); onPick(null); }} suggestions={matching} suggestOnEmpty
       suggestLabel={'Matching ' + label.toLowerCase() + 's'} getKey={t => t.id} renderSuggestion={t => t.label}
@@ -134,7 +137,8 @@ function VideoForm({ source, targets, row, onClose, onReload, onSaved }: {
         <label>YouTube URL<input type="text" inputMode="url" ref={linkInput} readOnly={row?.removed} required autoComplete="off" placeholder="https://www.youtube.com/watch?v=…" value={link} onChange={e => changeLink(e.target.value)} /></label>
         <label>Title<input required maxLength={500} type="text" value={title} onChange={e => { manual.current.title = true; setTitle(e.target.value); }} /></label>
         <div className={styles.columns}><label>Creator<input maxLength={200} type="text" value={creator} onChange={e => { manual.current.creator = true; setCreator(e.target.value); }} /></label>
-          <label>Category<select value={kind} onChange={e => setKind(e.target.value)}>{fields.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}</select></label></div>
+          <div className={styles.pickerField}><span>Category</span>
+            <StyledSelect label="Category" value={kind} options={fields} onChange={setKind} /></div></div>
         {error && <p role="alert" className="notice">{error}</p>}
         {conflict && <button type="button" className="ghost btn-sm" onClick={onReload}>Discard edits and reload</button>}
         <div className={styles.actions}>
