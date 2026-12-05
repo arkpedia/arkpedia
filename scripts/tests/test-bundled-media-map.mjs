@@ -82,3 +82,62 @@ test('the real build loader scopes an independent entrance revision but never dr
   await writeFile(join(root,'data/dynamic-art.json'),JSON.stringify({...dynamic,other:dynamic.url.replace(current,old)}));
   assert.throws(run,/Command failed/);
 });
+
+test('dynamic-art and CCB UI art scope to their own subtrees while failing closed on unexpected paths', () => {
+  const l2dWithExtra = {
+    version: 1,
+    baseRevision: base,
+    overrides: {
+      'models/char_002_amiya/abcdef123456': physical,
+      'event-transitions/players/cn/act50side/abcdef123456': old,
+      'dorm-scenes/scene_01': old,
+      test: old,
+    },
+  };
+  const dynamicArtText = JSON.stringify({
+    models: {
+      amiya: `https://raw.githubusercontent.com/arkpedia/${repo}/${current}/models/char_002_amiya/abcdef123456/model.json`,
+    },
+  });
+  const compactL2d = bundledMediaMap(repo, current, l2dWithExtra, { dynamicArtText, fullReferences: new Set() });
+  assert.deepEqual(Object.keys(compactL2d.overrides), ['models/char_002_amiya/abcdef123456']);
+  assert.equal(mediaRevision({ [repo]: { [current]: compactL2d } }, repo, current, 'models/char_002_amiya/abcdef123456/model.json'), physical);
+
+  // If dynamic-art ever mentions a non-models path, fail closed and keep the complete map.
+  const unexpectedDynamic = JSON.stringify({
+    extra: `https://raw.githubusercontent.com/arkpedia/${repo}/${current}/dorm-scenes/scene_01/scene.json`,
+  });
+  assert.equal(bundledMediaMap(repo, current, l2dWithExtra, { dynamicArtText: unexpectedDynamic, fullReferences: new Set() }), l2dWithExtra);
+
+  // CCB UI art keeps only content-art/contingency-contract unless also referenced broadly.
+  const imageRepo = 'arkpedia-image-assets';
+  const imageNative = {
+    version: 1,
+    baseRevision: base,
+    overrides: {
+      'content-art/contingency-contract/runeicon': physical,
+      'content-art/contingency-contract/recalrune': physical,
+      'content-art/other': old,
+      'six-star-icons': old,
+      'stages-images': current,
+    },
+  };
+  const ccbArt = { repository: imageRepo, revision: old, fullStagePreviewRevision: current };
+  const compactCcb = bundledMediaMap(imageRepo, old, imageNative, { ccbArt, fullReferences: new Set() });
+  assert.deepEqual(Object.keys(compactCcb.overrides).sort(), [
+    'content-art/contingency-contract/recalrune',
+    'content-art/contingency-contract/runeicon',
+  ]);
+  assert.equal(
+    mediaRevision({ [imageRepo]: { [old]: compactCcb } }, imageRepo, old, 'content-art/contingency-contract/runeicon/icon.webp'),
+    physical,
+  );
+  // Broad pin keeps full map.
+  assert.equal(bundledMediaMap(imageRepo, old, imageNative, { ccbArt, fullReferences: new Set([`${imageRepo}/${old}`]) }), imageNative);
+  // When revision also serves fullStagePreviewRevision, stages-images stays intact.
+  const sharedCcb = bundledMediaMap(imageRepo, old, imageNative, {
+    ccbArt: { repository: imageRepo, revision: old, fullStagePreviewRevision: old },
+    fullReferences: new Set(),
+  });
+  assert.ok(Object.hasOwn(sharedCcb.overrides, 'stages-images'));
+});
