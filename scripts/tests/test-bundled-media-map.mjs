@@ -23,7 +23,7 @@ test('entrance-only projection preserves all event paths, nested assets and shar
 });
 test('a time-based entrance keeps both physical folders in the scoped map', () => {
   const folder = 'event-transitions/players/en/act27sre/bd6f36d0c595';
-  const timed = { ...entrances, entries: [{ folder, dayNight: { dayStart: 6, nightStart: 18 } }] };
+  const timed = { ...entrances, entries: [{ folder, variants: [{ suffix: 'day' }, { suffix: 'night' }] }] };
   const maps = { ...native, overrides: {
     ...native.overrides, [folder + '/day']: physical, [folder + '/night']: current,
   } };

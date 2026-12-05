@@ -657,7 +657,7 @@ export default function EventDetailPage({
 
   return (
     <RewardDetailsProvider tickets={tickets} onPreviewOpenChange={setPreviewSceneOpen}>
-      <PageAudio musicId={eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
+      <PageAudio musicId={entrance?.musicCid ?? eventMusicId(name, pageMusic)} pageKey={`event:${name}`} preference="eventMusic" entranceFolder={entrance?.folder} suspended={previewSceneOpen} />
       <PageMeta title={name} description={metaDescription} path={metaPath} image={metaImage}
         jsonLd={eventJsonLd({ name, description: metaDescription, path: metaPath, image: metaPicture })} />
       <div className={activeImage ? 'event-page artwork-page' : 'event-page'}>

@@ -34,6 +34,24 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-05T11:39:00Z',
+    added: [{
+      title: 'Reorder your Operator Planner',
+      detail: 'Drag an operator, use the arrow keys, or select two handles to change your saved build order.',
+      href: '/operator-planner',
+    }],
+    changed: [{
+      title: 'Alternate event openings',
+      detail: 'Revisit Ato, the So Long, Adele rerun, or Till the Lands Become an Orange for the other opening and its matching lobby music.',
+      href: '/schedule?past=1',
+    }],
+    fixed: [{
+      title: 'Corrected limited banner lineups',
+      detail: 'Historical event banners and the Pull Planner now show the featured pair and boosted returning operators in their proper groups.',
+      href: '/pull-planner',
+    }],
+  },
+  {
     at: '2026-12-03T10:34:34Z',
     added: [{
       title: 'Enemies in Trends',

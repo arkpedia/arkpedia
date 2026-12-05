@@ -1135,7 +1135,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .plan-rows { display: flex; flex-direction: column; gap: 4px; }
 .plan-row {
   display: grid;
-  grid-template-columns: 24px 46px 132px 1fr 210px auto;
+  grid-template-columns: auto 46px 132px 1fr 210px auto;
   align-items: center;
   gap: 14px;
   padding: 8px 11px;
@@ -1147,8 +1147,12 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   outline: 1px solid color-mix(in srgb, var(--teal) 28%, transparent);
   outline-offset: -1px;
 }
-.plan-row-check { justify-self: center; }
-.plan-row.is-excluded > :not(.plan-row-check) { opacity: .5; filter: grayscale(1); }
+.plan-row-controls { display: flex; align-items: center; gap: 4px; }
+.plan-grip { touch-action: none; cursor: grab; }
+.plan-grip[aria-pressed="true"] { cursor: grabbing; color: var(--teal); }
+.plan-row[data-drop-edge="before"] { box-shadow: inset 0 2px var(--teal); }
+.plan-row[data-drop-edge="after"] { box-shadow: inset 0 -2px var(--teal); }
+.plan-row.is-excluded > :not(.plan-row-controls) { opacity: .5; filter: grayscale(1); }
 .plan-face { position: relative; display: block; width: 46px; height: 46px; }
 .plan-face > img { width: 46px; height: 46px; border-radius: var(--radius); object-fit: cover; }
 .plan-face > span {
@@ -1221,7 +1225,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .plan-progress .note.blocked { color: var(--amber); }
 
 @media (max-width: 1100px) {
-  .plan-row { grid-template-columns: 24px 46px 1fr auto; }
+  .plan-row { grid-template-columns: auto 46px 1fr auto; }
   .plan-arrow { grid-column: 3 / -1; }
   .plan-progress { grid-column: 3 / -1; }
   /* The actions in the auto column beside the name. Placed by nothing, they fell into
@@ -1229,10 +1233,12 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
      it into the gap (the row census), and the x was squeezed to 8px wide on a phone. */
   .plan-row-acts { grid-row: 1; grid-column: 4; }
 }
-/* On a phone the name needs the width, so the actions take a line of their own under
-   the progress, starting on the name's edge like the two lines above them. */
+/* On a phone the controls and portrait share the first line with the name.
+   The remaining lines use the width from the portrait onward. */
 @media (max-width: 720px) {
-  .plan-row-acts { grid-row: auto; grid-column: 3 / -1; }
+  .plan-row { column-gap: 8px; }
+  .plan-arrow, .plan-progress, .plan-row-acts { grid-column: 2 / -1; }
+  .plan-row-acts { grid-row: auto; }
 }
 
 /* --- what you have: the plan's own slice of the depot ------------------ */

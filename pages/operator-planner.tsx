@@ -620,6 +620,18 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
     }
   }
 
+  function moveOperator(name: string, to: string) {
+    setSelectedNames(current => {
+      const fromIndex = current.indexOf(name);
+      const toIndex = current.indexOf(to);
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return current;
+      const next = [...current];
+      next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, name);
+      return next;
+    });
+  }
+
   /* Out of the PLAN, not out of the roster. What you own does not stop being
      true because you finished planning them -- which is also how an operator
      gets recorded without being built: add, set where they are, drop the row. */
@@ -1177,6 +1189,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
           <PlanRows
             clearControl={clearControl('goals')}
             planned={planRows.planned}
+            onMove={moveOperator}
             excluded={excludedGoals}
             onInclude={(name, included) => setExcludedGoals(values => { const next = new Set(values); if (included) next.delete(name); else next.add(name); return next; })}
             selectionControl={<><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set())}>All</button><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set(selectedNames))}>None</button></>}

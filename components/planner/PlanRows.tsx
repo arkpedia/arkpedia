@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { FARMING_STRINGS } from '@/lib/planner/farmingStrings';
 import { PlannerStateLabel } from "./PromotionIcon";
 import Image from '@/components/content/ContentImage';
@@ -15,11 +16,7 @@ import XButton from '@/components/ui/XButton';
  * screen. A grid of cards had room for the face and the badges and then put the
  * from-and-to somewhere else.
  *
- * The operators with goals come first, in plan order, and that order is not
- * cosmetic: the depot is shared, so when two operators want the same Orirock
- * Cube the resolver spends it on whichever comes first. Everything else in the
- * roster is folded away behind one line, because a roster is mostly operators
- * you are not currently working on.
+ * The operators with goals appear in the reader’s saved plan order.
  */
 
 export interface PlanRowView {
@@ -54,6 +51,8 @@ export interface PlanRowView {
 
 function Row({
   view,
+  reorder,
+  dropEdge,
   open,
   onEdit,
   onBuild,
@@ -62,6 +61,8 @@ function Row({
   onInclude,
 }: {
   view: PlanRowView;
+  reorder: React.ReactNode;
+  dropEdge?: 'before' | 'after';
   open: boolean;
   onEdit: () => void;
   /** Only for a row with a target: there is nothing to build towards without
@@ -74,8 +75,11 @@ function Row({
   const rarity = view.op.rarity || 1;
   const pct = Math.round(view.covered * 100);
   return (
-    <div className={`plan-row${open ? ' open' : ''}${included ? '' : ' is-excluded'}`}>
-      <label className="check plan-row-check"><input type="checkbox" checked={included} onChange={event => onInclude(event.target.checked)} /><span className="visually-hidden">Include {view.name} in material totals</span></label>
+    <div data-plan-name={view.name} data-drop-edge={dropEdge} className={`plan-row${open ? ' open' : ''}${included ? '' : ' is-excluded'}`}>
+      <div className="plan-row-controls">
+        {reorder}
+        <label className="check plan-row-check"><input type="checkbox" checked={included} onChange={event => onInclude(event.target.checked)} /><span className="visually-hidden">Include {view.name} in material totals</span></label>
+      </div>
       <span className="plan-face">
         <Image src={getOperatorIconPath(view.op)} alt="" width={46} height={46} />
         {/* Rarity is a 3px edge, and it comes from the folder the portrait was
@@ -164,6 +168,7 @@ function Row({
 export function PlanRows({
   clearControl,
   planned,
+  onMove,
   openName,
   onEdit,
   onBuild,
@@ -177,6 +182,7 @@ export function PlanRows({
 }: {
   clearControl?: React.ReactNode;
   planned: PlanRowView[];
+  onMove: (name: string, to: string) => void;
   openName: string | null;
   onEdit: (name: string) => void;
   onBuild: (name: string) => void;
@@ -211,6 +217,125 @@ export function PlanRows({
    */
   const floor = useHeightFloor(planned.length);
 
+  const [chosen, setPicked] = useState<string | null>(null);
+  const picked = planned.length > 1 && planned.some(row => row.name === chosen) ? chosen : null;
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const pointer = useRef<{ id: number; x: number; y: number; startY: number; moved: boolean } | null>(null);
+  const skipClick = useRef(false);
+  const list = useRef<HTMLDivElement>(null);
+
+  function targetAt(x: number, y: number) {
+    const row = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-plan-name]');
+    return row && list.current?.contains(row) ? row.dataset.planName ?? null : null;
+  }
+
+  function cancel() {
+    pointer.current = null;
+    setPicked(null);
+    setDragging(null);
+    setOver(null);
+  }
+
+  useEffect(() => {
+    if (!picked && !dragging) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        skipClick.current = true;
+        cancel();
+      }
+    };
+    const outside = (event: globalThis.PointerEvent) => {
+      if (picked && !(event.target instanceof Element && event.target.closest('.plan-grip'))) cancel();
+    };
+    window.addEventListener('pointerdown', outside);
+    window.addEventListener('keydown', escape);
+    window.addEventListener('blur', cancel);
+    return () => {
+      window.removeEventListener('pointerdown', outside);
+      window.removeEventListener('keydown', escape);
+      window.removeEventListener('blur', cancel);
+    };
+  }, [picked, dragging]);
+
+  useEffect(() => {
+    if (!dragging) return;
+    let frame: number;
+    function scroll() {
+      const point = pointer.current;
+      if (!point) return;
+      const delta = point.y < 72 ? -12 : point.y > window.innerHeight - 72 ? 12 : 0;
+      if (delta && targetAt(point.x, point.y)) {
+        window.scrollBy(0, delta);
+        setOver(targetAt(point.x, point.y));
+      }
+      frame = requestAnimationFrame(scroll);
+    }
+    frame = requestAnimationFrame(scroll);
+    return () => cancelAnimationFrame(frame);
+  }, [dragging]);
+
+  function move(name: string, to?: string | null) {
+    cancel();
+    if (!to || name === to) return;
+    onMove(name, to);
+    setAnnouncement(`Moved ${name} to position ${planned.findIndex(row => row.name === to) + 1}.`);
+  }
+
+  const dragIndex = planned.findIndex(row => row.name === dragging);
+
+  function reorderHandle(name: string, index: number) {
+    if (planned.length < 2) return null;
+    const label = picked && picked !== name ? `Move ${picked} to position ${index + 1}` : `Reorder ${name}`;
+    return <button type="button" className="ghost btn-icon plan-grip" aria-label={label}
+      aria-pressed={(dragging ?? picked) === name} aria-describedby="plan-reorder-help"
+      title={`${label} · Drag or choose a position`}
+      onPointerDown={event => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        skipClick.current = false;
+        pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, moved: false };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={event => {
+        const point = pointer.current;
+        if (!point || point.id !== event.pointerId) return;
+        point.x = event.clientX;
+        point.y = event.clientY;
+        if (!point.moved && Math.abs(point.y - point.startY) < 5) return;
+        point.moved = true;
+        setPicked(null);
+        setDragging(name);
+        setOver(targetAt(point.x, point.y));
+      }}
+      onPointerUp={event => {
+        const point = pointer.current;
+        if (!point || point.id !== event.pointerId) return;
+        pointer.current = null;
+        if (point.moved) {
+          skipClick.current = true;
+          move(name, targetAt(event.clientX, event.clientY));
+        }
+      }}
+      onLostPointerCapture={() => { if (pointer.current) cancel(); }}
+      onClick={event => {
+        if (event.detail && skipClick.current) return;
+        if (picked) move(picked, name);
+        else setPicked(name);
+      }}
+      onKeyDown={event => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        move(name, planned[index + (event.key === 'ArrowUp' ? -1 : 1)]?.name);
+        const grip = event.currentTarget;
+        requestAnimationFrame(() => grip.focus());
+      }}>
+      <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true" fill="currentColor">
+        <path d="M4 3h3v3H4zm5 0h3v3H9zM4 8h3v3H4zm5 0h3v3H9zM4 13h3v3H4zm5 0h3v3H9z" />
+      </svg>
+    </button>;
+  }
+
   return (
     <>
       <div className="plan-panel-head">
@@ -223,7 +348,8 @@ export function PlanRows({
           </span>
           {/* Derived from the rows beneath it, which is now all this panel holds. */}
           <span className="hint plan-hint">
-            <span className="plan-sep" aria-hidden="true">&middot;</span>{planned.length} {planned.length === 1 ? 'operator' : 'operators'} with goals
+            <span className="plan-sep" aria-hidden="true">&middot;</span>
+            {picked ? `Choose a position for ${picked}` : `${planned.length} ${planned.length === 1 ? 'operator' : 'operators'} with goals`}
           </span>
         </span>
         <span className="plan-panel-acts plan-panel-acts-fill">{clearControl}
@@ -243,6 +369,10 @@ export function PlanRows({
       </div>
 
       <div className="plan-panel-body" ref={floor.ref}>
+        <span className="visually-hidden" id="plan-reorder-help">Drag to reorder, use the up and down arrow keys, or select two handles to move an operator.</span>
+        <span className="visually-hidden" role="status">
+          {picked ? `Select a handle to place ${picked}, or select the same handle to cancel.` : announcement}
+        </span>
         {planned.length === 0 ? (
           <p className="hint plan-hint">
             Nothing here yet. Open <b>Your roster</b> and press whoever you own to say how
@@ -250,9 +380,11 @@ export function PlanRows({
             building, and everything else on this page fills in from that.
           </p>
         ) : (
-          <div className="plan-rows">
-            {planned.map((v) => (
-              <Row key={v.name} view={v} included={!excluded.has(v.name)} onInclude={included => onInclude(v.name, included)} open={openName === v.name} onEdit={() => onEdit(v.name)} onBuild={() => onBuild(v.name)} onRemove={() => onRemove(v.name)} />
+          <div className="plan-rows" ref={list}>
+            {planned.map((v, index) => (
+              <Row key={v.name} view={v} reorder={reorderHandle(v.name, index)}
+                dropEdge={over === v.name && dragging !== over ? (dragIndex < index ? 'after' : 'before') : undefined}
+                included={!excluded.has(v.name)} onInclude={included => onInclude(v.name, included)} open={openName === v.name} onEdit={() => onEdit(v.name)} onBuild={() => onBuild(v.name)} onRemove={() => onRemove(v.name)} />
             ))}
           </div>
         )}

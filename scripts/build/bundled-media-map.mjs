@@ -52,9 +52,8 @@ export function bundledMediaMap(repository, revision, native, { entrances, dormS
     const groups = new Set(['event-transitions', 'event-transitions/runtime']);
     for (const entry of entrances.entries) {
       groups.add(entry.folder);
-      if (entry.dayNight) {
-        groups.add(`${entry.folder}/day`);
-        groups.add(`${entry.folder}/night`);
+      for (const { suffix } of entry.variants ?? []) {
+        if (suffix && !suffix.startsWith('/')) groups.add(`${entry.folder}/${suffix}`);
       }
     }
     for (const group of Object.keys(native.overrides)) {
