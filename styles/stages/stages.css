@@ -310,7 +310,8 @@
 }
 /* Give the embedded CCB/HCM schematic the same dark ground as /stages/browse so the
    padded outer void grid stays clearly legible against the lighter .panel surface. */
-.stage-embedded .stage-map-area {
+.stage-embedded .stage-map-area,
+.stage-embedded .stage-briefing-art {
   background: var(--scrim-ground);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);

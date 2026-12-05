@@ -373,6 +373,11 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
       seasonName={season.name}
       mapName={map.name}
       stageCode={matrixStage?.code}
+      isMainMap={mode === 'ccb' ? Boolean(map.main) : undefined}
+      otherMapNames={season.maps.filter(row => row.id !== map.id).map(row => row.name)}
+      otherStageCodes={matrixMode
+        ? (matrix.find(row => row.id === season.id)?.stages.filter(row => row.id !== map.id).map(row => row.code) ?? [])
+        : undefined}
     />
 
     {dialog === 'map' && details && <BattleplanDialog wide label={`${map.name}: ${T.map}`} onClose={close}>

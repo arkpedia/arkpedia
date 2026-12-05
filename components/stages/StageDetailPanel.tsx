@@ -1267,14 +1267,14 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 {/* Only where there is a schematic to go back to: with no
                     schematic the briefing is the whole section, and a button that
                     cannot be switched off is not a toggle. */}
-                {hasBriefing && hasSchematic && (!embedded || description.length > 0) && (
+                {hasBriefing && hasSchematic && (!embedded || Boolean(shownPreview) || description.length > 0) && (
                   <button
                     type="button"
                     className="filter-chip"
                     aria-pressed={showingBriefing}
                     onClick={() => setBriefingOpen((v) => !v)}
                   >
-                    Description
+                    {embedded && shownPreview ? 'In-game view' : 'Description'}
                   </button>
                 )}
                 {/* Both stay in the row while the briefing is open rather than
@@ -1362,6 +1362,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     <ContentImg
                       src={`/stages-images/${encodeURIComponent(shownPreview)}`}
                       alt={`In-game view of ${stage.code || stage.slug}${emergencyOn ? ', Emergency Ops' : ''}`}
+                      eager={briefingOpen}
                       onError={shownPreview === fullPreview ? () => setFailedFullPreview(fullPreview) : undefined}
                     />
                   </figure>
@@ -1394,10 +1395,10 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     )}
                   </div>
                 )}
-                {drops.length > 0 && (
+                {!embedded && drops.length > 0 && (
                   <p className="hint">Rarity is the game&apos;s own wording</p>
                 )}
-                {drops.map((group) => (
+                {!embedded && drops.map((group) => (
                   <div key={`briefing-${group.title}`} className="stage-drop-group">
                     <h3 className="stage-drop-group-title">
                       {group.title}

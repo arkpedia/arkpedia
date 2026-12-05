@@ -17,12 +17,32 @@ export interface BattleplanVideoQuery {
   seasonName?: string;
   mapName: string;
   stageCode?: string;
+  isMainMap?: boolean;
+  otherMapNames?: readonly string[];
+  otherStageCodes?: readonly string[];
 }
 
-const CCB_GENERAL = /\b(?:ccb|cc\s*b|cc\s*#?\s*\d+|contingency\s+contract|battleplan|risk\s*\d+|max\s*risk)\b|危机合约|合約/i;
+const CCB_GENERAL = /\b(?:ccb|cc\s*b|cc\s*#?\s*[1-9]\d?|contingency\s+contract|battleplan|risk\s*\d+|max\s*risk)\b|危机合约|合約/i;
 const HCM_GENERAL = /\b(?:hcm|holographic\s+combat\s+matrix|combat\s+matrix)\b|全息作战矩阵|全息矩阵/i;
 const GUIDE_HINT = /\b(?:guide|walkthrough|afk|low\s*rarity|strategy|tutorial|breakdown|how\s+to)\b|攻略|作业|教学/i;
 const CLEAR_HINT = /\b(?:clear|risk\s*\d+|max\s*risk|trimmed|medal|run|solo|duo|trio|squad|knights|score\s*\d+)\b|高难|满配|镀层|通关/i;
+const CCB_SEASON_MENTION = /\b(?:ccb|cc\s*b|cc|battleplan)\s*#?\s*([1-9]\d?)\b(?!-\d)|(?:危机合约|危機契約)\s*#?\s*([1-9]\d?)(?!\d|-\d)/gi;
+const HCM_BATCH_MENTION = /\b(?:(?:hcm|matrix)\s*#\s*|batch\s*#?\s*)([1-9]\d?)\b(?!-\d)/gi;
+const ROTATING_MAP_HINT = /\b(?:rotating|daily)\s+(?:map|site|stage)\b|轮换图|日替/i;
+
+function extractMentionedNumbers(title: string, mode: 'ccb' | 'matrix'): Set<number> {
+  const regex = mode === 'ccb' ? CCB_SEASON_MENTION : HCM_BATCH_MENTION;
+  regex.lastIndex = 0;
+  const out = new Set<number>();
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(title)) !== null) {
+    const raw = match[1] ?? match[2];
+    if (!raw) continue;
+    const n = Number.parseInt(raw, 10);
+    if (Number.isFinite(n)) out.add(n);
+  }
+  return out;
+}
 
 function classifyKind(video: YouTubeVideo): BattleplanVideoKind | null {
   const topic = discoveryVideoTopic(video);
@@ -45,14 +65,18 @@ export function matchBattleplanVideos(
 ): BattleplanVideoMatch[] {
   const normalizedMap = normalizeVideoText(query.mapName);
   const normalizedSeason = normalizeVideoText(query.seasonName ?? '');
+  const shortSeason = normalizedSeason.replace(/^(?:battleplan|operation)\s+/, '').trim();
   const stageCodeRegex = query.stageCode
     ? new RegExp(`\\b${escapeRegExp(query.stageCode.trim()).replace(/[- ]+/g, '[-\\s]+')}\\b`, 'i')
     : null;
-  const seasonNumRegex = query.mode === 'ccb' && query.seasonNumber > 0
-    ? new RegExp(`\\b(?:ccb|cc|battleplan)\\s*#?\\s*${query.seasonNumber}\\b`, 'i')
-    : query.mode === 'matrix' && query.seasonNumber > 0
-      ? new RegExp(`\\b(?:hcm|matrix|batch)\\s*#?\\s*${query.seasonNumber}\\b`, 'i')
-      : null;
+  const otherNormalizedMaps = (query.otherMapNames ?? [])
+    .map(name => normalizeVideoText(name))
+    .filter(name => name.length >= 4 && name !== normalizedMap);
+  const currentStageCode = query.stageCode?.trim().toLowerCase() ?? '';
+  const otherStageCodeRegexes = (query.otherStageCodes ?? [])
+    .map(code => code.trim())
+    .filter(code => code.length >= 2 && code.toLowerCase() !== currentStageCode)
+    .map(code => new RegExp(`\\b${escapeRegExp(code).replace(/[- ]+/g, '[-\\s]+')}\\b`, 'i'));
 
   const unique = new Map<string, BattleplanVideoMatch>();
 
@@ -65,9 +89,17 @@ export function matchBattleplanVideos(
     const normalizedTitle = ` ${normalizeVideoText(title)} `;
     const modeMatch = query.mode === 'ccb' ? CCB_GENERAL.test(title) : HCM_GENERAL.test(title);
     const mapMatch = normalizedMap.length >= 4 && normalizedTitle.includes(` ${normalizedMap} `);
-    const seasonNameMatch = normalizedSeason.length >= 4 && normalizedTitle.includes(` ${normalizedSeason} `);
-    const seasonNumMatch = seasonNumRegex ? seasonNumRegex.test(title) : false;
+    const mentionedNumbers = extractMentionedNumbers(title, query.mode);
+    const seasonNumMatch = query.seasonNumber > 0 && mentionedNumbers.has(query.seasonNumber);
+    const conflictingSeason = query.seasonNumber > 0 && mentionedNumbers.size > 0 && !seasonNumMatch;
+    if (conflictingSeason) continue;
+
+    const seasonNameMatch =
+      (normalizedSeason.length >= 4 && normalizedTitle.includes(` ${normalizedSeason} `)) ||
+      (shortSeason.length >= 6 && (modeMatch || seasonNumMatch) && normalizedTitle.includes(` ${shortSeason} `));
     const stageMatch = stageCodeRegex ? stageCodeRegex.test(title) : false;
+    const otherMapMatch = otherNormalizedMaps.some(name => normalizedTitle.includes(` ${name} `));
+    const otherStageMatch = otherStageCodeRegexes.some(regex => regex.test(title));
 
     let score = 0;
     let relevanceLabel = '';
@@ -79,23 +111,22 @@ export function matchBattleplanVideos(
       } else if (mapMatch && modeMatch) {
         score = 5;
         relevanceLabel = `HCM · ${query.mapName}`;
-      } else if (seasonNumMatch) {
+      } else if (!otherMapMatch && !otherStageMatch && seasonNumMatch && modeMatch) {
         score = 3;
         relevanceLabel = `HCM Batch #${query.seasonNumber}`;
-      } else if (modeMatch) {
-        score = 2;
-        relevanceLabel = 'Holographic Combat Matrix';
       }
     } else {
       if (mapMatch) {
-        score = modeMatch || seasonNumMatch ? 6 : 5;
+        score = seasonNumMatch ? 7 : modeMatch ? 6 : 5;
         relevanceLabel = query.mapName;
-      } else if (seasonNumMatch || seasonNameMatch) {
+      } else if (
+        !otherMapMatch &&
+        !ROTATING_MAP_HINT.test(title) &&
+        query.isMainMap !== false &&
+        (seasonNumMatch || seasonNameMatch)
+      ) {
         score = 4;
         relevanceLabel = `CCB #${query.seasonNumber}`;
-      } else if (modeMatch) {
-        score = 2;
-        relevanceLabel = 'Contingency Contract';
       }
     }
 

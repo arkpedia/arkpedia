@@ -486,6 +486,15 @@ test('Blood-Soaked Earth labels pollution separately from contract blocks', asyn
   await expect(legend.locator('.stage-legend')).toContainText('Blocked by a contract');
   await stage.getByRole('button', { name: 'Legend', exact: true }).click();
   await expect(legend).toHaveCount(0);
+
+  const ingameButton = stage.getByRole('button', { name: 'In-game view', exact: true });
+  await expect(ingameButton).toBeVisible();
+  await ingameButton.click();
+  await expect(ingameButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(stage.locator('.stage-briefing-art img[alt^="In-game view of "]')).toBeVisible();
+  await ingameButton.click();
+  await expect(ingameButton).toHaveAttribute('aria-pressed', 'false');
+  await expect(stage.locator('.stage-map-area svg')).toBeVisible();
 });
 
 test('a team above 13 can be shared, imported, and loaded with its battlefield and contracts', async ({ page, context }, info) => {

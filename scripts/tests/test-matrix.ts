@@ -117,59 +117,129 @@ test('resolvedDescription strips Arknights rich-text tags and decodes HTML entit
   assert.equal(resolvedDescription(sample), 'ATK +20% & <Guerrilla Shieldguard Leaders> gain <Shield>');
 });
 
-test('matchBattleplanVideos ranks map/stage guides and clears and builds YouTube search fallback URLs', () => {
+test('matchBattleplanVideos filters by season, map, and mode without leaking unrelated seasons or sibling maps', () => {
+  const video = (videoId: string, title: string, publishedAt: string) => ({
+    videoId,
+    title,
+    url: `https://www.youtube.com/watch?v=${videoId}`,
+    thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    publishedAt,
+    channelLabel: 'Creator',
+    isLivestream: false,
+    liveStatus: 'none' as const,
+  });
+
   const sampleVideos = [
-    {
-      videoId: 'v-ccb-map',
-      title: 'Arknights CCB #5 Cursed Bonefield Risk 800 Clear Guide',
-      url: 'https://www.youtube.com/watch?v=v-ccb-map',
-      thumbnail: 'https://i.ytimg.com/vi/v-ccb-map/hqdefault.jpg',
-      publishedAt: '2026-11-20T00:00:00Z',
-      channelLabel: 'KyostinV',
-      isLivestream: false,
-      liveStatus: 'none' as const,
-    },
-    {
-      videoId: 'v-hcm-stage',
-      title: 'Arknights HCM 7-18 Max Score Clear',
-      url: 'https://www.youtube.com/watch?v=v-hcm-stage',
-      thumbnail: 'https://i.ytimg.com/vi/v-hcm-stage/hqdefault.jpg',
-      publishedAt: '2026-11-22T00:00:00Z',
-      channelLabel: 'Dr. Leon',
-      isLivestream: false,
-      liveStatus: 'none' as const,
-    },
-    {
-      videoId: 'v-unrelated',
-      title: 'Arknights Top 10 Operator Skins Showcase',
-      url: 'https://www.youtube.com/watch?v=v-unrelated',
-      thumbnail: 'https://i.ytimg.com/vi/v-unrelated/hqdefault.jpg',
-      publishedAt: '2026-11-25T00:00:00Z',
-      channelLabel: 'Showcase',
-      isLivestream: false,
-      liveStatus: 'none' as const,
-    },
+    video('v-ccb3-main', '【Arknights】 The Era of Casters | CCB#3 Extinguished Sins 880 Points (Phase 2 Max)', '2026-09-20T00:00:00Z'),
+    video('v-ccb4-prison', 'CC#4 Rotating Map 1 - Federal Prison 200 Points | AFK Easy Strategy | Arclight【Arknights】', '2026-10-20T00:00:00Z'),
+    video('v-ccb5-score', 'Arknights CC 880 Inkwash Max Risk Clear', '2026-11-28T00:00:00Z'),
+    video('v-ccb5-zh', '【明日方舟】危机合约#5 880分 满配通关', '2026-11-27T00:00:00Z'),
+    video('v-ccb5-zh-score', '【明日方舟】危机合约 880分 Ink-Stained Archive 高难', '2026-11-26T00:00:00Z'),
+    video('v-ccb5-map', 'Arknights CCB #5 Ink-Stained Archive Risk 800 Clear Guide', '2026-11-29T00:00:00Z'),
+    video('v-ccb-generic-prison', 'Arknights Federal Prison 200 Points AFK Guide', '2026-10-25T00:00:00Z'),
+    video('v-hcm-7-18', 'Arknights HCM 7-18 Max Score Clear', '2026-11-22T00:00:00Z'),
+    video('v-hcm-ls4', 'Arknights HCM Batch #1 LS-4 Clear Guide', '2026-11-23T00:00:00Z'),
+    video('v-hcm-b2', 'Arknights HCM Batch #2 Overview Guide', '2026-11-24T00:00:00Z'),
+    video('v-unrelated', 'Arknights Top 10 Operator Skins Showcase', '2026-11-25T00:00:00Z'),
   ];
 
-  const ccbMatches = matchBattleplanVideos(sampleVideos, {
+  // CCB#5 permanent map must reject CCB#3/CCB#4 videos, rank exact map match first,
+  // and not confuse 3-digit risk scores ("CC 880" / "危机合约 880分") for a conflicting season number.
+  const ccb5Main = matchBattleplanVideos(sampleVideos, {
     mode: 'ccb',
     seasonNumber: 5,
-    seasonName: 'Operation Arclight',
-    mapName: 'Cursed Bonefield',
+    seasonName: 'Battleplan Inkwash',
+    mapName: 'Ink-Stained Archive',
+    isMainMap: true,
+    otherMapNames: ['Fissure Glacier', 'Gloomy Film Set', 'Moonfall Alley', 'Bloodthorn Tunnels'],
   });
-  assert.equal(ccbMatches.length, 1);
-  assert.equal(ccbMatches[0].video.videoId, 'v-ccb-map');
-  assert.equal(ccbMatches[0].kind, 'guides');
+  assert.deepEqual(
+    ccb5Main.map(item => item.video.videoId),
+    ['v-ccb5-map', 'v-ccb5-zh-score', 'v-ccb5-score', 'v-ccb5-zh'],
+  );
+  assert.equal(ccb5Main[0].kind, 'guides');
+  assert.equal(ccb5Main[1].kind, 'clears');
+  assert.equal(ccb5Main[2].kind, 'clears');
+  assert.equal(ccb5Main[3].kind, 'clears');
 
+  // CCB#5 with only older-season videos in the archive returns empty (never leaks CCB#3/CCB#4).
+  const ccb5NoMatches = matchBattleplanVideos(
+    sampleVideos.filter(item => ['v-ccb3-main', 'v-ccb4-prison', 'v-unrelated'].includes(item.videoId)),
+    {
+    mode: 'ccb',
+    seasonNumber: 5,
+    seasonName: 'Battleplan Inkwash',
+    mapName: 'Ink-Stained Archive',
+    isMainMap: true,
+    otherMapNames: ['Fissure Glacier'],
+  });
+  assert.equal(ccb5NoMatches.length, 0);
+
+  // CCB#4 Federal Prison matches both CC#4 Federal Prison and season-agnostic Federal Prison,
+  // while CCB#4 Suspended Focus rejects the sibling Federal Prison rotating-map video.
+  const ccb4Prison = matchBattleplanVideos(sampleVideos, {
+    mode: 'ccb',
+    seasonNumber: 4,
+    seasonName: 'Battleplan Arclight',
+    mapName: 'Federal Prison',
+    isMainMap: false,
+    otherMapNames: ['Suspended Focus', 'Cursed Bonefield'],
+  });
+  assert.deepEqual(ccb4Prison.map(item => item.video.videoId), ['v-ccb4-prison', 'v-ccb-generic-prison']);
+
+  const ccb4Main = matchBattleplanVideos(sampleVideos, {
+    mode: 'ccb',
+    seasonNumber: 4,
+    seasonName: 'Battleplan Arclight',
+    mapName: 'Suspended Focus',
+    isMainMap: true,
+    otherMapNames: ['Federal Prison', 'Cursed Bonefield'],
+  });
+  assert.equal(ccb4Main.length, 0);
+
+  // CCB#1 Federal Prison accepts a season-agnostic Federal Prison guide, but rejects an explicit CC#4 video.
+  const ccb1Prison = matchBattleplanVideos(sampleVideos, {
+    mode: 'ccb',
+    seasonNumber: 1,
+    seasonName: 'Battleplan Pyrolysis',
+    mapName: 'Federal Prison',
+    isMainMap: false,
+    otherMapNames: ['Ashen Wetland'],
+  });
+  assert.deepEqual(ccb1Prison.map(item => item.video.videoId), ['v-ccb-generic-prison']);
+
+  // CCB#3 permanent-map video matches Blood-Soaked Earth (main), not rotating Fissure Glacier.
+  const ccb3Main = matchBattleplanVideos(sampleVideos, {
+    mode: 'ccb',
+    seasonNumber: 3,
+    seasonName: 'Battleplan Extinguished Sins',
+    mapName: 'Blood-Soaked Earth',
+    isMainMap: true,
+    otherMapNames: ['Fissure Glacier'],
+  });
+  assert.deepEqual(ccb3Main.map(item => item.video.videoId), ['v-ccb3-main']);
+
+  const ccb3Rotating = matchBattleplanVideos(sampleVideos, {
+    mode: 'ccb',
+    seasonNumber: 3,
+    seasonName: 'Battleplan Extinguished Sins',
+    mapName: 'Fissure Glacier',
+    isMainMap: false,
+    otherMapNames: ['Blood-Soaked Earth'],
+  });
+  assert.equal(ccb3Rotating.length, 0);
+
+  // HCM Batch #1 7-18 matches only 7-18, rejecting sibling LS-4 and Batch #2 videos.
   const hcmMatches = matchBattleplanVideos(sampleVideos, {
     mode: 'matrix',
     seasonNumber: 1,
     seasonName: 'Batch #1',
     mapName: 'Death of a Patriot',
     stageCode: '7-18',
+    otherMapNames: ['Special Operations Drill'],
+    otherStageCodes: ['LS-4', 'H5-1', 'H9-2'],
   });
-  assert.equal(hcmMatches.length, 1);
-  assert.equal(hcmMatches[0].video.videoId, 'v-hcm-stage');
+  assert.deepEqual(hcmMatches.map(item => item.video.videoId), ['v-hcm-7-18']);
   assert.equal(hcmMatches[0].kind, 'clears');
 
   assert.match(
