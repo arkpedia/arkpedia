@@ -1134,6 +1134,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 /* --- who you are building: one row per operator ------------------------ */
 .plan-rows { display: flex; flex-direction: column; gap: 4px; }
 .plan-row {
+  position: relative;
   display: grid;
   grid-template-columns: auto 46px 132px 1fr 210px auto;
   align-items: center;
@@ -1148,11 +1149,11 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   outline-offset: -1px;
 }
 .plan-row-controls { display: flex; align-items: center; gap: 4px; }
-.plan-grip { touch-action: none; cursor: grab; }
+.plan-grip { flex: none; align-self: stretch; min-width: var(--control-h); color: var(--text-faint); }
+.plan-row[draggable="true"] { user-select: none; }
 .plan-grip[aria-pressed="true"] { cursor: grabbing; color: var(--teal); }
-.plan-row[data-drop-edge="before"] { box-shadow: inset 0 2px var(--teal); }
-.plan-row[data-drop-edge="after"] { box-shadow: inset 0 -2px var(--teal); }
-.plan-row.is-excluded > :not(.plan-row-controls) { opacity: .5; filter: grayscale(1); }
+.plan-row.is-excluded > :not(.plan-row-controls, .plan-row-acts),
+.plan-row.is-excluded .plan-row-acts > :not(.plan-grip) { opacity: .5; filter: grayscale(1); }
 .plan-face { position: relative; display: block; width: 46px; height: 46px; }
 .plan-face > img { width: 46px; height: 46px; border-radius: var(--radius); object-fit: cover; }
 .plan-face > span {
@@ -1239,6 +1240,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   .plan-row { column-gap: 8px; }
   .plan-arrow, .plan-progress, .plan-row-acts { grid-column: 2 / -1; }
   .plan-row-acts { grid-row: auto; }
+  .plan-grip { margin-inline-start: auto; }
 }
 
 /* --- what you have: the plan's own slice of the depot ------------------ */

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 
 type Session = {
   kind: 'pointer' | 'native'; from: number; x: number; y: number; startX: number; startY: number;
-  active: boolean; title: string; width: number; target: number | null; list: HTMLElement | null;
+  active: boolean; title: string; width: number; target: number | null; list: HTMLElement; row: HTMLElement;
   intentY: number; scrollIntent: -1 | 0 | 1;
   handle?: HTMLButtonElement; pointerId?: number;
 };
@@ -16,11 +16,12 @@ type Session = {
  * scrolling starts at this bottom, not at a bottom hidden under the bar (on a phone, dragging to
  * the visible end of the queue scrolled nothing).
  */
-function visibleBounds(list: HTMLElement) {
+function visibleBounds(list: HTMLElement, scrollPage: boolean, bottomOverlay?: string) {
   const r = list.getBoundingClientRect();
-  const bar = document.querySelector<HTMLElement>('.music-player-bottombar');
+  const bar = bottomOverlay ? document.querySelector<HTMLElement>(bottomOverlay) : null;
   const barTop = bar && ['sticky', 'fixed'].includes(getComputedStyle(bar).position) ? bar.getBoundingClientRect().top : window.innerHeight;
-  const top = Math.max(r.top, 0);
+  const navHeight = scrollPage ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) : 0;
+  const top = Math.max(r.top, navHeight || 0);
   const bottom = Math.max(top, Math.min(r.bottom, barTop, window.innerHeight));
   return { left: r.left, right: r.right, top, bottom, height: bottom - top };
 }
@@ -36,10 +37,13 @@ function updatePosition(current: Session, x: number, y: number) {
   current.x = x; current.y = y;
 }
 
-/** One drag session for every queue view: touch handles and native desktop dragging. */
-export function useSongQueueDrag(onMove: (from: number, to: number) => void, revision: unknown) {
-  const latestMove = useRef(onMove);
-  latestMove.current = onMove;
+/** Pointer handles and native row drags share hit testing, edge scrolling and feedback. */
+export function useListReorder(onMove: (from: number, to: number) => void, revision: unknown,
+  { scrollPage = false, bottomOverlay, onActivate }: { scrollPage?: boolean; bottomOverlay?: string; onActivate?: () => void } = {}) {
+  const list = useRef<HTMLDivElement>(null);
+  const draggedHandle = useRef(false);
+  const callbacks = useRef({ onMove, onActivate });
+  callbacks.current = { onMove, onActivate };
   const session = useRef<Session | null>(null);
   const frame = useRef<number | null>(null);
   const lastTime = useRef(0);
@@ -52,10 +56,10 @@ export function useSongQueueDrag(onMove: (from: number, to: number) => void, rev
   const [announcement, setAnnouncement] = useState('');
 
   const move = useCallback((from: number, to: number) => {
-    if (from === to) return;
-    before.current = new Map([...document.querySelectorAll<HTMLElement>('.music-queue-row[data-song-id]')]
+    if (from === to || !list.current) return;
+    before.current = new Map([...list.current.querySelectorAll<HTMLElement>('[data-display-pos]')]
       .map(row => [row, row.getBoundingClientRect().top]));
-    latestMove.current(from, to);
+    callbacks.current.onMove(from, to);
   }, []);
   useClientLayoutEffect(() => {
     const positions = before.current;
@@ -74,16 +78,15 @@ export function useSongQueueDrag(onMove: (from: number, to: number) => void, rev
     const current = session.current;
     if (!current?.active) return;
     const hit = document.elementFromPoint(current.x, current.y);
-    // Over the player bar, the pointer is still over the list it hides.
-    const under = current.list && current.x >= current.list.getBoundingClientRect().left && current.x <= current.list.getBoundingClientRect().right
-      && current.y >= current.list.getBoundingClientRect().top && current.y <= current.list.getBoundingClientRect().bottom ? current.list : null;
-    const list = hit?.closest<HTMLElement>('[data-song-list]') ?? under;
-    current.list = list;
+    // A drop belongs to the list that started it, including when another list overlaps it.
+    const bounds = visibleBounds(current.list, scrollPage, bottomOverlay);
+    const rect = current.list.getBoundingClientRect();
+    const overBar = bottomOverlay && hit?.closest(bottomOverlay) && !hit.closest('[data-reorder-list]')
+      && current.x >= rect.left && current.x <= rect.right && current.y >= rect.top && current.y <= rect.bottom;
     let target: number | null = null;
-    if (list) {
-      const bounds = visibleBounds(list);
+    if (current.list.contains(hit) || overBar) {
       let distance = Infinity;
-      for (const row of list.querySelectorAll<HTMLElement>('[data-display-pos]')) {
+      for (const row of current.list.querySelectorAll<HTMLElement>('[data-display-pos]')) {
         const r = row.getBoundingClientRect();
         if (r.bottom < bounds.top || r.top > bounds.bottom) continue;
         const d = Math.abs(current.y - (r.top + r.bottom) / 2);
@@ -99,15 +102,15 @@ export function useSongQueueDrag(onMove: (from: number, to: number) => void, rev
       const top = Math.max(12, Math.min(current.y + 16, window.innerHeight - ghostRef.current.offsetHeight - 12));
       ghostRef.current.style.transform = `translate3d(${left}px, ${top}px, 0)`;
     }
-  }, []);
+  }, [bottomOverlay, scrollPage]);
   const tick = useCallback((now: number) => {
     const current = session.current;
     if (!current?.active) return;
     resolve();
     const dt = lastTime.current ? Math.min(now - lastTime.current, 32) / 1000 : 0;
     lastTime.current = now;
-    if (current.list) {
-      const bounds = visibleBounds(current.list);
+    if (current.target !== null) {
+      const bounds = visibleBounds(current.list, scrollPage, bottomOverlay);
       const edge = Math.min(80, bounds.height / 3);
       const up = Math.max(0, (bounds.top + edge - current.y) / edge);
       const down = Math.max(0, (current.y - bounds.bottom + edge) / edge);
@@ -115,12 +118,18 @@ export function useSongQueueDrag(onMove: (from: number, to: number) => void, rev
       const edgeVelocity = 3000 * (Math.min(1, down) ** 2 - Math.min(1, up) ** 2);
       const velocity = edgeVelocity * current.scrollIntent < 0 ? 0 : edgeVelocity;
       if (velocity) {
-        current.list.scrollTop += velocity * dt;
+        const distance = velocity * dt;
+        if (scrollPage) {
+          const rect = current.list.getBoundingClientRect();
+          window.scrollBy(0, Math.max(rect.top - bounds.top, Math.min(distance, rect.bottom - bounds.bottom)));
+        } else {
+          current.list.scrollTop += distance;
+        }
         resolve();
       }
     }
     frame.current = requestAnimationFrame(tick);
-  }, [resolve]);
+  }, [resolve, scrollPage, bottomOverlay]);
   const finish = useCallback((commit: boolean) => {
     const current = session.current;
     session.current = null;
@@ -129,7 +138,7 @@ export function useSongQueueDrag(onMove: (from: number, to: number) => void, rev
     lastTime.current = 0;
     if (current?.handle && current.pointerId !== undefined && current.handle.hasPointerCapture(current.pointerId)) current.handle.releasePointerCapture(current.pointerId);
     if (current?.active) {
-      if (commit && current.target !== null) {
+      if (commit && current.target !== null && current.row.isConnected && Number(current.row.dataset.displayPos) === current.from) {
         move(current.from, current.target);
         setAnnouncement(`Moved ${current.title} to position ${current.target + 1}.`);
       } else setAnnouncement(`Reordering ${current.title} cancelled.`);
@@ -140,27 +149,31 @@ export function useSongQueueDrag(onMove: (from: number, to: number) => void, rev
     const current = session.current;
     if (!current) return;
     current.active = true;
+    callbacks.current.onActivate?.();
+    draggedHandle.current = current.kind === 'pointer';
     setDragPos(current.from);
     if (current.kind === 'pointer') setGhost({ title: current.title, width: Math.min(current.width, 300, window.innerWidth - 24), x: current.x, y: current.y });
-    setAnnouncement(`Moving ${current.title}. Release outside the song list or press Escape to cancel.`);
+    setAnnouncement(`Moving ${current.title}. Release outside the list or press Escape to cancel.`);
     frame.current = requestAnimationFrame(tick);
   }, [tick]);
   const startPointer = useCallback((event: PointerEvent<HTMLButtonElement>, from: number, title: string) => {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (!event.isPrimary || event.button !== 0 || session.current || !list.current) return;
+    draggedHandle.current = false;
     event.preventDefault();
     const handle = event.currentTarget;
     const row = handle.closest<HTMLElement>('[data-display-pos]')!;
+    handle.focus({ preventScroll: true });
     handle.setPointerCapture(event.pointerId);
     session.current = { kind: 'pointer', from, title, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY,
-      width: row.getBoundingClientRect().width, handle, pointerId: event.pointerId, active: false, list: row.closest<HTMLElement>('[data-song-list]'), target: null,
+      width: row.getBoundingClientRect().width, handle, pointerId: event.pointerId, active: false, row, list: list.current, target: null,
       intentY: event.clientY, scrollIntent: 0 };
   }, []);
   const startNative = useCallback((event: DragEvent<HTMLDivElement>, from: number, title: string) => {
-    if (session.current || (event.target as HTMLElement).closest('button:not(.music-song-row-main)')) { event.preventDefault(); return; }
+    if (!list.current || session.current || (event.target as HTMLElement).closest('button:not([data-reorder-surface]), input, select, textarea, label, a')) { event.preventDefault(); return; }
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', String(from));
     session.current = { kind: 'native', from, title, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY,
-      width: event.currentTarget.getBoundingClientRect().width, active: false, list: event.currentTarget.closest<HTMLElement>('[data-song-list]'), target: null,
+      width: event.currentTarget.getBoundingClientRect().width, active: false, row: event.currentTarget, list: list.current, target: null,
       intentY: event.clientY, scrollIntent: 0 };
     activate();
   }, [activate]);
@@ -224,9 +237,13 @@ export function useSongQueueDrag(onMove: (from: number, to: number) => void, rev
   }, [activate, resolve, finish]);
   const feedback = <>
     <span className="visually-hidden" role="status">{announcement}</span>
-    {ghost && createPortal(<div ref={ghostRef} className={`music-song-drag-ghost${outside ? ' cancelling' : ''}`} style={{ width: ghost.width, transform: `translate3d(${Math.max(12, Math.min(ghost.x + 14, window.innerWidth - ghost.width - 12))}px, ${Math.max(12, Math.min(ghost.y + 16, window.innerHeight - 70))}px, 0)` }} aria-hidden="true">
+    {ghost && createPortal(<div ref={ghostRef} className={`reorder-ghost${outside ? ' cancelling' : ''}`} style={{ width: ghost.width, transform: `translate3d(${Math.max(12, Math.min(ghost.x + 14, window.innerWidth - ghost.width - 12))}px, ${Math.max(12, Math.min(ghost.y + 16, window.innerHeight - 70))}px, 0)` }} aria-hidden="true">
       <b>{ghost.title}</b><small>{outside ? 'Release to cancel' : 'Release to move'}</small>
     </div>, document.body)}
   </>;
-  return { dragPos, overPos, nativeDragging: dragPos !== null && session.current?.kind === 'native', startPointer, startNative, move, feedback, cancel: () => finish(false) };
+  function dropSide(position: number): 'before' | 'after' | null {
+    if (dragPos === null || position !== overPos || position === dragPos) return null;
+    return dragPos < position ? 'after' : 'before';
+  }
+  return { list, draggedHandle, dragPos, dropSide, nativeDragging: dragPos !== null && session.current?.kind === 'native', startPointer, startNative, move, feedback, cancel: () => finish(false) };
 }

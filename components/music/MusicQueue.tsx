@@ -1,6 +1,6 @@
 import { clearNoAutoplay } from '@/lib/music/noAutoplay';
 import Link from 'next/link';
-import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useMemo, useState } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useMusicPlayer, type QueueTrack } from '@/lib/music/musicPlayerContext';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
@@ -9,7 +9,7 @@ import InfoPopover from '@/components/ui/InfoPopover';
 import AlbumCover from './AlbumCover';
 import SongRow from './SongRow';
 import TransportIcon from './TransportIcons';
-import { useSongQueueDrag } from './useSongQueueDrag';
+import { useListReorder } from '@/components/ui/useListReorder';
 import { queuePlaybackPositions, songTitle } from '@/lib/music/musicPolish';
 import { createSongIndex } from '@/lib/music/songSearch';
 import { gameSearchNames, songAllowed } from '@/lib/music/songFilter';
@@ -32,19 +32,15 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
   const { current, boundary: playingBoundary } = queuePlaybackPositions({ queue, queueIndex, position: shuffle && shuffleOrder ? shufflePosition : queueIndex, videoId, autoplayVideoId, queued });
   const playing = displayList[current]?.song.id === videoId && Boolean(videoId);
 
-  const drag = useSongQueueDrag((from, to) => {
+  const drag = useListReorder((from, to) => {
     if (from < 0 || to < 0 || from >= displayList.length || to >= displayList.length) return;
     // Nothing moves above the song playing, nor the song playing itself.
     if (from === current) return;
     const target = to <= current && from > current ? current + 1 : to;
     if (shuffle) reorderShuffleOrder(from, target);
     else reorderQueue(displayList[from].queueIdx, displayList[target].queueIdx);
-  }, shuffle ? shuffleOrder : queue);
-  const dropSide = (position: number): 'before' | 'after' | null =>
-    drag.dragPos === null || drag.overPos !== position || drag.dragPos === position ? null
-      : drag.dragPos < position ? 'after' : 'before';
-
-  const list = useRef<HTMLDivElement>(null);
+  }, shuffle ? shuffleOrder : queue, { bottomOverlay: '.music-player-bottombar' });
+  const { list } = drag;
   const [search, setSearch] = useState(() => queueView.current.search);
   const [visible, setVisible] = useState(() => Math.max(PAGE_SIZE, queueView.current.visible));
   useClientLayoutEffect(() => {
@@ -99,7 +95,7 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
       drag={{
         locked: isCurrent,
         dragging: drag.dragPos === displayPos,
-        dropSide: dropSide(displayPos),
+        dropSide: drag.dropSide(displayPos),
         onDragStart: e => drag.startNative(e, displayPos, song.title),
         onDragEnd: drag.cancel,
         onPointerDown: e => drag.startPointer(e, displayPos, song.title),
@@ -135,7 +131,7 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
         <TransportIcon name="nowPlaying" size={22} />
       </Link>}
       {(queue.length > (close ? 12 : 0) || search) && <SearchInput label="Search the queue" name="queue-search" placeholder="Search the queue…" value={search} onChange={setSearch} />}
-      <div ref={list} onScroll={event => { queueView.current.scrollTop = event.currentTarget.scrollTop; }} className={`music-queue-list${drag.nativeDragging ? ' music-queue-native-drag' : ''}`} data-song-list>
+      <div ref={list} onScroll={event => { queueView.current.scrollTop = event.currentTarget.scrollTop; }} className={`music-queue-list${drag.nativeDragging ? ' music-queue-native-drag' : ''}`} data-song-list data-reorder-list>
         {queueLoading && !displayList.length && <p className="hint" role="status">Loading the queue…</p>}
         {!queueLoading && !displayList.length && !autoplayVideoId && <div className="music-queue-empty-state"><TransportIcon name="queue" size={32} /><h3>Your queue is empty</h3><div className="music-queue-tools"><Link href={MUSIC_VIEW_HREF.library} shallow scroll={false} prefetch={false} className="ghost btn-sm">Browse Library</Link><Link href={MUSIC_VIEW_HREF.discover} scroll={false} prefetch={false} className="ghost btn-sm">Discover music</Link></div></div>}
         {showHistory && <section aria-label="History"><h3>Recently played</h3>{previous.map(({ track, position }) => track && <SongRow key={position} song={track} onPlay={() => playHistory(position)} actions={{ playlist: true }} />)}</section>}

@@ -76,7 +76,6 @@
     "styles/core/nav.css: .site-nav-pop { border-radius: 10px }",
     "styles/core/nav.css: .site-nav-popitem { border-radius: 7px }",
     "styles/core/nav.css: .site-nav-trigger { border-radius: 20px }",
-    "styles/music/music.css: .music-song-row.drop-before::before, .music-song-row.drop-after::after { border-radius: 1px }",
     "styles/operators/operator-detail.css: .optimizer-group { border-radius: 6px }",
     "styles/schedule/events.css: .event-news-art { border-radius: 6px }",
     "styles/schedule/events.css: .event-news-board-art { border-radius: 6px }",

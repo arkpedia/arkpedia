@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-05T14:08:00Z',
+    changed: [{
+      title: 'See where an operator will land',
+      detail: 'In the Experimental planner, drag a handle to preview the new position and scroll through longer plans.',
+      href: '/operator-planner',
+    }],
+  },
+  {
     at: '2026-12-05T13:35:00Z',
     added: [{
       title: 'Battleplan stage guides and clears',

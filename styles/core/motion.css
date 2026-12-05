@@ -398,14 +398,13 @@
   .account-card-hiring-art > * { transition: opacity var(--dur-2) var(--ease); }
 
   .music-song-row { transition: opacity var(--dur-1) var(--ease); }
-  .music-song-drag-ghost { animation: music-drag-appear var(--dur-1) var(--ease); }
-  @keyframes music-drag-appear { from { opacity: 0; } }
+  .reorder-ghost { animation: reorder-appear var(--dur-1) var(--ease); }
+  @keyframes reorder-appear { from { opacity: 0; } }
 
-  /* --- the song list's drop line grows in where a dragged song would land -----------
-     pages/music/index.tsx places it (dropSide), music.css draws it. */
-  .music-song-row.drop-before::before,
-  .music-song-row.drop-after::after { animation: music-drop-line var(--dur-1) var(--ease); }
-  @keyframes music-drop-line {
+  /* Grow the insertion line where a dragged row would land. */
+  .reorder-row.drop-before::before,
+  .reorder-row.drop-after::after { animation: reorder-drop-line var(--dur-1) var(--ease); }
+  @keyframes reorder-drop-line {
     from { opacity: 0; transform: scaleX(0.6); }
   }
 

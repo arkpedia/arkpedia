@@ -1670,3 +1670,29 @@ dialog.modal-overlay::backdrop {
 .release-status-panel:is([data-release-status='checking'], [data-release-status='staging'], [data-release-status='publishing']) { --release-status-colour: var(--cat-blue); }
 .release-status-panel:is([data-release-status='needs_review'], [data-release-status='queued']) { --release-status-colour: var(--cat-orange); }
 .release-status-label { color: var(--text-dim); }
+
+/* Sortable lists share the queue's grip, insertion line and pointer feedback. */
+.reorder-grip { cursor: grab; touch-action: none; }
+.reorder-grip:active { cursor: grabbing; }
+.reorder-row.dragging { opacity: .4; }
+/* Where a dragged row lands: a teal line in the gap above or below the row it is over. The
+   list's 4px gap is centred on it. It grows in (motion.css). */
+.reorder-row.drop-before::before,
+.reorder-row.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--teal);
+  box-shadow: 0 0 6px var(--teal);
+  pointer-events: none;
+}
+.reorder-row.drop-before::before { top: -3px; }
+.reorder-row.drop-after::after { bottom: -3px; }
+
+.reorder-ghost { position: fixed; top: 0; left: 0; z-index: 150; pointer-events: none; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--teal); border-radius: var(--radius-frame); background: var(--panel); box-shadow: 0 12px 32px rgb(0 0 0 / .3); }
+.reorder-ghost > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reorder-ghost > small { color: var(--text-muted); }
+.reorder-ghost.cancelling { border-color: var(--text-muted); opacity: .75; }

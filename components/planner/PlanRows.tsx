@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import ReorderHandle from '@/components/ui/ReorderHandle';
+import { useListReorder } from '@/components/ui/useListReorder';
+import { useEffect, useState } from 'react';
 import { FARMING_STRINGS } from '@/lib/planner/farmingStrings';
 import { PlannerStateLabel } from "./PromotionIcon";
 import Image from '@/components/content/ContentImage';
@@ -52,7 +54,8 @@ export interface PlanRowView {
 function Row({
   view,
   reorder,
-  dropEdge,
+  index,
+  drag,
   open,
   onEdit,
   onBuild,
@@ -62,7 +65,8 @@ function Row({
 }: {
   view: PlanRowView;
   reorder: React.ReactNode;
-  dropEdge?: 'before' | 'after';
+  index: number;
+  drag: ReturnType<typeof useListReorder>;
   open: boolean;
   onEdit: () => void;
   /** Only for a row with a target: there is nothing to build towards without
@@ -74,10 +78,13 @@ function Row({
 }) {
   const rarity = view.op.rarity || 1;
   const pct = Math.round(view.covered * 100);
+  const dropSide = drag.dropSide(index);
   return (
-    <div data-plan-name={view.name} data-drop-edge={dropEdge} className={`plan-row${open ? ' open' : ''}${included ? '' : ' is-excluded'}`}>
+    <div data-plan-name={view.name} data-display-pos={index} draggable={Boolean(reorder)}
+      onDragStart={reorder ? event => drag.startNative(event, index, view.name) : undefined}
+      onDragEnd={drag.cancel}
+      className={`plan-row reorder-row${drag.dragPos === index ? ' dragging' : ''}${dropSide ? ` drop-${dropSide}` : ''}${open ? ' open' : ''}${included ? '' : ' is-excluded'}`}>
       <div className="plan-row-controls">
-        {reorder}
         <label className="check plan-row-check"><input type="checkbox" checked={included} onChange={event => onInclude(event.target.checked)} /><span className="visually-hidden">Include {view.name} in material totals</span></label>
       </div>
       <span className="plan-face">
@@ -160,6 +167,7 @@ function Row({
         {onRemove && (
           <XButton label={`Drop ${view.name} from the plan`} title={`Drop ${view.name} from the plan`} onClick={onRemove} />
         )}
+        {reorder}
       </span>
     </div>
   );
@@ -218,36 +226,20 @@ export function PlanRows({
   const floor = useHeightFloor(planned.length);
 
   const [chosen, setPicked] = useState<string | null>(null);
-  const picked = planned.length > 1 && planned.some(row => row.name === chosen) ? chosen : null;
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [over, setOver] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  const pointer = useRef<{ id: number; x: number; y: number; startY: number; moved: boolean } | null>(null);
-  const skipClick = useRef(false);
-  const list = useRef<HTMLDivElement>(null);
-
-  function targetAt(x: number, y: number) {
-    const row = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-plan-name]');
-    return row && list.current?.contains(row) ? row.dataset.planName ?? null : null;
-  }
-
-  function cancel() {
-    pointer.current = null;
-    setPicked(null);
-    setDragging(null);
-    setOver(null);
-  }
+  const drag = useListReorder((from, to) => {
+    const source = planned[from];
+    const target = planned[to];
+    if (source && target) onMove(source.name, target.name);
+  }, planned, { scrollPage: true, onActivate: () => setPicked(null) });
+  const picked = planned.length > 1 && planned.some(row => row.name === chosen) ? chosen : null;
 
   useEffect(() => {
-    if (!picked && !dragging) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        skipClick.current = true;
-        cancel();
-      }
-    };
+    if (!picked) return;
+    const cancel = () => setPicked(null);
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') cancel(); };
     const outside = (event: globalThis.PointerEvent) => {
-      if (picked && !(event.target instanceof Element && event.target.closest('.plan-grip'))) cancel();
+      if (!(event.target instanceof Element && event.target.closest('.plan-grip'))) cancel();
     };
     window.addEventListener('pointerdown', outside);
     window.addEventListener('keydown', escape);
@@ -257,83 +249,29 @@ export function PlanRows({
       window.removeEventListener('keydown', escape);
       window.removeEventListener('blur', cancel);
     };
-  }, [picked, dragging]);
+  }, [picked]);
 
-  useEffect(() => {
-    if (!dragging) return;
-    let frame: number;
-    function scroll() {
-      const point = pointer.current;
-      if (!point) return;
-      const delta = point.y < 72 ? -12 : point.y > window.innerHeight - 72 ? 12 : 0;
-      if (delta && targetAt(point.x, point.y)) {
-        window.scrollBy(0, delta);
-        setOver(targetAt(point.x, point.y));
-      }
-      frame = requestAnimationFrame(scroll);
-    }
-    frame = requestAnimationFrame(scroll);
-    return () => cancelAnimationFrame(frame);
-  }, [dragging]);
-
-  function move(name: string, to?: string | null) {
-    cancel();
-    if (!to || name === to) return;
-    onMove(name, to);
-    setAnnouncement(`Moved ${name} to position ${planned.findIndex(row => row.name === to) + 1}.`);
+  function move(from: number, to: number) {
+    setPicked(null);
+    if (from === to || from < 0 || to < 0 || to >= planned.length) return;
+    drag.move(from, to);
+    setAnnouncement(`Moved ${planned[from].name} to position ${to + 1}.`);
   }
-
-  const dragIndex = planned.findIndex(row => row.name === dragging);
 
   function reorderHandle(name: string, index: number) {
     if (planned.length < 2) return null;
     const label = picked && picked !== name ? `Move ${picked} to position ${index + 1}` : `Reorder ${name}`;
-    return <button type="button" className="ghost btn-icon plan-grip" aria-label={label}
-      aria-pressed={(dragging ?? picked) === name} aria-describedby="plan-reorder-help"
+    return <ReorderHandle className="plan-grip" aria-label={label}
+      aria-pressed={drag.dragPos === index || picked === name} aria-describedby="plan-reorder-help"
       title={`${label} · Drag or choose a position`}
-      onPointerDown={event => {
-        if (event.button !== 0 || !event.isPrimary) return;
-        skipClick.current = false;
-        pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, startY: event.clientY, moved: false };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={event => {
-        const point = pointer.current;
-        if (!point || point.id !== event.pointerId) return;
-        point.x = event.clientX;
-        point.y = event.clientY;
-        if (!point.moved && Math.abs(point.y - point.startY) < 5) return;
-        point.moved = true;
-        setPicked(null);
-        setDragging(name);
-        setOver(targetAt(point.x, point.y));
-      }}
-      onPointerUp={event => {
-        const point = pointer.current;
-        if (!point || point.id !== event.pointerId) return;
-        pointer.current = null;
-        if (point.moved) {
-          skipClick.current = true;
-          move(name, targetAt(event.clientX, event.clientY));
-        }
-      }}
-      onLostPointerCapture={() => { if (pointer.current) cancel(); }}
+      onPointerDown={event => drag.startPointer(event, index, name)}
       onClick={event => {
-        if (event.detail && skipClick.current) return;
-        if (picked) move(picked, name);
+        if (event.detail && drag.draggedHandle.current) return;
+        if (picked) move(planned.findIndex(row => row.name === picked), index);
         else setPicked(name);
       }}
-      onKeyDown={event => {
-        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-        event.preventDefault();
-        move(name, planned[index + (event.key === 'ArrowUp' ? -1 : 1)]?.name);
-        const grip = event.currentTarget;
-        requestAnimationFrame(() => grip.focus());
-      }}>
-      <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true" fill="currentColor">
-        <path d="M4 3h3v3H4zm5 0h3v3H9zM4 8h3v3H4zm5 0h3v3H9zM4 13h3v3H4zm5 0h3v3H9z" />
-      </svg>
-    </button>;
+      onMoveUp={() => move(index, index - 1)}
+      onMoveDown={() => move(index, index + 1)} />;
   }
 
   return (
@@ -380,10 +318,10 @@ export function PlanRows({
             building, and everything else on this page fills in from that.
           </p>
         ) : (
-          <div className="plan-rows" ref={list}>
+          <div className="plan-rows" data-reorder-list ref={drag.list}>
             {planned.map((v, index) => (
               <Row key={v.name} view={v} reorder={reorderHandle(v.name, index)}
-                dropEdge={over === v.name && dragging !== over ? (dragIndex < index ? 'after' : 'before') : undefined}
+                index={index} drag={drag}
                 included={!excluded.has(v.name)} onInclude={included => onInclude(v.name, included)} open={openName === v.name} onEdit={() => onEdit(v.name)} onBuild={() => onBuild(v.name)} onRemove={() => onRemove(v.name)} />
             ))}
           </div>
@@ -395,6 +333,7 @@ export function PlanRows({
             Press <b>Edit</b> on a row and set where they actually are.
           </p>
         )}
+        {drag.feedback}
         {floor.spacer}
       </div>
     </>

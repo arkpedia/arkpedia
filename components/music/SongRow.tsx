@@ -1,3 +1,4 @@
+import ReorderHandle from '@/components/ui/ReorderHandle';
 import type { DragEvent, PointerEvent } from 'react';
 import AlbumCover from './AlbumCover';
 import SongActionsMenu from './SongActionsMenu';
@@ -85,7 +86,7 @@ export default function SongRow({ song, marker, active = false, current = false,
   // the line keeps only what remains.
   const lead = [song.artist, detail].filter(Boolean).join(' · ');
   const classes = ['music-song-row', marker, active && 'active', current && 'current', queued && 'queued', disabled && 'disabled',
-    drag && 'draggable', drag?.dragging && 'dragging', drag?.dropSide && `drop-${drag.dropSide}`].filter(Boolean).join(' ');
+    drag && 'reorder-row draggable', drag?.dragging && 'dragging', drag?.dropSide && `drop-${drag.dropSide}`].filter(Boolean).join(' ');
   const body = <>
     <span className="music-song-row-art">
       <AlbumCover coverPath={song.cover ?? null} size={40} className="music-song-row-cover" />
@@ -103,7 +104,7 @@ export default function SongRow({ song, marker, active = false, current = false,
   const menu = !disabled && (favorite || noAutoplay || playlist || playNow || playNext || addToQueue || remove || reorder);
   return <div className={classes} data-song-id={song.id} {...Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [`data-${key}`, value]))}
     draggable={drag ? !drag.locked : undefined} onDragStart={drag && !drag.locked ? drag.onDragStart : undefined} onDragEnd={drag?.onDragEnd}>
-    <button type="button" className="btn-bare music-song-row-main" disabled={disabled} title={title} aria-label={disabled ? title : active ? `${title}, playing now` : `Play ${title} now`} onClick={onPlay}>{body}</button>
+    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled} title={title} aria-label={disabled ? title : active ? `${title}, playing now` : `Play ${title} now`} onClick={onPlay}>{body}</button>
     {queued && !active && <span className="music-song-row-badge">Queued</span>}
     {menu && <div className="music-song-row-actions music-song-desktop-actions">
       {playNext && <ActionButton label={`Play next: ${title}`} tip="Play next" icon="playNext" onClick={playNext} />}
@@ -124,10 +125,7 @@ export default function SongRow({ song, marker, active = false, current = false,
     </div>}
     {drag && (drag.locked
       ? <span className="music-song-row-handle music-song-row-handle-spacer" aria-hidden="true" />
-      : <button type="button" className="btn-bare music-song-row-handle music-queue-drag-handle" aria-label={`Reorder ${title}`} data-tip="Drag to reorder"
-        onPointerDown={drag.onPointerDown} onKeyDown={event => {
-          if (event.key === 'ArrowUp' && reorder?.canUp) { event.preventDefault(); reorder.up(); }
-          if (event.key === 'ArrowDown' && reorder?.canDown) { event.preventDefault(); reorder.down(); }
-        }}>⠿</button>)}
+      : <ReorderHandle className="music-song-row-handle music-queue-drag-handle" aria-label={`Reorder ${title}`} data-tip="Drag to reorder"
+        onPointerDown={drag.onPointerDown} onMoveUp={reorder?.canUp ? reorder.up : undefined} onMoveDown={reorder?.canDown ? reorder.down : undefined} />)}
   </div>;
 }
