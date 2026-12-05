@@ -414,9 +414,12 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
     <section className={styles.workspace} aria-labelledby="offline-event-heading">
       <div className={`panel ${styles.detail}`}>
         <div className={styles.toolbar}>
-          <h2 id="offline-event-heading" className="section-title">
-            Offline events{allDrafts ? ` · ${allDrafts.length} ${allDrafts.length === 1 ? 'draft' : 'drafts'}` : ''}
-          </h2>
+          <div className={styles.toolbarTitle}>
+            <h2 id="offline-event-heading" className="section-title">
+              Offline events{allDrafts ? ` · ${allDrafts.length} ${allDrafts.length === 1 ? 'draft' : 'drafts'}` : ''}
+            </h2>
+            <p className="sub">Draft, edit, or publish community offline events shown on the World map (<code>/world</code>).</p>
+          </div>
           <div className={styles.row}>
             <input
               type="search"

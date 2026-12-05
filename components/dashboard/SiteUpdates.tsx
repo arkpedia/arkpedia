@@ -220,7 +220,7 @@ export default function SiteUpdates({ active }: { active: boolean }) {
               }}>Refresh</button>
             </div>
           </div>
-          <p className="hint">Drafts are private until you publish them.</p>
+          <p className="hint">Post standalone news or patch notes to Site Updates. Drafts stay private until you click Publish.</p>
           {drafts.length ? updateList(drafts) : <p className="hint">No drafts queued.</p>}
         </section>
         {!!published.length && <details className={styles.history}>

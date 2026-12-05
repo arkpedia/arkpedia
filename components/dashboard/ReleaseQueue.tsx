@@ -43,15 +43,26 @@ const messageOf = (error: unknown) => error instanceof Error ? error.message : '
 
 const archived = (entry: ReleaseEntry) => entry.state === 'published' || entry.state === 'superseded';
 
+function sortHistory(rows: ReleaseEntry[]): ReleaseEntry[] {
+  return rows.slice().sort((a, b) => (
+    b.pullRequest - a.pullRequest
+    || (a.state === 'published' ? -1 : b.state === 'published' ? 1 : 0)
+    || (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
+  ));
+}
+
 function formatTimestamp(ms?: number): string {
   if (!ms || !Number.isFinite(ms)) return '';
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
 }
 
 function initialRelease(data: ReleaseQueueData) {
+  const published = sortHistory(data.entries.filter(entry => entry.state === 'published'));
   return data.entries.find(entry => entry.state === 'publishing')
     ?? data.entries.find(entry => entry.state === 'queued' && entry.source === data.readySource)
-    ?? data.entries.find(entry => !archived(entry));
+    ?? data.entries.find(entry => !archived(entry))
+    ?? (data.liveSource ? published.find(entry => entry.source === data.liveSource) : undefined)
+    ?? published[0];
 }
 
 export default function ReleaseQueue({ client, demo = false }: { client?: ReleaseQueueClient; demo?: boolean }) {
@@ -248,15 +259,15 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   }
 
   const message = error && <p role="alert" className="notice notice-danger">{error}</p>;
-  const history = useMemo(() => {
-    const rows = (data?.entries.filter(archived) ?? []).slice();
-    rows.sort((a, b) => (
-      b.pullRequest - a.pullRequest
-      || (a.state === 'published' ? -1 : b.state === 'published' ? 1 : 0)
-      || (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
-    ));
-    return rows;
-  }, [data]);
+  const history = useMemo(() => sortHistory(data?.entries.filter(archived) ?? []), [data]);
+  const liveEntry = useMemo(() => {
+    const published = history.filter(row => row.state === 'published');
+    if (data?.liveSource) return published.find(row => row.source === data.liveSource) ?? null;
+    return published[0] ?? null;
+  }, [data?.liveSource, history]);
+  const isLiveEntry = (row: ReleaseEntry) => (
+    row.state === 'published' && (data?.liveSource ? row.source === data.liveSource : liveEntry?.source === row.source)
+  );
   const filteredHistory = useMemo(() => {
     const q = historyQuery.trim().toLowerCase();
     return history.filter(row => {
@@ -268,26 +279,53 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     });
   }, [history, historyQuery, historyFilter]);
   const visible = data?.entries.filter(row => !archived(row)) ?? [];
+  const readyEntry = data?.readySource
+    ? data.entries.find(row => row.state === 'queued' && row.source === data.readySource) ?? null
+    : null;
+  const workflowStep: 1 | 2 | 3 = (active || readyEntry) ? 3 : (suggested || visible.length > 0 || data?.build) ? 2 : 1;
+  const stepState = (step: 1 | 2 | 3) => (step < workflowStep ? 'done' : step === workflowStep ? 'active' : 'idle');
+
   const releaseList = (rows: ReleaseEntry[]) => <ul>{rows.map(row => {
     const stamp = formatTimestamp(row.updatedAt);
+    const liveRow = isLiveEntry(row);
     return <li key={row.source}>
       <button className={`btn-bare pick-card release-status-panel ${styles.releaseChoice}`} data-release-status={status(row)} type="button"
         disabled={busy} aria-pressed={selected === row.source} aria-controls={entry ? detailsId : undefined} onClick={() => choose(row)}>
         <strong>{row.title}</strong>
         <span className={styles.metadata}>
-          <span className="release-status-label">{statusLabel(row)}</span>
+          <span className={styles.statusGroup}>
+            <span className="release-status-label">{statusLabel(row)}</span>
+            {liveRow && <span className="badge-live">Live</span>}
+          </span>
           <span className="hint">PR #{row.pullRequest}{stamp ? ` · ${stamp}` : ''}</span>
         </span>
       </button>
     </li>;
   })}</ul>;
 
+  const pipelineStatus = active
+    ? 'publishing'
+    : readyEntry || suggested
+      ? 'ready'
+      : data?.build
+        ? data.build.state
+        : 'published';
+
+  const buildExplanation = data?.build?.state === 'checking'
+    ? 'GitHub Check is running on the latest merge to main.'
+    : data?.build?.state === 'staging'
+      ? 'Cloudflare is building the private staging copy for review.'
+      : 'Checks or staging did not complete cleanly. Inspect the commit on GitHub.';
+
   return <Workspace className={styles.workspace} aria-label="Release queue">
     {dialog !== 'queue' && message}
     {demo && <p className="notice">Preview demo. Drafts and publication are simulated in this browser.</p>}
     {data ? <>
       <div className={styles.toolbar}>
-        <h2 className="section-title">Release queue</h2>
+        <div className={styles.toolbarTitle}>
+          <h2 className="section-title">Release queue</h2>
+          <p className="sub">Deploy merged code updates to Arkpedia after GitHub Check and Cloudflare staging pass.</p>
+        </div>
         <div className={styles.row}>
           <button type="button" className="ghost btn-sm" disabled={busy} onClick={openQueueDialog}>{data.staged ? 'Queue checked build' : 'Queue Preview'}</button>
           <button type="button" className="ghost btn-sm" disabled={busy} aria-label="Refresh queue" onClick={() => {
@@ -295,32 +333,115 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           }}>Refresh</button>
         </div>
       </div>
-      {suggested && <div className={`panel ${styles.suggestion}`} role="region" aria-label="Detected staged build">
-        <div className={styles.suggestionInfo}>
-          <p className={styles.suggestionTitle}>
-            <strong>Staged build detected:</strong> PR #{suggested.pullRequest} — {suggested.title}
-          </p>
-          <div className={styles.suggestionPaths}>
-            {suggested.paths.map(path => <code key={path}>{path}</code>)}
+
+      <div className={styles.overviewGrid}>
+        <section className={`panel release-status-panel ${styles.statusCard}`} data-release-status="published" aria-label="Currently live">
+          <div className={styles.cardHeader}>
+            <span className={styles.cardEyebrow}>Currently live</span>
+            <span className="badge-live">Live now</span>
           </div>
-        </div>
-        <div className={styles.row}>
-          <button type="button" className="primary btn-sm" disabled={busy}
-            onClick={() => void send({ action: 'queue', pullRequest: suggested.pullRequest, paths: suggested.paths })}>
-            Queue PR #{suggested.pullRequest}
-          </button>
-          <button type="button" className="ghost btn-sm" disabled={busy} onClick={openQueueDialog}>
-            Review &amp; queue PR #{suggested.pullRequest}
-          </button>
-        </div>
-      </div>}
+          {liveEntry ? (
+            <div className={styles.cardBody}>
+              <p className={styles.cardTitle}><strong>{liveEntry.title}</strong></p>
+              <div className={styles.metadata}>
+                {demo ? <span className="hint">Sample PR #{liveEntry.pullRequest}</span> : (
+                  <a href={'https://github.com/arkpedia/arkpedia/pull/' + liveEntry.pullRequest} target="_blank" rel="noreferrer">
+                    PR #{liveEntry.pullRequest} <ExternalLinkIcon />
+                  </a>
+                )}
+                <code title={liveEntry.source}>{liveEntry.source.slice(0, 12)}</code>
+                {liveEntry.updatedAt && <span className="hint">{formatTimestamp(liveEntry.updatedAt)}</span>}
+              </div>
+            </div>
+          ) : data.liveSource ? (
+            <div className={styles.cardBody}>
+              <p className={styles.cardTitle}>Production commit <code title={data.liveSource}>{data.liveSource.slice(0, 12)}</code></p>
+              <p className="sub">This live build is outside the recent release history.</p>
+            </div>
+          ) : (
+            <p className="sub">Live production status is unavailable.</p>
+          )}
+          <div className={styles.cardActions}>
+            <a className="ghost btn-sm" href={LIVE_ORIGIN} target="_blank" rel="noreferrer">
+              Open live site <ExternalLinkIcon />
+            </a>
+          </div>
+        </section>
+
+        <section
+          className={`panel release-status-panel ${styles.statusCard}`}
+          data-release-status={pipelineStatus}
+          aria-label={suggested && !active && !readyEntry ? 'Detected staged build' : 'Pipeline status'}
+        >
+          <div className={styles.cardHeader}>
+            <span className={styles.cardEyebrow}>Pipeline status</span>
+            <span className="release-status-label">
+              {active
+                ? 'Publishing now'
+                : readyEntry
+                  ? 'Ready to publish'
+                  : suggested
+                    ? 'New build ready to queue'
+                    : data.build
+                      ? labels[data.build.state]
+                      : 'Up to date'}
+            </span>
+          </div>
+          {active ? (
+            <div className={styles.cardBody}>
+              <p className={styles.cardTitle}><strong>PR #{active.pullRequest}</strong> — {active.title}</p>
+              <p className="sub">Activating on Cloudflare production. Status refreshes automatically.</p>
+            </div>
+          ) : readyEntry ? (
+            <div className={styles.cardBody}>
+              <p className={styles.cardTitle}><strong>PR #{readyEntry.pullRequest}</strong> — {readyEntry.title}</p>
+              <p className="sub">Queued and verified. Click Publish release below after reviewing.</p>
+            </div>
+          ) : suggested ? (
+            <>
+              <div className={styles.cardBody}>
+                <p className={styles.cardTitle}><strong>PR #{suggested.pullRequest}</strong> — {suggested.title}</p>
+                <div className={styles.suggestionPaths}>
+                  {suggested.paths.map(path => <code key={path}>{path}</code>)}
+                </div>
+              </div>
+              <div className={styles.cardActions}>
+                <button type="button" className="primary btn-sm" disabled={busy}
+                  onClick={() => void send({ action: 'queue', pullRequest: suggested.pullRequest, paths: suggested.paths })}>
+                  Queue PR #{suggested.pullRequest}
+                </button>
+                <button type="button" className="ghost btn-sm" disabled={busy} onClick={openQueueDialog}>
+                  Edit paths
+                </button>
+              </div>
+            </>
+          ) : data.build ? (
+            <div className={styles.cardBody}>
+              <div className={styles.metadata}>
+                <a href={`https://github.com/arkpedia/arkpedia/commit/${data.build.source}`} target="_blank" rel="noreferrer">
+                  <code title={data.build.source}>{data.build.source.slice(0, 12)}</code> <ExternalLinkIcon />
+                </a>
+              </div>
+              <p className="sub">{buildExplanation}</p>
+            </div>
+          ) : (
+            <p className="sub">Production is serving the latest checked build on <code>main</code>.</p>
+          )}
+        </section>
+      </div>
+
+      <ol className={styles.workflowSteps} aria-label="Release workflow">
+        <li data-step-state={stepState(1)}>1. Merge PR on main</li>
+        <li data-step-state={stepState(2)}>2. Queue &amp; review build</li>
+        <li data-step-state={stepState(3)}>3. Publish live</li>
+      </ol>
+
       <div className={styles.layout}>
         <div className={styles.list}>
           <section className={styles.active} aria-label="Active releases">
-            {data.build && !visible.some(row => row.source === data.build?.source) && <div className={`panel release-status-panel ${styles.buildStatus}`} data-release-status={data.build.state}>
-              <span className="release-status-label">{labels[data.build.state]}</span><code>{data.build.source.slice(0, 12)}</code>
-            </div>}
-            {visible.length ? releaseList(visible) : !data.build && <p className="sub">No active releases.</p>}
+            {visible.length
+              ? releaseList(visible)
+              : <p className="sub">{data.build ? 'Build in progress — queue it once checks finish.' : 'No pending releases — production is up to date.'}</p>}
           </section>
           {history.length > 0 && <details className={styles.history}>
             <summary><span>Release history</span> <span className="sub">({history.length})</span></summary>
@@ -347,6 +468,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
               <h2 ref={detailsHeading} tabIndex={-1} className="entity-title entity-title-sm entity-title-name">{entry.title}</h2>
               <div className={`reading-copy ${styles.metadata}`}>
                 <span className="release-status-label" role="status">{statusLabel(entry)}</span>
+                {isLiveEntry(entry) && <span className="badge-live">Live now</span>}
                 {demo ? <span className="hint">Sample PR #{entry.pullRequest}</span> : <>
                   <a href={'https://github.com/arkpedia/arkpedia/pull/' + entry.pullRequest} target="_blank" rel="noreferrer">PR #{entry.pullRequest} <ExternalLinkIcon /></a>
                   <code title={entry.source}>{entry.source.slice(0, 12)}</code>
@@ -363,6 +485,9 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           </div>
           <section aria-labelledby={`${detailsId}-pages`}>
             <h3 id={`${detailsId}-pages`}>{archived(entry) ? 'Release pages' : 'Pages to review'}</h3>
+            {!archived(entry) && (
+              <p className="hint">Open Review build to test the private pre-release copy before publishing, or Live to compare with production.</p>
+            )}
             <ul className={styles.pages}>{entry.paths.map(path => <li key={path}>
               <code>{path}</code>
               <div className={styles.row}>
@@ -379,6 +504,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           {entry.state === 'queued' ? <fieldset className={styles.note} disabled={busy || entry.source === unconfirmed?.source}>
             <legend className="visually-hidden">Update note</legend>
             <label className="check"><input type="checkbox" checked={note !== null} onChange={event => updateNote(event.target.checked ? entry.note ?? emptyNote : null)} />Include an update note</label>
+            <p className="hint">Optional — appears in Site Updates for visitors once this release goes live.</p>
             {note && <>
               <label><span className={styles.fieldLabel}>Note title<small className="hint">{note.title.length} / {UPDATE_TITLE_LENGTH}</small></span>
                 <input type="text" maxLength={UPDATE_TITLE_LENGTH} value={note.title} onChange={event => updateNote({ ...note, title: event.target.value })} /></label>
@@ -407,6 +533,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     {dialog === 'queue' && <ImportDialog title={data?.staged ? 'Queue a checked build' : 'Queue the current Preview'} onClose={() => setDialog(null)} dismissible={!busy}>
       <form className={styles.note} onSubmit={queue}>
         {message}
+        <p className="sub">Choose a merged PR whose GitHub Check and Cloudflare build succeeded. Paths are auto-filled when a new build is detected.</p>
         {suggested && pr === String(suggested.pullRequest) && (
           <p className="hint">Auto-detected from staged build (PR #{suggested.pullRequest} — {suggested.title}). Edit if needed.</p>
         )}

@@ -33,6 +33,7 @@ export interface ReleaseQueueData {
   entries: ReleaseEntry[];
   previewSource: string | null;
   readySource: string | null;
+  liveSource?: string | null;
   publicationEnabled: boolean;
   staged?: boolean;
   build?: { source: string; state: 'checking' | 'staging' | 'needs_review' };

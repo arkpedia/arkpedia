@@ -90,6 +90,7 @@ export default function SkinShopReview() {
       data-release-status={candidate ? live ? 'published' : state.held ? 'needs_review' : 'queued' : undefined}>
       <div className={styles.summary}>
         <h2 className="section-title" id="skin-shop-release-heading">Skin Planner release</h2>
+        <p className="sub">Review upcoming CN skin shop prices and rotations before publishing them to the public Skin Planner. Holding pauses publication without changing the live page.</p>
         {!state && !error && <p role="status">Loading Skin Planner release…</p>}
         {state && !candidate && <p role="status">No CN outfit update is ready for review.</p>}
         {candidate && <>

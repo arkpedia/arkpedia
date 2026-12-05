@@ -1,7 +1,22 @@
 .workspace { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding: var(--heading-gap) var(--page-gutter) var(--page-gutter); }
 .toolbar, .detailHeader, .row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .toolbar, .detailHeader { justify-content: space-between; }
-.toolbar { margin-bottom: var(--heading-gap); }
+.toolbar { margin-bottom: var(--heading-gap); align-items: flex-start; }
+.toolbarTitle { display: grid; gap: 4px; min-width: 0; flex: 1 1 18rem; }
+.toolbarTitle p { margin: 0; }
+.overviewGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--heading-gap); margin-bottom: var(--heading-gap); }
+.statusCard { display: grid; gap: 8px; align-content: start; padding: var(--card-inset); min-width: 0; }
+.cardHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
+.cardEyebrow { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.cardBody { display: grid; gap: 6px; min-width: 0; }
+.cardTitle { margin: 0; overflow-wrap: anywhere; }
+.statusCard p { margin: 0; }
+.cardActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.statusGroup { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.workflowSteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 var(--heading-gap); padding: 0; list-style: none; }
+.workflowSteps li { padding: 7px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); font-size: 12px; color: var(--text-dim); }
+.workflowSteps li[data-step-state='active'] { border-color: var(--teal); color: var(--text-bright); background: color-mix(in srgb, var(--teal) 10%, var(--panel)); }
+.workflowSteps li[data-step-state='done'] { border-color: color-mix(in srgb, var(--cat-green) 45%, var(--line-soft)); color: var(--text); }
 .layout { display: grid; align-items: start; grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: var(--heading-gap); }
 .list, .active, .detail, .identity, .note { min-width: 0; display: grid; gap: 10px; }
 .detail { padding: var(--card-inset); }
@@ -33,14 +48,10 @@
 .fieldLabel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .emptyDetail { padding: var(--card-inset); }
 .emptyDetail p { margin: 0; }
-.buildStatus { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: var(--card-inset); }
-.suggestion { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin-bottom: var(--heading-gap); padding: var(--card-inset); }
-.suggestionInfo { display: grid; gap: 6px; min-width: 0; flex: 1 1 18rem; }
-.suggestionTitle { margin: 0; overflow-wrap: anywhere; }
 .suggestionPaths { display: flex; flex-wrap: wrap; gap: 6px; }
 .suggestionPaths code { font-size: 12px; }
 @media (max-width: 720px) {
-  .layout { grid-template-columns: minmax(0, 1fr); }
+  .overviewGrid, .workflowSteps, .layout { grid-template-columns: minmax(0, 1fr); }
   .historyList { max-height: 45vh; }
 }
 @media (max-width: 480px) {

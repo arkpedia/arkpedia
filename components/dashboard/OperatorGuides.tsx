@@ -217,6 +217,7 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
       <div className={styles.guideLayout}>
         <aside className={'panel ' + styles.guideSidebar}>
           <h2 className="section-title">Find operator</h2>
+          <p className="sub">Edit mastery recommendations and video guides for individual operators. Published changes go live immediately.</p>
           {dirty && <p className={styles.guideLockHint}>Save or discard changes before switching.</p>}
           <fieldset disabled={saving || dirty} className={styles.guidePicker}>
             <SearchInput
