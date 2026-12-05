@@ -7,6 +7,9 @@ export type BattleplanVideoKind = 'guides' | 'clears';
 export interface BattleplanVideoMatch {
   video: YouTubeVideo;
   kind: BattleplanVideoKind;
+  channelId?: string;
+  /** Verified language of spoken or written strategy. Omitted when unverified. */
+  guidanceLanguage?: string;
   relevanceLabel: string;
   score: number;
 }
@@ -62,10 +65,46 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// The discovery archive stores channel labels from the trusted creator registry.
+// Reviewed clips have YouTube channel IDs, which take precedence over display names.
+const preferredChannels = new Map([
+  ['KyoStinV', 'UCWwuijyo4x78iXup5hOvkbw'],
+  ['Eckogen', 'UCdZ_vbPUXSCg1p2nHeFad3Q'],
+]);
+const preferredIds = new Set(preferredChannels.values());
+
+function englishFirst(a: BattleplanVideoMatch, b: BattleplanVideoMatch) {
+  return Number(b.guidanceLanguage === 'en') - Number(a.guidanceLanguage === 'en');
+}
+
+function selectStageRecommendations(matches: BattleplanVideoMatch[], limit: number) {
+  // Within the verified English group, lead with instructional guides.
+  // Other ties retain the existing stage relevance order.
+  const ordered = matches.sort((a, b) => englishFirst(a, b) ||
+    (a.guidanceLanguage === 'en' && b.guidanceLanguage === 'en'
+      ? Number(b.kind === 'guides') - Number(a.kind === 'guides') : 0));
+  const featured = new Map<string, BattleplanVideoMatch>();
+  for (const match of ordered) {
+    const id = match.channelId ?? preferredChannels.get(match.video.channelLabel);
+    if (!id || !preferredIds.has(id)) continue;
+    const previous = featured.get(id);
+    // ordered already puts this creator's English guidance first. A guide wins
+    // over its clear only within that same language tier.
+    if (!previous || (englishFirst(previous, match) === 0 && previous.kind === 'clears' && match.kind === 'guides')) {
+      featured.set(id, match);
+    }
+  }
+  // Reserve one place per available preferred creator before applying the display limit.
+  // Sorting the selection by language keeps an unverified archive pick below English guidance.
+  const picks = new Set(featured.values());
+  return [...picks, ...ordered.filter(match => !picks.has(match))].slice(0, limit).sort(englishFirst);
+}
+
 export function matchBattleplanVideos(
   videos: readonly YouTubeVideo[],
   query: BattleplanVideoQuery,
   limit = 12,
+  reviewed: readonly BattleplanVideoMatch[] = [],
 ): BattleplanVideoMatch[] {
   const normalizedMap = normalizeVideoText(query.mapName);
   const normalizedSeason = normalizeVideoText(query.seasonName ?? '');
@@ -138,14 +177,13 @@ export function matchBattleplanVideos(
     }
   }
 
-  return [...unique.values()]
-    .sort(
+  const discovered = [...unique.values()].sort(
       (a, b) =>
         b.score - a.score ||
         (Date.parse(b.video.publishedAt) || 0) - (Date.parse(a.video.publishedAt) || 0) ||
         a.video.videoId.localeCompare(b.video.videoId),
-    )
-    .slice(0, limit);
+    );
+  return selectStageRecommendations([...reviewed, ...discovered], limit);
 }
 
 export function buildYouTubeSearchUrl(query: BattleplanVideoQuery): string {

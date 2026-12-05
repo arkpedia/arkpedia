@@ -34,6 +34,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-05T14:53:00Z',
+    changed: [{
+      title: 'English guides for Battleplan stages',
+      detail: 'Find English guides first, including stage-specific runs from KyoStinV and Eckogen where available.',
+      href: '/game-modes/ccb',
+    }, {
+      title: 'Jump to your HCM stage in guide videos',
+      detail: 'English guides appear first, and chapter links open longer videos at the selected stage.',
+      href: '/game-modes/hcm',
+    }],
+  },
+  {
     at: '2026-12-05T14:08:00Z',
     changed: [{
       title: 'See where an operator will land',

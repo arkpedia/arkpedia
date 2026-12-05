@@ -9,7 +9,8 @@
         "videoId": "iB-LllvXKp4",
         "title": "【Arknights】 CC#1 Battleplan Pyrolysis Ashen Swampland 620+ Score Easy Guide",
         "channelLabel": "Eckogen",
-        "publishedAt": "2024-06-06T15:10:02-07:00"
+        "publishedAt": "2024-06-06T15:10:02-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
@@ -17,6 +18,14 @@
         "title": "Arknights | CC#1 Pyrolysis 765 Points | Battleplan - Ashen Swampland",
         "channelLabel": "Ducktah",
         "publishedAt": "2024-06-19T04:18:32-07:00"
+      },
+      {
+        "kind": "guides",
+        "videoId": "mUaxVP9lGbY",
+        "title": "CCB#1 Main Map - Ashen Swampland 620 Score | High End Easy Stable Strategy | Pyrolysis |【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2024-06-05T19:34:34-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -30,14 +39,24 @@
         "videoId": "G-anQF-dq9g",
         "title": "CCB#1 Rotating Map 1 - Fortified Pass 200 Score | Low End Squad | Pyrolysis |【Arknights】",
         "channelLabel": "KyoStinV",
-        "publishedAt": "2024-06-05T10:14:22-07:00"
+        "publishedAt": "2024-06-05T10:14:22-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
         "videoId": "Qn45S9swR9w",
         "title": "[Arknights] CCB#1 Pyrolysis | Rotating Site Fortified Pass (MAX Points, 5 Operators, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2024-06-05T15:16:07-07:00"
+        "publishedAt": "2024-06-05T15:16:07-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "0onQ1c5obfo",
+        "title": "【Arknights】 CC#1 Battleplan Pyrolysis Fortified Pass 200 Score Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-06-05T12:29:57-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -51,7 +70,8 @@
         "videoId": "H3wLNgO_9UM",
         "title": "CCB#1 Rotating Map 2 - Federal Prison 200 Score | Low End Squad | Pyrolysis |【Arknights】",
         "channelLabel": "KyoStinV",
-        "publishedAt": "2024-06-08T17:49:59-07:00"
+        "publishedAt": "2024-06-08T17:49:59-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
@@ -59,6 +79,14 @@
         "title": "Federal Prison | CCB#1 Pyrolysis | 330 Score (MAX) | 8 OPs clear [Arknights]",
         "channelLabel": "DraculaVK",
         "publishedAt": "2024-06-14T11:22:18-07:00"
+      },
+      {
+        "kind": "guides",
+        "videoId": "k0M8-gkNBuE",
+        "title": "【Arknights】 CC#1 Battleplan Pyrolysis Federal Prison 200 Score Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-06-09T04:54:28-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -79,7 +107,24 @@
         "videoId": "Dxj0ldgcyzg",
         "title": "[Arknights] CCB#1 Pyrolysis | Rotating Test Site Beach Repair (MAX Points, One Operator, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2024-06-12T09:10:41-07:00"
+        "publishedAt": "2024-06-12T09:10:41-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "NFP6wUKgnCg",
+        "title": "CCB#1 Rotating Map 3 - Beach Repair 200 Score | AFK Easy Strategy + Low End | Pyrolysis |【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2024-06-11T13:01:07-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "zeKnS_0RUbY",
+        "title": "【Arknights】 CC#1 Battleplan Pyrolysis Beach Repair 270 Score Easy Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-06-12T04:36:04-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -93,7 +138,8 @@
         "videoId": "dstG0ERtDRg",
         "title": "CCB#1 Rotating Map 4 - Area 13 Ruins 200 Score | Low End Squad | Pyrolysis |【Arknights】",
         "channelLabel": "KyoStinV",
-        "publishedAt": "2024-06-14T13:31:10-07:00"
+        "publishedAt": "2024-06-14T13:31:10-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
@@ -101,6 +147,14 @@
         "title": "CCB#1 Pyrolysis: Area 13 Ruins - Max Risk [3 Op Clear]",
         "channelLabel": "Sunny Senpai",
         "publishedAt": "2024-06-15T06:13:20-07:00"
+      },
+      {
+        "kind": "guides",
+        "videoId": "Wkpoxwrxj2M",
+        "title": "【Arknights】 CC#1 Battleplan Pyrolysis Area 13 Ruins 200 Score Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-06-15T04:26:17-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -114,14 +168,24 @@
         "videoId": "e3rN4RMVEXM",
         "title": "CC#2 - Immortal Hall 620 Points | High-End Strategy | Underdawn |【Arknights】",
         "channelLabel": "KyoStinV",
-        "publishedAt": "2024-09-26T10:57:34-07:00"
+        "publishedAt": "2024-09-26T10:57:34-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
         "videoId": "-bivT9nvnaM",
         "title": "[Arknights] CCB#2 Underdawn | Main Site Immortal Hall (640 Points, 7 Operators, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2024-09-28T11:53:48-07:00"
+        "publishedAt": "2024-09-28T11:53:48-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "XTDbi-165oc",
+        "title": "【Arknights】 CC#2 Underdawn Immortal Hall 620 Easy Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-09-26T11:52:11-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -142,7 +206,24 @@
         "videoId": "P4d4RbDursw",
         "title": "[Arknights] CCB#2 Underdawn | Rotating Site Moonfall Alley (MAX Points, 8 Operators, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2024-09-26T16:32:49-07:00"
+        "publishedAt": "2024-09-26T16:32:49-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "jY-i3tsEaiQ",
+        "title": "CC#2 Rotating Map 1 - Moonfall Alley 200 Points | AFK + Low End Strategy | Underdawn |【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2024-09-26T10:41:49-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "uVAjgc4o-AM",
+        "title": "【Arknights】 CC#2 Underdawn Moonfall Alley Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-09-26T10:28:03-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -163,7 +244,24 @@
         "videoId": "n3lZ4p7QryM",
         "title": "[Arknights] CCB#2 Underdawn | Rotating Site Dryreed Morass (MAX Points, 7 Operators, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2024-09-30T10:37:54-07:00"
+        "publishedAt": "2024-09-30T10:37:54-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "6KBl5yj19Og",
+        "title": "CC#2 Rotating Map 2 - Dryreed Morass 200 Points | Low End Squad | Underdawn |【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2024-09-30T01:13:07-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "A5sk_Toe2eE",
+        "title": "【Arknights】 CC#2 Underdawn Dryreed Morass Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-09-30T05:09:17-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -185,6 +283,22 @@
         "title": "Arknights: CCB2 Rotating Map 3 Fortified Pass Max Point Clear",
         "channelLabel": "Jhanor",
         "publishedAt": "2024-10-03T12:26:14-07:00"
+      },
+      {
+        "kind": "guides",
+        "videoId": "w0GmIgj7-ik",
+        "title": "CC#2 Rotating Map 3 - Fortified Pass 200 Points | Low End Squad | Underdawn |【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2024-10-03T05:31:52-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "6eCUU5ZEY_Y",
+        "title": "【Arknights】 CC#2 Fortified Pass Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-10-03T05:27:52-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -205,7 +319,24 @@
         "videoId": "ON51LsyjTs8",
         "title": "[Arknights] CCB#2 Underdawn | Rotating Site Research Base Quarantine Zone (MAX Points, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2024-10-06T11:15:43-07:00"
+        "publishedAt": "2024-10-06T11:15:43-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "-I6XTq94x3Q",
+        "title": "CC#2 Rotating Map 4 - Research Base Quarantine Zone 200 Points | AFK + Low End Squad |【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2024-10-06T06:04:18-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "dK0YvnNLYhI",
+        "title": "【Arknights】 CC#2 Research Base Quarantine Zone Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2024-10-06T05:12:08-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -226,7 +357,24 @@
         "videoId": "E-y4sKo68zk",
         "title": "[Arknights] CCB#3 Extinguished Sins | Main Test Site Blood-Soaked Earth (640 Pts, 7 Ops, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2025-08-25T10:30:59-07:00"
+        "publishedAt": "2025-08-25T10:30:59-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "n5PpKxOYHlU",
+        "title": "CC#3 - Blood-Soaked Earth 620 Points | Low End Squad | Extinguished Sins |【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-15T20:20:40-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "oQ2mAtONFEI",
+        "title": "【Arknights】CC#3 620 Score Trimmed Medal Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2025-08-14T18:44:08-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -247,7 +395,24 @@
         "videoId": "dwm-p246RzQ",
         "title": "[Arknights] CCB#3 Extinguished Sins | Rotating Site Fissure Glacier (MAX Points, 2 Ops, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2025-08-15T06:30:09-07:00"
+        "publishedAt": "2025-08-15T06:30:09-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "w2BEItAZLMI",
+        "title": "CC#3 Rotating Map 1 - Fissure Glacier 200 Points | Low End Squad | Extinguished Sins【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-14T10:48:16-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "GO-g9KG6dO0",
+        "title": "【Arknights】CC#3 Fissure Glacier Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2025-08-14T10:16:11-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -268,7 +433,24 @@
         "videoId": "KbZ06barD2s",
         "title": "[Arknights] CCB#3 Extinguished Sins | Rotating Site Area 13 Ruins (MAX Points, 4 Ops, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2025-08-18T10:09:33-07:00"
+        "publishedAt": "2025-08-18T10:09:33-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "x2xvZqNO-0A",
+        "title": "CC#3 Rotating Map 2 - Area 13 Ruins 200 Points | Low End Squad | Extinguished Sins【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-17T15:47:49-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "46o8yk-svUE",
+        "title": "【Arknights】CC#3 Area 13 Ruins Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2025-08-18T05:24:27-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -290,6 +472,22 @@
         "title": "[Arknights] CCB#3 Extinguished Sins - Rotating Map 3 - Path of Dust | Max Risk + Missions | 4 Ops",
         "channelLabel": "Genosekuto",
         "publishedAt": "2025-08-21T18:08:32-07:00"
+      },
+      {
+        "kind": "guides",
+        "videoId": "OJq9v4p0UjI",
+        "title": "CC#3 Rotating Map 3 - Path of Dust 200 Points | Low End Squad | Extinguished Sins【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-20T15:12:35-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "x1CsduWLYSo",
+        "title": "【Arknights】CC#3 Path of Dust Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2025-08-21T07:57:16-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -310,7 +508,24 @@
         "videoId": "0QN2WE1uMyU",
         "title": "[Arknights] CCB#3 Extinguished Sins | Rotating Site Beach Repair (MAX Points, 2 Ops, No Limited)",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2025-08-24T05:43:02-07:00"
+        "publishedAt": "2025-08-24T05:43:02-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "IGPhlcNIwIk",
+        "title": "CC#3 Rotating Map 4 - Beach Repair 200+ Points | AFK Low End Strategy | Extinguished Sins【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-23T14:29:36-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "G5y5h8UrF6E",
+        "title": "【Arknights】CC#3 Beach Repair Easy Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2025-08-24T04:51:24-07:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -324,14 +539,24 @@
         "videoId": "FNUhkOtJYPc",
         "title": "CC#4 - Hovering Focal Point 620 Points | Semi AFK Strategy | Arclight |【Arknights】",
         "channelLabel": "KyoStinV",
-        "publishedAt": "2026-01-23T08:19:26-08:00"
+        "publishedAt": "2026-01-23T08:19:26-08:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
         "videoId": "Xl6_IudoGzY",
         "title": "[Arknights] CCB#4 Arclight | Main Test Site Hovering Focal Point 620 Points, No Limited",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2026-01-29T14:07:55-08:00"
+        "publishedAt": "2026-01-29T14:07:55-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "DJgn8BBHtFQ",
+        "title": "【Arknights】CC#4 620 Score Trimmed Medal Easy Guide (V2)",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2026-01-25T14:13:51-08:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -352,7 +577,24 @@
         "videoId": "SXHx-VpGNC0",
         "title": "[Arknights] CCB#4 Arclight | Rotating Site Federal Prison MAX (330) Points, 6 Operators, No Limited",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2026-01-24T08:29:32-08:00"
+        "publishedAt": "2026-01-24T08:29:32-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "oCrGbYLmmXY",
+        "title": "CC#4 Rotating Map 1 - Federal Prison 200 Points | AFK Easy Strategy | Arclight【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2026-01-23T08:15:19-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "Y1Xq0YcuoqU",
+        "title": "【Arknights】CC#4 Federal Prison AFK Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2026-01-23T08:10:16-08:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -366,14 +608,24 @@
         "videoId": "FBcmzLdv2Ew",
         "title": "CC#4 Rotating Map 2 - Furnace Inspection Gate 200 Points | AFK Easy Strategy | Arclight【Arknights】",
         "channelLabel": "KyoStinV",
-        "publishedAt": "2026-01-26T20:58:51-08:00"
+        "publishedAt": "2026-01-26T20:58:51-08:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
         "videoId": "Crjvt3bEB18",
         "title": "[Arknights] CCB#4 Arclight | Rotating Site Furnace Inspection Gate MAX (295) Pts, 6 Ops, No Limited",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2026-01-28T09:08:13-08:00"
+        "publishedAt": "2026-01-28T09:08:13-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "mliupD4T9ak",
+        "title": "【Arknights】CC#4 Furnace Inspection Gate AFK Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2026-01-27T05:02:24-08:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -394,7 +646,24 @@
         "videoId": "iB0sr_jbVJE",
         "title": "[Arknights] CCB#4 Arclight | Rotating Site Dryreed Morass MAX (380) Points, 6 Operators, No Limited",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2026-01-31T09:22:57-08:00"
+        "publishedAt": "2026-01-31T09:22:57-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "Maqq2soxSBc",
+        "title": "CC#4 Rotating Map 3 - Dryreed Morass 200 Points | AFK Easy Strategy | Arclight【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2026-01-29T18:17:33-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "kOJBgUz7HUM",
+        "title": "【Arknights】CC#4 Dryreed Morass Low Rarity Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2026-01-30T05:01:04-08:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -415,7 +684,24 @@
         "videoId": "MSI1oQKkXy0",
         "title": "[Arknights] CCB#4 Arclight | Rotating Site Bewitched Boneyard MAX (370) Points, 7 Ops, No Limited",
         "channelLabel": "HellPunisher",
-        "publishedAt": "2026-02-02T10:50:32-08:00"
+        "publishedAt": "2026-02-02T10:50:32-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "qEF89gDxX20",
+        "title": "CC#4 Rotating Map 4 - Bewitched Boneyard 200 Points | Semi-AFK Easy Strategy | Arclight【Arknights】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2026-02-02T04:50:42-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "3riXJdFFhyQ",
+        "title": "【Arknights】CC#4 Bewitched Boneyard AFK Guide",
+        "channelLabel": "Eckogen",
+        "publishedAt": "2026-02-02T03:59:21-08:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -429,14 +715,24 @@
         "videoId": "dH36Q633uko",
         "title": "【明日方舟】大炎 墨染書閣「620分蝕刻章鍍層」7人陣容（建議多使用暫停部署！）（滌墨作戰 - 危機合約）|| Arknights",
         "channelLabel": "Moon",
-        "publishedAt": "2026-11-30T23:25:35-08:00"
+        "publishedAt": "2026-11-30T23:25:35-08:00",
+        "guidanceLanguage": "zh"
       },
       {
         "kind": "clears",
         "videoId": "iui_Gl7e96k",
         "title": "【明日方舟】危機合約 #5 滌墨作戰 墨染書閣 鍍層 620 通關隊與參考",
         "channelLabel": "吐司の遊戲天堂",
-        "publishedAt": "2026-12-04T05:35:10-08:00"
+        "publishedAt": "2026-12-04T05:35:10-08:00",
+        "guidanceLanguage": "zh"
+      },
+      {
+        "kind": "guides",
+        "videoId": "AzJ3TndqmHI",
+        "title": "【明日方舟】CC#5 Obliteration - Ink-soaked Book Pavilion 625 Points (Semi-AFK)",
+        "channelLabel": "Narwheryl",
+        "publishedAt": "2026-06-29T00:26:18+00:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -458,6 +754,14 @@
         "title": "[Arknights] Wang Solo | CCB#5 Rotating Map 1 | Fissure Glacier 340 Points (Max)",
         "channelLabel": "RosMeowTis",
         "publishedAt": "2026-06-26T04:10:38-07:00"
+      },
+      {
+        "kind": "guides",
+        "videoId": "SyYpnOWODjk",
+        "title": "【明日方舟】CC#5 Obliteration - Fissure Glacier 200 Points (AFK)",
+        "channelLabel": "Narwheryl",
+        "publishedAt": "2026-06-29T00:06:48+00:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -479,6 +783,14 @@
         "title": "(Arknights CN) Contingency Contract Battleplan #5: Obliteration Desolate Studio AFK Max Score",
         "channelLabel": "renaldirey77",
         "publishedAt": "2026-06-29T20:33:36-07:00"
+      },
+      {
+        "kind": "guides",
+        "videoId": "P8viR2tnmww",
+        "title": "【明日方舟】CC#5 Obliteration - Desolate Studio 370 Points (AFK)",
+        "channelLabel": "Narwheryl",
+        "publishedAt": "2026-07-01T04:04:11+00:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -499,7 +811,16 @@
         "videoId": "4zbJwBG4LXA",
         "title": "【明日方舟】CC#5 Obliteration - Moonfall Alley 480 Points (MAX Score)",
         "channelLabel": "Narwheryl",
-        "publishedAt": "2026-07-05T06:13:11-07:00"
+        "publishedAt": "2026-07-05T06:13:11-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "guides",
+        "videoId": "fCCkenqH1Ew",
+        "title": "【明日方舟】CC#5 Obliteration - Moonfall Alley 200 Points (AFK)",
+        "channelLabel": "Narwheryl",
+        "publishedAt": "2026-07-05T13:09:01+00:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -521,6 +842,14 @@
         "title": "The Goddamn Bear | Arknights – CCB#5 Obliteration: Rotating Map 4 (Bloodthorn Pit) (345 Points)",
         "channelLabel": "ItsMeVip",
         "publishedAt": "2026-07-08T00:36:31-07:00"
+      },
+      {
+        "kind": "guides",
+        "videoId": "BI5-GlTzMSA",
+        "title": "【明日方舟】CC#5 Obliteration - Bloodthorn Pit 345 Points (AFK)",
+        "channelLabel": "Narwheryl",
+        "publishedAt": "2026-07-09T03:27:26+00:00",
+        "guidanceLanguage": "en"
       }
     ]
   },
@@ -534,14 +863,25 @@
         "videoId": "fpMt0XkR1Sk",
         "title": "【Arknights】Holographic Combat Matrix 7-18 Trimmed Medal Easy Guide",
         "channelLabel": "Eckogen",
-        "publishedAt": "2026-02-03T11:54:59-08:00"
+        "publishedAt": "2026-02-03T11:54:59-08:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
         "videoId": "ZkYlyFoJsNU",
         "title": "Arknights | Holographic Combat Matrix 7-18 (15 Score) No Ascalon, Leizialter, Shu, Ulpianus, Gladiia",
         "channelLabel": "Tsino",
-        "publishedAt": "2026-02-06T11:48:37-08:00"
+        "publishedAt": "2026-02-06T11:48:37-08:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "clears",
+        "videoId": "Fij9xe3btGs",
+        "title": "PATRIOT IS SO BACK!!! - Holographic Combat Matrix -【Arknights CN】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-28T06:48:36-07:00",
+        "guidanceLanguage": "en",
+        "startSeconds": 15120
       }
     ]
   },
@@ -555,7 +895,8 @@
         "videoId": "0Q72ZpkDfWk",
         "title": "【Arknights】Holographic Combat Matrix LS-4 Trimmed Medal Easy Guide",
         "channelLabel": "Eckogen",
-        "publishedAt": "2026-02-03T13:42:56-08:00"
+        "publishedAt": "2026-02-03T13:42:56-08:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
@@ -563,6 +904,15 @@
         "title": "[Arknights] Holographic Combat Matrix: LS-4 Risk 15, 2 Ops",
         "channelLabel": "Punpun",
         "publishedAt": "2026-10-25T06:02:08-07:00"
+      },
+      {
+        "kind": "clears",
+        "videoId": "Fij9xe3btGs",
+        "title": "PATRIOT IS SO BACK!!! - Holographic Combat Matrix -【Arknights CN】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-28T06:48:36-07:00",
+        "guidanceLanguage": "en",
+        "startSeconds": 2540
       }
     ]
   },
@@ -576,14 +926,25 @@
         "videoId": "IVJkzqkJHWI",
         "title": "【Arknights】Holographic Combat Matrix H5-1 Trimmed Medal Easy Guide",
         "channelLabel": "Eckogen",
-        "publishedAt": "2026-02-03T14:56:34-08:00"
+        "publishedAt": "2026-02-03T14:56:34-08:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
         "videoId": "yu2A5FxOmvQ",
         "title": "(H5-1, Score 15) 3 Top+1 Decent Operator (Arknights : Holographic Combat Matrix)",
         "channelLabel": "Adi",
-        "publishedAt": "2026-07-20T22:21:41-07:00"
+        "publishedAt": "2026-07-20T22:21:41-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "clears",
+        "videoId": "Fij9xe3btGs",
+        "title": "PATRIOT IS SO BACK!!! - Holographic Combat Matrix -【Arknights CN】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-28T06:48:36-07:00",
+        "guidanceLanguage": "en",
+        "startSeconds": 10430
       }
     ]
   },
@@ -597,14 +958,25 @@
         "videoId": "5i0vb5nQJ4s",
         "title": "【Arknights】Holographic Combat Matrix H9-2 Trimmed Medal Easy Guide",
         "channelLabel": "Eckogen",
-        "publishedAt": "2026-02-03T16:01:06-08:00"
+        "publishedAt": "2026-02-03T16:01:06-08:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
         "videoId": "ncI-Yf0ire8",
         "title": "(H9-2, Score 15) 5 Top+5 Decent Operator (Arknights : Holographic Combat Matrix)",
         "channelLabel": "Adi",
-        "publishedAt": "2026-10-12T19:37:24-07:00"
+        "publishedAt": "2026-10-12T19:37:24-07:00",
+        "guidanceLanguage": "en"
+      },
+      {
+        "kind": "clears",
+        "videoId": "Fij9xe3btGs",
+        "title": "PATRIOT IS SO BACK!!! - Holographic Combat Matrix -【Arknights CN】",
+        "channelLabel": "KyoStinV",
+        "publishedAt": "2025-08-28T06:48:36-07:00",
+        "guidanceLanguage": "en",
+        "startSeconds": 18630
       }
     ]
   },
@@ -618,7 +990,8 @@
         "videoId": "_5vpEGjxUlk",
         "title": "|Arknights| [Holographic Combat Matrix #2] M8-8 (AFK Guide) Risk 15",
         "channelLabel": "_Underwor1d_",
-        "publishedAt": "2026-07-10T06:23:23-07:00"
+        "publishedAt": "2026-07-10T06:23:23-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
@@ -639,7 +1012,8 @@
         "videoId": "ggBS4SKFuO0",
         "title": "|Arknights| [Holographic Combat Matrix #2] 11-6 (~AFK Guide) Risk 15",
         "channelLabel": "_Underwor1d_",
-        "publishedAt": "2026-07-10T07:36:59-07:00"
+        "publishedAt": "2026-07-10T07:36:59-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
@@ -660,7 +1034,8 @@
         "videoId": "JZqj6TpOO1k",
         "title": "|Arknights| [Holographic Combat Matrix #2] H6-3 (~AFK Guide) Risk 15",
         "channelLabel": "_Underwor1d_",
-        "publishedAt": "2026-10-24T12:54:44-07:00"
+        "publishedAt": "2026-10-24T12:54:44-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",
@@ -681,7 +1056,8 @@
         "videoId": "dWDlDypOrH0",
         "title": "|Arknights| [Holographic Combat Matrix #2] H11-1 (~AFK Guide) Risk 15",
         "channelLabel": "_Underwor1d_",
-        "publishedAt": "2026-07-10T10:07:27-07:00"
+        "publishedAt": "2026-07-10T10:07:27-07:00",
+        "guidanceLanguage": "en"
       },
       {
         "kind": "clears",

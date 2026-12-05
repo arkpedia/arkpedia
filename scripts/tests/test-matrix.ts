@@ -14,7 +14,7 @@ import {
   validatePresetContents, writeCcbPresets,
 } from '../../lib/ccb/presets';
 import { TEAM_PRESET_KEY } from '../../lib/ccb/teamPreset';
-import { buildYouTubeSearchUrl, matchBattleplanVideos } from '../../lib/ccb/videos';
+import { buildYouTubeSearchUrl, matchBattleplanVideos, type BattleplanVideoMatch } from '../../lib/ccb/videos';
 
 const { batches } = archive as unknown as MatrixArchive;
 const patriot = batches[0].stages[0];
@@ -252,7 +252,7 @@ test('matchBattleplanVideos filters by season, map, and mode without leaking unr
 });
 
 test('reviewed videos belong to their precise map and season, including repeated CCB sites', () => {
-  const ids = new Set<string>();
+  const sharedStarts = new Map<string, Set<string>>();
   const stages = [
     ...battleplans.seasons.flatMap(season => season.maps.map(map => ({
       mode: 'ccb' as const, seasonNumber: season.number, stageId: map.id, mapName: map.name,
@@ -264,11 +264,21 @@ test('reviewed videos belong to their precise map and season, including repeated
   for (const stage of stages) {
     const clips = reviewedBattleplanVideos(stage.stageId, stage);
     assert.ok(clips.length > 0, stage.stageId);
-    for (const { video } of clips) {
+    const ids = new Set<string>();
+    for (const { video, channelId } of clips) {
+      assert.match(channelId ?? '', /^UC[a-zA-Z0-9_-]{22}$/, `missing verified channel ID: ${video.channelLabel}`);
       assert.match(video.videoId, /^[a-zA-Z0-9_-]{11}$/);
-      assert.equal(video.url, `https://www.youtube.com/watch?v=${video.videoId}`);
+      const url = new URL(video.url);
+      assert.equal(url.origin + url.pathname, 'https://www.youtube.com/watch');
+      assert.equal(url.searchParams.get('v'), video.videoId);
+      const start = url.searchParams.get('t') ?? '';
+      if (start) assert.match(start, /^[1-9]\d*s$/);
+      const starts = sharedStarts.get(video.videoId) ?? new Set<string>();
+      if (starts.size) assert.ok(start && !starts.has('') && !starts.has(start), 'shared videos need distinct stage start times');
+      starts.add(start);
+      sharedStarts.set(video.videoId, starts);
       assert.ok(video.title && video.channelLabel && Number.isFinite(Date.parse(video.publishedAt)));
-      assert.ok(!ids.has(video.videoId), `duplicated single-stage clear: ${video.videoId}`);
+      assert.ok(!ids.has(video.videoId), `duplicated video on the same stage: ${video.videoId}`);
       ids.add(video.videoId);
     }
     assert.deepEqual(reviewedBattleplanVideos(stage.stageId, { ...stage, seasonNumber: stage.seasonNumber + 1 }), []);
@@ -282,4 +292,42 @@ test('a score of 600 identifies the permanent site in the five archived Battlepl
       assert.equal(maximum >= 600, map.main, `${season.name}: ${map.name} max ${maximum}`);
     }
   }
+});
+
+test('English strategy comes first and both preferred guides get a place before the stage limit', () => {
+  const query = { mode: 'matrix' as const, seasonNumber: 1, mapName: 'Death of a Patriot', stageCode: '7-18' };
+  const make = (id: string, channel: string, language?: string): BattleplanVideoMatch => ({
+    video: {
+      videoId: id, title: 'Arknights HCM 7-18 strategy guide', channelLabel: channel,
+      publishedAt: '2026-01-01', url: '', thumbnail: '', isLivestream: false, liveStatus: 'none',
+    },
+    kind: 'guides', relevanceLabel: '7-18', score: 10, guidanceLanguage: language,
+  });
+  const reviewed = [
+    make('chinese', 'CN creator', 'zh'),
+    { ...make('english-clear', 'Other creator', 'en'), kind: 'clears' as const },
+    make('ecko', 'Renamed channel', 'en'),
+    make('not-ecko', 'Eckogen', 'en'),
+  ];
+  reviewed[2].channelId = 'UCdZ_vbPUXSCg1p2nHeFad3Q';
+  reviewed[3].channelId = 'unrelated-channel-id';
+  const archive = [
+    ...Array.from({ length: 15 }, (_, index) => make(String(index), 'Other creator').video),
+    { ...make('kyo', 'KyoStinV').video, publishedAt: '2020-01-01' },
+    { ...make('wrong-stage', 'KyoStinV').video, title: 'Arknights HCM LS-4 strategy guide' },
+  ];
+  const picks = matchBattleplanVideos(archive, query, 4, reviewed);
+  assert.deepEqual(picks.map(pick => pick.video.videoId), ['ecko', 'not-ecko', 'english-clear', 'kyo']);
+  const moonfallClear = { ...make('480-point-run', 'Narwheryl', 'en'), kind: 'clears' as const };
+  const moonfallGuide = make('200-point-guide', 'Narwheryl', 'en');
+  assert.deepEqual(matchBattleplanVideos([], query, 2, [moonfallClear, moonfallGuide]).map(pick => pick.video.videoId),
+    ['200-point-guide', '480-point-run'], 'the English instructional guide comes before the same creator’s English clear');
+  const clear = { ...make('kyo-en', 'KyoStinV', 'en'), kind: 'clears' as const };
+  const chineseGuide = make('kyo-zh', 'KyoStinV', 'zh');
+  assert.deepEqual(matchBattleplanVideos([], query, 1, [chineseGuide, clear]).map(pick => pick.video.videoId),
+    ['kyo-en'], 'English gameplay beats non-English guidance by the same preferred creator');
+  assert.deepEqual(matchBattleplanVideos(archive, query, 1).map(pick => pick.video.videoId), ['kyo'],
+    'the legacy archive-only numeric limit still works');
+  assert.deepEqual(matchBattleplanVideos([], query, 12, reviewed).map(pick => pick.video.videoId),
+    ['ecko', 'not-ecko', 'english-clear', 'chinese'], 'archive outage preserves English ranking and a CN fallback');
 });
