@@ -368,6 +368,7 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
     </div>
 
     <BattleplanGuides
+      stageId={map.id}
       mode={mode}
       seasonNumber={season.number}
       seasonName={season.name}

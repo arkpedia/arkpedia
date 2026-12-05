@@ -34,6 +34,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-05T13:35:00Z',
+    added: [{
+      title: 'Battleplan stage guides and clears',
+      detail: 'Find guide and clear videos for each of the 25 Battleplan stages.',
+      href: '/game-modes/ccb',
+    }, {
+      title: 'Hazard Cognition Matrix stage videos',
+      detail: 'Watch a guide or clear for each of the eight stages.',
+      href: '/game-modes/hcm',
+    }],
+  },
+  {
     at: '2026-12-05T12:25:00Z',
     changed: [{
       title: 'Chibis beside rerun rewards',

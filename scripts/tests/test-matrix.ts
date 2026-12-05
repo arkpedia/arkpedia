@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import archive from '../../config/ccb-matrix.json';
+import battleplans from '../../config/ccb-archive.json';
+import type { ContractGroup } from '../../lib/ccb/types';
+import { reviewedBattleplanVideos } from '../../lib/ccb/reviewedVideos';
 import {
   asContract, baseSelection, indicatorSlots, matrixScore, matrixSeasons, maximumMatrixScore, toggleIndicator,
   type MatrixArchive, type MatrixCatalogue,
 } from '../../lib/ccb/matrix';
-import { resolvedDescription } from '../../lib/ccb/modifiers';
+import { maximumRisk, resolvedDescription } from '../../lib/ccb/modifiers';
 import {
   CCB_PRESETS_KEY, HCM_PRESETS_KEY, decodeCcbPreset, encodeCcbPreset, readCcbPresets,
   validatePresetContents, writeCcbPresets,
@@ -140,6 +143,7 @@ test('matchBattleplanVideos filters by season, map, and mode without leaking unr
     video('v-hcm-7-18', 'Arknights HCM 7-18 Max Score Clear', '2026-11-22T00:00:00Z'),
     video('v-hcm-ls4', 'Arknights HCM Batch #1 LS-4 Clear Guide', '2026-11-23T00:00:00Z'),
     video('v-hcm-b2', 'Arknights HCM Batch #2 Overview Guide', '2026-11-24T00:00:00Z'),
+    video('v-batch-only', 'Arknights HCM Batch #1 All Stages Overview Guide', '2026-11-24T00:00:00Z'),
     video('v-unrelated', 'Arknights Top 10 Operator Skins Showcase', '2026-11-25T00:00:00Z'),
   ];
 
@@ -175,8 +179,7 @@ test('matchBattleplanVideos filters by season, map, and mode without leaking unr
   });
   assert.equal(ccb5NoMatches.length, 0);
 
-  // CCB#4 Federal Prison matches both CC#4 Federal Prison and season-agnostic Federal Prison,
-  // while CCB#4 Suspended Focus rejects the sibling Federal Prison rotating-map video.
+  // Federal Prison appears in multiple seasons; a map name alone cannot identify the rotation.
   const ccb4Prison = matchBattleplanVideos(sampleVideos, {
     mode: 'ccb',
     seasonNumber: 4,
@@ -185,7 +188,7 @@ test('matchBattleplanVideos filters by season, map, and mode without leaking unr
     isMainMap: false,
     otherMapNames: ['Suspended Focus', 'Cursed Bonefield'],
   });
-  assert.deepEqual(ccb4Prison.map(item => item.video.videoId), ['v-ccb4-prison', 'v-ccb-generic-prison']);
+  assert.deepEqual(ccb4Prison.map(item => item.video.videoId), ['v-ccb4-prison']);
 
   const ccb4Main = matchBattleplanVideos(sampleVideos, {
     mode: 'ccb',
@@ -197,7 +200,7 @@ test('matchBattleplanVideos filters by season, map, and mode without leaking unr
   });
   assert.equal(ccb4Main.length, 0);
 
-  // CCB#1 Federal Prison accepts a season-agnostic Federal Prison guide, but rejects an explicit CC#4 video.
+  // Neither the unscoped guide nor the explicit CC#4 run belongs on CC#1.
   const ccb1Prison = matchBattleplanVideos(sampleVideos, {
     mode: 'ccb',
     seasonNumber: 1,
@@ -206,7 +209,7 @@ test('matchBattleplanVideos filters by season, map, and mode without leaking unr
     isMainMap: false,
     otherMapNames: ['Ashen Wetland'],
   });
-  assert.deepEqual(ccb1Prison.map(item => item.video.videoId), ['v-ccb-generic-prison']);
+  assert.deepEqual(ccb1Prison.map(item => item.video.videoId), []);
 
   // CCB#3 permanent-map video matches Blood-Soaked Earth (main), not rotating Fissure Glacier.
   const ccb3Main = matchBattleplanVideos(sampleVideos, {
@@ -246,4 +249,37 @@ test('matchBattleplanVideos filters by season, map, and mode without leaking unr
     buildYouTubeSearchUrl({ mode: 'matrix', seasonNumber: 1, mapName: 'Death of a Patriot', stageCode: '7-18' }),
     /youtube\.com\/results\?search_query=Arknights\+Holographic\+Combat\+Matrix\+7-18\+clear\+guide/,
   );
+});
+
+test('reviewed videos belong to their precise map and season, including repeated CCB sites', () => {
+  const ids = new Set<string>();
+  const stages = [
+    ...battleplans.seasons.flatMap(season => season.maps.map(map => ({
+      mode: 'ccb' as const, seasonNumber: season.number, stageId: map.id, mapName: map.name,
+    }))),
+    ...archive.batches.flatMap(batch => batch.stages.map(stage => ({
+      mode: 'matrix' as const, seasonNumber: batch.number, stageId: stage.id, mapName: stage.originalName, stageCode: stage.code,
+    }))),
+  ];
+  for (const stage of stages) {
+    const clips = reviewedBattleplanVideos(stage.stageId, stage);
+    assert.ok(clips.length > 0, stage.stageId);
+    for (const { video } of clips) {
+      assert.match(video.videoId, /^[a-zA-Z0-9_-]{11}$/);
+      assert.equal(video.url, `https://www.youtube.com/watch?v=${video.videoId}`);
+      assert.ok(video.title && video.channelLabel && Number.isFinite(Date.parse(video.publishedAt)));
+      assert.ok(!ids.has(video.videoId), `duplicated single-stage clear: ${video.videoId}`);
+      ids.add(video.videoId);
+    }
+    assert.deepEqual(reviewedBattleplanVideos(stage.stageId, { ...stage, seasonNumber: stage.seasonNumber + 1 }), []);
+  }
+});
+
+test('a score of 600 identifies the permanent site in the five archived Battleplans', () => {
+  for (const season of battleplans.seasons.filter(season => season.number <= 5)) {
+    for (const map of season.maps) {
+      const maximum = maximumRisk(map.groups as ContractGroup[]);
+      assert.equal(maximum >= 600, map.main, `${season.name}: ${map.name} max ${maximum}`);
+    }
+  }
 });
