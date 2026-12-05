@@ -5,11 +5,14 @@ import { RewardClick } from './RewardDetails';
 import Image from '@/components/content/ContentImage';
 import { eventTitle } from '@/lib/events/eventName.mjs';
 import type { RewardSummary as Summary, SummaryItem } from '@/lib/events/rewardSummary';
+import { withRewardRowTotal } from '@/lib/events/rewardRowTotals';
+import { WISHING_WALL_ORUNDUM } from '@/lib/events/tableRewards';
 import RewardImageDialog from './RewardImageDialog';
 
 const EMPTY_SKINS: Skin[] = [];
 const EMPTY_WELFARE: EventWelfareOperator[] = [];
 const IMAGE_HASH = '#rewards/image';
+const DAILY_FREE_ROLL = 'Daily free headhunting roll';
 
 /* The page and saved infographic share the same reward totals. */
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -18,12 +21,25 @@ function packed<T extends { items: unknown[] }>(rows: T[]): T[] {
   return [...rows.filter((row) => row.items.length <= WIDE), ...rows.filter((row) => row.items.length > WIDE)];
 }
 function Tile({ item }: { item: SummaryItem }) {
+  const isDailyRoll = item.name === DAILY_FREE_ROLL;
+  const isWishingAvg = item.name === WISHING_WALL_ORUNDUM;
   return (
     <RewardClick name={item.name} className="reward-summary-tile">
-      {item.iconPath
-        ? <><Image src={item.iconPath} alt="" width={40} height={40} /><span className="visually-hidden">{item.name}</span></>
-        : <span className="reward-summary-tile-name"><span>{item.name}</span></span>}
-      <b>×{fmt(item.count)}</b>
+      {item.iconPath ? (
+        <span className="reward-summary-tile-icon">
+          <Image src={item.iconPath} alt="" width={40} height={40} />
+          {isDailyRoll && (
+            <span className="reward-summary-tile-daily" aria-hidden="true">daily</span>
+          )}
+          {isWishingAvg && (
+            <span className="reward-summary-tile-avg" aria-hidden="true">avg</span>
+          )}
+          <span className="visually-hidden">{item.name}</span>
+        </span>
+      ) : (
+        <span className="reward-summary-tile-name"><span>{item.name}</span></span>
+      )}
+      <b>{isWishingAvg ? `~${fmt(item.count)}` : `×${fmt(item.count)}`}</b>
     </RewardClick>
   );
 }
@@ -53,12 +69,22 @@ export function RewardSummaryCard({ eventName, summary, artwork, rewardNote, ski
         </span>
       </div>
       <div className="reward-summary-table">
-        {packed(summary.rows).map((row) => (
-          <div key={row.label} className="panel reward-summary-row">
-            <span className="reward-summary-label">{row.label}</span>
-            <span className="reward-summary-items">{row.items.map((item) => <Tile key={item.name} item={item} />)}</span>
-          </div>
-        ))}
+        {packed(summary.rows).map((rawRow) => {
+          const row = withRewardRowTotal(rawRow);
+          return (
+            <div key={row.label} className="panel reward-summary-row">
+              <span className="reward-summary-row-head">
+                <span className="reward-summary-label">{row.label}</span>
+                {row.total && (
+                  <span className="reward-summary-total">
+                    Total {row.total.value.toLocaleString('en-US', { maximumFractionDigits: 2 })} {row.total.unit}
+                  </span>
+                )}
+              </span>
+              <span className="reward-summary-items">{row.items.map((item) => <Tile key={item.name} item={item} />)}</span>
+            </div>
+          );
+        })}
       </div>
       {imageOpen && <RewardImageDialog title={title} summary={summary} artwork={artwork} rewardNote={rewardNote} skins={skins} welfare={welfare} onClose={() => showImage(false)} />}
     </div>

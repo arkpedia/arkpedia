@@ -15,9 +15,10 @@ interface ChibiCanvasProps {
   onPointerDown: PointerEventHandler<HTMLCanvasElement>; onTap?: () => void; roaming: boolean;
   activity?: ChibiActivity;
   onAnimationComplete?: (looping: boolean) => void;
+  onLoadError?: () => void;
   animationSequence?: number; once?: boolean; playWhilePaused?: boolean;
 }
-export default function ChibiCanvas({ model, label, animation, onAnimationChange, onAnimationsChange, paused, moving, flipped, onPointerDown, onTap, roaming, activity, animationSequence = 0, once = false, playWhilePaused = false, onAnimationComplete }: ChibiCanvasProps) {
+export default function ChibiCanvas({ model, label, animation, onAnimationChange, onAnimationsChange, paused, moving, flipped, onPointerDown, onTap, roaming, activity, animationSequence = 0, once = false, playWhilePaused = false, onAnimationComplete, onLoadError }: ChibiCanvasProps) {
   const gesture = useRef<{ x: number; y: number; pointer: number } | null>(null);
   const resolveUrl = useContentUrl();
   // A new page context must not restart a roaming animation when its resources
@@ -26,8 +27,8 @@ export default function ChibiCanvas({ model, label, animation, onAnimationChange
   const textureUrls = JSON.stringify(Object.entries(model.textures).map(([name, url]) => [name, resolveUrl(url)]));
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(true), [error, setError] = useState('');
-  const control = useRef({ animation, paused, moving, roaming, activity, animationSequence, once, playWhilePaused, onAnimationComplete });
-  control.current = { animation, paused, moving, roaming, activity, animationSequence, once, playWhilePaused, onAnimationComplete };
+  const control = useRef({ animation, paused, moving, roaming, activity, animationSequence, once, playWhilePaused, onAnimationComplete, onAnimationChange, onAnimationsChange, onLoadError });
+  control.current = { animation, paused, moving, roaming, activity, animationSequence, once, playWhilePaused, onAnimationComplete, onAnimationChange, onAnimationsChange, onLoadError };
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return;
     const abort = new AbortController(); let stopped = false, frame = 0;
@@ -54,9 +55,9 @@ export default function ChibiCanvas({ model, label, animation, onAnimationChange
       const stateData = new spine.AnimationStateData(data); stateData.defaultMix = .15;
       const state = new spine.AnimationState(stateData);
       const names = data.animations.map(value => value.name); const initial = names.includes('Idle') ? 'Idle' : names[0];
-      onAnimationsChange(names, Object.fromEntries(data.animations.map(value => [value.name, value.duration]))); setLoading(false);
+      control.current.onAnimationsChange(names, Object.fromEntries(data.animations.map(value => [value.name, value.duration]))); setLoading(false);
       // Frame Idle, but retain the selected animation across facing/model changes.
-      if (!control.current.roaming && !names.includes(control.current.animation)) onAnimationChange(initial);
+      if (!control.current.roaming && !names.includes(control.current.animation)) control.current.onAnimationChange(initial);
       state.setAnimation(0, initial, true);
       const walkAnimation = names.find(name => /^(move|walk)$/i.test(name)) ?? names.find(name => /walk|move/i.test(name));
       const idleAnimation = chibiIdleAnimation(data.animations);
@@ -167,9 +168,9 @@ export default function ChibiCanvas({ model, label, animation, onAnimationChange
         frame = requestAnimationFrame(render);
       };
       frame = requestAnimationFrame(render);
-    })().catch(() => { cleanup?.(); cleanup = undefined; if (!stopped) setError('This chibi could not load. Try another facing or reopen the viewer.'); });
+    })().catch(() => { cleanup?.(); cleanup = undefined; if (!stopped) { setError('This chibi could not load. Try another facing or reopen the viewer.'); control.current.onLoadError?.(); } });
     return () => { stopped = true; abort.abort(); cancelAnimationFrame(frame); cleanup?.(); };
-  }, [skeletonUrl, atlasUrl, textureUrls, onAnimationChange, onAnimationsChange]);
+  }, [skeletonUrl, atlasUrl, textureUrls]);
   return <div className={`chibi-viewer${roaming ? ' is-roaming' : ''}`}>
     <canvas ref={canvasRef} aria-label={`${label} chibi`} title={roaming || onTap ? 'Tap to interact · Drag to move' : 'Drag chibi onto the page'}
       role={onTap ? 'button' : undefined} tabIndex={onTap ? 0 : undefined}

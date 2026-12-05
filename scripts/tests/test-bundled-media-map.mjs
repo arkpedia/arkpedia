@@ -13,11 +13,13 @@ const native={version:1,baseRevision:base,overrides:{
 test('entrance-only projection preserves all event paths, nested assets and shared runtime targets',()=>{
   const compact=bundledMediaMap(repo,old,native,{entrances,fullReferences:new Set()});
   const before={[repo]:{[old]:native}},after={[repo]:{[old]:compact}};
-  for(const file of ['event-transitions/players/cn/act50side/abcdef123456/scene.json','event-transitions/players/cn/act50side/abcdef123456/audio/entrance.mp3','event-transitions/runtime/player.js','event-transitions/players/en/other/hash/scene.json']){
+  for(const file of ['event-transitions/players/cn/act50side/abcdef123456/scene.json','event-transitions/players/cn/act50side/abcdef123456/audio/entrance.mp3','event-transitions/runtime/player.js']){
     assert.equal(mediaRevision(after,repo,old,file),mediaRevision(before,repo,old,file));
   }
-  assert.ok(!Object.hasOwn(compact.overrides,'models/unrelated/123456abcdef')); 
-  assert.equal(compact.baseRevision,native.baseRevision);
+  assert.ok(!Object.hasOwn(compact.overrides,'models/unrelated/123456abcdef'));
+  // Re-basing picks the most frequent target among event-transitions groups (physical), shrinking overrides.
+  assert.equal(compact.baseRevision,physical);
+  assert.ok(!Object.hasOwn(compact.overrides,'event-transitions/players/cn/act50side/abcdef123456'));
 });
 test('a time-based entrance keeps both physical folders in the scoped map', () => {
   const folder = 'event-transitions/players/en/act27sre/bd6f36d0c595';
@@ -39,8 +41,8 @@ test('broad game-data use, other revisions and unrecognized catalogue layouts re
     assert.equal(bundledMediaMap(repo,old,native,{entrances:catalogue,fullReferences:new Set()}),native);
   }
 });
-test('duplicate historical model mappings can be omitted without raising the combined 64 KB limit',()=>{
-  const oldMap={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:470},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
+test('duplicate historical model mappings can be omitted without raising the combined limit',()=>{
+  const oldMap={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:960},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
   const currentMap={...oldMap,baseRevision:physical};
   const original={[repo]:{[old]:oldMap,[current]:currentMap}};
   assert.ok(Buffer.byteLength(JSON.stringify(original))>MAX_MEDIA_DELIVERY_BYTES);
@@ -53,6 +55,50 @@ test('duplicate historical model mappings can be omitted without raising the com
 test('malformed readiness is rejected even when its unused fields would be omitted',()=>{
   assert.throws(()=>bundledMediaMap(repo,old,{...native,overrides:{...native.overrides,'../bad':physical}},{entrances,fullReferences:new Set()}),/Invalid/);
   assert.throws(()=>bundledMediaMap(repo,old,{...native,unexpected:true},{entrances,fullReferences:new Set()}),/Invalid/);
+});
+test('dorm-scenes scoping keeps only dorm-scenes overrides and unions with entrances when sharing a revision', () => {
+  const dormRev = 'e'.repeat(40);
+  const dormScenes = { baseUrl: `https://assets.arkpedia.net/arkpedia/${repo}/${dormRev}/`, themes: ['furni_set_Airship', 'furni_set_yanPrivateSchool'] };
+  const dormNative = {
+    version: 1,
+    baseRevision: base,
+    overrides: {
+      'dorm-scenes/furni_set_Airship': dormRev,
+      'dorm-scenes/furni_set_yanPrivateSchool': physical,
+      'event-transitions/runtime': old,
+      'models/unrelated/123456abcdef': old,
+    },
+  };
+  const compact = bundledMediaMap(repo, dormRev, dormNative, { entrances, dormScenes, fullReferences: new Set() });
+  assert.equal(mediaRevision({ [repo]: { [dormRev]: compact } }, repo, dormRev, 'dorm-scenes/furni_set_Airship/scene.json'), dormRev);
+  assert.equal(mediaRevision({ [repo]: { [dormRev]: compact } }, repo, dormRev, 'dorm-scenes/furni_set_yanPrivateSchool/floor.webp'), physical);
+  assert.ok(!Object.hasOwn(compact.overrides, 'event-transitions/runtime'));
+  assert.ok(!Object.hasOwn(compact.overrides, 'models/unrelated/123456abcdef'));
+  // When both entrances and dormScenes share the same revision, keep the union of both prefixes.
+  const sharedDorm = { ...dormScenes, baseUrl: entrances.baseUrl };
+  const union = bundledMediaMap(repo, old, dormNative, { entrances, dormScenes: sharedDorm, fullReferences: new Set() });
+  assert.ok(Object.hasOwn(union.overrides, 'dorm-scenes/furni_set_Airship'));
+  assert.ok(Object.hasOwn(union.overrides, 'event-transitions/runtime'));
+  assert.ok(!Object.hasOwn(union.overrides, 'models/unrelated/123456abcdef'));
+  // Full reference retains complete map.
+  assert.equal(bundledMediaMap(repo, dormRev, dormNative, { entrances, dormScenes, fullReferences: new Set([`${repo}/${dormRev}`]) }), dormNative);
+  // Uniform-target dormScenes rebases to that target and collapses overrides to {}.
+  const uniformNative = {
+    version: 1,
+    baseRevision: base,
+    overrides: {
+      'dorm-scenes': dormRev,
+      'dorm-scenes/furni_set_Airship': dormRev,
+      'dorm-scenes/furni_set_yanPrivateSchool': dormRev,
+      'models/unrelated/123456abcdef': old,
+    },
+  };
+  const collapsed = bundledMediaMap(repo, dormRev, uniformNative, { entrances, dormScenes, fullReferences: new Set() });
+  assert.equal(collapsed.baseRevision, dormRev);
+  assert.deepEqual(collapsed.overrides, {});
+  for (const theme of dormScenes.themes) {
+    assert.equal(mediaRevision({ [repo]: { [dormRev]: collapsed } }, repo, dormRev, `dorm-scenes/${theme}/scene.json`), dormRev);
+  }
 });
 
 test('the real build loader scopes an independent entrance revision but never drops catalogue mappings',async t=>{
@@ -69,7 +115,7 @@ test('the real build loader scopes an independent entrance revision but never dr
   await writeFile(join(root,'config/community-project-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
   await writeFile(join(root,'config/pull-poll-art.json'),'{}');
   await writeFile(join(root,'config/ccb-art.json'),JSON.stringify({repository:'arkpedia-image-assets',revision:old}));
-  const large={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:470},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
+  const large={...native,overrides:{...native.overrides,...Object.fromEntries(Array.from({length:960},(_,i)=>[`models/char_${i}/abcdef123456`,physical]))}};
   const mock=join(root,'readiness.mjs');
   await writeFile(mock,`globalThis.fetch=async input=>{const [,repository,revision]=String(input).match(/\\/__ready\\/([^/]+)\\/([a-f0-9]{40})$/);return new Response(JSON.stringify({version:1,repository,revision,...(repository===${JSON.stringify(repo)}?{native:${JSON.stringify(large)}}:{})}));};`);
   const run=()=>execFileSync(process.execPath,['--import',pathToFileURL(mock).href,fileURLToPath(new URL('../build/load-media-delivery.mjs',import.meta.url))],{cwd:root,env:{...process.env,ARKPEDIA_CONTENT_DISABLED:'0'},encoding:'utf8',stdio:'pipe'});

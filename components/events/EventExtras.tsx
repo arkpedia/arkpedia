@@ -1,7 +1,8 @@
-import { useState, type JSX } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import type { EventExtras } from '@/lib/events/tableRewards';
+import type { DormOperatorChibi } from '@/lib/events/dormTypes';
 import { REGIONAL_MATERIAL } from '@/lib/i18n/regionalMaterial';
 import Image, { ContentImg } from '@/components/content/ContentImage';
 import { PackButton } from './RewardDetails';
@@ -11,6 +12,7 @@ import { packDay } from '@/lib/events/packDay';
 import { packCosmeticPreview, type CosmeticEventExtras, type CosmeticPack, type CosmeticPreview } from '@/lib/events/cosmeticPreviews';
 export { packDay } from '@/lib/events/packDay';
 const PackArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
+const EventDormPreview = dynamic(() => import('./EventDormPreview'), { ssr: false });
 
 /*
  * The parts of an event's Rewards that are not a list to total: the packs sold for real money,
@@ -85,26 +87,72 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
   </>;
 }
 
-export function EventFurniture({ sets }: { sets: EventExtras['furniture'] }) {
+export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furniture']; chibis?: DormOperatorChibi[] }) {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
   return (
     <div className="event-extras">
-      {sets.map((set) => (
-        <article key={set.title} className="panel event-furniture-set">
-          <h3>{set.title}</h3>
-          <div className="event-furniture-overview">
-            {set.imagePath && <Image className="event-furniture-art" src={set.imagePath} alt={`${set.title} in-game shop artwork`} width={226} height={169} />}
+      {sets.map((set, index) => {
+        const totalAmbience = set.pieces.reduce((sum, piece) => sum + (piece.comfort ?? 0), 0);
+        return (
+          <article key={set.title} className="panel event-furniture-set">
+            <h3>{set.title}</h3>
+            {(set.imagePath || set.themeId || (index === 0 && chibis.length > 0)) && (
+              hydrated ? (
+                <EventDormPreview
+                  title={set.title}
+                  themeId={set.themeId}
+                  imagePath={set.imagePath}
+                  pieces={set.pieces}
+                  chibis={index === 0 ? chibis : []}
+                />
+              ) : (
+                <div className="event-dorm-preview">
+                  <div className="event-dorm-toolbar" />
+                  <div className="event-dorm-stage event-dorm-stage-3d">
+                    {set.imagePath ? (
+                      <Image
+                        src={set.imagePath}
+                        alt={`${set.title} in-game shop artwork`}
+                        fill
+                        sizes="(max-width: 960px) 100vw, 900px"
+                        style={{ objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div className="event-dorm-backdrop-fallback" />
+                    )}
+                  </div>
+                </div>
+              )
+            )}
             {set.description && <p className="event-furniture-description hint">{set.description}</p>}
-          </div>
-          <ul className="event-furniture-pieces">
-            {set.pieces.map((piece) => (
-              <li key={piece.id}>
-                <span className="event-furniture-piece-name">{piece.name}</span>
-                <span className="event-furniture-piece-meta">{[piece.obtain, piece.comfort != null ? `+${piece.comfort} Ambience` : null].filter(Boolean).join(' · ')}</span>
-              </li>
-            ))}
-          </ul>
-        </article>
-      ))}
+            <details className="event-furniture-details">
+              <summary className="event-furniture-details-summary">
+                <span className="event-furniture-details-title">Furniture pieces ({set.pieces.length})</span>
+                <span className="event-furniture-details-meta">
+                  {totalAmbience > 0 && <span>+{totalAmbience.toLocaleString('en-US')} Ambience</span>}
+                  <svg className="event-furniture-details-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+              </summary>
+              <ul className="event-furniture-pieces">
+                {set.pieces.map((piece) => (
+                  <li key={piece.id} className="event-furniture-piece-row">
+                    {piece.iconPath && (
+                      <Image className="event-furniture-piece-icon" src={piece.iconPath} alt="" width={36} height={36} />
+                    )}
+                    <div className="event-furniture-piece-copy">
+                      <span className="event-furniture-piece-name">{piece.name}</span>
+                      <span className="event-furniture-piece-meta">{[piece.obtain, piece.comfort != null ? `+${piece.comfort} Ambience` : null].filter(Boolean).join(' · ')}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </article>
+        );
+      })}
     </div>
   );
 }

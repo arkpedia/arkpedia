@@ -18,9 +18,10 @@ import { regionalArt, regionalSkinCollections, regionalRange, regionalScheduleSl
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
 import { readPublishedContentPageProps } from '@/lib/content/release';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
+import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Link from 'next/link';
 import { getEventCalendar, PREDICTED_GAP_DAYS } from '@/lib/home/frontPageContent';
 import { getBannerForEvent, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
@@ -50,6 +51,7 @@ import { withMaterialOrder } from '@/lib/content/materialOrderFallback';
 import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import PageHeader from '@/components/ui/PageHeader';
+import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import Rarity from '@/components/ui/Rarity';
@@ -64,7 +66,17 @@ import { eventTitle, isRerun } from '@/lib/events/eventName.mjs';
 import { furnitureKey } from '@/lib/events/furnitureName.mjs';
 import { announcedRewards } from '@/lib/events/announcements';
 import { RewardClick, RewardDetailsProvider, type ResolvedTicket } from '@/components/events/RewardDetails';
+import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { EventFurniture, EventLoginDays, EventNews, EventNotices, EventPacks, type LoginDetails } from '@/components/events/EventExtras';
+import dynamic from 'next/dynamic';
+import type { DormOperatorChibi } from '@/lib/events/dormTypes';
+
+const EventBannerChibiLounge = dynamic(
+  () => import('@/components/events/EventBannerChibiLounge'),
+  { ssr: false, loading: () => <div className="event-banner-chibi-stage" /> },
+);
+import type { ChibiFacings } from '@/lib/operators/chibi';
+import { readDataTable } from '@/lib/content/dataTable';
 import { RewardSummaryCard } from '@/components/events/RewardSummary';
 import { EventVideos } from '@/components/events/EventVideos';
 import EventModeOverview from '@/components/events/EventModeOverview';
@@ -125,25 +137,31 @@ interface Props {
   materialOrder: string[];
   /** The event's official videos (data/event-videos.json). Absent from a release compiled before them. */
   videos?: EventVideo[];
+  /** Base Spine chibis for the event's rate-up, welfare, and free operators (rendered in the interactive dorm preview). */
+  dormChibis?: DormOperatorChibi[];
+  /** Base Spine chibis for returning limited operators (used in per-row chibi showcase on semi-squashed screens). */
+  returningChibis?: DormOperatorChibi[];
 }
 
-type SectionKey = 'overview' | 'banner' | 'rewards' | 'skins' | 'furniture' | 'packs' | 'news' | 'pvs';
+type SectionKey = 'overview' | 'banner' | 'furniture' | 'rewards' | 'skins' | 'packs' | 'news' | 'pvs';
 
-// Events only expose sections with content.
+// Events only expose sections with content. Furniture sits directly after Operators.
 const SECTIONS: { key: SectionKey; label: string }[] = [
   { key: 'overview', label: 'Overview' },
   { key: 'banner', label: 'Operators' },
+  { key: 'furniture', label: 'Furniture' },
   { key: 'rewards', label: 'Rewards' },
   { key: 'skins', label: 'Skins' },
-  { key: 'furniture', label: 'Furniture' },
   { key: 'packs', label: 'Packs' },
   /* The rest of the event's official announcement: a Sanity limit raised, a recruitment pool, a
      store's redeemables, a Kernel Locating banner (build-event-rewards.mjs `news`). */
   { key: 'news', label: 'News' },
-  /* The event's PVs and the official videos made for it, from the official YouTube channels
-     (scripts/sync/sync-official-videos.mjs): a thumbnail each until the reader presses play. */
+  /* The event's PVs and the official videos made for it, from official channels
+     (YouTube for Global, Bilibili for CN-only events): a thumbnail each until the reader presses play. */
   { key: 'pvs', label: 'PVs' },
 ];
+
+const INITIAL_SKIN_BATCH = 12;
 
 /** The page's address with this hash, without a scroll or a history entry. */
 function setLink(hash: string) {
@@ -253,6 +271,8 @@ export default function EventDetailPage({
   summary = null,
   rewardNote = null,
   videos = [],
+  dormChibis = [],
+  returningChibis = [],
 }: Props) {
   const contentUrl = useContentUrl();
   const pageMusic = useReleaseTable<PageMusicTable>('page-music');
@@ -302,31 +322,37 @@ export default function EventDetailPage({
     pvs: videos.length > 0,
   };
   const sections = SECTIONS.filter(({ key }) => availableSections[key]);
-  const [chosenSection, setActiveSection] = useState<SectionKey | null>(sections[0]?.key ?? null);
-  /* The section on screen: the one chosen if this event has it, else the event's
-     first. Null only when nothing is linked at all -- that event shows its one hint
-     and no section body. It fell back to 'banner' before, so an event with nothing
-     linked said "No banner, reward store or skins are linked" AND "No banner linked
-     to this event" (scripts/tests/test-event-page-sections.ts). Derived rather than
-     stored, so it also follows a client-side move to an event with other sections. */
-  const activeSection = sections.find((section) => section.key === chosenSection)?.key ?? sections[0]?.key ?? null;
-  /* Switching from Rewards (tall) to Skins (short) near the bottom of the page used to
-     clamp the scroll and throw the tab row 435px down the screen at 390. The Anti-Page
-     Jump rule's handler pattern (arkpedia-ui skill): the press works out how tall the
-     panel must stay for the document to still reach the bottom of the reader's screen,
-     and that hold is applied as the panel's min-height in the same render as the new
-     tab, so the page is never shorter than the reader's position and there is nothing
-     to clamp. It is only what this position needs (nothing at the top of the page), and
-     it melts as the reader scrolls back up. useHeightFloor, which reserves after the
-     switch, lost the race with the clamp here and still moved the tab row 150px at 390;
-     holding the tallest tab for good left a screen of nothing under Banner. Per event.
-     components/ui/useSwitchHold is that pattern, shared with /schedule. */
+  const [activeSection, setActiveSection] = useState<SectionKey | null>(sections[0]?.key ?? null);
+  const [navStuck, setNavStuck] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const navSentinelRef = useRef<HTMLDivElement>(null);
+  const stickyNavRef = useRef<HTMLDivElement>(null);
   const hold = useSwitchHold(name);
-  function changeSection(next: SectionKey) {
-    hold.capture();
-    setActiveSection(next);
-    setLink(eventLink(next, activeRewardTab, rewardTabs));
-  }
+
+  useEffect(() => {
+    const sentinel = navSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+    const siteNavHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setNavStuck(!entry.isIntersecting && entry.boundingClientRect.top <= siteNavHeight + 2);
+      },
+      { rootMargin: `-${siteNavHeight}px 0px 0px 0px`, threshold: 0 },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [name, sections.length]);
+
+  const scrollToSection = useCallback((key: SectionKey, behavior: ScrollBehavior = 'smooth') => {
+    const target = document.getElementById(`event-section-panel-${key}`);
+    if (!target) return;
+    const siteNavHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
+    const stickyHeight = stickyNavRef.current?.getBoundingClientRect().height || 44;
+    const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - siteNavHeight - stickyHeight - 12);
+    window.scrollTo({ top, behavior });
+  }, []);
+
   const activeImage = shownImages[0];
   const displayTitle = eventTitle(name).replace(/\s+Rerun$/i, '');
   const eventKind = /^\[([^\]]+)\]/.exec(name)?.[1];
@@ -338,79 +364,290 @@ export default function EventDetailPage({
   /* The reward tab on screen, derived like the section: an event whose rewards are only
      an announcement has no All and opens on its first tab. */
   const activeRewardTab = shownRewardTab(chosenRewardTab, rewardTabs) ?? ALL_TAB;
-  /* A store is a long grid and the All card a short one: the same hold as a section
-     change, taken in the handler, so the switch cannot shorten the page under the
-     reader. */
+  function jumpToSection(next: SectionKey) {
+    setActiveSection(next);
+    setLink(eventLink(next, activeRewardTab, rewardTabs));
+    scrollToSection(next, 'smooth');
+  }
   function changeRewardTab(next: string) {
     hold.capture();
     setRewardTab(next);
     setLink(eventLink('rewards', next, rewardTabs));
   }
-  /* A link names the section and reward tab it shows (#skins, #rewards/packs), so a shared link
-     opens on what the reader was looking at. Read once the page is on screen, and kept in step
-     with the tabs by replaceState, which neither scrolls nor adds history. readEventLink reads
-     the hash as it stands: a '%' in it can no longer throw and take the page down. */
+
+  /* Deep links (#banner, #furniture, #rewards, #rewards/packs, #skins, #packs, #news, #pvs)
+     select any reward sub-tab and jump smoothly to the target section. */
   useEffect(() => {
-    const follow = () => {
-      const link = readEventLink(window.location.hash, sections.map((s) => s.key), rewardTabs);
+    const sectionKeys = sections.map((s) => s.key);
+    const follow = (instant = false) => {
+      const link = readEventLink(window.location.hash, sectionKeys, rewardTabs);
       if (!link) return;
       setActiveSection(link.section);
       if (link.rewardTab !== undefined) setRewardTab(link.rewardTab);
+      requestAnimationFrame(() => scrollToSection(link.section, instant ? 'auto' : 'smooth'));
     };
-    follow();
-    // A link to another tab of this page followed in place (replaceState fires no hashchange).
-    window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
-    // Per event: the tabs keep the link in step after that.
+    if (window.location.hash) follow(true);
+    else setActiveSection(sections[0]?.key ?? null);
+    const onHash = () => follow(false);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name]);
+
+  /* Scroll-spy via requestAnimationFrame: highlights the current section in the sticky navbar
+     without mutating history or stealing focus while scrolling. */
+  useEffect(() => {
+    const root = contentRef.current;
+    if (!root || sections.length <= 1) return;
+    let frame = 0;
+    const updateSection = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const siteNavHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
+        const stickyHeight = stickyNavRef.current?.getBoundingClientRect().height || 44;
+        const edge = siteNavHeight + stickyHeight + 28;
+        const nodes = Array.from(root.querySelectorAll<HTMLElement>('[data-event-section]'));
+        if (nodes.length === 0) return;
+        const scrollRoot = document.documentElement;
+        const atEnd = scrollRoot.scrollHeight > window.innerHeight
+          && scrollRoot.scrollHeight - window.innerHeight - window.scrollY <= 4;
+        const current = atEnd
+          ? nodes[nodes.length - 1]
+          : nodes.filter((node) => node.getBoundingClientRect().top <= edge).pop() ?? nodes[0];
+        const key = current?.dataset.eventSection as SectionKey | undefined;
+        if (key) setActiveSection(key);
+      });
+    };
+    window.addEventListener('scroll', updateSection, { passive: true });
+    window.addEventListener('resize', updateSection);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', updateSection);
+      window.removeEventListener('resize', updateSection);
+    };
+  }, [name, sections.length]);
+
   const rewardTotals = computeRewardTotals(rewardStores, materialOrder);
-  /* A release compiled before the note's text carries `true`: that still hid the lineup, but drew
-     an empty hint where "Lineup to be confirmed." belongs. */
   const pendingNote = typeof lineupPending === 'string' ? lineupPending : lineupPending ? lineupPendingNote({}) : null;
-  // Every block of the tab apart, each under its own name when there are several (two sign-ins,
-  // two stores, the banner's gift and its free rolls): never one grid that repeats an item.
   const activeStores = rewardStores.filter((s) => s.type === activeRewardTab);
 
-  const [activeSkin, setActiveSkin] = useState<Skin | null>(null);
+  const [activeSkinKey, setActiveSkinKey] = useState<string | null>(null);
+  const [shownSkinsCount, setShownSkinsCount] = useState(INITIAL_SKIN_BATCH);
+  useEffect(() => { setShownSkinsCount(INITIAL_SKIN_BATCH); }, [name]);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const [previewSceneOpen, setPreviewSceneOpen] = useState(false);
   const closePreview = useCallback(() => setPreview(null), []);
   const visibleShops = regionalSkinCollections(outfitShops, schedule, server);
   const shopKeys = new Set(visibleShops.flatMap(shop => shop.skinIds));
-  const skinCards = (items: Skin[]) => (
-    <div className="event-detail-skins">
-      {items.map((skin) => {
-        const prices = parsePrices(skin.howToObtain);
-        return (
-          <button
-            type="button"
-            key={skinKey(skin)}
-            className="btn-bare event-detail-skin-item"
-            onClick={() => setActiveSkin(skin)}
-          >
-            {skin.image && (
-              <Image src={skin.image} alt={skin.name} width={120} height={160} style={{ objectFit: 'cover' }} />
-            )}
-            <span>{skin.model ? `${skin.model} - ${skin.name}` : skin.name}</span>
-            {prices.length > 0 ? (
-              <span className="hint">
-                <PriceDisplay prices={prices} />
-              </span>
-            ) : skin.howToObtain ? (
-              <span className="hint">{skin.howToObtain}</span>
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
-  );
+
+  // Stable visual order of skins across outfit shops + remaining skins, for prev/next cycling.
+  const orderedSkins = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Skin[] = [];
+    for (const shop of visibleShops) {
+      for (const skin of skins) {
+        const k = skinKey(skin);
+        if (shop.skinIds.includes(k) && !seen.has(k)) { seen.add(k); list.push(skin); }
+      }
+    }
+    for (const skin of skins) {
+      const k = skinKey(skin);
+      if (!seen.has(k)) { seen.add(k); list.push(skin); }
+    }
+    return list;
+  }, [skins, visibleShops]);
+
+  const activeSkinIndex = activeSkinKey ? orderedSkins.findIndex((s) => skinKey(s) === activeSkinKey) : -1;
+  const activeSkin = activeSkinIndex >= 0 ? orderedSkins[activeSkinIndex] : null;
+  const cycleSkin = useCallback((delta: number) => {
+    if (orderedSkins.length <= 1 || activeSkinIndex < 0) return;
+    const nextIndex = (activeSkinIndex + delta + orderedSkins.length) % orderedSkins.length;
+    setActiveSkinKey(skinKey(orderedSkins[nextIndex]));
+  }, [orderedSkins, activeSkinIndex]);
+
+  const skinCards = (items: Skin[], limit?: number) => {
+    const slice = limit !== undefined ? items.slice(0, limit) : items;
+    if (slice.length === 0) return null;
+    return (
+      <div className="event-detail-skins">
+        {slice.map((skin) => {
+          const prices = parsePrices(skin.howToObtain);
+          return (
+            <button
+              type="button"
+              key={skinKey(skin)}
+              className="btn-bare event-detail-skin-item"
+              aria-haspopup="dialog"
+              onClick={() => setActiveSkinKey(skinKey(skin))}
+            >
+              <div className="event-detail-skin-art">
+                {skin.image && (
+                  <ResponsiveSkinArtwork
+                    src={skin.image}
+                    alt={skin.name}
+                    width={480}
+                    height={360}
+                    sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 230px"
+                  />
+                )}
+              </div>
+              <span className="event-detail-skin-name">{skin.model ? `${skin.model} — ${skin.name}` : skin.name}</span>
+              {prices.length > 0 ? (
+                <span className="hint">
+                  <PriceDisplay prices={prices} />
+                </span>
+              ) : skin.howToObtain ? (
+                <span className="hint">{skin.howToObtain}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
 
   /* The banner card's title: its name, its leading tag ("[Celebration]") apart on the right. */
   const bannerTag = bannerName ? /^\[([^\]]+)\]\s*/.exec(bannerName) : null;
   const bannerTitle = { title: bannerName ? bannerName.slice(bannerTag?.[0].length ?? 0) : '', tag: bannerTag?.[1] ?? null };
-  /* A line each under the banner: the welfare operators, then the free ones its rewards give. */
   const extraOperators = [...welfareOperators.map(op => ({ ...op, kind: 'welfare' as const })), ...rewardOperators.map(op => ({ ...op, kind: 'free' as const }))];
+  const bannerRateGroups = splitEventBannerRates(featuredOperators);
+  const [wideBanner, setWideBanner] = useState<boolean>(() => Boolean(shownBannerImage && (releaseTiming === 'estimated' || /[-_]cn\./i.test(shownBannerImage))));
+  useEffect(() => {
+    setWideBanner(Boolean(shownBannerImage && (releaseTiming === 'estimated' || /[-_]cn\./i.test(shownBannerImage))));
+  }, [shownBannerImage, releaseTiming]);
+  const usePanoramicLayout = wideBanner && Boolean(shownBannerImage);
+  const [isSemiSquashed, setIsSemiSquashed] = useState(false);
+  const [inlineChibiHint, setInlineChibiHint] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 740px) and (max-width: 959px)');
+    setIsSemiSquashed(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsSemiSquashed(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  const chibiByName = useMemo(() => {
+    const map = new Map<string, DormOperatorChibi>();
+    for (const c of [...dormChibis, ...returningChibis]) {
+      const k = c.name.toLowerCase();
+      if (!map.has(k)) map.set(k, c);
+    }
+    return map;
+  }, [dormChibis, returningChibis]);
+
+  const chibisForNames = useCallback((names: readonly string[]) => {
+    const out: DormOperatorChibi[] = [];
+    for (const opName of names) {
+      const found = chibiByName.get(opName.toLowerCase());
+      if (found && !out.some((c) => c.name === found.name)) out.push(found);
+    }
+    return out;
+  }, [chibiByName]);
+
+  const allBannerChibis = useMemo(() => {
+    const ordered = chibisForNames([
+      ...bannerRateGroups.featured.map((op) => op.name),
+      ...bannerRateGroups.returning.map((op) => op.name),
+      ...welfareOperators.map((op) => op.name),
+      ...rewardOperators.map((op) => op.name),
+    ]);
+    for (const c of [...dormChibis, ...returningChibis]) {
+      if (!ordered.some((existing) => existing.name === c.name)) ordered.push(c);
+    }
+    return ordered;
+  }, [chibisForNames, bannerRateGroups, welfareOperators, rewardOperators, dormChibis, returningChibis]);
+
+  const renderLineupBody = (tiles: ReactNode, names: readonly string[]) => {
+    const groupChibis = isSemiSquashed ? chibisForNames(names) : [];
+    if (groupChibis.length === 0) return tiles;
+    return (
+      <div className="event-lineup-with-chibis">
+        {tiles}
+        <EventBannerChibiLounge chibis={groupChibis} compact onStatusChange={setInlineChibiHint} />
+      </div>
+    );
+  };
+
+  const showSemiSquashedHint = isSemiSquashed && chibiByName.size > 0;
+  const hasRateUpHeader = !pendingNote && bannerRateGroups.featured.length > 0;
+  const semiSquashedHintEl = showSemiSquashedHint ? (
+    <span className="event-banner-chibis-hint event-lineup-chibi-hint" aria-live="polite">
+      {inlineChibiHint ?? 'Tap chibis to interact'}
+    </span>
+  ) : null;
+
+  const welfareAndFreeLineups = (
+    <>
+      {welfareOperators.length > 0 && (
+        <div className="event-detail-lineup">
+          <h4>
+            {welfareOperators.length > 1 ? 'Welfare operators' : 'Welfare operator'}
+            {!hasRateUpHeader && semiSquashedHintEl}
+          </h4>
+          {renderLineupBody(
+            <div className="event-detail-featured-ops">
+              {welfareOperators.map((op) => (
+                <OperatorTile key={`welfare-${op.name}`} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
+                  {op.rarity >= 1 && op.rarity <= 6 && (
+                    <span className="event-detail-featured-meta"><Rarity n={op.rarity as 1 | 2 | 3 | 4 | 5 | 6} /></span>
+                  )}
+                  <span className="event-detail-extra-how"><Words text={op.task ?? op.source} /></span>
+                </OperatorTile>
+              ))}
+            </div>,
+            welfareOperators.map((op) => op.name),
+          )}
+        </div>
+      )}
+      {rewardOperators.length > 0 && (
+        <div className="event-detail-lineup">
+          <h4>{rewardOperators.length > 1 ? 'Free operators' : 'Free operator'}</h4>
+          {renderLineupBody(
+            <div className="event-detail-featured-ops">
+              {rewardOperators.map((op) => (
+                <OperatorTile key={`free-${op.name}`} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
+                  {op.rarity >= 1 && op.rarity <= 6 && (
+                    <span className="event-detail-featured-meta"><Rarity n={op.rarity as 1 | 2 | 3 | 4 | 5 | 6} /></span>
+                  )}
+                  <span className="event-detail-extra-how"><Words text={op.task ?? op.source} /></span>
+                </OperatorTile>
+              ))}
+            </div>,
+            rewardOperators.map((op) => op.name),
+          )}
+        </div>
+      )}
+    </>
+  );
+  const ticketEntries = Object.entries(tickets);
+  const selectorCallout = ticketEntries.length > 0 ? (
+    <div className="panel event-selector-callout">
+      <div className="event-selector-callout-head">
+        <div>
+          <h4 className="event-selector-callout-title">Selector Tickets</h4>
+          <p className="hint">Inspect selectable 6★ operators for this event&apos;s selector tickets.</p>
+        </div>
+        <Link className="ghost btn-sm" prefetch={false} href="/selector-tickets">
+          Selector Guide ↗
+        </Link>
+      </div>
+      <div className="event-selector-callout-list">
+        {ticketEntries.map(([ticketName, detail]) => (
+          <RewardClick key={ticketName} name={ticketName} className="panel event-selector-callout-item">
+            {detail.iconPath && (
+              <Image className="event-selector-callout-icon" src={detail.iconPath} alt="" width={40} height={40} />
+            )}
+            <span className="event-selector-callout-copy">
+              <span className="event-selector-callout-name">{ticketDisplayName(ticketName)}</span>
+              <span className="hint">{detail.operators.length} selectable operators</span>
+            </span>
+          </RewardClick>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
 
   const metaPath = `/events/${encodeURIComponent(name)}`;
@@ -437,84 +674,145 @@ export default function EventDetailPage({
       />
 
       <main className="event-detail-layout">
-        {/* Every tab shares the full reading frame and the same navigation edge. */}
-        <div className="event-detail-right" ref={hold.ref} style={hold.style}>
-          {((sections.length > 1 && activeSection) || launchCard || isObliteration) && <div className="event-detail-nav">
-            {sections.length > 1 && activeSection && <Tabs<SectionKey>
-                label="Event sections"
-                id="event-section"
-                className="event-detail-tabs"
-                value={activeSection}
-                onChange={changeSection}
-                options={sections.map((section) => ({ value: section.key, label: section.label }))}
-              />}
-            {isObliteration ? <ObliterationActions>{launchAction}</ObliterationActions> : launchAction}
-          </div>}
-          {activeSection === 'overview' && mode && (
-            <section className="op-section" {...tabPanelProps('event-section', 'overview')}>
-              <EventModeOverview mode={mode} />
-            </section>
+        {/* Scrollable page with a sticky jump-point navbar; all available sections render sequentially. */}
+        <div className="event-detail-right" ref={contentRef}>
+          {((sections.length > 1 && activeSection) || launchCard || isObliteration) && (
+            <>
+              <div ref={navSentinelRef} className="event-nav-sentinel" aria-hidden="true" />
+              <div ref={stickyNavRef} className="event-detail-sticky-nav" data-stuck={navStuck ? 'true' : undefined}>
+                <div className="event-detail-nav">
+                  {sections.length > 1 && activeSection && (
+                    <nav className="event-jump-nav" aria-label="Event sections">
+                      {sections.map((section) => (
+                        <button
+                          key={section.key}
+                          type="button"
+                          id={`event-section-tab-${section.key}`}
+                          className="btn-bare event-jump-link"
+                          aria-current={activeSection === section.key ? 'true' : undefined}
+                          onClick={() => jumpToSection(section.key)}
+                        >
+                          {section.label}
+                        </button>
+                      ))}
+                    </nav>
+                  )}
+                  {isObliteration ? <ObliterationActions>{launchAction}</ObliterationActions> : launchAction}
+                </div>
+              </div>
+            </>
           )}
           {sections.length === 0 && <p className={activeImage ? 'notice' : 'hint'}>No banner, reward store or skins are linked to this event yet.</p>}
 
-          {activeSection === 'banner' && (bannerName || extraOperators.length > 0) && (
-            <section className="op-section event-detail-operators" {...tabPanelProps('event-section', 'banner')}>
-              {/* One card: the banner's name and tag, its art beside its rate-up and returning
-                  limited lineups, then a line per operator the event gives (welfare, free). Every
-                  operator opens the operator preview. */}
+          {availableSections.overview && mode && (
+            <section id="event-section-panel-overview" data-event-section="overview" className="op-section">
+              <EventModeOverview mode={mode} />
+            </section>
+          )}
+
+          {availableSections.banner && (bannerName || extraOperators.length > 0) && (
+            <section id="event-section-panel-banner" data-event-section="banner" className="op-section event-detail-operators">
+              {/* One card: banner name and tag, banner art beside rate-up, returning limited,
+                  and welfare/free operator lineups. Every operator opens the operator preview. */}
               <div className="panel event-section-card artwork-glass event-banner-card">
-                {bannerName && <>
+                {bannerName ? <>
                   <div className="event-section-head">
                     <h3 className="entity-title entity-title-name">{bannerTitle.title}</h3>
                     <div className="event-banner-actions">
-                      <Link className="ghost btn-sm" prefetch={false} href={`/gacha-simulator?banner=${encodeURIComponent(bannerName)}`}>Open in Gacha Simulator</Link>
+                      <a
+                        className="ghost btn-sm"
+                        href={`/gacha-simulator?banner=${encodeURIComponent(bannerName)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open in Gacha Simulator ↗
+                      </a>
                       {bannerTitle.tag && <span className="event-banner-tag">[{bannerTitle.tag}]</span>}
                     </div>
                   </div>
-                  <div className="event-banner-body">
-                    {/* The frame stays when the art is not published yet, empty at the
-                        same size, rather than the card closing up around it. */}
-                    <div className="event-detail-banner-art-wrap">
-                      {shownBannerImage && <Image src={shownBannerImage} alt={bannerName} fill sizes="(max-width: 960px) 100vw, 680px" style={{ objectFit: 'contain' }} />}
+                  <div className={`event-banner-body${usePanoramicLayout ? ' is-panoramic' : ' is-balanced-two'}`}>
+                    <div className="event-banner-media">
+                      {/* Natural proportions when art is published (no grey letterbox on wide CN banners);
+                          holds a 1024/559 placeholder frame only when art is not published yet. */}
+                      <div className={`event-detail-banner-art-wrap${shownBannerImage ? '' : ' is-empty'}`}>
+                        {shownBannerImage && (
+                          <Image
+                            src={shownBannerImage}
+                            alt={bannerName}
+                            width={1560}
+                            height={500}
+                            sizes={usePanoramicLayout ? '(max-width: 1200px) 100vw, 1152px' : '(max-width: 960px) 100vw, 680px'}
+                            className="event-detail-banner-art-img"
+                            onLoad={(e) => {
+                              const img = e.currentTarget;
+                              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                                setWideBanner(img.naturalWidth / img.naturalHeight >= 2.2);
+                              }
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
-                    <div className="event-banner-lineups">
+                    <div className={usePanoramicLayout ? 'event-banner-panoramic-row' : 'event-banner-lineups'}>
                       {pendingNote ? <p className="hint">{pendingNote}</p>
-                        : Object.entries(splitEventBannerRates(featuredOperators)).map(([group, operators]) => operators.length > 0 && <div key={group} className="event-detail-lineup">
-                          <h4>{group === 'returning' ? <>Returning limited <InfoPopover label="About returning limited operators"><p>{RETURNING_LIMITED_NOTE}</p></InfoPopover></> : 'Rate-up operators'}</h4>
-                          <div className="event-detail-featured-ops">
-                            {operators.map(op => <OperatorTile key={`${op.rarity}-${op.name}`} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
-                              <span className="event-detail-featured-meta">
-                                <Rarity n={op.rarity} />
-                                {op.percent !== null && <><span aria-hidden="true">·</span><span className="event-detail-featured-pct">{+op.percent.toFixed(1)}%</span></>}
-                              </span>
-                            </OperatorTile>)}
+                        : Object.entries(bannerRateGroups).map(([group, operators]) => operators.length > 0 && (
+                          <div key={group} className="event-detail-lineup">
+                            <h4>
+                              {group === 'returning' ? <>Returning limited <InfoPopover label="About returning limited operators"><p>{RETURNING_LIMITED_NOTE}</p></InfoPopover></> : 'Rate-up operators'}
+                              {group === 'featured' && semiSquashedHintEl}
+                            </h4>
+                            {renderLineupBody(
+                              <div className="event-detail-featured-ops">
+                                {operators.map(op => <OperatorTile key={`${op.rarity}-${op.name}`} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
+                                  <span className="event-detail-featured-meta">
+                                    <Rarity n={op.rarity} />
+                                    {op.percent !== null && <><span aria-hidden="true">·</span><span className="event-detail-featured-pct">{+op.percent.toFixed(1)}%</span></>}
+                                  </span>
+                                </OperatorTile>)}
+                              </div>,
+                              operators.map((op) => op.name),
+                            )}
                           </div>
-                        </div>)}
+                        ))}
+                      {welfareAndFreeLineups}
+                      {!isSemiSquashed && usePanoramicLayout && !bannerRateGroups.returning.length && allBannerChibis.length > 0 && (
+                        <EventBannerChibiLounge chibis={allBannerChibis} />
+                      )}
                     </div>
                   </div>
-                </>}
-                {extraOperators.length > 0 && <ul className="event-banner-extras" aria-label="Operators the event gives">
-                  {extraOperators.map(op => <li key={`${op.kind}-${op.name}`}>
-                    <span className="event-banner-extra-label">{op.kind === 'welfare' ? 'Welfare operator' : 'Free operator'}</span>
-                    <button type="button" className="btn-bare event-banner-extra" aria-haspopup="dialog" aria-label={`${op.name}: operator preview`}
-                      onClick={() => setPreview({ name: op.name, icon: iconPathFor(op.name, op.rarity), rarity: op.rarity })}>
-                      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={56} height={56} className={`tier-${op.rarity}`} />
-                      <span className="event-banner-extra-name">{op.name}</span>
-                      <span className="event-banner-sep" aria-hidden="true" />
-                      {op.rarity >= 1 && op.rarity <= 6 ? <Rarity n={op.rarity as 1 | 2 | 3 | 4 | 5 | 6} /> : <span />}
-                      <span className="event-banner-sep" aria-hidden="true" />
-                      <span className="event-banner-extra-how"><Words text={op.task ?? op.source} /></span>
-                    </button>
-                  </li>)}
-                </ul>}
+                  {!isSemiSquashed && (!usePanoramicLayout || bannerRateGroups.returning.length > 0) && allBannerChibis.length > 0 && (
+                    <EventBannerChibiLounge chibis={allBannerChibis} className="event-banner-chibis-footer" />
+                  )}
+                </> : (
+                  <>
+                    <div className="event-section-head">
+                      <h3 className="entity-title entity-title-name">Operators</h3>
+                    </div>
+                    <div className="event-banner-lineups">
+                      {welfareAndFreeLineups}
+                    </div>
+                    {!isSemiSquashed && allBannerChibis.length > 0 && (
+                      <EventBannerChibiLounge chibis={allBannerChibis} className="event-banner-chibis-footer" />
+                    )}
+                  </>
+                )}
               </div>
               {preview && <LazyOperatorPreview key={preview.name} item={preview} onClose={closePreview} nativeModal />}
             </section>
           )}
 
-          {activeSection === 'rewards' && (
-            <section className="op-section" {...tabPanelProps('event-section', 'rewards')}>
+          {availableSections.furniture && (
+            <section id="event-section-panel-furniture" data-event-section="furniture" className="op-section">
               <div className="panel event-section-card artwork-glass">
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">Furniture</h3></div>
+                <EventFurniture sets={extras.furniture} chibis={dormChibis} />
+              </div>
+            </section>
+          )}
+
+          {availableSections.rewards && (
+            <section id="event-section-panel-rewards" data-event-section="rewards" className="op-section">
+              <div className="panel event-section-card artwork-glass" ref={hold.ref} style={hold.style}>
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">Rewards</h3></div>
                 {/* Older prepared releases coupled the CN reward notice to date confirmation.
                     The page header owns date status; this note describes reward provenance. */}
@@ -547,58 +845,78 @@ export default function EventDetailPage({
                       ? activeStores.map((store) => (
                         <div key={store.name} className="event-reward-block">
                           <h3 className="event-reward-block-title">{store.name}</h3>
+                          {store.note && <p className="hint">{store.note}</p>}
                           {loginDetails[store.name]?.days.length
                             ? <EventLoginDays details={loginDetails[store.name]} />
                             : <>{loginDetails[store.name]?.description && <p className="hint">{loginDetails[store.name].description}</p>}<RewardStorePanelGrid items={store.items} /></>}
                         </div>
                       ))
-                      : <RewardStorePanelGrid items={activeStores[0]?.items ?? []} />
+                      : <>
+                        {activeStores[0]?.note && <p className="hint">{activeStores[0].note}</p>}
+                        {activeStores[0] && loginDetails[activeStores[0].name]?.days.length
+                          ? <EventLoginDays details={loginDetails[activeStores[0].name]} />
+                          : <RewardStorePanelGrid items={activeStores[0]?.items ?? []} />}
+                      </>
                   )}
                 </div>
+                {selectorCallout}
               </div>
             </section>
           )}
 
-          {activeSection === 'skins' && (
-            <section className="op-section" {...tabPanelProps('event-section', 'skins')}>
+          {availableSections.skins && (
+            <section id="event-section-panel-skins" data-event-section="skins" className="op-section">
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">Skins</h3></div>
                 {globalPredicted && <p className="hint">CN outfit inventory; Global availability awaits confirmation.</p>}
-                {visibleShops.map(shop => (
-                  <section key={shop.id}>
-                    <h3>{shop.name.slice(name.length + 3)}</h3>
-                    <p className="hint">
-                      {shop.start} – {shop.end}{shop.estimated && (shop.sourceRegion === 'cn' ? ' · CN estimate' : ' · Estimated')}
-                      {shop.source && <> · <a href={shop.source} target="_blank" rel="noreferrer">Shop notice ↗</a></>}
-                    </p>
-                    {skinCards(skins.filter(skin => shop.skinIds.includes(skinKey(skin))))}
-                  </section>
-                ))}
-                {skinCards(skins.filter(skin => !shopKeys.has(skinKey(skin))))}
+                {(() => {
+                  let remaining = shownSkinsCount;
+                  const shopBlocks = visibleShops.map((shop) => {
+                    const matched = skins.filter((skin) => shop.skinIds.includes(skinKey(skin)));
+                    if (matched.length === 0 || remaining <= 0) return null;
+                    const take = Math.min(remaining, matched.length);
+                    remaining -= take;
+                    return (
+                      <section key={shop.id} className="event-skin-shop-group">
+                        <h3>{shop.name.slice(name.length + 3)}</h3>
+                        <p className="hint">
+                          {shop.start} – {shop.end}{shop.estimated && (shop.sourceRegion === 'cn' ? ' · CN estimate' : ' · Estimated')}
+                          {shop.source && <> · <a href={shop.source} target="_blank" rel="noreferrer">Shop notice ↗</a></>}
+                        </p>
+                        {skinCards(matched, take)}
+                      </section>
+                    );
+                  });
+                  const otherSkins = skins.filter((skin) => !shopKeys.has(skinKey(skin)));
+                  const otherTake = Math.max(0, Math.min(remaining, otherSkins.length));
+                  return (
+                    <>
+                      {shopBlocks}
+                      {otherTake > 0 && skinCards(otherSkins, otherTake)}
+                      <LoadOnScroll
+                        shown={Math.min(shownSkinsCount, orderedSkins.length)}
+                        total={orderedSkins.length}
+                        onMore={() => setShownSkinsCount((count) => count + INITIAL_SKIN_BATCH)}
+                      />
+                    </>
+                  );
+                })()}
               </div>
             </section>
           )}
 
-          {activeSection === 'furniture' && (
-            <section className="op-section" {...tabPanelProps('event-section', 'furniture')}>
-              <div className="panel event-section-card artwork-glass">
-                <div className="event-section-head"><h3 className="entity-title entity-title-name">Furniture</h3></div>
-                <EventFurniture sets={extras.furniture} />
-              </div>
-            </section>
-          )}
-
-          {activeSection === 'packs' && (
-            <section className="op-section" {...tabPanelProps('event-section', 'packs')}>
+          {availableSections.packs && (
+            <section id="event-section-panel-packs" data-event-section="packs" className="op-section">
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">Packs</h3></div>
                 <EventPacks groups={extras.packs} preview={cosmeticPreview} onPreviewOpenChange={setPreviewSceneOpen} />
+                {!availableSections.rewards && selectorCallout}
               </div>
             </section>
           )}
 
-          {activeSection === 'news' && (
-            <section className="op-section" {...tabPanelProps('event-section', 'news')}>
+          {availableSections.news && (
+            <section id="event-section-panel-news" data-event-section="news" className="op-section">
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">News</h3></div>
                 <EventNews news={news} board={board} />
@@ -606,8 +924,8 @@ export default function EventDetailPage({
             </section>
           )}
 
-          {activeSection === 'pvs' && (
-            <section className="op-section" {...tabPanelProps('event-section', 'pvs')}>
+          {availableSections.pvs && (
+            <section id="event-section-panel-pvs" data-event-section="pvs" className="op-section">
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">PVs</h3></div>
                 <EventVideos videos={videos} run={isRerun(name) ? 'rerun' : 'launch'} />
@@ -619,8 +937,14 @@ export default function EventDetailPage({
       </main>
       </div>
 
-      {activeSkin && <SkinDetailDialog key={activeSkin.name} skin={activeSkin} onClose={() => setActiveSkin(null)}
-        footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(activeSkin.name)}`}>View in outfit gallery</Link>} />}
+      {activeSkin && <SkinDetailDialog
+        skin={activeSkin}
+        onClose={() => setActiveSkinKey(null)}
+        onPrev={orderedSkins.length > 1 ? () => cycleSkin(-1) : undefined}
+        onNext={orderedSkins.length > 1 ? () => cycleSkin(1) : undefined}
+        positionLabel={orderedSkins.length > 1 ? `${activeSkinIndex + 1} / ${orderedSkins.length}` : undefined}
+        footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(activeSkin.name)}`}>View in outfit gallery</Link>}
+      />}
       {openLaunchCard && <EventStartTimesDialog card={openLaunchCard} onClose={() => setOpenLaunchCard(null)} />}
 
     </RewardDetailsProvider>
@@ -638,6 +962,64 @@ export const getStaticPaths: GetStaticPaths = async () => {
     fallback: 'blocking',
   };
 };
+
+async function resolveChibisByNames(candidateNames: readonly string[], limit = 5): Promise<DormOperatorChibi[]> {
+  const uniqueNames: string[] = [];
+  const seen = new Set<string>();
+  for (const opName of candidateNames) {
+    const key = opName.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueNames.push(opName);
+    }
+  }
+  if (uniqueNames.length === 0) return [];
+  let chibiIndex: Record<string, ChibiFacings>;
+  try {
+    chibiIndex = process.env.ARKPEDIA_WORKER === '1'
+      ? readDataTable<Record<string, ChibiFacings>>('chibi-art.json')
+      : (await import('@/data/chibi-art.json')).default as unknown as Record<string, ChibiFacings>;
+  } catch {
+    return [];
+  }
+  const roster = getAllOperators();
+  const result: DormOperatorChibi[] = [];
+  for (const opName of uniqueNames) {
+    if (result.length >= limit) break;
+    const op = roster.find((o) => o.name.toLowerCase() === opName.toLowerCase());
+    if (!op?.internalName) continue;
+    const facings = chibiIndex[`${op.internalName}#1`] ?? chibiIndex[`${op.internalName}#2`];
+    const model = facings?.walk ?? facings?.front;
+    if (!model) continue;
+    result.push({
+      name: op.name,
+      rarity: op.rarity ?? 6,
+      iconPath: getOperatorIconPath(op),
+      model,
+    });
+  }
+  return result;
+}
+
+/** Resolve Spine chibis (preferring base/dorm `walk` facing) for an event's rate-up + welfare + free operators. */
+async function resolveDormChibis(
+  featuredOperators: readonly FeaturedOperatorRate[],
+  welfareOperators: readonly EventWelfareOperator[],
+  rewardOperators: readonly EventWelfareOperator[],
+): Promise<DormOperatorChibi[]> {
+  const rateUp = splitEventBannerRates([...featuredOperators]).featured;
+  return resolveChibisByNames([
+    ...rateUp.map((op) => op.name),
+    ...welfareOperators.map((op) => op.name),
+    ...rewardOperators.map((op) => op.name),
+  ], 5);
+}
+
+/** Resolve Spine chibis for returning limited operators on a limited banner. */
+async function resolveReturningChibis(featuredOperators: readonly FeaturedOperatorRate[]): Promise<DormOperatorChibi[]> {
+  const returning = splitEventBannerRates([...featuredOperators]).returning;
+  return resolveChibisByNames(returning.map((op) => op.name), 5);
+}
 
 /** A page from a release compiled before the Operators tab has no welfare or reward operators:
  *  the welfare ones are the Reward Tracker's published rows linked to this page (the same rows
@@ -826,7 +1208,14 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     ...builtExtras,
     packs,
     ...(standalonePreview && { cosmeticPreview: standalonePreview }),
-    furniture: builtExtras.furniture.map((set) => ({ ...set, pieces: set.pieces.map((piece) => ({ ...piece, obtain: furniturePieceSource(piece.name, rewardStores) ?? piece.obtain })) })),
+    furniture: builtExtras.furniture.map((set) => ({
+      ...set,
+      pieces: set.pieces.map((piece) => ({
+        ...piece,
+        obtain: furniturePieceSource(piece.name, rewardStores) ?? piece.obtain,
+        iconPath: rewardIconPath({ name: piece.name, type: 'furniture', id: piece.id }, () => null, publicFileExists),
+      })),
+    })),
   };
   return {
     props: {
@@ -851,6 +1240,9 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       loginDetails: Object.fromEntries(tableRewards.filter(g => g.kind === 'login' && (g.daily?.length || g.description)).map(g => [g.title, { description: g.description ?? null, days: (g.daily ?? []).map(day => day.map(item => ({ name: item.name, count: item.count, iconPath: tableIcon(item) }))) }])),
       tickets: Object.fromEntries(Object.entries(announced.tickets).map(([ticketName, ticket]) => [ticketName, {
         ...ticket,
+        iconPath: rewardIconPath({ name: ticketName, type: 'material', id: null }, () => null, publicFileExists)
+          ?? rewardIconPath({ name: ticketDisplayName(ticketName), type: 'material', id: null }, () => null, publicFileExists)
+          ?? rewardIconPath({ name: 'Top Operator Transfer Permit - Starter', type: 'material', id: null }, () => null, publicFileExists),
         operators: ticket.operators.map(operatorName => {
           const nameKey = (name: string) => name.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
           const op = roster.find(o => [o.name, ...(o.aliases ?? [])].some(name => nameKey(name) === nameKey(operatorName)));
@@ -879,6 +1271,12 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       }, materialOrder),
       materialOrder,
       videos,
+      ...((featuredOperators.length > 0 || welfareOperators.length > 0 || rewardOperators.length > 0)
+        ? { dormChibis: await resolveDormChibis(featuredOperators, welfareOperators, rewardOperators) }
+        : {}),
+      ...(splitEventBannerRates(featuredOperators).returning.length > 0
+        ? { returningChibis: await resolveReturningChibis(featuredOperators) }
+        : {}),
     },
   };
 }, {
@@ -917,6 +1315,47 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     }
     const ordered = await withMaterialOrder(props, (page) => page.rewardStores.flatMap((store) => store.items.map((item) => item.name)));
     const { skins: eventOutfits, shops } = await publishedEventShopInventory(props.name, skins, props.skins);
-    return withRegionalSlice(withLegacyLaunchTiming(withNewsArt(await withEventOperators({ ...ordered, outfitShops: shops, skins: await withSkinArtwork(eventOutfits), mode: modeDetails(props.name) ?? props.mode ?? null }))));
+    const withOps = await withEventOperators({ ...ordered, outfitShops: shops, skins: await withSkinArtwork(eventOutfits), mode: modeDetails(props.name) ?? props.mode ?? null });
+    const withIcons = {
+      ...withOps,
+      ...(withOps.extras?.furniture?.length ? {
+        extras: {
+          ...withOps.extras,
+          furniture: withOps.extras.furniture.map((set) => {
+            const themeId = set.themeId ?? /\b(furni_set_[A-Za-z0-9_]+)/.exec(set.source)?.[1];
+            return {
+              ...set,
+              ...(themeId ? { themeId } : {}),
+              pieces: set.pieces.map((piece) => ({
+                ...piece,
+                iconPath: piece.iconPath ?? rewardIconPath({ name: piece.name, type: 'furniture', id: piece.id }, () => null, publicFileExists),
+              })),
+            };
+          }),
+        },
+      } : {}),
+      ...(withOps.tickets && Object.keys(withOps.tickets).length > 0 ? {
+        tickets: Object.fromEntries(Object.entries(withOps.tickets).map(([ticketName, detail]) => [ticketName, {
+          ...detail,
+          iconPath: detail.iconPath
+            ?? rewardIconPath({ name: ticketName, type: 'material', id: null }, () => null, publicFileExists)
+            ?? rewardIconPath({ name: ticketDisplayName(ticketName), type: 'material', id: null }, () => null, publicFileExists)
+            ?? rewardIconPath({ name: 'Top Operator Transfer Permit - Starter', type: 'material', id: null }, () => null, publicFileExists),
+        }])),
+      } : {}),
+    };
+    const hasEventOps = withIcons.featuredOperators.length > 0 || (withIcons.welfareOperators?.length ?? 0) > 0 || (withIcons.rewardOperators?.length ?? 0) > 0;
+    const dormChibis = withIcons.dormChibis ?? (hasEventOps
+      ? await resolveDormChibis(withIcons.featuredOperators, withIcons.welfareOperators ?? [], withIcons.rewardOperators ?? [])
+      : undefined);
+    const hasReturningOps = splitEventBannerRates(withIcons.featuredOperators).returning.length > 0;
+    const returningChibis = withIcons.returningChibis ?? (hasReturningOps
+      ? await resolveReturningChibis(withIcons.featuredOperators)
+      : undefined);
+    return withRegionalSlice(withLegacyLaunchTiming(withNewsArt({
+      ...withIcons,
+      ...(dormChibis ? { dormChibis } : {}),
+      ...(returningChibis ? { returningChibis } : {}),
+    })));
   },
 });

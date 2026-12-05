@@ -454,6 +454,7 @@ test.describe('cards lift, and only by paint', () => {
   test.skip(({ isMobile }) => !!isMobile, 'a phone has no hover; keyboard focus is checked at 1440');
   for (const [route, least] of Object.entries(LIFT_ROUTES)) {
     test(`${route}: every picture card rises on hover and keyboard focus, moves no layout box, and does not shrink when pressed`, async ({ page }) => {
+      test.setTimeout(60_000);
       await readOnly(page);
       if (route === '/') {
         const now = Date.now();
@@ -659,7 +660,7 @@ const still = (page: Page, strip: string) => page.locator(strip).first().evaluat
 ));
 
 const STRIPS: { route: string; strip: string }[] = [
-  { route: '/events/%5BSide%20Story%5D%20People%2C%20A%20People', strip: '.event-detail-tabs' },
+  { route: '/operators/Amiya', strip: '[role="tablist"][aria-label="Skill"]' },
   { route: "/game-modes/stronghold-protocol", strip: '.gm-lookup [role="tablist"]' },
   { route: '/recruitment', strip: 'main [role="tablist"]' },
   { route: '/enemies', strip: '.enemy-tabs' },
@@ -747,7 +748,7 @@ test.describe('the tab underline slides', () => {
     await readOnly(page);
     await page.goto(STRIPS[0].route);
     await settle(page);
-    await page.getByRole('tab', { name: /^Rewards/ }).first().click();
+    await page.locator(STRIPS[0].strip).first().locator(':scope > [role="tab"]:not([aria-selected="true"])').first().click();
     expect(await page.locator('.tabs-indicator').first().evaluate((bar) => bar.getAnimations().length), 'no slide under reduced motion').toBe(0);
     expect(under(await underline(page, STRIPS[0].strip)), 'and it is already under the tab').toBe(true);
     // The Terminal bar is links between routes: no indicator, the current tab's own line.

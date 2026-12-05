@@ -1,23 +1,21 @@
 import { test, expect } from '@playwright/test';
 
-test('rerun furniture shows official shop artwork without losing the checklist or tab state', async ({ page }) => {
-  const route = `/events/${encodeURIComponent("[Rerun] The Masses' Travels Rerun")}#rewards/furniture`;
+test('rerun furniture shows dorm preview and collapsible furniture checklist', async ({ page }) => {
+  const route = `/events/${encodeURIComponent("[Rerun] The Masses' Travels Rerun")}#furniture`;
   await page.goto(route);
-  const art = page.getByRole('img', { name: "Paganini's Firearms Workshop in-game shop artwork", exact: true });
-  await art.scrollIntoViewIfNeeded();
-  await expect(art).toBeVisible();
-  await expect.poll(() => art.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
-  await expect(art).toHaveAttribute('src', /content-art\/furni_set_gunworkshop-en.webp/);
-  await expect(page.getByText('Storage Rack', { exact: true })).toBeVisible();
-  const box = await art.boundingBox();
-  expect(box!.width).toBeLessThanOrEqual(226);
+  const panel = page.locator('#event-section-panel-furniture');
+  await panel.scrollIntoViewIfNeeded();
+  await expect(panel).toBeVisible();
+  const stage = panel.locator('.event-dorm-stage-3d, .event-dorm-stage').first();
+  await expect(stage).toBeVisible();
+  const details = panel.locator('details.event-furniture-details').first();
+  await expect(details).not.toHaveAttribute('open', '');
+  await details.locator('summary').click();
+  await expect(details).toHaveAttribute('open', '');
+  await expect(panel.getByText('Storage Rack', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.getByRole('tab', { name: 'Rewards', exact: true }).click();
-  await page.getByRole('tab', { name: 'Missions', exact: true }).click();
-  await expect(art).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Furniture', exact: true }).click();
-  await expect(art).toBeVisible();
+  await page.locator('#event-section-tab-furniture').click();
+  await expect(page).toHaveURL(/#furniture$/);
   await page.reload();
-  await expect(page.getByRole('tab', { name: 'Furniture', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(art).toBeVisible();
+  await expect(panel).toBeVisible();
 });

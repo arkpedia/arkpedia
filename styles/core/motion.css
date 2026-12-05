@@ -56,16 +56,16 @@
   /* Glass surfaces stay outside opacity animations so their backdrop is filtered
      from the first frame. Only the controls and card contents fade. */
   .artwork-page > .page-header,
-  .artwork-page :is(.event-detail-tabs, .event-launch-time),
+  .artwork-page :is(.event-detail-tabs, .event-detail-sticky-nav, .event-launch-time),
   .artwork-page .artwork-glass > *,
-  .artwork-page .event-detail-right > [role="tabpanel"]:not(:has(.artwork-glass)) { animation: event-ui-reveal 420ms var(--ease) backwards; }
-  .artwork-page :is(.event-detail-tabs, .event-launch-time) { animation-delay: 60ms; }
+  .artwork-page .event-detail-right > :is([role="tabpanel"], section):not(:has(.artwork-glass)) { animation: event-ui-reveal 420ms var(--ease) backwards; }
+  .artwork-page :is(.event-detail-tabs, .event-detail-sticky-nav, .event-launch-time) { animation-delay: 60ms; }
   .artwork-page .artwork-glass > *,
-  .artwork-page .event-detail-right > [role="tabpanel"]:not(:has(.artwork-glass)) { animation-delay: 120ms; }
+  .artwork-page .event-detail-right > :is([role="tabpanel"], section):not(:has(.artwork-glass)) { animation-delay: 120ms; }
   html:has(.event-entrance[open]) .artwork-page > .page-header,
-  html:has(.event-entrance[open]) .artwork-page :is(.event-detail-tabs, .event-launch-time),
+  html:has(.event-entrance[open]) .artwork-page :is(.event-detail-tabs, .event-detail-sticky-nav, .event-launch-time),
   html:has(.event-entrance[open]) .artwork-page .artwork-glass > *,
-  html:has(.event-entrance[open]) .artwork-page .event-detail-right > [role="tabpanel"]:not(:has(.artwork-glass)) { animation: none; opacity: 0; }
+  html:has(.event-entrance[open]) .artwork-page .event-detail-right > :is([role="tabpanel"], section):not(:has(.artwork-glass)) { animation: none; opacity: 0; }
   @keyframes event-ui-reveal { from { opacity: 0; } to { opacity: 1; } }
   /* Overlay entrances: a short rise for Queue, a lateral glide for the shared
      player. Individual translate preserves the transport's centered transform. */
@@ -81,6 +81,55 @@
   .music-original-waves .music-wave-3 { animation-duration: 6.5s; }
   .music-wave-visualizer[data-playing="false"] .music-wave { animation-play-state: paused; }
   @keyframes music-wave-scroll { to { transform: translateX(-100px); } }
+
+  /* Event page sticky jump-nav, furniture fold-out, chibi lounge, dorm preview, and skin gallery motion. */
+  .event-furniture-details-summary { transition: color 0.15s ease; }
+  .event-furniture-details-chevron { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .event-detail-sticky-nav { transition: background-color 0.18s ease; }
+  .btn-bare.event-jump-link { transition: color 0.16s ease; }
+  .btn-bare.event-jump-link::after { transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .event-dorm-hotspot { transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease; }
+  @keyframes chibiPropPop {
+    from { opacity: 0; transform: translateX(-50%) scale(0.75); }
+    to { opacity: 1; transform: translateX(-50%) scale(1); }
+  }
+  .event-banner-chibi-prop { animation: chibiPropPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  @keyframes chibiZzzFloat {
+    0% { opacity: 0; transform: translate(0, 4px) scale(0.8); }
+    30% { opacity: 0.9; transform: translate(4px, -4px) scale(1); }
+    100% { opacity: 0; transform: translate(10px, -16px) scale(1.1); }
+  }
+  .event-banner-chibi-zzz { animation: chibiZzzFloat 2s ease-in-out infinite; }
+  @keyframes dormHotspotPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(78, 205, 196, 0.45); }
+    50% { box-shadow: 0 0 0 6px rgba(78, 205, 196, 0); }
+  }
+  .event-dorm-hotspot.is-active { animation: dormHotspotPulse 2s ease-in-out infinite; }
+  @keyframes dormFallbackBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  .btn-bare.event-dorm-chibi-fallback { animation: dormFallbackBob 2.4s ease-in-out infinite; }
+  @keyframes dormReactionFloat {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
+    22% { opacity: 1; transform: translate(-50%, -4px) scale(1.12); }
+    75% { opacity: 1; transform: translate(-50%, -12px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -20px) scale(0.9); }
+  }
+  .event-dorm-reaction { animation: dormReactionFloat 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .btn-bare.skin-nav-stepper-btn { transition: color 0.15s ease, background-color 0.15s ease; }
+  .btn-bare.skin-nav-arrow,
+  .btn-bare.skin-zoom-nav { transition: color 0.18s ease, filter 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes skinSlideInNext {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes skinSlideInPrev {
+    from { opacity: 0; transform: translateX(-18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .skin-slide-next { animation: skinSlideInNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .skin-slide-prev { animation: skinSlideInPrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
   /* The home Community panel's slide fades in as it turns (components/home/CommunityFader.tsx). */
   .front-community-slide[data-current] { animation: front-community-fade-in 0.4s ease; }
@@ -162,6 +211,8 @@
     .skin-card,
     .skins-current-item,
     .event-detail-skin-item,
+    button.event-detail-featured-op,
+    button.event-video-play,
     .video-card,
     .music-discover-album-tile,
     .music-discover-character-tile,
@@ -194,6 +245,8 @@
     .skin-card,
     .skins-current-item,
     .event-detail-skin-item,
+    button.event-detail-featured-op,
+    button.event-video-play,
     .video-card,
     .music-discover-album-tile,
     .music-discover-character-tile,
@@ -228,6 +281,8 @@
       .skin-card,
       .skins-current-item,
       .event-detail-skin-item,
+    button.event-detail-featured-op,
+    button.event-video-play,
       .video-card,
       .music-discover-album-tile,
       .music-discover-character-tile,

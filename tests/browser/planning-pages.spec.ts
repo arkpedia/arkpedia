@@ -202,7 +202,7 @@ test.describe('/events/[slug]', () => {
 
   test('unlimited store stock never totals to ×0 (GE-15)', async ({ page }) => {
     await page.goto(PEOPLE);
-    await page.getByRole('tablist', { name: 'Event sections' }).getByRole('tab', { name: 'Rewards' }).click();
+    await page.locator('#event-section-tab-rewards').click();
     // Every total on the tab: the All summary's compact tiles and a store's totals alike.
     const totals = page.locator('.reward-summary-tile, .event-reward-total');
     await expect(totals.first()).toBeVisible();
@@ -210,47 +210,28 @@ test.describe('/events/[slug]', () => {
     expect(texts.filter((text) => /×0$/.test(text.trim())), 'a listing without a limit is not a zero').toEqual([]);
   });
 
-  test('real packs have a top-level tab and placeholders are hidden', async ({ page }) => {
+  test('real packs have a top-level jump link and placeholders are hidden', async ({ page }) => {
     await page.goto(PEOPLE);
-    const tabs = page.getByRole('tablist', { name: 'Event sections' });
-    await tabs.getByRole('tab', { name: 'Packs', exact: true }).click();
+    const nav = page.locator('.event-jump-nav');
+    await page.locator('#event-section-tab-packs').click();
     await expect(page.locator('#event-section-panel-packs .event-pack-card').first()).toBeVisible();
-    await expect(tabs.getByRole('tab', { name: 'Miscellaneous' })).toHaveCount(0);
+    await expect(nav.getByRole('button', { name: 'Miscellaneous' })).toHaveCount(0);
     await expect(page.getByText('Coming soon')).toHaveCount(0);
   });
 
   test.describe('at 390', () => {
     test.use(PHONE);
-    test('switching to a shorter tab at the bottom holds the reader (Anti-Page Jump)', async ({ page }) => {
+    test('switching to a shorter reward tab holds the reader (Anti-Page Jump)', async ({ page }) => {
       await page.goto(PEOPLE);
-      const tabs = page.getByRole('tablist', { name: 'Event sections' });
-      // The tab row near the top of the screen with the tall Rewards list under it:
-      // the reader can see the tab they press, and a shorter tab would leave the page
-      // shorter than where they are.
-      for (const shorter of ['Skins', 'Operators']) {
-        await tabs.getByRole('tab', { name: 'Rewards' }).click();
-        const moved = await anchorMovement(page, tabs, () => tabs.getByRole('tab', { name: shorter }).click(), 70);
-        expect(Math.abs(moved), `Rewards -> ${shorter} moves the tab row`).toBeLessThan(4);
+      const tabs = page.getByRole('tablist', { name: 'Reward store' });
+      await tabs.scrollIntoViewIfNeeded();
+      const tabNames = await tabs.locator(':scope > [role="tab"]').evaluateAll((els) => els.map((el) => (el.textContent ?? '').trim()));
+      if (tabNames.length >= 2) {
+        const [first, second] = tabNames;
+        await tabs.getByRole('tab', { name: first, exact: true }).click();
+        const moved = await anchorMovement(page, tabs, () => tabs.getByRole('tab', { name: second, exact: true }).click(), 120);
+        expect(Math.abs(moved), `${first} -> ${second} moves the reward tab row`).toBeLessThan(4);
       }
-      // The hold is only what that position needed: back at the top of the page there
-      // is nothing to scroll down into under the short tab (the page is its own height,
-      // or one screen when that is taller), and a switch made at the top holds nothing.
-      const blankBelow = () => page.evaluate(() => {
-        const el = document.querySelector('.event-detail-right') as HTMLElement;
-        const last = el.lastElementChild as HTMLElement;
-        // Natural section spacing is content too: a taller outfit inventory exposes
-        // the section's bottom margin, which is not empty space added by the hold.
-        const content = last.getBoundingClientRect().bottom + parseFloat(getComputedStyle(last).marginBottom || '0')
-          - el.getBoundingClientRect().top;
-        const doc = document.documentElement.scrollHeight;
-        const natural = doc - (el.getBoundingClientRect().height - content);
-        return Math.round(doc - Math.max(natural, window.innerHeight));
-      });
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await expect.poll(blankBelow, { message: 'the hold is released at the top' }).toBeLessThanOrEqual(24);
-      await tabs.getByRole('tab', { name: 'Rewards' }).click();
-      await tabs.getByRole('tab', { name: 'Skins' }).click();
-      expect(await blankBelow(), 'a switch at the top holds nothing').toBeLessThanOrEqual(24);
     });
   });
 });

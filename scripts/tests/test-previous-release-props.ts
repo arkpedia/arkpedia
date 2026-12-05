@@ -446,8 +446,14 @@ const REGENERATED: Record<string, (props: Record<string, unknown>, clock: { from
     assert.ok(((props.__contentTables as Record<string, { 'supporter-tier': unknown[] }>)['patreon-supporters']['supporter-tier']).length > 0);
   },
   '/selector-tickets': props => {
-    assert.equal((props.cards as unknown[]).length, 5);
-    assert.deepEqual(Object.values(props.tickets as Record<string, { operators: unknown[] }>).map(ticket => ticket.operators.length), [6, 8, 35, 48, 9]);
+    const cards = props.cards as { name: string }[];
+    const tickets = props.tickets as Record<string, { operators: unknown[] }>;
+    assert.ok(cards.length >= 5, `expected at least 5 selector cards, got ${cards.length}`);
+    assert.deepEqual(
+      ['Top Operator Transfer Permit - Starter', 'Special Event Transfer Permit', '2026 Celebration Operator Permit', 'Top Operator Transfer Permit - Kernel', 'Newcomer Special Headhunting Pack']
+        .map(name => tickets[name]?.operators.length),
+      [6, 8, 35, 48, 9],
+    );
     assert.ok((props.candidates as { id: string }[]).every(op => op.id));
   },
   '/artists': props => {

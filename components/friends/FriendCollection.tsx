@@ -96,8 +96,16 @@ export default function FriendCollection({ friend, operators, skins, view, onClo
           </div>}
         </div>
       {/* Keep the gallery mounted, and keep the overlay inside a friend's native dialog top layer. */}
-      {skin?.image && <SkinZoomOverlay image={skin.image} name={`${skin.model ?? 'Unknown operator'} — ${skin.name}`}
-        voiceOperator={skin.model ?? undefined} dynamic={skin.dynamic ?? null} alternate={skin.alternate ?? null} onClose={closeSkin} />}
+      {skin?.image && (() => {
+        const viewable = outfits.filter((o) => !!o.image);
+        const idx = viewable.findIndex((o) => o.id === skin.id);
+        const canCycle = idx >= 0 && viewable.length > 1;
+        return <SkinZoomOverlay image={skin.image} name={`${skin.model ?? 'Unknown operator'} — ${skin.name}`}
+          onPrev={canCycle ? () => setSkin(viewable[(idx - 1 + viewable.length) % viewable.length]) : undefined}
+          onNext={canCycle ? () => setSkin(viewable[(idx + 1) % viewable.length]) : undefined}
+          positionLabel={canCycle ? `${idx + 1} / ${viewable.length}` : undefined}
+          voiceOperator={skin.model ?? undefined} dynamic={skin.dynamic ?? null} alternate={skin.alternate ?? null} onClose={closeSkin} />;
+      })()}
   </>;
   return <>
     {inline ? <div className={styles.inline}>{content}</div> : <dialog ref={modal} className={styles.dialog} aria-label={heading} onCancel={event => {

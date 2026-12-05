@@ -73,8 +73,9 @@ function readView(what: 'text' | 'focus'): Reading[] {
     // The ring is drawn outside the control (outline-offset), on its parent's ground.
     const focused = document.activeElement!;
     const cs = getComputedStyle(focused);
-    if (!focused.matches(':focus-visible') || cs.outlineStyle === 'none') return [{ text: focused.textContent ?? '', ink: 'no ring', ratio: 0 }];
-    return [{ text: focused.textContent ?? '', ink: cs.outlineColor, ratio: worst(parse(cs.outlineColor)!, grounds(focused.parentElement!)) }];
+    const label = (focused.textContent ?? '').trim() || focused.getAttribute('aria-label') || '';
+    if (!focused.matches(':focus-visible') || cs.outlineStyle === 'none') return [{ text: label, ink: 'no ring', ratio: 0 }];
+    return [{ text: label, ink: cs.outlineColor, ratio: worst(parse(cs.outlineColor)!, grounds(focused.parentElement!)) }];
   }
   const found: Reading[] = [];
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -147,12 +148,15 @@ test('the focused artwork view\'s controls read at 4.5:1 on its scrim in both th
   await expect(view.getByRole('button', { name: 'Reset', exact: true })).toBeEnabled();
 
   const hovered = ['Still', 'Animated', 'Idle', 'Touch', 'Reset', 'Close'];
+  const navButtons = (await view.locator('.skin-zoom-nav').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') || ''))).filter(Boolean);
+  const posText = ((await view.locator('.skin-zoom-position').textContent().catch(() => null)) ?? '').trim();
+  const focusTargets = [...hovered, ...navButtons];
   for (const theme of ['dark', 'light'] as const) {
     await setTheme(page, theme);
     await page.mouse.move(2, 2);
     const atRest = await page.evaluate(readView, 'text' as const);
     expect(atRest.map((line) => line.text).sort(), `${theme}: every control and the status line are read`)
-      .toEqual([...hovered, 'Loading the animated art…'].sort());
+      .toEqual([...hovered, ...(posText ? [posText] : []), 'Loading the animated art…'].sort());
     expect(atRest.filter((line) => line.ratio < 4.5), `${theme} theme, at rest: text in the focused artwork view under 4.5:1 (worst of its scrim over black and over white)`).toEqual([]);
     for (const name of hovered) {
       const control = view.getByRole('button', { name, exact: true });
@@ -161,15 +165,15 @@ test('the focused artwork view\'s controls read at 4.5:1 on its scrim in both th
       expect(line.ratio, `${theme} theme, ${name} hovered: ${line.ink} reads ${line.ratio}:1`).toBeGreaterThanOrEqual(4.5);
     }
     // The keyboard focus ring, a non-text indicator: 3:1 (WCAG 1.4.11) on the scrim it is drawn
-    // on, on every control (the view keeps Tab inside it, so six presses visit all six).
+    // on, on every control (the view keeps Tab inside it).
     await page.mouse.move(2, 2);
     const rung = new Set<string>();
-    for (let press = 0; press < hovered.length; press += 1) {
+    for (let press = 0; press < focusTargets.length; press += 1) {
       await page.keyboard.press('Tab');
       const [ring] = await page.evaluate(readView, 'focus' as const);
       expect(ring.ratio, `${theme} theme, the focus ring on ${ring.text}: ${ring.ink} reads ${ring.ratio}:1`).toBeGreaterThanOrEqual(3);
       rung.add(ring.text);
     }
-    expect([...rung].sort(), `${theme}: Tab visits every control in the view`).toEqual([...hovered].sort());
+    expect([...rung].sort(), `${theme}: Tab visits every control in the view`).toEqual([...focusTargets].sort());
   }
 });

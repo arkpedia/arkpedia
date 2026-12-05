@@ -83,7 +83,7 @@ for (const theme of ['dark', 'light']) {
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page)).toHaveAttribute('data-phase', 'playing');
     await expect(page.locator('.artwork-heading')).toHaveCSS('opacity', '0');
-    await expect(page.locator('.event-detail-tabs')).toHaveCSS('opacity', '0');
+    await expect(page.locator('.event-detail-sticky-nav')).toHaveCSS('opacity', '0');
     const launchTime = page.getByRole('button', { name: 'Launch Time', exact: true, includeHidden: true });
     await expect(launchTime).toHaveCSS('opacity', '0');
     const glass=page.locator('.artwork-glass').first();
@@ -98,9 +98,9 @@ for (const theme of ['dark', 'light']) {
     await expect(dialog(page)).toHaveAttribute('data-phase', 'docking');
     await unlocked(page);
     await expect(page.locator('.artwork-heading')).toHaveCSS('opacity', '1');
-    await expect(page.locator('.event-detail-tabs')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.event-detail-sticky-nav')).toHaveCSS('opacity', '1');
     await expect(launchTime).toHaveCSS('opacity', '1');
-    await expect(page.getByRole('tabpanel')).toHaveCSS('opacity', '1');
+    await expect(page.locator('#event-section-panel-banner')).toHaveCSS('opacity', '1');
     await expect(glass.locator(':scope > *').first()).toHaveCSS('opacity','1');
     await expect(page.locator('[data-event-entrance-art="act42sre"] img')).toHaveAttribute('src', /menu.webp/);
     expect(requests).not.toContain('entrance.wav'); // Audio is opt-in.
@@ -311,7 +311,7 @@ void main(){gl_Position=mat4(hlslcc_mtx4x4unity_MatrixVP[0],hlslcc_mtx4x4unity_M
   const fragment = `#version 300 es
 uniform vec4 _Tint; uniform vec2 _Offset; out vec4 result;
 void main(){result=vec4(_Tint.r,_Offset.x,0.0,1.0);}`;
-  await page.route('**/scene.json', route => route.fulfill({ json: { ...scene, nodes: [
+  await page.route('**/event-transitions/**/scene.json', route => route.fulfill({ json: { ...scene, nodes: [
     { ...transform, rectMask: true, maskSoftness: [80, 80] },
     { ...transform, name: 'art', parent: 0, size: [800, 800], localPosition: [0, 0, 0],
       uniforms: { _Tint: [0, 0, 0, 1], _Offset: [.75, 0, 0, 0] },
@@ -344,7 +344,7 @@ test('native channel masks reveal artwork without drawing masks or retaining the
   const transform = { name: 'art', parent: null, active: true, alpha: 1, position: [0, 0], z: 0,
     size: [1280, 720], pivot: [.5, .5], anchorMin: [.5, .5], anchorMax: [.5, .5], scale: [1, 1, 1], rotation: [0, 0, 0, 1] };
   const image = (color: number[]) => ({ texture: null, rect: { x: 0, y: 0, width: 1, height: 1 }, offset: { x: 0, y: 0 }, spriteSize: [1, 1], border: [0, 0, 0, 0], color, material: null, type: 0, preserveAspect: false, fill: 1, fillMethod: 0, clockwise: true, origin: 0 });
-  await page.route('**/scene.json', route => route.fulfill({ json: { ...scene, duration: 8, nodes: [
+  await page.route('**/event-transitions/**/scene.json', route => route.fulfill({ json: { ...scene, duration: 8, nodes: [
     { ...transform, image: image([0, 1, 0, 1]) },
     { ...transform, name: 'invisible channel writer', size: [200, 200], image: image([1, 0, 0, 1]), stencil: { compare: 0, operation: 2, readMask: 0, writeMask: 8, colorMask: 0 } },
     { ...transform, name: 'outside matte', image: image([0, 0, 0, 1]), stencil: { compare: 2, operation: 0, readMask: 8, writeMask: 0, colorMask: 15 } },

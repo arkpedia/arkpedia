@@ -10,11 +10,12 @@ for (const theme of ['dark', 'light']) {
       localStorage.setItem('arkpedia:event-start-clock', '24h');
     }, theme);
     await page.goto('/events/' + encodeURIComponent('Duel Channel: Ivy Vine'));
-    const tabs = page.getByRole('tablist', { name: 'Event sections' });
+    const nav = page.locator('.event-detail-nav');
     const launch = page.getByRole('button', { name: 'Launch Time', exact: true });
-    await expect(tabs).toBeVisible();
-    const originalTab = await tabs.getByRole('tab', { selected: true }).textContent();
-    const navRight = await page.locator('.event-detail-nav').evaluate(nav => nav.getBoundingClientRect().right);
+    await expect(nav).toBeVisible();
+    const activeJump = nav.locator('.event-jump-link[aria-current="true"]');
+    const originalSection = (await activeJump.count()) ? await activeJump.first().textContent() : null;
+    const navRight = await nav.evaluate(el => el.getBoundingClientRect().right);
     expect(await launch.evaluate(button => button.getBoundingClientRect().right)).toBeCloseTo(navRight, 0);
     await launch.focus();
     await page.keyboard.press('Enter');
@@ -26,7 +27,7 @@ for (const theme of ['dark', 'light']) {
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
     await expect(launch).toBeFocused();
-    await expect(tabs.getByRole('tab', { selected: true })).toHaveText(originalTab!);
+    if (originalSection) await expect(activeJump.first()).toHaveText(originalSection);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

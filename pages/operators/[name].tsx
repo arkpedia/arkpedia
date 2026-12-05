@@ -1654,10 +1654,31 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
       </main>
       </div>
 
-      {zooming && shownAppearance?.fullPath && (
-        <SkinZoomOverlay voiceOperator={operator.name} image={shownAppearance.fullPath} name={shownAppearance.label} dynamic={dynamicArt[shownAppearance.label] ?? null} alternate={dynamicArt[`${shownAppearance.label}^sp_dyn`] ?? null}
-          onClose={() => setZooming(false)} />
-      )}
+      {zooming && shownAppearance?.fullPath && (() => {
+        const viewableIndices = appearances
+          .map((item, idx) => (item.fullPath ? idx : -1))
+          .filter((idx) => idx >= 0);
+        const pos = viewableIndices.indexOf(shownIndex);
+        const canCycle = pos >= 0 && viewableIndices.length > 1;
+        const step = (delta: number) => {
+          const nextIdx = viewableIndices[(pos + delta + viewableIndices.length) % viewableIndices.length];
+          selectAppearance(nextIdx);
+          setShownIndex(nextIdx);
+        };
+        return (
+          <SkinZoomOverlay
+            voiceOperator={operator.name}
+            image={shownAppearance.fullPath}
+            name={shownAppearance.label}
+            dynamic={dynamicArt[shownAppearance.label] ?? null}
+            alternate={dynamicArt[`${shownAppearance.label}^sp_dyn`] ?? null}
+            onPrev={canCycle ? () => step(-1) : undefined}
+            onNext={canCycle ? () => step(1) : undefined}
+            positionLabel={canCycle ? `${pos + 1} / ${viewableIndices.length}` : undefined}
+            onClose={() => setZooming(false)}
+          />
+        );
+      })()}
     </CombatKeywords>
   );
 }

@@ -131,7 +131,7 @@ test('a banner whose lineup is pending says so instead of listing no one', () =>
   const tile = /class="[^"]*\bevent-detail-featured-op\b/;
   assert.ok(held.includes(PENDING_NOTE) && !tile.test(held), 'pending note, not a lineup');
   // The banner's frame stays at its size with no art in it.
-  assert.match(held, /<div class="event-detail-banner-art-wrap"><\/div>/);
+  assert.match(held, /<div class="event-detail-banner-art-wrap(?:\s+is-empty)?"><\/div>/);
   const known = page({ lineupPending: null });
   assert.ok(!known.includes(PENDING_NOTE) && tile.test(known));
   // A release compiled before the note's text carries `true`: the note, not an empty hint.

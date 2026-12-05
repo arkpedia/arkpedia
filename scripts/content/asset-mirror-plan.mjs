@@ -19,7 +19,9 @@ if (createHash('sha256').update(bytes).digest('hex') !== pointer.manifestSha256 
 const bundled = JSON.parse(await readFile('data/assets/revisions.json', 'utf8'));
 const projectArt = JSON.parse(await readFile('config/community-project-art.json', 'utf8'));
 const entries = [[projectArt.repository, projectArt.revision], ...Object.entries(bundled), ...Object.entries(manifest.assets), ['arkpedia-data', pointer.revision]];
-for (const path of ['data/dynamic-art.json', 'data/chibi-art.json', 'data/medal-set-layouts.json', 'config/event-entrances.json', 'config/community-project-art.json']) {
-  for (const ref of assetReferences(await readFile(path, 'utf8'))) entries.push([ref.repository, ref.revision]);
+for (const path of ['data/dynamic-art.json', 'data/chibi-art.json', 'data/medal-set-layouts.json', 'config/event-entrances.json', 'config/dorm-scenes.json', 'config/community-project-art.json']) {
+  const text = await readFile(path, 'utf8').catch(err => (path === 'config/dorm-scenes.json' && err?.code === 'ENOENT' ? null : Promise.reject(err)));
+  if (text == null) continue;
+  for (const ref of assetReferences(text)) entries.push([ref.repository, ref.revision]);
 }
 console.log(JSON.stringify([...new Map(entries.map(([repository, revision]) => [`${repository}/${revision}`, { repository, revision }])).values()], null, 2));

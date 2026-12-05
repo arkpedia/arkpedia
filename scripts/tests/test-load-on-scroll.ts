@@ -33,10 +33,15 @@ test('no button offers to show more of a list', () => {
 
 test('lists watch the reader through the one loader', () => {
   // A list with its own IntersectionObserver is how /skins' copy came to differ from every
-  // other list's button. SkinShelf observes visibility to pause motion offscreen.
+  // other list's button. The entries below observe visibility/sticky state rather than
+  // paginating lists (SkinShelf/EventBannerChibiLounge pause offscreen motion,
+  // EventDormPreview lazy-mounts the 3D dorm, and events/[slug] tracks the sticky jump-nav).
   const visibilityObservers = new Set([
     path.join('components', 'ui', 'LoadOnScroll.tsx'),
     path.join('components', 'skins', 'SkinShelf.tsx'),
+    path.join('components', 'events', 'EventBannerChibiLounge.tsx'),
+    path.join('components', 'events', 'EventDormPreview.tsx'),
+    path.join('pages', 'events', '[slug].tsx'),
   ]);
   const own = sources.filter(({ file, text }) => /new IntersectionObserver\b/.test(text) && !visibilityObservers.has(file));
   assert.deepEqual(own.map(({ file }) => file), []);

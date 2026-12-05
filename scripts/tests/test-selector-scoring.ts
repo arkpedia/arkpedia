@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { recommendation as scoreRecommendation, combinedRecommendation, ratingPoints, pointLabel, rankByRecommendation, DEFAULT_SELECTOR_PREFERENCES, selectorCoverage as coverage, isSuperMeta as superMeta, type SelectorCandidate } from '../../lib/selectors/scoring';
-import { buildSelectorCatalogue, damageTypes, hasTalentReveal } from '../../lib/selectors/catalogue';
+import { buildSelectorCatalogue, damageTypes, hasTalentReveal, isSelectorCardVisible } from '../../lib/selectors/catalogue';
 import snapshot from '../../data/selector-catalogue.json';
 import { getAllOperators } from '../../lib/operators/operators';
 import fs from 'node:fs';
@@ -80,11 +80,25 @@ test('score colors retain negative and quarter points', () => {
   assert.equal(pointLabel(0), '0');
   assert.equal(pointLabel(2.25), '+2.25');
 });
-test('current guide shares all three event ticket pools and official artwork', () => {
+test('current guide shares event ticket pools, auto-discovers upcoming free/paid selectors, and excludes past Global events', () => {
   const { cards, tickets, candidates } = buildSelectorCatalogue();
-  assert.equal(cards.length, 5);
-  assert.deepEqual(Object.values(tickets).map(t => t.operators.length), [6,8,35,48,9]);
-  assert.ok(cards.every(c => c.imagePath));
+  assert.ok(cards.length >= 5, `expected at least 5 cards, got ${cards.length}`);
+  assert.equal(tickets['Top Operator Transfer Permit - Starter'].operators.length, 6);
+  assert.equal(tickets['Special Event Transfer Permit'].operators.length, 8);
+  assert.equal(tickets['2026 Celebration Operator Permit'].operators.length, 35);
+  assert.equal(tickets['Top Operator Transfer Permit - Kernel'].operators.length, 48);
+  assert.equal(tickets['Newcomer Special Headhunting Pack'].operators.length, 9);
+  // Any auto-discovered CN upcoming event selectors carry English display names without raw CJK.
+  const cnCards = cards.filter(c => c.region === 'CN');
+  assert.ok(cnCards.every(c => c.displayName && !/[\u4e00-\u9fff]/.test(c.displayName)), 'CN cards have English display names');
+  // At render time, past Global events (2021–2024) are filtered out deterministically by eventEndAt.
+  const fixedNowMs = Date.UTC(2026, 11, 5);
+  const visibleAtFixedNow = cards.filter(c => isSelectorCardVisible(c, fixedNowMs));
+  for (const pastEvent of ['[Celebration] Fan Appreciation Event', '[Intermezzo – Celebration] Under Tides', '[Side Story – Celebration] Zwillingstürme im Herbst']) {
+    assert.equal(visibleAtFixedNow.some(c => c.event === pastEvent), false, `past Global event ${pastEvent} should be excluded`);
+  }
+  assert.ok(visibleAtFixedNow.some(c => c.kind === 'free') && visibleAtFixedNow.some(c => c.kind === 'paid'), 'includes both free and paid selectors');
+  assert.ok(visibleAtFixedNow.every(c => c.imagePath), 'every visible selector card has artwork');
   for (const t of Object.values(tickets)) for (const op of t.operators) assert.ok(candidates.some(c => c.name === op.name));
   assert.equal(candidates.find(c => c.name === 'Passenger')?.raModule, true);
   assert.equal(candidates.find(c => c.name === 'Mizuki')?.isModule, true);
@@ -100,7 +114,8 @@ test('damage classification includes Arts guards and summons, excludes a pure he
 });
 
 test('deploy fallback carries resolvable current ticket pools', () => {
-  assert.deepEqual(Object.keys(snapshot.tickets), Object.keys(buildSelectorCatalogue().tickets));
+  const built = buildSelectorCatalogue();
+  for (const key of Object.keys(snapshot.tickets)) assert.ok(key in built.tickets, `snapshot ticket ${key} stays in catalogue`);
   for (const ticket of Object.values(snapshot.tickets)) for (const op of ticket.operators) assert.ok(snapshot.candidates.some(candidate => candidate.name === op.name));
 });
 
@@ -112,9 +127,11 @@ test('the supplied sheet resolves every row to a stable ID, preserves blanks and
   assert.equal(Object.keys(imported.ratings).length, 122);
   assert.equal(imported.unrated.length, 4);
   const catalogue = buildSelectorCatalogue();
-  for (const ticket of Object.values(catalogue.tickets)) for (const selectable of ticket.operators) {
-    const op = catalogue.candidates.find(op => op.name === selectable.name)!;
-    assert.notEqual(ratingPoints(op.kukkikaze), null, `${op.name} has a valid supplied rating`);
+  for (const card of catalogue.cards.filter(c => c.region !== 'CN')) {
+    for (const selectable of catalogue.tickets[card.name].operators) {
+      const op = catalogue.candidates.find(op => op.name === selectable.name)!;
+      assert.notEqual(ratingPoints(op.kukkikaze), null, `${op.name} has a valid supplied rating`);
+    }
   }
   assert.equal(catalogue.candidates.find(op => op.name === 'Ling')?.kukkikaze, 6.7);
   assert.equal(catalogue.candidates.find(op => op.name === 'Blemishine')?.kukkikaze, 6.3);
