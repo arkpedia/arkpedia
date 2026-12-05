@@ -1410,8 +1410,8 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  aspect-ratio: 16 / 9;
-  max-height: 440px;
+  aspect-ratio: 34 / 12.2;
+  max-height: 460px;
   border-radius: var(--radius-frame);
   overflow: hidden;
   border: 1px solid var(--line);

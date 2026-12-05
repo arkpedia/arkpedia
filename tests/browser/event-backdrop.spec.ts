@@ -41,7 +41,7 @@ for (const theme of ['dark', 'light']) test(`limited banner lineups use horizont
   await page.goto('/events/' + encodeURIComponent('[Side Story – Carnival] Till the Lands Become an Orange'));
   const card = page.locator('.event-banner-card');
   await expect(card.getByRole('heading', { name: 'Trails End Winds Rest', exact: true })).toBeVisible();
-  for (const lineup of await card.locator('.event-detail-lineup').all()) {
+  for (const lineup of await card.locator('.event-detail-lineup:not(.event-banner-chibis)').all()) {
     const tiles = await lineup.locator('.event-detail-featured-op').all();
     expect(tiles.length).toBeGreaterThanOrEqual(1);
     expect(tiles.length).toBeLessThanOrEqual(3);
@@ -61,11 +61,19 @@ for (const theme of ['dark', 'light']) test(`limited banner lineups use horizont
 test('glass remains composed while its contents reveal', async ({ page }) => {
   await page.goto(event);
   const glass = page.locator('.artwork-glass').first();
-  // Hold the real reveal mid-animation: filtering must be able to sample artwork,
-  // without an opacity backdrop root on the card or any of its ancestors.
-  await glass.evaluate(el => el.getAnimations({ subtree: true }).forEach(animation => {
-    animation.pause(); animation.currentTime = 250;
-  }));
+  // Restart and hold the real reveal mid-animation: filtering must be able to sample
+  // artwork, without an opacity backdrop root on the card or any of its ancestors.
+  await glass.evaluate(el => {
+    const child = el.firstElementChild as HTMLElement | null;
+    if (child && el.getAnimations({ subtree: true }).length === 0) {
+      child.style.animation = 'none';
+      void child.offsetWidth;
+      child.style.animation = '';
+    }
+    el.getAnimations({ subtree: true }).forEach(animation => {
+      animation.pause(); animation.currentTime = 250;
+    });
+  });
   const contentsOpacity = await glass.locator(':scope > *').first().evaluate(el => +getComputedStyle(el).opacity);
   expect(contentsOpacity).toBeGreaterThan(0);
   expect(contentsOpacity).toBeLessThan(1);

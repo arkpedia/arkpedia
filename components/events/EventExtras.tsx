@@ -1,7 +1,8 @@
-import { useState, type JSX } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import type { EventExtras } from '@/lib/events/tableRewards';
+import type { DormOperatorChibi } from '@/lib/events/dormTypes';
 import { REGIONAL_MATERIAL } from '@/lib/i18n/regionalMaterial';
 import Image, { ContentImg } from '@/components/content/ContentImage';
 import { PackButton } from './RewardDetails';
@@ -9,9 +10,9 @@ import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';
 import { packCosmeticPreview, type CosmeticEventExtras, type CosmeticPack, type CosmeticPreview } from '@/lib/events/cosmeticPreviews';
-import EventDormPreview, { type DormOperatorChibi } from './EventDormPreview';
 export { packDay } from '@/lib/events/packDay';
 const PackArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
+const EventDormPreview = dynamic(() => import('./EventDormPreview'), { ssr: false });
 
 /*
  * The parts of an event's Rewards that are not a list to total: the packs sold for real money,
@@ -87,6 +88,8 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
 }
 
 export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furniture']; chibis?: DormOperatorChibi[] }) {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
   return (
     <div className="event-extras">
       {sets.map((set, index) => {
@@ -95,13 +98,32 @@ export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furni
           <article key={set.title} className="panel event-furniture-set">
             <h3>{set.title}</h3>
             {(set.imagePath || set.themeId || (index === 0 && chibis.length > 0)) && (
-              <EventDormPreview
-                title={set.title}
-                themeId={set.themeId}
-                imagePath={set.imagePath}
-                pieces={set.pieces}
-                chibis={index === 0 ? chibis : []}
-              />
+              hydrated ? (
+                <EventDormPreview
+                  title={set.title}
+                  themeId={set.themeId}
+                  imagePath={set.imagePath}
+                  pieces={set.pieces}
+                  chibis={index === 0 ? chibis : []}
+                />
+              ) : (
+                <div className="event-dorm-preview">
+                  <div className="event-dorm-toolbar" />
+                  <div className="event-dorm-stage event-dorm-stage-3d">
+                    {set.imagePath ? (
+                      <Image
+                        src={set.imagePath}
+                        alt={`${set.title} in-game shop artwork`}
+                        fill
+                        sizes="(max-width: 960px) 100vw, 900px"
+                        style={{ objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div className="event-dorm-backdrop-fallback" />
+                    )}
+                  </div>
+                </div>
+              )
             )}
             {set.description && <p className="event-furniture-description hint">{set.description}</p>}
             <details className="event-furniture-details">

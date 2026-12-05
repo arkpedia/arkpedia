@@ -5,7 +5,8 @@ import { useContentUrl } from '@/lib/content/context';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import dormScenesConfig from '@/config/dorm-scenes.json';
 import type { FurniturePiece } from '@/lib/events/tableRewards';
-import type { ChibiModel } from '@/lib/operators/chibi';
+import type { DormOperatorChibi } from '@/lib/events/dormTypes';
+export type { DormOperatorChibi } from '@/lib/events/dormTypes';
 import {
   chibiActivities,
   chibiIdleAnimation,
@@ -18,13 +19,6 @@ import type { DormSceneData } from './Dorm3DStage';
 const ChibiCanvas = dynamic(() => import('@/components/operators/ChibiCanvas'), { ssr: false });
 const Dorm3DStage = dynamic(() => import('./Dorm3DStage'), { ssr: false });
 const DORM_THEMES = new Set<string>(dormScenesConfig.themes);
-
-export interface DormOperatorChibi {
-  name: string;
-  rarity: number;
-  iconPath: string;
-  model: ChibiModel;
-}
 
 type HotspotAction = 'sit' | 'sleep' | 'inspect';
 

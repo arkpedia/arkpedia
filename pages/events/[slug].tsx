@@ -68,8 +68,13 @@ import { announcedRewards } from '@/lib/events/announcements';
 import { RewardClick, RewardDetailsProvider, type ResolvedTicket } from '@/components/events/RewardDetails';
 import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { EventFurniture, EventLoginDays, EventNews, EventNotices, EventPacks, type LoginDetails } from '@/components/events/EventExtras';
-import type { DormOperatorChibi } from '@/components/events/EventDormPreview';
-import EventBannerChibiLounge from '@/components/events/EventBannerChibiLounge';
+import dynamic from 'next/dynamic';
+import type { DormOperatorChibi } from '@/lib/events/dormTypes';
+
+const EventBannerChibiLounge = dynamic(
+  () => import('@/components/events/EventBannerChibiLounge'),
+  { ssr: false, loading: () => <div className="event-banner-chibi-stage" /> },
+);
 import type { ChibiFacings } from '@/lib/operators/chibi';
 import { readDataTable } from '@/lib/content/dataTable';
 import { RewardSummaryCard } from '@/components/events/RewardSummary';

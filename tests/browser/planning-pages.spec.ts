@@ -225,7 +225,7 @@ test.describe('/events/[slug]', () => {
       await page.goto(PEOPLE);
       const tabs = page.getByRole('tablist', { name: 'Reward store' });
       await tabs.scrollIntoViewIfNeeded();
-      const tabNames = (await tabs.locator(':scope > [role="tab"]').allInnerTexts()).map((t) => t.trim());
+      const tabNames = await tabs.locator(':scope > [role="tab"]').evaluateAll((els) => els.map((el) => (el.textContent ?? '').trim()));
       if (tabNames.length >= 2) {
         const [first, second] = tabNames;
         await tabs.getByRole('tab', { name: first, exact: true }).click();

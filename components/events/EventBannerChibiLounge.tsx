@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from '@/components/content/ContentImage';
-import type { DormOperatorChibi } from './EventDormPreview';
+import type { DormOperatorChibi } from '@/lib/events/dormTypes';
 import {
   chibiActivities,
   chibiIdleAnimation,

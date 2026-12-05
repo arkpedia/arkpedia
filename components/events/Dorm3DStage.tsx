@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import { useContentUrl } from '@/lib/content/context';
 import { fetchAsset, loadAssetImage } from '@/lib/assets/assetRetry';
 import dormScenesConfig from '@/config/dorm-scenes.json';
-import type { DormOperatorChibi } from './EventDormPreview';
+import type { DormOperatorChibi } from '@/lib/events/dormTypes';
 import {
   chibiActivities,
   chibiIdleAnimation,
