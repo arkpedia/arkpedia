@@ -314,6 +314,7 @@ export default function PollControls({ sample = false }: { sample?: boolean }) {
 
   return (
     <section className={styles.workspace} aria-label="Poll settings">
+      <p className="sub">Open, schedule, or hide community polls and result visibility. Saved changes go live immediately.</p>
       {error ? (
         <p role="alert">
           {error}{' '}

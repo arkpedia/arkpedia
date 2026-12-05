@@ -131,6 +131,7 @@ export default function NavigationEditor({ sample }: { sample: boolean }) {
   const groupLabel = (id: string) => options.find(opt => opt.value === id)?.label ?? id;
 
   return <section aria-label="Navigation menu">
+    <p className="sub">Arrange menu groups and pages in the site header, or adjust a selected page&apos;s visibility. Menu layout and page visibility save separately.</p>
     <fieldset className={styles.fields} disabled={busy}>
       <div className={`panel ${styles.menuBar}`}>
         <div className={styles.menuControls}>

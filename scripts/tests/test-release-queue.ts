@@ -148,6 +148,7 @@ test('a note is private until the confirmed release fingerprint is live', async 
     const queue = releaseQueue(store, gateway);
     const pending = await queue.run({ action: 'queue', pullRequest: 172, paths: ['/pulls'] }, actor);
     assert.equal(pending.readySource, null);
+    assert.equal(pending.liveSource, B);
     assert.equal(writes, 0);
     await queue.run({ action: 'save-note', source: A, revision: 1, note }, actor);
     await assert.rejects(queue.run({ action: 'publish', source: A, revision: 2 }, actor), /reusable Check/);
@@ -239,8 +240,10 @@ test('staged publication distinguishes a rejection from a lost response and veri
     const queue = releaseQueue(store, gateway);
     await store.queue({ ...candidate, source: T, pullRequest: 171 }, actor);
     await queue.run({ action: 'queue', pullRequest: 172, paths: ['/pulls'] }, actor);
-    assert.equal((await queue.snapshot()).entries.find(row => row.source === T)?.state, 'superseded');
-    assert.equal((await queue.snapshot()).readySource, A);
+    const snap = await queue.snapshot();
+    assert.equal(snap.entries.find(row => row.source === T)?.state, 'superseded');
+    assert.equal(snap.readySource, A);
+    assert.equal(snap.liveSource, B);
     const checked = ready;
     ready = null;
     const checking = await queue.snapshot();
@@ -526,6 +529,7 @@ test('staged snapshot suggests the unqueued merged PR and clears suggestion once
 
     const before = await queue.snapshot();
     assert.equal(before.readySource, null);
+    assert.equal(before.liveSource, state.productionSource);
     assert.deepEqual(before.suggested, {
       source: stagedSource,
       pullRequest: stagedPr,

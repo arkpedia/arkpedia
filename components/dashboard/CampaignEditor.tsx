@@ -150,6 +150,7 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
   }
 
   return <section className={styles.workspace}>
+    <p className="sub">Manage sponsor banners across home, header, and support slots. Saved changes refresh on public pages within ~2 minutes.</p>
     <div className={'panel ' + styles.campaignBar}>
       <label className={styles.picker}>Campaign<StyledSelect label="Campaign" value={selected}
         onChange={id => {

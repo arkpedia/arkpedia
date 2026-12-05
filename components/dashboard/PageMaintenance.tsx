@@ -136,6 +136,7 @@ export default function PageMaintenance({ active = true }: { active?: boolean })
             {busy === 'batch' ? 'Refreshing outdated…' : `Refresh all outdated (${outdated.length})`}
           </button>
         </div>
+        <p className="sub">Check if public pages are serving the latest version and trigger a cache refresh if any page looks stale.</p>
         <p className="sub">
           {data ? (
             <>

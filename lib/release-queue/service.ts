@@ -9,13 +9,15 @@ function matchesReview(entry: ReleaseEntry, candidate: ReleaseCandidate) {
 }
 
 export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
-  async function archiveIncludedBuilds(entries: ReleaseEntry[], current?: string): Promise<ReleaseEntry[]> {
+  async function archiveIncludedBuilds(entries: ReleaseEntry[], current?: string, liveSource?: string | null): Promise<ReleaseEntry[]> {
     const stale = entries.filter(row => row.source !== current && ['queued', 'needs_review'].includes(row.state)).slice(0, 8);
     if (!stale.length) return entries;
-    const live = await gateway.identity('production').catch(() => null);
-    if (!live) return entries;
+    const resolvedLive = liveSource !== undefined
+      ? liveSource
+      : await gateway.identity('production').then(info => info.source).catch(() => null);
+    if (!resolvedLive) return entries;
     const included = await Promise.all(stale.map(async row => {
-      const isLive = (source: string) => gateway.includesRelease(source, live.source).catch(() => false);
+      const isLive = (source: string) => gateway.includesRelease(source, resolvedLive).catch(() => false);
       if (await isLive(row.source)) return row.source;
       return row.target && row.target !== row.source && await isLive(row.target) ? row.source : null;
     }));
@@ -24,7 +26,10 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
 
   async function snapshot(): Promise<ReleaseQueueData> {
     if (gateway.staged) {
-      const entries = await store.list();
+      const [entries, liveSource] = await Promise.all([
+        store.list(),
+        gateway.identity('production').then(info => info.source).catch(() => null),
+      ]);
       const ready = await gateway.staged.ready(entries).catch(() => null);
       const pending = entries.find(entry => entry.state === 'publishing');
       const readySource = !pending && ready
@@ -32,14 +37,16 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
         : null;
       const shouldSuggest = Boolean(ready && !pending && readySource === null);
       const [visible, build, suggested] = await Promise.all([
-        archiveIncludedBuilds(entries, ready?.source),
+        archiveIncludedBuilds(entries, ready?.source, liveSource),
         ready ? undefined : gateway.staged.buildStatus().catch(() => undefined),
         shouldSuggest ? (gateway.staged.suggest?.(ready!.source).catch(() => null) ?? null) : null,
       ]);
-      return { entries: visible, previewSource: ready?.source ?? null, readySource, publicationEnabled: true, staged: true, build, suggested };
+      return { entries: visible, previewSource: ready?.source ?? null, readySource, liveSource, publicationEnabled: true, staged: true, build, suggested };
     }
-    const [entries, previewSource] = await Promise.all([
-      store.list(), gateway.identity('staging').then(info => info.source).catch(() => null),
+    const [entries, previewSource, liveSource] = await Promise.all([
+      store.list(),
+      gateway.identity('staging').then(info => info.source).catch(() => null),
+      gateway.identity('production').then(info => info.source).catch(() => null),
     ]);
     const active = entries.find(entry => entry.state === 'publishing');
     const current = gateway.enabled && (active ?? entries.find(entry => entry.source === previewSource && entry.state === 'queued'));
@@ -50,7 +57,7 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
         readySource = current.source;
       }
     }
-    return { entries, previewSource, readySource, publicationEnabled: gateway.enabled };
+    return { entries, previewSource, readySource, liveSource, publicationEnabled: gateway.enabled };
   }
 
   async function refresh(entry: ReleaseEntry) {
