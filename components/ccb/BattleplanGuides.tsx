@@ -12,25 +12,39 @@ export default function BattleplanGuides({
   seasonName,
   mapName,
   stageCode,
+  isMainMap,
+  otherMapNames,
+  otherStageCodes,
 }: {
   mode: 'ccb' | 'matrix';
   seasonNumber: number;
   seasonName: string;
   mapName: string;
   stageCode?: string;
+  isMainMap?: boolean;
+  otherMapNames?: readonly string[];
+  otherStageCodes?: readonly string[];
 }) {
   const [videos, setVideos] = useState<BattleplanVideoMatch[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready'>('loading');
   const [filter, setFilter] = useState<FilterKind>('all');
+  const otherMapsParam = otherMapNames?.filter(Boolean).join('|') ?? '';
+  const otherCodesParam = otherStageCodes?.filter(Boolean).join('|') ?? '';
 
   useEffect(() => {
     const controller = new AbortController();
+    setStatus('loading');
+    setVideos([]);
+    setFilter('all');
     const params = new URLSearchParams({
       mode,
       season: String(seasonNumber),
       seasonName,
       map: mapName,
       ...(stageCode ? { code: stageCode } : {}),
+      ...(isMainMap !== undefined ? { main: isMainMap ? '1' : '0' } : {}),
+      ...(otherMapsParam ? { otherMaps: otherMapsParam } : {}),
+      ...(otherCodesParam ? { otherCodes: otherCodesParam } : {}),
     });
 
     fetch(`/api/ccb/videos?${params.toString()}`, { signal: controller.signal })
@@ -48,7 +62,7 @@ export default function BattleplanGuides({
       });
 
     return () => controller.abort();
-  }, [mode, seasonNumber, seasonName, mapName, stageCode]);
+  }, [mode, seasonNumber, seasonName, mapName, stageCode, isMainMap, otherMapsParam, otherCodesParam]);
 
   const guideCount = useMemo(() => videos.filter(item => item.kind === 'guides').length, [videos]);
   const clearCount = useMemo(() => videos.filter(item => item.kind === 'clears').length, [videos]);

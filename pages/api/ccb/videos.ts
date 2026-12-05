@@ -26,6 +26,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   const seasonName = queryString(req.query.seasonName).slice(0, 120);
   const mapName = queryString(req.query.map).slice(0, 120);
   const stageCode = queryString(req.query.code).slice(0, 40);
+  const mainRaw = queryString(req.query.main);
+  const isMainMap = mainRaw === '1' ? true : mainRaw === '0' ? false : undefined;
+  const otherMapNames = queryString(req.query.otherMaps)
+    .split('|')
+    .map(name => name.trim().slice(0, 120))
+    .filter(Boolean)
+    .slice(0, 12);
+  const otherStageCodes = queryString(req.query.otherCodes)
+    .split('|')
+    .map(code => code.trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 12);
 
   if (!mapName && !stageCode && !seasonNumber) {
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
@@ -40,6 +52,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       seasonName: seasonName || undefined,
       mapName,
       stageCode: stageCode || undefined,
+      isMainMap,
+      otherMapNames,
+      otherStageCodes,
     });
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
     return res.status(200).json({ videos });
