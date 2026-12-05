@@ -86,3 +86,24 @@ test('glass remains composed while its contents reveal', async ({ page }) => {
   })).toBe(true);
   await expect(glass).toHaveCSS('backdrop-filter', 'blur(5px)');
 });
+
+test('a bannerless rerun pairs its reward and interactive chibi even when the model fails', async ({ page }) => {
+  await page.route('**/char_4199_makiri/**/*.skel', route => route.fulfill({ status: 404 }));
+  await page.goto('/events/' + encodeURIComponent('[Rerun] Ato Rerun'));
+  const card = page.locator('.event-banner-card');
+  const pair = card.locator('.event-reward-pair');
+  const tile = pair.getByRole('button', { name: 'Matsukiri: operator preview' });
+  const chibi = pair.getByRole('button', { name: 'Matsukiri chibi — tap to interact' });
+  await tile.scrollIntoViewIfNeeded();
+  await expect(chibi).toBeVisible();
+  await expect(card.getByRole('heading', { name: 'Chibis', exact: true })).toHaveCount(0);
+  const tileBox = (await tile.boundingBox())!;
+  const chibiBox = (await chibi.boundingBox())!;
+  expect(chibiBox.x).toBeGreaterThanOrEqual(tileBox.x + tileBox.width);
+  expect(chibiBox.y).toBeLessThan(tileBox.y + tileBox.height);
+  await chibi.press('Enter');
+  await expect(pair.locator('[aria-live]')).toContainText('Matsukiri:');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await tile.click();
+  await expect(page.getByRole('dialog')).toContainText('Matsukiri');
+});

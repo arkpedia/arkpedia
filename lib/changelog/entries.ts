@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-05T12:25:00Z',
+    changed: [{
+      title: 'Chibis beside rerun rewards',
+      detail: 'On reruns without a banner, tap the chibi beside each reward operator to interact.',
+      href: '/schedule?past=1',
+    }],
+  },
+  {
     at: '2026-12-05T11:39:00Z',
     added: [{
       title: 'Reorder your Operator Planner',

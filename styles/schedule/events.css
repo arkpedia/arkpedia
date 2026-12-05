@@ -1555,6 +1555,25 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   min-width: 0;
   display: flex;
 }
+.event-reward-pair {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.event-reward-pair > .event-detail-featured-op { width: clamp(72px, 24vw, 100px); }
+.event-reward-pair > .event-banner-chibis-inline,
+.event-reward-pair > .event-banner-chibi-stage {
+  flex: none;
+  width: 112px;
+}
+.event-reward-pair .event-banner-chibi-stage {
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.event-reward-pair .event-banner-chibi-horizon { display: none; }
 .event-banner-chibi-horizon {
   position: absolute;
   inset: auto 0 0 0;
