@@ -5,6 +5,7 @@ import { TwitchStream } from '@/lib/community/twitch';
 import { YouTubeVideo } from '@/lib/music/youtube';
 import { CommunityEvent } from '@/lib/schedule/eventTypes';
 import { useLiveTwitchStreams } from '@/lib/community/useLiveTwitchStreams';
+import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import { featuredChannelVideos, videoDate } from '@/lib/music/youtubeDiscovery';
 import { currentVideoRelevance, type VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
 
@@ -133,7 +134,7 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
             <Image src={active.data.thumbnail} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
           </div>
           <p className="front-community-title">{active.data.title}</p>
-          <p className="hint">{active.data.channelLabel} on YouTube{videoDate(active.data.publishedAt) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt)}</time></> : ' · Archive'}</p>
+          <p className="hint">{active.data.channelLabel} on YouTube{videoDate(active.data.publishedAt) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt)}</time></> : active.data.archived ? ' · Archive' : ''}{active.data.startSeconds ? ` · Starts at ${formatChapterTime(active.data.startSeconds)}` : ''}</p>
           {context && currentVideoRelevance(active.data, context, now).label && <p className="hint">{currentVideoRelevance(active.data, context, now).label}</p>}
         </a>
         <WorldMore href="/world?section=youtube">More videos</WorldMore>

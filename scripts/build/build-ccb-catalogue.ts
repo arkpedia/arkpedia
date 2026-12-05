@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildBattleplanCatalogues, buildBattleplanManifestSummary } from '../../lib/ccb/server';
 
+import { stageVideoTargets } from '../../lib/ccb/videoTargets';
+
 const catalogues = buildBattleplanCatalogues({ warnMissing: true });
 const { ccb, matrix } = catalogues;
 const output = path.join(process.cwd(), 'public/_ccb');
@@ -23,5 +25,5 @@ function writeCatalogue(prefix: 'catalogue' | 'matrix', data: unknown): string {
 const catalogueUrl = writeCatalogue('catalogue', ccb);
 const matrixCatalogueUrl = writeCatalogue('matrix', matrix);
 const summary = buildBattleplanManifestSummary(catalogues);
-fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify({ catalogueUrl, matrixCatalogueUrl, ...summary }));
+fs.writeFileSync(path.join(output, 'manifest.json'), JSON.stringify({ catalogueUrl, matrixCatalogueUrl, ...summary, videoStages: stageVideoTargets(ccb, matrix) }));
 console.log(`Built CCB catalogue: ${ccb.seasons.length} seasons, ${matrix.matrix.length} matrix batches, ${ccb.operators.length} operators`);

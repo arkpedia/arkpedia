@@ -21,14 +21,14 @@ export const discoveryVideoTopic = (video: YouTubeVideo): VideoTopic => {
   // Theme Play is a squad restriction and takes precedence over saved model categories.
   const themedRunTopic = ARKNIGHTS_THEME_PLAY.test(video.title) ? 'clears' : undefined;
   // Old published pages can still carry the retired combined gameplay category.
-  for (const topic of [video.topicHint, themedRunTopic, video.classifiedTopic]) {
+  for (const topic of [video.placementTopic, video.topicHint, themedRunTopic, video.classifiedTopic]) {
     const category = VIDEO_TOPICS.find(item => item.value === topic);
     if (category) return category.value;
   }
   return videoTopic(video.title);
 };
 export const filterDiscoveryVideos = (videos: YouTubeVideo[]) => videos.filter(video => !isBannedContent(video.title)
-  && (mentionsArknights(video.title) || (video.archived && video.operatorNames?.length)));
+  && (video.placementTopic || mentionsArknights(video.title) || (video.archived && video.operatorNames?.length)));
 
 /** Conservative title rules, most specific first. A creator is never assigned a
  * permanent topic: the same channel can publish a guide, a song and an opinion. */
@@ -64,8 +64,8 @@ export function videoDate(publishedAt: string): string {
  * homepage just because every channel has had a quiet couple of days. */
 export function featuredChannelVideos(videos: YouTubeVideo[], now: number, context: VideoDiscoveryContext = EMPTY_VIDEO_CONTEXT): YouTubeVideo[] {
   const eligible = rankDiscoveryVideos(filterDiscoveryVideos(videos).filter(video => !video.isLivestream
-    && video.liveStatus === 'none' && (Number.isFinite(Date.parse(video.publishedAt))
-      ? Date.parse(video.publishedAt) <= now : video.archived && currentVideoRelevance(video, context, now).score > 0)), context, now);
+    && video.liveStatus === 'none' && (video.manuallyAdded || (Number.isFinite(Date.parse(video.publishedAt))
+      ? Date.parse(video.publishedAt) <= now : video.archived && currentVideoRelevance(video, context, now).score > 0))), context, now);
   const recent = eligible.filter(video => now - Date.parse(video.publishedAt) <= FEATURED_VIDEO_WINDOW_MS
     || currentVideoRelevance(video, context, now).score > 0);
   const channels = new Set<string>();

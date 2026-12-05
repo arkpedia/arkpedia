@@ -1,6 +1,6 @@
 import catalogue from '@/config/ccb-stage-videos.json';
 import channels from '@/config/ccb-video-channels.json';
-import { formatSeconds } from '@/lib/ui/formatSeconds';
+import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import type { BattleplanVideoKind, BattleplanVideoMatch, BattleplanVideoQuery } from './videos';
 
 type ReviewedClip = {
@@ -22,11 +22,6 @@ export function isReviewedVideo(videoId: string): boolean {
   return reviewedIds.has(videoId);
 }
 
-function chapterTime(start: number): string {
-  const hours = Math.floor(start / 3600);
-  return hours ? `${hours}:${formatSeconds(start % 3600).padStart(5, '0')}` : formatSeconds(start);
-}
-
 export function reviewedBattleplanVideos(stageId: string, query: BattleplanVideoQuery): BattleplanVideoMatch[] {
   const stage = stages.find(stage => stage.stageId === stageId && stage.season === query.seasonNumber && stage.mode === query.mode);
   const label = query.mode === 'matrix' ? `HCM · ${query.stageCode || query.mapName}` : query.mapName;
@@ -34,7 +29,7 @@ export function reviewedBattleplanVideos(stageId: string, query: BattleplanVideo
     kind: clip.kind,
     channelId: channels[clip.channelLabel],
     guidanceLanguage: clip.guidanceLanguage,
-    relevanceLabel: clip.startSeconds ? `${label} · Starts at ${chapterTime(clip.startSeconds)}` : label,
+    relevanceLabel: clip.startSeconds ? `${label} · Starts at ${formatChapterTime(clip.startSeconds)}` : label,
     score: 10,
     video: {
       videoId: clip.videoId, title: clip.title, channelLabel: clip.channelLabel,

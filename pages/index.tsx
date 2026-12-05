@@ -41,12 +41,11 @@ import {
 import { Skin } from '@/lib/skins/skinTypes';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import { FarmingMaterial } from '@/lib/farming/farmingTypes';
-import { enrichWithLiveStatus, YouTubeVideo } from '@/lib/music/youtube';
-import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
-import { youtubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
+import type { YouTubeVideo } from '@/lib/music/youtube';
+import { placedCommunityVideos } from '@/lib/dashboard/readerVideoPlacements';
+import { communityVideoSource } from '@/lib/music/communityVideoSource';
 import { featuredChannelVideos } from '@/lib/music/youtubeDiscovery';
 import { loadVideoDiscoveryContext } from '@/lib/music/youtubeContextServer';
-import { loadVideoArchive } from '@/lib/music/youtubeArchiveServer';
 import type { VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
 import type { TwitchStream } from '@/lib/community/twitch';
 import { EVENTS } from '@/lib/schedule/eventsConfig';
@@ -187,10 +186,10 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   });
   const serialize = (event: GameEvent) => ({ ...event, start: event.start.toISOString(), end: event.end.toISOString() });
   const upcoming = getNextUpcomingEvent(now, events);
-  const rawVideos = await getLatestVideos(await youtubeChannels(), VIDEOS_PER_CHANNEL, context);
-  const enrichedVideos = await enrichWithLiveStatus(rawVideos, process.env.YOUTUBE_API_KEY);
-  const [videoContext, archivedVideos] = await Promise.all([loadVideoDiscoveryContext(props.now), loadVideoArchive()]);
-  const videos = featuredChannelVideos([...enrichedVideos, ...archivedVideos], props.now, videoContext);
+  const [videoContext, communityVideos] = await Promise.all([
+    loadVideoDiscoveryContext(props.now), communityVideoSource(context).then(placedCommunityVideos),
+  ]);
+  const videos = featuredChannelVideos(communityVideos, props.now, videoContext);
   const communityEvent = [...EVENTS].filter(event => {
     const end = event.endTime ? new Date(event.endTime) : new Date(new Date(event.startTime).getTime() + 86400000);
     return end.getTime() >= now.getTime();

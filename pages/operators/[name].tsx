@@ -1,3 +1,5 @@
+import { videoWatchUrl } from '@/lib/dashboard/videoPlacements';
+import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import { completeOperatorText } from '@/lib/operators/operatorTextServer';
 import TranslationNote from '@/components/operators/TranslationNote';
 import CombatText, { CombatKeywords } from '@/components/operators/CombatText';
@@ -425,6 +427,7 @@ function GuideVideoCard({ guide, operatorName }: { guide: EditorialGuideEntry; o
   const [info, setInfo] = useState<{ title: string; author: string } | null>(null);
 
   useEffect(() => {
+    if (guide.startSeconds !== undefined) return;
     let cancelled = false;
     const cacheKey = `guideVideoInfo:${guide.videoId}`;
 
@@ -453,13 +456,14 @@ function GuideVideoCard({ guide, operatorName }: { guide: EditorialGuideEntry; o
     return () => {
       cancelled = true;
     };
-  }, [guide.videoId]);
+  }, [guide.videoId, guide.startSeconds]);
 
   const displayTitle = guide.editorialCaption?.label || info?.title || guide.label || `${operatorName} Guide`;
+  const creator = guide.startSeconds !== undefined ? guide.creator : guide.editorialCaption?.creator || info?.author || guide.creator;
 
   return (
     <a
-      href={`https://www.youtube.com/watch?v=${guide.videoId}`}
+      href={videoWatchUrl({ videoId: guide.videoId, startSeconds: guide.startSeconds ?? 0 })}
       target="_blank"
       rel="noopener noreferrer"
       className="video-card"
@@ -469,7 +473,8 @@ function GuideVideoCard({ guide, operatorName }: { guide: EditorialGuideEntry; o
       </div>
       <div className="video-card-copy">
         <p className="video-card-title">{displayTitle}</p>
-        {(guide.editorialCaption?.creator || info?.author) && <p className="video-card-meta">{guide.editorialCaption?.creator || info?.author}</p>}
+        {creator && <p className="video-card-meta">{creator}</p>}
+        {!!guide.startSeconds && <p className="video-card-meta">Starts at {formatChapterTime(guide.startSeconds)}</p>}
       </div>
     </a>
   );

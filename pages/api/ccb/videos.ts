@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { loadVideoArchive } from '@/lib/music/youtubeArchiveServer';
-import { reviewedBattleplanVideos, isReviewedVideo } from '@/lib/ccb/reviewedVideos';
-import { matchBattleplanVideos, type BattleplanVideoQuery, type BattleplanVideoMatch } from '@/lib/ccb/videos';
+import { stageVideoSource } from '@/lib/ccb/stageVideoSource';
+import { placedStageVideos } from '@/lib/dashboard/readerVideoPlacements';
+import type { BattleplanVideoQuery, BattleplanVideoMatch } from '@/lib/ccb/videos';
 
 interface VideosResponse {
   videos: BattleplanVideoMatch[];
@@ -50,15 +50,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     stageCode: stageCode || undefined, isMainMap, otherMapNames, otherStageCodes,
   };
   const stageId = queryString(req.query.stageId);
-  const reviewed = reviewedBattleplanVideos(stageId, query);
-  try {
-    const archive = await loadVideoArchive();
-    const candidates = stageId ? archive.filter(video => !isReviewedVideo(video.videoId)) : archive;
-    const videos = matchBattleplanVideos(candidates, query, 12, reviewed);
-    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600');
-    return res.status(200).json({ videos });
-  } catch {
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ videos: matchBattleplanVideos([], query, 12, reviewed) });
-  }
+  const source = await stageVideoSource(stageId, query);
+  const videos = await placedStageVideos(source.videos, stageId, query);
+  res.setHeader('Cache-Control', !stageId && source.complete ? 'public, max-age=300, s-maxage=600' : 'no-store');
+  return res.status(200).json({ videos });
 }

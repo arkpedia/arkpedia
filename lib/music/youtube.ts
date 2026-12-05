@@ -14,6 +14,9 @@ export interface YouTubeVideo {
   liveStatus: 'live' | 'upcoming' | 'none';
   /** Public metadata recovered from the creator's archive or an indexed guide. */
   archived?: true;
+  startSeconds?: number;
+  placementTopic?: import('./youtubeDiscovery').VideoTopic;
+  manuallyAdded?: true;
   operatorNames?: string[];
   topicHint?: 'operators';
   /** Validated cached classifier output; explicit editorial hints take precedence. */

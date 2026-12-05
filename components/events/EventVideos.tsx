@@ -1,3 +1,4 @@
+import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import { requestExternalMedia } from '@/lib/privacy/preferences';
 import { useEffect, useRef, useState } from 'react';
 import Image from '@/components/content/ContentImage';
@@ -19,8 +20,9 @@ import { VIDEO_KIND_LABELS, VIDEO_RUN_LABELS, VIDEO_VOICE_LABELS, type EventVide
 
 const EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 
-function embedUrl(videoId: string): string {
+function embedUrl(videoId: string, startSeconds?: number): string {
   const params = new URLSearchParams({ autoplay: '1', enablejsapi: '1', playsinline: '1', rel: '0', origin: window.location.origin });
+  if (startSeconds) params.set('start', String(startSeconds));
   return `${EMBED_ORIGIN}/embed/${videoId}?${params}`;
 }
 
@@ -34,8 +36,8 @@ function isBilibiliVideo(video: EventVideo): boolean {
 
 /** Prefer Global/EN videos when present; show CN PVs only when no Global PVs exist. */
 export function visibleEventVideos(videos: readonly EventVideo[]): EventVideo[] {
-  const global = videos.filter((video) => video.region !== 'CN');
-  return global.length > 0 ? global : [...videos];
+  const hasGlobalImport = videos.some(video => !video.manuallyAdded && video.region !== 'CN');
+  return hasGlobalImport ? videos.filter(video => video.manuallyAdded || video.region !== 'CN') : [...videos];
 }
 
 /** `run`: the page's own run. Where the list holds another run's videos too (a rerun's page lists
@@ -88,7 +90,7 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
                 ) : (
                   <iframe
                     ref={frameRef}
-                    src={embedUrl(video.videoId)}
+                    src={embedUrl(video.videoId, video.startSeconds)}
                     title={video.title}
                     allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                     allowFullScreen
@@ -113,6 +115,8 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
             <figcaption className="event-video-copy">
               <span className="event-video-meta">
                 {label}
+                {video.creator ? ` · ${video.creator}` : ''}
+                {video.startSeconds ? ` · Starts at ${formatChapterTime(video.startSeconds)}` : ''}
                 {voiceLabel && <> · <span className={`event-video-voice event-video-voice-${video.voice}`}>{voiceLabel}</span></>}
                 {video.region === 'CN' && !voiceLabel ? ' · CN' : ''}
                 {mixed ? ` · ${VIDEO_RUN_LABELS[video.run ?? run]}` : ''}

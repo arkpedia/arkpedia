@@ -12,7 +12,7 @@ import path from 'path';
  * lacks, or a release that cannot be read) still gets the table. regional-schedules.json was
  * 3.45 MB of the 20.48 MB handler.mjs on 2026-10-30, the largest part by far.
  */
-export const SHIPPED_TABLES = ['event-rewards.json','event-stores.json','regional-schedules.json','community-operator-catalogue.json','community-stage-catalogue.json','community-poll-catalogue.json','account-catalogue.json','tier-list-catalogue.json','pull-sources.json','headhunting_banners.json','operator-translations.json','combat-keywords.json','base-skill-glossary.json','color-palettes.json'] as const;
+export const SHIPPED_TABLES = ['event-rewards.json','event-stores.json','event-videos.json','regional-schedules.json','community-operator-catalogue.json','community-stage-catalogue.json','community-poll-catalogue.json','account-catalogue.json','tier-list-catalogue.json','pull-sources.json','headhunting_banners.json','operator-translations.json','combat-keywords.json','base-skill-glossary.json','color-palettes.json'] as const;
 export type ShippedTable = typeof SHIPPED_TABLES[number];
 
 interface AssetsBinding { fetch(request: Request): Promise<Response> }
@@ -35,6 +35,14 @@ export async function readCcbManifest<T>({ root = process.cwd(), assets }: { roo
     return JSON.parse(fs.readFileSync(path.join(root, 'public', file), 'utf8')) as T;
   } catch { /* Cold Workers fetch the same snapshot from their static assets. */ }
   return readAssetJson<T>(file, assets);
+}
+
+export async function readCcbCatalogue<T>(url: string): Promise<T> {
+  if (!/^\/_ccb\/(?:catalogue|matrix)(?:-[a-f0-9]{16})?\.json$/.test(url)) throw new Error('Invalid CCB catalogue path');
+  const file = url.slice(1);
+  try {
+    return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'public', file), 'utf8')) as T;
+  } catch { return readAssetJson<T>(file); }
 }
 
 async function readAssetJson<T>(file: string, assets?: AssetsBinding): Promise<T> {

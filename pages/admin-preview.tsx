@@ -59,6 +59,7 @@ function createSampleGuide(name: string): GuideDocument {
 
 /** No Preview request reaches the private dashboard APIs. */
 function createSampleRequest(): typeof fetch {
+  let videos: ReturnType<typeof import('@/components/dashboard/videoPlacementsDemo').createVideoPlacementsDemo> | undefined;
   let navigation: NavigationSettings = { layout: defaultNavigation, revision: 0 };
   const visibility = new Map<PageVisibilitySetting['id'], PageVisibilitySetting>(
     (Object.keys(managedPages) as ManagedPage[]).map(id => [id, defaultPageVisibility(id)]),
@@ -80,6 +81,10 @@ function createSampleRequest(): typeof fetch {
     title: 'Sample site update', body: 'Review the draft and open its preview before publishing.' }];
   return async (input, init) => {
     const url = new URL(String(input), 'https://preview.arkpedia.net');
+    if (url.pathname === '/api/dashboard/videos') {
+      videos ??= (await import('@/components/dashboard/videoPlacementsDemo')).createVideoPlacementsDemo();
+      return videos(url, init);
+    }
     if (url.pathname === '/api/dashboard/navigation') {
       if (init?.method === 'PUT') {
         const draft = JSON.parse(String(init.body)) as NavigationSettings;

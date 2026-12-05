@@ -1,0 +1,24 @@
+.workspace { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding: var(--page-gutter); display: grid; gap: var(--heading-gap); }
+.heading, .actions, .filters { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.heading h2, .heading h3, .workspace p, .dialog p { margin: 0; }
+.picker, .columns { display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); gap: 12px; align-items: end; }
+.picker { max-width: 52rem; }
+.picker label, .pickerField, .fields label { display: grid; gap: 4px; min-width: 0; }
+.picker select, .fields input, .fields select { width: 100%; min-width: 0; min-height: var(--control-h); box-sizing: border-box; }
+.list { display: grid; gap: 12px; padding: var(--card-inset); }
+.filters { justify-content: flex-start; }
+.filters > :first-child { flex: 1 1 16rem; max-width: 35rem; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px; border-top: 1px solid var(--line-soft); }
+.video { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.video a { width: fit-content; }
+.dialog { width: min(100%, 42rem); display: grid; gap: var(--heading-gap); }
+.fields { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.placement { display: grid; gap: 5px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.actions { justify-content: flex-start; }
+.remove { margin-inline-start: auto; }
+@media (max-width: 600px) {
+  .picker, .columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .remove { margin-inline-start: 0; }
+}

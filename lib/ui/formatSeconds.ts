@@ -6,3 +6,9 @@ export function formatSeconds(seconds: number): string {
   const s = Math.floor(seconds % 60);
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
+
+/** A chapter in a video can extend past an hour. */
+export function formatChapterTime(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  return hours ? `${hours}:${formatSeconds(seconds % 3600).padStart(5, '0')}` : formatSeconds(seconds);
+}

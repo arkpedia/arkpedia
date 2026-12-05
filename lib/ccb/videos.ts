@@ -77,7 +77,7 @@ function englishFirst(a: BattleplanVideoMatch, b: BattleplanVideoMatch) {
   return Number(b.guidanceLanguage === 'en') - Number(a.guidanceLanguage === 'en');
 }
 
-function selectStageRecommendations(matches: BattleplanVideoMatch[], limit: number) {
+export function selectStageRecommendations(matches: BattleplanVideoMatch[], limit: number) {
   // Within the verified English group, lead with instructional guides.
   // Other ties retain the existing stage relevance order.
   const ordered = matches.sort((a, b) => englishFirst(a, b) ||
@@ -85,7 +85,7 @@ function selectStageRecommendations(matches: BattleplanVideoMatch[], limit: numb
       ? Number(b.kind === 'guides') - Number(a.kind === 'guides') : 0));
   const featured = new Map<string, BattleplanVideoMatch>();
   for (const match of ordered) {
-    const id = match.channelId ?? preferredChannels.get(match.video.channelLabel);
+    const id = match.channelId ?? (match.video.manuallyAdded ? undefined : preferredChannels.get(match.video.channelLabel));
     if (!id || !preferredIds.has(id)) continue;
     const previous = featured.get(id);
     // ordered already puts this creator's English guidance first. A guide wins
