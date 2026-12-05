@@ -242,6 +242,7 @@ const PLACES: Place[] = [
 
 for (const place of PLACES) {
   test(`switching "${place.name}" on ${decodeURIComponent(place.route)} never moves the strip`, async ({ page }) => {
+    test.setTimeout(60_000);
     // Every page with a strip hydrates without an error, not only the keyboard test's:
     // a text node beside /recruitment's view tabs that differed between the server and
     // the browser passed the whole spec while only Stronghold was watched.

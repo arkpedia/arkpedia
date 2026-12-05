@@ -308,10 +308,9 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   position: relative;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius);
-  overflow: hidden;
   background: var(--panel-2);
 }
-.event-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.event-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: var(--radius); overflow: hidden; }
 /* The picture is the play button: no resting frame, teal on hover and keyboard focus, as a
    video card's. The edge is drawn over the art, not round it: a border on the button inset the
    picture 1px and the frame's ground showed round it as a grey line. */
@@ -321,6 +320,7 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   width: 100%;
   height: 100%;
   border-radius: var(--radius);
+  overflow: hidden;
   cursor: pointer;
 }
 .event-video-play::after {
