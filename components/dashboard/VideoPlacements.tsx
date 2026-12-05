@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import SearchInput from '@/components/ui/SearchInput';
 import ModalDialog from '@/components/ui/ModalDialog';
+import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { fetchVideoOEmbedInfo } from '@/lib/music/youtube';
 import { parseVideoLink, videoKinds, videoWatchUrl, type VideoRow, type VideoTarget } from '@/lib/dashboard/videoPlacements';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest } from './DashboardRequest';
@@ -219,7 +220,7 @@ export default function VideoPlacements({ initialTarget }: { initialTarget?: str
       </li>)}</ul>}
       {rows && matches.length === 0 && <p className="hint">{search ? 'No videos match this search.' : 'No videos in this placement.'}</p>}
       {!rows && !error && <p role="status" className="hint">Loading videos…</p>}
-      {matches.length > limit && <button type="button" className="ghost btn-sm" onClick={() => setLimit(n => n + 30)}>Show more videos</button>}
+      <LoadOnScroll shown={Math.min(limit, matches.length)} total={matches.length} onMore={() => setLimit(n => n + 30)} />
     </div>}
     {!selected && !error && <p className="hint">{targets.length ? 'Choose a placement to see its videos.' : 'Loading placements…'}</p>}
     {form && selected && <VideoForm source={selected} targets={targets} row={form.row} onClose={() => setForm(null)}
