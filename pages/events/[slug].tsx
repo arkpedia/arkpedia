@@ -421,7 +421,6 @@ export default function EventDetailPage({
       window.removeEventListener('scroll', updateSection);
       window.removeEventListener('resize', updateSection);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, sections.length]);
 
   const rewardTotals = computeRewardTotals(rewardStores, materialOrder);

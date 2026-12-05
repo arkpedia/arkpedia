@@ -6,6 +6,23 @@ import { validateMediaDelivery } from '../../lib/assets/mediaDelivery.mjs';
  * map. Physical targets never change. */
 const ASSET_BASE_RE = /^https:\/\/(?:assets\.arkpedia\.net|raw\.githubusercontent\.com)\/arkpedia\/([^/]+)\/([a-f0-9]{40})\/$/;
 
+function rebaseScopedGroups(native, groups) {
+  const counts = new Map();
+  const resolved = [];
+  for (const group of groups) {
+    const target = Object.hasOwn(native.overrides, group) ? native.overrides[group] : native.baseRevision;
+    resolved.push([group, target]);
+    counts.set(target, (counts.get(target) ?? 0) + 1);
+  }
+  let nextBase = native.baseRevision;
+  let bestCount = -1;
+  for (const [target, count] of counts) {
+    if (count > bestCount) { bestCount = count; nextBase = target; }
+  }
+  const nextOverrides = Object.fromEntries(resolved.filter(([, target]) => target !== nextBase));
+  return { ...native, baseRevision: nextBase, overrides: nextOverrides };
+}
+
 export function bundledMediaMap(repository, revision, native, { entrances, dormScenes, fullReferences }) {
   validateMediaDelivery({ [repository]: { [revision]: native } });
   const key = `${repository}/${revision}`;
@@ -27,20 +44,23 @@ export function bundledMediaMap(repository, revision, native, { entrances, dormS
     for (const group of Object.keys(native.overrides)) {
       if (group === 'dorm-scenes' || group.startsWith('dorm-scenes/')) groups.add(group);
     }
-    const counts = new Map();
-    const resolved = [];
-    for (const group of groups) {
-      const target = Object.hasOwn(native.overrides, group) ? native.overrides[group] : native.baseRevision;
-      resolved.push([group, target]);
-      counts.set(target, (counts.get(target) ?? 0) + 1);
+    return rebaseScopedGroups(native, groups);
+  }
+  if (scopedEntrances && !scopedDorm) {
+    // Re-base onto the most common physical revision across declared event-transitions/*
+    // groups so shared entrance revisions stay well under the 64 KB delivery budget.
+    const groups = new Set(['event-transitions', 'event-transitions/runtime']);
+    for (const entry of entrances.entries) {
+      groups.add(entry.folder);
+      if (entry.dayNight) {
+        groups.add(`${entry.folder}/day`);
+        groups.add(`${entry.folder}/night`);
+      }
     }
-    let nextBase = native.baseRevision;
-    let bestCount = -1;
-    for (const [target, count] of counts) {
-      if (count > bestCount) { bestCount = count; nextBase = target; }
+    for (const group of Object.keys(native.overrides)) {
+      if (group === 'event-transitions' || group.startsWith('event-transitions/')) groups.add(group);
     }
-    const nextOverrides = Object.fromEntries(resolved.filter(([, target]) => target !== nextBase));
-    return { ...native, baseRevision: nextBase, overrides: nextOverrides };
+    return rebaseScopedGroups(native, groups);
   }
   const prefixes = [];
   if (scopedEntrances) prefixes.push('event-transitions');

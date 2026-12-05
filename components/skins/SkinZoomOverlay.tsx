@@ -244,26 +244,6 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {onPrev && (
-          <button
-            type="button"
-            className="btn-bare skin-zoom-nav skin-zoom-prev"
-            onClick={(e) => { e.stopPropagation(); handlePrev(); }}
-            aria-label="Previous skin"
-          >
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-          </button>
-        )}
-        {onNext && (
-          <button
-            type="button"
-            className="btn-bare skin-zoom-nav skin-zoom-next"
-            onClick={(e) => { e.stopPropagation(); handleNext(); }}
-            aria-label="Next skin"
-          >
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
-          </button>
-        )}
         {/* The canvas takes the still picture's box and its zoom and pan; the picture stays as the
             poster until the first frame is drawn. */}
         <div key={navMotion?.seq ?? 0} className={`skin-zoom-stage${navMotion ? ` skin-slide-${navMotion.dir}` : ''}`}>
@@ -339,6 +319,26 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
       <div className="skin-zoom-controls">
         {positionLabel && <span className="skin-zoom-position" aria-live="polite">{positionLabel}</span>}
         {model !== null && <SegmentedControl label="Artwork" options={VIEW_OPTIONS} value={view} onChange={pickView} />}
+        {onPrev && (
+          <button
+            type="button"
+            className="btn-bare skin-zoom-nav skin-zoom-prev"
+            onClick={(e) => { e.stopPropagation(); handlePrev(); }}
+            aria-label="Previous skin"
+          >
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          </button>
+        )}
+        {onNext && (
+          <button
+            type="button"
+            className="btn-bare skin-zoom-nav skin-zoom-next"
+            onClick={(e) => { e.stopPropagation(); handleNext(); }}
+            aria-label="Next skin"
+          >
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+        )}
         <div className="skin-zoom-actions">
           <button type="button" className="ghost" onClick={reset} disabled={scale === MIN_SCALE}>
             Reset

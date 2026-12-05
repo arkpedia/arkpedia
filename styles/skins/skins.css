@@ -68,7 +68,8 @@
 
 /* --- the detail dialog ---------------------------------------------------------------- */
 .skin-modal { --dialog-w: 1080px; }
-.skin-detail-header-actions { display: flex; align-items: center; gap: 10px; }
+.skin-modal .dialog-head { flex-wrap: wrap; row-gap: 8px; }
+.skin-detail-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; max-width: 100%; }
 .skin-nav-position { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); white-space: nowrap; }
 .skin-nav-stepper {
   display: inline-flex;
@@ -151,6 +152,9 @@
   .btn-bare.skin-nav-arrow, .btn-bare.skin-zoom-nav { transition: none; }
 }
 .skin-detail-wishlist { min-width: 120px; }
+@media (max-width: 480px) {
+  .skin-detail-wishlist { min-width: 0; }
+}
 .skin-detail-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 28px; align-items: start; }
 .skin-detail-art { position: sticky; top: 0; margin: 0; min-width: 0; }
 .skin-detail-art-button { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; max-height: 65vh; cursor: zoom-in; }

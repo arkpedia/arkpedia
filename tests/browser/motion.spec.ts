@@ -659,7 +659,7 @@ const still = (page: Page, strip: string) => page.locator(strip).first().evaluat
 ));
 
 const STRIPS: { route: string; strip: string }[] = [
-  { route: '/events/%5BSide%20Story%5D%20People%2C%20A%20People', strip: '.event-detail-tabs' },
+  { route: '/events/%5BSide%20Story%5D%20People%2C%20A%20People', strip: '#event-section-panel-rewards [role="tablist"]' },
   { route: "/game-modes/stronghold-protocol", strip: '.gm-lookup [role="tablist"]' },
   { route: '/recruitment', strip: 'main [role="tablist"]' },
   { route: '/enemies', strip: '.enemy-tabs' },

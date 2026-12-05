@@ -83,7 +83,7 @@ for (const theme of ['dark', 'light']) {
       ? route.fulfill({ status: 404, body: 'missing menu' })
       : route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1cAAAAASUVORK5CYII=', 'base64') }));
     await page.goto(event);
-    await page.getByRole('tab', { name: 'Rewards', exact: true }).click();
+    await page.locator('#event-section-tab-rewards').click();
     const expected = await page.locator('.reward-summary-tile b').allTextContents();
     expect(expected.length).toBeGreaterThan(10);
     const backdrop = page.locator('.event-page-art img');
@@ -112,7 +112,7 @@ for (const theme of ['dark', 'light']) {
     expect(await page.getByRole('dialog').locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(png.readUInt32BE(16));
     expect(png.readUInt32BE(20)).toBeGreaterThan(800);
     const labels = await page.evaluate(() => (window as unknown as { rewardExportLabels: string[] }).rewardExportLabels);
-    expect(labels.filter(text => text.startsWith('×')).sort()).toEqual(expected.sort());
+    expect(labels.filter(text => text.startsWith('×') || text.startsWith('~')).sort()).toEqual(expected.sort());
     expect(labels).toContain('Originite Prime');
     expect(labels).toContain('EVENT REWARDS');
     expect(labels).toContain('FREE OPERATOR');
@@ -149,8 +149,8 @@ for (const [title, operator, skin] of [
       ? route.fulfill({ contentType: 'image/png', headers: { 'Access-Control-Allow-Origin': '*' }, body: pixel })
       : route.fallback());
     await page.goto('/events/' + encodeURIComponent(title));
-    const tab = page.getByRole('tab', { name: 'Rewards', exact: true });
-    if (await tab.count()) await tab.click();
+    const navBtn = page.locator('#event-section-tab-rewards');
+    if (await navBtn.count()) await navBtn.click();
     await expect(page.locator('.reward-summary-tile b').first()).toBeVisible();
     const expected = await page.locator('.reward-summary-tile b').allTextContents();
     expect(expected.length).toBeGreaterThan(0);
@@ -161,7 +161,7 @@ for (const [title, operator, skin] of [
     const labels = await page.evaluate(() => (window as unknown as { rewardExportLabels: string[] }).rewardExportLabels);
     expect(labels.includes('FREE OPERATOR')).toBe(operator);
     expect(labels.includes('FREE SKIN')).toBe(skin);
-    expect(labels.filter(text => text.startsWith('×')).sort()).toEqual(expected.sort());
+    expect(labels.filter(text => text.startsWith('×') || text.startsWith('~')).sort()).toEqual(expected.sort());
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
@@ -198,7 +198,7 @@ for (const theme of ['dark', 'light']) {
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="872" height="1119"><rect width="872" height="1119" fill="teal"/></svg>',
     }));
     await page.goto('/events/' + encodeURIComponent('[Rerun] Act or Die Rerun'));
-    await page.getByRole('tab', { name: 'Rewards', exact: true }).click();
+    await page.locator('#event-section-tab-rewards').click();
     await openImage(page);
     const waiting = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save image', exact: true }).click();
@@ -265,7 +265,7 @@ for (const theme of ['dark', 'light']) {
     const png = await readFile((await (await waiting).path())!);
     expect(png.readUInt32BE(16), 'dense rewards use a wide composition').toBeGreaterThan(png.readUInt32BE(20));
     const labels = await page.evaluate(() => (window as unknown as { denseRewardLabels: { text: string; y: number }[] }).denseRewardLabels);
-    expect(labels.filter(label => label.text.startsWith('×')).map(label => label.text).sort()).toEqual(expected.sort());
+    expect(labels.filter(label => label.text.startsWith('×') || label.text.startsWith('~')).map(label => label.text).sort()).toEqual(expected.sort());
     const features = labels.filter(label => ['FREE OPERATOR', 'FREE SKIN'].includes(label.text));
     expect(features).toHaveLength(5);
     expect(new Set(features.map(label => label.y)).size, 'all five featured rewards share one row').toBe(1);
@@ -293,9 +293,8 @@ for (const theme of ['dark', 'light']) {
   test(`purchasable pack contents stay accessible in ${theme}`, async ({ page }) => {
     await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
     await page.goto('/events/' + encodeURIComponent('[Crossover] Languid Sentiment'));
-    const packsTab = page.getByRole('tab', { name: 'Packs', exact: true });
-    await packsTab.click();
-    await expect(packsTab).toHaveAttribute('aria-selected', 'true');
+    const packsBtn = page.locator('#event-section-tab-packs');
+    await packsBtn.click();
     await expect(page).toHaveURL(/#packs$/);
     const pack = page.locator('.event-pack-card').filter({ has: page.locator('.event-pack-card-name', { hasText: /^Fluffy and Warm Pack$/ }) });
     await expect(pack).toBeVisible();

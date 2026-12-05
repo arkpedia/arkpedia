@@ -206,7 +206,11 @@ export default function EventDormPreview({
     const url = contentUrl(`${dormScenesConfig.baseUrl}dorm-scenes/${encodeURIComponent(themeId)}/scene.json`);
     fetchAsset(url, { signal: abort.signal })
       .then((res) => (res.ok ? (res.json() as Promise<DormSceneData>) : null))
-      .then((data) => { if (data && !abort.signal.aborted) setScene3d(data); })
+      .then((data) => {
+        if (data && Array.isArray(data.roomDraws) && Array.isArray(data.placements) && !abort.signal.aborted) {
+          setScene3d(data);
+        }
+      })
       .catch(() => { /* Fall back cleanly to shop-art preview when no 3D scene exists. */ });
     return () => abort.abort();
   }, [themeId, inView, contentUrl]);

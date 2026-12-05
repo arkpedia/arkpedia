@@ -10,8 +10,10 @@ import Image from '@/components/content/ContentImage';
 import { RewardClick, RewardDetailsProvider } from '@/components/events/RewardDetails';
 import { useAccount } from '@/lib/account/accountStore';
 import type { buildSelectorCatalogue } from '@/lib/selectors/catalogue';
+import { isSelectorCardVisible } from '@/lib/selectors/catalogue';
 import { recommendation, ratingPoints } from '@/lib/selectors/scoring';
 import { eventTitle } from '@/lib/events/eventName.mjs';
+import { useReaderValue } from '@/lib/time/readerClock';
 import SelectorPersonalization, { useSelectorPreferences } from '@/components/selectors/SelectorPersonalization';
 
 type Props = ReturnType<typeof buildSelectorCatalogue>;
@@ -19,6 +21,8 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
   const { operators: superMeta } = useReleaseTable<{ operators: SuperMetaOperator[] }>('selector-super-meta');
   const account = useAccount();
   const [preferences, setPreferences] = useSelectorPreferences(account?.server ?? null);
+  const readerMs = useReaderValue<number | null>(null, (ms) => ms);
+  const visibleCards = useMemo(() => cards.filter(card => isSelectorCardVisible(card, readerMs)), [cards, readerMs]);
   const scores = useMemo(() => Object.fromEntries(candidates.map(op => [op.name, recommendation(op, candidates, account?.operators ?? null, preferences, superMeta)])), [candidates, account, preferences, superMeta]);
   const missingRatings = (preferences.kukkikazeRating || preferences.communityRating) && candidates.some(op => Object.values(tickets).some(ticket => ticket.operators.some(candidate => candidate.name === op.name)) && !(preferences.kukkikazeRating && ratingPoints(op.kukkikaze) !== null || preferences.communityRating && ratingPoints(op.community) !== null));
   const customized = !preferences.kukkikazeRating || !preferences.communityRating || !preferences.mainSkills || preferences.subSkills || preferences.likesIS || preferences.likesRA || ['arts', 'trueDamage', 'gameDestroyer', 'reveal'].some(key => preferences[key as keyof typeof preferences] !== null);
@@ -33,7 +37,7 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
       </div>
       {missingRatings && <p className="hint" role="status">Some operators have no available enabled rating. Those operators show available subtotals.</p>}
       <RewardDetailsProvider tickets={tickets} recommendations={scores} recommendationNote={note} recommendationSettings={<SelectorPersonalization candidates={candidates} ownedNames={account?.operators ?? null} preferences={preferences} onChange={setPreferences} />}>
-        <div className="selector-cards">{cards.map(card => <RewardClick key={card.name} name={card.name} className="selector-card">
+        <div className="selector-cards">{visibleCards.map(card => <RewardClick key={card.name} name={card.name} className="selector-card">
           <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
           <strong>{card.label}{card.region === 'CN' ? ' · CN' : ''}</strong>
           <span>{card.displayName ?? card.name}</span>

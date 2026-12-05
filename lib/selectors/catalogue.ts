@@ -34,11 +34,22 @@ export interface SelectorTicketCard {
   kind?: 'free' | 'paid';
   event?: string;
   region?: string;
+  /** ISO end timestamp for confirmed Global events; null for CN/curated/evergreen cards. */
+  eventEndAt?: string | null;
 }
 interface SelectorTicketOverride { name: string; label: string; pack: string | null }
 const EVENT = selectorTickets.event;
 const OVERRIDES = selectorTickets.tickets as SelectorTicketOverride[];
 const FREE_TICKET_KINDS = new Set<TableRewardGroup['kind']>(['login', 'banner-gift', 'mail', 'notice']);
+const PAST_GRACE_MS = 7 * 86_400_000;
+
+/** Pure visibility filter evaluated at request/render time against the reader's clock. */
+export function isSelectorCardVisible(card: SelectorTicketCard, nowMs: number | null): boolean {
+  if (!card.eventEndAt || nowMs === null) return true;
+  const endMs = Date.parse(card.eventEndAt);
+  if (!Number.isFinite(endMs)) return true;
+  return endMs >= nowMs - PAST_GRACE_MS;
+}
 
 function englishTicketName(ticketName: string, isPaid: boolean, eventName: string): string | undefined {
   return englishSelectorTicketName(ticketName, isPaid, eventTitle(eventName));
@@ -48,13 +59,13 @@ function englishPackName(packName: string | null): string | null {
   return packDisplayName(packName);
 }
 
-/** Parse the last YYYY/MM/DD or YYYY-MM-DD date in an event dateRange as UTC epoch ms. */
-function parseDateRangeEndMs(dateRange: string | undefined): number {
-  if (!dateRange) return NaN;
+/** Parse the last YYYY/MM/DD or YYYY-MM-DD date in an event dateRange as an ISO UTC end string (no clock read). */
+function parseDateRangeEndIso(dateRange: string | undefined): string | null {
+  if (!dateRange) return null;
   const matches = [...dateRange.matchAll(/(\d{4})[/-](\d{2})[/-](\d{2})/g)];
   const last = matches.at(-1);
-  if (!last) return NaN;
-  return Date.UTC(Number(last[1]), Number(last[2]) - 1, Number(last[3]), 23, 59, 59);
+  if (!last) return null;
+  return `${last[1]}-${last[2]}-${last[3]}T23:59:59Z`;
 }
 
 function readEventRewardsFile(): EventRewardsFile | null {
@@ -131,29 +142,23 @@ export function buildSelectorCatalogue() {
   });
 
   // Automated discovery of both free and paid 6★ selector tickets from event-rewards.json
-  // across active/upcoming Global and CN-only events (excluding already-ended Global events).
+  // with zero clock reads at export; Global eventEndAt timestamps are filtered at render time.
   // selector-tickets.json remains an optional label/pack override rather than a manual gatekeeper.
   const allRewards = readEventRewardsFile();
   const calendarByName = new Map(getEventCalendar().map(ev => [ev.name, ev]));
-  const nowMs = Date.now();
-  const PAST_CUTOFF_MS = nowMs - 7 * 86_400_000;
   if (allRewards?.events) {
     for (const [eventName, entry] of Object.entries(allRewards.events)) {
       const calEvent = calendarByName.get(eventName);
-      // Exclude Global events that already ended (confirmed dateRange in the past).
-      if (calEvent && !calEvent.isPredicted) {
-        const calEndMs = parseDateRangeEndMs(calEvent.dateRange);
-        if (Number.isFinite(calEndMs) && calEndMs < PAST_CUTOFF_MS && eventName !== EVENT) continue;
-      }
+      const calEndIso = calEvent && !calEvent.isPredicted && eventName !== EVENT
+        ? parseDateRangeEndIso(calEvent.dateRange)
+        : null;
       const groups = entry.groups ?? [];
       const orderedGroups = [...groups].sort((a, b) => (a.region === 'CN' ? 1 : 0) - (b.region === 'CN' ? 1 : 0));
       for (const group of orderedGroups) {
         if (!group.tickets) continue;
-        const endMs = group.end ? Date.parse(group.end) : NaN;
-        if (group.region !== 'CN') {
-          if (Number.isFinite(endMs) && endMs < PAST_CUTOFF_MS) continue;
-          if (!calEvent && !Number.isFinite(endMs) && eventName !== EVENT) continue;
-        }
+        const groupEndIso = typeof group.end === 'string' && Number.isFinite(Date.parse(group.end)) ? group.end : null;
+        if (group.region !== 'CN' && !calEvent && !groupEndIso && eventName !== EVENT) continue;
+        const eventEndAt = group.region === 'CN' || eventName === EVENT ? null : (groupEndIso ?? calEndIso);
         const isPaid = group.kind === 'packs';
         const isFree = FREE_TICKET_KINDS.has(group.kind);
         if (!isPaid && !isFree) continue;
@@ -195,6 +200,7 @@ export function buildSelectorCatalogue() {
             kind: isPaid ? 'paid' : 'free',
             event: eventName,
             ...(group.region ? { region: group.region } : {}),
+            ...(eventEndAt ? { eventEndAt } : {}),
           });
         }
       }

@@ -230,8 +230,7 @@ const addOperator = async (page: Page) => {
 };
 const PLACES: Place[] = [
   { name: 'Sections', route: "/game-modes/stronghold-protocol" },
-  { name: 'Event sections', route: PEOPLE },
-  { name: 'Reward store', route: PEOPLE, open: async (page) => { await page.getByRole('tablist', { name: 'Event sections' }).getByRole('tab', { name: 'Rewards' }).click(); } },
+  { name: 'Reward store', route: PEOPLE },
   { name: 'Show', route: '/enemies' },
   { name: 'Skill', route: '/operators/Amiya' },
   { name: 'Recruitment view', route: '/recruitment' },
@@ -334,7 +333,7 @@ const tab = (list: string, name: string | RegExp) => async (page: Page) => {
    another tab, a view read from the address, the preview with its skill tabs loaded, an
    operator in the plan, the cheat sheet and a stage map. */
 const STATES: State[] = [
-  { name: 'event skins', route: PEOPLE, act: tab('Event sections', 'Skins') },
+  { name: 'event skins', route: PEOPLE, act: async (page) => { await page.locator('#event-section-tab-skins').click(); } },
   { name: 'gacha operator preview', route: "/gacha-simulator", act: openPreview },
   { name: 'schedule calendar', route: '/schedule?view=calendar' },
   { name: 'planner with an operator', route: "/operator-planner", act: addOperator },

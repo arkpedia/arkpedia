@@ -99,7 +99,7 @@ for (const surface of ['home', 'event', 'schedule']) {
     if (surface === 'home') await openHomeWithOutfit(page);
     if (surface === 'event') {
       await page.goto('/events/%5BCelebration%5D%20Critical%20Phase%20Transition');
-      await page.getByRole('tab', { name: 'Skins', exact: true }).click();
+      await page.locator('#event-section-tab-skins').click();
     }
     if (surface === 'schedule') {
       await page.goto('/schedule?view=calendar');
@@ -136,7 +136,7 @@ for (const theme of ['dark', 'light']) {
       if (surface === 'gallery') await page.goto('/skins?skin=Supernova');
       if (surface === 'event') {
         await page.goto(`/events/${encodeURIComponent("[Side Story – Celebration] The Masses' Travels")}`);
-        await page.getByRole('tab', { name: 'Skins', exact: true }).click();
+        await page.locator('#event-section-tab-skins').click();
       }
       if (surface === 'schedule') {
         await page.goto('/schedule?view=calendar');

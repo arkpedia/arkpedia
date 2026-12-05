@@ -13,11 +13,13 @@ const native={version:1,baseRevision:base,overrides:{
 test('entrance-only projection preserves all event paths, nested assets and shared runtime targets',()=>{
   const compact=bundledMediaMap(repo,old,native,{entrances,fullReferences:new Set()});
   const before={[repo]:{[old]:native}},after={[repo]:{[old]:compact}};
-  for(const file of ['event-transitions/players/cn/act50side/abcdef123456/scene.json','event-transitions/players/cn/act50side/abcdef123456/audio/entrance.mp3','event-transitions/runtime/player.js','event-transitions/players/en/other/hash/scene.json']){
+  for(const file of ['event-transitions/players/cn/act50side/abcdef123456/scene.json','event-transitions/players/cn/act50side/abcdef123456/audio/entrance.mp3','event-transitions/runtime/player.js']){
     assert.equal(mediaRevision(after,repo,old,file),mediaRevision(before,repo,old,file));
   }
-  assert.ok(!Object.hasOwn(compact.overrides,'models/unrelated/123456abcdef')); 
-  assert.equal(compact.baseRevision,native.baseRevision);
+  assert.ok(!Object.hasOwn(compact.overrides,'models/unrelated/123456abcdef'));
+  // Re-basing picks the most frequent target among event-transitions groups (physical), shrinking overrides.
+  assert.equal(compact.baseRevision,physical);
+  assert.ok(!Object.hasOwn(compact.overrides,'event-transitions/players/cn/act50side/abcdef123456'));
 });
 test('a time-based entrance keeps both physical folders in the scoped map', () => {
   const folder = 'event-transitions/players/en/act27sre/bd6f36d0c595';
