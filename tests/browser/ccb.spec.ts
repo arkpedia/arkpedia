@@ -105,6 +105,16 @@ for (const theme of ['dark', 'light'] as const) {
     await page.goto('/game-modes/ccb');
     await setTheme(page, theme);
     await selectArclight(page);
+    const comparison = page.getByRole('table', { name: 'Enemy stat comparison' });
+    await expect(comparison.getByRole('columnheader', { name: 'Interval (s)' })).toBeAttached();
+    if (info.project.name === 'mobile') {
+      const hound = comparison.getByRole('row', { name: /Military Hound/ });
+      await expect(hound.getByRole('cell')).toHaveCount(9);
+      await expect(hound.locator('small:empty:visible')).toHaveCount(0);
+      for (const [stat, value] of [['Interval', /[\d.]+s/], ['Phys', /100%/], ['Arts', /100%/]] as const) {
+        await expect(hound.getByRole('cell').filter({ hasText: stat })).toContainText(value, { useInnerText: true });
+      }
+    }
     const score = page.getByLabel('Contract score', { exact: true });
     await openRisks(page);
     const risks = riskDialog(page);

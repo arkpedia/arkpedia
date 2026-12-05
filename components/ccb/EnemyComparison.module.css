@@ -130,7 +130,7 @@
 .metric > span,
 .metric > small { display: block; }
 .metric > small { font-size: 11px; min-height: 1lh; }
-.metric .mobileLabel { display: none; }
+.metric .mobileLabel, .mobileUnit { display: none; }
 
 @media (max-width: 860px) {
   .table, .body { display: block; }
@@ -152,11 +152,23 @@
   }
   .row > * { border-bottom: 0; }
   .row th { grid-column: 1 / -1; }
+  .metric {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: start;
+    gap: 0 4px;
+    min-width: 0;
+    padding: 3px 2px;
+    text-align: start;
+  }
+  .mobileUnit { display: inline; }
+  .metric > small { min-height: 0; }
+  .metric > small:empty { display: none; }
   .metric .mobileLabel {
     display: block;
     font: 11px var(--font-body);
     color: var(--text-dim);
-    margin-bottom: 2px;
   }
 }
 

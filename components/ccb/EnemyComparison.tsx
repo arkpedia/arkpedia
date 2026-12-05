@@ -7,17 +7,17 @@ import { CCB_TEXT as T } from './strings';
 import shared from './Battleplan.module.css';
 import styles from './EnemyComparison.module.css';
 
-const ENEMY_COLUMNS = [
+const ENEMY_COLUMNS: readonly { key: string; label: string; unit?: 's' | '%' }[] = [
   { key: 'hp', label: 'HP' },
   { key: 'atk', label: 'ATK' },
   { key: 'def', label: 'DEF' },
   { key: 'res', label: 'RES' },
-  { key: 'interval', label: 'Interval (s)' },
+  { key: 'interval', label: 'Interval', unit: 's' },
   { key: 'moveSpeed', label: 'Speed' },
   { key: 'weight', label: 'Weight' },
-  { key: 'physicalTaken', label: 'Phys (%)' },
-  { key: 'artsTaken', label: 'Arts (%)' },
-] as const;
+  { key: 'physicalTaken', label: 'Phys', unit: '%' },
+  { key: 'artsTaken', label: 'Arts', unit: '%' },
+];
 
 export default function EnemyComparison({
   enemies,
@@ -63,11 +63,11 @@ export default function EnemyComparison({
           <thead className={styles.heading} role="rowgroup">
             <tr role="row">
               <th scope="col" role="columnheader">Enemy</th>
-              {ENEMY_COLUMNS.map(({ key, label }) => (
+              {ENEMY_COLUMNS.map(({ key, label, unit }) => (
                 <th key={key} scope="col" role="columnheader">
                   <span className={styles.columnLabel}>
                     <StatGlyph stat={key} />
-                    {label}
+                    {unit ? `${label} (${unit})` : label}
                   </span>
                 </th>
               ))}
@@ -103,14 +103,14 @@ export default function EnemyComparison({
                     </span>
                   </button>
                 </th>
-                {ENEMY_COLUMNS.map(({ key, label }) => {
+                {ENEMY_COLUMNS.map(({ key, label, unit }) => {
                   const originalVal = row.stats[key] ?? null;
                   const modifiedVal = modified[key] ?? null;
                   const change = statChange(originalVal, modifiedVal);
                   return (
                     <td role="cell" className={styles.metric} key={key}>
                       <span className={styles.mobileLabel} aria-hidden="true">{label}</span>
-                      <span>{formatStatValue(modifiedVal)}</span>
+                      <span>{formatStatValue(modifiedVal)}{unit && modifiedVal !== null && <span className={styles.mobileUnit} aria-hidden="true">{unit}</span>}</span>
                       <small className={change?.direction} aria-hidden={!change}>
                         {change?.text}
                       </small>
