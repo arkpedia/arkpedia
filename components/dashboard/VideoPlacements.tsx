@@ -28,7 +28,7 @@ function PlacementPicker({ targets, selected, onPick, label }: {
         options={(Object.keys(sections) as VideoTarget['scope'][]).filter(key => targets.some(t => t.scope === key))
           .map(value => ({ value, label: sections[value] }))}
         onChange={next => {
-          setScope(next); setSearch('');
+          setScope(next as VideoTarget['scope']); setSearch('');
           const choices = targets.filter(t => t.scope === next);
           onPick(choices.length === 1 ? choices[0] : null);
         }} />
