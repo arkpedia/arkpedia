@@ -429,8 +429,38 @@ test('Adele replaces a warmed night scene at dawn and docks on the day artwork',
   await expect(intro).toBeHidden();
   await page.goBack();
   await expect(page).toHaveURL(/\/schedule\?past=1$/);
+  await expect(page.getByRole('button', { name: 'Past', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.goForward();
   await expect(page).toHaveURL(url => url.pathname === adelePath);
   await expect(intro).toBeHidden();
-  await expect(page.locator('[data-event-entrance-art="act27sre"] img')).toHaveAttribute('src', /day\/menu\.webp/);
+  await expect(page.locator('[data-event-entrance-art="act27sre"] img')).toHaveAttribute('src', /night\/menu\.webp/);
+});
+
+test('Ato uses a single intro and lobby pair per visit, including after skipping', async ({ page, isMobile }) => {
+  test.setTimeout(90_000);
+  const path = '/events/' + encodeURIComponent('[Side Story – Carnival] Ato');
+  await stubYouTube(page, 'allow', { dataSaver: false });
+  const siren = await stubMonsterSiren(page);
+  await signedHeads(page);
+  await page.addInitScript(() => localStorage.setItem('arkpedia:settings', JSON.stringify({ version: 3, values: { eventMusic: true } })));
+  await page.route('**/music-catalogue.json', route => route.fulfill({ json: { songs: [
+    { cid: '232232', title: 'Ato, initial' }, { cid: '779461', title: 'Ato, afternoon' },
+  ] } }));
+  await media(page);
+  await page.route('**/event-preview/ato-red/scene.json', route => route.fulfill({ json: { ...scene, sound: null } }));
+  await page.goto(schedulePath);
+  for (const [folder, cid] of [['act44side/1b3b2a5eb38d', '232232'], ['event-preview/ato-red', '779461'], ['act44side/1b3b2a5eb38d', '232232']]) {
+    const link = await eventLink(page, path);
+    await link.focus();
+    if (isMobile) await link.tap();
+    else await link.press('Enter');
+    const intro = page.getByRole('dialog', { name: 'Opening Ato', exact: true });
+    await expect(intro).toHaveAttribute('data-phase', 'playing');
+    await intro.getByRole('button', { name: 'Skip intro' }).click();
+    await expect(page.locator('[data-event-entrance-art="act44side"] img')).toHaveAttribute('src', new RegExp(folder + '/menu\\.webp$'));
+    await expect(page.locator('[data-page-audio]')).toHaveAttribute('data-page-audio', 'playing');
+    await expect.poll(() => siren.files.at(-1)).toContain('/' + cid);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/schedule\?past=1$/);
+  }
 });

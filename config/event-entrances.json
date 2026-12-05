@@ -21,7 +21,17 @@
       "server": "en",
       "title": "Ato",
       "rerun": false,
-      "folder": "event-transitions/players/cn/act44side/1b3b2a5eb38d"
+      "folder": "event-transitions/players/cn/act44side/1b3b2a5eb38d",
+      "variants": [
+        {
+          "suffix": "",
+          "musicCid": "232232"
+        },
+        {
+          "suffix": "/event-preview/ato-red",
+          "musicCid": "779461"
+        }
+      ]
     },
     {
       "id": "act47side",
@@ -56,7 +66,17 @@
       "server": "en",
       "title": "Ato",
       "rerun": true,
-      "folder": "event-transitions/players/cn/act44sre/5d586ac8377c"
+      "folder": "event-transitions/players/cn/act44sre/5d586ac8377c",
+      "variants": [
+        {
+          "suffix": "",
+          "musicCid": "232232"
+        },
+        {
+          "suffix": "/event-preview/ato-red/rerun",
+          "musicCid": "779461"
+        }
+      ]
     },
     {
       "id": "act46side",
@@ -119,7 +139,11 @@
       "server": "en",
       "title": "Till the Lands Become an Orange",
       "rerun": false,
-      "folder": "event-transitions/players/cn/act53side/e8a3fa756b86"
+      "folder": "event-transitions/players/cn/act53side/e8a3fa756b86",
+      "variants": [
+        { "suffix": "", "musicCid": "232219" },
+        { "suffix": "/event-preview/orange-southern-reach", "musicCid": "697674" }
+      ]
     },
     {
       "id": "act21mini",
@@ -401,7 +425,17 @@
       "dayNight": {
         "dayStart": 6,
         "nightStart": 18
-      }
+      },
+      "variants": [
+        {
+          "suffix": "day",
+          "musicCid": "048708"
+        },
+        {
+          "suffix": "night",
+          "musicCid": "306816"
+        }
+      ]
     },
     {
       "id": "act32side",

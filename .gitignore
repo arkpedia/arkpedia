@@ -85,7 +85,9 @@ public/**/*.svg
 public/**/*.avif
 public/**/*.ico
 
-# Home previews use the app's own public assets in embedded browsers and QA.
+# Bundled event entrances and home previews use the app's own public assets.
+!/public/event-preview/ato-red/**/*.webp
+!/public/event-preview/orange-southern-reach/*.webp
 !/public/event-preview/velvet-room.webp
 !/public/event-preview/bg_*/*.webp
 !/public/event-preview/tm_*/*.webp

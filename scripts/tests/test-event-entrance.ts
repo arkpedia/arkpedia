@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { curveValue, eulerQuaternion } from '../../lib/events/gameUiPlayer';
-import { eventEntrance, eventEntranceDefinition, entranceForUrl, nextEntranceBoundary } from '../../lib/events/eventEntrance';
+import { eventEntrance, eventEntranceDefinition, entranceForUrl, resolveEntrance } from '../../lib/events/eventEntrance';
 import { serverInstant } from '../../lib/time/servers.mjs';
 import { entranceCues, playEntranceSound, stopEntranceSound, type EntranceScene } from '../../lib/events/entranceSound';
 
@@ -213,17 +215,20 @@ test('Adele rerun uses the selected server wall clock at the native boundaries',
   for (const server of ['en', 'jp', 'kr'] as const) {
     const start = serverInstant(2026, 12, 3, 6, server);
     const end = serverInstant(2026, 12, 3, 18, server);
-    const tomorrow = serverInstant(2026, 12, 4, 6, server);
     const definition = eventEntranceDefinition(name, server)!;
-    for (const { time, folder, next } of [
-      { time: start - 60_000, folder: 'night', next: start },
-      { time: start, folder: 'day', next: end },
-      { time: end - 60_000, folder: 'day', next: end },
-      { time: end, folder: 'night', next: tomorrow },
+    for (const { time, folder } of [
+      { time: start - 60_000, folder: 'night' },
+      { time: start, folder: 'day' },
+      { time: end - 60_000, folder: 'day' },
+      { time: end, folder: 'night' },
     ]) {
       assert.equal(eventEntrance(name, server, time)?.folder, `${base}/${folder}`);
       assert.equal(entranceForUrl(href, origin, server, time)?.folder, `${base}/${folder}`);
-      assert.equal(nextEntranceBoundary(time, server, definition.dayNight!), next);
+      const current = resolveEntrance(definition, server, time)!;
+      const second = resolveEntrance(definition, server, time, current.variant)!;
+      assert.notEqual(second.folder, current.folder);
+      assert.equal(second.musicCid, folder === 'day' ? '306816' : '048708');
+      assert.equal(resolveEntrance(definition, server, time, second.variant)?.folder, current.folder);
     }
     assert.equal(eventEntrance(name, server), null, 'static HTML must not pin a time-based variant');
     assert.equal(eventEntrance('[Side Story] So Long, Adele', server, start), null);
@@ -231,6 +236,28 @@ test('Adele rerun uses the selected server wall clock at the native boundaries',
   const instant = Date.UTC(2026, 11, 3, 13);
   assert.equal(eventEntrance(name, 'en', instant)?.folder, `${base}/day`);
   assert.equal(eventEntrance(name, 'jp', instant)?.folder, `${base}/night`);
+});
+
+test('bundled alternate entrances pair their native opening, backdrop and lobby on repeat visits', () => {
+  for (const [name, clip, folder, firstCid, secondCid] of [
+    ['[Side Story] Ato', 'anim_act44side_entry_02', 'ato-red', '232232', '779461'],
+    ['[Rerun] Ato Rerun', 'anim_act44sre_entry_02', 'ato-red/rerun', '232232', '779461'],
+    ['Till the Lands Become an Orange', 'act53side_entry_kv2_long', 'orange-southern-reach', '232219', '697674'],
+  ]) {
+    const definition = eventEntranceDefinition(name, 'en');
+    const first = resolveEntrance(definition, 'en', 0);
+    const second = resolveEntrance(definition, 'en', 0, first?.variant);
+    assert.equal(first?.musicCid, firstCid);
+    assert.equal(second?.musicCid, secondCid);
+    assert.equal(second?.folder, '/event-preview/' + folder);
+    assert.equal(resolveEntrance(definition, 'en', 0, second?.variant)?.folder, first?.folder);
+    const root = join('public/event-preview', folder);
+    const scene: EntranceScene = JSON.parse(readFileSync(join(root, 'scene.json'), 'utf8'));
+    assert.equal(scene.clip, clip);
+    for (const file of ['menu.webp', ...scene.textures.map(t => t.file), ...entranceCues(scene).map(c => c.file)]) {
+      assert.ok(statSync(join(root, file)).size > 0, file);
+    }
+  }
 });
 
 test('Portatori and native Spine entrances select the reviewed calendar versions', () => {

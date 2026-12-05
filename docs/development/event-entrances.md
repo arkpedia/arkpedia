@@ -70,12 +70,41 @@ their animations do not receive an invented sound association or timing.
    source Preview and deployed journey, including silent, skip, reduced motion,
    loading failure and Back/Forward. Confirm the CDN serves the actual pack.
 
-So Long, Adele's rerun has separate reviewed day and night folders under the
-same source hash. The day pack applies from 06:00 up to 18:00 in the selected
-game server's wall time. The night pack covers the rest of the day. The event
-page prefers its regular artwork until the reader's clock is available. Link
-activation locks the selected folder through playback and docking, while direct
-pages refresh at the next boundary and when the window regains focus.
+## Events with multiple entrances
+
+An event catalogue entry can pair each native scene folder with its official
+lobby recording in `variants`. A relative suffix selects a folder under the
+event pack, an empty suffix selects the pack itself, and a path starting with
+`/` selects a bundled scene in `public/`. On arrival, the app remembers the
+chosen variant for that event in the current tab. Re-entering selects the next
+pair. Warming a link or cancelling a navigation leaves the position unchanged.
+The backdrop and recording stay paired after a skip and through docking. Direct
+loads and completed history visits also select a pair. Fullscreen playback still
+requires an intentional link activation.
+
+So Long, Adele's rerun starts with the selected server's day variant from 06:00
+up to 18:00, or the night variant at other times. Subsequent visits alternate
+Misty Memory (Day Version) and Misty Memory (Night Version) with their menus.
+
+Ato and its rerun have separate native entry controllers. Their first entrances
+use `entry_01`, the black opening cue and lobby recording 232232. Their second
+entrances use `entry_02`, the red opening cue and 779461 (2:00 PM in Mitsukue).
+Each red pack uses its own native prefab, animation and final-frame artwork.
+The rerun shares identical textures and audio with the original. The app renderer
+produced each 1280×720 menu image at 2.75 seconds. The converter recovered
+`ON_ACT44SIDE_LOADRED` at 0 seconds from each clip, using the
+`act44side_g_ui_loadred` sample from bank `e6d0b0f61f323979c32cd1293f76e677`.
+Both conversions use the existing entry_01 game-control exclusions.
+[Original source](https://github.com/arkpedia/arkpedia-l2d-assets/blob/ffad94f13cd186b925de6c0ce5f35eddfa21df4c/event-transitions/events/cn/act44side/1b3b2a5eb38d/asset.json)
+and [rerun source](https://github.com/arkpedia/arkpedia-l2d-assets/blob/ffad94f13cd186b925de6c0ce5f35eddfa21df4c/event-transitions/events/cn/act44sre/5d586ac8377c/asset.json).
+
+Till the Lands Become an Orange pairs the highway opening with lobby 232219
+and the Southern Reach opening with 697674. The CN controller
+`-1723053007973630972` lists the KV1 and KV2-long clips as its two entries
+and designates KV2-short as the skip override. The 6.1-second KV2-long pack
+uses its native `ON_ACT53SIDE_LOAD` cue at 0.033333 seconds. The original
+and alternate use the same game-control exclusions.
+[Archived CN source](https://github.com/arkpedia/arkpedia-l2d-assets/blob/ffad94f13cd186b925de6c0ce5f35eddfa21df4c/event-transitions/events/cn/act53side/e8a3fa756b86/asset.json).
 
 Assets warm on event-link hover/focus and keep one prepared scene keyed by its
 physical asset URL. Playback is
