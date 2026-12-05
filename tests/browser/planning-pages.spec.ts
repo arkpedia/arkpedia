@@ -229,7 +229,7 @@ test.describe('/events/[slug]', () => {
       if (tabNames.length >= 2) {
         const [first, second] = tabNames;
         await tabs.getByRole('tab', { name: first, exact: true }).click();
-        const moved = await anchorMovement(page, tabs, () => tabs.getByRole('tab', { name: second, exact: true }).click(), 70);
+        const moved = await anchorMovement(page, tabs, () => tabs.getByRole('tab', { name: second, exact: true }).click(), 120);
         expect(Math.abs(moved), `${first} -> ${second} moves the reward tab row`).toBeLessThan(4);
       }
     });

@@ -68,6 +68,10 @@ const nextConfig = {
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
       resourceRegExp: /^@\/components\/dashboard\/(OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates)$/,
     }));
+    // 3D dorm stage, dorm preview, and chibi lounge are client-only; keep them out of the Worker bundle.
+    if (isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^(?:@\/components\/events\/(Dorm3DStage|EventDormPreview|EventBannerChibiLounge)|\.\/(Dorm3DStage|EventDormPreview))$/,
+    }));
     return config;
   },
   experimental: {

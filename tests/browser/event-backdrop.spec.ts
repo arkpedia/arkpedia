@@ -65,12 +65,13 @@ test('glass remains composed while its contents reveal', async ({ page }) => {
   // artwork, without an opacity backdrop root on the card or any of its ancestors.
   await glass.evaluate(el => {
     const child = el.firstElementChild as HTMLElement | null;
-    if (child && el.getAnimations({ subtree: true }).length === 0) {
+    if (!child) return;
+    if (child.getAnimations().length === 0) {
       child.style.animation = 'none';
       void child.offsetWidth;
       child.style.animation = '';
     }
-    el.getAnimations({ subtree: true }).forEach(animation => {
+    child.getAnimations().forEach(animation => {
       animation.pause(); animation.currentTime = 250;
     });
   });
