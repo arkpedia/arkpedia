@@ -183,7 +183,10 @@ test('the feeds are the deployment\'s route, read from the pages\' own feeds and
   assert.deepEqual(requests, [SITE_SEARCH_FEEDS_PATH]);
   await assert.rejects(() => loadSiteSearchFeeds(undefined, async () => ({ ok: false, status: 500, json: async () => ({}) })), /500/);
   const route = fs.readFileSync('pages/api/search-feeds.ts', 'utf8');
-  assert.match(route, /rankDiscoveryVideos\(filterDiscoveryVideos\(\[\.\.\.enriched, \.\.\.archive\]\.filter\(video => !video\.isLivestream\)\), context, now\)/, 'the shared discovery filter keeps current Global relevance ranking');
+  const source = fs.readFileSync('lib/music/communityVideoSource.ts', 'utf8');
+  assert.match(source, /filterDiscoveryVideos\(\[\.\.\.enriched, \.\.\.archive\]\.filter\(video => !video\.isLivestream\)\)/);
+  assert.match(route, /communityVideoSource\(\)\.then\(placedCommunityVideos\)/);
+  assert.match(route, /rankDiscoveryVideos\(videos, context, now\)/, 'site search ranks the same edited videos as the gallery');
   assert.match(route, /s-maxage=1500/, 'as old as the pages\' revalidate: 1500, and no older');
   const community = fs.readFileSync('pages/world.tsx', 'utf8');
   assert.match(community, /revalidate: 1500/);
