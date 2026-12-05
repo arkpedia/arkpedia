@@ -80,7 +80,9 @@ import { readDataTable } from '@/lib/content/dataTable';
 import { RewardSummaryCard } from '@/components/events/RewardSummary';
 import { EventVideos } from '@/components/events/EventVideos';
 import EventModeOverview from '@/components/events/EventModeOverview';
-import type { EventVideo, EventVideosFile } from '@/lib/events/eventVideos';
+import { placedEventVideos } from '@/lib/dashboard/readerVideoPlacements';
+import { eventVideoSource } from '@/lib/events/eventVideoSource';
+import type { EventVideo } from '@/lib/events/eventVideos';
 import { RewardTile } from '@/components/events/RewardTile';
 import { rewardSkin } from '@/lib/events/rewardArtwork';
 import { outfitRewardName } from '@/lib/events/outfitRewardName.mjs';
@@ -1100,7 +1102,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     return findSkinIconPath(canonicalName) ?? skinImageByName.get(canonicalName) ?? null;
   };
   const eventRewards = await readShippedTable<CosmeticRewardData>('event-rewards.json');
-  const videos = ((await import('@/data/event-videos.json')).default as EventVideosFile).events[event.name] ?? [];
+  const videos = await eventVideoSource(event.name);
   // The store's Chinese item names in English, where the Global tables have them.
   const storeNames = eventRewards.storeNames ?? {};
   const originalEntry = eventRewards.events[event.name];
@@ -1356,6 +1358,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       : undefined);
     return withRegionalSlice(withLegacyLaunchTiming(withNewsArt({
       ...withIcons,
+      videos: await placedEventVideos(await eventVideoSource(withIcons.name, withIcons.videos), withIcons.name),
       ...(dormChibis ? { dormChibis } : {}),
       ...(returningChibis ? { returningChibis } : {}),
     })));

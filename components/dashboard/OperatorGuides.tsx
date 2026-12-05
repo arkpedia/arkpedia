@@ -112,7 +112,7 @@ function MasteryFields({ entries, change }: { entries: SkillRecommendationEntry[
   );
 }
 
-export default function OperatorGuides({ sample = false }: { sample?: boolean }) {
+export default function OperatorGuides({ sample = false, onManageVideos }: { sample?: boolean; onManageVideos: (name: string) => void }) {
   const request = useDashboardRequest();
   const { operators, loading } = useOperatorSearchCatalogue(true);
   const [query, setQuery] = useState('');
@@ -120,7 +120,6 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
   const [attempt, setAttempt] = useState(0);
   const [doc, setDoc] = useState<GuideDocument | null>(null);
   const [key, setKey] = useState('');
-  const [kind, setKind] = useState<GuideValue['kind']>('mastery');
   const [draft, setDraft] = useState<GuideValue | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -154,9 +153,8 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
         const preferred = preferredKeyRef.current
           ? result.fields.find(row => row.key === preferredKeyRef.current)
           : undefined;
-        const target = preferred ?? result.fields[0];
+        const target = preferred ?? result.fields.find(row => row.source.kind === 'mastery');
         setKey(target?.key ?? '');
-        setKind(target?.source.kind ?? 'mastery');
         preferredKeyRef.current = '';
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -243,25 +241,10 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
                   {operator && <ContentImg src={getOperatorIconPath(operator)} width={48} height={48} alt="" />}
                   <h3 className="entity-title">{doc.name}</h3>
                 </div>
-                <SegmentedControl
-                  label="Guide type"
-                  options={([
-                    { value: 'mastery', label: 'Mastery' },
-                    { value: 'video', label: 'Video credits' },
-                  ] as const).map(option => ({
-                    ...option,
-                    disabled: !doc.fields.some(row => row.source.kind === option.value),
-                  }))}
-                  value={kind}
-                  onChange={next => {
-                    setKind(next);
-                    const match = doc.fields.find(row => row.source.kind === next);
-                    if (match) selectField(match.key);
-                  }}
-                />
+                <button className="ghost btn-sm" type="button" onClick={() => onManageVideos(name)}>Manage videos</button>
                 <div className={styles.guideList}>
                   {doc.fields
-                    .filter(row => row.source.kind === kind)
+                    .filter(row => row.source.kind === 'mastery')
                     .map(row => (
                       <button
                         type="button"
@@ -292,7 +275,7 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
           </fieldset>
         </aside>
         <section className={'panel ' + styles.guideBody}>
-          {!field || !value ? (
+          {!field || !value || value.kind !== 'mastery' ? (
             <>
               {error ? (
                 <p role="alert">
@@ -304,10 +287,10 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
               ) : (
                 <p role="status">
                   {!name
-                    ? 'Choose an operator to edit mastery priorities or guide video credits.'
+                    ? 'Choose an operator to manage mastery priorities or videos.'
                     : !doc
                       ? 'Loading guides…'
-                      : 'This operator has no skills or guide videos.'}
+                      : 'This operator has no mastery recommendations.'}
                 </p>
               )}
             </>
@@ -317,7 +300,7 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
                 <h2 className="section-title">{field.title}</h2>
                 <a
                   className="ghost"
-                  href={`${publicSiteOrigin(sample)}${operatorHref(name, value.kind === 'mastery' ? 'mastery' : 'guides')}`}
+                  href={`${publicSiteOrigin(sample)}${operatorHref(name, 'mastery')}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -331,44 +314,7 @@ export default function OperatorGuides({ sample = false }: { sample?: boolean })
                 }}
               >
                 <fieldset className={styles.guideForm} disabled={saving}>
-                  {value.kind === 'mastery' ? (
-                    <MasteryFields entries={value.entries} change={entries => setDraft({ kind: 'mastery', entries })} />
-                  ) : (
-                    <>
-                      <div>
-                        <a
-                          className="ghost"
-                          href={'https://www.youtube.com/watch?v=' + encodeURIComponent(key.slice('video:'.length))}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Watch video ↗
-                        </a>
-                      </div>
-                      <label>
-                        Video title
-                        <input
-                          type="text"
-                          className="prose-input"
-                          placeholder="Enter guide video title"
-                          value={value.label}
-                          maxLength={500}
-                          onChange={e => setDraft({ ...value, label: e.target.value })}
-                        />
-                      </label>
-                      <label>
-                        Creator credit
-                        <input
-                          type="text"
-                          className="prose-input"
-                          placeholder="Enter creator name"
-                          value={value.creator}
-                          maxLength={200}
-                          onChange={e => setDraft({ ...value, creator: e.target.value })}
-                        />
-                      </label>
-                    </>
-                  )}
+                  <MasteryFields entries={value.entries} change={entries => setDraft({ kind: 'mastery', entries })} />
                   <div className={styles.actions}>
                     <button type="submit" className="primary btn-sm" disabled={!dirty}>
                       {restoring ? 'Restore source version' : 'Publish changes'}

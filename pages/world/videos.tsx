@@ -1,11 +1,9 @@
 import { withSiteTables } from '@/lib/content/server';
 import { GetStaticProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
-import { enrichWithLiveStatus, YouTubeVideo } from '@/lib/music/youtube';
-import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
-import { youtubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
-import { filterDiscoveryVideos } from '@/lib/music/youtubeDiscovery';
-import { loadVideoArchive } from '@/lib/music/youtubeArchiveServer';
+import type { YouTubeVideo } from '@/lib/music/youtube';
+import { placedCommunityVideos } from '@/lib/dashboard/readerVideoPlacements';
+import { communityVideoSource } from '@/lib/music/communityVideoSource';
 import { loadVideoDiscoveryContext } from '@/lib/music/youtubeContextServer';
 import type { VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
 import { useReaderClock } from '@/lib/time/readerClock';
@@ -39,12 +37,9 @@ export default function VideosPage({ videos, videoContext, now }: Props) {
 }
 
 export const getStaticProps: GetStaticProps<Props> = async (context) => {
-  const rawVideos = await getLatestVideos(await youtubeChannels(), VIDEOS_PER_CHANNEL, context);
-  const youtubeApiKey = process.env.YOUTUBE_API_KEY;
-  const enriched = await enrichWithLiveStatus(rawVideos, youtubeApiKey);
   const now = Date.now();
-  const [archived, videoContext] = await Promise.all([loadVideoArchive(), loadVideoDiscoveryContext(now)]);
-  const videos = filterDiscoveryVideos([...enriched, ...archived].filter((v) => !v.isLivestream));
-
+  const [videos, videoContext] = await Promise.all([
+    communityVideoSource(context).then(placedCommunityVideos), loadVideoDiscoveryContext(now),
+  ]);
   return { props: await withSiteTables({ videos, videoContext, now }), revalidate: 1500 };
 };

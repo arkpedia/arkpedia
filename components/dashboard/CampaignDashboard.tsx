@@ -14,6 +14,7 @@ import CampaignEditor, { type Catalog } from '@/components/dashboard/CampaignEdi
 import PageHeader from '@/components/ui/PageHeader';
 
 const OperatorGuides = dynamic(() => import('@/components/dashboard/OperatorGuides'), { ssr: false });
+const VideoPlacements = dynamic(() => import('@/components/dashboard/VideoPlacements'), { ssr: false });
 const PollControls = dynamic(() => import('@/components/dashboard/PollControls'), { ssr: false });
 const PageMaintenance = dynamic(() => import('@/components/dashboard/PageMaintenance'), { ssr: false });
 const NavigationEditor = dynamic(() => import('@/components/dashboard/NavigationEditor'), { ssr: false });
@@ -26,6 +27,7 @@ export interface DashboardProps { catalog: Catalog | null; historyId?: string; s
 const sections = [
   { value: 'campaigns', label: 'Ad Campaigns', icon: ICONS.grid },
   { value: 'guides', label: 'Operator guides', icon: ICONS.profile },
+  { value: 'videos', label: 'Videos', icon: ICONS.world },
   { value: 'polls', label: 'Polls', icon: ICONS.polls },
   { value: 'navigation', label: 'Navigation', icon: ICONS.grid },
   { value: 'releases', label: 'Releases', icon: ICONS.history },
@@ -58,6 +60,7 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
   const announcementsActive = tab === 'releases' && releaseView === 'announcements';
   const queueActive = tab === 'releases' && releaseView === 'queue';
   const [openedGuides, setOpenedGuides] = useState(tab === 'guides');
+  const [openedVideos, setOpenedVideos] = useState(tab === 'videos');
   const [openedPolls, setOpenedPolls] = useState(tab === 'polls');
   const [openedAnnouncements, setOpenedAnnouncements] = useState(announcementsActive);
   const offlineEventsActive = tab === 'releases' && releaseView === 'offline-events';
@@ -71,6 +74,7 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
 
   function selectView(value: string, subview?: string) {
     // Keep in-progress drafts and release notes when switching sections.
+    if (tab === 'videos') setOpenedVideos(true);
     if (tab === 'polls') setOpenedPolls(true);
     if (announcementsActive) setOpenedAnnouncements(true);
     if (queueActive) setOpenedQueue(true);
@@ -113,7 +117,13 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       </div>
     </div>
     <div {...tabPanelProps('dashboard', 'guides')} hidden={tab !== 'guides'}>
-      {(tab === 'guides' || openedGuides) && <ContentContext.Provider value={catalog?.release ?? null}><OperatorGuides sample={sample} /></ContentContext.Provider>}
+      {(tab === 'guides' || openedGuides) && <ContentContext.Provider value={catalog?.release ?? null}><OperatorGuides sample={sample} onManageVideos={name => {
+        setOpenedGuides(true); setOpenedVideos(true);
+        void router.replace({ pathname: router.pathname, query: { tab: 'videos', target: 'operator:' + name } }, undefined, { shallow: true, scroll: false });
+      }} /></ContentContext.Provider>}
+    </div>
+    <div {...tabPanelProps('dashboard', 'videos')} hidden={tab !== 'videos'}>
+      {(tab === 'videos' || openedVideos) && <VideoPlacements initialTarget={typeof router.query.target === 'string' ? router.query.target : undefined} />}
     </div>
     <div {...tabPanelProps('dashboard', 'polls')} hidden={tab !== 'polls'}>
       {(tab === 'polls' || openedPolls) && <PollControls sample={sample} />}

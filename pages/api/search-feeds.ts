@@ -1,10 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { enrichWithLiveStatus } from '@/lib/music/youtube';
-import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
-import { youtubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
-import { filterDiscoveryVideos } from '@/lib/music/youtubeDiscovery';
+import { communityVideoSource } from '@/lib/music/communityVideoSource';
+import { placedCommunityVideos } from '@/lib/dashboard/readerVideoPlacements';
 import { rankDiscoveryVideos } from '@/lib/music/youtubeRelevance';
-import { loadVideoArchive } from '@/lib/music/youtubeArchiveServer';
 import { loadVideoDiscoveryContext } from '@/lib/music/youtubeContextServer';
 import { getLiveTwitchStreams } from '@/lib/community/twitch';
 import { TWITCH_CATEGORY, TWITCH_STREAM_LIMIT } from '@/lib/community/twitchConfig';
@@ -35,15 +32,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader('Cache-Control', CACHE);
     return res.status(200).end();
   }
+  const now = Date.now();
   const [videosResult, streamsResult] = await Promise.allSettled([
-    youtubeChannels()
-      .then((channels) => getLatestVideos(channels, VIDEOS_PER_CHANNEL))
-      .then((raw) => enrichWithLiveStatus(raw, process.env.YOUTUBE_API_KEY))
-      .then(async enriched => {
-        const now = Date.now();
-        const [archive, context] = await Promise.all([loadVideoArchive(), loadVideoDiscoveryContext(now)]);
-        return rankDiscoveryVideos(filterDiscoveryVideos([...enriched, ...archive].filter(video => !video.isLivestream)), context, now);
-      }),
+    Promise.all([communityVideoSource().then(placedCommunityVideos), loadVideoDiscoveryContext(now)])
+      .then(([videos, context]) => rankDiscoveryVideos(videos, context, now)),
     getLiveTwitchStreams(TWITCH_CATEGORY, TWITCH_STREAM_LIMIT, process.env.TWITCH_CLIENT_ID, process.env.TWITCH_CLIENT_SECRET),
   ]);
   if (videosResult.status === 'rejected' && streamsResult.status === 'rejected') {

@@ -16,6 +16,7 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import { GetStaticProps, type GetStaticPropsContext } from 'next';
 import { withContentPage } from '@/lib/content/server';
 import Link from 'next/link';
+import { placedCommunityVideos } from '@/lib/dashboard/readerVideoPlacements';
 import { enrichWithLiveStatus, YouTubeVideo } from '@/lib/music/youtube';
 import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
 import { youtubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
@@ -120,7 +121,7 @@ async function withLiveFeeds(props: Props, context: GetStaticPropsContext): Prom
   const { videoArchive, videoTopics, ...rest } = props;
   const archive = process.env.ARKPEDIA_YOUTUBE_FEED_FIXTURE ? [] : videoArchive ?? readLocalVideoArchive();
   const filtered = filterDiscoveryVideos([...enriched, ...archive].filter((v) => !v.isLivestream));
-  const videos = applyVideoTopicAssignments(filtered, videoTopics ?? await loadVideoTopics());
+  const videos = await placedCommunityVideos(applyVideoTopicAssignments(filtered, videoTopics ?? await loadVideoTopics()));
   const videoContext = await loadVideoDiscoveryContext(props.now);
 
   return {

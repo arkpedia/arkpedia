@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-05T15:35:00Z',
+    changed: [{
+      title: 'Chapter links for community videos',
+      detail: 'Videos with a chapter link show the start time and open at that moment on YouTube.',
+      href: '/world/videos',
+    }],
+  },
+  {
     at: '2026-12-05T14:53:00Z',
     changed: [{
       title: 'English guides for Battleplan stages',

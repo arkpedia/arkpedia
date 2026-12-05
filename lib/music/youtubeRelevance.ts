@@ -64,6 +64,7 @@ export function rankDiscoveryVideos(videos: YouTubeVideo[], context: VideoDiscov
     } : video);
   }
   return [...unique.values()]
-    .sort((a, b) => currentVideoRelevance(b, context, now).score - currentVideoRelevance(a, context, now).score
+    .sort((a, b) => Number(!!b.manuallyAdded) - Number(!!a.manuallyAdded)
+      || currentVideoRelevance(b, context, now).score - currentVideoRelevance(a, context, now).score
       || (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0) || a.videoId.localeCompare(b.videoId));
 }

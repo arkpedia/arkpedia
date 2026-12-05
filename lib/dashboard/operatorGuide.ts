@@ -1,7 +1,7 @@
 import { getSkillIconPath } from '../operators/operatorIconPaths';
 import { getSkillList, type GuideEntry, type Operator, type SkillRecommendationEntry } from '../operators/operatorTypes';
 
-export type EditorialGuideEntry = GuideEntry & { editorialCaption?: { label: string; creator: string } };
+export type EditorialGuideEntry = GuideEntry & { startSeconds?: number; editorialCaption?: { label: string; creator: string } };
 type EditorialOperator = Omit<Operator, 'guides'> & { guides?: EditorialGuideEntry[] | null };
 
 export type GuideValue =

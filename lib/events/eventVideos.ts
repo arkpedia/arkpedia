@@ -18,6 +18,9 @@ export interface EventVideo {
   kind: EventVideoKind;
   /** When the channel published it, an ISO instant. */
   published: string;
+  creator?: string;
+  startSeconds?: number;
+  manuallyAdded?: true;
   /** The run it was released for: a rerun's page lists its first run's videos too, and the first
    *  run's its rerun's. Absent from a release compiled before reruns shared them. */
   run?: EventVideoRun;

@@ -1,3 +1,4 @@
+import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
 import { YouTubeVideo } from '@/lib/music/youtube';
@@ -22,6 +23,7 @@ export function VideoCard({ v, live, relevanceLabel }: { v: YouTubeVideo; live?:
         {videoDate(v.publishedAt) && <p className="hint video-published"><time dateTime={v.publishedAt}>{videoDate(v.publishedAt)}</time></p>}
         {!videoDate(v.publishedAt) && v.archived && <p className="hint video-published">Archive</p>}
         {relevanceLabel && <p className="hint video-relevance">{relevanceLabel}</p>}
+        {!!v.startSeconds && <p className="hint">Starts at {formatChapterTime(v.startSeconds)}</p>}
       </div>
     </a>
   );
