@@ -116,12 +116,12 @@ function pickRandomAnimation(anims: readonly ChibiAnimation[], currentActivity: 
 export default function EventBannerChibiLounge({
   chibis,
   className = '',
-  compact = false,
+  layout = 'lounge',
   onStatusChange,
 }: {
   chibis: DormOperatorChibi[];
   className?: string;
-  compact?: boolean;
+  layout?: 'lounge' | 'compact' | 'paired';
   onStatusChange?: (hint: string | null) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -308,7 +308,7 @@ export default function EventBannerChibiLounge({
 
   const stage = (
     <div
-      className={`event-banner-chibi-stage${compact ? ' is-compact' : ''}`}
+      className={`event-banner-chibi-stage${layout === 'lounge' ? '' : ' is-compact'}`}
       data-many={visibleChibis.length > 3 ? 'true' : undefined}
       role="region"
       aria-label="Event operator chibis"
@@ -366,14 +366,16 @@ export default function EventBannerChibiLounge({
                 </div>
               ))}
             </div>
-            <span className="event-banner-chibi-label">{op.name}</span>
+            {layout === 'paired' ? (
+              <span className="event-banner-chibi-label" aria-live="polite">{statusHint ?? 'Tap to interact'}</span>
+            ) : <span className="event-banner-chibi-label">{op.name}</span>}
           </div>
         );
       })}
     </div>
   );
 
-  if (compact) {
+  if (layout !== 'lounge') {
     return (
       <div ref={containerRef} className={`event-banner-chibis-inline ${className}`.trim()}>
         {stage}

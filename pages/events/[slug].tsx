@@ -565,7 +565,7 @@ export default function EventDetailPage({
     return (
       <div className="event-lineup-with-chibis">
         {tiles}
-        <EventBannerChibiLounge chibis={groupChibis} compact onStatusChange={setInlineChibiHint} />
+        <EventBannerChibiLounge chibis={groupChibis} layout="compact" onStatusChange={setInlineChibiHint} />
       </div>
     );
   };
@@ -578,45 +578,47 @@ export default function EventDetailPage({
     </span>
   ) : null;
 
+  const pairRewardChibis = !bannerName && isRerun(name);
+  const renderRewardOperators = (operators: EventWelfareOperator[]) => {
+    const tiles = (
+      <div className="event-detail-featured-ops">
+        {operators.map(op => {
+          const tile = (
+            <OperatorTile key={op.name} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
+              {op.rarity >= 1 && op.rarity <= 6 && (
+                <span className="event-detail-featured-meta"><Rarity n={op.rarity as 1 | 2 | 3 | 4 | 5 | 6} /></span>
+              )}
+              <span className="event-detail-extra-how"><Words text={op.task ?? op.source} /></span>
+            </OperatorTile>
+          );
+          const chibi = pairRewardChibis && chibiByName.get(op.name.toLowerCase());
+          return chibi ? (
+            <div key={op.name} className="event-reward-pair">
+              {tile}
+              <EventBannerChibiLounge chibis={[chibi]} layout="paired" />
+            </div>
+          ) : tile;
+        })}
+      </div>
+    );
+    return pairRewardChibis ? tiles : renderLineupBody(tiles, operators.map(op => op.name));
+  };
+
   const welfareAndFreeLineups = (
     <>
       {welfareOperators.length > 0 && (
         <div className="event-detail-lineup">
           <h4>
             {welfareOperators.length > 1 ? 'Welfare operators' : 'Welfare operator'}
-            {!hasRateUpHeader && semiSquashedHintEl}
+            {!pairRewardChibis && !hasRateUpHeader && semiSquashedHintEl}
           </h4>
-          {renderLineupBody(
-            <div className="event-detail-featured-ops">
-              {welfareOperators.map((op) => (
-                <OperatorTile key={`welfare-${op.name}`} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
-                  {op.rarity >= 1 && op.rarity <= 6 && (
-                    <span className="event-detail-featured-meta"><Rarity n={op.rarity as 1 | 2 | 3 | 4 | 5 | 6} /></span>
-                  )}
-                  <span className="event-detail-extra-how"><Words text={op.task ?? op.source} /></span>
-                </OperatorTile>
-              ))}
-            </div>,
-            welfareOperators.map((op) => op.name),
-          )}
+          {renderRewardOperators(welfareOperators)}
         </div>
       )}
       {rewardOperators.length > 0 && (
         <div className="event-detail-lineup">
           <h4>{rewardOperators.length > 1 ? 'Free operators' : 'Free operator'}</h4>
-          {renderLineupBody(
-            <div className="event-detail-featured-ops">
-              {rewardOperators.map((op) => (
-                <OperatorTile key={`free-${op.name}`} name={op.name} rarity={op.rarity} size={88} onPreview={setPreview}>
-                  {op.rarity >= 1 && op.rarity <= 6 && (
-                    <span className="event-detail-featured-meta"><Rarity n={op.rarity as 1 | 2 | 3 | 4 | 5 | 6} /></span>
-                  )}
-                  <span className="event-detail-extra-how"><Words text={op.task ?? op.source} /></span>
-                </OperatorTile>
-              ))}
-            </div>,
-            rewardOperators.map((op) => op.name),
-          )}
+          {renderRewardOperators(rewardOperators)}
         </div>
       )}
     </>
@@ -791,7 +793,7 @@ export default function EventDetailPage({
                     <div className="event-banner-lineups">
                       {welfareAndFreeLineups}
                     </div>
-                    {!isSemiSquashed && allBannerChibis.length > 0 && (
+                    {!pairRewardChibis && !isSemiSquashed && allBannerChibis.length > 0 && (
                       <EventBannerChibiLounge chibis={allBannerChibis} className="event-banner-chibis-footer" />
                     )}
                   </>
