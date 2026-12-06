@@ -24,6 +24,8 @@ import { RewardAmount } from "@/components/pulls/RewardAmount";
 import DataLink from '@/components/account/DataLink';
 import ImportDialog from '@/components/account/ImportDialog';
 import { PastRewards } from '@/components/pulls/PastRewards';
+import { certificatePools } from '@/lib/pulls/certificatePoolsServer';
+import { importedPotentials, type CertificatePool } from '@/lib/pulls/rosterCertificates';
 import { bannerCertificateCredits } from '@/lib/pulls/bannerCertificates';
 import { certificateSpending, greenCertificateIncome, selectedIncome, usesOriginite, DEFAULT_INCOME_SETTINGS, type IncomeSettings } from '@/lib/pulls/incomeSettings';
 import { getAllEvents } from '@/lib/schedule/schedule';
@@ -183,9 +185,9 @@ function IntelligenceCertificateIcon() {
   return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
 }
 
-type PullsProps = { loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
+type PullsProps = { certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
 
-export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
+export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, certPools, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [selectedOrundumExtras, setSelectedOrundumExtras] = useState<string[]>([]);
@@ -472,11 +474,12 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     inHand.permits, reserve, orundum, originite, permits, goals, incomeSettings, server, opForPulls, cardExpiresAt, loginOrundum, claims, extraRewards, selectedOrundumExtras]);
 
   const recruitment = incomeSettings.recruitmentPer30Days ?? 0;
+  const ownedPotentials = useMemo(() => importedPotentials(account?.server === server ? account : null), [account, server]);
   const credits = useMemo(() => now && incomeSettings.certificates ? bannerCertificateCredits(goals, scheduledBanners, bannerOdds,
     now, server, readNumber(yellowCerts), certSpending, recruitment, when => {
       const base = totalWithShop(when, 0);
       return base.pulls.pulls - base.free;
-    }) : [], [now, goals, scheduledBanners, bannerOdds, server, yellowCerts, certSpending, recruitment, totalWithShop, incomeSettings.certificates]);
+    }, ownedPotentials, certPools) : [], [ownedPotentials, certPools, now, goals, scheduledBanners, bannerOdds, server, yellowCerts, certSpending, recruitment, totalWithShop, incomeSettings.certificates]);
   const shopAt = useCallback((when: Date) => certificateSpending(now ?? when, when, readNumber(yellowCerts), certSpending, server, credits, recruitment),
     [now, yellowCerts, certSpending, server, credits, recruitment]);
   const totalAt = useCallback((when: Date) => totalWithShop(when, incomeSettings.certificates ? shopAt(when).pulls : 0), [totalWithShop, incomeSettings.certificates, shopAt]);
@@ -590,7 +593,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         {incomeSettings.certificates && now && shopThrough && <details className="pulls-disclosure" open>
           <summary>Yellow cert shop · monthly spending</summary>
           <p className="hint">Enter a budget for each month. Complete tiers cost 10 / 28 / 68 / 138 / 258 certs for 1 / 3 / 8 / 18 / 38 pulls. Include only purchases you have not already claimed.</p>
-          <p className="hint">Estimates use affordable pulls on each planned spending date. They assume max-potential 4★ token trades, first hires for 5★ and 6★, and extra copies of known featured 5★ operators. Kernel pulls earn blue certs. Budgets extend through your last planned banner.</p>
+          <p className="hint">Estimates use affordable pulls on each planned spending date. {ownedPotentials ? 'Your imported roster supplies ownership and potential for known banner pools. Estimates use base rarity rates and assume excess tokens are traded. Other pools use the general estimate.' : 'The general estimate assumes max-potential 4★ token trades, first hires for 5★ and 6★, and extra copies of known featured 5★ operators.'} Kernel pulls earn blue certs. Budgets extend through your last planned banner.</p>
           <label>Estimated recruitment certs per 30 days <NumberInput min="0" max="999" step="1" value={recruitment} onChange={e => setIncomeSettings(prev => ({ ...prev, recruitmentPer30Days: Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))) }))} /></label>
           <p className="hint">Use your typical token trades. One max-potential 4★ recruit every two days gives about 15 certs per 30 days.</p>
           <div className="pulls-cert-months">{shopAt(shopThrough).rows.map(row => <label key={row.month}>{row.month}<NumberInput min="0" max="258" step="1" aria-label={`Yellow cert spending ${row.month}`} value={certSpending[row.month] ?? 0} onChange={e => setCertSpending(value => ({ ...value, [row.month]: Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))) }))} /><span>{row.earned > 0 && <>~{row.earned} banner certs · </>}{row.recruited > 0 && <>~{row.recruited} recruitment certs · </>}{row.spent} certs → {row.pulls} pulls{row.short ? ` · ${row.short} certs short` : ''}</span></label>)}</div>
@@ -807,11 +810,12 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
     ? await compatibleEventOrundum() : undefined;
   const props = withLightRegionalTable({ ...grants, ...released, skinCatalogue: active.catalogue, skinCollections: active.collections });
   const current = await withPullPlannerDynamicArt(currentPullPlan({ ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents) }, Date.now()));
-  if (current.backlogSources) return { ...current, backlogSources: fillFromDeployment(current.backlogSources, bundledBacklogSources()) };
+  const certPools = await certificatePools(current.scheduledBanners);
+  if (current.backlogSources) return { ...current, certPools, backlogSources: fillFromDeployment(current.backlogSources, bundledBacklogSources()) };
   // A release exported before backlogSources joined the props. The first content
   // run after this deploy re-exports /pulls (the generator commit changes the
   // release fingerprint), and scripts/content/validate-release.mjs refuses a
   // release without it, so only an older published release can land here.
   console.warn('[pulls] Content release predates backlogSources; using the bundled back catalogue.');
-  return { ...current, backlogSources: bundledBacklogSources() };
+  return { ...current, certPools, backlogSources: bundledBacklogSources() };
 } });

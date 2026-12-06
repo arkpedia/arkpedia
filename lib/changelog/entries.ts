@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-06T20:20:15Z',
+    fixed: [{
+      title: 'Banner goals earn yellow certs',
+      detail: 'Monthly shop budgets include projected token trades, using operator potentials from your imported account.',
+      href: '/pulls',
+    }],
+  },
+  {
     at: '2026-12-05T18:18:00Z',
     changed: [{
       title: 'More compact Battleplan enemy cards',

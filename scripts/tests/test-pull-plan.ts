@@ -1,3 +1,4 @@
+import { importedPotentials, rosterBannerCerts } from '../../lib/pulls/rosterCertificates';
 import { bannerCertificateCredits, estimatedBannerCerts } from '../../lib/pulls/bannerCertificates';
 import { certificateSpending } from '../../lib/pulls/incomeSettings';
 import assert from 'node:assert/strict';
@@ -846,4 +847,30 @@ test('a funded shop tier can finance one more planned pull, without funding itse
   const goals = [{ banner: a.name, spendOn: a.end, pulls: 100 }];
   const credits = bannerCertificateCredits(goals, [a], {}, now, 'en', 0, { '2026-09': 258 }, 0, () => 19);
   assert.equal(credits[0].amount, 12); // 19 funded pulls buy tier one, then 20 pulls yield 12 certs.
+});
+
+test('imported potentials earn first hire, intermediate, and max-potential token rewards at each rarity', () => {
+  for (const [rarity, normal, max] of [[3, 0, 0], [4, 0, 1], [5, 5, 13], [6, 10, 25]] as const) {
+    const pool = [{ rarity, probability: 1, names: ['Synthetic'] }];
+    const draw = (pulls: number, potential?: number) => rosterBannerCerts(pulls, pool, new Map(potential ? [['Synthetic', potential]] : []), new Map());
+    assert.equal(draw(1).amount, 1);
+    assert.equal(draw(1, 1).amount, normal);
+    assert.equal(draw(1, 6).amount, max);
+    assert.equal(draw(8).amount, 1 + 5 * normal + 2 * max);
+    assert.equal(draw(100000, 6).amount, 100000 * max);
+  }
+});
+test('roster estimates carry new copies across banners, including uncertainty', () => {
+  const pool = [{ rarity: 5 as const, probability: 1, names: ['A', 'B'] }];
+  const owned = new Map([['A', 5], ['B', 5]]);
+  const first = rosterBannerCerts(1, pool, owned, new Map());
+  assert.equal(first.amount, 5);
+  assert.deepEqual(first.next.get('A'), [0, 0, 0, 0, 0, .5, .5]);
+  // On the second pull there is a 50% chance the same operator is already maxed.
+  assert.equal(rosterBannerCerts(1, pool, owned, first.next).amount, 9);
+});
+test('older imported ownership gives a conservative potential; absent roster keeps the general estimate', () => {
+  assert.equal(importedPotentials(null), null);
+  assert.equal(importedPotentials({ operators: [] }), null);
+  assert.deepEqual(importedPotentials({ operators: ['A', 'B'], operatorBuilds: { B: { elite: 2, level: 80, skillLevel: 7, masteries: {}, potential: 6 } } }), new Map([['A', 1], ['B', 6]]));
 });
