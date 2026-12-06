@@ -193,10 +193,9 @@ export default function CertShopPanel({
               <ContentImg src={ICON_YELLOW} alt="" width={22} height={22} />
               <span className={styles.certName}>Yellow</span>
               <InfoPopover label="How Yellow cert shop works">
-                <p><strong>Income:</strong> Held Yellow certs + daily recruitments + planned non-Kernel banner pulls (Kernel pulls earn blue certs).</p>
-                <p><strong>Rates:</strong> {imported ? 'Uses your imported roster potentials and excess token trades for known pools.' : 'Assumes max-potential 4★ token trades (1 cert), first-hire 5★/6★, and extra featured 5★ copies.'}</p>
-                <p><strong>Monthly reset:</strong> Resets on the 1st of each server month (04:00). Default waits for 258 certs to buy the full 38-pull set; unused certs carry over.</p>
-                <p><strong>Override:</strong> Open Manual override to set per-month caps (tiers: 10 / 28 / 68 / 138 / 258 for 1 / 3 / 8 / 18 / 38 pulls) or hold certs for shoperators.</p>
+                <p><strong>Income:</strong> Held + daily recruits + planned non-Kernel pulls ({imported ? 'uses imported roster' : 'assumes pot-6 4★ + featured 5★ dupes'}).</p>
+                <p><strong>Monthly reset:</strong> 1st of each server month (04:00); unused certs carry over.</p>
+                <p><strong>Tiers:</strong> Default waits for 258 certs → 38 pulls. Manual override caps: 10 / 28 / 68 / 138 / 258.</p>
               </InfoPopover>
             </div>
             <label className="check">
@@ -297,10 +296,9 @@ export default function CertShopPanel({
               <ContentImg src={ICON_GREEN} alt="" width={22} height={22} />
               <span className={styles.certName}>Green</span>
               <InfoPopover label="How Green cert shop works">
-                <p><strong>Income:</strong> Held Green certs + daily recruitments + all planned banner pulls (including Kernel) + weekly missions (+20/wk when enabled).</p>
-                <p><strong>Rates:</strong> 3★ dupes give 5 certs (10 at pot 6 with token trade); 4★ dupes give 30 certs. {imported ? 'Uses your imported potentials for known pools.' : 'Assumes pot-6 3★/4★ (~19/pull on banners, ~14/recruit).'}</p>
-                <p><strong>Monthly reset:</strong> Resets on the 1st of each server month (04:00); unused certs carry over.</p>
-                <p><strong>Tiers:</strong> Tier 1 has 600 Orundum + 2 Permits (720 certs, or 1,490 to clear Tier 1). Tier 2 adds 2 Permits (450 each; 2,390 total). Tier 3 unlocks after clearing Tier 1 + Tier 2 (9,190 certs) at 50 certs per 30 Orundum (1,000/pull).</p>
+                <p><strong>Income:</strong> Held + daily recruits + all planned pulls (incl. Kernel) + weekly (+20/wk). {imported ? 'Uses imported potentials.' : 'Assumes pot-6 3★/4★ (~19/pull, ~14/recruit).'}</p>
+                <p><strong>Monthly reset:</strong> 1st of each server month (04:00); unused certs carry over.</p>
+                <p><strong>Tiers:</strong> T1: 600 Orundum + 2 Permits (720, or 1,490 to clear Tier 1). T2: +2 Permits @ 450 (2,390 total; 7,700 clear). T3: 50 → 30 Orundum (1,000/pull).</p>
               </InfoPopover>
             </div>
             <label className="check">
