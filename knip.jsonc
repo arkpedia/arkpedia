@@ -31,7 +31,8 @@
   // exports the import's own scripts use.
   "ignoreIssues": {
     "scripts/lib/youtube-uploads.mjs": ["exports"],
-    "scripts/lib/event-records.mjs": ["exports"]
+    "scripts/lib/event-records.mjs": ["exports"],
+    "scripts/lib/name-fold.mjs": ["exports"]
   },
   "next": true,
   "eslint": ["eslint.config.mjs"],
