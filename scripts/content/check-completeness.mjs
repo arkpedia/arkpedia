@@ -8,9 +8,9 @@ import { unconfirmedOutfitSales } from './outfit-windows.mjs';
 import { checkMaterialCatalogue, uncataloguedCosts } from '../../lib/farming/materialCatalogue.mjs';
 import { waitsForGlobal } from '../../lib/gacha/waitsForGlobal.mjs';
 import { furnitureKey } from '../../lib/events/furnitureName.mjs';
-import { findSkinReleaseHygieneIssues } from '../../lib/schedule/skinMatchCore.mjs';
 import { reviewKernelPool, STANDARD, KERNEL } from '../sync/kernel-pool.mjs';
 import { readOfficialNews } from '../sync/sync-official-news.mjs';
+import { validateSkinReleaseIntegrity } from './skin-integrity.mjs';
 
 const safe = name => name.replace(/[\\/*?:"<>|]/g, '').trim();
 // A reward name that is a scrape's stand-in for a missing item, not the item.
@@ -232,14 +232,9 @@ export function reviewCompleteness({ inventory, operators, skins, banners, event
     else skinIds.add(skin.skinId);
     if (skin.skinId && !names.has(skin.model)) hold(`skin:${skin.skinId}`, 'published-partial', `Outfit operator missing: ${skin.model} / ${skin.name}`);
   }
+  errors.push(...validateSkinReleaseIntegrity({ skins, events, eventStores }));
   for (const skin of inventory.skins) {
     if (!skinIds.has(skin.id)) hold(`skin:${skin.id}`, 'omitted-new', `CN outfit missing: ${skin.id} (${skin.name})`);
-  }
-  // A skin whose release names a store/sanctuary (e.g. "Crystallization Sanctuary") or a
-  // Crystallization Sanctuary outfit that matches no Contingency Contract event silently
-  // disappears from its event page and schedule, so block it before export.
-  for (const issue of findSkinReleaseHygieneIssues(events.map(event => event.name), skins)) {
-    errors.push(issue);
   }
   // A new outfit on sale on Global with no confirmed window reads as an estimate on /skins
   // until someone copies the notice's Outfit Store dates. See outfit-windows.mjs.

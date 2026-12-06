@@ -128,9 +128,9 @@ for (const file of [...Object.values(m.pages), ...Object.values(m.files)]) {
     check(!/https:\/\/(?:cdn\.jsdelivr\.net|arknights\.wiki\.gg\/images)\//.test(bytes.toString()), `Page bypasses Arkpedia asset delivery: ${file.path}`);
     // A value decided by the export's clock stays in the release, and wrong, until the
     // next one (scripts/content/clock-fields.mjs).
-    const route = routeOf.get(file.path);
-    const frozen = findClockFields(json.props, route);
+    const frozen = findClockFields(json.props, routeOf.get(file.path));
     check(!frozen.length, `Page carries values decided by the export's clock (${frozen.slice(0, 5).join(', ')}${frozen.length > 5 ? ', ...' : ''}); export raw windows and decide at render from \`now\`: ${file.path}`);
+    const route = routeOf.get(file.path);
     if (route === '/schedule' && Array.isArray(json.props.events)) {
       scheduleEvents = json.props.events.map(event => ({ name: event.name, linkedSkinNames: event.linkedSkinNames ?? [] }));
     } else if (route?.startsWith('/events/') && typeof json.props.name === 'string') {
