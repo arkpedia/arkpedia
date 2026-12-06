@@ -146,3 +146,22 @@ test('EP re-enters a shortened queue first while preserving the other songs',asy
   await expect.poll(async()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('arkpediaMusicResume')??'{}').queue)).toEqual([id,...other]);
   await expect.poll(async()=>(await youtube(page))?.state).toBe(1);
 });
+
+test('typing a fractional recruitment maximum preserves the minimum', async ({ page }) => {
+  await page.goto('/pull-planner');
+  await page.getByRole('checkbox', { name: 'Yellow cert shop', exact: true }).check();
+  await page.getByRole('radio', { name: 'Daily range' }).check();
+  const min = page.getByRole('spinbutton', { name: 'Minimum per day' });
+  const max = page.getByRole('spinbutton', { name: 'Maximum per day' });
+  await max.fill('7');
+  await min.fill('2.5');
+  await max.focus();
+  await max.press('ControlOrMeta+a');
+  await max.pressSequentially('2.75');
+  await max.press('Tab');
+  await expect(min).toHaveValue('2.5');
+  await expect(max).toHaveValue('2.75');
+  await max.fill('1');
+  await max.press('Enter');
+  await expect(min).toHaveValue('1');
+});

@@ -4,7 +4,7 @@ import { CERT_MONTHLY_COST, CERT_MONTHLY_PULLS, type Income } from './pulls';
 /** `originite`: whether Originite Prime counts towards pulls (held, monthly card, events, back
  *  catalogue), at 180 Orundum each. On unless the reader turns it off, as a plan saved before the
  *  setting existed has it: someone keeping their OP for outfits or sanity sees the pulls without it. */
-export interface IncomeSettings { daily: boolean; weekly: boolean; annihilation: boolean; certificates: boolean; greenCertificates?: boolean; originite?: boolean; recruitmentPer30Days?: number }
+export interface IncomeSettings { daily: boolean; weekly: boolean; annihilation: boolean; certificates: boolean; greenCertificates?: boolean; originite?: boolean; recruitmentPer30Days?: number; recruitmentDaily?: { min: number; max?: number } }
 /** Whether a plan's settings count Originite Prime towards pulls (absent means yes). */
 export const usesOriginite = (settings: Pick<IncomeSettings, 'originite'>) => settings.originite !== false;
 export const DEFAULT_INCOME_SETTINGS: IncomeSettings = { daily: true, weekly: true, annihilation: true, certificates: false, greenCertificates: false };
@@ -57,7 +57,7 @@ export function certificateMonths(from: Date, to: Date, server: GameServer = 'en
   return months;
 }
 export interface CertificateCredit { when: Date; amount: number }
-export function certificateSpending(from: Date, to: Date, holdings: number, spending: Readonly<Record<string, number>>, server: GameServer = 'en', credits: readonly CertificateCredit[] = [], recruitmentPer30Days = 0) {
+export function certificateSpending(from: Date, to: Date, holdings: number, spending: Readonly<Record<string, number>>, server: GameServer = 'en', credits: readonly CertificateCredit[] = [], recruitmentPer30Days: number | ((elapsedMs: number) => number) = 0) {
   let previousRecruitment = 0;
   const start = toServerTime(from, server).getTime(), end = toServerTime(to, server).getTime();
   let left = Math.max(0, Number.isFinite(holdings) ? holdings : 0), pulls = 0, spent = 0;
@@ -70,7 +70,7 @@ export function certificateSpending(from: Date, to: Date, holdings: number, spen
   const rows = certificateMonths(from, to, server).map(month => {
     const [year, monthNumber] = month.split('-').map(Number);
     const elapsed = Math.min(end, Date.UTC(year, monthNumber, 1)) - start;
-    const recruitmentTotal = Math.floor(recruitmentPer30Days * elapsed / (30 * DAY_MS));
+    const recruitmentTotal = typeof recruitmentPer30Days === 'number' ? Math.floor(recruitmentPer30Days * elapsed / (30 * DAY_MS)) : recruitmentPer30Days(elapsed);
     const recruited = recruitmentTotal - previousRecruitment;
     previousRecruitment = recruitmentTotal;
     const earned = earnedByMonth.get(month) ?? 0;
