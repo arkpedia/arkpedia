@@ -337,12 +337,15 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/sk
   const rawSkins = getAllSkins();
   const events = getAllEvents();
 
-  /* Throws if a skin's release text matches two events exactly, which would mean two
-     windows claiming the same skin with nothing to tell them apart. Here rather than
-     in a test because this data is hand-maintained: the failure it guards against is
-     a new event name silently making an old skin look buyable, which is what
-     happened, and which nothing else would have reported. */
-  assertSkinMatching(events.map((e) => e.name), rawSkins);
+  /* Throws if a skin's release text matches two events exactly, or fails source
+     hygiene (shop/sanctuary names in `release`, or Crystallization Sanctuary skins
+     that match no Contingency Contract event). Pinned historical browser-spec builds
+     (ARKPEDIA_BUILD_CHECKS_PASSED=1 against tests/browser/data-pin.json) keep the
+     ambiguity check without breaking on older snapshots; live builds, content:export,
+     validate-release.mjs, and npm test always enforce full release hygiene. */
+  assertSkinMatching(events.map((e) => e.name), rawSkins, {
+    checkReleaseHygiene: process.env.ARKPEDIA_EXPORT_CONTENT === '1' || process.env.ARKPEDIA_BUILD_CHECKS_PASSED !== '1',
+  });
 
   const skins = rawSkins;
 

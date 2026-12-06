@@ -6,6 +6,8 @@ import { PAGE_TABLES, missingPageTables } from '../../lib/content/tables.mjs';
 import { contentInput, releaseInput } from './release-input.mjs';
 import { cnTablesRecord } from './pin-upstream.mjs';
 import { findClockFields, findPublicClockFields } from './clock-fields.mjs';
+import { assertEventSkinReleaseInvariants } from './event-skin-invariants.mjs';
+import { isNonEventReleaseName } from '../../lib/schedule/skinMatchCore.mjs';
 import { assertSdChibiIndex } from '../build/build-chibi-index.mjs';
 const root = path.resolve(process.argv[2] || '.');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -111,6 +113,8 @@ for (const [name, file] of Object.entries(m.files)) check(safe(name) && file.pat
 // What each output is, for the clock-field check: a page's route, or a public file's name.
 const routeOf = new Map(Object.entries(m.pages).map(([route, file]) => [file.path, route]));
 const publicNameOf = new Map(Object.entries(m.files).map(([name, file]) => [file.path, name]));
+let scheduleEvents = null;
+const compiledEventPages = new Map();
 for (const file of [...Object.values(m.pages), ...Object.values(m.files)]) {
   check(safe(file.path) && hex.test(file.sha256) && file.bytes > 0 && file.bytes <= 25_000_000, `Invalid file metadata: ${file.path}`);
   check(!expected.has(file.path), `Duplicate output: ${file.path}`);
@@ -126,6 +130,15 @@ for (const file of [...Object.values(m.pages), ...Object.values(m.files)]) {
     // next one (scripts/content/clock-fields.mjs).
     const frozen = findClockFields(json.props, routeOf.get(file.path));
     check(!frozen.length, `Page carries values decided by the export's clock (${frozen.slice(0, 5).join(', ')}${frozen.length > 5 ? ', ...' : ''}); export raw windows and decide at render from \`now\`: ${file.path}`);
+    const route = routeOf.get(file.path);
+    if (route === '/schedule' && Array.isArray(json.props.events)) {
+      scheduleEvents = json.props.events.map(event => ({ name: event.name, linkedSkinNames: event.linkedSkinNames ?? [] }));
+    } else if (route?.startsWith('/events/') && typeof json.props.name === 'string') {
+      compiledEventPages.set(json.props.name, {
+        path: file.path,
+        skins: Array.isArray(json.props.skins) ? json.props.skins.map(skin => ({ model: skin.model, name: skin.name })) : [],
+      });
+    }
   } else {
     // The same for the public JSON a build script writes as its own object.
     const frozen = findPublicClockFields(json, publicNameOf.get(file.path));
@@ -136,6 +149,11 @@ const actual = walk(path.join(root, 'release')).map(file => path.relative(path.j
 check(actual.length === expected.size && actual.every(file => expected.has(file)), 'Release contains unindexed files');
 const untimestamped = [];
 const sources = {};
+let sourceSkins = null;
+const sourceEvents = [];
+let sourceEventStores = null;
+let sourceEventRewards = null;
+let sourceConfirmedWindows = null;
 for (const file of walk(path.join(root, 'source')).sort()) {
   const name = path.relative(path.join(root, 'source'), file);
   // Song lyrics are authored by hand in LRC, the format a lyric editor writes and
@@ -159,6 +177,17 @@ for (const file of walk(path.join(root, 'source')).sort()) {
     if (name === 'data/quarantine.json') checkQuarantine(record);
     if (name === 'data/upstream.lock.json') checkUpstreamLock(record);
     if (name === 'data/chibi-art.json') assertSdChibiIndex(record);
+    if (name === 'data/skins.json' && Array.isArray(record)) {
+      for (const skin of record) {
+        check(!skin?.release || !isNonEventReleaseName(skin.release),
+          `data/skins.json: ${skin?.model ? `${skin.model} / ` : ''}${skin?.name ?? '<unknown>'} has release "${skin?.release}", which names a store or sanctuary instead of the debut event`);
+      }
+      sourceSkins = record;
+    }
+    if (/^data\/events\/events_\d+\.json$/.test(name) && Array.isArray(record)) sourceEvents.push(...record);
+    if (name === 'data/event-stores.json') sourceEventStores = record;
+    if (name === 'data/event-rewards.json') sourceEventRewards = record;
+    if (name === 'data/skin-availability-windows.json') sourceConfirmedWindows = record;
     // A run's stage timings differ every day; published, they would make every day a new
     // release. .gitignore keeps the file out of the export.
     check(name !== 'data/stage-report.json', 'data/stage-report.json must not be published');
@@ -171,6 +200,16 @@ check(releaseInput({ generator: m.generator, sourceHashes: sources }) === m.rele
 // records, and the pages and public files, whose checksums are verified above.
 check(m.content === contentInput({ sourceHashes: sources, pages: m.pages, files: m.files }), 'Release content fingerprint mismatch');
 for (const route of ['/', '/operators', '/planner', '/pulls', '/gacha', '/schedule', '/skins', '/stages', '/enemies']) check(m.pages[route], `Missing required page: ${route}`);
+check(Array.isArray(sourceSkins) && sourceEvents.length > 0 && Array.isArray(scheduleEvents), 'Release is missing skins, events, or /schedule events needed to verify event/skin invariants');
+assertEventSkinReleaseInvariants({
+  skins: sourceSkins,
+  events: sourceEvents,
+  eventStores: sourceEventStores,
+  eventRewards: sourceEventRewards,
+  confirmedWindows: sourceConfirmedWindows,
+  scheduleEvents,
+  eventPages: compiledEventPages,
+});
 // The pull planner counts the back catalogue in the browser from these props.
 // Without them the page falls back to the deploy's bundled copy, which lags
 // every Global event until a redeploy, so they must be this release's own list.
