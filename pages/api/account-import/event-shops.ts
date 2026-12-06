@@ -17,10 +17,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     let schedule = await readPublishedContentPageProps<ShopSchedule>('/pulls');
     if (!schedule && process.env.ARKPEDIA_WORKER !== '1') {
-      const [{ getPullEventSchedule }, { bundledBacklogSources }, { regionalTable }] = await Promise.all([
+      const [{ getPullEventSchedule }, { readBundledBacklogSources }, { regionalTable }] = await Promise.all([
         import('@/lib/pulls/schedule'), import('@/lib/pulls/sources'), import('@/lib/time/regionalServer'),
       ]);
-      schedule = { scheduledEvents: getPullEventSchedule(bundledBacklogSources()), __contentTables: { 'regional-schedules': await regionalTable('/pulls') } };
+      schedule = { scheduledEvents: getPullEventSchedule(await readBundledBacklogSources()), __contentTables: { 'regional-schedules': await regionalTable('/pulls') } };
     }
     if (!schedule) throw new Error('Schedule unavailable');
     return res.status(200).json({ shops: activeEventShopRequests(schedule.scheduledEvents, schedule.__contentTables?.['regional-schedules']?.servers[server], Date.now()) });

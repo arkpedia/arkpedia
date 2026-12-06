@@ -42,7 +42,7 @@ import { WISHING_WALL_LABELS, type WishingWallMode } from '@/lib/pulls/wishingWa
 import Link from 'next/link';
 import type { GetStaticProps } from 'next';
 import { fillRerunActivities, getPullEventSchedule, getPullSchedule } from '@/lib/pulls/schedule';
-import { bundledBacklogSources, fillCollabTicketsFromDeployment } from '@/lib/pulls/sources';
+import { readBundledBacklogSources, fillCollabTicketsFromDeployment } from '@/lib/pulls/sources';
 import { useRouter } from 'next/router';
 import { getAllSkins } from '@/lib/skins/skins';
 import StyledSelect from '@/components/ui/StyledSelect';
@@ -796,7 +796,7 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
   /* One object for the schedule's `inBacklog` marks and the browser's backlog
      totals. The content export runs this against the release's data, so both
      arrive with the release in the page props and never from the app bundle. */
-  const backlogSources = bundledBacklogSources();
+  const backlogSources = await readBundledBacklogSources();
   const skins = getAllSkins();
   const events = getAllEvents();
   const pointers = skinDynamicArt(await loadDynamicArtIndex(), skins);
@@ -811,11 +811,11 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
   const props = withLightRegionalTable({ ...grants, ...released, skinCatalogue: active.catalogue, skinCollections: active.collections });
   const current = await withPullPlannerDynamicArt(currentPullPlan({ ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents) }, Date.now()));
   const certPools = await certificatePools(current.scheduledBanners);
-  if (current.backlogSources) return { ...current, certPools, backlogSources: fillFromDeployment(current.backlogSources, bundledBacklogSources()) };
+  if (current.backlogSources) return { ...current, certPools, backlogSources: fillFromDeployment(current.backlogSources, await readBundledBacklogSources()) };
   // A release exported before backlogSources joined the props. The first content
   // run after this deploy re-exports /pulls (the generator commit changes the
   // release fingerprint), and scripts/content/validate-release.mjs refuses a
   // release without it, so only an older published release can land here.
   console.warn('[pulls] Content release predates backlogSources; using the bundled back catalogue.');
-  return { ...current, certPools, backlogSources: bundledBacklogSources() };
+  return { ...current, certPools, backlogSources: await readBundledBacklogSources() };
 } });

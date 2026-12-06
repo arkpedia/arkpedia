@@ -50,8 +50,8 @@ function dataReached(page: string): { file: string; from: string }[] {
 test('a renamed page forwards browser code while keeping its data functions server-only', () => {
   const route = 'pages/reward-tracker.tsx';
   assert.ok(pageBrowserModules(route).has('pages/reward-tracker.tsx'));
-  assert.equal(pathToTarget(route, ['data/pull-first-clears.json']), null);
-  assert.equal(pathToTarget(route, ['data/pull-first-clears.json'], { clientOnly: false })?.at(-1), 'data/pull-first-clears.json');
+  assert.equal(pathToTarget(route, ['data/free-rewards.json']), null);
+  assert.equal(pathToTarget(route, ['data/free-rewards.json'], { clientOnly: false })?.at(-1), 'data/free-rewards.json');
   assert.equal(pathToTarget(route, ['components/pulls/PastRewards.tsx'])?.at(-1), 'components/pulls/PastRewards.tsx');
 });
 

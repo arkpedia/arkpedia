@@ -1,4 +1,4 @@
-import firstClears from '@/data/pull-first-clears.json';
+import { readShippedTable } from '@/lib/content/shippedTable';
 import freeRewards from '@/data/free-rewards.json';
 import sources from '@/data/pull-sources.json';
 import { allFreeRewards } from './freeRewards';
@@ -82,7 +82,13 @@ export function futureEventOrundum(planned: FutureEvents): { op: number; orundum
  * playable events. `playable` is the same list `resolvePullEventSchedule` marks
  * `inBacklog` against, so the two can only agree when they come from one call.
  */
-export function bundledBacklogSources(): BacklogSources {
+type FirstClearTable = Required<Pick<BacklogSources, 'resources' | 'annihilation' | 'stageSanity'>>;
+
+export async function readBundledBacklogSources(): Promise<BacklogSources> {
+  return bundledBacklogSources(await readShippedTable<FirstClearTable>('pull-first-clears.json'));
+}
+
+export function bundledBacklogSources(firstClears: FirstClearTable): BacklogSources {
   const beginnerRewards = allFreeRewards(freeRewards).filter(reward => reward.beginner && !reward.beginner.current);
   return {
     stageSanity: firstClears.stageSanity,

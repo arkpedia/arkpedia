@@ -208,23 +208,23 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
 }
 
 /* bundledWhenUnpublished: no release before this has /free-op, and on Vercel there is no data/
-   to build it from. The builder reads only the back catalogue compiled into the bundle (JSON
-   imports). finalize fills what an older release lacks, as /pulls does. */
+   to build it from. The builder reads the deployed back catalogue, including the first-clear
+   table shipped as a static asset. finalize fills what an older release lacks, as /pulls does. */
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/free-op', async () => {
-  const { bundledBacklogSources } = await import('@/lib/pulls/sources');
+  const { readBundledBacklogSources } = await import('@/lib/pulls/sources');
   const { default: free } = await import('@/data/free-rewards.json');
   const { freeRewardIcons } = await import('@/lib/pulls/rewardIcons');
   const rewards = allFreeRewards(free);
-  return { props: { backlogSources: bundledBacklogSources(), freeRewards: rewards, rewardIcons: freeRewardIcons(rewards) } };
+  return { props: { backlogSources: await readBundledBacklogSources(), freeRewards: rewards, rewardIcons: freeRewardIcons(rewards) } };
 }, {
   bundledWhenUnpublished: true,
   finalize: async (props) => {
-    const { bundledBacklogSources } = await import('@/lib/pulls/sources');
+    const { readBundledBacklogSources } = await import('@/lib/pulls/sources');
     const { default: free } = await import('@/data/free-rewards.json');
     const { rewardTrackerArt } = await import('@/lib/pulls/rewardIcons');
     const { withWelfareEventLinks } = await import('@/lib/pulls/freeRewards');
     const { loadAllEventYears } = await import('@/lib/events/loadEventsData');
     const freeRewards = withWelfareEventLinks(currentRegionalFreeRewards(props.freeRewards ?? allFreeRewards(free), props.__contentTables?.['regional-schedules'], props.now), loadAllEventYears() as { name: string }[]);
-    return { ...props, freeRewards, ...rewardTrackerArt(freeRewards, props.rewardIcons, props.__contentRelease), backlogSources: fillFromDeployment(props.backlogSources, bundledBacklogSources()) };
+    return { ...props, freeRewards, ...rewardTrackerArt(freeRewards, props.rewardIcons, props.__contentRelease), backlogSources: fillFromDeployment(props.backlogSources, await readBundledBacklogSources()) };
   },
 });

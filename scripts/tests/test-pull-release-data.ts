@@ -1,3 +1,4 @@
+import firstClears from '../../data/pull-first-clears.json';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { browserImports, pages, pathToTarget } from './browser-graph';
@@ -129,7 +130,7 @@ test('an unticked chapter counts what the import left of it, or all of it once t
 
 test('the bundled back catalogue names every Originite stage by its code, Challenge Mode marked', async () => {
   const { bundledBacklogSources } = await import('../../lib/pulls/sources');
-  const real = bundledBacklogSources();
+  const real = bundledBacklogSources(firstClears);
   for (const item of [...real.chapters, ...real.playable]) assert.equal(item.stageCodes?.length, item.stages?.length, item.id);
   const prologue = real.chapters.find((chapter) => chapter.id === 'main_0')!;
   assert.ok(prologue.stageCodes!.includes('TR-S-1'));
