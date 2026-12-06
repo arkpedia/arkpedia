@@ -1,9 +1,12 @@
 import type { Skin } from '../skins/skinTypes';
 import { skinKey, type ConfirmedSkinWindows, type SkinShopRotations } from '../skins/skinAvailability';
 import { getSkinsForEvent } from '../schedule/scheduleSkinMatch';
+import { isNonShopReward } from '../schedule/skinMatchCore.mjs';
+
+export { isNonShopReward };
 
 const identity = (name: string) => name.replace(/\[[^\]]*\]/g, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
-const isNonShopReward = (skin: Skin) => Boolean(skin.howToObtain?.trim()) && !/Outfit Store/i.test(skin.howToObtain ?? '');
+
 /** Run-specific inventories override debut text for their own channel: Outfit Store
  *  rotations and complete shop confirmations govern shop skins without dropping an
  *  event's own non-shop reward skins. Fashion Review stays in its own gallery. */

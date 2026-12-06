@@ -30,7 +30,7 @@ import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { isLineupPending, lineupPendingNote, RETURNING_LIMITED_NOTE } from '@/lib/gacha/bannerLineup';
 import { getFeaturedOperatorRates, splitEventBannerRates, FeaturedOperatorRate } from '@/lib/gacha/eventBannerRates';
 import { getAllSkins } from '@/lib/skins/skins';
-import { eventSkins } from '@/lib/events/eventSkins';
+import { eventSkins, isNonShopReward } from '@/lib/events/eventSkins';
 import confirmed from '@/data/skin-availability-windows.json';
 import rotations from '@/data/skin-shop-rotations.json';
 import { Skin } from '@/lib/skins/skinTypes';
@@ -894,7 +894,7 @@ export default function EventDetailPage({
                   const otherSkins = skins.filter((skin) => !shopKeys.has(skinKey(skin)));
                   const otherTake = Math.max(0, Math.min(remaining, otherSkins.length));
                   const hasShopBlocks = shopBlocks.some(Boolean);
-                  const otherHeading = otherSkins.every((skin) => !/Outfit Store/i.test(skin.howToObtain ?? ''))
+                  const otherHeading = otherSkins.every((skin) => isNonShopReward(skin))
                     ? (otherSkins.length === 1 ? 'Event reward' : 'Event rewards')
                     : 'Other outfits';
                   return (

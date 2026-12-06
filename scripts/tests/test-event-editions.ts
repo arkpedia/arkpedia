@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getSkinsForEvent } from '../../lib/schedule/scheduleSkinMatch';
-import { eventSkins } from '../../lib/events/eventSkins';
+import { assertSkinMatching, getSkinsForEvent } from '../../lib/schedule/scheduleSkinMatch';
+import { eventSkins, isNonShopReward } from '../../lib/events/eventSkins';
+import { getAllEvents } from '../../lib/schedule/schedule';
+import { getAllSkins } from '../../lib/skins/skins';
+import { loadAllEventYears } from '../../lib/events/loadEventsData';
+import { skinKey } from '../../lib/skins/skinAvailability';
+import confirmed from '../../data/skin-availability-windows.json';
+import rotations from '../../data/skin-shop-rotations.json';
+import eventStores from '../../data/event-stores.json';
+import eventRewards from '../../data/event-rewards.json';
+import { findEventSkinReleaseIssues } from '../content/event-skin-invariants.mjs';
 import { currentEventRows, type EventRow } from '../../lib/schedule/eventRows';
 import { permanentEventListing, modeDetails } from '../../lib/events/modeDetails';
 import type { Skin } from '../../lib/skins/skinTypes';
@@ -101,4 +110,74 @@ test('wiki enrichment cannot revive a withdrawn Global forecast', async () => {
 test('withdrawn forecasts never label CN dates as an estimated Global window', async () => {
   const { bannerTimingLabel } = await import('../../lib/gacha/bannerTimingLabel');
   assert.equal(bannerTimingLabel({ globalForecastWithdrawn: true, global_date_estimated: true, global_date: null, cn_date: '2026/05/15–2026/05/29' } as never), 'Global date unannounced');
+});
+
+test('assertSkinMatching rejects shop/sanctuary release names and unmatched Crystallization Sanctuary skins', () => {
+  const ccb = 'Contingency Contract Obliteration';
+  assert.throws(
+    () => assertSkinMatching([ccb], [
+      { name: 'Unseen Terrain', model: 'Scene', release: 'Crystallization Sanctuary', howToObtain: 'Crystallization Sanctuary' } as Skin,
+    ]),
+    /Scene \/ Unseen Terrain: release "Crystallization Sanctuary" names a store or sanctuary/,
+  );
+  assert.throws(
+    () => assertSkinMatching([ccb], [
+      { name: 'Shop Outfit', model: 'Gladiia', release: 'Outfit Store', howToObtain: 'Outfit Store ( 18 Originite Prime )' } as Skin,
+    ]),
+    /Gladiia \/ Shop Outfit: release "Outfit Store" names a store or sanctuary/,
+  );
+  assert.throws(
+    () => assertSkinMatching(['[Side Story] Other Event'], [
+      { name: 'Unseen Terrain', model: 'Scene', release: '[Side Story] Other Event', howToObtain: 'Crystallization Sanctuary ( 2000 Crystal Contract Bounty )' } as Skin,
+    ]),
+    /does not match any Contingency Contract event/,
+  );
+  assert.doesNotThrow(() => assertSkinMatching([ccb], [
+    { name: 'Unseen Terrain', model: 'Scene', release: `[CN] ${ccb}`, howToObtain: 'Crystallization Sanctuary ( 2000 Crystal Contract Bounty )' } as Skin,
+  ]));
+});
+
+test('isNonShopReward distinguishes non-shop event rewards from Outfit Store skins and blanks', () => {
+  assert.equal(isNonShopReward({ howToObtain: 'Crystallization Sanctuary ( 2000 Crystal Contract Bounty )' }), true);
+  assert.equal(isNonShopReward({ howToObtain: 'Outfit Store ( 18 Originite Prime )' }), false);
+  assert.equal(isNonShopReward({ howToObtain: '' }), false);
+  assert.equal(isNonShopReward({ howToObtain: null }), false);
+});
+
+test('hydrated dataset preserves every non-shop debut skin and event reward skin across schedule and eventSkins', () => {
+  const allSkins = getAllSkins();
+  const rawEvents = loadAllEventYears() as ScheduleEvent[];
+  const scheduleEvents = getAllEvents();
+  const allEventNames = rawEvents.map(event => event.name);
+
+  assert.doesNotThrow(() => assertSkinMatching(allEventNames, allSkins));
+
+  const eventPages = new Map(
+    rawEvents.map(event => [
+      event.name,
+      {
+        path: `events/${event.name}`,
+        skins: eventSkins(event.name, allSkins, allEventNames, { confirmed, rotations }),
+      },
+    ]),
+  );
+  assert.deepEqual(
+    findEventSkinReleaseIssues({
+      skins: allSkins,
+      events: rawEvents,
+      eventStores,
+      eventRewards,
+      confirmedWindows: confirmed,
+      scheduleEvents,
+      eventPages,
+    }),
+    [],
+  );
+
+  // Explicit spot-check on the regression that motivated these guardrails.
+  const ccb = 'Contingency Contract Obliteration';
+  const ccbSkins = eventPages.get(ccb)?.skins.map(skinKey) ?? [];
+  assert.ok(ccbSkins.includes('Scene / Unseen Terrain'), `Expected Scene / Unseen Terrain in ${ccb} eventSkins`);
+  const ccbSchedule = scheduleEvents.find(event => event.name === ccb);
+  assert.ok(ccbSchedule?.linkedSkinNames?.includes('Unseen Terrain'), `Expected Unseen Terrain in ${ccb} schedule linkedSkinNames`);
 });
