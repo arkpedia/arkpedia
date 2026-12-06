@@ -85,7 +85,13 @@ export function futureEventOrundum(planned: FutureEvents): { op: number; orundum
 type FirstClearTable = Required<Pick<BacklogSources, 'resources' | 'annihilation' | 'stageSanity'>>;
 
 export async function readBundledBacklogSources(): Promise<BacklogSources> {
-  return bundledBacklogSources(await readShippedTable<FirstClearTable>('pull-first-clears.json'));
+  // Node ISR can regenerate an unpublished route with no data directory or
+  // ASSETS binding. The build-time Worker flag removes this Node-only import
+  // from the Worker; its deployment carries the identical table as an asset.
+  const table = process.env.ARKPEDIA_WORKER === '1'
+    ? await readShippedTable<FirstClearTable>('pull-first-clears.json')
+    : (await import('../../data/pull-first-clears.json')).default;
+  return bundledBacklogSources(table);
 }
 
 export function bundledBacklogSources(firstClears: FirstClearTable): BacklogSources {
