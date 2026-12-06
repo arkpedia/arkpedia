@@ -1313,7 +1313,7 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
 }
 .event-selector-callout-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 10px;
 }
 .event-selector-callout-item {
@@ -1334,12 +1334,52 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
 .event-selector-callout-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 .event-selector-callout-name {
   font-weight: 600;
   font-size: 13px;
+  line-height: 1.3;
+}
+.event-selector-callout-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.event-selector-acquisition {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.event-selector-acquisition-paid {
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
+  color: var(--amber);
+}
+.event-selector-acquisition-free {
+  background: color-mix(in srgb, var(--cat-green) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cat-green) 35%, transparent);
+  color: var(--cat-green);
+}
+.event-selector-dialog-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 12px;
+}
+.event-selector-dialog-source .event-selector-acquisition {
+  white-space: normal;
 }
 
 /* CN PV Bilibili lazy card and voiceover badges. */
