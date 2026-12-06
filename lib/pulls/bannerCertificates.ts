@@ -1,4 +1,5 @@
-import { rosterBannerCerts, type CertificatePool, type PotentialDistribution } from './rosterCertificates';
+import { recruitmentTimeline, type DailyRecruitment } from './recruitmentCertificates';
+import { rosterBannerCerts, type CertificatePool } from './rosterCertificates';
 import type { BannerOdds } from './probability';
 import type { UpcomingBanner } from './pulls';
 import { planBudgets, type BannerGoal } from './plan';
@@ -20,23 +21,24 @@ export function estimatedBannerCerts(pulls: number, rules?: BannerOdds) {
   return Math.floor(certs);
 }
 
-export function bannerCertificateCredits(goals: BannerGoal[], banners: UpcomingBanner[], odds: Record<string, BannerOdds>,
-  now: Date, server: GameServer, holdings: number, budgets: Record<string, number>, recruitment: number,
+export function projectCertificateIncome(goals: BannerGoal[], banners: UpcomingBanner[], odds: Record<string, BannerOdds>,
+  now: Date, server: GameServer, holdings: number, budgets: Record<string, number>, recruitment: number | DailyRecruitment,
   walletWithoutShop: (when: Date) => number, owned?: ReadonlyMap<string, number> | null, pools: Record<string, CertificatePool> = {}) {
-  let potentials: PotentialDistribution = new Map();
+  const recruiting = recruitmentTimeline(now, recruitment, owned);
   const credits: CertificateCredit[] = [];
   const rows = planBudgets(goals, banners, now, () => 0, server);
   for (const { goal, banner, issue, free, spentBefore } of rows) {
     if (!banner || issue || !goal.pulls || /kernel|classic/i.test(banner.category + ' ' + banner.ruleType + ' ' + banner.poolId)) continue;
     const when = planningDeadline(banner, goal.spendOn);
     const ordinaryPulls = walletWithoutShop(when) - spentBefore;
+    const potentials = recruiting.at(+when - +now).potentials;
     let after = potentials;
     const pool = !banner.globalLineupPending && pools[banner.name];
     const credit = { when, amount: 0 };
     credits.push(credit);
     // Each new purchase unlocks at least one of the month's five finite tiers.
     for (let tier = 0; tier <= 5; tier++) {
-      const shop = certificateSpending(now, when, holdings, budgets, server, credits, recruitment);
+      const shop = certificateSpending(now, when, holdings, budgets, server, credits, recruiting.cumulative);
       const funded = Math.min(goal.pulls, free + Math.max(0, ordinaryPulls + shop.pulls));
       const estimate = owned && pool ? rosterBannerCerts(funded, pool, owned, potentials) : null;
       const amount = estimate?.amount ?? estimatedBannerCerts(funded, odds[banner.name]);
@@ -44,7 +46,7 @@ export function bannerCertificateCredits(goals: BannerGoal[], banners: UpcomingB
       if (amount === credit.amount) break;
       credit.amount = amount;
     }
-    potentials = after;
+    recruiting.record(when, after);
   }
-  return credits;
+  return { credits, recruitmentAt: recruiting.cumulative };
 }

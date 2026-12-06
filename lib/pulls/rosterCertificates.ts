@@ -58,5 +58,5 @@ export function rosterBannerCerts(pulls: number, pool: CertificatePool, owned: R
       next.set(name, after);
     }
   }
-  return { amount: Math.floor(Math.max(0, earned) + 1e-9), next };
+  return { amount: Math.floor(Math.max(0, earned) + 1e-9), expected: Math.max(0, earned), next };
 }

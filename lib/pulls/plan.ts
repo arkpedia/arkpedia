@@ -134,7 +134,14 @@ export function parsePullPlan(raw: string): SavedPullPlan {
     if (value.originite !== undefined && typeof value.originite !== 'boolean') throw new Error('Invalid Originite Prime setting.');
     const recruitment = value.recruitmentPer30Days;
     if (recruitment !== undefined && (typeof recruitment !== 'number' || !Number.isInteger(recruitment) || recruitment < 0 || recruitment > 999)) throw new Error('Invalid recruitment cert estimate.');
-    incomeSettings = { ...(typeof recruitment === 'number' ? { recruitmentPer30Days: recruitment } : {}), ...(value.greenCertificates === undefined ? {} : { greenCertificates: value.greenCertificates as boolean }), ...(value.originite === undefined ? {} : { originite: value.originite as boolean }), daily: value.daily as boolean, weekly: value.weekly as boolean, annihilation: value.annihilation as boolean, certificates: value.certificates as boolean };
+    let recruitmentDaily: IncomeSettings['recruitmentDaily'];
+    if (value.recruitmentDaily !== undefined) {
+      const daily = value.recruitmentDaily as Record<string, unknown>;
+      const validRate = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100_000;
+      if (!daily || !validRate(daily.min) || (daily.max !== undefined && (!validRate(daily.max) || daily.max < daily.min))) throw new Error('Invalid daily recruitment rate.');
+      recruitmentDaily = { min: daily.min, ...(typeof daily.max === 'number' ? { max: daily.max } : {}) };
+    }
+    incomeSettings = { ...(recruitmentDaily ? { recruitmentDaily } : {}), ...(typeof recruitment === 'number' ? { recruitmentPer30Days: recruitment } : {}), ...(value.greenCertificates === undefined ? {} : { greenCertificates: value.greenCertificates as boolean }), ...(value.originite === undefined ? {} : { originite: value.originite as boolean }), daily: value.daily as boolean, weekly: value.weekly as boolean, annihilation: value.annihilation as boolean, certificates: value.certificates as boolean };
   }
   if (data.monthlyCardUntil !== undefined && (typeof data.monthlyCardUntil !== 'string' || !parseInstant(data.monthlyCardUntil))) throw new Error('Invalid monthly card expiry.');
   let collectedEventPermits: Record<string, number> | undefined;

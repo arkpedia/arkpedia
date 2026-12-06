@@ -349,3 +349,14 @@ tr.loginOrundum > td[colspan] { grid-column: 1 / -1; text-align: left; }
 .loginOrundum ul { list-style: none; margin: 0; padding: 0; }
 .loginOrundum li { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--control-h); column-gap: 6px; align-items: center; padding-block: 6px; border-top: 1px solid var(--line-soft); }
 .loginOrundum li small { display: block; margin-top: 2px; }
+
+.recruitment {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+}
+.recruitmentOptions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.recruitment input[type='number'] { width: 7ch; }

@@ -1,6 +1,7 @@
+import { dailyRecruitAverage, recruitmentTimeline, smartRecruitPool } from '../../lib/pulls/recruitmentCertificates';
 import firstClears from '../../data/pull-first-clears.json';
 import { importedPotentials, rosterBannerCerts } from '../../lib/pulls/rosterCertificates';
-import { bannerCertificateCredits, estimatedBannerCerts } from '../../lib/pulls/bannerCertificates';
+import { projectCertificateIncome, estimatedBannerCerts } from '../../lib/pulls/bannerCertificates';
 import { certificateSpending } from '../../lib/pulls/incomeSettings';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -820,7 +821,7 @@ test('a funded 400-pull goal earns certs on the spending date and unused balance
   ] };
   const goals = [{ banner: limited.name, spendOn: limited.end, pulls: 400 }];
   const budgets = { '2026-09': 258, '2026-10': 258 };
-  const credit = (wallet: number, banner = limited) => bannerCertificateCredits(goals, [banner], { [a.name]: rules }, now, 'en', 0, budgets, 0, () => wallet);
+  const credit = (wallet: number, banner = limited) => projectCertificateIncome(goals, [banner], { [a.name]: rules }, now, 'en', 0, budgets, 0, () => wallet).credits;
   const credits = credit(400);
   assert.equal(credits[0].amount, 380);
   assert.equal(certificateSpending(now, new Date('2026-09-14'), 0, budgets, 'en', credits).pulls, 0);
@@ -840,12 +841,12 @@ test('recruitment accrues from now through the forecast date and survives export
 test('unused banner-only pulls still earn certs when an earlier goal exceeds the wallet', () => {
   const later = { ...b, freeTicket: 10, freePulls: 10, freeTicketSchedule: undefined };
   const goals = [{ banner: a.name, spendOn: a.end, pulls: 400 }, { banner: b.name, spendOn: b.end, pulls: 100 }];
-  const credits = bannerCertificateCredits(goals, [a, later], {}, now, 'en', 0, {}, 0, () => 0);
+  const credits = projectCertificateIncome(goals, [a, later], {}, now, 'en', 0, {}, 0, () => 0).credits;
   assert.deepEqual(credits.map(c => c.amount), [0, 6]);
 });
 test('a funded shop tier can finance one more planned pull, without funding itself from an empty wallet', () => {
   const goals = [{ banner: a.name, spendOn: a.end, pulls: 100 }];
-  const credits = bannerCertificateCredits(goals, [a], {}, now, 'en', 0, { '2026-09': 258 }, 0, () => 19);
+  const credits = projectCertificateIncome(goals, [a], {}, now, 'en', 0, { '2026-09': 258 }, 0, () => 19).credits;
   assert.equal(credits[0].amount, 12); // 19 funded pulls buy tier one, then 20 pulls yield 12 certs.
 });
 
@@ -873,4 +874,42 @@ test('older imported ownership gives a conservative potential; absent roster kee
   assert.equal(importedPotentials(null), null);
   assert.equal(importedPotentials({ operators: [] }), null);
   assert.deepEqual(importedPotentials({ operators: ['A', 'B'], operatorBuilds: { B: { elite: 2, level: 80, skillLevel: 7, masteries: {}, potential: 6 } } }), new Map([['A', 1], ['B', 6]]));
+});
+
+test('daily recruit averages persist and yield whole completed hires through each server deadline', () => {
+  const recruitmentDaily = { min: 0, max: 3 };
+  const settings = { daily: true, weekly: true, annihilation: true, certificates: true, recruitmentPer30Days: 35, recruitmentDaily };
+  assert.deepEqual(parsePullPlan(JSON.stringify({ ...saved, incomeSettings: settings })).incomeSettings, settings);
+  for (const invalid of [{ min: -1 }, { min: 3, max: 2 }, { min: '2' }, { min: 0, max: 100001 }]) {
+    assert.throws(() => parsePullPlan(JSON.stringify({ ...saved, incomeSettings: { ...settings, recruitmentDaily: invalid } })), /daily recruitment/);
+  }
+  const pool = [{ rarity: 4 as const, probability: 1, names: ['Synthetic'] }];
+  const timeline = recruitmentTimeline(now, { daily: dailyRecruitAverage(recruitmentDaily), pool });
+  assert.equal(timeline.cumulative(0), 0);
+  assert.equal(timeline.cumulative(86400000), 1);
+  assert.equal(timeline.cumulative(30 * 86400000), 45);
+  assert.equal(recruitmentTimeline(now, { daily: 0, pool }).cumulative(86400000 * 60), 0);
+  assert.equal(recruitmentTimeline(now, 15).cumulative(86400000 * 30), 15);
+});
+
+test('eligible recruits share potential progression with banner goals in both directions', () => {
+  const pool = [{ rarity: 5 as const, probability: 1, names: ['Synthetic'] }];
+  const owned = new Map([['Synthetic', 4]]);
+  const recruiting = recruitmentTimeline(now, { daily: 1, pool }, owned);
+  const beforeBanner = recruiting.at(86400000);
+  assert.equal(beforeBanner.earned, 5);
+  const banner = rosterBannerCerts(1, pool, owned, beforeBanner.potentials);
+  assert.equal(banner.amount, 5);
+  recruiting.record(new Date(+now + 86400000), banner.next);
+  assert.equal(recruiting.cumulative(86400000 * 2), 18);
+  assert.equal(recruiting.cumulative(0), 0);
+  assert.equal(recruiting.cumulative(86400000), 5);
+});
+
+test('long-recruit mix excludes ineligible rarities and cannot repeat first hires indefinitely', () => {
+  const pool = smartRecruitPool([{ name: 'Robot', rarity: 1 }, { name: 'Top', rarity: 6 },
+    { name: 'Three', rarity: 3 }, { name: 'Four', rarity: 4 }, { name: 'Five', rarity: 5 }]);
+  assert.deepEqual(pool.map(g => [g.rarity, g.probability, g.names]), [[3,.795,['Three']], [4,.2,['Four']], [5,.005,['Five']]]);
+  const timeline = recruitmentTimeline(now, { daily: 100, pool: [{ rarity: 3, probability: 1, names: ['A', 'B'] }] }, new Map([['A', 1]]));
+  assert.equal(timeline.cumulative(86400000 * 180), 1);
 });

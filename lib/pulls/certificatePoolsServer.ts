@@ -1,3 +1,6 @@
+import { globalRecruitmentMembers } from '@/lib/gacha/recruitmentPool';
+import type { RecruitmentProps } from '@/lib/gacha/recruitmentPageData';
+import { smartRecruitPool } from './recruitmentCertificates';
 import { bundledSimulatorCatalogue } from '@/lib/gacha/catalogueServer';
 import { readPublishedContentPageProps } from '@/lib/content/release';
 import { simulatorBannerConfig, getMechanicType } from '@/lib/gacha/realGachaBanners';
@@ -38,4 +41,9 @@ export async function certificatePools(schedule: UpcomingBanner[]) {
     if (Math.abs(groups.reduce((sum, g) => sum + g.probability, 0) - 1) < .000001) pools[planned.name] = groups;
   }
   return pools;
+}
+
+export async function recruitmentCertificatePool() {
+  const catalogue = await readPublishedContentPageProps<RecruitmentProps>('/recruitment');
+  return smartRecruitPool(catalogue?.operators ?? globalRecruitmentMembers());
 }
