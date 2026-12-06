@@ -835,3 +835,15 @@ test('recruitment accrues from now through the forecast date and survives export
   const incomeSettings = { daily: true, weekly: false, annihilation: false, certificates: true, recruitmentPer30Days: 15 };
   assert.deepEqual(parsePullPlan(JSON.stringify({ ...saved, incomeSettings })).incomeSettings, incomeSettings);
 });
+
+test('unused banner-only pulls still earn certs when an earlier goal exceeds the wallet', () => {
+  const later = { ...b, freeTicket: 10, freePulls: 10, freeTicketSchedule: undefined };
+  const goals = [{ banner: a.name, spendOn: a.end, pulls: 400 }, { banner: b.name, spendOn: b.end, pulls: 100 }];
+  const credits = bannerCertificateCredits(goals, [a, later], {}, now, 'en', 0, {}, 0, () => 0);
+  assert.deepEqual(credits.map(c => c.amount), [0, 6]);
+});
+test('a funded shop tier can finance one more planned pull, without funding itself from an empty wallet', () => {
+  const goals = [{ banner: a.name, spendOn: a.end, pulls: 100 }];
+  const credits = bannerCertificateCredits(goals, [a], {}, now, 'en', 0, { '2026-09': 258 }, 0, () => 19);
+  assert.equal(credits[0].amount, 12); // 19 funded pulls buy tier one, then 20 pulls yield 12 certs.
+});
