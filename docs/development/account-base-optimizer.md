@@ -131,13 +131,17 @@ These are individual runs; time-budgeted searches can finish at different rounds
 | Sheet variant (layout) | Reference funded LMD+EXP/day | Current search, 60 seconds |
 |---|---:|---:|
 | 2-5-2 max-right | 89,401; 110 exhaustion events | 95,304 (106.6%) |
-| 3-4-2, imported layout | 87,069; feasible four-worker refill core | 84,522 (97.1%) |
+| 3-4-2, imported layout | 82,611; 11 exhaustion events | 84,517 (102.3%); 86,355 at the page's 5 minutes, best of three starts |
 
 All six optimizer results repeat without exhaustion or duplicate placements.
-The 342 target remains unmet: its strong gold pairs leave a level 3 factory for
-EXP, and reaching that arrangement requires several factory/support changes
-together. Do not substitute weighted gold scores or a saved intermediate warm start
-for this end-to-end account-search comparison. The 252 comparison fixes max-right;
+Both references are the sheets' own rotations, with the better of the two refill rules.
+Until 2026-11-05 the 3-4-2 reference was the sheet's plan with a four-worker refill
+core (Shamare, Bibeak, Tequila, Proviso), 87,069 with nobody running out; the
+optimizer reached 97% of it. Shamare's Whispers was then corrected to the game
+server's numbers (every operator in her Trading Post uses 0.25 more Morale an hour,
+8899b774), and that core can no longer be kept topped up, so the plan stopped
+being a feasible target. Do not substitute weighted gold scores or a saved
+intermediate warm start for this end-to-end account-search comparison. The 252 comparison fixes max-right;
 choosing a max-left layout against that sheet would not be like-for-like.
 
 `account-acceptance.ts` checks ownership, capacity, repeating cycles, exhaustion,

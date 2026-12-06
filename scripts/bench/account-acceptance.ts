@@ -9,14 +9,13 @@ import { execFileSync } from 'node:child_process';
 import { getAllOperators } from '../../lib/operators/operators';
 import { toBaseRosters } from '../../lib/base/baseGroupRosters';
 import { optimizeAccountBase, type AccountOptimizerInput } from '../../lib/base/accountOptimizer';
-import { sustainableOutput, WORK_KINDS, type OwnedOperator } from '../../lib/base/baseOptimizer';
+import { sustainableOutput, type OwnedOperator } from '../../lib/base/baseOptimizer';
 import { getFacilities, presetLevels, presetSpots } from '../../lib/base/baseConfig';
 import { simulateBase } from '../../lib/base/baseSimulation';
-import { evaluate, type Genome } from '../../lib/base/planGenome';
 import groups from '../../data/base-group-rosters.json';
 import slots from '../../data/base-skill-slots.json';
 import recipes from '../../data/base-workshop-recipes.json';
-import { FORMATIONS, SHEET_SPOTS, SHEET_LEVELS, SHEET_FACILITIES, assignmentsOf, everyoneMaxed } from './sheet-342';
+import { FORMATIONS, SHEET_SPOTS, SHEET_LEVELS, SHEET_FACILITIES, SHEET_REFILL, everyoneMaxed, sheetShifts } from './sheet-342';
 import { SHEET252_NAMES, SHEET252_FACILITIES, sheet252Shifts } from './sheet-252';
 
 const seconds = Number(process.argv[3] ?? 60);
@@ -78,16 +77,16 @@ for (const tier of requested) {
   const row: typeof report.rows[number] = { tier, operators: Object.keys(input.roster).length, mode: formations ? 'formations' : 'main',
     layout: best.label, score: best.score, seconds: elapsed, firstPlanSeconds, evaluations: result.searched };
   if (tier === 'sheet342') {
-    const rooms = SHEET_FACILITIES.filter(room => room.capacity > 0 && WORK_KINDS.includes(room.kind)).map(room => room.id);
-    // The previously established feasible interpretation of the sheet: its three
-    // formations, four full-time refill targets and the simulator's normal dorm seating.
-    const genome: Genome = { steps: 3, k: 1, crews: FORMATIONS.map(formation => assignmentsOf(Object.fromEntries(rooms.map(room =>
-      [room, (formation.teams[room] ?? []).filter(name => name !== 'Fiammetta')])), input.roster)),
-    assign: Object.fromEntries(rooms.map(room => [room, [0, 1, 2]])), core: ['Shamare', 'Bibeak', 'Tequila', 'Proviso'],
-    parked: {}, products: FORMATIONS[0].products, fillBeds: true, restAll: true, refillLowest: true };
-    const target = evaluate(genome, { ...input, base: { ...base, facilities: SHEET_FACILITIES }, sustainable: true });
-    assert.ok(target.sim.periodic && !target.sim.events.some(event => event.kind === 'exhausted'), 'reference fixture is no longer feasible');
-    row.target = target.value; row.referenceExhaustions = 0;
+    // The sheet's own rotation, scored like the 2-5-2 one: its three formations with Fiammetta refilling its core,
+    // the better of the two refill rules. Until 2026-11-05 this was the sheet's plan with a four-worker refill core,
+    // which never ran anyone out (87,069); Shamare's Whispers, corrected to the game server's numbers that day
+    // (every operator in her Trading Post uses 0.25 more Morale an hour), makes that core run out, so that plan is
+    // no longer a feasible target.
+    const targets = (['rotation', 'lowest'] as const).map(refillPolicy => simulateBase({ base: { ...base, facilities: SHEET_FACILITIES },
+      shifts: sheetShifts(SHEET_REFILL, input.roster), loginInterval: 8, drones: true, droneFunding: { externalGold: 0 }, refillPolicy }));
+    targets.sort((a, b) => sustainableOutput(b.perDay, 0).lmd + b.perDay.exp - sustainableOutput(a.perDay, 0).lmd - a.perDay.exp);
+    row.target = sustainableOutput(targets[0].perDay, 0).lmd + targets[0].perDay.exp;
+    row.referenceExhaustions = targets[0].events.filter(event => event.kind === 'exhausted').length;
   } else if (tier === 'sheet252') {
     const targets = (['rotation', 'lowest'] as const).map(refillPolicy => simulateBase({ base: { ...base, facilities: SHEET252_FACILITIES },
       shifts: sheet252Shifts(input.roster), loginInterval: 8, drones: true, droneFunding: { externalGold: 0 }, refillPolicy }));
