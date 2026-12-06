@@ -893,10 +893,19 @@ export default function EventDetailPage({
                   });
                   const otherSkins = skins.filter((skin) => !shopKeys.has(skinKey(skin)));
                   const otherTake = Math.max(0, Math.min(remaining, otherSkins.length));
+                  const hasShopBlocks = shopBlocks.some(Boolean);
+                  const otherHeading = otherSkins.every((skin) => !/Outfit Store/i.test(skin.howToObtain ?? ''))
+                    ? (otherSkins.length === 1 ? 'Event reward' : 'Event rewards')
+                    : 'Other outfits';
                   return (
                     <>
                       {shopBlocks}
-                      {otherTake > 0 && skinCards(otherSkins, otherTake)}
+                      {otherTake > 0 && (hasShopBlocks ? (
+                        <section className="event-skin-shop-group">
+                          <h3>{otherHeading}</h3>
+                          {skinCards(otherSkins, otherTake)}
+                        </section>
+                      ) : skinCards(otherSkins, otherTake))}
                       <LoadOnScroll
                         shown={Math.min(shownSkinsCount, orderedSkins.length)}
                         total={orderedSkins.length}

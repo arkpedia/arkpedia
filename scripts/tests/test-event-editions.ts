@@ -41,6 +41,48 @@ test('a complete Global inventory supersedes CN rotations for the same run', () 
   assert.deepEqual(result.map(s => s.name), ['Rerun debut']);
 });
 
+test('shop rotations and complete shop confirmations preserve non-shop event reward skins while governing Outfit Store debuts', () => {
+  const ccb = 'Contingency Contract Obliteration';
+  const reward = { name: 'Unseen Terrain', model: 'Scene', release: `[CN] ${ccb}`, howToObtain: 'Crystallization Sanctuary ( 2000 Crystal Contract Bounty )' } as Skin;
+  const returning = { name: 'I Am the Tides', model: 'Gladiia', release: 'Earlier Event', howToObtain: 'Outfit Store ( 18 Originite Prime )' } as Skin;
+  const omittedShop = { name: 'Moved Elsewhere', model: 'Brigid', release: ccb, howToObtain: 'Outfit Store ( 18 Originite Prime )' } as Skin;
+  const catalogue = [returning, omittedShop, reward];
+  const rotations = { entries: [{ event: ccb, eventStart: '2026-06-26', rotations: [
+    { label: 'Outfit shop', start: '2026-06-26', end: '2026-07-10', new: [], returning: ['Gladiia / I Am the Tides'] },
+  ] }] };
+
+  // CN shop rotation includes returning OP outfits and keeps the CCB reward skin, without re-adding an omitted Outfit Store debut.
+  const fromRotations = eventSkins(ccb, catalogue, [ccb], { confirmed: { entries: [] }, rotations });
+  assert.deepEqual(fromRotations.map(s => `${s.model} / ${s.name}`), ['Gladiia / I Am the Tides', 'Scene / Unseen Terrain']);
+
+  // Exhaustive Global shop confirmation supersedes CN rotations and omits unconfirmed Outfit Store debuts, while still keeping the reward skin.
+  const fromCompleteShop = eventSkins(ccb, catalogue, [ccb], {
+    confirmed: { entries: [{ event: ccb, kind: 'shop', label: 'Returning outfits', startAt: '2026-12-10T15:00:00Z', endAt: '2026-12-24T11:00:00Z', skinIds: ['Gladiia / I Am the Tides'], inventoryComplete: true }] },
+    rotations,
+  });
+  assert.deepEqual(fromCompleteShop.map(s => `${s.model} / ${s.name}`), ['Gladiia / I Am the Tides', 'Scene / Unseen Terrain']);
+
+  // Exhaustive reward confirmation governs non-shop debuts without suppressing shop rotations.
+  const fromCompleteReward = eventSkins(ccb, catalogue, [ccb], {
+    confirmed: { entries: [{ event: ccb, kind: 'reward', label: 'Event reward', startAt: '2026-12-10T15:00:00Z', endAt: '2026-12-24T11:00:00Z', skinIds: [], inventoryComplete: true }] },
+    rotations,
+  });
+  assert.deepEqual(fromCompleteReward.map(s => `${s.model} / ${s.name}`), ['Gladiia / I Am the Tides']);
+});
+
+test('eventShopInventory keeps non-shop reward skins alongside OP shop blocks without classifying them as shop items', async () => {
+  const { eventShopInventory } = await import('../../lib/events/eventShopInventory');
+  const ccb = 'Contingency Contract Obliteration';
+  const reward = { name: 'Unseen Terrain', model: 'Scene', release: `[CN] ${ccb}`, howToObtain: 'Crystallization Sanctuary ( 2000 Crystal Contract Bounty )' } as Skin;
+  const returning = { name: 'I Am the Tides', model: 'Gladiia', release: 'Earlier Event', howToObtain: 'Outfit Store ( 18 Originite Prime )' } as Skin;
+  const result = eventShopInventory(ccb, [returning, reward], [returning, reward], {
+    catalogue: [{ id: 'Gladiia / I Am the Tides', name: 'I Am the Tides', operator: 'Gladiia', op: 18, howToObtain: 'Outfit Store ( 18 Originite Prime )', image: null, series: 'Vitafield' }],
+    collections: [{ id: `${ccb} / 2026-12-10 / Outfit shop`, name: `${ccb} · Returning outfits`, start: '2026-12-10', end: '2026-12-24', estimated: true, skinIds: ['Gladiia / I Am the Tides'], featuredIds: [] }],
+  });
+  assert.deepEqual(result.shops.flatMap(s => s.skinIds), ['Gladiia / I Am the Tides']);
+  assert.deepEqual(result.skins.map(s => `${s.model} / ${s.name}`), ['Gladiia / I Am the Tides', 'Scene / Unseen Terrain']);
+});
+
 test('a withdrawn forecast cannot be regenerated from its CN date', async () => {
   const { estimateBannerFromCn } = await import('../../lib/gacha/bannerSchedule');
   const { bannerScheduleEvents } = await import('../../lib/schedule/bannerEvents');
