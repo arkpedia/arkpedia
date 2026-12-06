@@ -1,13 +1,24 @@
+import announcements from '@/data/event-announcements.json';
 import { packDisplayName, ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
+import { announcedRewards, type TicketDetails } from './announcements';
+import { preferredPackGroups } from './packRegions';
 import type { EventExtras, TableRewardGroup } from './tableRewards';
 import type { ResolvedRewardStore } from './rewardTotals';
 
 export type TicketAcquisition = 'paid' | 'free';
 
-export interface TicketAcquisitionInfo {
+export interface EnrichedTicketDetails extends TicketDetails {
+  acquisition?: TicketAcquisition;
+  packName?: string;
+}
+
+interface TicketAcquisitionInfo {
   acquisition: TicketAcquisition;
   packName?: string;
 }
+
+interface Supplement { groups: TableRewardGroup[]; tickets: Record<string, TicketDetails> }
+const supplements = announcements.events as unknown as Record<string, Supplement>;
 
 const FREE_GROUP_KINDS = new Set<TableRewardGroup['kind']>([
   'login',
@@ -57,7 +68,7 @@ function findPackInLines(lines: readonly string[] | undefined, ticketName: strin
 }
 
 /** Deterministic fallback when a ticket is not linked to a pack or free reward group. */
-export function inferTicketAcquisition(ticketName: string, description?: string): TicketAcquisition | undefined {
+function inferTicketAcquisition(ticketName: string, description?: string): TicketAcquisition | undefined {
   const display = ticketDisplayName(ticketName);
   if (FREE_TICKET_NAME_RE.test(ticketName) || FREE_TICKET_NAME_RE.test(display) || FREE_TICKET_CN_RE.test(ticketName)) {
     return 'free';
@@ -76,8 +87,8 @@ function findPackInGroup(group: TableRewardGroup, ticketName: string): string | 
   return formatTicketPackName(match?.name);
 }
 
-/** Build-time acquisition resolver for `announcedRewards`, using owning and sibling reward groups. */
-export function resolveTicketAcquisitionFromGroups(
+/** Build-time acquisition resolver using owning and sibling reward groups. */
+function resolveTicketAcquisitionFromGroups(
   ticketName: string,
   detail: { description?: string; acquisition?: TicketAcquisition; packName?: string | null },
   owningGroup: TableRewardGroup | undefined,
@@ -115,6 +126,36 @@ export function resolveTicketAcquisitionFromGroups(
 
   const inferred = inferTicketAcquisition(ticketName, detail.description);
   return inferred ? { acquisition: inferred, ...(inferred === 'paid' && explicitPack ? { packName: explicitPack } : {}) } : null;
+}
+
+/** App-side wrapper over `announcedRewards` that attaches `acquisition` and `packName` to each ticket
+ * without modifying the importer-mirrored `lib/events/announcements.ts`. */
+export function announcedEventRewards(name: string, groups: TableRewardGroup[]): {
+  groups: TableRewardGroup[];
+  tickets: Record<string, EnrichedTicketDetails>;
+} {
+  const result = announcedRewards(name, groups);
+  const preferred = preferredPackGroups(groups);
+  const supplement = supplements[name];
+  const owningGroup = new Map<string, TableRewardGroup>();
+  for (const group of preferred.filter(g => g.region === 'CN')) {
+    for (const ticketName of Object.keys(group.tickets ?? {})) owningGroup.set(ticketName, group);
+  }
+  for (const group of preferred.filter(g => g.region !== 'CN')) {
+    for (const ticketName of Object.keys(group.tickets ?? {})) owningGroup.set(ticketName, group);
+  }
+
+  const tickets: Record<string, EnrichedTicketDetails> = {};
+  for (const [ticketName, ticket] of Object.entries(result.tickets)) {
+    const owner = owningGroup.get(ticketName);
+    const contextGroups = owner ? preferred : (supplement?.groups ?? result.groups);
+    const resolved = resolveTicketAcquisitionFromGroups(ticketName, ticket, owner, contextGroups);
+    tickets[ticketName] = resolved
+      ? { ...ticket, acquisition: resolved.acquisition, ...(resolved.packName ? { packName: resolved.packName } : {}) }
+      : ticket;
+  }
+
+  return { groups: result.groups, tickets };
 }
 
 /** Runtime backfill for `pages/events/[slug].tsx` `finalize` on already-published event props. */

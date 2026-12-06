@@ -3,6 +3,7 @@ import Image from '@/components/content/ContentImage';
 import { OperatorPreview, type OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import XButton from '@/components/ui/XButton';
 import type { TicketDetails } from '@/lib/events/announcements';
+import type { TicketAcquisition } from '@/lib/events/ticketAcquisition';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';
 import { packCosmeticPreview, type CosmeticPack } from '@/lib/events/cosmeticPreviews';
@@ -16,6 +17,8 @@ export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
   operators: { name: string; iconPath: string; href: string; howToUseVideoId?: string | null }[];
   pools?: { name: string; operators: ResolvedTicket['operators'] }[];
   iconPath?: string | null;
+  acquisition?: TicketAcquisition;
+  packName?: string;
 }
 type Detail = { name: string; ticket: ResolvedTicket } | { name: string; pack: CosmeticPack; source: string };
 const Details = createContext<{ tickets: Record<string, ResolvedTicket>; open: (detail: Detail, trigger: HTMLElement) => void } | null>(null);

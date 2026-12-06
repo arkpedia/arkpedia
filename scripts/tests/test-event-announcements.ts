@@ -62,7 +62,7 @@ test('official sign-in replaces CN login and duplicate banner gift; Global selec
   const packs = { ...group('packs', 'Global packs', 'Global'), tickets: { 'Top Operator Transfer Permit': detail } };
   const { groups, tickets } = announcedRewards(event, [group('login', 'CN sign-in', 'CN'), { ...group('banner-gift', 'CN ten roll', 'CN'), items: [{ ...item, name: item.name + ' (ten-roll)' }] }, login, packs]);
   assert.equal(groups.some(g => g.title === 'CN sign-in' || g.title === 'CN ten roll'), false);
-  assert.deepEqual(tickets['Top Operator Transfer Permit'], { ...detail, acquisition: 'paid' });
+  assert.deepEqual(tickets['Top Operator Transfer Permit'], detail);
 });
 
 test('ordinary events replace all CN packs once Global announces packs, independently of free rewards', () => {

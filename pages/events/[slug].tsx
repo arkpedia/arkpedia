@@ -64,8 +64,7 @@ import { eventExtras, furniturePieceSource, NO_EXTRAS, tableRewardStores, TABLE_
 import { ALL_TAB, eventLink, EXTRA_TABS, readEventLink, rewardTabsFor, shownRewardTab } from '@/lib/events/rewardTabs';
 import { eventTitle, isRerun } from '@/lib/events/eventName.mjs';
 import { furnitureKey } from '@/lib/events/furnitureName.mjs';
-import { announcedRewards } from '@/lib/events/announcements';
-import { resolveTicketAcquisitionFromProps } from '@/lib/events/ticketAcquisition';
+import { announcedEventRewards, resolveTicketAcquisitionFromProps } from '@/lib/events/ticketAcquisition';
 import { RewardClick, RewardDetailsProvider, type ResolvedTicket } from '@/components/events/RewardDetails';
 import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { EventFurniture, EventLoginDays, EventNews, EventNotices, EventPacks, type LoginDetails } from '@/components/events/EventExtras';
@@ -1123,7 +1122,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // The store's Chinese item names in English, where the Global tables have them.
   const storeNames = eventRewards.storeNames ?? {};
   const originalEntry = eventRewards.events[event.name];
-  const announced = announcedRewards(event.name, originalEntry?.groups ?? []);
+  const announced = announcedEventRewards(event.name, originalEntry?.groups ?? []);
   const rewardEntry = originalEntry ? { ...originalEntry, groups: announced.groups } : { groups: announced.groups };
 
   // A rerun's store is its own (tokens for the operator, other stock), so it is never filled in

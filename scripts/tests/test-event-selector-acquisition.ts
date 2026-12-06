@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import eventRewardsData from '../../data/event-rewards.json';
 import eventAnnouncementsData from '../../data/event-announcements.json';
-import { announcedRewards } from '../../lib/events/announcements';
 import { eventExtras, tableRewardStores, type EventRewardsFile } from '../../lib/events/tableRewards';
-import { formatTicketPackName, resolveTicketAcquisitionFromProps, type TicketAcquisition } from '../../lib/events/ticketAcquisition';
+import { announcedEventRewards, formatTicketPackName, resolveTicketAcquisitionFromProps, type TicketAcquisition } from '../../lib/events/ticketAcquisition';
 
 const eventRewards = eventRewardsData as unknown as EventRewardsFile;
 const announcementEvents = Object.keys((eventAnnouncementsData as { events: Record<string, unknown> }).events);
@@ -73,7 +72,7 @@ test('every event selector ticket resolves to exact acquisition and packName at 
 
   for (const eventName of allEventNames) {
     const entry = eventRewards.events[eventName];
-    const announced = announcedRewards(eventName, entry?.groups ?? []);
+    const announced = announcedEventRewards(eventName, entry?.groups ?? []);
     const ticketEntries = Object.entries(announced.tickets);
     if (!ticketEntries.length) continue;
 
