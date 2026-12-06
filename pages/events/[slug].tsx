@@ -65,6 +65,7 @@ import { ALL_TAB, eventLink, EXTRA_TABS, readEventLink, rewardTabsFor, shownRewa
 import { eventTitle, isRerun } from '@/lib/events/eventName.mjs';
 import { furnitureKey } from '@/lib/events/furnitureName.mjs';
 import { announcedRewards } from '@/lib/events/announcements';
+import { resolveTicketAcquisitionFromProps } from '@/lib/events/ticketAcquisition';
 import { RewardClick, RewardDetailsProvider, type ResolvedTicket } from '@/components/events/RewardDetails';
 import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { EventFurniture, EventLoginDays, EventNews, EventNotices, EventPacks, type LoginDetails } from '@/components/events/EventExtras';
@@ -645,7 +646,14 @@ export default function EventDetailPage({
             )}
             <span className="event-selector-callout-copy">
               <span className="event-selector-callout-name">{ticketDisplayName(ticketName)}</span>
-              <span className="hint">{detail.operators.length} selectable operators</span>
+              <span className="event-selector-callout-meta">
+                {detail.acquisition && (
+                  <span className={`event-selector-acquisition event-selector-acquisition-${detail.acquisition}`}>
+                    {detail.acquisition === 'paid' ? 'In-game shop' : 'Free'}
+                  </span>
+                )}
+                <span className="hint">{detail.operators.length} selectable operators</span>
+              </span>
             </span>
           </RewardClick>
         ))}
@@ -1348,13 +1356,17 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
         },
       } : {}),
       ...(withOps.tickets && Object.keys(withOps.tickets).length > 0 ? {
-        tickets: Object.fromEntries(Object.entries(withOps.tickets).map(([ticketName, detail]) => [ticketName, {
-          ...detail,
-          iconPath: detail.iconPath
-            ?? rewardIconPath({ name: ticketName, type: 'material', id: null }, () => null, publicFileExists)
-            ?? rewardIconPath({ name: ticketDisplayName(ticketName), type: 'material', id: null }, () => null, publicFileExists)
-            ?? rewardIconPath({ name: 'Top Operator Transfer Permit - Starter', type: 'material', id: null }, () => null, publicFileExists),
-        }])),
+        tickets: Object.fromEntries(Object.entries(withOps.tickets).map(([ticketName, detail]) => {
+          const resolved = resolveTicketAcquisitionFromProps(ticketName, detail, withOps.extras, withOps.rewardStores);
+          return [ticketName, {
+            ...detail,
+            ...(resolved ? { acquisition: resolved.acquisition, ...(resolved.packName ? { packName: resolved.packName } : {}) } : {}),
+            iconPath: detail.iconPath
+              ?? rewardIconPath({ name: ticketName, type: 'material', id: null }, () => null, publicFileExists)
+              ?? rewardIconPath({ name: ticketDisplayName(ticketName), type: 'material', id: null }, () => null, publicFileExists)
+              ?? rewardIconPath({ name: 'Top Operator Transfer Permit - Starter', type: 'material', id: null }, () => null, publicFileExists),
+          }];
+        })),
       } : {}),
     };
     const hasEventOps = withIcons.featuredOperators.length > 0 || (withIcons.welfareOperators?.length ?? 0) > 0 || (withIcons.rewardOperators?.length ?? 0) > 0;

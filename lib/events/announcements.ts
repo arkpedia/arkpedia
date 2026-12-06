@@ -1,15 +1,46 @@
 import { preferredPackGroups } from './packRegions';
 import announcements from '@/data/event-announcements.json';
 import type { TableRewardGroup } from './tableRewards';
+import { resolveTicketAcquisitionFromGroups, type TicketAcquisition } from './ticketAcquisition';
+
+export type { TicketAcquisition };
 
 export interface TicketDetails {
   source: string;
   description: string;
   note?: string;
   operators: string[];
+  acquisition?: TicketAcquisition;
+  packName?: string;
 }
 interface Supplement { groups: TableRewardGroup[]; tickets: Record<string, TicketDetails> }
 const supplements = announcements.events as unknown as Record<string, Supplement>;
+
+function enrichTicket(
+  ticketName: string,
+  ticket: TicketDetails,
+  owningGroup: TableRewardGroup | undefined,
+  allGroups: readonly TableRewardGroup[],
+): TicketDetails {
+  const resolved = resolveTicketAcquisitionFromGroups(ticketName, ticket, owningGroup, allGroups);
+  if (!resolved) return ticket;
+  return {
+    ...ticket,
+    acquisition: resolved.acquisition,
+    ...(resolved.packName ? { packName: resolved.packName } : {}),
+  };
+}
+
+function collectGroupTickets(groups: readonly TableRewardGroup[], allGroups: readonly TableRewardGroup[]): Record<string, TicketDetails> {
+  const out: Record<string, TicketDetails> = {};
+  for (const group of groups) {
+    if (!group.tickets) continue;
+    for (const [ticketName, ticket] of Object.entries(group.tickets)) {
+      out[ticketName] = enrichTicket(ticketName, ticket, group, allGroups);
+    }
+  }
+  return out;
+}
 
 /** Reviewed stream previews come from data/event-announcements.json, the record
  * arkpedia-data publishes, so a review lands without an app deploy. The
@@ -18,10 +49,16 @@ const supplements = announcements.events as unknown as Record<string, Supplement
 export function announcedRewards(name: string, groups: TableRewardGroup[]) {
   groups = preferredPackGroups(groups);
   const supplement = supplements[name];
-  const cnTickets = Object.assign({}, ...groups.filter(g => g.region === 'CN').map(g => g.tickets ?? {})) as Record<string, TicketDetails>;
-  const globalTickets = Object.assign({}, ...groups.filter(g => g.region !== 'CN').map(g => g.tickets ?? {})) as Record<string, TicketDetails>;
+  const cnTickets = collectGroupTickets(groups.filter(g => g.region === 'CN'), groups);
+  const globalTickets = collectGroupTickets(groups.filter(g => g.region !== 'CN'), groups);
   const officialTickets: Record<string, TicketDetails> = { ...cnTickets, ...globalTickets };
   if (!supplement) return { groups, tickets: officialTickets };
+  const supplementTickets: Record<string, TicketDetails> = Object.fromEntries(
+    Object.entries(supplement.tickets).map(([ticketName, ticket]) => [
+      ticketName,
+      enrichTicket(ticketName, ticket, undefined, supplement.groups),
+    ]),
+  );
   const titleKey = (title: string) => title.toLowerCase().replace(/[^a-z0-9]/g, '');
   const sameTitle = (a: string, b: string) => a === b || (!!titleKey(a) && !!titleKey(b) && (titleKey(a).includes(titleKey(b)) || titleKey(b).includes(titleKey(a))));
   const earlyTitles = supplement.groups.filter(g => g.region === 'Global').map(g => g.title);
@@ -36,6 +73,6 @@ export function announcedRewards(name: string, groups: TableRewardGroup[]) {
   const officialItems = new Set(groups.filter(g => g.region === 'Global' && g.kind !== 'packs').flatMap(g => g.items.map(i => itemKey(i.name))));
   return {
     groups: [...groups.filter(g => !(g.region === 'CN' && (replaced.has(g.kind) || (g.kind === 'banner-gift' && g.items.length > 0 && g.items.every(i => officialItems.has(itemKey(i.name))))))), ...additions],
-    tickets: { ...supplement.tickets, ...officialTickets },
+    tickets: { ...supplementTickets, ...officialTickets },
   };
 }

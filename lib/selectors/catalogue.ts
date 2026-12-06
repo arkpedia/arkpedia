@@ -6,6 +6,7 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { howToUseVideoId } from './howToUse';
 import { announcedRewards } from '@/lib/events/announcements';
+import { formatTicketPackName } from '@/lib/events/ticketAcquisition';
 import { publicFileExists } from '@/lib/assets/publicAssets';
 import { rewardIconPath } from '@/lib/events/rewardIcons';
 import { resolvePackArt } from '@/lib/events/packArt.mjs';
@@ -124,14 +125,20 @@ export function buildSelectorCatalogue() {
     const ticket = announced[card.name];
     if (!ticket) throw new Error(`Missing current selector: ${card.name}`);
     seen.add(card.name);
-    tickets[card.name] = { ...ticket, operators: ticket.operators.map(name => {
-      const op = findSixStarOperator(roster, name);
-      if (!op) throw new Error(`Unknown selector operator: ${name}`);
-      return { name: op.name, iconPath: getOperatorIconPath(op), href: operatorHref(op.name, null), howToUseVideoId: howToUseVideoId(op) };
-    }) };
-    const imagePath = card.name === 'Top Operator Transfer Permit - Starter' ? '/material-icons/Top Operator Transfer Permit - Starter.webp' : card.pack ? packArtTable[card.pack] : rewardIconPath({ name: card.name, type: 'material', id: null }, () => null, publicFileExists);
     const isStarter = card.name === 'Top Operator Transfer Permit - Starter';
-    return { ...card, kind: isStarter || !card.pack ? 'free' : 'paid', imagePath: imagePath ?? null };
+    const kind = isStarter || !card.pack ? 'free' : 'paid';
+    tickets[card.name] = {
+      ...ticket,
+      acquisition: kind,
+      ...(kind === 'paid' && card.pack ? { packName: card.pack } : {}),
+      operators: ticket.operators.map(name => {
+        const op = findSixStarOperator(roster, name);
+        if (!op) throw new Error(`Unknown selector operator: ${name}`);
+        return { name: op.name, iconPath: getOperatorIconPath(op), href: operatorHref(op.name, null), howToUseVideoId: howToUseVideoId(op) };
+      }),
+    };
+    const imagePath = isStarter ? '/material-icons/Top Operator Transfer Permit - Starter.webp' : card.pack ? packArtTable[card.pack] : rewardIconPath({ name: card.name, type: 'material', id: null }, () => null, publicFileExists);
+    return { ...card, kind, imagePath: imagePath ?? null };
   });
 
   // Automated discovery of both free and paid 6★ selector tickets from event-rewards.json
@@ -175,8 +182,11 @@ export function buildSelectorCatalogue() {
             ?? null;
           const isKernel = /kernel|中坚/i.test(ticketName);
           seen.add(ticketName);
+          const ticketPackName = isPaid ? formatTicketPackName(rawPack) : undefined;
           tickets[ticketName] = {
             ...details,
+            acquisition: isPaid ? 'paid' : 'free',
+            ...(ticketPackName ? { packName: ticketPackName } : {}),
             operators: (resolvedOps as Operator[]).map(op => ({
               name: op.name,
               iconPath: getOperatorIconPath(op),
@@ -213,6 +223,8 @@ export function buildSelectorCatalogue() {
   const name = 'Newcomer Special Headhunting Pack';
   tickets[name] = { source: newcomerGroup.source, description: 'Compare the three ticket pools. Each score adds the points of all three operators.',
     note: 'JP preview. A ticket guarantees one random 6★ from the chosen pool, not all three. Global availability awaits confirmation.',
+    acquisition: 'paid',
+    packName: 'Newcomer / Welcome Special Headhunting Pack',
     operators: pools.flatMap(pool => pool.operators), pools };
   cards.push({ name, label: 'Three-operator ticket pools', pack: 'Newcomer / Welcome Special Headhunting Pack', imagePath: packArtTable[name] ?? null, kind: 'paid' });
   return { tickets, cards, candidates };

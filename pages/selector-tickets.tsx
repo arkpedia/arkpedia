@@ -10,6 +10,7 @@ import Image from '@/components/content/ContentImage';
 import { RewardClick, RewardDetailsProvider } from '@/components/events/RewardDetails';
 import { useAccount } from '@/lib/account/accountStore';
 import type { buildSelectorCatalogue } from '@/lib/selectors/catalogue';
+import { formatTicketPackName } from '@/lib/events/ticketAcquisition';
 import { isSelectorCardVisible } from '@/lib/selectors/ticketDisplayName';
 import { recommendation, ratingPoints } from '@/lib/selectors/scoring';
 import { eventTitle } from '@/lib/events/eventName.mjs';
@@ -65,10 +66,21 @@ export const getStaticProps = withContentPage<Props>('/selector-tickets', async 
   // The previous content release predates these fields. Fill only missing flags
   // from the bundled projection until the next release supplies them itself.
   finalize: async props => {
-    if (props.candidates.every(op => typeof op.supporter === 'boolean' && typeof op.talentReveal === 'boolean')) return props;
+    const cardsByName = new Map(props.cards.map(card => [card.name, card]));
+    const needsTickets = Object.values(props.tickets).some(ticket => !ticket.acquisition);
+    const tickets = needsTickets ? Object.fromEntries(Object.entries(props.tickets).map(([name, ticket]) => {
+      if (ticket.acquisition) return [name, ticket];
+      const card = cardsByName.get(name);
+      const isStarter = name === 'Top Operator Transfer Permit - Starter';
+      const acquisition = card?.kind ?? (isStarter || !card?.pack ? 'free' : 'paid');
+      const packName = acquisition === 'paid' ? formatTicketPackName(ticket.packName ?? card?.pack) : undefined;
+      return [name, { ...ticket, acquisition, ...(packName ? { packName } : {}) }];
+    })) : props.tickets;
+    const needsCandidates = !props.candidates.every(op => typeof op.supporter === 'boolean' && typeof op.talentReveal === 'boolean');
+    if (!needsCandidates) return needsTickets ? { ...props, tickets } : props;
     const snapshot = (await import('@/data/selector-catalogue.json')).default;
     const flags = new Map(snapshot.candidates.map(op => [op.id, op]));
-    return { ...props, candidates: props.candidates.map(op => ({ ...op,
+    return { ...props, tickets, candidates: props.candidates.map(op => ({ ...op,
       supporter: op.supporter ?? flags.get(op.id)?.supporter ?? false,
       talentReveal: op.talentReveal ?? flags.get(op.id)?.talentReveal ?? false,
     })) };

@@ -128,6 +128,16 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
           <XButton onClick={close} label={`Close ${'ticket' in active ? ticketDisplayName(active.name) : active.name}`} />
         </div>
         {'ticket' in active ? <div id="event-selector-content">{showSettings ? recommendationSettings : <>
+          {active.ticket.acquisition && (
+            <p className="event-selector-dialog-source">
+              <span className={`event-selector-acquisition event-selector-acquisition-${active.ticket.acquisition}`}>
+                {active.ticket.acquisition === 'paid' ? 'Purchasable from the in-game shop' : 'Free event reward'}
+              </span>
+              {active.ticket.acquisition === 'paid' && active.ticket.packName && (
+                <span className="hint">{active.ticket.packName}</span>
+              )}
+            </p>
+          )}
           <p>{active.ticket.description}</p>
           {active.ticket.note && <p className="hint">{active.ticket.note}</p>}
           {recommendationNote && <p className="hint">{recommendationNote}</p>}
