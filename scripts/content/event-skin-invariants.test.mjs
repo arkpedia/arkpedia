@@ -70,6 +70,32 @@ test('clean fixture with CCB debut reward and returning Side Story store skin pa
   assert.doesNotThrow(() => assertEventSkinReleaseInvariants(validReleaseFixture()));
 });
 
+test('a future CCB store listing a returning earlier-CCB Crystallization Sanctuary skin does not false-positive, while blank/sanctuary releases still fail', () => {
+  const ccbNext = 'Contingency Contract Season Six';
+  const withReturningCc = validReleaseFixture();
+  withReturningCc.events.push({
+    name: ccbNext,
+    rewards: [{ name: 'Crystallization Sanctuary', items: [{ type: 'skin', name: 'Unseen Terrain' }] }],
+  });
+  withReturningCc.scheduleEvents.push({ name: ccbNext, linkedSkinNames: [] });
+  withReturningCc.eventPages.set(ccbNext, { path: `pages/events/${ccbNext}.json`, skins: [] });
+  assert.deepEqual(findEventSkinReleaseIssues(withReturningCc), []);
+
+  for (const badRelease of ['Crystallization Sanctuary', null, '']) {
+    const broken = validReleaseFixture();
+    broken.skins = broken.skins.map(skin => (
+      skin.name === 'Unseen Terrain' ? { ...skin, release: badRelease } : skin
+    ));
+    broken.scheduleEvents = broken.scheduleEvents.map(event => (
+      event.name === CCB ? { ...event, linkedSkinNames: ['I Am the Tides'] } : event
+    ));
+    broken.eventPages.set(CCB, { path: `pages/events/${CCB}.json`, skins: [GLADIIA_SKIN] });
+    const issues = findEventSkinReleaseIssues(broken);
+    assert.ok(issues.some(msg => msg.includes('debut reward skin Scene / Unseen Terrain (in "Crystallization Sanctuary") is missing from /schedule')), String(badRelease));
+    assert.ok(issues.some(msg => msg.includes('debut reward skin Scene / Unseen Terrain (in "Crystallization Sanctuary") is missing from compiled event page')), String(badRelease));
+  }
+});
+
 test('Invariant A rejects shop and sanctuary venue names in skin.release', () => {
   for (const bad of ['Crystallization Sanctuary', '[CN] Crystallization Sanctuary', 'Secret Sanctuary', 'Outfit Store', 'Outfit Store ( 18 Originite Prime )', 'Certificate Store', 'Record Restoration']) {
     assert.equal(isNonEventReleaseName(bad), true, bad);

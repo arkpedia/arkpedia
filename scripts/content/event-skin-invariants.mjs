@@ -76,6 +76,8 @@ export function findEventSkinReleaseIssues({
   const scheduleByName = new Map(
     list(scheduleEvents).map(event => [event.name, new Set(list(event.linkedSkinNames))]),
   );
+  const ccEventNames = allEventNames.filter(name => /\bContingency\s+Contract\b/i.test(name));
+  const matchesAnyCcEvent = skin => ccEventNames.some(name => getSkinsForEvent(name, [skin], allEventNames).length > 0);
 
   for (const event of events) {
     const hasCompleteReward = completeRewardEvents.has(eventIdentity(event.name));
@@ -124,11 +126,12 @@ export function findEventSkinReleaseIssues({
         if (checkedRewards.has(key)) continue;
 
         const isDebutForEvent = debutKeys.has(key);
-        const isCcSanctuaryStoreReward = entry.isStore
+        const isUnmatchedCcSanctuaryStoreReward = entry.isStore
           && /\bContingency\s+Contract\b/i.test(event.name)
-          && /\bCrystallization\s+Sanctuary\b/i.test(skin.howToObtain ?? '');
+          && /\bCrystallization\s+Sanctuary\b/i.test(skin.howToObtain ?? '')
+          && !matchesAnyCcEvent(skin);
         const isBadReleaseStoreReward = entry.isStore && isNonEventReleaseName(skin.release);
-        if (!isDebutForEvent && !isCcSanctuaryStoreReward && !isBadReleaseStoreReward) continue;
+        if (!isDebutForEvent && !isUnmatchedCcSanctuaryStoreReward && !isBadReleaseStoreReward) continue;
 
         checkedRewards.add(key);
         if (schedNames && !schedNames.has(skin.name)) {
