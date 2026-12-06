@@ -24,7 +24,10 @@ import { RewardAmount } from "@/components/pulls/RewardAmount";
 import DataLink from '@/components/account/DataLink';
 import ImportDialog from '@/components/account/ImportDialog';
 import { PastRewards } from '@/components/pulls/PastRewards';
-import { certificatePulls, certificateSpending, greenCertificateIncome, selectedIncome, usesOriginite, DEFAULT_INCOME_SETTINGS, type IncomeSettings } from '@/lib/pulls/incomeSettings';
+import { certificatePools } from '@/lib/pulls/certificatePoolsServer';
+import { importedPotentials, type CertificatePool } from '@/lib/pulls/rosterCertificates';
+import { bannerCertificateCredits } from '@/lib/pulls/bannerCertificates';
+import { certificateSpending, greenCertificateIncome, selectedIncome, usesOriginite, DEFAULT_INCOME_SETTINGS, type IncomeSettings } from '@/lib/pulls/incomeSettings';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { getEventCalendar } from '@/lib/home/frontPageContent';
 import { PULL_PLAN_EVENT } from '@/lib/polls/pull-poll-sync';
@@ -39,7 +42,7 @@ import { WISHING_WALL_LABELS, type WishingWallMode } from '@/lib/pulls/wishingWa
 import Link from 'next/link';
 import type { GetStaticProps } from 'next';
 import { fillRerunActivities, getPullEventSchedule, getPullSchedule } from '@/lib/pulls/schedule';
-import { bundledBacklogSources, fillCollabTicketsFromDeployment } from '@/lib/pulls/sources';
+import { readBundledBacklogSources, fillCollabTicketsFromDeployment } from '@/lib/pulls/sources';
 import { useRouter } from 'next/router';
 import { getAllSkins } from '@/lib/skins/skins';
 import StyledSelect from '@/components/ui/StyledSelect';
@@ -182,9 +185,9 @@ function IntelligenceCertificateIcon() {
   return <ContentImg src="/material-icons/Intelligence%20Certificate.webp" alt="" width={24} height={24} />;
 }
 
-type PullsProps = { loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
+type PullsProps = { certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
 
-export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
+export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, certPools, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [selectedOrundumExtras, setSelectedOrundumExtras] = useState<string[]>([]);
@@ -238,6 +241,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
      value in the HTML and another after hydration, which React calls a
      mismatch and the reader sees as a flicker. */
   const [until, setUntil] = useState('');
+  const [followBanners, setFollowBanners] = useState(true);
   const [monthlyCard, setMonthlyCard] = useState(false);
   const [monthlyCardUntil, setMonthlyCardUntil] = useState('');
   const monthlyCardChosen = useRef(false);
@@ -277,7 +281,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const applyPlan = useCallback((plan: SavedPullPlan, skins: boolean) => {
     setYellowCerts(plan.yellowCerts ?? ''); setCertSpending(plan.certificateSpending ?? {}); setIncomeSettings(plan.incomeSettings ?? DEFAULT_INCOME_SETTINGS);
     setOrundum(plan.orundum); setOriginite(plan.originite); setPermits(plan.permits); setReservedOP(plan.reservedOP);
-    setUntil(plan.until); setBannerName(plan.bannerName);
+    setFollowBanners(plan.followBanners ?? false); setUntil(plan.until); setBannerName(plan.bannerName);
     monthlyCardChosen.current = true;
     setMonthlyCardUntil(plan.monthlyCardUntil ?? '');
     setCollectedEventPermits(plan.collectedEventPermits ?? {});
@@ -311,13 +315,21 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     return()=>{window.removeEventListener(PULL_PLAN_EVENT,receive);window.removeEventListener('storage',storage);};
   },[applyPlan]);
 
-  const savedPlan = useMemo((): SavedPullPlan => ({ version: 1, orundum, originite, permits, reservedOP, until, bannerName, yellowCerts, certificateSpending: certSpending, incomeSettings, selectedOrundumExtras,
+  useEffect(() => {
+    if (!hydrated || !followBanners || !now) return;
+    const last = planBudgets(goals, scheduledBanners, now, () => 0, server).filter(row => !row.issue).at(-1);
+    const date = last?.goal.spendOn ?? new Date(serverCalendarTime(now, server).getTime() + 30 * DAY_MS).toISOString().slice(0, 10);
+    setUntil(date);
+    setBannerName(last?.banner?.name ?? '');
+  }, [hydrated, followBanners, now, goals, scheduledBanners, server]);
+
+  const savedPlan = useMemo((): SavedPullPlan => ({ version: 1, orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, certificateSpending: certSpending, incomeSettings, selectedOrundumExtras,
     /* The Past events ticks live in their own store (lib/pulls/pastProgress.ts), once: an
        account import claims thousands of rewards, more with every event the game adds, and
        a copy of them here outgrew what a plan may hold, so the page refused its own save. */
     monthlyCard, ...(cardExpiresAt ? { monthlyCardUntil: cardExpiresAt } : {}), collectedEventPermits, ...(eventPermitOwner ? { eventPermitOwner } : {}), includeBacklog, includeSkins, annihilationDone: false, doneEvents: [], doneKeys: [], clearedReruns: [...clearedReruns], future: {}, manualEventDate: '', goals, skinIds, wishingWallMode,
     ...(walletFrom ? { walletFrom } : {}),
-  }), [orundum, originite, permits, reservedOP, until, bannerName, yellowCerts, certSpending, incomeSettings, selectedOrundumExtras, monthlyCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
+  }), [orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, certSpending, incomeSettings, selectedOrundumExtras, monthlyCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
 
   /* An account import fills resources and card expiry once per import. Only a new
      plan defaults the card checkbox from ownership; later imports preserve the choice. Run after
@@ -401,9 +413,8 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
      ever came out of OP, then takes nothing. The amounts are still listed, marked as not counted. */
   const useOP = usesOriginite(incomeSettings);
   const opForPulls = useCallback((op: number) => (useOP ? op : 0), [useOP]);
-  const totalAt = useCallback((when: Date) => {
+  const totalWithShop = useCallback((when: Date, certs: number) => {
     const inc = selectedIncome(now ? incomeBetween(now, when, server) : incomeBetween(new Date(0), new Date(0), server), incomeSettings);
-    const certs = now ? certificatePulls(now, when, readNumber(yellowCerts), incomeSettings.certificates, certSpending, server) : 0;
     const green = greenCertificateIncome(now ?? when, when, !!incomeSettings.greenCertificates, server);
     const mc = monthlyCardIncome(inc, now ? { from: now, to: when, expiresAt: cardExpiresAt } : undefined);
     const haul = bannerHaul(rewardEvents, when, rerunOptions);
@@ -460,8 +471,18 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       arriving: withExtras.orundum,
     };
   }, [now, rewardEvents, picked, rerunOptions, monthlyCard, inHand.orundum, inHand.originitePrime,
-    inHand.permits, reserve, orundum, originite, permits, goals, incomeSettings, yellowCerts, certSpending, server, opForPulls, cardExpiresAt, loginOrundum, claims, extraRewards, selectedOrundumExtras]);
+    inHand.permits, reserve, orundum, originite, permits, goals, incomeSettings, server, opForPulls, cardExpiresAt, loginOrundum, claims, extraRewards, selectedOrundumExtras]);
 
+  const recruitment = incomeSettings.recruitmentPer30Days ?? 0;
+  const ownedPotentials = useMemo(() => importedPotentials(account?.server === server ? account : null), [account, server]);
+  const credits = useMemo(() => now && incomeSettings.certificates ? bannerCertificateCredits(goals, scheduledBanners, bannerOdds,
+    now, server, readNumber(yellowCerts), certSpending, recruitment, when => {
+      const base = totalWithShop(when, 0);
+      return base.pulls.pulls - base.free;
+    }, ownedPotentials, certPools) : [], [ownedPotentials, certPools, now, goals, scheduledBanners, bannerOdds, server, yellowCerts, certSpending, recruitment, totalWithShop, incomeSettings.certificates]);
+  const shopAt = useCallback((when: Date) => certificateSpending(now ?? when, when, readNumber(yellowCerts), certSpending, server, credits, recruitment),
+    [now, yellowCerts, certSpending, server, credits, recruitment]);
+  const totalAt = useCallback((when: Date) => totalWithShop(when, incomeSettings.certificates ? shopAt(when).pulls : 0), [totalWithShop, incomeSettings.certificates, shopAt]);
   const at = useMemo(() => (target ? totalAt(target) : null), [target, totalAt]);
   const income = at?.income ?? selectedIncome(incomeBetween(new Date(0), new Date(0), server), incomeSettings);
   const card = at?.card ?? monthlyCardIncome(income);
@@ -483,6 +504,11 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     const result = totalAt(date);
     return result.pulls.pulls - result.free;
   }, server) : [], [goals, scheduledBanners, now, totalAt, server]);
+  const shopThrough = budgetRows.reduce((latest, row) => {
+    if (!row.banner || row.issue) return latest;
+    const deadline = planningDeadline(row.banner, row.goal.spendOn);
+    return latest && latest > deadline ? latest : deadline;
+  }, target);
   const availableRow = budgetRows.find(row => row.goal.banner === availableBanner && !row.issue);
   const availableAt = availableRow?.banner ? totalAt(planningDeadline(availableRow.banner, availableRow.goal.spendOn)) : null;
   const forecastSavings = total.pulls - (at?.free ?? 0);
@@ -501,14 +527,14 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     handledLink.current = name;
     const banner = banners.find(b => b.name === name);
     if (!banner) { setNotice('This banner is not in the upcoming schedule. Use + Add banner to choose another.'); return; }
-    addGoal(banner); setEditingBanner(banner.name); setBannerName(banner.name); setUntil(banner.end);
+    addGoal(banner); setEditingBanner(banner.name);
   }, [hydrated, router.isReady, router.query.banner, now, banners, addGoal]);
 
   const monthlyEnd = new Date((now?.getTime() ?? 0) + 30 * DAY_MS);
   const monthlyBase = selectedIncome(incomeBetween(now ?? monthlyEnd, monthlyEnd, server), incomeSettings);
   const monthlyBonus = monthlyCardIncome(monthlyBase, now ? { from: now, to: monthlyEnd, expiresAt: cardExpiresAt } : undefined);
   const monthlyGreen = greenCertificateIncome(now ?? monthlyEnd, monthlyEnd, !!incomeSettings.greenCertificates, server);
-  const monthlyIncome = (monthlyBase.orundum + monthlyGreen.orundum + (monthlyCard ? monthlyBonus.orundum + opForPulls(monthlyBonus.originitePrime) * ORUNDUM_PER_ORIGINITE : 0)) / ORUNDUM_PER_PULL + monthlyGreen.permits + certificatePulls(now ?? monthlyEnd, monthlyEnd, readNumber(yellowCerts), incomeSettings.certificates, certSpending, server);
+  const monthlyIncome = (monthlyBase.orundum + monthlyGreen.orundum + (monthlyCard ? monthlyBonus.orundum + opForPulls(monthlyBonus.originitePrime) * ORUNDUM_PER_ORIGINITE : 0)) / ORUNDUM_PER_PULL + monthlyGreen.permits + (incomeSettings.certificates ? shopAt(monthlyEnd).pulls : 0);
   return <>
     <PageMeta title="Pull Planner" description="Plan your Arknights pulls: Orundum, Originite Prime and permits over time, against the banners ahead." path="/pulls" />
     {/* The site's page header, outside <main> like every page's: it was a 34px
@@ -562,12 +588,15 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         </div>
       </section>
       <section className={`op-section ${workspace.forecast}`} aria-label="Pull calculation">
-        <div className={workspace.calculationHeading}><h2>Pull calculation</h2><div className={workspace.forecastDate}><label htmlFor="pull-calculation-date">Until</label><input id="pull-calculation-date" type="date" value={until} onChange={e => {if (e.target.value && !validPlanDate(e.target.value)) return; setUntil(e.target.value); setBannerName('');}} /></div></div>
-        <p className="hint">{picked ? `${picked.name} · ${until === picked.end ? 'through banner close' : 'through the selected day'}` : 'Custom date · through the end of the selected server day'}. Banner rows use their own closing deadlines.</p>
-        {incomeSettings.certificates && now && target && <details className="pulls-disclosure" open>
+        <div className={workspace.calculationHeading}><h2>Pull calculation</h2><label className="check"><input type="checkbox" checked={followBanners} onChange={e => setFollowBanners(e.target.checked)} />Follow last banner</label><div className={workspace.forecastDate}><label htmlFor="pull-calculation-date">Until</label><input id="pull-calculation-date" type="date" value={until} onChange={e => {if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName('');}} /></div></div>
+        <p className="hint">{picked ? `${picked.name} · ${until === picked.end ? 'through banner close' : 'through the selected day'}` : followBanners ? 'Next 30 days · add a banner to follow its spending date' : 'Custom date · through the end of the selected server day'}. Banner rows use their own closing deadlines.</p>
+        {incomeSettings.certificates && now && shopThrough && <details className="pulls-disclosure" open>
           <summary>Yellow cert shop · monthly spending</summary>
           <p className="hint">Enter a budget for each month. Complete tiers cost 10 / 28 / 68 / 138 / 258 certs for 1 / 3 / 8 / 18 / 38 pulls. Include only purchases you have not already claimed.</p>
-          <div className="pulls-cert-months">{certificateSpending(now, target, readNumber(yellowCerts), certSpending, server).rows.map(row => <label key={row.month}>{row.month}<NumberInput min="0" max="258" step="1" aria-label={`Yellow cert spending ${row.month}`} value={certSpending[row.month] ?? 0} onChange={e => setCertSpending(value => ({ ...value, [row.month]: Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))) }))} /><span>{row.spent} certs → {row.pulls} pulls{row.short ? ` · ${row.short} certs short` : ''}</span></label>)}</div>
+          <p className="hint">Estimates use affordable pulls on each planned spending date. {ownedPotentials ? 'Your imported roster supplies ownership and potential for known banner pools. Estimates use base rarity rates and assume excess tokens are traded. Other pools use the general estimate.' : 'The general estimate assumes max-potential 4★ token trades, first hires for 5★ and 6★, and extra copies of known featured 5★ operators.'} Kernel pulls earn blue certs. Budgets extend through your last planned banner.</p>
+          <label>Estimated recruitment certs per 30 days <NumberInput min="0" max="999" step="1" value={recruitment} onChange={e => setIncomeSettings(prev => ({ ...prev, recruitmentPer30Days: Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))) }))} /></label>
+          <p className="hint">Use your typical token trades. One max-potential 4★ recruit every two days gives about 15 certs per 30 days.</p>
+          <div className="pulls-cert-months">{shopAt(shopThrough).rows.map(row => <label key={row.month}>{row.month}<NumberInput min="0" max="258" step="1" aria-label={`Yellow cert spending ${row.month}`} value={certSpending[row.month] ?? 0} onChange={e => setCertSpending(value => ({ ...value, [row.month]: Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))) }))} /><span>{row.earned > 0 && <>~{row.earned} banner certs · </>}{row.recruited > 0 && <>~{row.recruited} recruitment certs · </>}{row.spent} certs → {row.pulls} pulls{row.short ? ` · ${row.short} certs short` : ''}</span></label>)}</div>
         </details>}
 
         <dl className={workspace.fiveTerms}>
@@ -615,7 +644,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         </InfoPopover>
       }>
         <div className="pulls-income-body">
-            <div className="pulls-target-row"><StyledSelect<DetailOption> label="Forecast banner" menuMinWidth={320} value={bannerName} onChange={name => { setBannerName(name); const banner = banners.find(b => b.name === name); if (banner) setUntil(banner.end); }}
+            <div className="pulls-target-row"><StyledSelect<DetailOption> label="Forecast banner" menuMinWidth={320} value={bannerName} onChange={name => { setFollowBanners(false); setBannerName(name); const banner = banners.find(b => b.name === name); if (banner) setUntil(banner.end); }}
             renderOption={option => <DetailOptionContent option={option} />} renderValue={option => <DetailOptionContent option={option} compact />}
             options={[{ value: '', label: 'Choose a banner…' }, ...banners.map((b): DetailOption => {
               const rateUp = bannerOdds[b.name]?.operators.filter(operator => operator.kind === 'featured') ?? [];
@@ -625,8 +654,8 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 meta: `${dateLabel(b.start, b.start.slice(0, 4) !== b.end.slice(0, 4))} – ${dateLabel(b.end, true)}`,
                 portraits: rateUp.filter(operator => operator.icon).map(operator => ({ name: operator.name, src: operator.icon! })) };
             })]} />
-            <input id="forecast-date" type="date" className="pulls-date" aria-label="Forecast date" max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setUntil(e.target.value); setBannerName(''); }} />
-            <div className="pulls-day-options" role="group" aria-label="Forecast day">{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => picked && setUntil(picked[day])}>{day === 'start' ? 'First day' : 'Last day'}</button>)}</div>
+            <input id="forecast-date" type="date" className="pulls-date" aria-label="Forecast date" max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName(''); }} />
+            <div className="pulls-day-options" role="group" aria-label="Forecast day">{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => { if (picked) { setFollowBanners(false); setUntil(picked[day]); } }}>{day === 'start' ? 'First day' : 'Last day'}</button>)}</div>
           </div>
           {picked && <div className="pulls-target-preview">
             {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || picked.name}</b><small>{[`${picked.start} – ${picked.end}`, pullTimingLabel(picked, true), until === picked.end && 'through banner close'].filter(Boolean).join(' · ')}</small></span></div>}
@@ -767,7 +796,7 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
   /* One object for the schedule's `inBacklog` marks and the browser's backlog
      totals. The content export runs this against the release's data, so both
      arrive with the release in the page props and never from the app bundle. */
-  const backlogSources = bundledBacklogSources();
+  const backlogSources = await readBundledBacklogSources();
   const skins = getAllSkins();
   const events = getAllEvents();
   const pointers = skinDynamicArt(await loadDynamicArtIndex(), skins);
@@ -781,11 +810,12 @@ export const getStaticProps: GetStaticProps<PullsProps> = withContentPage<PullsP
     ? await compatibleEventOrundum() : undefined;
   const props = withLightRegionalTable({ ...grants, ...released, skinCatalogue: active.catalogue, skinCollections: active.collections });
   const current = await withPullPlannerDynamicArt(currentPullPlan({ ...props, scheduledBanners: fillCollabTicketsFromDeployment(props.scheduledBanners), scheduledEvents: fillRerunActivities(props.scheduledEvents) }, Date.now()));
-  if (current.backlogSources) return { ...current, backlogSources: fillFromDeployment(current.backlogSources, bundledBacklogSources()) };
+  const certPools = await certificatePools(current.scheduledBanners);
+  if (current.backlogSources) return { ...current, certPools, backlogSources: fillFromDeployment(current.backlogSources, await readBundledBacklogSources()) };
   // A release exported before backlogSources joined the props. The first content
   // run after this deploy re-exports /pulls (the generator commit changes the
   // release fingerprint), and scripts/content/validate-release.mjs refuses a
   // release without it, so only an older published release can land here.
   console.warn('[pulls] Content release predates backlogSources; using the bundled back catalogue.');
-  return { ...current, backlogSources: bundledBacklogSources() };
+  return { ...current, certPools, backlogSources: await readBundledBacklogSources() };
 } });

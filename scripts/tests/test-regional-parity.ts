@@ -5,6 +5,7 @@
  * order (2026-10-21). This holds every list helper to the rule, on the release's own data and on
  * the server's real schedule, and holds the pages' own regional projections to it too.
  */
+import firstClears from '../../data/pull-first-clears.json';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,7 +51,7 @@ const LISTS: Record<string, (schedule: RegionalSchedule | undefined, server: 'en
   regionalEvents: (schedule, server) => regional.regionalEvents([...events, ...bannerScheduleEvents(banners)], schedule, server),
   regionalBanners: (schedule, server) => regional.regionalBanners(banners, schedule, server),
   regionalPullBanners: (schedule, server) => regional.regionalPullBanners(getPullSchedule(), schedule, server),
-  regionalPullEvents: (schedule, server) => regional.regionalPullEvents(getPullEventSchedule(bundledBacklogSources()), schedule, server),
+  regionalPullEvents: (schedule, server) => regional.regionalPullEvents(getPullEventSchedule(bundledBacklogSources(firstClears)), schedule, server),
   regionalCards: (schedule, server) => regional.regionalCards(Object.keys(table.servers.en?.contents ?? {}).concat('no-window').map(id => ({ id, start: 1, end: 2 })), schedule, server),
   regionalSkinWindows: (schedule, server) => regional.regionalSkinWindows(getSkinWindows(skins, events, { confirmed, rotations }), server === 'en' ? undefined : schedule, server),
   regionalSkinCollections: (schedule, server) => regional.regionalSkinCollections(pullSkinCollections(events, skins, catalogue, predicted), schedule, server),

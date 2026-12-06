@@ -46,6 +46,7 @@ export interface SavedPullPlan {
   skinIds?: string[];
   wishingWallMode?: WishingWallMode;
   yellowCerts?: string;
+  followBanners?: boolean;
   certificateSpending?: Record<string, number>;
   incomeSettings?: IncomeSettings;
   /** The account import (its importedAt) the resources were last filled from: a newer import
@@ -131,7 +132,9 @@ export function parsePullPlan(raw: string): SavedPullPlan {
     if (!value || typeof value !== 'object' || ['daily', 'weekly', 'annihilation', 'certificates'].some(key => typeof value[key] !== 'boolean')) throw new Error('Invalid income settings.');
     if (value.greenCertificates !== undefined && typeof value.greenCertificates !== 'boolean') throw new Error('Invalid green certificate setting.');
     if (value.originite !== undefined && typeof value.originite !== 'boolean') throw new Error('Invalid Originite Prime setting.');
-    incomeSettings = { ...(value.greenCertificates === undefined ? {} : { greenCertificates: value.greenCertificates as boolean }), ...(value.originite === undefined ? {} : { originite: value.originite as boolean }), daily: value.daily as boolean, weekly: value.weekly as boolean, annihilation: value.annihilation as boolean, certificates: value.certificates as boolean };
+    const recruitment = value.recruitmentPer30Days;
+    if (recruitment !== undefined && (typeof recruitment !== 'number' || !Number.isInteger(recruitment) || recruitment < 0 || recruitment > 999)) throw new Error('Invalid recruitment cert estimate.');
+    incomeSettings = { ...(typeof recruitment === 'number' ? { recruitmentPer30Days: recruitment } : {}), ...(value.greenCertificates === undefined ? {} : { greenCertificates: value.greenCertificates as boolean }), ...(value.originite === undefined ? {} : { originite: value.originite as boolean }), daily: value.daily as boolean, weekly: value.weekly as boolean, annihilation: value.annihilation as boolean, certificates: value.certificates as boolean };
   }
   if (data.monthlyCardUntil !== undefined && (typeof data.monthlyCardUntil !== 'string' || !parseInstant(data.monthlyCardUntil))) throw new Error('Invalid monthly card expiry.');
   let collectedEventPermits: Record<string, number> | undefined;
@@ -153,7 +156,7 @@ export function parsePullPlan(raw: string): SavedPullPlan {
       certificateSpending[month] = Number(amount);
     }
   }
-  return { ...(data.selectedOrundumExtras === undefined ? {} : { selectedOrundumExtras: list('selectedOrundumExtras') }), ...(data.eventPermitOwner === undefined ? {} : { eventPermitOwner: text('eventPermitOwner', 200) }), ...(data.monthlyCardUntil === undefined ? {} : { monthlyCardUntil: data.monthlyCardUntil as string }), ...(collectedEventPermits ? { collectedEventPermits } : {}), ...(certificateSpending ? { certificateSpending } : {}), ...(incomeSettings ? { incomeSettings } : {}), ...(data.yellowCerts === undefined ? {} : { yellowCerts: amount('yellowCerts') }), ...(data.walletFrom === undefined ? {} : { walletFrom: text('walletFrom', 40) }), ...(data.ticksFrom === undefined ? {} : { ticksFrom: text('ticksFrom', 40) }), version: 1, orundum: amount('orundum'), originite: amount('originite'), permits: amount('permits'), reservedOP: amount('reservedOP'), until: date('until'), manualEventDate: date('manualEventDate'), bannerName: text('bannerName'), monthlyCard: flag('monthlyCard'), includeBacklog: flag('includeBacklog'), annihilationDone: flag('annihilationDone'), doneEvents: list('doneEvents', MAX_PROGRESS_ITEMS), doneKeys: list('doneKeys', MAX_PROGRESS_ITEMS), clearedReruns: list('clearedReruns'), future, goals, ...(data.skinIds === undefined ? {} : { skinIds: list('skinIds') }), ...(data.wishingWallMode === undefined ? {} : { wishingWallMode: data.wishingWallMode as WishingWallMode }), ...(data.includeSkins === undefined ? {} : { includeSkins: flag('includeSkins') }) };
+  return { ...(data.followBanners === undefined ? {} : { followBanners: flag('followBanners') }), ...(data.selectedOrundumExtras === undefined ? {} : { selectedOrundumExtras: list('selectedOrundumExtras') }), ...(data.eventPermitOwner === undefined ? {} : { eventPermitOwner: text('eventPermitOwner', 200) }), ...(data.monthlyCardUntil === undefined ? {} : { monthlyCardUntil: data.monthlyCardUntil as string }), ...(collectedEventPermits ? { collectedEventPermits } : {}), ...(certificateSpending ? { certificateSpending } : {}), ...(incomeSettings ? { incomeSettings } : {}), ...(data.yellowCerts === undefined ? {} : { yellowCerts: amount('yellowCerts') }), ...(data.walletFrom === undefined ? {} : { walletFrom: text('walletFrom', 40) }), ...(data.ticksFrom === undefined ? {} : { ticksFrom: text('ticksFrom', 40) }), version: 1, orundum: amount('orundum'), originite: amount('originite'), permits: amount('permits'), reservedOP: amount('reservedOP'), until: date('until'), manualEventDate: date('manualEventDate'), bannerName: text('bannerName'), monthlyCard: flag('monthlyCard'), includeBacklog: flag('includeBacklog'), annihilationDone: flag('annihilationDone'), doneEvents: list('doneEvents', MAX_PROGRESS_ITEMS), doneKeys: list('doneKeys', MAX_PROGRESS_ITEMS), clearedReruns: list('clearedReruns'), future, goals, ...(data.skinIds === undefined ? {} : { skinIds: list('skinIds') }), ...(data.wishingWallMode === undefined ? {} : { wishingWallMode: data.wishingWallMode as WishingWallMode }), ...(data.includeSkins === undefined ? {} : { includeSkins: flag('includeSkins') }) };
 }
 
 /** Past daily freebies cannot be saved. An unused banner ticket can be kept

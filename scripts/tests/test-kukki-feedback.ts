@@ -13,7 +13,7 @@ test('monthly yellow certificates buy complete sequential tiers and spend holdin
   assert.deepEqual(certificateMonths(from, to), ['2026-10', '2026-11', '2026-12', '2027-01']);
   const result = certificateSpending(from, to, 300, { '2026-10': 258, '2026-11': 0, '2026-12': 68, '2027-01': 258 });
   assert.equal(result.pulls, 42); assert.equal(result.spent, 296); assert.equal(result.left, 4);
-  assert.equal(result.rows[1].pulls, 0); assert.equal(result.rows[2].pulls, 3); assert.equal(result.rows[2].short, 40);
+  assert.equal(result.rows[1].pulls, 0); assert.equal(result.rows[2].pulls, 3); assert.equal(result.rows[2].short, 26);
   assert.equal(certificateSpending(from, new Date('2026-11-15T12:00Z'), 1000, { '2026-12': 258 }).pulls, 0);
   assert.equal(certificateSpending(from, to, 1000, {}).pulls, 0);
 });

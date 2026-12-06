@@ -107,7 +107,7 @@ test('yellow cert budgets persist per month and show skipped months without spen
   await page.getByRole('spinbutton',{name:'Yellow cert spending 2026-10'}).fill('258');
   await page.getByRole('spinbutton',{name:'Yellow cert spending 2026-12'}).fill('68');
   await expect(page.locator('.pulls-cert-months').getByText('258 certs → 38 pulls',{exact:true})).toBeVisible();
-  await expect(page.locator('.pulls-cert-months').getByText('28 certs → 3 pulls · 40 certs short',{exact:true})).toBeVisible();
+  await expect(page.locator('.pulls-cert-months').getByText('28 certs → 3 pulls · 26 certs short',{exact:true})).toBeVisible();
   await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arkpedia.pull-plan.v1')??'{}').certificateSpending?.['2026-12'])).toBe(68);
   await page.reload(); await expect(page.getByRole('spinbutton',{name:'Yellow cert spending 2026-11'})).toHaveValue('0');
   await expect(page.getByRole('spinbutton',{name:'Yellow cert spending 2026-12'})).toHaveValue('68');

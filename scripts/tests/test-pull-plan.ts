@@ -1,3 +1,7 @@
+import firstClears from '../../data/pull-first-clears.json';
+import { importedPotentials, rosterBannerCerts } from '../../lib/pulls/rosterCertificates';
+import { bannerCertificateCredits, estimatedBannerCerts } from '../../lib/pulls/bannerCertificates';
+import { certificateSpending } from '../../lib/pulls/incomeSettings';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { availableBannerFreePulls, goalsAtBannerEnd, MAX_PROGRESS_ITEMS, parsePullPlan, planBudgets, planHorizon, savingsAfterPlanAt, validPlanDate, type SavedPullPlan } from '../../lib/pulls/plan';
@@ -514,7 +518,7 @@ test('event rewards include bannerless reruns and custom exchanges by the event 
     {name: rerunReward.event, global: {dateRange: '2030/01/01–2030/01/10'}},
     {name: exchange.event, global: {dateRange: '2030/01/05–2030/01/19'}},
   ] as unknown as Parameters<typeof resolvePullEventSchedule>[0];
-  const events = resolvePullEventSchedule(calendar, bundledBacklogSources());
+  const events = resolvePullEventSchedule(calendar, bundledBacklogSources(firstClears));
   const rerun = events.find(e => e.name === rerunReward.event)!;
   const custom = events.find(e => e.name === exchange.event)!;
   assert.ok(rerun);
@@ -544,7 +548,7 @@ test('event date corrections are independent of banners and invalid windows are 
   const {default: rewardSources} = await import('../../data/pull-event-rewards.json');
   const reward = rewardSources.find(r => r.op > 0)!;
   assert.ok(reward, 'an event pays Originite');
-  const move = (dateRange: string) => resolvePullEventSchedule([{name: reward.event, global: {dateRange}}] as unknown as Parameters<typeof resolvePullEventSchedule>[0], bundledBacklogSources());
+  const move = (dateRange: string) => resolvePullEventSchedule([{name: reward.event, global: {dateRange}}] as unknown as Parameters<typeof resolvePullEventSchedule>[0], bundledBacklogSources(firstClears));
   assert.equal(move('2026/12/16–2026/12/23')[0].end, '2026-12-23');
   assert.equal(move('2026/12/01–2026/12/08')[0].end, '2026-12-08');
   assert.equal(move('2026/12/08–2026/12/01').length, 0);
@@ -556,7 +560,7 @@ test('archived OP never suppresses scheduled shops or invents expired shop stock
   const event = {...a, event:'Event', name:'Event rerun', rerun:true, inBacklog:true, op:28, shopPermits:3, legacyNames:['Old banner']};
   const haul = bannerHaul([event], new Date('2026-12-31'), {cleared:new Set()});
   assert.equal(haul.op, 0); assert.equal(haul.permits, 3); assert.equal(haul.skipped.length, 1);
-  assert.equal(remainingBacklog({ ...bundledBacklogSources(), freeRewards: [] }, new Set(), new Set(), false).permits, 0);
+  assert.equal(remainingBacklog({ ...bundledBacklogSources(firstClears), freeRewards: [] }, new Set(), new Set(), false).permits, 0);
   assert.equal(eventWasCleared(event, new Set(['Old banner'])), true);
   assert.equal(bannerHaul([{...event,inBacklog:false}], new Date('2026-12-31'), {cleared:new Set(['Old banner'])}).op, 0);
 });
@@ -593,8 +597,7 @@ test('certificate exchanges respect owned funds, full sets and Global monthly sh
 test('individual first clears reconcile with old aggregate rewards and never double deduct', async () => {
   const {remainingBacklog} = await import('../../lib/pulls/pulls');
   const {ONE_TIME} = await import('../../lib/pulls/sources');
-  const {default:firstClears} = await import('../../data/pull-first-clears.json');
-  const sources = bundledBacklogSources();
+  const sources = bundledBacklogSources(firstClears);
   const base = remainingBacklog(sources,new Set(),new Set(),false);
   const resource = firstClears.resources[0], map = firstClears.annihilation[0];
   const partial = remainingBacklog(sources,new Set(),new Set([resource.id,map.id]),false);
@@ -808,4 +811,66 @@ test('regional event shops use their own close rather than retaining the Global 
   assert.equal(event.shopEndAt, window.endAt);
   const [extended] = regionalPullEvents([extendedShop], { sources: {}, events: { [extendedShop.event!]: { ...window, shopEndAt: '2026-12-14T19:00:00Z' } } }, 'jp');
   assert.equal(extended.shopEndAt, '2026-12-14T19:00:00Z');
+});
+
+test('a funded 400-pull goal earns certs on the spending date and unused balance carries forward', () => {
+  const limited = { ...a, category: 'limited', ruleType: 'LIMITED', poolId: 'LIMITED_TEST' };
+  const rules = { id: 'LIMITED_TEST', type: 'limited' as const, sources: [], operators: [
+    { name: 'Featured', rarity: 5 as const, kind: 'featured' as const, share: .5, icon: null },
+  ] };
+  const goals = [{ banner: limited.name, spendOn: limited.end, pulls: 400 }];
+  const budgets = { '2026-09': 258, '2026-10': 258 };
+  const credit = (wallet: number, banner = limited) => bannerCertificateCredits(goals, [banner], { [a.name]: rules }, now, 'en', 0, budgets, 0, () => wallet);
+  const credits = credit(400);
+  assert.equal(credits[0].amount, 380);
+  assert.equal(certificateSpending(now, new Date('2026-09-14'), 0, budgets, 'en', credits).pulls, 0);
+  const ledger = certificateSpending(now, new Date('2026-10-02'), 0, budgets, 'en', credits);
+  assert.deepEqual(ledger.rows.map(r => [r.earned, r.spent, r.pulls, r.short]), [[380, 258, 38, 0], [0, 68, 8, 136]]);
+  assert.equal(credit(0)[0].amount, 0);
+  assert.deepEqual(credit(400, { ...limited, category: 'kernel' }), []);
+  assert.ok(Number.isFinite(estimatedBannerCerts(9999999, rules)));
+});
+test('recruitment accrues from now through the forecast date and survives export', () => {
+  const to = new Date(+now + 30 * 86400000);
+  assert.equal(certificateSpending(now, to, 0, {}, 'en', [], 15).left, 15);
+  const incomeSettings = { daily: true, weekly: false, annihilation: false, certificates: true, recruitmentPer30Days: 15 };
+  assert.deepEqual(parsePullPlan(JSON.stringify({ ...saved, incomeSettings })).incomeSettings, incomeSettings);
+});
+
+test('unused banner-only pulls still earn certs when an earlier goal exceeds the wallet', () => {
+  const later = { ...b, freeTicket: 10, freePulls: 10, freeTicketSchedule: undefined };
+  const goals = [{ banner: a.name, spendOn: a.end, pulls: 400 }, { banner: b.name, spendOn: b.end, pulls: 100 }];
+  const credits = bannerCertificateCredits(goals, [a, later], {}, now, 'en', 0, {}, 0, () => 0);
+  assert.deepEqual(credits.map(c => c.amount), [0, 6]);
+});
+test('a funded shop tier can finance one more planned pull, without funding itself from an empty wallet', () => {
+  const goals = [{ banner: a.name, spendOn: a.end, pulls: 100 }];
+  const credits = bannerCertificateCredits(goals, [a], {}, now, 'en', 0, { '2026-09': 258 }, 0, () => 19);
+  assert.equal(credits[0].amount, 12); // 19 funded pulls buy tier one, then 20 pulls yield 12 certs.
+});
+
+test('imported potentials earn first hire, intermediate, and max-potential token rewards at each rarity', () => {
+  for (const [rarity, normal, max] of [[3, 0, 0], [4, 0, 1], [5, 5, 13], [6, 10, 25]] as const) {
+    const pool = [{ rarity, probability: 1, names: ['Synthetic'] }];
+    const draw = (pulls: number, potential?: number) => rosterBannerCerts(pulls, pool, new Map(potential ? [['Synthetic', potential]] : []), new Map());
+    assert.equal(draw(1).amount, 1);
+    assert.equal(draw(1, 1).amount, normal);
+    assert.equal(draw(1, 6).amount, max);
+    assert.equal(draw(8).amount, 1 + 5 * normal + 2 * max);
+    assert.equal(draw(100000, 6).amount, 100000 * max);
+  }
+});
+test('roster estimates carry new copies across banners, including uncertainty', () => {
+  const pool = [{ rarity: 5 as const, probability: 1, names: ['A', 'B'] }];
+  const owned = new Map([['A', 5], ['B', 5]]);
+  const first = rosterBannerCerts(1, pool, owned, new Map());
+  assert.equal(first.amount, 5);
+  assert.deepEqual(first.next.get('A'), [0, 0, 0, 0, 0, .5, .5]);
+  // On the second pull there is a 50% chance the same operator is already maxed.
+  assert.equal(rosterBannerCerts(1, pool, owned, first.next).amount, 9);
+});
+test('older imported ownership gives a conservative potential; absent roster keeps the general estimate', () => {
+  assert.equal(importedPotentials(null), null);
+  assert.equal(importedPotentials({ operators: [] }), null);
+  assert.deepEqual(importedPotentials({ operators: ['A', 'B'], operatorBuilds: { B: { elite: 2, level: 80, skillLevel: 7, masteries: {}, potential: 6 } } }), new Map([['A', 1], ['B', 6]]));
 });
