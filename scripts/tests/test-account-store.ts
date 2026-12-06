@@ -85,15 +85,18 @@ test("the import keeps what the account holds to pull with, for the Pull Planner
   const now = new Date('2026-10-02T12:00:00Z');
   const status = { diamondShard: 12345, androidDiamond: 87, iosDiamond: 87, gachaTicket: 3, tenGachaTicket: 2, hggShard: 412, lggShard: 9000, monthlySubscriptionEndTime: 1793491200 };
   assert.deepEqual(accountFromGame({ status }, MAP, 'en', now).wallet,
-    { orundum: 12345, originitePrime: 87, permits: 23, yellowCerts: 412, monthlyCardUntil: '2026-11-01T00:00:00.000Z' });
+    { orundum: 12345, originitePrime: 87, permits: 23, yellowCerts: 412, greenCerts: 9000, monthlyCardUntil: '2026-11-01T00:00:00.000Z' });
   // A server that splits Originite Prime into paid and free says so; no card is null.
   assert.deepEqual(accountFromGame({ status: { payDiamond: 10, freeDiamond: 5, androidDiamond: 99, monthlySubscriptionEndTime: 0 } }, MAP, 'en', now).wallet,
     { orundum: 0, originitePrime: 15, permits: 0, yellowCerts: 0, monthlyCardUntil: null });
   // Stored and read back; a bad amount reads as none, never as a number it is not.
   const record = accountFromGame({ status }, MAP, 'en', now);
   assert.deepEqual(parseAccount(JSON.stringify(record))!.wallet, record.wallet);
-  const bad = { ...record, wallet: { orundum: -5, originitePrime: 'lots', permits: 1.5, yellowCerts: 1e12, monthlyCardUntil: 'soon' } };
-  assert.deepEqual(parseAccount(JSON.stringify(bad))!.wallet, { orundum: 0, originitePrime: 0, permits: 0, yellowCerts: 0, monthlyCardUntil: null });
+  const bad = { ...record, wallet: { orundum: -5, originitePrime: 'lots', permits: 1.5, yellowCerts: 1e12, greenCerts: -10, monthlyCardUntil: 'soon' } };
+  assert.deepEqual(parseAccount(JSON.stringify(bad))!.wallet, { orundum: 0, originitePrime: 0, permits: 0, yellowCerts: 0, greenCerts: 0, monthlyCardUntil: null });
+  // Older stored snapshots without greenCerts omit the field rather than fabricating 0.
+  const legacy = { ...record, wallet: { orundum: 10, originitePrime: 2, permits: 1, yellowCerts: 5, monthlyCardUntil: null } };
+  assert.deepEqual(parseAccount(JSON.stringify(legacy))!.wallet, { orundum: 10, originitePrime: 2, permits: 1, yellowCerts: 5, monthlyCardUntil: null });
 });
 
 test('a support unit wears the M3 badge only when every one of its skills is at Mastery 3', () => {

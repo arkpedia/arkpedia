@@ -46,6 +46,7 @@ export interface SavedPullPlan {
   skinIds?: string[];
   wishingWallMode?: WishingWallMode;
   yellowCerts?: string;
+  greenCerts?: string;
   followBanners?: boolean;
   certificateSpending?: Record<string, number>;
   incomeSettings?: IncomeSettings;
@@ -141,7 +142,28 @@ export function parsePullPlan(raw: string): SavedPullPlan {
       if (!daily || !validRate(daily.min) || (daily.max !== undefined && (!validRate(daily.max) || daily.max < daily.min))) throw new Error('Invalid daily recruitment rate.');
       recruitmentDaily = { min: daily.min, ...(typeof daily.max === 'number' ? { max: daily.max } : {}) };
     }
-    incomeSettings = { ...(recruitmentDaily ? { recruitmentDaily } : {}), ...(typeof recruitment === 'number' ? { recruitmentPer30Days: recruitment } : {}), ...(value.greenCertificates === undefined ? {} : { greenCertificates: value.greenCertificates as boolean }), ...(value.originite === undefined ? {} : { originite: value.originite as boolean }), daily: value.daily as boolean, weekly: value.weekly as boolean, annihilation: value.annihilation as boolean, certificates: value.certificates as boolean };
+    if (value.yellowCertMode !== undefined && value.yellowCertMode !== 'auto' && value.yellowCertMode !== 'manual') throw new Error('Invalid yellow certificate mode.');
+    if (value.yellowBoughtThisMonth !== undefined && typeof value.yellowBoughtThisMonth !== 'boolean') throw new Error('Invalid yellow certificate setting.');
+    if (value.greenBoughtThisMonth !== undefined && typeof value.greenBoughtThisMonth !== 'boolean') throw new Error('Invalid green certificate setting.');
+    if (value.greenTier1Pulls !== undefined && (!Number.isInteger(value.greenTier1Pulls) || (value.greenTier1Pulls as number) < 0 || (value.greenTier1Pulls as number) > 3)) throw new Error('Invalid green certificate tier 1 pulls.');
+    if (value.greenTier2 !== undefined && typeof value.greenTier2 !== 'boolean') throw new Error('Invalid green certificate tier 2 setting.');
+    if (value.greenTier3Pulls !== undefined && (!Number.isInteger(value.greenTier3Pulls) || (value.greenTier3Pulls as number) < 0 || (value.greenTier3Pulls as number) > 999)) throw new Error('Invalid green certificate tier 3 pulls.');
+    incomeSettings = {
+      ...(recruitmentDaily ? { recruitmentDaily } : {}),
+      ...(typeof recruitment === 'number' ? { recruitmentPer30Days: recruitment } : {}),
+      ...(value.greenCertificates === undefined ? {} : { greenCertificates: value.greenCertificates as boolean }),
+      ...(value.originite === undefined ? {} : { originite: value.originite as boolean }),
+      ...(value.yellowCertMode === undefined ? {} : { yellowCertMode: value.yellowCertMode as IncomeSettings['yellowCertMode'] }),
+      ...(value.yellowBoughtThisMonth === undefined ? {} : { yellowBoughtThisMonth: value.yellowBoughtThisMonth as boolean }),
+      ...(value.greenBoughtThisMonth === undefined ? {} : { greenBoughtThisMonth: value.greenBoughtThisMonth as boolean }),
+      ...(value.greenTier1Pulls === undefined ? {} : { greenTier1Pulls: value.greenTier1Pulls as IncomeSettings['greenTier1Pulls'] }),
+      ...(value.greenTier2 === undefined ? {} : { greenTier2: value.greenTier2 as boolean }),
+      ...(value.greenTier3Pulls === undefined ? {} : { greenTier3Pulls: value.greenTier3Pulls as number }),
+      daily: value.daily as boolean,
+      weekly: value.weekly as boolean,
+      annihilation: value.annihilation as boolean,
+      certificates: value.certificates as boolean,
+    };
   }
   if (data.monthlyCardUntil !== undefined && (typeof data.monthlyCardUntil !== 'string' || !parseInstant(data.monthlyCardUntil))) throw new Error('Invalid monthly card expiry.');
   let collectedEventPermits: Record<string, number> | undefined;
@@ -163,7 +185,7 @@ export function parsePullPlan(raw: string): SavedPullPlan {
       certificateSpending[month] = Number(amount);
     }
   }
-  return { ...(data.followBanners === undefined ? {} : { followBanners: flag('followBanners') }), ...(data.selectedOrundumExtras === undefined ? {} : { selectedOrundumExtras: list('selectedOrundumExtras') }), ...(data.eventPermitOwner === undefined ? {} : { eventPermitOwner: text('eventPermitOwner', 200) }), ...(data.monthlyCardUntil === undefined ? {} : { monthlyCardUntil: data.monthlyCardUntil as string }), ...(collectedEventPermits ? { collectedEventPermits } : {}), ...(certificateSpending ? { certificateSpending } : {}), ...(incomeSettings ? { incomeSettings } : {}), ...(data.yellowCerts === undefined ? {} : { yellowCerts: amount('yellowCerts') }), ...(data.walletFrom === undefined ? {} : { walletFrom: text('walletFrom', 40) }), ...(data.ticksFrom === undefined ? {} : { ticksFrom: text('ticksFrom', 40) }), version: 1, orundum: amount('orundum'), originite: amount('originite'), permits: amount('permits'), reservedOP: amount('reservedOP'), until: date('until'), manualEventDate: date('manualEventDate'), bannerName: text('bannerName'), monthlyCard: flag('monthlyCard'), includeBacklog: flag('includeBacklog'), annihilationDone: flag('annihilationDone'), doneEvents: list('doneEvents', MAX_PROGRESS_ITEMS), doneKeys: list('doneKeys', MAX_PROGRESS_ITEMS), clearedReruns: list('clearedReruns'), future, goals, ...(data.skinIds === undefined ? {} : { skinIds: list('skinIds') }), ...(data.wishingWallMode === undefined ? {} : { wishingWallMode: data.wishingWallMode as WishingWallMode }), ...(data.includeSkins === undefined ? {} : { includeSkins: flag('includeSkins') }) };
+  return { ...(data.followBanners === undefined ? {} : { followBanners: flag('followBanners') }), ...(data.selectedOrundumExtras === undefined ? {} : { selectedOrundumExtras: list('selectedOrundumExtras') }), ...(data.eventPermitOwner === undefined ? {} : { eventPermitOwner: text('eventPermitOwner', 200) }), ...(data.monthlyCardUntil === undefined ? {} : { monthlyCardUntil: data.monthlyCardUntil as string }), ...(collectedEventPermits ? { collectedEventPermits } : {}), ...(certificateSpending ? { certificateSpending } : {}), ...(incomeSettings ? { incomeSettings } : {}), ...(data.yellowCerts === undefined ? {} : { yellowCerts: amount('yellowCerts') }), ...(data.greenCerts === undefined ? {} : { greenCerts: amount('greenCerts') }), ...(data.walletFrom === undefined ? {} : { walletFrom: text('walletFrom', 40) }), ...(data.ticksFrom === undefined ? {} : { ticksFrom: text('ticksFrom', 40) }), version: 1, orundum: amount('orundum'), originite: amount('originite'), permits: amount('permits'), reservedOP: amount('reservedOP'), until: date('until'), manualEventDate: date('manualEventDate'), bannerName: text('bannerName'), monthlyCard: flag('monthlyCard'), includeBacklog: flag('includeBacklog'), annihilationDone: flag('annihilationDone'), doneEvents: list('doneEvents', MAX_PROGRESS_ITEMS), doneKeys: list('doneKeys', MAX_PROGRESS_ITEMS), clearedReruns: list('clearedReruns'), future, goals, ...(data.skinIds === undefined ? {} : { skinIds: list('skinIds') }), ...(data.wishingWallMode === undefined ? {} : { wishingWallMode: data.wishingWallMode as WishingWallMode }), ...(data.includeSkins === undefined ? {} : { includeSkins: flag('includeSkins') }) };
 }
 
 /** Past daily freebies cannot be saved. An unused banner ticket can be kept

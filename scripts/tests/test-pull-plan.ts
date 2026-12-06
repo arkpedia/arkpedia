@@ -913,3 +913,112 @@ test('long-recruit mix excludes ineligible rarities and cannot repeat first hire
   const timeline = recruitmentTimeline(now, { daily: 100, pool: [{ rarity: 3, probability: 1, names: ['A', 'B'] }] }, new Map([['A', 1]]));
   assert.equal(timeline.cumulative(86400000 * 180), 1);
 });
+
+test('yellow cert auto mode waits for 258, buys once per month, and respects boughtThisMonth', () => {
+  const from = new Date('2026-10-08T12:00Z');
+  const to = new Date('2027-01-15T12:00Z');
+  // 200 held + 30/30d recruitment reaches 258 in Nov (~23d in Oct -> ~23, ~53d by end of Nov -> ~53 -> 253 still short, Dec buys 258).
+  const auto = certificateSpending(from, to, 200, {}, 'en', [{ when: new Date('2026-11-10T12:00Z'), amount: 60 }], 0, { mode: 'auto' });
+  assert.equal(auto.pulls, 38);
+  assert.equal(auto.spent, 258);
+  assert.equal(auto.left, 2);
+  assert.deepEqual(auto.rows.map(r => r.pulls), [0, 38, 0, 0]);
+
+  // 600 held buys 258 in Oct and 258 in Nov (2 × 38 = 76 pulls), carrying 84 forward.
+  const multi = certificateSpending(from, to, 600, {}, 'en', [], 0, { mode: 'auto' });
+  assert.equal(multi.pulls, 76);
+  assert.equal(multi.left, 84);
+  assert.deepEqual(multi.rows.map(r => r.pulls), [38, 38, 0, 0]);
+
+  // boughtThisMonth skips Oct so purchases shift to Nov & Dec.
+  const skipped = certificateSpending(from, to, 600, {}, 'en', [], 0, { mode: 'auto', boughtThisMonth: true });
+  assert.equal(skipped.pulls, 76);
+  assert.deepEqual(skipped.rows.map(r => r.pulls), [0, 38, 38, 0]);
+});
+
+test('green cert shop tiers, buyouts, weekly resets, and boughtThisMonth calculate accurately', async () => {
+  const { greenCertShopPurchase, greenCertificateSpending } = await import('../../lib/pulls/incomeSettings');
+  assert.deepEqual(greenCertShopPurchase(240, { tier1Pulls: 1, tier2: false }), { spent: 240, orundum: 600, permits: 0, pulls: 1 });
+  assert.deepEqual(greenCertShopPurchase(480, { tier1Pulls: 2, tier2: false }), { spent: 480, orundum: 600, permits: 1, pulls: 2 });
+  assert.deepEqual(greenCertShopPurchase(720, { tier1Pulls: 3, tier2: false }), { spent: 720, orundum: 600, permits: 2, pulls: 3 });
+  // With Tier 2 on, do NOT burn 770 non-pull certs if unable to afford even 1 Tier 2 permit (< 1,940).
+  assert.deepEqual(greenCertShopPurchase(1600, { tier1Pulls: 3, tier2: true }), { spent: 720, orundum: 600, permits: 2, pulls: 3 });
+  assert.deepEqual(greenCertShopPurchase(1940, { tier1Pulls: 3, tier2: true }), { spent: 1940, orundum: 600, permits: 3, pulls: 4 });
+  assert.deepEqual(greenCertShopPurchase(2390, { tier1Pulls: 3, tier2: true }), { spent: 2390, orundum: 600, permits: 4, pulls: 5 });
+  // Tier 3 (giga whales): requires T1 (1490) + T2 (7700) = 9190 before spending 1000/pull.
+  assert.deepEqual(greenCertShopPurchase(9500, { tier1Pulls: 3, tier2: true, tier3Pulls: 5 }), { spent: 2390, orundum: 600, permits: 4, pulls: 5 });
+  assert.deepEqual(greenCertShopPurchase(11190, { tier1Pulls: 3, tier2: true, tier3Pulls: 5 }), { spent: 11190, orundum: 1800, permits: 4, pulls: 7 });
+  assert.deepEqual(greenCertShopPurchase(20000, { tier1Pulls: 3, tier2: true, tier3Pulls: 3 }), { spent: 12190, orundum: 2400, permits: 4, pulls: 8 });
+
+  // Weekly +20 green certs & boughtThisMonth skip.
+  const from = new Date('2026-10-08T12:00Z');
+  const to = new Date('2026-11-15T12:00Z');
+  const ledger = greenCertificateSpending(from, to, 2390, { tier1Pulls: 3, tier2: true, boughtThisMonth: true, includeWeekly: true }, 'en');
+  assert.equal(ledger.rows[0].skipped, true);
+  assert.equal(ledger.rows[0].pulls, 0);
+  assert.equal(ledger.rows[1].pulls, 5);
+  assert.equal(ledger.weeklyTotal, 100); // 5 Mondays between Oct 8 and Nov 15
+  assert.equal(ledger.left, 100);
+});
+
+test('rosterBannerCerts and projectCertShops interconnect yellow and green certs including Kernel green certs', async () => {
+  const { projectCertShops, estimatedBannerGreenCerts } = await import('../../lib/pulls/bannerCertificates');
+  assert.equal(estimatedBannerGreenCerts(100), 1900);
+  // 3★: [0, 5, 5, 5, 5, 5, 10]; 4★: [0, 30, 30, 30, 30, 30, 30]; 5★/6★: 0
+  for (const [rarity, first, dupe, max] of [[3, 0, 5, 10], [4, 0, 30, 30], [5, 0, 0, 0], [6, 0, 0, 0]] as const) {
+    const pool = [{ rarity, probability: 1, names: ['Synthetic'] }];
+    assert.equal(rosterBannerCerts(1, pool, new Map(), new Map()).greenAmount, first);
+    assert.equal(rosterBannerCerts(1, pool, new Map([['Synthetic', 1]]), new Map()).greenAmount, dupe);
+    assert.equal(rosterBannerCerts(1, pool, new Map([['Synthetic', 6]]), new Map()).greenAmount, max);
+  }
+
+  // Kernel banner earns 0 yellow certs but still earns green certs.
+  const kernel = { ...a, category: 'kernel', ruleType: 'CLASSIC', poolId: 'CLASSIC_TEST' };
+  const joint = projectCertShops({
+    goals: [{ banner: kernel.name, spendOn: kernel.end, pulls: 100 }],
+    banners: [kernel],
+    odds: {},
+    now,
+    server: 'en',
+    yellow: { enabled: true, holdings: 258, mode: 'auto', budgets: {}, boughtThisMonth: false },
+    green: { enabled: true, holdings: 0, tier1Pulls: 3, tier2: true, tier3Pulls: 0, boughtThisMonth: false, includeWeekly: false },
+    recruitment: 0,
+    walletAtWithShop: (_when, extraPermits, extraOrundum) => 50 + extraPermits + Math.floor(extraOrundum / 600),
+  });
+  assert.deepEqual(joint.yellowCredits, []);
+  // 50 base + 38 yellow shop + 4 green shop (1900 green certs -> 1900? Wait: 92 funded * 19 = 1748 -> 3 pulls; 91*19=1729 -> 3 pulls) = 91 funded -> 1729 green certs!
+  assert.equal(joint.greenCredits.length, 1);
+  assert.equal(joint.greenCredits[0].amount, 1729);
+});
+
+test('unified cert shop plan settings round-trip and reject invalid values', () => {
+  const incomeSettings = {
+    daily: true,
+    weekly: true,
+    annihilation: true,
+    certificates: true,
+    greenCertificates: true,
+    recruitmentDaily: { min: 4 },
+    yellowCertMode: 'auto' as const,
+    yellowBoughtThisMonth: true,
+    greenBoughtThisMonth: false,
+    greenTier1Pulls: 3 as const,
+    greenTier2: true,
+    greenTier3Pulls: 4,
+  };
+  const parsed = parsePullPlan(JSON.stringify({ ...saved, greenCerts: '1850', incomeSettings }));
+  assert.equal(parsed.greenCerts, '1850');
+  assert.deepEqual(parsed.incomeSettings, incomeSettings);
+  for (const patch of [
+    { yellowCertMode: 'weird' },
+    { yellowBoughtThisMonth: 'yes' },
+    { greenBoughtThisMonth: 1 },
+    { greenTier1Pulls: 4 },
+    { greenTier2: 'on' },
+    { greenTier3Pulls: -1 },
+    { greenTier3Pulls: 1000 },
+  ]) {
+    assert.throws(() => parsePullPlan(JSON.stringify({ ...saved, incomeSettings: { ...incomeSettings, ...patch } })));
+  }
+  assert.throws(() => parsePullPlan(JSON.stringify({ ...saved, greenCerts: '-50' })));
+});

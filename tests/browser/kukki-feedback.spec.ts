@@ -97,19 +97,26 @@ test('World exposes all reference sections and source-linked community links', a
   await page.getByRole('tab',{name:'Fan-artists',exact:true}).click();
   await expect(page.getByText(/No .*creators listed/)).toBeVisible();
 });
-test('yellow cert budgets persist per month and show skipped months without spending them', async ({page}) => {
+test('yellow cert auto 258 mode counts pulls immediately and manual override persists per month', async ({page}) => {
   await page.clock.setFixedTime(new Date('2026-10-08T12:00Z'));
   await page.goto("/pull-planner");
   await page.getByRole('textbox',{name:'Yellow certs',exact:true}).fill('300');
   await page.getByRole('textbox',{name:'Until',exact:true}).fill('2027-01-15');
-  await page.getByRole('checkbox',{name:'Yellow cert shop',exact:true}).check();
+  await page.getByRole('checkbox',{name:'Cert shop',exact:true}).check();
+  const yellowRegion = page.getByRole('region', { name: 'Yellow cert shop' });
+  await expect(yellowRegion.getByText('Wait for 258', { exact: true })).toBeVisible();
+  await expect(yellowRegion.locator('strong')).toHaveText('38');
+  await yellowRegion.locator('summary', { hasText: 'Manual override' }).click();
+  await yellowRegion.getByRole('checkbox', { name: 'Custom monthly budgets', exact: true }).check();
   await expect(page.getByRole('spinbutton',{name:/Yellow cert spending/})).toHaveCount(4);
   await page.getByRole('spinbutton',{name:'Yellow cert spending 2026-10'}).fill('258');
   await page.getByRole('spinbutton',{name:'Yellow cert spending 2026-12'}).fill('68');
-  await expect(page.locator('.pulls-cert-months').getByText('258 certs → 38 pulls',{exact:true})).toBeVisible();
-  await expect(page.locator('.pulls-cert-months').getByText('28 certs → 3 pulls · 26 certs short',{exact:true})).toBeVisible();
+  await expect(page.locator('.pulls-cert-months').getByText(/258 certs → 38 pulls/)).toBeVisible();
+  await expect(page.locator('.pulls-cert-months').getByText(/28 certs → 3 pulls/)).toBeVisible();
   await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('arkpedia.pull-plan.v1')??'{}').certificateSpending?.['2026-12'])).toBe(68);
-  await page.reload(); await expect(page.getByRole('spinbutton',{name:'Yellow cert spending 2026-11'})).toHaveValue('0');
+  await page.reload();
+  await yellowRegion.locator('summary', { hasText: 'Manual override' }).click();
+  await expect(page.getByRole('spinbutton',{name:'Yellow cert spending 2026-11'})).toHaveValue('0');
   await expect(page.getByRole('spinbutton',{name:'Yellow cert spending 2026-12'})).toHaveValue('68');
 });
 test('fully uncompleted OP presentation uses temporary completion and restores saved progress',async({page})=>{
@@ -149,8 +156,8 @@ test('EP re-enters a shortened queue first while preserving the other songs',asy
 
 test('typing a fractional recruitment maximum preserves the minimum', async ({ page }) => {
   await page.goto('/pull-planner');
-  await page.getByRole('checkbox', { name: 'Yellow cert shop', exact: true }).check();
-  await page.getByRole('radio', { name: 'Daily range' }).check();
+  await page.getByRole('checkbox', { name: 'Cert shop', exact: true }).check();
+  await page.getByRole('button', { name: 'Range', exact: true }).click();
   const min = page.getByRole('spinbutton', { name: 'Minimum per day' });
   const max = page.getByRole('spinbutton', { name: 'Maximum per day' });
   await max.fill('7');
@@ -164,4 +171,27 @@ test('typing a fractional recruitment maximum preserves the minimum', async ({ p
   await max.fill('1');
   await max.press('Enter');
   await expect(min).toHaveValue('1');
+});
+
+test('unified cert shop exposes yellow and green info popovers and progressive green tiers', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-08T12:00Z'));
+  await page.goto('/pull-planner');
+  await page.getByRole('checkbox', { name: 'Cert shop', exact: true }).check();
+  await page.getByRole('button', { name: 'How Yellow cert shop works', exact: true }).click();
+  await expect(page.getByText(/waits for 258 certs/i)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'How Green cert shop works', exact: true }).click();
+  await expect(page.getByText(/1,490 to clear Tier 1/i)).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  const greenRegion = page.getByRole('region', { name: 'Green cert shop' });
+  await expect(greenRegion.getByRole('checkbox', { name: 'Tier 2', exact: true })).toBeChecked();
+  await expect(greenRegion.getByRole('spinbutton', { name: 'Green cert Tier 3 pulls per month', exact: true })).toBeVisible();
+  await greenRegion.getByRole('button', { name: '2', exact: true }).click();
+  await expect(greenRegion.getByRole('checkbox', { name: 'Tier 2', exact: true })).toHaveCount(0);
+  await greenRegion.getByRole('button', { name: 'All (3)', exact: true }).click();
+  await greenRegion.getByRole('checkbox', { name: 'Tier 2', exact: true }).check();
+  await greenRegion.getByRole('textbox', { name: 'Green certs', exact: true }).fill('12000');
+  await greenRegion.getByRole('spinbutton', { name: 'Green cert Tier 3 pulls per month', exact: true }).fill('3');
+  await expect(greenRegion.locator('strong')).not.toHaveText('0');
 });

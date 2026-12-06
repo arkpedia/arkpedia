@@ -51,7 +51,7 @@ function personalProjection(key: string, value: unknown): unknown {
   if (key === PULL_PLAN_KEY) {
     const plan = parsePullPlan(JSON.stringify(value));
     // A wallet filled by import is optional game data. A user-edited budget is a plan.
-    if (plan.walletFrom) Object.assign(plan, { orundum: '', originite: '', permits: '', yellowCerts: '', monthlyCard: false });
+    if (plan.walletFrom) Object.assign(plan, { orundum: '', originite: '', permits: '', yellowCerts: '', ...(plan.greenCerts === undefined ? {} : { greenCerts: '' }), monthlyCard: false });
     return { ...plan, walletFrom: '', ticksFrom: '', doneKeys: [], doneEvents: [], annihilationDone: false };
   }
   if (key === PAST_PROGRESS_KEY) {

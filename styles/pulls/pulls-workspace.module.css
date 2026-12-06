@@ -350,13 +350,179 @@ tr.loginOrundum > td[colspan] { grid-column: 1 / -1; text-align: left; }
 .loginOrundum li { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--control-h); column-gap: 6px; align-items: center; padding-block: 6px; border-top: 1px solid var(--line-soft); }
 .loginOrundum li small { display: block; margin-top: 2px; }
 
-.recruitment {
-  display: grid;
-  gap: 8px;
+.certPanel {
+  margin: 12px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-frame);
+  background: var(--panel-2);
   min-width: 0;
-  margin: 12px 0;
-  padding: 8px 12px;
-  border: 1px solid var(--control-border);
 }
-.recruitmentOptions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.recruitment input[type='number'] { width: 7ch; }
+.certRecruitBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.certRecruitInputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.certRecruitLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.certRecruitLabel img,
+.certHeadTitle img,
+.certPullTotal img,
+.certInlineStat img,
+.certHeldInput img,
+.certTierMeta img {
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.certSmallInput { width: 6.5ch; text-align: center; }
+.certHeldField { width: 8ch; text-align: center; }
+.certRangePair { display: inline-flex; align-items: center; gap: 6px; }
+.certRecruitPreview {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font: 12px var(--font-mono);
+  color: var(--text);
+}
+.certInlineStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.certDim { font-size: 12px; color: var(--text-dim); }
+.certBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: 11px var(--font-mono);
+  color: var(--text-dim);
+}
+.certColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.certColumn {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.certColumn + .certColumn { border-left: 1px solid var(--line); }
+.certHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.certHeadTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.certName {
+  font: 700 18px/1.2 var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-bright);
+}
+.certBody { display: grid; gap: 10px; min-width: 0; }
+.certMuted { opacity: 0.55; }
+.certResult {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.certPullTotal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-bright);
+}
+.certPullTotal strong {
+  font: 700 22px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.certPullTotal span { font-size: 12px; color: var(--text-dim); }
+.certFlow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font: 11px var(--font-mono);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.certControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.certHeldInput {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.certOverride { border-top: 1px solid var(--line-soft); padding-top: 8px; }
+.certOverride > summary {
+  cursor: pointer;
+  font: 12px var(--font-mono);
+  color: var(--text-dim);
+}
+.certOverride > summary:hover { color: var(--teal); }
+.certOverrideBody { display: grid; gap: 8px; padding-top: 8px; }
+.certTiers { display: grid; gap: 8px; }
+.certTierRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.certTierLabel { font-size: 12px; font-weight: 600; color: var(--text); }
+.certTierMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 11px var(--font-mono);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.certTier3Label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+@media (max-width: 760px) {
+  .certRecruitBar { padding: 10px 12px; }
+  .certColumns { grid-template-columns: 1fr; }
+  .certColumn { padding: 12px; }
+  .certColumn + .certColumn { border-left: 0; border-top: 1px solid var(--line); }
+}
