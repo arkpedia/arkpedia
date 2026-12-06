@@ -239,6 +239,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
      value in the HTML and another after hydration, which React calls a
      mismatch and the reader sees as a flicker. */
   const [until, setUntil] = useState('');
+  const [followBanners, setFollowBanners] = useState(true);
   const [monthlyCard, setMonthlyCard] = useState(false);
   const [monthlyCardUntil, setMonthlyCardUntil] = useState('');
   const monthlyCardChosen = useRef(false);
@@ -278,7 +279,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const applyPlan = useCallback((plan: SavedPullPlan, skins: boolean) => {
     setYellowCerts(plan.yellowCerts ?? ''); setCertSpending(plan.certificateSpending ?? {}); setIncomeSettings(plan.incomeSettings ?? DEFAULT_INCOME_SETTINGS);
     setOrundum(plan.orundum); setOriginite(plan.originite); setPermits(plan.permits); setReservedOP(plan.reservedOP);
-    setUntil(plan.until); setBannerName(plan.bannerName);
+    setFollowBanners(plan.followBanners ?? false); setUntil(plan.until); setBannerName(plan.bannerName);
     monthlyCardChosen.current = true;
     setMonthlyCardUntil(plan.monthlyCardUntil ?? '');
     setCollectedEventPermits(plan.collectedEventPermits ?? {});
@@ -312,13 +313,21 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     return()=>{window.removeEventListener(PULL_PLAN_EVENT,receive);window.removeEventListener('storage',storage);};
   },[applyPlan]);
 
-  const savedPlan = useMemo((): SavedPullPlan => ({ version: 1, orundum, originite, permits, reservedOP, until, bannerName, yellowCerts, certificateSpending: certSpending, incomeSettings, selectedOrundumExtras,
+  useEffect(() => {
+    if (!hydrated || !followBanners || !now) return;
+    const last = planBudgets(goals, scheduledBanners, now, () => 0, server).filter(row => !row.issue).at(-1);
+    const date = last?.goal.spendOn ?? new Date(serverCalendarTime(now, server).getTime() + 30 * DAY_MS).toISOString().slice(0, 10);
+    setUntil(date);
+    setBannerName(last?.banner?.name ?? '');
+  }, [hydrated, followBanners, now, goals, scheduledBanners, server]);
+
+  const savedPlan = useMemo((): SavedPullPlan => ({ version: 1, orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, certificateSpending: certSpending, incomeSettings, selectedOrundumExtras,
     /* The Past events ticks live in their own store (lib/pulls/pastProgress.ts), once: an
        account import claims thousands of rewards, more with every event the game adds, and
        a copy of them here outgrew what a plan may hold, so the page refused its own save. */
     monthlyCard, ...(cardExpiresAt ? { monthlyCardUntil: cardExpiresAt } : {}), collectedEventPermits, ...(eventPermitOwner ? { eventPermitOwner } : {}), includeBacklog, includeSkins, annihilationDone: false, doneEvents: [], doneKeys: [], clearedReruns: [...clearedReruns], future: {}, manualEventDate: '', goals, skinIds, wishingWallMode,
     ...(walletFrom ? { walletFrom } : {}),
-  }), [orundum, originite, permits, reservedOP, until, bannerName, yellowCerts, certSpending, incomeSettings, selectedOrundumExtras, monthlyCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
+  }), [orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, certSpending, incomeSettings, selectedOrundumExtras, monthlyCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
 
   /* An account import fills resources and card expiry once per import. Only a new
      plan defaults the card checkbox from ownership; later imports preserve the choice. Run after
@@ -515,7 +524,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     handledLink.current = name;
     const banner = banners.find(b => b.name === name);
     if (!banner) { setNotice('This banner is not in the upcoming schedule. Use + Add banner to choose another.'); return; }
-    addGoal(banner); setEditingBanner(banner.name); setBannerName(banner.name); setUntil(banner.end);
+    addGoal(banner); setEditingBanner(banner.name);
   }, [hydrated, router.isReady, router.query.banner, now, banners, addGoal]);
 
   const monthlyEnd = new Date((now?.getTime() ?? 0) + 30 * DAY_MS);
@@ -576,7 +585,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         </div>
       </section>
       <section className={`op-section ${workspace.forecast}`} aria-label="Pull calculation">
-        <div className={workspace.calculationHeading}><h2>Pull calculation</h2><div className={workspace.forecastDate}><label htmlFor="pull-calculation-date">Until</label><input id="pull-calculation-date" type="date" value={until} onChange={e => {if (e.target.value && !validPlanDate(e.target.value)) return; setUntil(e.target.value); setBannerName('');}} /></div></div>
+        <div className={workspace.calculationHeading}><h2>Pull calculation</h2><div className={workspace.forecastDate}><label className="check"><input type="checkbox" checked={followBanners} onChange={e => setFollowBanners(e.target.checked)} />Follow last banner</label><label htmlFor="pull-calculation-date">Until</label><input id="pull-calculation-date" type="date" value={until} onChange={e => {if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName('');}} /></div></div>
         <p className="hint">{picked ? `${picked.name} · ${until === picked.end ? 'through banner close' : 'through the selected day'}` : 'Custom date · through the end of the selected server day'}. Banner rows use their own closing deadlines.</p>
         {incomeSettings.certificates && now && shopThrough && <details className="pulls-disclosure" open>
           <summary>Yellow cert shop · monthly spending</summary>
@@ -632,7 +641,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         </InfoPopover>
       }>
         <div className="pulls-income-body">
-            <div className="pulls-target-row"><StyledSelect<DetailOption> label="Forecast banner" menuMinWidth={320} value={bannerName} onChange={name => { setBannerName(name); const banner = banners.find(b => b.name === name); if (banner) setUntil(banner.end); }}
+            <div className="pulls-target-row"><StyledSelect<DetailOption> label="Forecast banner" menuMinWidth={320} value={bannerName} onChange={name => { setFollowBanners(false); setBannerName(name); const banner = banners.find(b => b.name === name); if (banner) setUntil(banner.end); }}
             renderOption={option => <DetailOptionContent option={option} />} renderValue={option => <DetailOptionContent option={option} compact />}
             options={[{ value: '', label: 'Choose a banner…' }, ...banners.map((b): DetailOption => {
               const rateUp = bannerOdds[b.name]?.operators.filter(operator => operator.kind === 'featured') ?? [];
@@ -642,8 +651,8 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 meta: `${dateLabel(b.start, b.start.slice(0, 4) !== b.end.slice(0, 4))} – ${dateLabel(b.end, true)}`,
                 portraits: rateUp.filter(operator => operator.icon).map(operator => ({ name: operator.name, src: operator.icon! })) };
             })]} />
-            <input id="forecast-date" type="date" className="pulls-date" aria-label="Forecast date" max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setUntil(e.target.value); setBannerName(''); }} />
-            <div className="pulls-day-options" role="group" aria-label="Forecast day">{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => picked && setUntil(picked[day])}>{day === 'start' ? 'First day' : 'Last day'}</button>)}</div>
+            <input id="forecast-date" type="date" className="pulls-date" aria-label="Forecast date" max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName(''); }} />
+            <div className="pulls-day-options" role="group" aria-label="Forecast day">{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => { if (picked) { setFollowBanners(false); setUntil(picked[day]); } }}>{day === 'start' ? 'First day' : 'Last day'}</button>)}</div>
           </div>
           {picked && <div className="pulls-target-preview">
             {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || picked.name}</b><small>{[`${picked.start} – ${picked.end}`, pullTimingLabel(picked, true), until === picked.end && 'through banner close'].filter(Boolean).join(' · ')}</small></span></div>}
