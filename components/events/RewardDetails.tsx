@@ -3,6 +3,7 @@ import Image from '@/components/content/ContentImage';
 import { OperatorPreview, type OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import XButton from '@/components/ui/XButton';
 import type { TicketDetails } from '@/lib/events/announcements';
+import type { TicketAcquisition } from '@/lib/events/ticketAcquisition';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';
 import { packCosmeticPreview, type CosmeticPack } from '@/lib/events/cosmeticPreviews';
@@ -16,6 +17,8 @@ export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
   operators: { name: string; iconPath: string; href: string; howToUseVideoId?: string | null }[];
   pools?: { name: string; operators: ResolvedTicket['operators'] }[];
   iconPath?: string | null;
+  acquisition?: TicketAcquisition;
+  packName?: string;
 }
 type Detail = { name: string; ticket: ResolvedTicket } | { name: string; pack: CosmeticPack; source: string };
 const Details = createContext<{ tickets: Record<string, ResolvedTicket>; open: (detail: Detail, trigger: HTMLElement) => void } | null>(null);
@@ -128,6 +131,16 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
           <XButton onClick={close} label={`Close ${'ticket' in active ? ticketDisplayName(active.name) : active.name}`} />
         </div>
         {'ticket' in active ? <div id="event-selector-content">{showSettings ? recommendationSettings : <>
+          {active.ticket.acquisition && (
+            <p className="event-selector-dialog-source">
+              <span className={`event-selector-acquisition event-selector-acquisition-${active.ticket.acquisition}`}>
+                {active.ticket.acquisition === 'paid' ? 'Purchasable from the in-game shop' : 'Free event reward'}
+              </span>
+              {active.ticket.acquisition === 'paid' && active.ticket.packName && (
+                <span className="hint">{active.ticket.packName}</span>
+              )}
+            </p>
+          )}
           <p>{active.ticket.description}</p>
           {active.ticket.note && <p className="hint">{active.ticket.note}</p>}
           {recommendationNote && <p className="hint">{recommendationNote}</p>}
