@@ -24,7 +24,8 @@ import { RewardAmount } from "@/components/pulls/RewardAmount";
 import DataLink from '@/components/account/DataLink';
 import ImportDialog from '@/components/account/ImportDialog';
 import { PastRewards } from '@/components/pulls/PastRewards';
-import { certificatePulls, certificateSpending, greenCertificateIncome, selectedIncome, usesOriginite, DEFAULT_INCOME_SETTINGS, type IncomeSettings } from '@/lib/pulls/incomeSettings';
+import { bannerCertificateCredits } from '@/lib/pulls/bannerCertificates';
+import { certificateSpending, greenCertificateIncome, selectedIncome, usesOriginite, DEFAULT_INCOME_SETTINGS, type IncomeSettings } from '@/lib/pulls/incomeSettings';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { getEventCalendar } from '@/lib/home/frontPageContent';
 import { PULL_PLAN_EVENT } from '@/lib/polls/pull-poll-sync';
@@ -401,9 +402,8 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
      ever came out of OP, then takes nothing. The amounts are still listed, marked as not counted. */
   const useOP = usesOriginite(incomeSettings);
   const opForPulls = useCallback((op: number) => (useOP ? op : 0), [useOP]);
-  const totalAt = useCallback((when: Date) => {
+  const totalWithShop = useCallback((when: Date, certs: number) => {
     const inc = selectedIncome(now ? incomeBetween(now, when, server) : incomeBetween(new Date(0), new Date(0), server), incomeSettings);
-    const certs = now ? certificatePulls(now, when, readNumber(yellowCerts), incomeSettings.certificates, certSpending, server) : 0;
     const green = greenCertificateIncome(now ?? when, when, !!incomeSettings.greenCertificates, server);
     const mc = monthlyCardIncome(inc, now ? { from: now, to: when, expiresAt: cardExpiresAt } : undefined);
     const haul = bannerHaul(rewardEvents, when, rerunOptions);
@@ -460,8 +460,17 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       arriving: withExtras.orundum,
     };
   }, [now, rewardEvents, picked, rerunOptions, monthlyCard, inHand.orundum, inHand.originitePrime,
-    inHand.permits, reserve, orundum, originite, permits, goals, incomeSettings, yellowCerts, certSpending, server, opForPulls, cardExpiresAt, loginOrundum, claims, extraRewards, selectedOrundumExtras]);
+    inHand.permits, reserve, orundum, originite, permits, goals, incomeSettings, server, opForPulls, cardExpiresAt, loginOrundum, claims, extraRewards, selectedOrundumExtras]);
 
+  const recruitment = incomeSettings.recruitmentPer30Days ?? 0;
+  const credits = useMemo(() => now && incomeSettings.certificates ? bannerCertificateCredits(goals, scheduledBanners, bannerOdds,
+    now, server, readNumber(yellowCerts), certSpending, recruitment, when => {
+      const base = totalWithShop(when, 0);
+      return base.pulls.pulls - base.free;
+    }) : [], [now, goals, scheduledBanners, bannerOdds, server, yellowCerts, certSpending, recruitment, totalWithShop, incomeSettings.certificates]);
+  const shopAt = useCallback((when: Date) => certificateSpending(now ?? when, when, readNumber(yellowCerts), certSpending, server, credits, recruitment),
+    [now, yellowCerts, certSpending, server, credits, recruitment]);
+  const totalAt = useCallback((when: Date) => totalWithShop(when, incomeSettings.certificates ? shopAt(when).pulls : 0), [totalWithShop, incomeSettings.certificates, shopAt]);
   const at = useMemo(() => (target ? totalAt(target) : null), [target, totalAt]);
   const income = at?.income ?? selectedIncome(incomeBetween(new Date(0), new Date(0), server), incomeSettings);
   const card = at?.card ?? monthlyCardIncome(income);
@@ -483,6 +492,11 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     const result = totalAt(date);
     return result.pulls.pulls - result.free;
   }, server) : [], [goals, scheduledBanners, now, totalAt, server]);
+  const shopThrough = budgetRows.reduce((latest, row) => {
+    if (!row.banner || row.issue) return latest;
+    const deadline = planningDeadline(row.banner, row.goal.spendOn);
+    return latest && latest > deadline ? latest : deadline;
+  }, target);
   const availableRow = budgetRows.find(row => row.goal.banner === availableBanner && !row.issue);
   const availableAt = availableRow?.banner ? totalAt(planningDeadline(availableRow.banner, availableRow.goal.spendOn)) : null;
   const forecastSavings = total.pulls - (at?.free ?? 0);
@@ -508,7 +522,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const monthlyBase = selectedIncome(incomeBetween(now ?? monthlyEnd, monthlyEnd, server), incomeSettings);
   const monthlyBonus = monthlyCardIncome(monthlyBase, now ? { from: now, to: monthlyEnd, expiresAt: cardExpiresAt } : undefined);
   const monthlyGreen = greenCertificateIncome(now ?? monthlyEnd, monthlyEnd, !!incomeSettings.greenCertificates, server);
-  const monthlyIncome = (monthlyBase.orundum + monthlyGreen.orundum + (monthlyCard ? monthlyBonus.orundum + opForPulls(monthlyBonus.originitePrime) * ORUNDUM_PER_ORIGINITE : 0)) / ORUNDUM_PER_PULL + monthlyGreen.permits + certificatePulls(now ?? monthlyEnd, monthlyEnd, readNumber(yellowCerts), incomeSettings.certificates, certSpending, server);
+  const monthlyIncome = (monthlyBase.orundum + monthlyGreen.orundum + (monthlyCard ? monthlyBonus.orundum + opForPulls(monthlyBonus.originitePrime) * ORUNDUM_PER_ORIGINITE : 0)) / ORUNDUM_PER_PULL + monthlyGreen.permits + (incomeSettings.certificates ? shopAt(monthlyEnd).pulls : 0);
   return <>
     <PageMeta title="Pull Planner" description="Plan your Arknights pulls: Orundum, Originite Prime and permits over time, against the banners ahead." path="/pulls" />
     {/* The site's page header, outside <main> like every page's: it was a 34px
@@ -564,10 +578,13 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       <section className={`op-section ${workspace.forecast}`} aria-label="Pull calculation">
         <div className={workspace.calculationHeading}><h2>Pull calculation</h2><div className={workspace.forecastDate}><label htmlFor="pull-calculation-date">Until</label><input id="pull-calculation-date" type="date" value={until} onChange={e => {if (e.target.value && !validPlanDate(e.target.value)) return; setUntil(e.target.value); setBannerName('');}} /></div></div>
         <p className="hint">{picked ? `${picked.name} · ${until === picked.end ? 'through banner close' : 'through the selected day'}` : 'Custom date · through the end of the selected server day'}. Banner rows use their own closing deadlines.</p>
-        {incomeSettings.certificates && now && target && <details className="pulls-disclosure" open>
+        {incomeSettings.certificates && now && shopThrough && <details className="pulls-disclosure" open>
           <summary>Yellow cert shop · monthly spending</summary>
           <p className="hint">Enter a budget for each month. Complete tiers cost 10 / 28 / 68 / 138 / 258 certs for 1 / 3 / 8 / 18 / 38 pulls. Include only purchases you have not already claimed.</p>
-          <div className="pulls-cert-months">{certificateSpending(now, target, readNumber(yellowCerts), certSpending, server).rows.map(row => <label key={row.month}>{row.month}<NumberInput min="0" max="258" step="1" aria-label={`Yellow cert spending ${row.month}`} value={certSpending[row.month] ?? 0} onChange={e => setCertSpending(value => ({ ...value, [row.month]: Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))) }))} /><span>{row.spent} certs → {row.pulls} pulls{row.short ? ` · ${row.short} certs short` : ''}</span></label>)}</div>
+          <p className="hint">Estimates use affordable pulls on each planned spending date. They assume max-potential 4★ token trades, first hires for 5★ and 6★, and extra copies of known featured 5★ operators. Kernel pulls earn blue certs. Budgets extend through your last planned banner.</p>
+          <label>Estimated recruitment certs per 30 days <NumberInput min="0" max="999" step="1" value={recruitment} onChange={e => setIncomeSettings(prev => ({ ...prev, recruitmentPer30Days: Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))) }))} /></label>
+          <p className="hint">Use your typical token trades. One max-potential 4★ recruit every two days gives about 15 certs per 30 days.</p>
+          <div className="pulls-cert-months">{shopAt(shopThrough).rows.map(row => <label key={row.month}>{row.month}<NumberInput min="0" max="258" step="1" aria-label={`Yellow cert spending ${row.month}`} value={certSpending[row.month] ?? 0} onChange={e => setCertSpending(value => ({ ...value, [row.month]: Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))) }))} /><span>{row.earned > 0 && <>~{row.earned} banner certs · </>}{row.recruited > 0 && <>~{row.recruited} recruitment certs · </>}{row.spent} certs → {row.pulls} pulls{row.short ? ` · ${row.short} certs short` : ''}</span></label>)}</div>
         </details>}
 
         <dl className={workspace.fiveTerms}>

@@ -1,3 +1,5 @@
+import { bannerCertificateCredits, estimatedBannerCerts } from '../../lib/pulls/bannerCertificates';
+import { certificateSpending } from '../../lib/pulls/incomeSettings';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { availableBannerFreePulls, goalsAtBannerEnd, MAX_PROGRESS_ITEMS, parsePullPlan, planBudgets, planHorizon, savingsAfterPlanAt, validPlanDate, type SavedPullPlan } from '../../lib/pulls/plan';
@@ -808,4 +810,28 @@ test('regional event shops use their own close rather than retaining the Global 
   assert.equal(event.shopEndAt, window.endAt);
   const [extended] = regionalPullEvents([extendedShop], { sources: {}, events: { [extendedShop.event!]: { ...window, shopEndAt: '2026-12-14T19:00:00Z' } } }, 'jp');
   assert.equal(extended.shopEndAt, '2026-12-14T19:00:00Z');
+});
+
+test('a funded 400-pull goal earns certs on the spending date and unused balance carries forward', () => {
+  const limited = { ...a, category: 'limited', ruleType: 'LIMITED', poolId: 'LIMITED_TEST' };
+  const rules = { id: 'LIMITED_TEST', type: 'limited' as const, sources: [], operators: [
+    { name: 'Featured', rarity: 5 as const, kind: 'featured' as const, share: .5, icon: null },
+  ] };
+  const goals = [{ banner: limited.name, spendOn: limited.end, pulls: 400 }];
+  const budgets = { '2026-09': 258, '2026-10': 258 };
+  const credit = (wallet: number, banner = limited) => bannerCertificateCredits(goals, [banner], { [a.name]: rules }, now, 'en', 0, budgets, 0, () => wallet);
+  const credits = credit(400);
+  assert.equal(credits[0].amount, 380);
+  assert.equal(certificateSpending(now, new Date('2026-09-14'), 0, budgets, 'en', credits).pulls, 0);
+  const ledger = certificateSpending(now, new Date('2026-10-02'), 0, budgets, 'en', credits);
+  assert.deepEqual(ledger.rows.map(r => [r.earned, r.spent, r.pulls, r.short]), [[380, 258, 38, 0], [0, 68, 8, 136]]);
+  assert.equal(credit(0)[0].amount, 0);
+  assert.deepEqual(credit(400, { ...limited, category: 'kernel' }), []);
+  assert.ok(Number.isFinite(estimatedBannerCerts(9999999, rules)));
+});
+test('recruitment accrues from now through the forecast date and survives export', () => {
+  const to = new Date(+now + 30 * 86400000);
+  assert.equal(certificateSpending(now, to, 0, {}, 'en', [], 15).left, 15);
+  const incomeSettings = { daily: true, weekly: false, annihilation: false, certificates: true, recruitmentPer30Days: 15 };
+  assert.deepEqual(parsePullPlan(JSON.stringify({ ...saved, incomeSettings })).incomeSettings, incomeSettings);
 });

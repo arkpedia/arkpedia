@@ -1,10 +1,10 @@
-import { toServerTime, type GameServer } from '@/lib/time/servers.mjs';
+import { DAY_MS, toServerTime, type GameServer } from '@/lib/time/servers.mjs';
 import { CERT_MONTHLY_COST, CERT_MONTHLY_PULLS, type Income } from './pulls';
 
 /** `originite`: whether Originite Prime counts towards pulls (held, monthly card, events, back
  *  catalogue), at 180 Orundum each. On unless the reader turns it off, as a plan saved before the
  *  setting existed has it: someone keeping their OP for outfits or sanity sees the pulls without it. */
-export interface IncomeSettings { daily: boolean; weekly: boolean; annihilation: boolean; certificates: boolean; greenCertificates?: boolean; originite?: boolean }
+export interface IncomeSettings { daily: boolean; weekly: boolean; annihilation: boolean; certificates: boolean; greenCertificates?: boolean; originite?: boolean; recruitmentPer30Days?: number }
 /** Whether a plan's settings count Originite Prime towards pulls (absent means yes). */
 export const usesOriginite = (settings: Pick<IncomeSettings, 'originite'>) => settings.originite !== false;
 export const DEFAULT_INCOME_SETTINGS: IncomeSettings = { daily: true, weekly: true, annihilation: true, certificates: false, greenCertificates: false };
@@ -56,13 +56,29 @@ export function certificateMonths(from: Date, to: Date, server: GameServer = 'en
   }
   return months;
 }
-export function certificateSpending(from: Date, to: Date, holdings: number, spending: Readonly<Record<string, number>>, server: GameServer = 'en') {
+export interface CertificateCredit { when: Date; amount: number }
+export function certificateSpending(from: Date, to: Date, holdings: number, spending: Readonly<Record<string, number>>, server: GameServer = 'en', credits: readonly CertificateCredit[] = [], recruitmentPer30Days = 0) {
+  let previousRecruitment = 0;
+  const start = toServerTime(from, server).getTime(), end = toServerTime(to, server).getTime();
   let left = Math.max(0, Number.isFinite(holdings) ? holdings : 0), pulls = 0, spent = 0;
+  const earnedByMonth = new Map<string, number>();
+  for (const credit of credits) {
+    if (credit.when < from || credit.when > to) continue;
+    const month = toServerTime(credit.when, server).toISOString().slice(0, 7);
+    earnedByMonth.set(month, (earnedByMonth.get(month) ?? 0) + credit.amount);
+  }
   const rows = certificateMonths(from, to, server).map(month => {
+    const [year, monthNumber] = month.split('-').map(Number);
+    const elapsed = Math.min(end, Date.UTC(year, monthNumber, 1)) - start;
+    const recruitmentTotal = Math.floor(recruitmentPer30Days * elapsed / (30 * DAY_MS));
+    const recruited = recruitmentTotal - previousRecruitment;
+    previousRecruitment = recruitmentTotal;
+    const earned = earnedByMonth.get(month) ?? 0;
+    left += earned + recruited;
     const budget = Math.max(0, Number.isFinite(spending[month]) ? spending[month] : 0);
     const bought = certShopPurchase(Math.min(budget, left));
     left -= bought.spent; spent += bought.spent; pulls += bought.pulls;
-    return { month, budget, ...bought, short: certShopPurchase(budget).spent - bought.spent };
+    return { month, budget, earned, recruited, ...bought, short: Math.max(0, certShopPurchase(budget).spent - bought.spent - left) };
   });
   return { rows, spent, pulls, left };
 }
