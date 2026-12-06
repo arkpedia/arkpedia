@@ -674,6 +674,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
             monthlyRecruitYellow={projected?.recruitmentYellowAt(30 * DAY_MS) ?? 0}
             monthlyRecruitGreen={projected?.recruitmentGreenAt(30 * DAY_MS) ?? 0}
             imported={!!ownedPotentials}
+            walletLocked={walletLocked}
           />
         )}
 

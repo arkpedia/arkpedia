@@ -51,6 +51,7 @@ interface Props {
   monthlyRecruitYellow: number;
   monthlyRecruitGreen: number;
   imported: boolean;
+  walletLocked?: boolean;
 }
 
 const RATE_MODE_OPTIONS = [
@@ -78,6 +79,7 @@ export default function CertShopPanel({
   monthlyRecruitYellow,
   monthlyRecruitGreen,
   imported,
+  walletLocked = false,
 }: Props) {
   const daily = settings.recruitmentDaily ?? { min: DEFAULT_DAILY_RECRUITS };
   const mode: 'fixed' | 'range' = daily.max !== undefined ? 'range' : 'fixed';
@@ -87,6 +89,13 @@ export default function CertShopPanel({
   const tier1: GreenTier1Pulls = settings.greenTier1Pulls ?? 3;
   const tier2 = tier1 === 3 && (settings.greenTier2 ?? true);
   const tier3 = settings.greenTier3Pulls ?? 0;
+
+  const greenFlowParts = [
+    greenSummary.recruitedTotal > 0 ? `+${formatNumber(greenSummary.recruitedTotal)} rec` : null,
+    greenSummary.earnedTotal > 0 ? `+${formatNumber(greenSummary.earnedTotal)} banners` : null,
+    greenSummary.weeklyTotal > 0 ? `+${formatNumber(greenSummary.weeklyTotal)} wk` : null,
+    greenEnabled ? `${formatNumber(greenSummary.left)} left` : null,
+  ].filter((part): part is string => part !== null);
 
   const rate = (value: number) => Math.max(0, Math.min(100_000, value));
   const setDaily = (min: number, max?: number) => {
@@ -245,25 +254,34 @@ export default function CertShopPanel({
                 </label>
                 {isManualYellow ? (
                   <div className="pulls-cert-months">
-                    {yellowSummary.rows.map(row => (
-                      <label key={row.month}>
-                        {row.month}
-                        <NumberInput
-                          min="0"
-                          max="258"
-                          step="1"
-                          aria-label={`Yellow cert spending ${row.month}`}
-                          value={certSpending[row.month] ?? 0}
-                          onChange={e => onCertSpendingChange(row.month, Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))))}
-                        />
-                        <span>
-                          {row.earned > 0 && <>~{row.earned} banner · </>}
-                          {row.recruited > 0 && <>~{row.recruited} rec · </>}
-                          {row.spent} certs → {row.pulls} pulls
-                          {row.short ? ` · ${row.short} certs short` : ''}
-                        </span>
-                      </label>
-                    ))}
+                    {yellowSummary.rows.map((row, index) => {
+                      const skipped = index === 0 && !!settings.yellowBoughtThisMonth;
+                      return (
+                        <label key={row.month}>
+                          {row.month}
+                          <NumberInput
+                            min="0"
+                            max="258"
+                            step="1"
+                            disabled={skipped}
+                            title={skipped ? 'Already bought this month' : undefined}
+                            aria-label={`Yellow cert spending ${row.month}`}
+                            value={certSpending[row.month] ?? 0}
+                            onChange={e => onCertSpendingChange(row.month, Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))))}
+                          />
+                          <span>
+                            {row.earned > 0 && <>~{row.earned} banner · </>}
+                            {row.recruited > 0 && <>~{row.recruited} rec · </>}
+                            {skipped ? 'bought this month' : (
+                              <>
+                                {row.spent} certs → {row.pulls} pulls
+                                {row.short ? ` · ${row.short} certs short` : ''}
+                              </>
+                            )}
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="hint">Auto mode waits until 258 certs, then buys 38 pulls once per month.</p>
@@ -303,12 +321,9 @@ export default function CertShopPanel({
                 <strong>{greenEnabled ? formatNumber(greenSummary.pulls) : '0'}</strong>
                 <span>pulls</span>
               </span>
-              <span className={styles.certFlow}>
-                {greenSummary.recruitedTotal > 0 && <>+{formatNumber(greenSummary.recruitedTotal)} rec</>}
-                {greenSummary.earnedTotal > 0 && <> · +{formatNumber(greenSummary.earnedTotal)} banners</>}
-                {greenSummary.weeklyTotal > 0 && <> · +{formatNumber(greenSummary.weeklyTotal)} wk</>}
-                {greenEnabled && <> · {formatNumber(greenSummary.left)} left</>}
-              </span>
+              {greenFlowParts.length > 0 && (
+                <span className={styles.certFlow}>{greenFlowParts.join(' · ')}</span>
+              )}
             </div>
 
             <div className={styles.certControls}>
@@ -321,6 +336,7 @@ export default function CertShopPanel({
                   aria-label="Green certs"
                   placeholder="0"
                   value={greenCerts}
+                  readOnly={walletLocked}
                   onFocus={e => e.currentTarget.select()}
                   onClick={e => e.currentTarget.select()}
                   onChange={e => /^\d{0,8}$/.test(e.target.value) && Number(e.target.value) <= 10_000_000 && onGreenCertsChange(e.target.value)}
@@ -401,7 +417,7 @@ export default function CertShopPanel({
                     <span className={styles.certDim}>/mo</span>
                   </label>
                   <span className={styles.certTierMeta}>
-                    +<ContentImg src={ICON_ORUNDUM} alt="" width={15} height={15} />1,000/pull after 9,190
+                    +<ContentImg src={ICON_ORUNDUM} alt="" width={15} height={15} />600 · <ContentImg src={ICON_GREEN} alt="" width={15} height={15} />1,000/pull after 9,190
                   </span>
                 </div>
               )}
