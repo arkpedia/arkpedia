@@ -20,6 +20,18 @@ export default function RecruitmentIncome({ settings, onChange, monthly, importe
     else setDaily(dailyRecruitAverage(daily));
   };
   const rate = (value: number) => Math.max(0, Math.min(100_000, value));
+  function changeBound(bound: 'min' | 'max', input: number, committed = false) {
+    if (!Number.isFinite(input)) return;
+    let min = bound === 'min' ? rate(input) : daily.min;
+    let max = bound === 'max' ? rate(input) : daily.max ?? daily.min;
+    if (min > max) {
+      // NumberInput keeps the draft. A partial "2" may still become "2.75".
+      if (!committed) return;
+      if (bound === 'min') max = min;
+      else min = max;
+    }
+    setDaily(min, max);
+  }
   return <fieldset className={styles.recruitment}>
     <legend>Recruitment income</legend>
     <div className={styles.recruitmentOptions}>
@@ -33,12 +45,12 @@ export default function RecruitmentIncome({ settings, onChange, monthly, importe
       : <>
         <div className={styles.recruitmentOptions}>
           {mode === 'fixed' ? <label>Recruits per day <NumberInput min="0" max="100000" step="any" value={daily.min} onChange={e => setDaily(rate(e.target.valueAsNumber))} /></label> : <>
-            <label>Minimum per day <NumberInput min="0" max="100000" step="any" value={daily.min} onChange={e => {
-              const min = rate(e.target.valueAsNumber); setDaily(min, Math.max(daily.max ?? 0, min));
-            }} /></label>
-            <label>Maximum per day <NumberInput min="0" max="100000" step="any" value={daily.max ?? 0} onChange={e => {
-              const max = rate(e.target.valueAsNumber); setDaily(Math.min(daily.min, max), max);
-            }} /></label>
+            {(['min', 'max'] as const).map(bound => <label key={bound}>
+              {bound === 'min' ? 'Minimum per day' : 'Maximum per day'} <NumberInput min="0" max="100000" step="any" value={daily[bound] ?? 0}
+                onChange={e => changeBound(bound, e.target.valueAsNumber)}
+                onBlur={e => changeBound(bound, e.target.valueAsNumber, true)}
+                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+            </label>)}
           </>}
           <span>{mode === 'range' && <>{dailyRecruitAverage(daily)} recruits/day on average · </>}~{monthly} certs in the next 30 days</span>
         </div>
