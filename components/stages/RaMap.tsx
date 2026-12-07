@@ -381,9 +381,23 @@ export default function RaMap({
     if (next === z) return;
     const before = fit * z;
     const after = fit * next;
-    const mx = c.x + (px - f.w / 2) / before;
-    const my = c.y - (py - f.h / 2) / before;
-    apply({ zoom: next, centre: { x: mx - (px - f.w / 2) / after, y: my + (py - f.h / 2) / after } });
+    // Clamp the current centre to the actually rendered view before computing the cursor's
+    // map point, so zooming back in from an edge-clamped state does not jump.
+    const limXBefore = Math.max(0, (ART.width - f.w / before) / 2);
+    const limYBefore = Math.max(0, (ART.height - f.h / before) / 2);
+    const cx = clamp(c.x, -limXBefore, limXBefore);
+    const cy = clamp(c.y, -limYBefore, limYBefore);
+    const mx = cx + (px - f.w / 2) / before;
+    const my = cy - (py - f.h / 2) / before;
+    const limXAfter = Math.max(0, (ART.width - f.w / after) / 2);
+    const limYAfter = Math.max(0, (ART.height - f.h / after) / 2);
+    apply({
+      zoom: next,
+      centre: {
+        x: clamp(mx - (px - f.w / 2) / after, -limXAfter, limXAfter),
+        y: clamp(my + (py - f.h / 2) / after, -limYAfter, limYAfter),
+      },
+    });
   }, [apply, ART]);
 
   /**
@@ -405,8 +419,13 @@ export default function RaMap({
       // mouse notch is one event but a trackpad sends a burst of small ones, so a flat
       // step threw the trackpad several times as far. Clamped because a fast flick
       // reports thousands, and deltaMode 1 (lines) reports single digits.
-      const steps = clamp(Math.abs(e.deltaY) * (e.deltaMode === 1 ? 16 : 1), 1, 200);
-      zoomAt(Math.exp((e.deltaY < 0 ? 1 : -1) * steps * ZOOM_PER_DELTA), e.clientX - rect.left, e.clientY - rect.top);
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
+      const steps = clamp(Math.abs(e.deltaY) * unit, 1, 200);
+      zoomAt(
+        Math.exp((e.deltaY < 0 ? 1 : -1) * steps * ZOOM_PER_DELTA),
+        e.clientX - rect.left - el.clientLeft,
+        e.clientY - rect.top - el.clientTop,
+      );
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);

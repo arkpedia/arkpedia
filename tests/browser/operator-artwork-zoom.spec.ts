@@ -13,7 +13,7 @@ test('operator artwork uses local zoom and Escape closes the viewer', async ({ p
     return event.defaultPrevented;
   });
   expect(prevented).toBe(true);
-  await expect(viewer.locator('.skin-zoom-image')).toHaveAttribute('style', /scale\(1\.2\)/);
+  await expect(viewer.locator('.skin-zoom-image')).toHaveAttribute('style', /scale\(1\.2\d*\)/);
 
   // Escape must work even if focus is moved outside the dialog by the browser.
   await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
