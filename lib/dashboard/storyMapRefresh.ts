@@ -1,9 +1,10 @@
 /*
  * The admin's story map refresh (Maintenance tab): it starts arkpedia-data's import with only the
  * story-map stage (import.yml `stages: story-map`), whose commit on the imports branch says
- * "patch", so the content watcher compiles it at once, and follows it until /story serves the
- * release that carries it. Client-safe: the shapes, the words and the one function that reads
- * what GitHub and the site say as a phase. The GitHub calls are in ./storyMapRefreshServer.
+ * "patch", and follows it through arkpedia/arkpedia's prepare-content.yml compile (started by the
+ * watcher or manually via "Compile & release") until /story serves the release that carries it.
+ * Client-safe: the shapes, the words and the one function that reads what GitHub and the site say
+ * as a phase. The GitHub calls are in ./storyMapRefreshServer.
  */
 
 export const STORY_MAP_STAGES = 'story-map';
@@ -25,15 +26,30 @@ export interface ImportRun {
 }
 export interface ImportsHead { sha: string; message: string; committedAt: string }
 
-export type StoryMapPhase = 'unconfigured' | 'idle' | 'queued' | 'importing' | 'import-failed' | 'unchanged' | 'compiling' | 'published' | 'live';
+export type StoryMapPhase =
+  | 'unconfigured'
+  | 'idle'
+  | 'queued'
+  | 'importing'
+  | 'import-failed'
+  | 'unchanged'
+  | 'waiting-compile'
+  | 'compiling'
+  | 'compile-failed'
+  | 'published'
+  | 'live';
 
 export interface StoryMapRefreshStatus {
   configured: boolean;
+  /** Whether the token can also read and dispatch arkpedia/arkpedia's prepare-content.yml. */
+  compileConfigured: boolean;
   phase: StoryMapPhase;
   /** The latest run this button started, if any. */
   run: ImportRun | null;
   /** Another import (the nightly, a patch import) running now: a refresh waits for it. */
   busy: ImportRun | null;
+  /** The active or latest relevant prepare-content.yml run on arkpedia/arkpedia main, if any. */
+  compileRun: ImportRun | null;
   /** The release readers get, and the one /story serves now. */
   published: string | null;
   storyServed: string | null;
@@ -50,6 +66,13 @@ export function isRunCommit(head: ImportsHead | null, run: ImportRun): boolean {
     && Date.parse(head.committedAt) >= started - 60_000;
 }
 
+function isCompileAfterHead(compileRun: ImportRun, head: ImportsHead | null): boolean {
+  if (!head) return false;
+  const started = Date.parse(compileRun.startedAt ?? compileRun.createdAt);
+  const committed = Date.parse(head.committedAt);
+  return Number.isFinite(started) && Number.isFinite(committed) && started >= committed - 60_000;
+}
+
 export interface PhaseFacts {
   configured: boolean;
   run: ImportRun | null;
@@ -58,32 +81,44 @@ export interface PhaseFacts {
   head?: ImportsHead | null;
   /** Whether the published content release was compiled from data that contains that head. */
   includesHead?: boolean;
+  /** The active or latest prepare-content.yml run on arkpedia/arkpedia main. */
+  compileRun?: ImportRun | null;
   published?: string | null;
   storyServed?: string | null;
 }
 
 /** Where the latest refresh stands, from what GitHub and the site say now. */
-export function storyMapPhase({ configured, run, now, head = null, includesHead = false, published = null, storyServed = null }: PhaseFacts): StoryMapPhase {
+export function storyMapPhase({
+  configured, run, now, head = null, includesHead = false, compileRun = null, published = null, storyServed = null,
+}: PhaseFacts): StoryMapPhase {
   if (!configured) return 'unconfigured';
+  if (run && run.status !== 'completed') return run.status === 'in_progress' ? 'importing' : 'queued';
+  if (compileRun && compileRun.status !== 'completed') return 'compiling';
   if (!run) return 'idle';
-  if (run.status !== 'completed') return run.status === 'in_progress' ? 'importing' : 'queued';
   if (now - Date.parse(run.updatedAt) > STORY_MAP_FOLLOW_MS) return 'idle';
   if (run.conclusion !== 'success') return 'import-failed';
   if (!isRunCommit(head, run)) return 'unchanged';
-  if (!includesHead) return 'compiling';
+  if (!includesHead) {
+    if (compileRun && isCompileAfterHead(compileRun, head) && compileRun.conclusion !== 'success') return 'compile-failed';
+    return 'waiting-compile';
+  }
   return published && storyServed === published ? 'live' : 'published';
 }
 
 /** Whether the tab should ask again soon: something is still moving. */
-export const storyMapPhaseMoving = (phase: StoryMapPhase) => ['queued', 'importing', 'compiling', 'published'].includes(phase);
+export const storyMapPhaseMoving = (phase: StoryMapPhase) =>
+  ['queued', 'importing', 'waiting-compile', 'compiling', 'published'].includes(phase);
 
 /* The tab's words, kept together for the language layer. */
 export const STORY_MAP_TEXT = {
   heading: 'Story map',
-  intro: 'Re-import the Canva story map now instead of waiting for the nightly import. The import takes a few minutes; the site then compiles it (usually 20 to 40 minutes) and /story picks it up.',
+  intro: 'Re-import the Canva story map now instead of waiting for the nightly import. The import takes a few minutes; the site then compiles it (usually 20 to 40 minutes) and /story picks it up. You can also start the compile & release manually.',
   button: 'Refresh story map',
   starting: 'Starting…',
+  compileButton: 'Compile & release',
+  compilingStart: 'Starting compile…',
   unconfigured: 'Not set up on this site: it needs a GitHub token that can start arkpedia-data\'s import (ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN).',
+  compileUnconfigured: 'Manual compile is unavailable until arkpedia/arkpedia (Actions: Read and write) is added to ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN.',
   busy: 'Another import is running. A refresh can start once it finishes.',
   phase: {
     unconfigured: 'Not set up',
@@ -92,7 +127,9 @@ export const STORY_MAP_TEXT = {
     importing: 'Importing the board',
     'import-failed': 'Import failed',
     unchanged: 'Nothing changed',
+    'waiting-compile': 'Waiting to compile',
     compiling: 'Compiling the release',
+    'compile-failed': 'Compile failed',
     published: 'Published, Story page updating',
     live: 'Live',
   } satisfies Record<StoryMapPhase, string>,
@@ -103,11 +140,14 @@ export const STORY_MAP_TEXT = {
     importing: 'Reading the board from Canva and publishing any new pictures.',
     'import-failed': 'The import did not finish. The site keeps the last map; open the run for the reason.',
     unchanged: 'The import found nothing new on the board, so the site already shows the current map.',
-    compiling: 'The new map is on the imports branch. The content watcher starts the compile within a few minutes.',
+    'waiting-compile': 'The new map is on the imports branch, waiting for the scheduled watcher. Click Compile & release to start it now.',
+    compiling: 'Compiling and publishing the content release from the imports branch (usually 20 to 40 minutes).',
+    'compile-failed': 'The release compile did not finish. Open the compile run for the reason, or click Compile & release to retry.',
     published: 'The release with the new map is published. The Story page shows it at its next regeneration, or refresh it now.',
     live: 'The Story page serves the release with the new map.',
   } satisfies Record<StoryMapPhase, string>,
   runLink: 'Open the import run',
+  compileRunLink: 'Open the compile run',
   refreshStory: 'Refresh the Story page',
   refreshingStory: 'Refreshing…',
 } as const;
