@@ -16,6 +16,8 @@ interface DashboardEnv {
   ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN?: string;
   ARKPEDIA_RELEASE_QUEUE_CHECKS_APP?: string;
   ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN?: string;
+  /** Starts arkpedia-data's import for the story map refresh (lib/dashboard/storyMapRefreshServer.ts). */
+  ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN?: string;
 }
 
 export function dashboardEnv(): DashboardEnv {

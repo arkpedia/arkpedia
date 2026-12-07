@@ -16,7 +16,8 @@ export function publicPageOrigin(role?: string, configured?: string) {
   return expected && expected === configured ? expected : null;
 }
 
-async function servedRelease(href: string, route: RefreshPage) {
+/** The content release a public page serves to an ordinary visitor, or null. */
+export async function servedRelease(href: string, route: RefreshPage) {
   // Inspect an ordinary public page load, including its normal cache behavior.
   const response = await fetch(href, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
   if (!response.ok) return null;

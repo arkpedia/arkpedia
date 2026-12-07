@@ -12,6 +12,7 @@ import type { UpdateContent, UpdateDraft } from '@/lib/site-updates/types';
 import { dashboardEnv } from '@/lib/dashboard/access';
 import type { GuideDocument, GuideField, GuideValue } from '@/lib/dashboard/operatorGuide';
 import { REFRESH_PAGES, type MaintenanceStatus, type RefreshPage } from '@/lib/dashboard/refreshPages';
+import { STORY_MAP_REFRESH_PATH, STORY_MAP_RUN_TITLE, storyMapPhaseMoving, type StoryMapPhase, type StoryMapRefreshStatus } from '@/lib/dashboard/storyMapRefresh';
 import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigationSettings';
 import { defaultPageVisibility, managedPages, type ManagedPage, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
 import { defaultPollSettings, type PollSettings } from '@/lib/polls/settings';
@@ -76,6 +77,23 @@ function createSampleRequest(): typeof fetch {
       served: idx === 1 ? SAMPLE_STALE_SHA : SAMPLE_PUBLISHED_SHA,
       lastRefresh: idx === 0 ? new Date(Date.now() - 3_600_000).toISOString() : null,
     })),
+  };
+  // The story map refresh, simulated: a started run moves one phase along every ~15 s.
+  let storyMapRun: { createdAt: number; storyRefreshed: boolean } | null = null;
+  const storyMapStatus = (): StoryMapRefreshStatus => {
+    const checkedAt = new Date().toISOString();
+    const base = { configured: true, busy: null, published: SAMPLE_PUBLISHED_SHA, checkedAt };
+    if (!storyMapRun) return { ...base, phase: 'idle', run: null, storyServed: SAMPLE_PUBLISHED_SHA };
+    const elapsed = Date.now() - storyMapRun.createdAt;
+    const phase: StoryMapPhase = elapsed < 10_000 ? 'queued' : elapsed < 30_000 ? 'importing' : elapsed < 45_000 ? 'compiling'
+      : storyMapRun.storyRefreshed || elapsed > 120_000 ? 'live' : 'published';
+    const at = new Date(storyMapRun.createdAt).toISOString();
+    return {
+      ...base, phase, storyServed: phase === 'live' ? SAMPLE_PUBLISHED_SHA : SAMPLE_STALE_SHA,
+      run: { id: 1, title: STORY_MAP_RUN_TITLE, status: phase === 'queued' ? 'queued' : phase === 'importing' ? 'in_progress' : 'completed',
+        conclusion: phase === 'queued' || phase === 'importing' ? null : 'success', url: 'https://github.com/arkpedia/arkpedia-data/actions',
+        createdAt: at, updatedAt: checkedAt, startedAt: at },
+    };
   };
   const drafts: UpdateDraft[] = [{ id: 'sample-update', revision: 1, publishedAt: null, images: [], major: false,
     title: 'Sample site update', body: 'Review the draft and open its preview before publishing.' }];
@@ -147,11 +165,21 @@ function createSampleRequest(): typeof fetch {
         if (!page) return Response.json({ error: 'Choose a valid public page to refresh.' }, { status: 400 });
         page.served = SAMPLE_PUBLISHED_SHA;
         page.lastRefresh = new Date().toISOString();
+        if (page.route === '/story' && storyMapRun) storyMapRun.storyRefreshed = true;
         maintenance.checkedAt = new Date().toISOString();
         return Response.json({ refreshed: page.route });
       }
       maintenance.checkedAt = new Date().toISOString();
       return Response.json({ ...maintenance, pages: maintenance.pages.map(p => ({ ...p })) });
+    }
+    if (url.pathname === STORY_MAP_REFRESH_PATH) {
+      if (init?.method === 'POST') {
+        const moving = storyMapRun && storyMapPhaseMoving(storyMapStatus().phase);
+        if (moving) return Response.json({ error: 'A story map refresh is already running.' }, { status: 409 });
+        storyMapRun = { createdAt: Date.now(), storyRefreshed: false };
+        return Response.json({ started: true }, { status: 202 });
+      }
+      return Response.json(storyMapStatus());
     }
     if (url.pathname === '/api/dashboard/skin-shop-review') return skinShopReviewDemo(init);
     if (url.pathname === '/api/dashboard/site-updates') {
