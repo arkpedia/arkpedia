@@ -46,7 +46,7 @@ import { resolvePackArt } from '@/lib/events/packArt.mjs';
 import { regionalEventCosmeticPreview, regionalPackCosmeticPreview, standaloneBackgroundPreview, type CosmeticEventExtras, type CosmeticRewardData } from '@/lib/events/cosmeticPreviews';
 import { findSkinIconPath } from '@/lib/skins/skinIconLookup';
 import { materialOrderFor } from '@/lib/farming/materialSortOrder';
-import { loadMaterialCatalogue } from '@/lib/farming/materialCatalogueServer';
+import { loadCanonicalMaterialNames, loadMaterialCatalogue } from '@/lib/farming/materialCatalogueServer';
 import { withMaterialOrder } from '@/lib/content/materialOrderFallback';
 import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
@@ -86,7 +86,7 @@ import type { EventVideo } from '@/lib/events/eventVideos';
 import { RewardTile } from '@/components/events/RewardTile';
 import { rewardSkin } from '@/lib/events/rewardArtwork';
 import { outfitRewardName } from '@/lib/events/outfitRewardName.mjs';
-import { rewardSummary, type RewardSummary } from '@/lib/events/rewardSummary';
+import { normalizeRewardSummary, rewardSummary, type RewardSummary } from '@/lib/events/rewardSummary';
 import { getAllOperators } from '@/lib/operators/operators';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorHref } from '@/lib/operators/operatorHref';
@@ -1129,6 +1129,8 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // from the original run's: only the missions, first clears and furniture a rerun repeats are.
   // The store as the wiki lists it now (data/event-stores.json, refreshed by the event-stores
   // stage; a rerun's from its /Rerun page), else the event record's one-off wiki import.
+  const catalogue = await loadMaterialCatalogue();
+  const canonicalMaterials = await loadCanonicalMaterialNames(catalogue);
   const storeEntry = (await readShippedTable<EventStoresFile>('event-stores.json')).events[event.name];
   const wikiStores = storeEntry?.stores;
   const sourceStores: EventRewardBlock[] = wikiStores?.length
@@ -1136,7 +1138,9 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     : getEventRewards(event.name).map((store) => ({ ...store, items: store.items.map((item) => ({ ...item, name: storeNames[item.name] ?? item.name })) }));
   const rawStores = sourceStores.map(store => ({ ...store, items: store.items.map(item => {
     const skin = item.type === 'skin' && item.id ? skinById.get(item.id) : null;
-    return skin?.model && skin.name === item.name ? { ...item, name: `${skin.model} / ${skin.name}` } : item;
+    if (skin?.model && skin.name === item.name) return { ...item, name: `${skin.model} / ${skin.name}` };
+    const canonical = item.type !== 'skin' ? canonicalMaterials[item.name] : undefined;
+    return canonical ? { ...item, name: canonical } : item;
   }) }));
   const fromOriginal = !!rewardEntry?.inheritsFrom && (rewardEntry.groups ?? []).some((g) => g.inherited);
   const fromCn = storeEntry?.region === 'CN' || rewardEntry?.region === 'CN' || (rewardEntry?.groups ?? []).some((g) => g.region === 'CN');
@@ -1203,7 +1207,6 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
 
   const rewardOperators = eventRewardOperators(rewardStores, welfareOperators);
 
-  const catalogue = await loadMaterialCatalogue();
   const materialOrder = materialOrderFor(catalogue, rewardStores.flatMap((store) => store.items.map((item) => item.name)));
   const builtExtras = eventExtras(tableRewards, (itemName) => rewardIconPath({ name: itemName, type: 'material', id: null }, () => null, publicFileExists), (packName, source) => {
     const art = resolvePackArt(packArt as Record<string, string>, source, packName);
@@ -1286,8 +1289,15 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
           })),
         ]),
         outfits: new Set([...rawStores.flatMap((s) => s.items.filter((i) => i.type === 'skin').map((i) => i.name)), ...tableRewards.flatMap((g) => g.items.filter((i) => i.kind === 'outfit').map((i) => i.name))]),
-        furniture: new Set([...extras.furniture.flatMap((set) => set.pieces.map((p) => p.name)), ...(eventRewards.storeFurniture ?? []).map((n) => storeNames[n] ?? n), ...rawStores.flatMap((s) => s.items.filter((i) => i.type === 'furniture').map((i) => i.name))]),
-        kinds: new Map(tableRewards.flatMap((g) => g.items.map((i) => [i.name, i.kind] as [string, string]))),
+        furniture: new Set([...extras.furniture.flatMap((set) => set.pieces.map((p) => p.name)), ...(eventRewards.storeFurniture ?? []).map((n) => storeNames[n] ?? n), ...rawStores.flatMap((s) => s.items.filter((i) => i.type === 'furniture').map((i) => i.name)), ...tableRewards.flatMap((g) => g.items.filter((i) => i.kind === 'furniture').map((i) => i.name))]),
+        kinds: tableRewards.reduce((map, group) => {
+          for (const item of group.items) {
+            if (!map.has(item.name) || (map.get(item.name) === 'other' && item.kind !== 'other')) {
+              map.set(item.name, item.kind);
+            }
+          }
+          return map;
+        }, new Map<string, string>()),
       }, materialOrder),
       materialOrder,
       videos,
@@ -1306,19 +1316,43 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // Each page keeps only its own event's and banner's regional windows (regionalScheduleSlice).
   finalize: async (props) => {
     const skins = getAllSkins();
+    const catalogue = await loadMaterialCatalogue();
+    const canonicalMaterials = await loadCanonicalMaterialNames(catalogue);
+    const hasAliases = Object.keys(canonicalMaterials).length > 0;
+    const canonicalIcon = (name: string) => rewardIconPath({ name, type: 'material', id: null }, () => null, publicFileExists);
+    let renamedStoreMaterial = false;
+    const canonicalStores = hasAliases
+      ? props.rewardStores.map(store => ({
+        ...store,
+        items: store.items.map(item => {
+          const canonical = canonicalMaterials[item.name];
+          if (!canonical) return item;
+          renamedStoreMaterial = true;
+          return { ...item, name: canonical, iconPath: canonicalIcon(canonical) ?? item.iconPath };
+        }),
+      }))
+      : props.rewardStores;
     const outfitIcons = new Map<string, string>();
-    const summary = props.summary ? { ...props.summary, rows: props.summary.rows.map(row => row.label !== 'Outfits' ? row : { ...row, items: row.items.map(item => {
+    const normalizedSummary = props.summary
+      ? normalizeRewardSummary(props.summary, catalogue.groups, canonicalMaterials, catalogue.order, canonicalIcon)
+      : null;
+    const summary = normalizedSummary ? { ...normalizedSummary, rows: normalizedSummary.rows.map(row => row.label !== 'Outfits' ? row : { ...row, items: row.items.map(item => {
       const skin = rewardSkin(item.name, skins, item.iconPath);
       const iconPath = item.iconPath ?? rewardIconPath({ name: item.name, type: 'skin', id: skin?.skinId ?? null },
         name => findSkinIconPath(skin?.name ?? outfitRewardName(name)) ?? skin?.image ?? null, publicFileExists);
       if (iconPath) outfitIcons.set(item.name, iconPath);
       return { ...item, iconPath, ...(skin?.image ? { artwork: skin.image } : {}) };
     }) }) } : null;
-    const rewardStores = outfitIcons.size ? props.rewardStores.map(store => ({ ...store, items: store.items.map(item => {
+    const rewardStores = outfitIcons.size ? canonicalStores.map(store => ({ ...store, items: store.items.map(item => {
       const iconPath = outfitIcons.get(item.name);
       return !item.iconPath && iconPath ? { ...item, iconPath } : item;
-    }) })) : props.rewardStores;
-    props = { ...props, summary, rewardStores };
+    }) })) : canonicalStores;
+    props = {
+      ...props,
+      summary,
+      rewardStores,
+      ...(renamedStoreMaterial ? { materialOrder: materialOrderFor(catalogue, canonicalStores.flatMap(store => store.items.map(item => item.name))) } : {}),
+    };
     if (process.env.ARKPEDIA_PREVIEW === '1') {
       const { withPreviewEventMail } = await import('@/lib/events/previewMail');
       props = withPreviewEventMail(props);

@@ -44,15 +44,18 @@ export interface SummaryContext {
 /** A pull currency by its name, or by the tables' word for it (a CN permit's name is Chinese). */
 const isPull = (name: string, context: SummaryContext) => isPullCurrency(name) || (context.kinds.get(name) === 'permit' && !/Recruitment Permit|Expedited Plan/.test(name)) || (context.kinds.get(name) === 'currency' && /^(源石|合成玉)$/.test(name));
 
+/** Promotion chips only (not event charms such as Dossoles Holiday's "Gold Chip"). */
+const PROMOTION_CHIP_RE = /^(?:Caster|Defender|Guard|Medic|Sniper|Specialist|Supporter|Vanguard) (?:Dualchip|Chip Pack|Chip)$/;
+
 export function rowOf(name: string, context: SummaryContext): Row {
   const tier = context.groups.find(group => /^Tier \d$/.test(group.tag) && group.names.includes(name))?.tag;
   if (tier) return `${tier} materials` as Row;
   if (isPull(name, context)) return 'Headhunting';
   if (name === 'LMD') return 'LMD';
   if (name === 'Chip Catalyst') return 'Chip catalysts';
-  if (/(Dualchip|Chip Pack|Chip)$/.test(name)) return 'Chips';
+  if (PROMOTION_CHIP_RE.test(name)) return 'Chips';
   if (/^Skill Summary/.test(name)) return 'Skill summaries';
-  if (/^(Module Data Block|Data Supplement)/.test(name)) return 'Module materials';
+  if (/^(?:Module Data Block|Data Supplement|Integrated Module Data Chunk)/.test(name)) return 'Module materials';
   if (/Battle Record$/.test(name)) return 'EXP';
   if (/^(Recruitment Permit|Expedited Plan)$/.test(name)) return 'Recruitment';
   if (/Sanity|Potion|Sampler/.test(name)) return 'Sanity';
@@ -64,6 +67,57 @@ export function rowOf(name: string, context: SummaryContext): Row {
   if (context.furniture.has(name) || kind === 'furniture') return 'Furniture';
   if (kind === 'sanity') return 'Sanity';
   return 'Other';
+}
+
+const EMPTY_SET: ReadonlySet<string> = new Set();
+const EMPTY_KINDS: ReadonlyMap<string, string> = new Map();
+
+/** Re-applies canonical material names and classification rules to a previously exported
+ *  RewardSummary (used by page finalize so live releases pick up renames and fixes immediately). */
+export function normalizeRewardSummary(
+  summary: RewardSummary,
+  groups: { tag: string; names: string[] }[],
+  aliases: Readonly<Record<string, string>>,
+  order: readonly string[],
+  iconForName?: (name: string) => string | null,
+): RewardSummary {
+  const context: SummaryContext = {
+    groups,
+    operators: EMPTY_SET,
+    outfits: EMPTY_SET,
+    furniture: EMPTY_SET,
+    kinds: EMPTY_KINDS,
+  };
+  const byRow = new Map<Row, Map<string, SummaryItem>>();
+  for (const row of summary.rows) {
+    for (const item of row.items) {
+      const canonical = aliases[item.name] ?? item.name;
+      const renamed = canonical !== item.name;
+      const classified = rowOf(canonical, context);
+      const targetRow: Row = classified !== 'Other'
+        ? classified
+        : row.label === 'Chips'
+          ? 'Other'
+          : (ROWS.includes(row.label as Row) ? (row.label as Row) : 'Other');
+      const iconPath = renamed ? (iconForName?.(canonical) ?? item.iconPath) : item.iconPath;
+      const bucket = byRow.get(targetRow) ?? new Map<string, SummaryItem>();
+      const existing = bucket.get(canonical);
+      bucket.set(canonical, existing
+        ? { ...existing, count: existing.count + item.count, iconPath: existing.iconPath ?? iconPath }
+        : { ...item, name: canonical, iconPath });
+      byRow.set(targetRow, bucket);
+    }
+  }
+  const index = new Map(order.map((name, i) => [name, i]));
+  const rank = (name: string) => index.get(name) ?? Number.MAX_SAFE_INTEGER;
+  const battleRecordExp = new Map(battleRecords.map(record => [record.name, record.exp]));
+  return {
+    ...summary,
+    rows: ROWS.filter(row => byRow.has(row)).map(row => ({
+      label: row,
+      items: [...byRow.get(row)!.values()].sort((a, b) => rank(a.name) - rank(b.name) || b.count - a.count || a.name.localeCompare(b.name)),
+    })).map(row => withRewardRowTotal(row, battleRecordExp)),
+  };
 }
 
 export function rewardSummary(stores: ResolvedRewardStore[], context: SummaryContext, order: readonly string[]): RewardSummary {
