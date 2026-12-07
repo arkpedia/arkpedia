@@ -39,7 +39,9 @@
 .mockRow .mockTitle { width: 100%; }
 .mockBlocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .mockBlocks span { height: 16px; background: var(--line-soft); }
-.mockSlot { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-width: 0; min-height: 22px; overflow: hidden; border: 1px dashed var(--line); font-size: 0.62rem; line-height: 1.2; text-align: center; color: var(--text-faint); }
+/* A box with an aspect ratio is not stretched by its grid, so the slot takes its width here:
+   a narrow menu would otherwise let the banner's height floor widen it past the mock. */
+.mockSlot { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; box-sizing: border-box; width: 100%; min-width: 0; min-height: 22px; overflow: hidden; border: 1px dashed var(--line); font-size: 0.62rem; line-height: 1.2; text-align: center; color: var(--text-faint); }
 .mockSlot[data-on] { border-style: solid; border-color: var(--teal); }
 .mockSlot img { display: block; width: 100%; min-width: 0; height: 100%; object-fit: cover; }
 
