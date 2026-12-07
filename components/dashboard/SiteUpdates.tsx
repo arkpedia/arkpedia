@@ -451,7 +451,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
           </article>
         </section>
       </div> : <section className={'panel ' + styles.emptyEditor} aria-label={TEXT.detailsRegion}>
-        <EmptyState title={TEXT.emptyTitle}><p>{TEXT.emptyBody}</p></EmptyState>
+        <EmptyState title={TEXT.emptyTitle}>{TEXT.emptyBody}</EmptyState>
       </section>}
     </div> : error ? <button className="ghost btn-sm" type="button" onClick={() => { setError(''); setAttempt(value => value + 1); }}>{TEXT.retry}</button>
       : <div className={styles.editorLayout}>
