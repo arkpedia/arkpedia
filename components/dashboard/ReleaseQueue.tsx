@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Animatio
 import ImportDialog from '@/components/account/ImportDialog';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
-import { LIVE_ORIGIN, PREVIEW_ORIGIN, RELEASE_STEPS as PIPELINE, liveRelease, releaseStanding, reviewPaths, suggestedRelease, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData, type ReleaseStandingStep } from '@/lib/release-queue/types';
+import { LIVE_ORIGIN, PREVIEW_ORIGIN, RELEASE_STEPS as PIPELINE, liveRelease, releaseRowStatus, releaseStanding, reviewPaths, suggestedRelease, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData, type ReleaseStandingStep } from '@/lib/release-queue/types';
 import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/lib/site-updates/types';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import { Skeleton } from './admin/AdminKit';
@@ -169,10 +169,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
 
   function status(row: ReleaseEntry) {
     if (row.source === unconfirmed?.source) return 'publishing';
-    if (row.state !== 'queued') return row.state;
-    if (row.source === data?.readySource) return 'ready';
-    if (data?.build?.source === row.source) return data.build.state;
-    return row.source === data?.previewSource ? 'queued' : 'needs_review';
+    return data ? releaseRowStatus(data, row) : row.state;
   }
   const statusLabel = (row: ReleaseEntry) => row.source === unconfirmed?.source ? 'Checking publication status…' : labels[status(row)];
 

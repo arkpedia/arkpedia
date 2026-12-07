@@ -4,7 +4,7 @@ import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import type { CampaignEdit } from '@/lib/dashboard/campaignStore';
 import { PAGE_NAMES, type MaintenanceStatus } from '@/lib/dashboard/refreshPages';
 import type { AdminSummary, SummaryFeedKind, SummaryFeedRow, SummarySection } from '@/lib/dashboard/summary';
-import { RELEASE_STEPS, liveRelease, releaseStanding, type ReleaseQueueData, type ReleaseStanding, type ReleaseStandingStep } from '@/lib/release-queue/types';
+import { RELEASE_STEPS, liveRelease, releaseCounts, releaseStanding, type ReleaseQueueData, type ReleaseStanding, type ReleaseStandingStep } from '@/lib/release-queue/types';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
 import { isRotationSlot, rotationLabels } from '@/lib/sponsors/rotation';
 import { campaignLabel } from './CampaignEditor';
@@ -39,6 +39,7 @@ const TEXT = {
     track: 'Release pipeline',
     open: 'Open the release queue',
     unavailable: 'The release queue is not read on this copy of the site.',
+    failed: 'The release queue could not be read. Use Refresh to ask again.',
     build: (number: number, title: string) => `PR #${number} · ${title}`,
     step: {
       publishing: 'Publishing now', ready: 'Ready to publish', suggested: 'New build ready to queue',
@@ -162,14 +163,18 @@ function ago(at: number, now: number): string {
 interface Waiting { key: string; view: AdminViewKey; tone: PillTone; pill: string; title: string; detail?: string }
 
 /**
- * What waits for an editor, most pressing first. The counts come from the summary; a staged
+ * What waits for an editor, most pressing first. The counts come from the summary. A staged
  * build nobody queued and a build whose checks stopped are known only to the release queue's
  * own answer, and a page serving an older version only to Maintenance's.
+ *
+ * `releases` is the queue's own count of its rows where its answer is at hand, and the
+ * summary's otherwise. The two can differ: the queue's answer also knows which build is on
+ * the review copy, so it calls a queued build nobody can open "needs review", as the queue
+ * view does. The rows here must agree with the standing drawn above them.
  */
-export function waitingRows(summary: AdminSummary | null, standing: ReleaseStanding | null, pages: MaintenanceStatus | null): Waiting[] {
+export function waitingRows(summary: AdminSummary | null, releases: AdminSummary['releases'], standing: ReleaseStanding | null, pages: MaintenanceStatus | null): Waiting[] {
   const text = TEXT.attention;
   const rows: Waiting[] = [];
-  const releases = summary?.releases;
   if (releases?.needsReview) rows.push({ key: 'needs-review', view: 'queue', tone: 'danger', pill: text.stopped, title: text.needsReview(releases.needsReview), detail: text.needsReviewDetail });
   if (standing?.step === 'build_needs_review') rows.push({ key: 'build-stopped', view: 'queue', tone: 'danger', pill: text.stopped, title: text.buildStopped });
   if (standing?.suggested) {
@@ -238,11 +243,13 @@ export default function AdminOverview({ active, sample = false, releases, campai
     if (!active) return;
     const controller = new AbortController();
     client.load(controller.signal).then(
-      data => { if (!controller.signal.aborted) setQueue({ state: 'ready', data }); },
+      // Reading the queue also archives builds a publication overtook, so the counts the
+      // sidebar holds may be a moment old: they are asked again once the answer is in.
+      data => { if (!controller.signal.aborted) { setQueue({ state: 'ready', data }); refresh(); } },
       () => { if (!controller.signal.aborted) setQueue(current => (current.state === 'ready' ? current : { state: 'unavailable' })); },
     );
     return () => controller.abort();
-  }, [active, client, notice, asked]);
+  }, [active, client, notice, asked, refresh]);
 
   useEffect(() => {
     if (!active) return;
@@ -263,7 +270,10 @@ export default function AdminOverview({ active, sample = false, releases, campai
   const data = queue.state === 'ready' ? queue.data : null;
   const standing = useMemo(() => (data ? releaseStanding(data) : null), [data]);
   const live = useMemo(() => (data ? liveRelease(data) : null), [data]);
-  const waiting = waitingRows(summary, standing, pages.state === 'ready' ? pages.data : null);
+  const waiting = waitingRows(summary, data ? releaseCounts(data) : summary?.releases, standing, pages.state === 'ready' ? pages.data : null);
+  // Off production the queue answers nothing, and the summary says so; any other failed
+  // read is a failure, and Refresh may mend it.
+  const queueMissing = summary?.unavailable.includes('releases') ? TEXT.next.unavailable : TEXT.next.failed;
   const now = summary?.checkedAt ?? 0;
 
   const notRead = [
@@ -328,7 +338,7 @@ export default function AdminOverview({ active, sample = false, releases, campai
               <p className={styles.cardTitle}>{TEXT.live.commit} <code title={data.liveSource}>{data.liveSource.slice(0, 12)}</code></p>
               <p className="sub">{TEXT.live.outside}</p>
             </div>
-              : <p className="sub">{queue.state === 'unavailable' ? TEXT.next.unavailable : TEXT.live.unknown}</p>}
+              : <p className="sub">{queue.state === 'unavailable' ? queueMissing : TEXT.live.unknown}</p>}
         <div className={styles.cardActions}>
           <a className="ghost btn-sm" href={publicSiteOrigin(sample)} target="_blank" rel="noreferrer">{TEXT.live.openSite} <ExternalLinkIcon /></a>
         </div>
@@ -345,7 +355,7 @@ export default function AdminOverview({ active, sample = false, releases, campai
             {subject && <p className={styles.cardTitle}>{subject}</p>}
             <p className="sub">{TEXT.next.body[standing.step]}</p>
           </div>
-            : <p className="sub">{TEXT.next.unavailable}</p>}
+            : <p className="sub">{queueMissing}</p>}
         <div className={styles.cardActions}>
           <AdminViewLink view="queue" className="ghost btn-sm">{TEXT.next.open}</AdminViewLink>
         </div>

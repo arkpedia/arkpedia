@@ -81,6 +81,33 @@ export interface ReleaseStanding {
   suggested?: SuggestedRelease;
 }
 
+export type ReleaseRowStatus = ReleaseEntry['state'] | 'ready' | 'checking' | 'staging';
+
+/**
+ * How the queue labels one of its rows. A queued row is ready once its staged build is the
+ * one checked for release, takes the state of the build still being checked or staged, is
+ * queued while it is the build on the review copy, and otherwise needs review: nothing an
+ * editor could open matches it.
+ */
+export function releaseRowStatus(data: ReleaseQueueData, row: ReleaseEntry): ReleaseRowStatus {
+  if (row.state !== 'queued') return row.state;
+  if (row.source === data.readySource) return 'ready';
+  if (data.build?.source === row.source) return data.build.state;
+  return row.source === data.previewSource ? 'queued' : 'needs_review';
+}
+
+/** The queue's rows that wait, counted by the label the queue gives each. */
+export function releaseCounts(data: ReleaseQueueData): { queued: number; publishing: number; needsReview: number } {
+  const counts = { queued: 0, publishing: 0, needsReview: 0 };
+  for (const row of data.entries) {
+    const status = releaseRowStatus(data, row);
+    if (status === 'publishing') counts.publishing += 1;
+    else if (status === 'needs_review') counts.needsReview += 1;
+    else if (status === 'ready' || status === 'queued') counts.queued += 1;
+  }
+  return counts;
+}
+
 /** The build readers are served: the one production reports, else the newest published. */
 export function liveRelease(data: ReleaseQueueData): ReleaseEntry | null {
   const published = data.entries.filter(row => row.state === 'published')

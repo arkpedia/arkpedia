@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Catalog } from '../../components/dashboard/CampaignEditor';
 import type { MaintenanceStatus } from '../../lib/dashboard/refreshPages';
 import type { AdminSummary, SummaryFeedRow } from '../../lib/dashboard/summary';
-import type { PageVisibilitySetting } from '../../lib/page-visibility/settings';
+import { managedPages, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
 import type { ReleaseEntry, ReleaseQueueData } from '../../lib/release-queue/types';
 import type { SponsorCampaign } from '../../lib/sponsors/campaigns';
 import { adminNotices, expectAdminView, openAdmin } from './admin-shell';
@@ -75,7 +75,7 @@ test('Admin opens on the overview: the live build, what waits and the latest cha
   const next = page.getByRole('region', { name: 'Next release' });
   await expect(next).toContainText('Ready to publish');
   await expect(next).toContainText('PR #302 · Fixture planner update');
-  await expect(next.getByRole('list', { name: 'Release pipeline' }).locator('[aria-current="step"]')).toHaveText(/^Live/);
+  await expect(next.getByRole('list', { name: 'Release pipeline' }).locator('[aria-current="step"]')).toContainText('Live, on hold');
 
   // What waits: the summary's counts, and the stale page only Maintenance knows of.
   const waiting = page.getByRole('region', { name: 'What needs attention' });
@@ -137,7 +137,7 @@ test('a save in a view is counted again, and the badge follows it', async ({ pag
   await expect(await sidebarLink(page, 'Unlisted pages')).toHaveAccessibleDescription('1 page changes on a schedule');
   await closeDrawer(page);
 
-  const editor = page.getByRole('form').first();
+  const editor = page.getByRole('form', { name: managedPages.ccb.title });
   await editor.getByRole('combobox', { name: 'Listing' }).click();
   await page.getByRole('option', { name: 'Listed', exact: true }).click();
   await editor.getByRole('button', { name: 'Save visibility' }).click();
@@ -150,21 +150,34 @@ test('an overview that can read nothing says so once, quietly, and draws no badg
   // Signed out, the summary answers 403 like every dashboard route.
   expect((await page.request.get('/api/dashboard/summary')).status()).toBe(403);
   expect((await page.request.post('/api/dashboard/summary', { data: {} })).status()).toBe(403);
-  await page.route('**/api/dashboard/summary*', route => route.fulfill({ status: 403 }));
   await page.route('**/api/dashboard/releases', route => route.fulfill({ status: 503, json: { error: 'Release management is unavailable here.' } }));
   await page.route('**/api/dashboard/maintenance', route => route.fulfill({ status: 403 }));
+
+  let summary: AdminSummary | null = null;
+  await page.route('**/api/dashboard/summary*', route => (summary ? route.fulfill({ json: { ...summary, feed: [] } }) : route.fulfill({ status: 403 })));
 
   await openAdmin(page, '?tab=overview');
   await expectAdminView(page, 'Overview');
   const waiting = page.getByRole('region', { name: 'What needs attention' });
+  const next = page.getByRole('region', { name: 'Next release' });
   await expect(waiting).toContainText('The counts could not be read.');
   await expect(waiting).toContainText('Not read here: Release queue.');
   await expect(waiting).toContainText('The public pages’ versions were not checked.');
   // Nothing was read, so nothing may be called clear.
   await expect(waiting).toContainText('Nothing waits in what could be read.');
-  await expect(page.getByRole('region', { name: 'Next release' })).toContainText('The release queue is not read on this copy of the site.');
+  // A failed read is a failure, not a property of this copy of the site.
+  await expect(next).toContainText('The release queue could not be read. Use Refresh to ask again.');
   await expect(page.getByRole('region', { name: 'Recent changes' })).toContainText('Recent changes could not be read.');
   await expect(page.locator('[data-admin-badge]')).toHaveCount(0);
   await expect(page.locator('#admin-workspace').getByRole('alert')).toHaveCount(0);
   expect(await adminNotices(page)).toEqual([]);
+
+  // Off production the summary names what does not exist there, and the overview says that.
+  summary = { checkedAt: NOW, announcements: { drafts: 0 }, offlineEvents: { drafts: 0 }, campaigns: { drafts: 0 }, pages: { scheduled: 0 }, unavailable: ['releases', 'skinPlanner'] };
+  await waiting.getByRole('button', { name: 'Refresh overview' }).click();
+  await expect(next).toContainText('The release queue is not read on this copy of the site.');
+  await expect(waiting).toContainText('Not read here: Release queue, Skin planner.');
+  await expect(waiting).not.toContainText('The counts could not be read.');
+  await expect(page.getByRole('region', { name: 'Recent changes' })).toContainText('No changes recorded yet.');
+  await expect(page.locator('#admin-workspace').getByRole('alert')).toHaveCount(0);
 });
