@@ -1320,19 +1320,21 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
     const canonicalMaterials = await loadCanonicalMaterialNames(catalogue);
     const hasAliases = Object.keys(canonicalMaterials).length > 0;
     const canonicalIcon = (name: string) => rewardIconPath({ name, type: 'material', id: null }, () => null, publicFileExists);
+    let renamedStoreMaterial = false;
     const canonicalStores = hasAliases
       ? props.rewardStores.map(store => ({
         ...store,
         items: store.items.map(item => {
           const canonical = canonicalMaterials[item.name];
-          return canonical ? { ...item, name: canonical, iconPath: canonicalIcon(canonical) ?? item.iconPath } : item;
+          if (!canonical) return item;
+          renamedStoreMaterial = true;
+          return { ...item, name: canonical, iconPath: canonicalIcon(canonical) ?? item.iconPath };
         }),
       }))
       : props.rewardStores;
     const outfitIcons = new Map<string, string>();
-    const rawOrder = props.materialOrder ?? materialOrderFor(catalogue, canonicalStores.flatMap(store => store.items.map(item => item.name)));
     const normalizedSummary = props.summary
-      ? normalizeRewardSummary(props.summary, catalogue.groups, canonicalMaterials, rawOrder, canonicalIcon)
+      ? normalizeRewardSummary(props.summary, catalogue.groups, canonicalMaterials, catalogue.order, canonicalIcon)
       : null;
     const summary = normalizedSummary ? { ...normalizedSummary, rows: normalizedSummary.rows.map(row => row.label !== 'Outfits' ? row : { ...row, items: row.items.map(item => {
       const skin = rewardSkin(item.name, skins, item.iconPath);
@@ -1345,7 +1347,12 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
       const iconPath = outfitIcons.get(item.name);
       return !item.iconPath && iconPath ? { ...item, iconPath } : item;
     }) })) : canonicalStores;
-    props = { ...props, summary, rewardStores };
+    props = {
+      ...props,
+      summary,
+      rewardStores,
+      ...(renamedStoreMaterial ? { materialOrder: materialOrderFor(catalogue, canonicalStores.flatMap(store => store.items.map(item => item.name))) } : {}),
+    };
     if (process.env.ARKPEDIA_PREVIEW === '1') {
       const { withPreviewEventMail } = await import('@/lib/events/previewMail');
       props = withPreviewEventMail(props);

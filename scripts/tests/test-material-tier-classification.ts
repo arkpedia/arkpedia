@@ -160,6 +160,35 @@ test('normalizeRewardSummary reclassifies retired pre-Global Tier 4 names, Gold 
   assert.deepEqual(byLabel.get('Outfits')?.map(item => item.name), ['Unseen Terrain']);
 });
 
+test('normalizeRewardSummary with catalogue.order sorts Energy Accumulation Motor Unit first in Tier 4 materials', () => {
+  const aliases = canonicalMaterialNames(checkedCatalogue, {
+    version: 1,
+    byItemId: { '31114': 'Concentrated Power Unit' },
+  });
+  const stale: RewardSummary = {
+    sources: ['Events Store'],
+    rows: [
+      {
+        label: 'Tier 4 materials',
+        items: [
+          { name: 'Oriron Block', count: 3, iconPath: null },
+          { name: 'Refined Solvent', count: 3, iconPath: null },
+        ],
+      },
+      {
+        label: 'Other',
+        items: [{ name: 'Concentrated Power Unit', count: 3, iconPath: null }],
+      },
+    ],
+  };
+  const fixed = normalizeRewardSummary(stale, checkedCatalogue.groups, aliases, checkedCatalogue.order);
+  assert.deepEqual(
+    fixed.rows.find(row => row.label === 'Tier 4 materials')?.items.map(item => item.name),
+    ['Energy Accumulation Motor Unit', 'Refined Solvent', 'Oriron Block'],
+  );
+  assert.equal(fixed.rows.find(row => row.label === 'Other'), undefined);
+});
+
 test('all farming-events and permanent-rewards materials resolve into material-catalogue.json after canonicalization', () => {
   const aliases = canonicalMaterialNames(checkedCatalogue, materialNames);
   const known = new Set(checkedCatalogue.order);
