@@ -126,6 +126,8 @@ function PollRow({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
+  // Set only by a save the server accepted: a reload also leaves a message, and saved nothing.
+  const [landed, setLanded] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [now] = useState(Date.now);
 
@@ -156,6 +158,7 @@ function PollRow({
     setBusy(true);
     setMessage('');
     setFailed(false);
+    setLanded(false);
     try {
       const response = await request('/api/dashboard/polls', {
         method: 'PUT',
@@ -184,6 +187,7 @@ function PollRow({
       setDate(utcInput(data.closesAt));
       setConflict(false);
       setMessage(unhide ? 'Poll is public.' : 'Saved.');
+      setLanded(true);
     } catch (error) {
       const reason = error instanceof Error && error.message || TEXT.saveFailed;
       setFailed(true);
@@ -198,6 +202,7 @@ function PollRow({
     setBusy(true);
     setMessage('');
     setFailed(false);
+    setLanded(false);
     try {
       const response = await request('/api/dashboard/polls', { cache: 'no-store' });
       const body = await readDashboardJson<PollSettings[]>(response);
@@ -228,7 +233,7 @@ function PollRow({
   // before it is saved. A closing time still being typed keeps the saved one.
   const draft: PollSettings = { ...initial, visible, results, closedPlacement, closesAt: closesAt === null || Number.isFinite(closesAt) ? closesAt : initial.closesAt };
   const facts = readerFacts(draft, now);
-  const saved = !!message && !failed && !dirty;
+  const saved = landed && !dirty;
 
   return (
     <form
@@ -334,7 +339,7 @@ function PollRow({
       {visible && results === 'closed' && !scheduled && <p className={`hint ${styles.hint}`}>{TEXT.noDeadlineHint}</p>}
       {/* The form's one status line. A save that landed is shown by the bar below, so
           the line is for a screen reader then; a failure is shown where it happened. */}
-      <div className={failed || conflict ? styles.outcome : 'visually-hidden'}>
+      <div className={message && !saved || conflict ? styles.outcome : 'visually-hidden'}>
         <span role="status" className={failed ? 'notice notice-danger' : undefined}>{message}</span>
         {conflict && <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => void reload()}>{TEXT.reload}</button>}
       </div>

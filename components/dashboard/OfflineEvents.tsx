@@ -6,6 +6,7 @@ import type { OfflineEventDraft } from '@/lib/offline-events/drafts';
 import type { CommunityEvent, CommunityEventKind } from '@/lib/schedule/eventTypes';
 import {
   dashboardErrorMessage,
+  publicSiteOrigin,
   readDashboardJson,
   useDashboardRequest,
   useUnsavedChangesGuard,
@@ -319,7 +320,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
         const [title, ...rest] = text.split('. ');
         const name = subject ?? (command && 'content' in command && command.action !== 'import' ? command.content.name : undefined);
         notify({ tone: live ? 'success' : 'info', title: title.replace(/\.$/, ''), detail: [name, rest.join('. ')].filter(Boolean).join(' · ') || undefined,
-          ...(live && !demo ? { link: { href: '/world', label: 'Open World' } } : {}) });
+          ...(live ? { link: { href: `${publicSiteOrigin(demo)}/world`, label: 'Open World' } } : {}) });
       };
       if (command?.action === 'create') {
         if (result.added !== 1) throw new Error('An event with this name, country, and start date already exists.');
