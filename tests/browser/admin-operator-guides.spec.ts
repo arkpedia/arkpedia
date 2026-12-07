@@ -95,6 +95,8 @@ for (const theme of ['dark', 'light']) {
     await expect(toast.getByText('Published to Surtr’s page')).toBeVisible();
     // Its entrance ends fully drawn (a fade that stalls would still count as visible).
     await expect(page.locator('[data-admin-toast]')).toHaveCSS('opacity', '1');
+    // The save bar's green wash is a one-time hook: left on, it would replay each time the view is shown again.
+    await expect(page.locator('[data-admin-save-bar]')).not.toHaveAttribute('data-admin-wash');
     await expect(toast.getByRole('link', { name: 'View live' })).toHaveAttribute('href', /\/operators\/Surtr/);
     await expect(first.getByText('Edited')).toBeVisible();
     await page.getByRole('button', { name: /^Notifications/ }).click();

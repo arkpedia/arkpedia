@@ -4,7 +4,7 @@
 .toolbar { margin-bottom: var(--heading-gap); align-items: flex-start; }
 .toolbarTitle { display: grid; gap: 4px; min-width: 0; flex: 1 1 18rem; }
 .toolbarTitle p { margin: 0; }
-.overviewGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--heading-gap); margin-bottom: var(--heading-gap); }
+.overviewGrid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--heading-gap); margin-bottom: var(--heading-gap); }
 .statusCard { display: grid; gap: 8px; align-content: start; padding: var(--card-inset); min-width: 0; }
 .cardHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
 .cardEyebrow { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
@@ -13,10 +13,37 @@
 .statusCard p { margin: 0; }
 .cardActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
 .statusGroup { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.workflowSteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 var(--heading-gap); padding: 0; list-style: none; }
-.workflowSteps li { padding: 7px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); font-size: 12px; color: var(--text-dim); }
-.workflowSteps li[data-step-state='active'] { border-color: var(--teal); color: var(--text-bright); background: color-mix(in srgb, var(--teal) 10%, var(--panel)); }
-.workflowSteps li[data-step-state='done'] { border-color: color-mix(in srgb, var(--cat-green) 45%, var(--line-soft)); color: var(--text); }
+/* The pipeline: five steps on one line, joined by a rule that is green as far as the
+   build has come. The current step is teal (running or next) or red (stuck). */
+.pipeline { gap: 12px; }
+.track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 4px 0 2px; padding: 0; list-style: none; }
+.track li { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 0; text-align: center; }
+.track li + li::before { content: ""; position: absolute; top: 13px; inset-inline-end: calc(50% + 18px); width: calc(100% - 36px); height: 2px; background: var(--line); }
+.track li[data-release-step='done'] + li::before { background: color-mix(in srgb, var(--cat-green) 60%, var(--line)); }
+.stepMark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-faint); }
+.stepLabel { max-width: 100%; overflow: hidden; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; color: var(--text-dim); }
+.track li[data-release-step='done'] .stepMark { border-color: color-mix(in srgb, var(--cat-green) 55%, transparent); background: color-mix(in srgb, var(--cat-green) 12%, var(--panel)); color: var(--cat-green); }
+.track li:is([data-release-step='running'], [data-release-step='next']) .stepMark { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
+.track li[data-release-step='stuck'] .stepMark { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
+.track li[aria-current] .stepLabel { color: var(--text-bright); }
+/* A card the queue's news crosses once (motion.css): the band is clear at rest. */
+.sweep { position: relative; overflow: hidden; }
+.sweep::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--teal-dim) 50%, transparent 70%); opacity: 0; pointer-events: none; transform: translateX(-100%); }
+.progress { height: 3px; overflow: hidden; border-radius: var(--radius-control); background: var(--line-soft); }
+.progress > span { display: block; width: 40%; height: 100%; background: var(--cat-blue); }
+.landed { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--cat-green) 50%, transparent); border-radius: var(--radius-frame); background: color-mix(in srgb, var(--cat-green) 10%, var(--panel)); }
+.landed > span:nth-child(2) { flex: 1 1 14rem; min-width: 0; }
+.landedMark { display: inline-flex; color: var(--cat-green); }
+.detail.detail[data-release-failed] { --release-status-colour: var(--danger); }
+.failure { display: grid; gap: 4px; }
+.failure p { margin: 0; }
+.failure a { display: inline-flex; align-items: center; gap: 4px; }
+.publishSummary { display: grid; gap: 8px; margin-bottom: 14px; }
+.publishSummary dl { display: grid; gap: 4px; margin: 4px 0 0; }
+.publishSummary dt { margin-top: 6px; }
+.publishSummary dd { margin: 0; line-height: 1.5; color: var(--text); }
+.publishPages { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.loading { display: grid; gap: var(--heading-gap); }
 .layout { display: grid; align-items: start; grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: var(--heading-gap); }
 .list, .active, .detail, .identity, .note { min-width: 0; display: grid; gap: 10px; }
 .detail { padding: var(--card-inset); }
@@ -51,7 +78,7 @@
 .suggestionPaths { display: flex; flex-wrap: wrap; gap: 6px; }
 .suggestionPaths code { font-size: 12px; }
 @media (max-width: 720px) {
-  .overviewGrid, .workflowSteps, .layout { grid-template-columns: minmax(0, 1fr); }
+  .overviewGrid, .layout { grid-template-columns: minmax(0, 1fr); }
   .historyList { max-height: 45vh; }
 }
 @media (max-width: 480px) {
