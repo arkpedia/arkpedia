@@ -11,7 +11,69 @@ import {
   useDashboardRequest,
   useUnsavedChangesGuard,
 } from './DashboardRequest';
+import { EmptyState, SaveBar, Skeleton, StatusPill, StepTrack, type TrackStep } from './admin/AdminKit';
+import { useAdminNotify } from './admin/AdminNotifications';
+import NavPageIcon from './admin/NavPageIcon';
 import styles from './PageVisibility.module.css';
+
+const TEXT = {
+  listedNow: 'Listed now',
+  unlistedNow: 'Unlisted now',
+  listedMeans: 'In the menus, the search and the sitemap.',
+  unlistedMeans: 'Opens by direct link only: kept out of the menus, the search and the sitemap.',
+  open: 'Open page',
+  listing: 'Listing',
+  showAt: 'Show at (UTC)',
+  hideAt: 'Hide at (UTC)',
+  scheduleHelp: 'Set either time or both.',
+  scheduleInvalid: 'Enter a show or hide time. When both are set, show must come first.',
+  schedule: 'Schedule',
+  hidden: 'Hidden',
+  listed: 'Listed',
+  hiddenAgain: 'Hidden again',
+  untilThen: 'Until then',
+  noEnd: 'No end set',
+  save: 'Save visibility',
+  saving: 'Saving…',
+  saved: 'Saved',
+  dirty: 'Unsaved changes',
+  idle: 'No unsaved changes',
+  discard: 'Discard edits',
+  reload: 'Reload settings',
+  savedLine: 'Page visibility saved.',
+  savedUnconfirmed: 'Page visibility saved. Live page refresh could not be confirmed; it will update on the next scheduled refresh.',
+  saveFailed: 'Page visibility could not be saved.',
+  reloaded: 'Reloaded latest settings.',
+  reloadFailed: 'Could not reload this page’s visibility settings.',
+  heading: 'Unlisted pages',
+  intro: 'Unlisted pages are available by direct link. To unlist a listed page, select it in Menu layout.',
+  loading: 'Loading page visibility…',
+  unavailable: 'Page visibility is unavailable.',
+  retry: 'Retry',
+  emptyTitle: 'No unlisted or scheduled pages.',
+  emptyBody: 'Select any page in Menu layout to unlist or schedule it.',
+  noticeListed: (title: string) => `${title} is listed`,
+  noticeUnlisted: (title: string) => `${title} is unlisted`,
+  noticeScheduled: (title: string) => `${title}: schedule saved`,
+  noticeFailed: (title: string) => `${title}: visibility not saved`,
+  noticeUnconfirmed: 'The live page refresh could not be confirmed; it updates on the next scheduled refresh.',
+} as const;
+
+const when = (time: number) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(time));
+
+/** A scheduled page's course, with where it stands now: hidden, listed, hidden again. */
+function scheduleSteps(setting: PageVisibilitySetting, now: number): TrackStep[] {
+  const { showAt, hideAt } = setting;
+  const shown = showAt === null || now >= showAt;
+  const over = hideAt !== null && now >= hideAt;
+  const steps: TrackStep[] = [];
+  if (showAt !== null) steps.push({ label: TEXT.hidden, note: TEXT.untilThen, state: shown ? 'done' : 'waiting' });
+  steps.push({ label: TEXT.listed, note: showAt === null ? undefined : <time dateTime={new Date(showAt).toISOString()}>{when(showAt)}</time>,
+    state: over ? 'done' : shown ? 'current' : 'todo' });
+  steps.push({ label: TEXT.hiddenAgain, note: hideAt === null ? TEXT.noEnd : <time dateTime={new Date(hideAt).toISOString()}>{when(hideAt)}</time>,
+    state: over ? 'current' : 'todo' });
+  return steps;
+}
 
 export const PAGE_VISIBILITY_SAVED_EVENT = 'arkpedia:page-visibility-saved';
 
@@ -41,7 +103,10 @@ function PageVisibilityRow({
   onDirtyChange?: (id: PageVisibilitySetting['id'], dirty: boolean) => void;
 }) {
   const request = useDashboardRequest();
+  const notify = useAdminNotify();
   const [saved, setSaved] = useState(initial);
+  // Set by a save the server accepted and cleared by the next edit: the bar's "Saved".
+  const [landed, setLanded] = useState(false);
   const [mode, setMode] = useState(saved.mode);
   const [show, setShow] = useState(utcInput(saved.showAt));
   const [hide, setHide] = useState(utcInput(saved.hideAt));
@@ -89,6 +154,7 @@ function PageVisibilityRow({
     setShow(utcInput(saved.showAt));
     setHide(utcInput(saved.hideAt));
     setConflict(false);
+    setLanded(false);
     setNotice('');
   }
 
@@ -98,7 +164,7 @@ function PageVisibilityRow({
     try {
       const fresh = await reloadRow(id);
       if (!fresh) {
-        setNotice('Could not reload this page’s visibility settings.');
+        setNotice(TEXT.reloadFailed);
         return;
       }
       setSaved(fresh);
@@ -107,7 +173,8 @@ function PageVisibilityRow({
       setHide(utcInput(fresh.hideAt));
       setConflict(false);
       setNow(Date.now());
-      setNotice('Reloaded latest settings.');
+      setLanded(false);
+      setNotice(TEXT.reloaded);
     } finally {
       setBusy(false);
     }
@@ -123,7 +190,7 @@ function PageVisibilityRow({
       const result = await readDashboardJson<PageVisibilityResponse>(response);
       if (!response.ok || !result || !('id' in result)) {
         setConflict(response.status === 409);
-        throw new Error(dashboardErrorMessage(response, result, 'Page visibility could not be saved.'));
+        throw new Error(dashboardErrorMessage(response, result, TEXT.saveFailed));
       }
       const nextSaved: PageVisibilitySetting = {
         id: result.id,
@@ -138,16 +205,24 @@ function PageVisibilityRow({
       setShow(utcInput(nextSaved.showAt));
       setHide(utcInput(nextSaved.hideAt));
       setConflict(false);
-      setNow(Date.now());
-      setNotice(
-        result.refreshed === false
-          ? 'Page visibility saved. Live page refresh could not be confirmed; it will update on the next scheduled refresh.'
-          : 'Page visibility saved.',
-      );
+      const at = Date.now();
+      setNow(at);
+      setLanded(true);
+      setNotice(result.refreshed === false ? TEXT.savedUnconfirmed : TEXT.savedLine);
+      // Said from the setting the server returned, not from what was asked for.
+      notify({
+        tone: 'success',
+        title: nextSaved.mode === 'scheduled' ? TEXT.noticeScheduled(page.title)
+          : pageIsListed(nextSaved, at) ? TEXT.noticeListed(page.title) : TEXT.noticeUnlisted(page.title),
+        detail: result.refreshed === false ? TEXT.noticeUnconfirmed : undefined,
+        link: { href: publicSiteOrigin(sample) + page.href, label: TEXT.open },
+      });
       window.dispatchEvent(new CustomEvent<PageVisibilitySetting>(PAGE_VISIBILITY_SAVED_EVENT, { detail: nextSaved }));
       window.dispatchEvent(new Event('arkpedia:navigation-saved'));
     } catch (error) {
-      setNotice(error instanceof Error && error.message || 'Page visibility could not be saved.');
+      const reason = error instanceof Error && error.message || TEXT.saveFailed;
+      setNotice(reason);
+      notify({ tone: 'error', title: TEXT.noticeFailed(page.title), detail: reason });
     } finally {
       setBusy(false);
     }
@@ -156,52 +231,50 @@ function PageVisibilityRow({
   const showPreview = show ? formatLocalTimePreview(show) : null;
   const hidePreview = hide ? formatLocalTimePreview(hide) : null;
 
-  return <form aria-label={page.title} className={embedded ? styles.inline : styles.row} onSubmit={event => {
+  const listed = pageIsListed(saved, now);
+  const change = () => { setLanded(false); setNotice(''); };
+
+  return <form aria-label={page.title} className={embedded ? styles.inline : `panel ${styles.card}`} data-admin-entry={embedded ? undefined : ''} onSubmit={event => {
     event.preventDefault();
     if (valid && dirty && !busy && !conflict) void save();
   }}>
     <div className={styles.page}>
+      {!embedded && <NavPageIcon href={page.href} className={styles.icon} />}
       <div className={styles.identity}>
         {!embedded && <h3 className="entity-title entity-title-xs">{page.title}</h3>}
-        <div className={styles.meta}>
-          <code>{page.href}</code>
-          <span>{pageIsListed(saved, now) ? 'Listed now' : 'Unlisted now'}</span>
-        </div>
+        <code>{page.href}</code>
       </div>
+      <StatusPill tone={listed ? 'live' : 'muted'}>{listed ? TEXT.listedNow : TEXT.unlistedNow}</StatusPill>
       <a className="ghost btn-sm" href={publicSiteOrigin(sample) + page.href} target="_blank" rel="noreferrer"
-        aria-label={`Open ${page.title}`}>Open page <ExternalLinkIcon /></a>
+        aria-label={`Open ${page.title}`}>{TEXT.open} <ExternalLinkIcon /></a>
     </div>
+    <p className={`sub ${styles.means}`}>{listed ? TEXT.listedMeans : TEXT.unlistedMeans}</p>
+    {saved.mode === 'scheduled' && <StepTrack label={TEXT.schedule} steps={scheduleSteps(saved, now)} />}
     <fieldset disabled={busy} className={styles.fields}>
-      <div className={styles.listing}>
-        <label>{embedded ? 'Listing' : <span className="visually-hidden">Listing</span>}<StyledSelect label="Listing" value={mode} options={modes}
-          onChange={value => { setMode(value as VisibilityMode); setNotice(''); }} /></label>
-        {dirty && !conflict && (
-          <button type="button" className="ghost btn-sm" onClick={discard}>Discard edits</button>
-        )}
-        <button type="submit" className="primary btn-sm" disabled={!valid || !dirty || conflict}>Save visibility</button>
-        {conflict && <button type="button" className="ghost btn-sm" onClick={() => void reloadThisRow()}>Reload settings</button>}
-      </div>
+      <label className={styles.listing}>{TEXT.listing}<StyledSelect label={TEXT.listing} value={mode} options={modes}
+        onChange={value => { setMode(value as VisibilityMode); change(); }} /></label>
       {mode === 'scheduled' && <div className={styles.schedule}>
         <label>
-          Show at (UTC)
+          {TEXT.showAt}
           <input className="datetime-input" type="datetime-local" value={show} onChange={event => {
-            setShow(event.target.value); setNotice('');
+            setShow(event.target.value); change();
           }} />
           {showPreview && <span className={`sub ${styles.timePreview}`}>{showPreview}</span>}
         </label>
         <label>
-          Hide at (UTC)
+          {TEXT.hideAt}
           <input className="datetime-input" type="datetime-local" value={hide} onChange={event => {
-            setHide(event.target.value); setNotice('');
+            setHide(event.target.value); change();
           }} />
           {hidePreview && <span className={`sub ${styles.timePreview}`}>{hidePreview}</span>}
         </label>
-        <small className="sub">
-          {valid ? 'Set either time or both.' : 'Enter a show or hide time. When both are set, show must come first.'}
-        </small>
+        <small className="sub">{valid ? TEXT.scheduleHelp : TEXT.scheduleInvalid}</small>
       </div>}
     </fieldset>
-    <span className={styles.feedback} role="status">{notice}</span>
+    <SaveBar inline dirty={dirty} saving={busy} saved={landed} subject={page.title} saveLabel={TEXT.save} savingLabel={TEXT.saving}
+      savedLabel={TEXT.saved} dirtyLabel={TEXT.dirty} idleLabel={TEXT.idle} discardLabel={TEXT.discard} onDiscard={discard} disabled={!valid || conflict}
+      action={conflict ? <button type="button" className="primary btn-sm" onClick={() => void reloadThisRow()}>{TEXT.reload}</button> : undefined} />
+    <span className={landed && notice === TEXT.savedLine ? 'visually-hidden' : styles.feedback} role="status">{notice}</span>
   </form>;
 }
 
@@ -243,7 +316,7 @@ export default function PageVisibility({
         const response = await request('/api/dashboard/page-visibility', { cache: 'no-store', signal: controller.signal });
         const body = await readDashboardJson<PageVisibilitySetting[]>(response);
         if (!response.ok || !Array.isArray(body)) {
-          throw new Error(dashboardErrorMessage(response, body, 'Page visibility is unavailable.'));
+          throw new Error(dashboardErrorMessage(response, body, TEXT.unavailable));
         }
         if (!controller.signal.aborted) {
           setSettings(body);
@@ -251,7 +324,7 @@ export default function PageVisibility({
         }
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err instanceof Error && err.message || 'Page visibility is unavailable.');
+          setError(err instanceof Error && err.message || TEXT.unavailable);
         }
       }
     }
@@ -295,15 +368,15 @@ export default function PageVisibility({
   const rows = settings === null ? null : href ? [settings.find(row => row.id === visibilityId(href)) ?? defaultPageVisibility(visibilityId(href))]
     : settings.filter(row => unlistedIds.includes(row.id));
 
-  return <section aria-label="Page visibility" className={href ? undefined : `panel ${styles.panel}`}>
+  return <section aria-label="Page visibility" className={href ? undefined : styles.list}>
     {!href && <div className={styles.heading}>
-      <h2 className="section-title">Unlisted pages</h2>
-      <p className="sub">Unlisted pages are available by direct link. To unlist a listed page, select it in Menu layout.</p>
+      <h2 className="section-title">{TEXT.heading}</h2>
+      <p className="sub">{TEXT.intro}</p>
     </div>}
-    {error ? <p role="alert">{error} <button type="button" className="ghost btn-sm" onClick={reload}>Retry</button></p>
-      : rows === null ? <p role="status">Loading page visibility…</p>
-      : !rows.length ? <p className="sub">No unlisted or scheduled pages. Select any page in Menu layout to unlist or schedule it.</p>
-      : rows.map(setting => <PageVisibilityRow
+    {error ? <p role="alert">{error} <button type="button" className="ghost btn-sm" onClick={reload}>{TEXT.retry}</button></p>
+      : rows === null ? <><p role="status" className="visually-hidden">{TEXT.loading}</p><Skeleton height={href ? 150 : 190} /></>
+      : !rows.length ? <div className="panel"><EmptyState title={TEXT.emptyTitle}>{TEXT.emptyBody}</EmptyState></div>
+      : <div className={href ? undefined : styles.cards}>{rows.map(setting => <PageVisibilityRow
           key={setting.id}
           initial={setting}
           reloadRow={reloadRow}
@@ -311,6 +384,6 @@ export default function PageVisibility({
           embedded={!!href}
           onSaved={updateSetting}
           onDirtyChange={handleRowDirty}
-        />)}
+        />)}</div>}
   </section>;
 }

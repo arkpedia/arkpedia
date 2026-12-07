@@ -38,11 +38,12 @@ export function EmptyState({ title, children, art }: { title: string; children?:
 }
 
 /** A row action: an icon with its name shown on hover and on keyboard focus. `label` is the
- *  accessible name ("Edit Seasonal guide"); `tip` is the short word shown ("Edit"). */
-export function IconAction({ label, tip = label, icon, onClick, disabled = false, danger = false }: {
-  label: string; tip?: string; icon: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean;
+ *  accessible name ("Edit Seasonal guide"); `tip` is the short word shown ("Edit"). A button
+ *  at the end of its row sets `edge`, so its tip stays inside the row instead of widening the page. */
+export function IconAction({ label, tip = label, icon, onClick, disabled = false, danger = false, edge = false }: {
+  label: string; tip?: string; icon: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean; edge?: boolean;
 }) {
-  return <button type="button" className={`ghost btn-icon ${styles.iconAction}`} data-admin-tip data-danger={danger || undefined}
+  return <button type="button" className={`ghost btn-icon ${styles.iconAction}`} data-admin-tip data-danger={danger || undefined} data-edge={edge || undefined}
     data-tip={tip} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>;
 }
 
@@ -51,25 +52,35 @@ export const ADMIN_ICON = {
   restore: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900" /><path d="M4 4v5h5" /></svg>,
   remove: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h14" /><path d="M10 7V5h4v2" /><path d="M7 7l1 12h8l1-12" /><path d="M10 11v5M14 11v5" /></svg>,
   publish: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></svg>,
+  up: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6" /></svg>,
+  down: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6" /></svg>,
+  earlier: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>,
+  later: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>,
+  refresh: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.300" /><path d="M4 12a8 8 0 0 1 14-5.300" /><path d="M18 3v4h-4" /><path d="M6 21v-4h4" /></svg>,
+  duplicate: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.500" /><path d="M16 8V5.500A1.500 1.500 0 0 0 14.500 4h-9A1.500 1.500 0 0 0 4 5.500v9A1.500 1.500 0 0 0 5.500 16H8" /></svg>,
+  history: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900" /><path d="M4 4v5h5" /><path d="M12 8v4.500l3 1.800" /></svg>,
+  grip: <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.500" /><circle cx="15" cy="6" r="1.500" /><circle cx="9" cy="12" r="1.500" /><circle cx="15" cy="12" r="1.500" /><circle cx="9" cy="18" r="1.500" /><circle cx="15" cy="18" r="1.500" /></svg>,
 } as const;
 
 export interface TrackStep {
   label: string;
   /** A short line under the label: a date, a count, a reason. */
   note?: ReactNode;
-  /** `done` is behind, `current` is where it stands, `waiting` is current but held, `todo` is ahead. */
-  state: 'done' | 'current' | 'waiting' | 'todo';
+  /** `done` is behind, `current` is where it stands, `waiting` is current but held, `failed`
+   *  is where it stopped, `todo` is ahead. */
+  state: 'done' | 'current' | 'waiting' | 'failed' | 'todo';
 }
 
-const TRACK_STATE: Record<TrackStep['state'], string> = { done: ', done', current: ', current step', waiting: ', on hold', todo: '' };
+const TRACK_STATE: Record<TrackStep['state'], string> = { done: ', done', current: ', current step', waiting: ', on hold', failed: ', failed', todo: '' };
+const TRACK_HERE: ReadonlySet<TrackStep['state']> = new Set(['current', 'waiting', 'failed']);
 
 /** The steps something moves through, on one line, with where it stands marked. */
 export function StepTrack({ label, steps }: { label: string; steps: readonly TrackStep[] }) {
   return <ol className={styles.track} aria-label={label} style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-    {steps.map((step, index) => <li key={step.label} data-state={step.state} aria-current={step.state === 'current' || step.state === 'waiting' ? 'step' : undefined}>
+    {steps.map((step, index) => <li key={step.label} data-state={step.state} aria-current={TRACK_HERE.has(step.state) ? 'step' : undefined}>
       <span className={styles.trackMark} aria-hidden="true">{step.state === 'done'
         ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>
-        : index + 1}</span>
+        : step.state === 'failed' ? '!' : index + 1}</span>
       <span className={styles.trackLabel}>{step.label}<span className="visually-hidden">{TRACK_STATE[step.state]}</span></span>
       {step.note && <span className={styles.trackNote}>{step.note}</span>}
     </li>)}

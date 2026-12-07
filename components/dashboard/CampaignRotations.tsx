@@ -5,7 +5,37 @@ import { sponsorCampaignsFor, type SponsorCampaign, type SponsorCampaignTable } 
 import { maxTurnSeconds, rotationLabels, rotationSlots, rotationTurns, type RotationPlan, type RotationPlans, type RotationSlot, type RotationTurn } from '@/lib/sponsors/rotation';
 import { campaignLabel } from './CampaignEditor';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
-import styles from './CampaignEditor.module.css';
+import { ADMIN_ICON, EmptyState, IconAction, SaveBar, Skeleton } from './admin/AdminKit';
+import { useAdminNotify } from './admin/AdminNotifications';
+import styles from './CampaignRotations.module.css';
+
+const TEXT = {
+  intro: 'Each slot shows its banners in turn. Set how long each one stays, their order, and which take part.',
+  perLoop: (seconds: number) => `${seconds} seconds per loop`,
+  single: 'One banner · shown continuously',
+  none: 'No banners in rotation.',
+  emptyTitle: 'No banner runs here now.',
+  emptyBody: 'A campaign placed in this slot appears here while it is live.',
+  seconds: 'Seconds',
+  include: 'Include',
+  earlier: 'Earlier',
+  later: 'Later',
+  save: 'Save rotation',
+  saving: 'Saving…',
+  saved: 'Saved',
+  dirty: 'Unsaved changes',
+  idle: 'No unsaved changes',
+  discard: 'Discard edits',
+  savedLine: 'Rotation saved.',
+  saveFailed: 'Could not save the rotation.',
+  unconfirmed: 'Could not confirm the save. Reload to check.',
+  conflict: 'Another editor saved this rotation. Discard edits to load their changes.',
+  loading: 'Loading current rotation…',
+  loadFailed: 'Could not refresh the current rotation.',
+  retry: 'Retry',
+  noticeSaved: (slot: string) => `${slot}: rotation saved`,
+  noticeFailed: (slot: string) => `${slot}: rotation not saved`,
+} as const;
 
 interface RotationCatalog { table: SponsorCampaignTable; plans: RotationPlans }
 const emptyPlan: RotationPlan = { revision: 0, turns: [] };
@@ -14,14 +44,16 @@ function PlacementRotation({ slot, eligible, plan, refresh, saved }: {
   slot: RotationSlot; eligible: SponsorCampaign[]; plan: RotationPlan; refresh: () => void; saved: (plan: RotationPlan) => void;
 }) {
   const fetch = useDashboardRequest();
+  const notify = useAdminNotify();
   const [draft, setDraft] = useState<RotationPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  // Set by a save the server accepted and cleared by the next edit: the bar's "Saved".
+  const [landed, setLanded] = useState(false);
   useUnsavedChangesGuard(!!draft);
   const turns = rotationTurns(eligible.map(c => c.id), draft?.turns ?? plan.turns);
-  const shown = draft ? turns : turns.filter(t => t.enabled);
   const included = turns.filter(t => t.enabled);
+  const total = included.reduce((sum, t) => sum + t.seconds, 0);
   const label = rotationLabels[slot];
   const conflict = !!draft && draft.revision !== plan.revision;
 
@@ -32,7 +64,7 @@ function PlacementRotation({ slot, eligible, plan, refresh, saved }: {
     const pending = [...next];
     const merged = prior.turns.map(turn => ids.has(turn.id) ? pending.shift()! : turn);
     setDraft({ revision: prior.revision, turns: [...merged, ...pending] });
-    setMessage(''); setError('');
+    setLanded(false); setError('');
   }
 
   function move(index: number, direction: number) {
@@ -44,54 +76,66 @@ function PlacementRotation({ slot, eligible, plan, refresh, saved }: {
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!draft || busy || conflict) return;
-    setBusy(true); setMessage(''); setError('');
+    setBusy(true); setError('');
     try {
       const response = await fetch('/api/dashboard/campaigns', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'rotation', slot, revision: draft.revision, turns: draft.turns }) });
       const result = await readDashboardJson<RotationPlan>(response);
       if (!response.ok || !result) {
         if (response.status === 409) refresh();
-        throw new Error(dashboardErrorMessage(response, result, 'Could not save the rotation.'));
+        throw new Error(dashboardErrorMessage(response, result, TEXT.saveFailed));
       }
-      saved(result); setDraft(null); setMessage('Rotation saved.');
-    } catch (e) { setError(e instanceof Error ? e.message : 'Could not confirm the save. Reload to check.'); }
-    finally { setBusy(false); }
+      saved(result); setDraft(null); setLanded(true);
+      const loop = rotationTurns(eligible.map(c => c.id), result.turns).filter(t => t.enabled);
+      notify({ tone: 'success', title: TEXT.noticeSaved(label),
+        detail: loop.length > 1 ? TEXT.perLoop(loop.reduce((sum, t) => sum + t.seconds, 0)) : loop.length ? TEXT.single : TEXT.none });
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : TEXT.unconfirmed;
+      setError(reason);
+      notify({ tone: 'error', title: TEXT.noticeFailed(label), detail: reason });
+    } finally { setBusy(false); }
   }
 
-  return <section className={'panel ' + styles.dashboardSection} aria-label={label + ' rotation'}>
-    <div className={styles.guideHeading}>
+  const art = (campaign: SponsorCampaign, alt: string) => <ContentImg src={campaign.image} alreadyPinned={campaign.image.startsWith('https://')}
+    alt={alt} width={campaign.width} height={campaign.height} />;
+
+  return <section className={'panel ' + styles.slot} aria-label={label + ' rotation'}>
+    <div className={styles.slotHead}>
       <h2 className="section-title">{label}</h2>
-      {!draft && <button type="button" className="btn-sm" onClick={() => edit(turns)} disabled={!turns.length}>Edit rotation</button>}
+      <p className="sub">{included.length > 1 ? TEXT.perLoop(total) : included.length === 1 ? TEXT.single : TEXT.none}</p>
     </div>
-    {included.length > 1 && <p className="sub">{included.reduce((total, t) => total + t.seconds, 0)} seconds per loop</p>}
-    {included.length === 1 && <p className="sub">One banner · shown continuously</p>}
-    {!included.length && <p>No banners in rotation.</p>}
-    <form onSubmit={save}>
-      <fieldset className={styles.rotationFields} disabled={busy}>
-        <ol className={styles.rotationList}>{shown.map((turn, index) => {
-          const campaign = eligible.find(c => c.id === turn.id)!;
-          const name = campaignLabel(campaign);
-          return <li key={turn.id}>
-            <ContentImg src={campaign.image} alreadyPinned={campaign.image.startsWith('https://')} alt={campaign.alt} width={campaign.width} height={campaign.height} />
-            <div><strong>{name}</strong> {!draft && <span className="sub">· {turn.seconds} s</span>}</div>
-            {draft && <div className={styles.rotationControls}>
-              <label>Seconds<NumberInput className="number-input" aria-label={name + ' seconds'} value={turn.seconds} min={1} max={maxTurnSeconds} step={1} required
-                onChange={e => edit(turns.map(t => t.id === turn.id ? { ...t, seconds: e.target.valueAsNumber } : t))} /></label>
-              <button type="button" className="btn-sm" disabled={index === 0} aria-label={'Move ' + name + ' earlier'} onClick={() => move(index, -1)}>↑</button>
-              <button type="button" className="btn-sm" disabled={index === turns.length - 1} aria-label={'Move ' + name + ' later'} onClick={() => move(index, 1)}>↓</button>
-              <label className="check"><input type="checkbox" checked={turn.enabled} aria-label={'Include ' + name}
-                onChange={e => edit(turns.map(t => t.id === turn.id ? { ...t, enabled: e.target.checked } : t))} />Include</label>
-            </div>}
-          </li>;
-        })}</ol>
-        {draft && <div className={styles.actions}>
-          <button type="submit" className="primary btn-sm" disabled={conflict}>Save rotation</button>
-          <button type="button" className="ghost" onClick={() => { setDraft(null); setError(''); refresh(); }}>Discard edits</button>
-        </div>}
-      </fieldset>
-    </form>
-    {(error || conflict) && <p role="alert">{conflict ? 'Another editor saved this rotation. Discard edits to load their changes.' : error}</p>}
-    {message && <p role="status">{message}</p>}
+    {turns.length ? <>
+      {/* One loop, drawn to scale: each banner as wide as its share of the time. */}
+      {included.length > 0 && <div className={styles.loop} aria-hidden="true">{included.map(turn => <span key={turn.id} className={styles.loopTurn} style={{ flexGrow: turn.seconds }}>
+        {art(eligible.find(c => c.id === turn.id)!, '')}
+        {included.length > 1 && <span>{turn.seconds} s</span>}
+      </span>)}</div>}
+      <form className={styles.form} onSubmit={save}>
+        <fieldset className={styles.fields} disabled={busy}>
+          <ol className={styles.turns}>{turns.map((turn, index) => {
+            const campaign = eligible.find(c => c.id === turn.id)!;
+            const name = campaignLabel(campaign);
+            return <li key={turn.id} data-off={!turn.enabled || undefined}>
+              {art(campaign, campaign.alt)}
+              <strong className={styles.turnName}>{name}</strong>
+              <div className={styles.controls}>
+                <label>{TEXT.seconds}<NumberInput className="number-input" aria-label={name + ' seconds'} value={turn.seconds} min={1} max={maxTurnSeconds} step={1} required
+                  onChange={e => edit(turns.map(t => t.id === turn.id ? { ...t, seconds: e.target.valueAsNumber } : t))} /></label>
+                <IconAction label={'Move ' + name + ' earlier'} tip={TEXT.earlier} icon={ADMIN_ICON.up} disabled={index === 0} onClick={() => move(index, -1)} />
+                <IconAction label={'Move ' + name + ' later'} tip={TEXT.later} icon={ADMIN_ICON.down} disabled={index === turns.length - 1} onClick={() => move(index, 1)} />
+                <label className="check"><input type="checkbox" checked={turn.enabled} aria-label={'Include ' + name}
+                  onChange={e => edit(turns.map(t => t.id === turn.id ? { ...t, enabled: e.target.checked } : t))} />{TEXT.include}</label>
+              </div>
+            </li>;
+          })}</ol>
+        </fieldset>
+        <SaveBar inline dirty={!!draft} saving={busy} saved={landed} subject={label} saveLabel={TEXT.save} savingLabel={TEXT.saving}
+          savedLabel={TEXT.saved} dirtyLabel={TEXT.dirty} idleLabel={TEXT.idle} discardLabel={TEXT.discard} disabled={conflict}
+          onDiscard={() => { setDraft(null); setError(''); setLanded(false); refresh(); }} />
+      </form>
+    </> : <EmptyState title={TEXT.emptyTitle}>{TEXT.emptyBody}</EmptyState>}
+    {(error || conflict) && <p role="alert">{conflict ? TEXT.conflict : error}</p>}
+    {landed && <p role="status" className="visually-hidden">{TEXT.savedLine}</p>}
   </section>;
 }
 
@@ -109,10 +153,10 @@ export default function CampaignRotations({ active }: { active: boolean }) {
       try {
         const response = await fetch('/api/dashboard/campaigns?view=rotation', { cache: 'no-store', signal: controller.signal });
         const result = await readDashboardJson<RotationCatalog>(response);
-        if (!response.ok || !result) throw new Error(dashboardErrorMessage(response, result, 'Could not refresh the current rotation.'));
+        if (!response.ok || !result) throw new Error(dashboardErrorMessage(response, result, TEXT.loadFailed));
         if (!controller.signal.aborted) { setCatalog(result); setNow(Date.now()); setError(''); }
       } catch (err) {
-        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Could not refresh the current rotation.');
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : TEXT.loadFailed);
       }
     }
     void load();
@@ -128,10 +172,12 @@ export default function CampaignRotations({ active }: { active: boolean }) {
     const timer = window.setTimeout(() => setNow(Date.now()), Math.min(Math.max(0, next - Date.now()), 2147483647));
     return () => window.clearTimeout(timer);
   }, [active, catalog, now]);
-  return <section className={styles.workspace}>
-    {error && <p role="alert">{error} <button type="button" className="btn-sm" onClick={refresh}>Retry</button></p>}
-    {!catalog && !error && <p role="status">Loading current rotation…</p>}
-    {catalog && <div className={styles.rotationGrid}>{rotationSlots.map(slot => <PlacementRotation key={slot} slot={slot}
+  return <section className={styles.root}>
+    <p className="sub">{TEXT.intro}</p>
+    {error && <p role="alert">{error} <button type="button" className="btn-sm" onClick={refresh}>{TEXT.retry}</button></p>}
+    {!catalog && !error && <div className={styles.grid}><p role="status" className="visually-hidden">{TEXT.loading}</p>
+      {rotationSlots.map(slot => <Skeleton key={slot} height={260} />)}</div>}
+    {catalog && <div className={styles.grid}>{rotationSlots.map(slot => <PlacementRotation key={slot} slot={slot}
       eligible={sponsorCampaignsFor({ ...catalog.table, rotations: undefined }, slot, now)}
       plan={catalog.plans[slot] ?? emptyPlan} refresh={refresh} saved={plan => {
         setCatalog(current => current && { ...current, plans: { ...current.plans, [slot]: plan } });

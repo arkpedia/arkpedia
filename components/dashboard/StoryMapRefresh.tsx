@@ -3,30 +3,52 @@ import {
   STORY_MAP_REFRESH_PATH, STORY_MAP_TEXT as TEXT, storyMapPhaseMoving,
   type StoryMapPhase, type StoryMapRefreshStatus,
 } from '@/lib/dashboard/storyMapRefresh';
-import { dashboardErrorMessage, readDashboardJson, useDashboardRequest } from './DashboardRequest';
-import styles from './CampaignEditor.module.css';
+import { dashboardErrorMessage, publicSiteOrigin, readDashboardJson, useDashboardRequest } from './DashboardRequest';
+import { Skeleton, StatusPill, StepTrack, type PillTone, type TrackStep } from './admin/AdminKit';
+import { useAdminNotify } from './admin/AdminNotifications';
+import styles from './PageMaintenance.module.css';
 
 const POLL_MS = 15_000;
 /** After a start, how long the tab waits for GitHub to list the new run before saying so. */
 const START_GRACE_MS = 120_000;
 
-const TONE: Record<StoryMapPhase, 'live' | 'waiting' | 'ended' | undefined> = {
-  unconfigured: 'ended',
-  idle: undefined,
+// Teal is running or done, amber is held, red stopped.
+const TONE: Record<StoryMapPhase, PillTone> = {
+  unconfigured: 'muted',
+  idle: 'muted',
   queued: 'waiting',
-  importing: 'waiting',
-  'import-failed': 'ended',
+  importing: 'live',
+  'import-failed': 'danger',
   unchanged: 'live',
   'waiting-compile': 'waiting',
-  compiling: 'waiting',
-  'compile-failed': 'ended',
+  compiling: 'live',
+  'compile-failed': 'danger',
   published: 'waiting',
   live: 'live',
 };
 
+type StepState = TrackStep['state'];
+/** Where each of the three steps stands in a phase: the import, the compile, the Story page. */
+const STEPS: Record<StoryMapPhase, readonly [StepState, StepState, StepState]> = {
+  unconfigured: ['todo', 'todo', 'todo'],
+  idle: ['todo', 'todo', 'todo'],
+  queued: ['waiting', 'todo', 'todo'],
+  importing: ['current', 'todo', 'todo'],
+  'import-failed': ['failed', 'todo', 'todo'],
+  unchanged: ['done', 'todo', 'todo'],
+  'waiting-compile': ['done', 'waiting', 'todo'],
+  compiling: ['done', 'current', 'todo'],
+  'compile-failed': ['done', 'failed', 'todo'],
+  published: ['done', 'done', 'waiting'],
+  live: ['done', 'done', 'done'],
+};
+
+const started = (at: string) => <time dateTime={at}>{new Date(at).toLocaleString()}</time>;
+
 /** The Maintenance tab's story map refresh: import & compile buttons, and where the last refresh stands. */
-export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { active?: boolean; onStoryRefreshed?: () => void }) {
+export default function StoryMapRefresh({ active = true, sample = false, onStoryRefreshed }: { active?: boolean; sample?: boolean; onStoryRefreshed?: () => void }) {
   const request = useDashboardRequest();
+  const notify = useAdminNotify();
   const [status, setStatus] = useState<StoryMapRefreshStatus>();
   const [busy, setBusy] = useState<'check' | 'start' | 'compile' | 'story' | null>('check');
   const [message, setMessage] = useState('');
@@ -77,6 +99,18 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
     return () => clearTimeout(timer.current);
   }, [active, moving, status, check]);
 
+  // The refresh ends on GitHub's clock, not on a click: say so when this tab watched it
+  // move and then saw it stop. The first read says nothing, however it stands.
+  const seen = useRef<StoryMapPhase | undefined>(undefined);
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = phase;
+    if (!before || !phase || before === phase || !storyMapPhaseMoving(before)) return;
+    if (phase === 'live') notify({ tone: 'success', title: TEXT.notice.live, link: { href: publicSiteOrigin(sample) + '/story', label: TEXT.notice.open } });
+    else if (phase === 'unchanged') notify({ tone: 'info', title: TEXT.notice.unchanged, detail: TEXT.detail.unchanged });
+    else if (phase === 'import-failed' || phase === 'compile-failed') notify({ tone: 'error', title: TEXT.phase[phase], detail: TEXT.detail[phase] });
+  }, [phase, notify, sample]);
+
   async function start() {
     setBusy('start');
     setMessage('');
@@ -87,9 +121,12 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
       const body = await readDashboardJson<{ error?: string }>(response);
       if (!response.ok) throw new Error(dashboardErrorMessage(response, body, 'Could not start the refresh. Check again in a minute.'));
       setStartedAt(Date.now());
+      notify({ tone: 'info', title: TEXT.notice.started, detail: TEXT.notice.startedDetail });
       await check();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not start the refresh.');
+      const reason = error instanceof Error ? error.message : 'Could not start the refresh.';
+      setMessage(reason);
+      notify({ tone: 'error', title: TEXT.notice.notStarted, detail: reason });
     } finally {
       setBusy(null);
     }
@@ -105,9 +142,12 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
       const body = await readDashboardJson<{ error?: string }>(response);
       if (!response.ok) throw new Error(dashboardErrorMessage(response, body, 'Could not start the release compile. Check again in a minute.'));
       setCompileStartedAt(Date.now());
+      notify({ tone: 'info', title: TEXT.notice.compileStarted, detail: TEXT.detail.compiling });
       await check();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not start the release compile.');
+      const reason = error instanceof Error ? error.message : 'Could not start the release compile.';
+      setMessage(reason);
+      notify({ tone: 'error', title: TEXT.notice.compileNotStarted, detail: reason });
     } finally {
       setBusy(null);
     }
@@ -140,56 +180,46 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
   const compileBlocked = importRunning || compileRunning;
   const run = waitingForRun ? null : status?.run;
   const compileRun = waitingForCompile ? null : status?.compileRun;
+  const states = STEPS[phase ?? 'idle'];
+  const steps: TrackStep[] = [
+    { label: TEXT.steps.import, state: states[0], note: run && states[0] !== 'todo' ? started(run.createdAt) : undefined },
+    { label: TEXT.steps.compile, state: states[1], note: compileRun && states[1] !== 'todo' ? started(compileRun.createdAt) : TEXT.steps.compileNote },
+    { label: TEXT.steps.story, state: states[2], note: TEXT.steps.storyNote },
+  ];
   return (
-    <div className={'panel ' + styles.dashboardSection} aria-label="Story map refresh">
-      <div className={styles.maintenanceBar}>
-        <h2 className="section-title">{TEXT.heading}</h2>
-        <div className={styles.pollActions}>
+    <section className={'panel ' + styles.card} aria-label="Story map refresh">
+      <div className={styles.head}>
+        <div>
+          <h2 className="section-title">{TEXT.heading}</h2>
+          <p className="sub">{TEXT.intro}</p>
+        </div>
+        <div className={styles.actions}>
           <button type="button" className="primary btn-sm" disabled={!!busy || !status || !configured || blocked} onClick={() => void start()}>
             {busy === 'start' ? TEXT.starting : TEXT.button}
           </button>
           <button type="button" className="btn btn-sm" disabled={!!busy || !status || !configured || !compileConfigured || compileBlocked} onClick={() => void compile()}>
             {busy === 'compile' ? TEXT.compilingStart : TEXT.compileButton}
           </button>
+          {/* Always here, so the row does not change under the pointer: live once there is a release to show. */}
+          <button type="button" className="btn btn-sm" disabled={!!busy || (phase !== 'published' && phase !== 'live')} onClick={() => void refreshStory()}>
+            {busy === 'story' ? TEXT.refreshingStory : TEXT.refreshStory}
+          </button>
         </div>
       </div>
-      <p className="sub">{TEXT.intro}</p>
       {!configured && <p className="sub">{TEXT.unconfigured}</p>}
       {configured && status && !compileConfigured && <p className="sub">{TEXT.compileUnconfigured}</p>}
       {configured && status?.busy && !moving && <p className="sub">{TEXT.busy} <a href={status.busy.url} target="_blank" rel="noopener noreferrer">{status.busy.title} <span aria-hidden="true">↗</span></a></p>}
-      {phase && configured && (
-        <p role="status">
-          <span className={styles.statusBadge} data-tone={TONE[phase]}>{TEXT.phase[phase]}</span>
+      {!status && busy === 'check' && <Skeleton height={86} />}
+      {phase && configured && <>
+        <StepTrack label={TEXT.track} steps={steps} />
+        <p role="status" className={styles.message}>
+          <StatusPill tone={TONE[phase]}>{TEXT.phase[phase]}</StatusPill>
           {TEXT.detail[phase] && <> <span className="sub">{TEXT.detail[phase]}</span></>}
-          {run && (
-            <>
-              <br />
-              <small className="sub">
-                Started <time dateTime={run.createdAt}>{new Date(run.createdAt).toLocaleString()}</time>
-                {' · '}
-                <a href={run.url} target="_blank" rel="noopener noreferrer">{TEXT.runLink} <span aria-hidden="true">↗</span></a>
-              </small>
-            </>
-          )}
-          {compileRun && (
-            <>
-              <br />
-              <small className="sub">
-                Compile started <time dateTime={compileRun.createdAt}>{new Date(compileRun.createdAt).toLocaleString()}</time>
-                {' · '}
-                <a href={compileRun.url} target="_blank" rel="noopener noreferrer">{TEXT.compileRunLink} <span aria-hidden="true">↗</span></a>
-              </small>
-            </>
-          )}
+          {run && <> <a href={run.url} target="_blank" rel="noopener noreferrer">{TEXT.runLink} <span aria-hidden="true">↗</span></a></>}
+          {compileRun && <> <a href={compileRun.url} target="_blank" rel="noopener noreferrer">{TEXT.compileRunLink} <span aria-hidden="true">↗</span></a></>}
         </p>
-      )}
-      {/* Kept once the release is live too, so the panel does not shrink under the page list. */}
-      {(phase === 'published' || phase === 'live') && (
-        <button type="button" className="btn btn-sm" disabled={!!busy} onClick={() => void refreshStory()}>
-          {busy === 'story' ? TEXT.refreshingStory : TEXT.refreshStory}
-        </button>
-      )}
+      </>}
       {message && <p role="alert">{message}</p>}
-    </div>
+    </section>
   );
 }

@@ -74,6 +74,7 @@
 .iconAction svg { width: 18px; height: 18px; }
 .iconAction[data-danger]:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
 .iconAction::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 5; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); font-family: var(--font-body); font-size: 0.72rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; text-transform: none; white-space: nowrap; color: var(--text-bright); opacity: 0; pointer-events: none; transform: translateX(-50%); }
+.iconAction[data-edge]::after { left: auto; right: 0; transform: none; }
 .iconAction:hover::after, .iconAction:focus-visible::after { opacity: 1; }
 .iconAction:disabled::after { content: none; }
 
@@ -95,5 +96,6 @@
 .track li[data-state="done"] .trackMark { border-color: color-mix(in srgb, var(--cat-green) 55%, transparent); background: color-mix(in srgb, var(--cat-green) 12%, var(--panel)); color: var(--cat-green); }
 .track li[data-state="current"] .trackMark { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
 .track li[data-state="waiting"] .trackMark { border-color: var(--amber); color: var(--amber); }
+.track li[data-state="failed"] .trackMark { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
 .track li[aria-current] .trackLabel { color: var(--text-bright); }
 .track li[aria-current] .trackNote { color: var(--text); }

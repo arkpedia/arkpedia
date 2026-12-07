@@ -1,0 +1,24 @@
+.root { display: grid; gap: var(--heading-gap); min-width: 0; }
+.root > p { margin: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); align-items: start; gap: var(--heading-gap); }
+.slot { display: grid; gap: 12px; min-width: 0; padding: var(--card-inset); }
+.slot h2, .slot p { margin: 0; }
+.slotHead { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+
+/* One loop to scale: a banner's width is its share of the loop's seconds. */
+.loop { display: flex; gap: 2px; height: 48px; overflow: hidden; border: 1px solid var(--line-soft); border-radius: var(--radius-control); background: var(--bg); }
+.loopTurn { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; }
+.loopTurn img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.loopTurn span { position: absolute; inset-inline-end: 4px; bottom: 4px; padding: 0 5px; border-radius: var(--radius-control); background: var(--bg); font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-bright); }
+
+.form, .fields { display: grid; gap: 12px; min-width: 0; }
+.fields { margin: 0; padding: 0; border: 0; }
+.turns { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.turns li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 8px; border: 1px solid var(--line-soft); border-radius: var(--radius); }
+.turns img { display: block; width: 100%; height: auto; max-height: 3.5rem; object-fit: contain; }
+.turns li[data-off] img { opacity: 0.35; }
+.turns li[data-off] .turnName { color: var(--text-faint); }
+.turnName { overflow-wrap: anywhere; }
+.controls { grid-column: 1 / -1; display: flex; align-items: end; flex-wrap: wrap; gap: 6px 10px; }
+.controls label:not(:global(.check)) { display: grid; gap: 4px; }
+.controls input[type="number"] { width: 5rem; }
