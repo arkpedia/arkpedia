@@ -15,6 +15,9 @@ import { resolveNavigation } from '@/lib/nav/navigationSettings';
 import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { useChangelogUnseen } from '@/lib/changelog/seen';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
+import { useSiteLabel, useSiteText } from '@/lib/i18n/useSiteText';
+import { navGroupKey, navItemKey } from '@/lib/nav/strings';
+import { CHROME_TEXT } from './strings';
 
 export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }) {
   const router = useRouter();
@@ -23,6 +26,8 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
      first, the way a menu bar has always worked. */
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const discovery = usePageDiscovery();
+  const t = useSiteText(CHROME_TEXT);
+  const navLabel = useSiteLabel('nav');
   const { groups, loose } = useMemo(() => {
     const navigation = resolveNavigation(discovery.navigation);
     return {
@@ -101,12 +106,12 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
       prefetch={false}
       key={link.href}
       href={link.href}
-      title={iconOnly ? link.label : undefined}
+      title={iconOnly ? navLabel(navItemKey(link.href), link.label) : undefined}
       className={`${className}${iconOnly ? ' site-nav-link-icon-only' : ''}${isActiveLink(link, router.pathname, router.asPath) ? ' active' : ''}`}
     >
       <span className="site-nav-icon" aria-hidden="true">{ICONS[link.icon]}</span>
-      <span className={iconOnly ? 'visually-hidden' : undefined}>{link.label}</span>
-      {link.href === "/whats-new" && changelogUnseen && <span className="nav-new-dot" aria-label="New" />}
+      <span className={iconOnly ? 'visually-hidden' : undefined}>{navLabel(navItemKey(link.href), link.label)}</span>
+      {link.href === "/whats-new" && changelogUnseen && <span className="nav-new-dot" aria-label={t('new')} />}
     </Link>
   );
 
@@ -127,7 +132,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
           <div className="site-nav-links">
             {groups.map((group) => {
               const open = openMenu === group.id;
-              const label = group.label;
+              const label = navLabel(navGroupKey(group.id), group.label);
               /* The menu lights when the page being read is one of its own. */
               const holdsCurrent = group.items.some((l) => isActiveLink(l, router.pathname, router.asPath));
               return (

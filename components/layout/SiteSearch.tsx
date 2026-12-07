@@ -5,6 +5,8 @@ import SearchInput from '@/components/ui/SearchInput';
 import SiteSearchRow from '@/components/search/SiteSearchRow';
 import { searchSite, siteSearchHref, siteSearchJump, siteSearchOffSite, type SiteSearchEntry } from '@/lib/search/siteSearch';
 import { useSiteSearch } from '@/lib/search/useSiteSearch';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { CHROME_TEXT } from './strings';
 
 /** How many rows the pop-up lists; the rest are on /search. */
 const SUGGESTIONS = 10;
@@ -92,6 +94,7 @@ export function useSiteSearchControl(): SiteSearchControl {
 export function SiteSearchTrigger({ variant, control }: { variant: 'bar' | 'mobile'; control: SiteSearchControl }) {
   // Ctrl on the server and everywhere but a Mac, so the first paint never disagrees with it.
   const [mod, setMod] = useState('Ctrl');
+  const t = useSiteText(CHROME_TEXT);
   useEffect(() => {
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setMod('⌘');
   }, []);
@@ -100,8 +103,8 @@ export function SiteSearchTrigger({ variant, control }: { variant: 'bar' | 'mobi
       type="button"
       // btn-bare: a field-like control, not a button, so it takes none of the button voice.
       className={`btn-bare site-search-trigger site-search-trigger-${variant}`}
-      aria-label="Search Arkpedia"
-      title={`Search Arkpedia (${mod === '⌘' ? '⌘' : 'Ctrl'}+K)`}
+      aria-label={t('search.title')}
+      title={t('search.shortcut', { key: mod === '⌘' ? '⌘' : 'Ctrl' })}
       aria-haspopup="dialog"
       aria-expanded={control.open}
       onClick={(event) => {
@@ -126,6 +129,7 @@ export function SiteSearchTrigger({ variant, control }: { variant: 'bar' | 'mobi
  */
 export default function SiteSearchDialog({ control }: { control: SiteSearchControl }) {
   const router = useRouter();
+  const t = useSiteText(CHROME_TEXT);
   const [query, setQuery] = useState('');
   /* The index is fetched the first time the pop-up opens, then kept: a reader who never
      searches never downloads it. */
@@ -154,28 +158,28 @@ export default function SiteSearchDialog({ control }: { control: SiteSearchContr
   if (!control.open) return null;
   return (
     <div className="site-search-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) control.close(); }}>
-      <div className="site-search-dialog" role="dialog" aria-modal="true" aria-label="Search Arkpedia"
+      <div className="site-search-dialog" role="dialog" aria-modal="true" aria-label={t('search.title')}
         onKeyDown={(event) => { if (event.key === 'Tab') event.preventDefault(); }}>
         {/* The field, and on a phone Cancel beside it: there the pop-up is the whole screen, with
             no Esc key and nothing outside it to tap, so this is its way out. Words, not a second
             ×: the field's own × beside it clears the text. */}
         <div className="site-search-dialog-row">
           <SearchInput<Row>
-            label="Search Arkpedia"
+            label={t('search.title')}
             name="site-search"
             className="site-search-dialog-field"
-            placeholder="Operators, stage codes, events, enemies, songs, creators…"
+            placeholder={t('search.placeholder')}
             value={query}
             onChange={setQuery}
             inputRef={control.inputRef}
             suggestions={suggestions}
             getKey={(row) => (isMore(row) ? 'more' : `${row.kind}:${row.href}`)}
             renderSuggestion={(row) => (isMore(row)
-              ? <span className="site-search-more">All {row.count} results for “{q}”</span>
+              ? <span className="site-search-more">{t('search.all', { count: row.count, query: q })}</span>
               : <SiteSearchRow entry={row} />)}
             onPick={(row) => (isMore(row) ? go(siteSearchHref(q)) : pick(row))}
-            suggestLabel="Search results"
-            emptyText={failed ? 'Search is unavailable right now.' : loading ? 'Loading search…' : 'Nothing found.'}
+            suggestLabel={t('search.results')}
+            emptyText={failed ? t('search.unavailable') : loading ? t('search.loading') : t('search.empty')}
             onKeyDown={(event) => {
               if (event.defaultPrevented) return;
               if (event.key === 'Escape') { event.preventDefault(); control.close(); }
@@ -185,13 +189,13 @@ export default function SiteSearchDialog({ control }: { control: SiteSearchContr
               }
             }}
           />
-          <button type="button" className="btn-bare site-search-dialog-close" aria-label="Close search" onClick={() => control.close()}>Cancel</button>
+          <button type="button" className="btn-bare site-search-dialog-close" aria-label={t('search.close')} onClick={() => control.close()}>{t('search.cancel')}</button>
         </div>
-        {!q && <p className="site-search-dialog-hint">Try an operator, a stage code like 1-7, an event, an enemy, a song or a YouTube or Twitch creator.</p>}
+        {!q && <p className="site-search-dialog-hint">{t('search.hint')}</p>}
         <div className="site-search-dialog-keys" aria-hidden="true">
-          <span><kbd>↑</kbd><kbd>↓</kbd> Move</span>
-          <span><kbd>Enter</kbd> Open</span>
-          <span><kbd>Esc</kbd> Close</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> {t('search.keyMove')}</span>
+          <span><kbd>Enter</kbd> {t('search.keyOpen')}</span>
+          <span><kbd>Esc</kbd> {t('search.keyClose')}</span>
         </div>
       </div>
     </div>

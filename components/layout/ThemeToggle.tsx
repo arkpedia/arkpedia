@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import Image from '@/components/content/ContentImage';
 import { THEME_COLOR } from '@/lib/nav/themeColor';
 import { CLOUD_RESTORED_EVENT } from '@/lib/cloud-account/events';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { CHROME_TEXT } from './strings';
 
 export default function ThemeToggle({ menu = false }: { menu?: boolean }) {
   const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
+  const t = useSiteText(CHROME_TEXT);
 
   useEffect(() => {
     const read = () => setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
@@ -36,20 +39,20 @@ export default function ThemeToggle({ menu = false }: { menu?: boolean }) {
   // Avoid a server/client mismatch -- render nothing until mounted,
   // since the real theme can only be known client-side. Disabled so the
   // placeholder isn't a dead control in the tab order for that moment.
-  if (!theme) return <button type="button" className={menu ? 'theme-toggle theme-toggle-menu btn-bare site-nav-popitem' : 'theme-toggle'} aria-label="Toggle theme" disabled />;
+  if (!theme) return <button type="button" className={menu ? 'theme-toggle theme-toggle-menu btn-bare site-nav-popitem' : 'theme-toggle'} aria-label={t('theme.toggle')} disabled />;
 
   return (
     <button
       type="button"
       className={menu ? 'theme-toggle theme-toggle-menu btn-bare site-nav-popitem' : 'theme-toggle'}
       onClick={toggle}
-      aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-      title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+      aria-label={theme === 'light' ? t('theme.toDark') : t('theme.toLight')}
+      title={theme === 'light' ? t('theme.toDark') : t('theme.toLight')}
     >
       {/* Decorative -- the button's aria-label already names the action, and a
           second name from alt made screen readers announce it twice. */}
       <Image src="/six-star-icons/Suzuran - Base.webp" alt="" width={22} height={22} />
-      {menu && <span>{theme === 'light' ? 'Light mode' : 'Dark mode'}</span>}
+      {menu && <span>{theme === 'light' ? t('theme.light') : t('theme.dark')}</span>}
     </button>
   );
 }
