@@ -90,8 +90,17 @@ test('every event selector ticket resolves to exact acquisition and packName at 
     for (const [ticketName, detail] of ticketEntries) {
       ticketCount++;
       const expected = expectedForEvent[ticketName];
+      // A paid ticket only has a resolvable packName when a packs group, news/notice CONTENTS line,
+      // or announcement supplement provides its pack (e.g. Lone Trail news/344 may be truncated to a notice).
+      const supplementGroups = (eventAnnouncementsData as { events: Record<string, { groups?: typeof announced.groups }> }).events[eventName]?.groups ?? [];
+      const hasPackListing = [...announced.groups, ...supplementGroups].some((group) =>
+        (group.kind === 'packs' && group.packs?.some((p) => p.contents.some((c) => c.name === ticketName) || p.name === ticketName))
+        || ((group.kind === 'news' || group.kind === 'notice')
+          && group.lines?.some((line) => /\b(?:contents|includes)\s*[:：]/i.test(line) && line.toLowerCase().includes(ticketName.toLowerCase()))),
+      );
+      const expectedPackName = expected.acquisition === 'paid' && !hasPackListing ? undefined : expected.packName;
       assert.equal(detail.acquisition, expected.acquisition, `build-time acquisition mismatch for ${eventName} :: ${ticketName}`);
-      assert.equal(detail.packName, expected.packName, `build-time packName mismatch for ${eventName} :: ${ticketName}`);
+      assert.equal(detail.packName, expectedPackName, `build-time packName mismatch for ${eventName} :: ${ticketName}`);
 
       // Simulate legacy compiled event page props where acquisition and packName were not yet written.
       const legacyDetail = {
@@ -103,7 +112,7 @@ test('every event selector ticket resolves to exact acquisition and packName at 
       const finalized = resolveTicketAcquisitionFromProps(ticketName, legacyDetail, extras, rewardStores);
       assert.ok(finalized, `finalize returned null for ${eventName} :: ${ticketName}`);
       assert.equal(finalized.acquisition, expected.acquisition, `finalize acquisition mismatch for ${eventName} :: ${ticketName}`);
-      assert.equal(finalized.packName, expected.packName, `finalize packName mismatch for ${eventName} :: ${ticketName}`);
+      assert.equal(finalized.packName, expectedPackName, `finalize packName mismatch for ${eventName} :: ${ticketName}`);
 
       if (expected.acquisition === 'paid') paidCount++;
       else freeCount++;
@@ -124,4 +133,24 @@ test('formatTicketPackName trims whitespace, translates CN pack names, and norma
   assert.equal(formatTicketPackName('DOCTOR’S CHOICE PACKAGE'), 'Doctor’s Choice Package');
   assert.equal(formatTicketPackName('Rhodes Island Headhunting Pack - Kernel'), 'Rhodes Island Headhunting Pack - Kernel');
   assert.equal(formatTicketPackName(null), undefined);
+});
+
+test('notice-owned paid selector tickets resolve as paid rather than free', () => {
+  const announced = announcedEventRewards('Synthetic Notice Event', [
+    {
+      kind: 'notice',
+      title: 'EVENT NOTICE',
+      source: 'https://www.arknights.global/news/344',
+      items: [],
+      lines: ['DETAILS: During the events, the following packs will be available from the Store for a limited time.'],
+      tickets: {
+        'Top Operator Transfer Permit': {
+          source: 'https://www.arknights.global/news/344',
+          description: 'Allows you to select a 6-star Operator from a past Headhunting Pool.',
+          operators: ['Exusiai'],
+        },
+      },
+    },
+  ]);
+  assert.equal(announced.tickets['Top Operator Transfer Permit']?.acquisition, 'paid');
 });
