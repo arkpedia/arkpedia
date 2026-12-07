@@ -542,7 +542,7 @@ test('the daily refresh runs every command as a uniquely named stage that needs 
   // the rest (importer/scripts/tests/test-import-stages.ts holds it to the same rules).
   assert.deepEqual(stages.filter(stage => stage.invariant).map(stage => stage.name), ['upstream-cn', 'upstream-en', 'completeness']);
   assert.deepEqual(stages.map(stage => stage.name), [
-    'pin-upstream', 'upstream-cn', 'upstream-en', 'story-chapters', 'story-covers', 'story-art',
+    'pin-upstream', 'upstream-cn', 'upstream-en', 'story-chapters', 'story-tables', 'story-covers', 'story-art',
     'banner-event-links', 'pulls', 'announced-orundum', 'odds-rules', 'payload-budgets', 'completeness',
   ]);
   // Run on its own, the stage-data refresh settles the CN tables itself, right after its pin.

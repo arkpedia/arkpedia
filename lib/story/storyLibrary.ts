@@ -13,4 +13,6 @@ export interface StoryLibraryEntry {
   url: string;
   image?: string;
   imageKind?: 'portrait' | 'art';
+  /** Added from the English game tables while Timo's catalogue lacked it (scripts/lib/story-library-from-tables.mjs). */
+  from?: 'tables';
 }
