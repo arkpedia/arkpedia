@@ -80,12 +80,9 @@
 .add { justify-self: start; gap: 6px; }
 
 /* A row action: the icon, with its name in a tip on hover and on keyboard focus. */
-.iconAction, .classChip, .recentFace { position: relative; }
-.iconAction svg { width: 18px; height: 18px; }
-.iconAction[data-danger]:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
-.iconAction::after, .classChip::after, .recentFace::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 5; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); font-family: var(--font-body); font-size: 0.72rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; text-transform: none; white-space: nowrap; color: var(--text-bright); opacity: 0; pointer-events: none; transform: translateX(-50%); }
-.iconAction:hover::after, .iconAction:focus-visible::after, .classChip:hover::after, .classChip:focus-visible::after, .recentFace:hover::after, .recentFace:focus-visible::after { opacity: 1; }
-.iconAction:disabled::after { content: none; }
+.classChip, .recentFace { position: relative; }
+.classChip::after, .recentFace::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 5; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); font-family: var(--font-body); font-size: 0.72rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; text-transform: none; white-space: nowrap; color: var(--text-bright); opacity: 0; pointer-events: none; transform: translateX(-50%); }
+.classChip:hover::after, .classChip:focus-visible::after, .recentFace:hover::after, .recentFace:focus-visible::after { opacity: 1; }
 
 .preview { display: grid; gap: 10px; min-width: 0; padding: var(--heading-gap); position: sticky; top: calc(var(--nav-h, 60px) + 12px); }
 .previewHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

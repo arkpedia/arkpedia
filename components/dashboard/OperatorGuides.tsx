@@ -17,7 +17,7 @@ import { masteryPriorityGroups } from '@/lib/operators/skillRecommendation';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import type { GuideDocument, GuideField, GuideRosterRow, GuideSkillContext, GuideValue } from '@/lib/dashboard/operatorGuide';
 import type { SkillRecommendationEntry } from '@/lib/operators/operatorTypes';
-import { EmptyState, SaveBar, Skeleton, StatusPill } from './admin/AdminKit';
+import { EmptyState, IconAction, SaveBar, Skeleton, StatusPill } from './admin/AdminKit';
 import { useAdminNotify } from './admin/AdminNotifications';
 import { useConfirm } from './admin/ConfirmDialog';
 import {
@@ -84,11 +84,6 @@ const ICON = {
   down: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6" /></svg>,
   remove: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h14" /><path d="M10 7V5h4v2" /><path d="M7 7l1 12h8l1-12" /><path d="M10 11v5M14 11v5" /></svg>,
 };
-
-/** A row action: an icon with its name shown on hover and on keyboard focus. */
-function IconAction({ label, icon, onClick, disabled = false, danger = false }: { label: string; icon: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
-  return <button type="button" className={`ghost btn-icon ${styles.iconAction}`} data-admin-tip data-danger={danger || undefined} data-tip={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>;
-}
 
 function SkillFacts({ skill }: { skill: GuideSkillContext }) {
   const facts = [

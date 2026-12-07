@@ -1,11 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import type { ReleaseCommand, ReleaseEntry } from '@/lib/release-queue/types';
 import { offlineEventsDemo } from '@/components/dashboard/offlineEventsDemo';
+import { adminNotices as announced } from './admin-shell';
 import { setTheme } from './overlay-checks';
-
-/** What Admin has announced this session, newest first. The bell's list is read rather than
- *  the toasts, which leave on a timer the fake clock below runs past. */
-const announced = (page: Page) => page.evaluate(() => (JSON.parse(sessionStorage.getItem('arkpedia-admin-notices') ?? '[]') as { title: string }[]).map(row => row.title));
 
 test('review existing pages, save an optional major note, and approve a release', async ({ page }, info) => {
   const source = 'a'.repeat(40);
@@ -283,6 +280,8 @@ test('import, create, publish and edit offline events in Admin', async ({ page }
   await meetup.getByRole('button', { name: 'Publish', exact: true }).click();
   await confirm.getByRole('button', { name: 'Publish event' }).click();
   await expect(section.getByRole('status')).toHaveText('Event published. World was refreshed.');
+  // Each answer from the server is behind the bell, newest first, and names its event.
+  expect(await announced(page)).toEqual(['Event published', 'Draft created', 'Draft saved', 'Imported 1 draft']);
   await expect(meetup).not.toBeVisible();
   await expect(drafts.getByText('Reviewed Endfield exhibition')).toBeVisible();
   await section.getByText('Published from Admin').click();

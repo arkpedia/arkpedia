@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { adminNotices } from './admin-shell';
 import { setTheme } from './overlay-checks';
 import fixture from '@/components/dashboard/skinShopReviewDemo.json';
 import { nextZurichNoon, type ShopReviewStatus } from '@/lib/skin-shop-review/model';
@@ -38,11 +39,20 @@ test('review nightly CN prices, hold, resume and publish a candidate', async ({ 
   await expect(review.getByText('On hold', { exact: true })).toBeVisible();
   await review.getByRole('button', { name: 'Resume auto-publish' }).click();
   await expect(review.getByText('Scheduled', { exact: true })).toBeVisible();
+  const track = review.getByRole('list', { name: 'Where this update stands' });
+  await expect(track.locator('[aria-current]')).toContainText('In review');
   await review.getByRole('button', { name: 'Publish now' }).click();
-  await review.getByRole('button', { name: 'Cancel' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Publish this Skin Planner update?' });
+  await expect(confirm).toContainText(`${fixture.prices.length} outfit prices and ${fixture.entries.length} shop rotations`);
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(review.getByText('Scheduled', { exact: true })).toBeVisible();
+  expect(await adminNotices(page)).toEqual(['Auto-publish resumed', 'Auto-publish paused']);
   await review.getByRole('button', { name: 'Publish now' }).click();
-  await review.getByRole('button', { name: 'Confirm publish' }).click();
+  await confirm.getByRole('button', { name: 'Publish update' }).click();
   await expect(review.getByText('Published', { exact: true })).toBeVisible();
+  // Announced once the answer says the update is live, and every step is behind it.
+  expect((await adminNotices(page))[0]).toBe('Skin Planner update published');
+  await expect(track.locator('[aria-current]')).toHaveCount(0);
+  await expect(review.getByRole('button', { name: 'Publish now' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

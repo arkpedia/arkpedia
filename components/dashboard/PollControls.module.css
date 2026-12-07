@@ -1,0 +1,25 @@
+/* Polls: one card per poll. The card says what readers see with the settings as they
+   are edited, then holds the settings and the save bar. */
+.list { display: grid; gap: var(--heading-gap); }
+.intro { margin: 0; }
+.card { display: grid; gap: 14px; min-width: 0; padding: var(--card-inset); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.title h2 { margin: 0; }
+.readers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; gap: 14px 24px; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: var(--radius-control); background: var(--well); }
+.readersHead { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.facts { display: grid; gap: 8px; margin: 0; }
+.facts div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.facts dt { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
+.facts dd { margin: 0; overflow-wrap: anywhere; color: var(--text-bright); }
+.facts dd[data-off] { color: var(--text-dim); }
+.facts dd span { display: block; font-size: 0.78rem; color: var(--text-dim); }
+.fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; gap: 12px var(--heading-gap); }
+.controls label { display: grid; gap: 4px; min-width: 0; }
+.localTime { font-size: 0.72rem; line-height: 1.3; }
+.hint, .outcome { margin: 0; }
+.outcome { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .readers { grid-template-columns: minmax(0, 1fr); }
+}

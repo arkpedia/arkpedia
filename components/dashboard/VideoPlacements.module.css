@@ -9,7 +9,16 @@
 .filters { justify-content: flex-start; }
 .filters > :first-child { flex: 1 1 16rem; max-width: 35rem; }
 .rows { list-style: none; margin: 0; padding: 0; }
-.rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px; border-top: 1px solid var(--line-soft); }
+.rows li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 10px; border-top: 1px solid var(--line-soft); }
+.rows li[data-removed] .thumb { opacity: 0.45; filter: grayscale(1); }
+.thumb { display: block; flex: none; width: 128px; height: 72px; border-radius: var(--radius-control); background: var(--well); object-fit: cover; }
+.meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.placementHead, .suggestion, .preview { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.suggestion { gap: 8px; }
+.glyph { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--well); color: var(--text-dim); }
+.glyph svg { width: 58%; height: 58%; }
+.preview { padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-control); }
+.preview .thumb { width: 160px; height: 90px; }
 .video { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .video a { width: fit-content; }
 .dialog { width: min(100%, 42rem); display: grid; gap: var(--heading-gap); }
@@ -21,4 +30,6 @@
 @media (max-width: 600px) {
   .picker, .columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .remove { margin-inline-start: 0; }
+  .thumb { width: 96px; height: 54px; }
+  .preview .thumb { width: 112px; height: 63px; }
 }
