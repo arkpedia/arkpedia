@@ -38,6 +38,8 @@ const TEXT = {
   operatorClass: 'Class',
   recent: 'Recently opened',
   noMatch: 'No operator matches these filters.',
+  editedOnly: (count: number) => `Edited only (${count})`,
+  editedMark: (count: number) => `${count} edited ${count === 1 ? 'skill' : 'skills'}`,
   loadingRoster: 'Loading operators…',
   emptyTitle: 'Pick an operator',
   emptyBody: 'Choose a face on the left to set which skills to master first, and why. A published change shows on the operator page at once.',
@@ -202,6 +204,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
   const [query, setQuery] = useState('');
   const [rarity, setRarity] = useState<RarityLevel | 0>(0);
   const [operatorClass, setOperatorClass] = useState('');
+  const [editedOnly, setEditedOnly] = useState(false);
   const [shown, setShown] = useState(GRID_BATCH);
   const [recent, setRecent] = useState<string[]>([]);
   const [name, setName] = useState('');
@@ -249,12 +252,13 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
   const filtered = useMemo(() => {
     const aliases = new Map(catalogue.map(op => [op.name, op]));
     const rank = query.trim() ? operatorSearchMatcher(query) : null;
-    const matched = rows.filter(row => (!rarity || row.rarity === rarity) && (!operatorClass || row.class === operatorClass));
+    const matched = rows.filter(row => (!rarity || row.rarity === rarity) && (!operatorClass || row.class === operatorClass) && (!editedOnly || !!row.edited));
     if (!rank) return matched;
     const scored = matched.map(row => ({ row, score: rank(aliases.get(row.name) ?? { name: row.name }) })).filter(item => Number.isFinite(item.score));
     return scored.sort((a, b) => a.score - b.score || a.row.name.localeCompare(b.row.name)).map(item => item.row);
-  }, [rows, catalogue, query, rarity, operatorClass]);
-  useEffect(() => setShown(GRID_BATCH), [query, rarity, operatorClass]);
+  }, [rows, catalogue, query, rarity, operatorClass, editedOnly]);
+  const editedCount = useMemo(() => rows.filter(row => row.edited).length, [rows]);
+  useEffect(() => setShown(GRID_BATCH), [query, rarity, operatorClass, editedOnly]);
   const recentRows = useMemo(() => recent.flatMap(recentName => rows.find(row => row.name === recentName) ?? []), [recent, rows]);
   const rosterLoading = !rows.length && catalogueLoading;
 
@@ -344,7 +348,11 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
       if (!response.ok || !result || !('key' in result)) {
         throw new Error(dashboardErrorMessage(response, result, TEXT.publishFailed));
       }
-      setDoc({ ...doc, fields: doc.fields.map(row => (row.key === key ? { ...row, ...(result as GuideField) } : row)) });
+      const fields = doc.fields.map(row => (row.key === key ? { ...row, ...(result as GuideField) } : row));
+      setDoc({ ...doc, fields });
+      // The picker's mark follows the server's answer: this operator's edited skills now.
+      const edited = fields.filter(row => row.customized && row.source.kind === 'mastery').length;
+      setRoster(current => current?.map(row => (row.name === doc.name ? { name: row.name, rarity: row.rarity, class: row.class, ...(edited && { edited }) } : row)) ?? current);
       setDraft(null);
       setSavedKey(key);
       const live = `${publicSiteOrigin(sample)}${operatorHref(name, 'mastery')}`;
@@ -398,8 +406,10 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
               </button>
             ))}
           </div>}
+          <label className="check"><input type="checkbox" checked={editedOnly} disabled={!editedCount && !editedOnly}
+            onChange={event => setEditedOnly(event.target.checked)} />{TEXT.editedOnly(editedCount)}</label>
         </div>
-        {recentRows.length > 0 && !query && !rarity && !operatorClass && <div className={styles.recent}>
+        {recentRows.length > 0 && !query && !rarity && !operatorClass && !editedOnly && <div className={styles.recent}>
           <span className="label-tag">{TEXT.recent}</span>
           <div className={styles.recentRow}>
             {recentRows.map(row => (
@@ -411,12 +421,17 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
         <div className={styles.gridBox}>
           {rosterLoading ? <div className={styles.grid} aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <Skeleton key={i} height={96} />)}</div>
             : filtered.length ? <ul className={styles.grid} aria-label="Operators">
-              {filtered.slice(0, shown).map(row => (
-                <li key={row.name}>
-                  <button type="button" className={`btn-bare ${styles.face}`} aria-pressed={row.name === name} onClick={() => void pickOperator(row.name)}>
+              {filtered.slice(0, shown).map((row, index) => (
+                <li key={row.name} className={styles.faceItem}>
+                  <button type="button" className={`btn-bare ${styles.face}`} aria-pressed={row.name === name}
+                    aria-describedby={row.edited ? `${formId}-edited-${index}` : undefined} onClick={() => void pickOperator(row.name)}>
                     <span className={`${styles.faceArt} tier-${row.rarity ?? 1}`} data-admin-pick><Face row={row} size={64} /></span>
                     <span className={styles.faceName}>{row.name}</span>
                   </button>
+                  {/* Beside the button, not in it: the face keeps the operator's name as its own. */}
+                  {row.edited ? <span id={`${formId}-edited-${index}`} className={styles.faceEdited} data-admin-dot title={TEXT.editedMark(row.edited)}>
+                    <span aria-hidden="true">{row.edited}</span><span className="visually-hidden">{TEXT.editedMark(row.edited)}</span>
+                  </span> : null}
                 </li>
               ))}
             </ul> : <p className="sub" role="status">{TEXT.noMatch}</p>}

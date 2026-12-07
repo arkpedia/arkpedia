@@ -5,6 +5,8 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { adminFeed, adminSummary } from '../../lib/dashboard/summary';
+import { guideRoster } from '../../lib/dashboard/operatorGuide';
+import { editedGuideCounts } from '../../lib/dashboard/operatorGuideStore';
 
 // The real migrations, so a renamed column or a changed time format fails here.
 const MIGRATIONS = ['0025_campaign_editor', '0026_operator_guides', '0027_sponsor_rotations', '0032_page_visibility', '0033_site_updates',
@@ -142,5 +144,24 @@ test('the feed merges text and millisecond timestamps into one order and names w
     assert.equal(feed.find(row => row.kind === 'release-published')!.detail, '#1');
     // Off production the release queue is not read.
     assert.equal((await adminFeed(db, names, false)).some(row => row.kind.startsWith('release-')), false);
+  } finally { sqlite.close(); }
+});
+
+test('the guides picker marks an operator by the skills that carry an edit, and nothing else', async () => {
+  const { sqlite, db } = database();
+  try {
+    const guide = sqlite.prepare('INSERT INTO operator_guide_edits (operator_id, field, revision, value_json, editor, updated_at) VALUES (?, ?, 1, ?, ?, ?)');
+    const mastery = JSON.stringify({ kind: 'mastery', entries: [] });
+    const at = new Date(NOW).toISOString();
+    guide.run('char_350_surtr', 's2', mastery, 'first@example.org', at);
+    guide.run('char_350_surtr', 's3', mastery, 'first@example.org', at);
+    // A caption on a guide video is the Videos view's, and a restored skill has no value.
+    guide.run('char_350_surtr', 'video:abc', JSON.stringify({ kind: 'video', label: 'x', creator: 'y' }), 'first@example.org', at);
+    guide.run('char_002_amiya', 's1', null, 'first@example.org', at);
+    guide.run('char_002_amiya', 'video:abc', JSON.stringify({ kind: 'video', label: 'x', creator: 'y' }), 'first@example.org', at);
+    assert.deepEqual([...await editedGuideCounts(db)], [['char_350_surtr', 2]]);
+    const operators = [{ name: 'Surtr', rarity: 6, class: 'Guard' }, { name: 'Amiya', rarity: 5, class: 'Caster' }];
+    assert.deepEqual(guideRoster(operators, new Map([['Surtr', 2]])), [{ ...operators[0], edited: 2 }, operators[1]]);
+    assert.deepEqual(guideRoster(operators), operators);
   } finally { sqlite.close(); }
 });
