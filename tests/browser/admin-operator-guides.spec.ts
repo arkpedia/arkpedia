@@ -119,6 +119,9 @@ for (const theme of ['dark', 'light']) {
     // The picker's mark follows the server's answer.
     await expect(faces.filter({ hasText: 'Surtr' })).toHaveAccessibleDescription('1 edited skill');
     await expect(view.getByRole('checkbox', { name: 'Edited only (2)' })).toBeEnabled();
+    // The recents row marks it too: in an unfiltered picker that row may be all that shows of it.
+    await view.getByRole('searchbox', { name: 'Search operators' }).fill('');
+    await expect(view.getByRole('button', { name: 'Surtr, recently opened' })).toHaveAccessibleDescription('1 edited skill');
     // A second publish is marked like the first.
     await explanation.fill('Her burst for bosses and elites.');
     await publish.click();

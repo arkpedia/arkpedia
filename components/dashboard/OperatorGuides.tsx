@@ -195,6 +195,14 @@ function Face({ row, size }: { row: PickerRow; size: number }) {
   return <ContentImg src={getOperatorIconPath(row)} width={size} height={size} alt="" />;
 }
 
+/** How many of an operator's skills carry an edit, drawn on the face's corner. It names the
+ *  face it sits on through `aria-describedby`, so the button keeps the operator's name. */
+function EditedMark({ id, count }: { id: string; count: number }) {
+  return <span id={id} className={styles.faceEdited} data-admin-dot title={TEXT.editedMark(count)}>
+    <span aria-hidden="true">{count}</span><span className="visually-hidden">{TEXT.editedMark(count)}</span>
+  </span>;
+}
+
 export default function OperatorGuides({ sample = false, onManageVideos }: { sample?: boolean; onManageVideos: (name: string) => void }) {
   const request = useDashboardRequest();
   const notify = useAdminNotify();
@@ -412,9 +420,13 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
         {recentRows.length > 0 && !query && !rarity && !operatorClass && !editedOnly && <div className={styles.recent}>
           <span className="label-tag">{TEXT.recent}</span>
           <div className={styles.recentRow}>
-            {recentRows.map(row => (
-              <button key={row.name} type="button" className={`btn-bare ${styles.recentFace} tier-${row.rarity ?? 1}`} aria-label={`${row.name}, recently opened`} data-admin-tip data-admin-pick data-tip={row.name}
-                aria-pressed={row.name === name} onClick={() => void pickOperator(row.name)}><Face row={row} size={44} /></button>
+            {recentRows.map((row, index) => (
+              <span key={row.name} className={styles.faceItem}>
+                <button type="button" className={`btn-bare ${styles.recentFace} tier-${row.rarity ?? 1}`} aria-label={`${row.name}, recently opened`} data-admin-tip data-admin-pick data-tip={row.name}
+                  aria-describedby={row.edited ? `${formId}-recent-edited-${index}` : undefined}
+                  aria-pressed={row.name === name} onClick={() => void pickOperator(row.name)}><Face row={row} size={44} /></button>
+                {row.edited ? <EditedMark id={`${formId}-recent-edited-${index}`} count={row.edited} /> : null}
+              </span>
             ))}
           </div>
         </div>}
@@ -429,9 +441,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
                     <span className={styles.faceName}>{row.name}</span>
                   </button>
                   {/* Beside the button, not in it: the face keeps the operator's name as its own. */}
-                  {row.edited ? <span id={`${formId}-edited-${index}`} className={styles.faceEdited} data-admin-dot title={TEXT.editedMark(row.edited)}>
-                    <span aria-hidden="true">{row.edited}</span><span className="visually-hidden">{TEXT.editedMark(row.edited)}</span>
-                  </span> : null}
+                  {row.edited ? <EditedMark id={`${formId}-edited-${index}`} count={row.edited} /> : null}
                 </li>
               ))}
             </ul> : <p className="sub" role="status">{TEXT.noMatch}</p>}
