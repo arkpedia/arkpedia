@@ -2,7 +2,7 @@ import type { GetServerSideProps } from 'next';
 import { useRouter } from 'next/router';
 import { useState } from 'react';
 import PageMeta from '@/components/layout/PageMeta';
-import CampaignDashboard from '@/components/dashboard/CampaignDashboard';
+import CampaignDashboard from '@/components/dashboard/CampaignDashboardClient';
 import { DashboardRequest } from '@/components/dashboard/DashboardRequest';
 import { skinShopReviewDemo } from '@/components/dashboard/skinShopReviewDemo';
 import { releaseQueueDemo } from '@/components/dashboard/releaseQueueDemo';
