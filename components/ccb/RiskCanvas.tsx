@@ -96,12 +96,12 @@ export default function RiskCanvas({
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       const box = viewport?.getBoundingClientRect();
-      if (!box) return;
+      if (!viewport || !box) return;
       const rawDelta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaMode === 2 ? event.deltaY * 240 : event.deltaY;
       const clamped = Math.max(-WHEEL_DELTA_CAP, Math.min(WHEEL_DELTA_CAP, rawDelta));
       const factor = Math.exp(-clamped * WHEEL_ZOOM_SENSITIVITY);
-      const focalX = event.clientX - box.left;
-      const focalY = event.clientY - box.top;
+      const focalX = event.clientX - box.left - viewport.clientLeft;
+      const focalY = event.clientY - box.top - viewport.clientTop;
       setView(current => zoomAroundPoint(current, current.zoom * factor, focalX, focalY));
     }
     viewport.addEventListener('wheel', onWheel, { passive: false });

@@ -52,6 +52,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   const [variant, setVariant] = useState('original');
   const model = variant === 'alternate' && alternate ? alternate : original;
   const dialogRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -59,11 +60,17 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
     return () => previousFocus?.focus({ preventScroll: true });
   }, []);
 
-  const [scale, setScale] = useState(1);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [viewTransform, setViewTransform] = useState({ scale: 1, x: 0, y: 0 });
+  const viewRef = useRef(viewTransform);
+  viewRef.current = viewTransform;
+  const { scale, x: offsetX, y: offsetY } = viewTransform;
+  const applyTransform = useCallback((next: { scale: number; x: number; y: number }) => {
+    viewRef.current = next;
+    setViewTransform(next);
+  }, []);
   const [navMotion, setNavMotion] = useState<{ dir: 'prev' | 'next'; seq: number } | null>(null);
   const dragState = useRef<{ startX: number; startY: number; startOffsetX: number; startOffsetY: number } | null>(null);
-  const pinchState = useRef<{ startDist: number; startScale: number } | null>(null);
+  const pinchState = useRef<{ startDist: number; startScale: number; artX: number; artY: number } | null>(null);
 
   const handlePrev = useCallback(() => {
     if (!onPrev) return;
@@ -91,9 +98,25 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
     const onWheel = (event: globalThis.WheelEvent) => {
       if (event.cancelable) event.preventDefault();
       const distance = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
-      const next = clampScale(scale - distance * 0.002);
-      setScale(next);
-      if (next === MIN_SCALE) setOffset({ x: 0, y: 0 });
+      const clampedDelta = Math.max(-240, Math.min(240, distance));
+      const cur = viewRef.current;
+      const next = clampScale(cur.scale * Math.exp(-clampedDelta * 0.002));
+      if (next === cur.scale) return;
+      if (next === MIN_SCALE) {
+        applyTransform({ scale: MIN_SCALE, x: 0, y: 0 });
+        return;
+      }
+      const rect = stageRef.current?.getBoundingClientRect();
+      const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+      const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+      const fx = event.clientX - cx;
+      const fy = event.clientY - cy;
+      const ratio = next / cur.scale;
+      applyTransform({
+        scale: next,
+        x: fx + (cur.x - fx) * ratio,
+        y: fy + (cur.y - fy) * ratio,
+      });
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (dialogRef.current?.querySelector('[role="combobox"][aria-expanded="true"]')) return;
@@ -121,17 +144,18 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
       overlay.removeEventListener('wheel', onWheel);
       document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [scale, onClose, onPrev, onNext, handlePrev, handleNext]);
+  }, [applyTransform, onClose, onPrev, onNext, handlePrev, handleNext]);
 
   function handleMouseDown(e: MouseEvent) {
-    if (scale === MIN_SCALE) return;
-    dragState.current = { startX: e.clientX, startY: e.clientY, startOffsetX: offset.x, startOffsetY: offset.y };
+    const cur = viewRef.current;
+    if (cur.scale === MIN_SCALE) return;
+    dragState.current = { startX: e.clientX, startY: e.clientY, startOffsetX: cur.x, startOffsetY: cur.y };
   }
   function handleMouseMove(e: MouseEvent) {
     if (!dragState.current) return;
     const dx = e.clientX - dragState.current.startX;
     const dy = e.clientY - dragState.current.startY;
-    setOffset({ x: dragState.current.startOffsetX + dx, y: dragState.current.startOffsetY + dy });
+    applyTransform({ scale: viewRef.current.scale, x: dragState.current.startOffsetX + dx, y: dragState.current.startOffsetY + dy });
   }
   function handleMouseUp() {
     dragState.current = null;
@@ -143,15 +167,33 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
     return Math.sqrt(dx * dx + dy * dy);
   }
 
+  function stageCenter() {
+    const rect = stageRef.current?.getBoundingClientRect();
+    return {
+      cx: rect ? rect.left + rect.width / 2 : window.innerWidth / 2,
+      cy: rect ? rect.top + rect.height / 2 : window.innerHeight / 2,
+    };
+  }
+
   function handleTouchStart(e: TouchEvent) {
+    const cur = viewRef.current;
     if (e.touches.length === 2) {
-      pinchState.current = { startDist: touchDistance(e.touches), startScale: scale };
-    } else if (e.touches.length === 1 && scale > MIN_SCALE) {
+      const { cx, cy } = stageCenter();
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - cx;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - cy;
+      pinchState.current = {
+        startDist: Math.max(1, touchDistance(e.touches)),
+        startScale: cur.scale,
+        artX: (midX - cur.x) / cur.scale,
+        artY: (midY - cur.y) / cur.scale,
+      };
+      dragState.current = null;
+    } else if (e.touches.length === 1 && cur.scale > MIN_SCALE) {
       dragState.current = {
         startX: e.touches[0].clientX,
         startY: e.touches[0].clientY,
-        startOffsetX: offset.x,
-        startOffsetY: offset.y,
+        startOffsetX: cur.x,
+        startOffsetY: cur.y,
       };
     }
   }
@@ -159,11 +201,22 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
     if (e.touches.length === 2 && pinchState.current) {
       const dist = touchDistance(e.touches);
       const next = clampScale(pinchState.current.startScale * (dist / pinchState.current.startDist));
-      setScale(next);
+      if (next === MIN_SCALE) {
+        applyTransform({ scale: MIN_SCALE, x: 0, y: 0 });
+      } else {
+        const { cx, cy } = stageCenter();
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - cx;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - cy;
+        applyTransform({
+          scale: next,
+          x: midX - pinchState.current.artX * next,
+          y: midY - pinchState.current.artY * next,
+        });
+      }
     } else if (e.touches.length === 1 && dragState.current) {
       const dx = e.touches[0].clientX - dragState.current.startX;
       const dy = e.touches[0].clientY - dragState.current.startY;
-      setOffset({ x: dragState.current.startOffsetX + dx, y: dragState.current.startOffsetY + dy });
+      applyTransform({ scale: viewRef.current.scale, x: dragState.current.startOffsetX + dx, y: dragState.current.startOffsetY + dy });
     }
   }
   function handleTouchEnd() {
@@ -172,8 +225,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   }
 
   function reset() {
-    setScale(1);
-    setOffset({ x: 0, y: 0 });
+    applyTransform({ scale: 1, x: 0, y: 0 });
   }
 
   // Animated art: nothing is fetched until the reader picks Animated. A failure goes back to the
@@ -185,14 +237,13 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
 
   // Reset zoom, pan, and animation state when cycling to another skin in fullscreen view.
   useEffect(() => {
-    setScale(1);
-    setOffset({ x: 0, y: 0 });
+    applyTransform({ scale: 1, x: 0, y: 0 });
     setVariant('original');
     setView('still');
     setStatus(null);
     setPlaying(null);
     setRequest(null);
-  }, [image, name]);
+  }, [image, name, applyTransform]);
   // The view opens on a click, never on the server, so the stored choice can be read at once.
   const [sound, setSound] = useState(readSound);
   const [volume, setVolume] = useState(() => {
@@ -223,7 +274,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
     setPlaying(null);
     setRequest(null);
   }
-  const transform = `translate(${offset.x}px, ${offset.y}px) scale(${scale})`;
+  const transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
 
   return (
     <div className="skin-zoom-overlay" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${name} artwork`}
@@ -246,7 +297,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
       >
         {/* The canvas takes the still picture's box and its zoom and pan; the picture stays as the
             poster until the first frame is drawn. */}
-        <div key={navMotion?.seq ?? 0} className={`skin-zoom-stage${navMotion ? ` skin-slide-${navMotion.dir}` : ''}`}>
+        <div key={navMotion?.seq ?? 0} ref={stageRef} className={`skin-zoom-stage${navMotion ? ` skin-slide-${navMotion.dir}` : ''}`}>
           <ContentImg
             src={getSkinArtworkOriginal(image)}
             alt={name}

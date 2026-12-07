@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 
 /** Keep the base's floor plan intact at every width; zoom reveals the room tiles. */
 export default function BaseMap({ children }: { children: ReactNode }) {
@@ -13,6 +14,7 @@ export default function BaseMap({ children }: { children: ReactNode }) {
   const userZoomed = useRef(false);
   const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const moved = useRef(false);
+  const wheelFocus = useRef<{ cx: number; cy: number; ax: number; ay: number; left: number; top: number } | null>(null);
 
   const fittedZoom = useCallback(() => {
     if (!viewport.current || !content.current) return 1;
@@ -28,6 +30,7 @@ export default function BaseMap({ children }: { children: ReactNode }) {
   const fit = useCallback(() => {
     if (!viewport.current) return;
     const next = fittedZoom();
+    wheelFocus.current = null;
     minimumZoomRef.current = next;
     setMinimumZoom(next);
     zoomRef.current = next;
@@ -35,18 +38,39 @@ export default function BaseMap({ children }: { children: ReactNode }) {
     viewport.current.scrollTo(0, 0);
   }, [fittedZoom]);
 
-  const zoomAt = useCallback((value: number, x?: number, y?: number) => {
+  const zoomAt = useCallback((value: number, x?: number, y?: number, preserveFocus = false) => {
     const view = viewport.current;
     if (!view) return;
     const next = Math.min(2.5, value <= minimumZoomRef.current + 1e-9 ? minimumZoomRef.current : value);
     if (next === zoomRef.current) return;
-    const anchorX = x ?? view.clientWidth / 2, anchorY = y ?? view.clientHeight / 2;
-    const left = (view.scrollLeft + anchorX - (canvas.current?.offsetLeft ?? 0) - 8) / zoomRef.current;
-    const top = (view.scrollTop + anchorY - 8) / zoomRef.current;
+    const anchorX = x ?? view.clientWidth / 2;
+    const anchorY = y ?? view.clientHeight / 2;
+    const originXBefore = (canvas.current?.offsetLeft ?? 0) + (content.current?.offsetLeft ?? 8);
+    const originYBefore = (canvas.current?.offsetTop ?? 0) + (content.current?.offsetTop ?? 8);
+    const prev = preserveFocus ? wheelFocus.current : null;
+    const reuse = prev
+      && Math.abs(anchorX - prev.ax) < 0.5
+      && Math.abs(anchorY - prev.ay) < 0.5
+      && Math.abs(view.scrollLeft - prev.left) <= 1
+      && Math.abs(view.scrollTop - prev.top) <= 1;
+    const left = reuse ? prev.cx : (view.scrollLeft + anchorX - originXBefore) / zoomRef.current;
+    const top = reuse ? prev.cy : (view.scrollTop + anchorY - originYBefore) / zoomRef.current;
     userZoomed.current = true;
     zoomRef.current = next;
-    setZoom(next);
-    requestAnimationFrame(() => view.scrollTo(left * next + (canvas.current?.offsetLeft ?? 0) + 8 - anchorX, top * next + 8 - anchorY));
+    flushSync(() => setZoom(next));
+    const originXAfter = (canvas.current?.offsetLeft ?? 0) + (content.current?.offsetLeft ?? 8);
+    const originYAfter = (canvas.current?.offsetTop ?? 0) + (content.current?.offsetTop ?? 8);
+    const expectedLeft = left * next + originXAfter - anchorX;
+    const expectedTop = top * next + originYAfter - anchorY;
+    view.scrollLeft = expectedLeft;
+    view.scrollTop = expectedTop;
+    if (preserveFocus) {
+      const clampedByEdge = Math.abs(view.scrollLeft - expectedLeft) > 1.5
+        || Math.abs(view.scrollTop - expectedTop) > 1.5;
+      wheelFocus.current = clampedByEdge ? null : { cx: left, cy: top, ax: anchorX, ay: anchorY, left: view.scrollLeft, top: view.scrollTop };
+    } else {
+      wheelFocus.current = null;
+    }
   }, []);
 
   useEffect(() => {
@@ -76,7 +100,10 @@ export default function BaseMap({ children }: { children: ReactNode }) {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const box = view.getBoundingClientRect();
-      zoomAt(zoomRef.current * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - box.left, e.clientY - box.top);
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? view.clientHeight : 1;
+      const delta = Math.max(-200, Math.min(200, e.deltaY * unit));
+      const factor = Math.exp(-delta * 0.002);
+      zoomAt(zoomRef.current * factor, e.clientX - box.left - view.clientLeft, e.clientY - box.top - view.clientTop, true);
     };
     const start = (e: TouchEvent) => {
       moved.current = false;
@@ -91,7 +118,11 @@ export default function BaseMap({ children }: { children: ReactNode }) {
       if (e.touches.length !== 2 || !pinch) return;
       e.preventDefault();
       const box = view.getBoundingClientRect();
-      zoomAt(pinch.zoom * distance(e) / pinch.distance, (e.touches[0].clientX + e.touches[1].clientX) / 2 - box.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - box.top);
+      zoomAt(
+        pinch.zoom * distance(e) / pinch.distance,
+        (e.touches[0].clientX + e.touches[1].clientX) / 2 - box.left - view.clientLeft,
+        (e.touches[0].clientY + e.touches[1].clientY) / 2 - box.top - view.clientTop,
+      );
     };
     const end = () => { pinch = null; };
     view.addEventListener('wheel', wheel, { passive: false });

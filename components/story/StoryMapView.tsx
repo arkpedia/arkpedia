@@ -143,8 +143,12 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
   const shown = scale === null ? fit : Math.max(fit, Math.min(MAX_SCALE, scale));
   const live = useRef({ fit, shown });
   live.current = { fit, shown };
+  const isFull = useRef(false);
   // Where to keep in view across a zoom: a board point and where it sits in the viewport.
   const anchor = useRef<{ bx: number; by: number; vx: number; vy: number } | null>(null);
+  // Preserve the exact board anchor across consecutive wheel ticks at the same cursor
+  // position so integer scrollLeft/scrollTop rounding cannot accumulate drift.
+  const wheelFocus = useRef<{ bx: number; by: number; vx: number; vy: number; left: number; top: number } | null>(null);
 
   /* The whole board in the viewport, measured; the board starts there and never zooms out past
      it. The viewport takes the board's proportions (within a floor and a ceiling), so at Fit the
@@ -163,12 +167,15 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
   const zoomTo = useCallback((next: number, at?: { vx: number; vy: number }) => {
     const element = viewport.current;
     if (!element) return;
-    const clamped = Math.min(MAX_SCALE, Math.max(fit, next));
+    const { fit: currentFit, shown: currentShown } = live.current;
+    const clamped = Math.min(MAX_SCALE, Math.max(currentFit, next));
+    if (clamped === currentShown) return;
     const vx = at?.vx ?? element.clientWidth / 2;
     const vy = at?.vy ?? element.clientHeight / 2;
-    anchor.current = { bx: (element.scrollLeft + vx) / shown, by: (element.scrollTop + vy) / shown, vx, vy };
-    setScale(clamped);
-  }, [fit, shown]);
+    anchor.current = { bx: (element.scrollLeft + vx) / currentShown, by: (element.scrollTop + vy) / currentShown, vx, vy };
+    wheelFocus.current = null;
+    flushSync(() => setScale(clamped));
+  }, []);
 
   // After a zoom, scroll so the anchored board point is back where it was in the viewport.
   useLayoutEffect(() => {
@@ -180,19 +187,41 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
     element.scrollTop = point.by * shown - point.vy;
   }, [shown]);
 
-  // Ctrl/⌘ + wheel (and a trackpad's pinch, which arrives as one) zooms around the pointer.
+  // Ctrl/⌘ + wheel (and a trackpad's pinch, which arrives as one) zooms around the pointer;
+  // in full screen, plain wheel also zooms since the page behind it is not scrolling.
   useEffect(() => {
     const element = viewport.current;
     if (!element || view !== 'map') return;
     const onWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (!isFull.current && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
+      const { fit: currentFit, shown: currentShown } = live.current;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1;
+      const delta = Math.max(-200, Math.min(200, event.deltaY * unit));
+      const clamped = Math.min(MAX_SCALE, Math.max(currentFit, currentShown * Math.exp(-delta / 300)));
+      if (clamped === currentShown) return;
       const rect = element.getBoundingClientRect();
-      zoomTo(shown * Math.exp(-event.deltaY / 300), { vx: event.clientX - rect.left, vy: event.clientY - rect.top });
+      const vx = event.clientX - rect.left - element.clientLeft;
+      const vy = event.clientY - rect.top - element.clientTop;
+      const prev = wheelFocus.current;
+      const reuse = prev
+        && Math.abs(vx - prev.vx) < 0.5
+        && Math.abs(vy - prev.vy) < 0.5
+        && Math.abs(element.scrollLeft - prev.left) <= 1
+        && Math.abs(element.scrollTop - prev.top) <= 1;
+      const bx = reuse ? prev.bx : (element.scrollLeft + vx) / currentShown;
+      const by = reuse ? prev.by : (element.scrollTop + vy) / currentShown;
+      anchor.current = { bx, by, vx, vy };
+      flushSync(() => setScale(clamped));
+      const expectedLeft = bx * clamped - vx;
+      const expectedTop = by * clamped - vy;
+      const clampedByEdge = Math.abs(element.scrollLeft - expectedLeft) > 1.5
+        || Math.abs(element.scrollTop - expectedTop) > 1.5;
+      wheelFocus.current = clampedByEdge ? null : { bx, by, vx, vy, left: element.scrollLeft, top: element.scrollTop };
     };
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
-  }, [view, shown, zoomTo]);
+  }, [view]);
 
   // Keep native one-finger scrolling, but own two-finger zoom inside this viewport.
   // These listeners stay registered during a pinch; rebuilding them on every scale
@@ -231,6 +260,7 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
     const beginPinch = (event: TouchEvent) => {
       const { distance, vx, vy } = metrics(event);
       const scale = live.current.shown;
+      wheelFocus.current = null;
       pinch = { distance: Math.max(1, distance), scale,
         bx: (element.scrollLeft + vx) / scale, by: (element.scrollTop + vy) / scale };
       touchMoved.current = true;
@@ -312,6 +342,7 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
      its place: the page never shortens under the reader (the Anti-Page Jump rule). */
   const frame = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState<'native' | 'window' | null>(null);
+  isFull.current = full !== null;
   const [held, setHeld] = useState<number | null>(null);
   useEffect(() => {
     const sync = () => setFull((state) => (document.fullscreenElement === frame.current ? 'native' : state === 'native' ? null : state));
@@ -331,6 +362,7 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
      there the landscape board would be a strip across the middle, so it starts at the screen's
      full height and pans sideways. The window form also takes Esc, and holds the page still. */
   useLayoutEffect(() => {
+    wheelFocus.current = null;
     setScale(null);
     if (!full) setHeld(null);
     const frameId = full ? requestAnimationFrame(() => {
