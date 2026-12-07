@@ -11,7 +11,7 @@ import { readShippedTable } from '@/lib/content/shippedTable';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import { eventShopEnd, parseGameWindow } from '@/lib/schedule/gameWindow';
 import { eventHasStore } from '@/lib/schedule/countdownWindows';
-import { loadGameEvents } from '@/lib/home/frontPageContent';
+import { getEventCalendar, loadGameEvents } from '@/lib/home/frontPageContent';
 import { buildHomeSkinSchedule, selectHomeCarouselSkins, type HomeSkinSchedule } from '@/lib/home/homeSkinSchedule';
 import { getAllSkins } from '@/lib/skins/skins';
 import { availableSkins, getSkinWindows, type EventRewardCatalogue, type EventStoreCatalogue, type SkinWindow } from '@/lib/skins/skinAvailability';
@@ -82,6 +82,8 @@ interface Props {
   now: number;
   __calendar?: {
     events: (Omit<GameEvent, 'start' | 'end'> & { start: string; end: string })[]; banners: HeadhuntingBanner[]; skins: Skin[];
+    /** CN date ranges by event name so finalizeHome preserves CN start-day offsets for unconfirmed linked banners. */
+    eventCnDates?: Record<string, string>;
     /** Every outfit's acquisition windows, from the release's tables, as /skins has them
      *  (getSkinWindows). Absent in releases from before the carousel read them. */
     skinWindows?: SkinWindow[];
@@ -204,7 +206,12 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   // JP and KR read these same panels with their own dates (HomePage), so no other calendar ships.
   const ongoingEvents = getOngoingEvents(now, events).map(serialize);
   const upcomingEvent = upcoming ? serialize(upcoming) : null;
-  const ongoingBanners = getHomeGachaBanners(now, __calendar?.banners).map(banner => ({ ...banner, start: banner.start.toISOString(), end: banner.end.toISOString() }));
+  const bannerCalendar = events?.map(event => ({
+    name: event.name,
+    start: event.start,
+    cn: __calendar?.eventCnDates?.[event.name] ? { dateRange: __calendar.eventCnDates[event.name] } : undefined,
+  }));
+  const ongoingBanners = getHomeGachaBanners(now, __calendar?.banners, bannerCalendar).map(banner => ({ ...banner, start: banner.start.toISOString(), end: banner.end.toISOString() }));
   /* The regional table arrives with every server's every event and banner window ever run,
      720 kB in the HTML of every home visit (2026-10-27). The panels read only the windows of
      the rows they show, by name, on each server (regionalGameEvents, regionalBanners); the
@@ -254,7 +261,9 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/',
     maintenance: readMaintenanceWindows(),
     // Stored in the data release, consumed on the server, and never sent to the browser.
     __calendar: {
-      events: loadGameEvents().map(event => ({ ...event, start: event.start.toISOString(), end: event.end.toISOString() })), banners: getBannersSortedByDate(), skins: await withSkinArtwork(getAllSkins()),
+      events: loadGameEvents().map(event => ({ ...event, start: event.start.toISOString(), end: event.end.toISOString() })),
+      eventCnDates: Object.fromEntries(getEventCalendar().flatMap(event => event.cn?.dateRange ? [[event.name, event.cn.dateRange]] : [])),
+      banners: getBannersSortedByDate(), skins: await withSkinArtwork(getAllSkins()),
       skinWindows: getSkinWindows(getAllSkins(), getAllEvents(), {
         confirmed: (await import('@/data/skin-availability-windows.json')).default,
         rotations: (await import('@/data/skin-shop-rotations.json')).default,

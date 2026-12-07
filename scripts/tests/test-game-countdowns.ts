@@ -5,7 +5,8 @@ import path from 'node:path';
 import { eventShopEnd, parseGameWindow, windowCountdown } from '@/lib/schedule/gameWindow';
 import { parseBannerDate, parseBannerEndDate } from '@/lib/gacha/realGachaBanners';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
-import { getHomeGachaBanners, getOngoingGachaBanners, getOngoingEvents, loadGameEvents } from '@/lib/home/frontPageContent';
+import { getHomeGachaBanners, getOngoingGachaBanners, getOngoingEvents, loadGameEvents, resolveHomeBannerWindow } from '@/lib/home/frontPageContent';
+import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { isDebutAvailable, isOperatorReleased, plannerOperators, releaseMarker } from '@/lib/operators/operatorAvailability';
 import { getAllOperators } from '@/lib/operators/operators';
 
@@ -33,6 +34,68 @@ test('an event and its banner share the announced opening, not midnight or reset
   assert.equal(getOngoingEvents(end, [event]).length, 0);
   assert.equal(getOngoingGachaBanners(end, [banner]).length, 0);
   assert.equal(getHomeGachaBanners(start, [{ ...banner, global_date: null, global_window: undefined }]).length, 0);
+});
+
+test('home page aligns unconfirmed linked banners with the Global event schedule', () => {
+  const calendar = [
+    {
+      name: '[Story Collection] Bolívar Diagnosed',
+      start: new Date('2026-12-24T15:00:00.000Z'),
+      cn: { dateRange: '2026/07/10–2026/07/17' },
+    },
+  ];
+  const unconfirmed: ReturnType<typeof getAllHeadhuntingBanners>[number] = {
+    name: 'Deterministic Chaos',
+    category: 'featured',
+    pull_type: 'featured',
+    year: 2026,
+    cn_date: '2026/07/10–2026/07/24',
+    global_date: '2026/12/13–2026/12/27',
+    linked_event: '[Story Collection] Bolívar Diagnosed',
+    six_stars: [],
+    five_stars: [],
+  };
+
+  // Unconfirmed banner shifts to its linked event's Global start while preserving its 14-day duration.
+  const aligned = resolveHomeBannerWindow(unconfirmed, calendar);
+  assert.deepEqual(aligned, {
+    start: new Date('2026-12-24T15:00:00.000Z'),
+    end: new Date('2027-01-07T11:00:00.000Z'),
+  });
+  const dec15 = new Date('2026-12-15T12:00:00.000Z');
+  assert.equal(getOngoingGachaBanners(dec15, [unconfirmed], calendar).length, 0, 'not live on the stale Dec 13 date');
+  const [upcoming] = getHomeGachaBanners(dec15, [unconfirmed], calendar);
+  assert.equal(upcoming.name, 'Deterministic Chaos');
+  assert.deepEqual(upcoming.start, new Date('2026-12-24T15:00:00.000Z'));
+  assert.deepEqual(upcoming.end, new Date('2027-01-07T11:00:00.000Z'));
+  assert.equal(upcoming.global_date, '2026/12/24–2027/01/07');
+  assert.equal(isBannerLive(upcoming, dec15.getTime()), false, 'GachaBannersPanel LIVE badge agrees with aligned start');
+
+  // Confirmed banners (datamined, announced, globalPoolId, or global_window.timingSource) keep their own exact window.
+  const confirmedVariants: ReturnType<typeof getAllHeadhuntingBanners>[number][] = [
+    { ...unconfirmed, globalPoolId: 'SINGLE_EN_43_0_1' },
+    { ...unconfirmed, globalScheduleStatus: 'datamined' },
+    { ...unconfirmed, globalScheduleStatus: 'announced' },
+    { ...unconfirmed, global_window: { timingSource: 'https://www.arknights.global/news/9999' } },
+  ];
+  for (const confirmed of confirmedVariants) {
+    assert.deepEqual(resolveHomeBannerWindow(confirmed, calendar), {
+      start: new Date('2026-12-13T15:00:00.000Z'),
+      end: new Date('2026-12-27T11:00:00.000Z'),
+    });
+  }
+
+  // A banner with a CN start-day offset relative to its linked event preserves that offset.
+  const offsetBanner: ReturnType<typeof getAllHeadhuntingBanners>[number] = {
+    ...unconfirmed,
+    name: 'Part 2 Offset Banner',
+    cn_date: '2026/07/17–2026/07/31',
+    global_date: '2026/12/20–2027/01/03',
+  };
+  assert.deepEqual(resolveHomeBannerWindow(offsetBanner, calendar), {
+    start: new Date('2026-12-31T15:00:00.000Z'),
+    end: new Date('2027-01-14T11:00:00.000Z'),
+  });
 });
 
 test("the home page keeps an event until its store closes, then lets it go", () => {
