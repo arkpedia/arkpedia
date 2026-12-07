@@ -26,7 +26,7 @@ import { PlannerOperator, PlannerOperatorSummary, Skill, OperatorModule, Promoti
 import { buildAliasMap } from '@/lib/operators/operatorAliases';
 import { checkItemSortIds } from '@/lib/farming/materialSortOrder';
 import { depotNames, uncataloguedCosts } from '@/lib/farming/materialCatalogue.mjs';
-import { loadMaterialCatalogue } from '@/lib/farming/materialCatalogueServer';
+import { canonicalizeMaterialCounts, loadCanonicalMaterialNames, loadMaterialCatalogue } from '@/lib/farming/materialCatalogueServer';
 import { DepotGrid } from '@/components/planner/DepotGrid';
 import { OperatorBill, ShortfallList } from '@/components/planner/ShortfallList';
 import { MaterialIcon } from '@/components/planner/MaterialIcon';
@@ -1860,9 +1860,38 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/pl
     // The sanity estimate under each card (scripts/build/build-material-sanity.mjs, Penguin Statistics).
     'material-sanity': async () => (await import('@/data/material-sanity.json')).default,
     // What the events up to a date give, for the Farming method (scripts/build/build-farming-events.ts).
-    'farming-events': async () => (await import('@/data/farming-events.json')).default,
+    'farming-events': async () => {
+      const table = (await import('@/data/farming-events.json')).default;
+      const aliases = await loadCanonicalMaterialNames();
+      if (!Object.keys(aliases).length) return table;
+      return {
+        ...table,
+        events: table.events.map((event) => ({
+          ...event,
+          free: canonicalizeMaterialCounts(event.free, aliases),
+          shop: {
+            limited: canonicalizeMaterialCounts(event.shop.limited, aliases),
+            unlimited: [...new Set(event.shop.unlimited.map((name) => aliases[name] ?? name))],
+          },
+        })),
+      };
+    },
     // The permanent modes' unclaimed rewards, for the Farming method (scripts/build/build-permanent-rewards.mjs).
-    'permanent-rewards': async () => (await import('@/data/permanent-rewards.json')).default,
+    'permanent-rewards': async () => {
+      const table = (await import('@/data/permanent-rewards.json')).default;
+      const aliases = await loadCanonicalMaterialNames();
+      if (!Object.keys(aliases).length) return table;
+      return {
+        ...table,
+        modes: table.modes.map((mode) => ({
+          ...mode,
+          rewards: mode.rewards.map((reward) => ({
+            ...reward,
+            materials: canonicalizeMaterialCounts(reward.materials, aliases),
+          })),
+        })),
+      };
+    },
     // The depot's materials, their order and groups (scripts/build/build-material-catalogue.mjs).
     'material-catalogue': DATA_DIALOG_TABLES['material-catalogue'],
   },
