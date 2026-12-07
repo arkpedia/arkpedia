@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PAGE_NAMES, type MaintenanceStatus, type RefreshPage } from '@/lib/dashboard/refreshPages';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest } from './DashboardRequest';
+import StoryMapRefresh from './StoryMapRefresh';
 import styles from './CampaignEditor.module.css';
 
 const STALE_MS = 30_000;
@@ -120,7 +121,8 @@ export default function PageMaintenance({ active = true }: { active?: boolean })
   }
 
   return (
-    <section className={styles.workspace} aria-label="Page maintenance">
+    <section className={styles.workspace + ' ' + styles.maintenanceStack} aria-label="Page maintenance">
+      <StoryMapRefresh active={active} onStoryRefreshed={() => void check()} />
       <div className={'panel ' + styles.dashboardSection}>
         <div className={styles.maintenanceBar}>
           <h2 className="section-title">Public pages</h2>

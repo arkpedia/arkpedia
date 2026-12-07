@@ -26,7 +26,7 @@ test('page checks use the published pointer, public page identity and recorded r
   assert.equal(data.historyAvailable, true);
   assert.deepEqual(data.pages.map(p => [p.route, p.served, p.lastRefresh]), [
     ['/', previous, recorded.toISOString()], ['/about', null, null], ['/support', null, null], ['/schedule', published, null],
-    ['/skins', published, null], ['/stages/browse', published, null],
+    ['/skins', published, null], ['/stages/browse', published, null], ['/story', published, null],
   ]);
   assert.equal((await maintenanceStatus(origin)).historyAvailable, false);
 });
