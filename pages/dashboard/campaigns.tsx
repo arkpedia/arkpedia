@@ -1,5 +1,6 @@
 import type { GetServerSideProps } from 'next';
-import CampaignDashboard, { type DashboardProps } from '@/components/dashboard/CampaignDashboard';
+import type { DashboardProps } from '@/components/dashboard/CampaignDashboard';
+import CampaignDashboard from '@/components/dashboard/CampaignDashboardClient';
 import PageMeta from '@/components/layout/PageMeta';
 import { dashboardActor, dashboardEnv } from '@/lib/dashboard/access';
 import { editorCatalog } from '@/lib/dashboard/campaignCatalog';

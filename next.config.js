@@ -64,9 +64,10 @@ const nextConfig = {
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /^libcurl\.js(\/|$)/ }));
     // CCB is client-only. Keep its calculator and board out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /\/ccb\/BattleplanLoader$/ }));
-    // Client-only dashboard tabs open on the client and use the authenticated API.
+    // Admin is drawn in the browser only (components/dashboard/CampaignDashboardClient.tsx),
+    // and so are the views it loads on demand: they use the authenticated API after opening.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
-      resourceRegExp: /^@\/components\/dashboard\/(OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates)$/,
+      resourceRegExp: /^@\/components\/dashboard\/(CampaignDashboard|OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates)$/,
     }));
     // 3D dorm stage, dorm preview, chibi lounge, Spine/Live2D canvases, base optimizer, imported friends, and canvas PNG exporter are client-only; keep them out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
