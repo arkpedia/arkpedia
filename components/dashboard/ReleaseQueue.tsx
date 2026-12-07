@@ -1,10 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import { LIVE_ORIGIN, PREVIEW_ORIGIN, reviewPaths, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData } from '@/lib/release-queue/types';
 import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/lib/site-updates/types';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
+import { Skeleton } from './admin/AdminKit';
+import { useAdminNotify } from './admin/AdminNotifications';
 import { useConfirm } from './admin/ConfirmDialog';
 import styles from './ReleaseQueue.module.css';
 
@@ -38,6 +40,12 @@ const labels = {
   checking: 'Checks running',
   staging: 'Staging build',
 };
+/** The road a change takes to readers. The queue's two cards and its list all describe a
+ *  place on it, so it is drawn once, with the step the newest build stands on marked. */
+const PIPELINE = ['Merged', 'Checked', 'Staged', 'Queued', 'Live'] as const;
+type PipelineKind = 'running' | 'next' | 'stuck' | 'done';
+const STEP_NOTE: Record<PipelineKind | 'idle', string> = { done: ', done', running: ', in progress', next: ', next', stuck: ', needs attention', idle: '' };
+const TICK = <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
 const emptyNote: UpdateContent = { title: '', body: '', major: false, images: [] };
 const publicationCheckInterval = 15_000;
 const messageOf = (error: unknown) => error instanceof Error ? error.message : 'The release action failed.';
@@ -85,6 +93,42 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [unconfirmed, setUnconfirmed] = useState<{ source: string; message: string }>();
+  // The release the queue last reported live: its card sweeps once and says so until
+  // another release is picked. `failure` is the same for a publication that did not land.
+  const [landed, setLanded] = useState<{ source: string; sweep: boolean } | null>(null);
+  const [failure, setFailure] = useState<{ source: string; message: string } | null>(null);
+  const notify = useAdminNotify();
+  const previous = useRef<ReleaseQueueData | null>(null);
+
+  const fail = useCallback((source: string, title: string, message: string) => {
+    setFailure({ source, message });
+    notify({ tone: 'error', title: 'Release not published', detail: `${title} · ${message}` });
+  }, [notify]);
+
+  /** Every answer from the queue lands here, so a release going live is announced when the
+   *  queue reports it, whichever request brought the news, and never on the click. The
+   *  first answer announces nothing: it is the state Admin was opened on. `cause` is the
+   *  failed request that prompted this read: its message explains a publication that fell
+   *  back. Returns the releases reported as failed, so the caller does not say it twice. */
+  const receive = useCallback((next: ReleaseQueueData, cause?: { source: string; message: string }): string[] => {
+    const before = previous.current;
+    previous.current = next;
+    setData(next);
+    const failed: string[] = [];
+    if (!before) return failed;
+    for (const row of next.entries) {
+      const was = before.entries.find(entry => entry.source === row.source)?.state;
+      if (row.state === 'published' && (was === 'queued' || was === 'publishing')) {
+        setFailure(null);
+        setLanded({ source: row.source, sweep: true });
+        notify({ tone: 'success', title: 'Release is live', detail: `PR #${row.pullRequest} · ${row.title}`, link: { href: LIVE_ORIGIN, label: 'Open live site' } });
+      } else if (was === 'publishing' && (row.state === 'queued' || row.state === 'needs_review')) {
+        fail(row.source, row.title, cause?.source === row.source ? cause.message : 'Production did not confirm this build.');
+        failed.push(row.source);
+      }
+    }
+    return failed;
+  }, [notify, fail]);
   const detailsId = useId();
   const detailsHeading = useRef<HTMLHeadingElement>(null);
   const focusDetails = useRef(false);
@@ -136,7 +180,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     setStatusMessage('');
     try {
       const next = await activeClient.load();
-      setData(next);
+      receive(next);
       const nextSelection = next.entries.find(row => row.source === selected) ?? initialRelease(next);
       setSelected(nextSelection?.source ?? null);
       setNote(nextSelection?.note ?? null);
@@ -150,14 +194,14 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     void activeClient.load(controller.signal).then(value => {
       if (controller.signal.aborted) return;
       const first = initialRelease(value);
-      setData(value);
+      receive(value);
       setSelected(first?.source ?? null);
       setNote(first?.note ?? null);
       setNoteEdited(false);
     })
       .catch(error => { if (!controller.signal.aborted) setError(messageOf(error)); });
     return () => controller.abort();
-  }, [activeClient]);
+  }, [activeClient, receive]);
 
   useEffect(() => {
     if ((!publishingSource && !unconfirmed) || busy) return;
@@ -169,14 +213,17 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           ? await activeClient.send({ action: 'refresh', source: publishingSource, revision: publishingRevision }).catch(() => activeClient.load())
           : await activeClient.load();
         if (!valid) return;
-        setData(next);
+        const failed = receive(next, unconfirmed);
         if (!noteEditedRef.current) {
           const currentRow = next.entries.find(row => row.source === selectedRef.current);
           if (currentRow) setNote(currentRow.note);
         }
         if (unconfirmed) {
-          const state = next.entries.find(row => row.source === unconfirmed.source)?.state;
-          if (state !== 'publishing' && state !== 'published') setError(unconfirmed.message);
+          const row = next.entries.find(row => row.source === unconfirmed.source);
+          if (row?.state !== 'publishing' && row?.state !== 'published') {
+            setError(unconfirmed.message);
+            if (!failed.includes(unconfirmed.source)) fail(unconfirmed.source, row?.title ?? 'This release', unconfirmed.message);
+          }
           setUnconfirmed(undefined);
         }
         if (next.entries.some(row => row.source === publishingSource && row.revision === publishingRevision && row.state === 'publishing')) {
@@ -187,7 +234,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       }
     }
     return () => { valid = false; window.clearTimeout(timer); };
-  }, [publishingSource, publishingRevision, unconfirmed, busy, activeClient]);
+  }, [publishingSource, publishingRevision, unconfirmed, busy, activeClient, receive, fail]);
 
   useEffect(() => {
     if (focusDetails.current) {
@@ -208,6 +255,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     }
     if (dirty && !await confirm({ title: 'Discard the unsaved release note?', body: <p>The update note has edits that were not saved. Discarding them cannot be undone.</p>, confirmLabel: 'Discard note', cancelLabel: 'Keep editing', tone: 'danger' })) return;
     focusDetails.current = compact;
+    setLanded(null);
     setSelected(row.source);
     setNote(row.note);
     setNoteEdited(false);
@@ -220,17 +268,21 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     setBusy(true);
     setError('');
     setStatusMessage('');
+    if (command.action === 'publish') setFailure(null);
+    const title = command.action === 'queue' ? `PR #${command.pullRequest}` : data?.entries.find(row => row.source === command.source)?.title ?? 'This release';
     try {
       const next = await activeClient.send(command);
-      setData(next);
+      receive(next);
       if (command.action === 'queue') {
         const row = next.entries.find(row => row.source === next.previewSource && row.pullRequest === command.pullRequest);
         if (row) { setSelected(row.source); setNote(row.note); setNoteEdited(false); }
         setPr(''); setPaths(''); setQueuePrefilled(null);
+        notify({ tone: 'info', title: `Queued PR #${command.pullRequest}`, detail: row ? `${row.title} · review its pages, then publish.` : 'Review its pages, then publish.' });
       } else if (command.action === 'save-note') {
         setNote(next.entries.find(row => row.source === command.source)?.note ?? null);
         setNoteEdited(false);
         setStatusMessage('Update note saved.');
+        notify({ tone: 'success', title: 'Update note saved', detail: `${title} · it goes live with the release.` });
       }
       setDialog(null);
     } catch (error) {
@@ -239,13 +291,17 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       // Recover the persisted state without discarding a locally edited note.
       try {
         const next = await activeClient.load();
-        setData(next);
+        const failed = receive(next, publication ? { source: command.source, message } : undefined);
         if (!publication || !next.entries.some(row => row.source === command.source && (row.state === 'publishing' || row.state === 'published'))) {
           setError(message);
+          if (command.action === 'publish' && !failed.includes(command.source)) fail(command.source, title, message);
         }
       } catch {
         if (command.action === 'publish' && !demo) setUnconfirmed({ source: command.source, message });
-        else if (command.action !== 'refresh' || demo) setError(message);
+        else if (command.action !== 'refresh' || demo) {
+          setError(message);
+          if (command.action === 'publish') fail(command.source, title, message);
+        }
       }
       if (command.action !== 'queue') setDialog(null);
     } finally { setBusy(false); }
@@ -261,6 +317,9 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   }
 
   const message = error && <p role="alert" className="notice notice-danger">{error}</p>;
+  // A failed publication is explained on the release's own card, which is then the alert:
+  // the same sentence above the page as well would say it twice and push the queue down.
+  const failureOnCard = !!failure && failure.source === entry?.source && failure.message === error;
   const history = useMemo(() => sortHistory(data?.entries.filter(archived) ?? []), [data]);
   const liveEntry = useMemo(() => {
     const published = history.filter(row => row.state === 'published');
@@ -284,8 +343,21 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   const readyEntry = data?.readySource
     ? data.entries.find(row => row.state === 'queued' && row.source === data.readySource) ?? null
     : null;
-  const workflowStep: 1 | 2 | 3 = (active || readyEntry) ? 3 : (suggested || visible.length > 0 || data?.build) ? 2 : 1;
-  const stepState = (step: 1 | 2 | 3) => (step < workflowStep ? 'done' : step === workflowStep ? 'active' : 'idle');
+  // Where the newest build stands: every step before `at` is done, and `at` is running
+  // (a machine is working), next (it waits for a person) or stuck.
+  const reviewable = visible.some(row => status(row) === 'queued');
+  const awaited = !active && !!unconfirmed && visible.some(row => row.source === unconfirmed.source);
+  const pipeline: { at: number; kind: PipelineKind; headline: string } = active
+    ? { at: 4, kind: 'running', headline: 'Publishing now' }
+    : awaited ? { at: 4, kind: 'running', headline: 'Checking publication status' }
+    : readyEntry ? { at: 4, kind: 'next', headline: 'Ready to publish' }
+    : suggested ? { at: 3, kind: 'next', headline: 'New build ready to queue' }
+    : data?.build ? { at: data.build.state === 'staging' ? 2 : 1, kind: data.build.state === 'needs_review' ? 'stuck' : 'running', headline: labels[data.build.state] }
+    : visible.length ? { at: 3, kind: reviewable ? 'next' : 'stuck', headline: reviewable ? 'Queued for review' : 'Needs review' }
+    : { at: PIPELINE.length, kind: 'done', headline: 'Up to date' };
+  const endSweep = (event: AnimationEvent<HTMLElement>) => {
+    if (event.animationName === 'release-sweep') setLanded(current => current && { ...current, sweep: false });
+  };
 
   const releaseList = (rows: ReleaseEntry[]) => <ul>{rows.map(row => {
     const stamp = formatTimestamp(row.updatedAt);
@@ -311,7 +383,9 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       ? 'ready'
       : data?.build
         ? data.build.state
-        : 'published';
+        : visible.length
+          ? (reviewable ? 'queued' : 'needs_review')
+          : 'published';
 
   const buildExplanation = data?.build?.state === 'checking'
     ? 'GitHub Check is running on the latest merge to main.'
@@ -320,7 +394,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       : 'Checks or staging did not complete cleanly. Inspect the commit on GitHub.';
 
   return <Workspace className={styles.workspace} aria-label="Release queue">
-    {dialog !== 'queue' && message}
+    {dialog !== 'queue' && !failureOnCard && message}
     {demo && <p className="notice">Preview demo. Drafts and publication are simulated in this browser.</p>}
     {data ? <>
       <div className={styles.toolbar}>
@@ -337,7 +411,8 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       </div>
 
       <div className={styles.overviewGrid}>
-        <section className={`panel release-status-panel ${styles.statusCard}`} data-release-status="published" aria-label="Currently live">
+        <section className={`panel release-status-panel ${styles.statusCard} ${styles.sweep}`} data-release-status="published" aria-label="Currently live"
+          data-release-celebrate={(landed?.sweep && liveEntry?.source === landed.source) || undefined} onAnimationEnd={endSweep}>
           <div className={styles.cardHeader}>
             <span className={styles.cardEyebrow}>Currently live</span>
             <span className="badge-live">Live now</span>
@@ -371,24 +446,23 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
         </section>
 
         <section
-          className={`panel release-status-panel ${styles.statusCard}`}
+          className={`panel release-status-panel ${styles.statusCard} ${styles.pipeline}`}
           data-release-status={pipelineStatus}
           aria-label={suggested && !active && !readyEntry ? 'Detected staged build' : 'Pipeline status'}
         >
           <div className={styles.cardHeader}>
-            <span className={styles.cardEyebrow}>Pipeline status</span>
-            <span className="release-status-label">
-              {active
-                ? 'Publishing now'
-                : readyEntry
-                  ? 'Ready to publish'
-                  : suggested
-                    ? 'New build ready to queue'
-                    : data.build
-                      ? labels[data.build.state]
-                      : 'Up to date'}
-            </span>
+            <span className={styles.cardEyebrow}>Pipeline</span>
+            <span className="release-status-label">{pipeline.headline}</span>
           </div>
+          <ol className={styles.track} aria-label="Release pipeline">
+            {PIPELINE.map((label, index) => {
+              const state = index < pipeline.at ? 'done' : index === pipeline.at ? pipeline.kind : 'idle';
+              return <li key={label} data-release-step={state} aria-current={index === pipeline.at ? 'step' : undefined}>
+                <span className={styles.stepMark} data-release-mark aria-hidden="true">{state === 'done' ? TICK : index + 1}</span>
+                <span className={styles.stepLabel}>{label}<span className="visually-hidden">{STEP_NOTE[state]}</span></span>
+              </li>;
+            })}
+          </ol>
           {active ? (
             <div className={styles.cardBody}>
               <p className={styles.cardTitle}><strong>PR #{active.pullRequest}</strong> — {active.title}</p>
@@ -426,17 +500,19 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
               </div>
               <p className="sub">{buildExplanation}</p>
             </div>
+          ) : visible.length ? (
+            <div className={styles.cardBody}>
+              <p className={styles.cardTitle}><strong>PR #{visible[0].pullRequest}</strong> — {visible[0].title}</p>
+              <p className="sub">{!reviewable
+                ? 'Production or main changed since this build was queued. Review the newer build before queuing it.'
+                : data.staged ? 'Review its pages below. Publish appears once this is the current checked build.'
+                  : 'Review its pages below. Publish appears once Preview has a full Check against main.'}</p>
+            </div>
           ) : (
             <p className="sub">Production is serving the latest checked build on <code>main</code>.</p>
           )}
         </section>
       </div>
-
-      <ol className={styles.workflowSteps} aria-label="Release workflow">
-        <li data-step-state={stepState(1)}>1. Merge PR on main</li>
-        <li data-step-state={stepState(2)}>2. Queue &amp; review build</li>
-        <li data-step-state={stepState(3)}>3. Publish live</li>
-      </ol>
 
       <div className={styles.layout}>
         <div className={styles.list}>
@@ -464,7 +540,9 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
             </div>
           </details>}
         </div>
-        {entry ? <section id={detailsId} className={'panel release-status-panel ' + styles.detail} data-release-status={status(entry)} aria-label="Release details">
+        {entry ? <section id={detailsId} className={`panel release-status-panel ${styles.detail} ${styles.sweep}`} data-release-status={status(entry)} aria-label="Release details"
+          data-release-failed={failure?.source === entry.source || undefined}
+          data-release-celebrate={(landed?.sweep && landed.source === entry.source) || undefined} onAnimationEnd={endSweep}>
           <div className={styles.detailHeader}>
             <div className={styles.identity}>
               <h2 ref={detailsHeading} tabIndex={-1} className="entity-title entity-title-sm entity-title-name">{entry.title}</h2>
@@ -485,6 +563,19 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
               {ready && <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setDialog('publish')}>Retry publication</button>}
             </div>}
           </div>
+          {status(entry) === 'publishing' && <div className={styles.progress} role="progressbar" aria-label="Publishing to production" data-release-progress><span /></div>}
+          {landed?.source === entry.source && <p className={styles.landed}>
+            <span className={styles.landedMark} aria-hidden="true">{TICK}</span>
+            <span><strong>This release is live.</strong> {demo ? 'The demo marked it published.' : 'Production confirmed the new build.'}</span>
+            <a className="ghost btn-sm" href={LIVE_ORIGIN} target="_blank" rel="noreferrer">Open live site <ExternalLinkIcon /></a>
+          </p>}
+          {failure?.source === entry.source && <div role="alert" className={`notice notice-danger ${styles.failure}`}>
+            <p><strong>Not published.</strong> {failure.message}</p>
+            <p>{entry.state === 'publishing' ? 'Use Check status to ask production again.'
+              : ready ? 'Nothing was queued twice: use Publish release to try again.'
+                : 'Refresh the queue, then publish again once this build is ready.'}
+              {!demo && <> <a href={`https://github.com/arkpedia/arkpedia/commit/${entry.source}`} target="_blank" rel="noreferrer">Open the commit on GitHub <ExternalLinkIcon /></a> to see its Check and build.</>}</p>
+          </div>}
           <section aria-labelledby={`${detailsId}-pages`}>
             <h3 id={`${detailsId}-pages`}>{archived(entry) ? 'Release pages' : 'Pages to review'}</h3>
             {!archived(entry) && (
@@ -531,7 +622,11 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           <p className="sub">Select a release to inspect details.</p>
         </section>}
       </div>
-    </> : error ? <button type="button" className="ghost btn-sm" onClick={() => void load()}>Retry</button> : <p role="status">Loading the release queue…</p>}
+    </> : error ? <button type="button" className="ghost btn-sm" onClick={() => void load()}>Retry</button> : <div className={styles.loading} aria-busy="true">
+      <p className="visually-hidden" role="status">Loading the release queue…</p>
+      <div className={styles.overviewGrid}><Skeleton height={132} /><Skeleton height={132} /></div>
+      <div className={styles.layout}><Skeleton height={88} /><Skeleton height={260} /></div>
+    </div>}
     {dialog === 'queue' && <ImportDialog title={data?.staged ? 'Queue a checked build' : 'Queue the current Preview'} onClose={() => setDialog(null)} dismissible={!busy}>
       <form className={styles.note} onSubmit={queue}>
         {message}
@@ -548,8 +643,23 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       <SiteUpdateContent content={note} preview />
     </ImportDialog>}
     {dialog === 'publish' && entry && ready && <ImportDialog title="Publish this release?" onClose={() => setDialog(null)} dismissible={!busy}>
-      <p><strong>{entry.title}</strong> {demo ? 'will be marked published in the demo.' : 'will be sent to production.'}
-        {entry.note && (demo ? ' Its update note will appear in the simulated release history.' : ' Its update note will go live after the new build is verified.')}</p>
+      <div className={styles.publishSummary}>
+        <p className={styles.cardTitle}><strong>{entry.title}</strong></p>
+        <div className={styles.metadata}>
+          <span className="hint">{demo ? 'Sample ' : ''}PR #{entry.pullRequest}</span>
+          <code title={entry.source}>{entry.source.slice(0, 12)}</code>
+        </div>
+        <dl>
+          <dt className="label-tag">Goes live</dt>
+          <dd>{demo ? 'Marked published in this demo. Nothing is sent anywhere.' : 'Sent to production now. Readers get it as soon as the new build is verified.'}</dd>
+          <dt className="label-tag">Pages in this release</dt>
+          <dd><ul className={styles.publishPages}>{entry.paths.map(path => <li key={path}><code>{path}</code></li>)}</ul></dd>
+          <dt className="label-tag">Update note</dt>
+          <dd>{entry.note
+            ? <>“{entry.note.title}”{entry.note.major ? ', shown as a major-update pop-up' : ''}. {demo ? 'It appears in the simulated release history.' : 'It goes live after the new build is verified.'}</>
+            : 'None. Readers are not told about this release.'}</dd>
+        </dl>
+      </div>
       <div className={styles.row}>
         <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => setDialog(null)}>Cancel</button>
         <button type="button" className="primary btn-sm" disabled={busy} onClick={() => void send({ action: 'publish', source: entry.source, revision: entry.revision })}>Publish</button>

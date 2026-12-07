@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AdminImpact } from './adminViews';
 import styles from './AdminKit.module.css';
 
@@ -65,7 +65,17 @@ interface SaveBarProps {
  */
 export function SaveBar({ dirty, saving, saved = false, subject, impact, saveLabel, savingLabel = 'Publishing…', onDiscard, discardLabel = 'Discard edits', form, disabled = false }: SaveBarProps) {
   const state = saving ? 'saving' : dirty ? 'dirty' : saved ? 'saved' : 'clean';
-  return <div className={styles.saveBar} data-admin-save-bar data-state={state}>
+  // The wash plays each time a save lands. Its hook comes off when it ends: an animation
+  // left on the bar would run again each time its view is shown after being hidden.
+  // A bar that is first drawn already saved (its skill was opened again) stays quiet.
+  const [wash, setWash] = useState(false);
+  const drawn = useRef(false);
+  useEffect(() => {
+    if (drawn.current) setWash(state === 'saved');
+    drawn.current = true;
+  }, [state]);
+  return <div className={styles.saveBar} data-admin-save-bar data-admin-wash={(wash && state === 'saved') || undefined} data-state={state}
+    onAnimationEnd={event => { if (event.animationName === 'admin-saved-wash') setWash(false); }}>
     <div className={styles.saveBarText}>
       {state === 'saved' ? <>
         <svg className={styles.saveBarCheck} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path data-admin-check d="m5 12.500 4.500 4.500L19 7.500" /></svg>

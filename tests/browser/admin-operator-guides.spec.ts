@@ -87,6 +87,15 @@ for (const theme of ['dark', 'light']) {
     await expect(explanation).toHaveValue('Her burst for bosses.');
 
     // Publishing says so three ways: the bar, a notification, and the bell's list.
+    // The bar's green wash is counted, since it is gone again within a second.
+    await page.evaluate(() => {
+      const counter = window as unknown as { washes: number };
+      counter.washes = 0;
+      new MutationObserver(records => {
+        counter.washes += records.filter(record => (record.target as Element).hasAttribute('data-admin-wash')).length;
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-admin-wash'] });
+    });
+    const washes = () => page.evaluate(() => (window as unknown as { washes: number }).washes);
     await publish.click();
     await expect(form.locator('strong', { hasText: 'Published' })).toBeVisible();
     expect(published).toEqual([{ key: 's1', revision: 0, source: { kind: 'mastery', entries: [] },
@@ -95,10 +104,19 @@ for (const theme of ['dark', 'light']) {
     await expect(toast.getByText('Published to Surtr’s page')).toBeVisible();
     // Its entrance ends fully drawn (a fade that stalls would still count as visible).
     await expect(page.locator('[data-admin-toast]')).toHaveCSS('opacity', '1');
+    // The wash played once and its hook came off: left on, it would replay each time the view is shown again.
+    await expect(page.locator('[data-admin-save-bar]')).not.toHaveAttribute('data-admin-wash');
+    expect(await washes()).toBe(1);
     await expect(toast.getByRole('link', { name: 'View live' })).toHaveAttribute('href', /\/operators\/Surtr/);
     await expect(first.getByText('Edited')).toBeVisible();
+    // A second publish is marked like the first.
+    await explanation.fill('Her burst for bosses and elites.');
+    await publish.click();
+    await expect(form.locator('strong', { hasText: 'Published' })).toBeVisible();
+    await expect.poll(washes).toBe(2);
+
     await page.getByRole('button', { name: /^Notifications/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Recent notifications' }).getByText('Published to Surtr’s page')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Recent notifications' }).getByText('Published to Surtr’s page')).toHaveCount(2);
     await page.keyboard.press('Escape');
 
     // A row action is an icon whose name shows on hover and on keyboard focus.

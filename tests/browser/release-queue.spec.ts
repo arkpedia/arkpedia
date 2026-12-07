@@ -1,7 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { ReleaseCommand, ReleaseEntry } from '@/lib/release-queue/types';
 import { offlineEventsDemo } from '@/components/dashboard/offlineEventsDemo';
 import { setTheme } from './overlay-checks';
+
+/** What Admin has announced this session, newest first. The bell's list is read rather than
+ *  the toasts, which leave on a timer the fake clock below runs past. */
+const announced = (page: Page) => page.evaluate(() => (JSON.parse(sessionStorage.getItem('arkpedia-admin-notices') ?? '[]') as { title: string }[]).map(row => row.title));
 
 test('review existing pages, save an optional major note, and approve a release', async ({ page }, info) => {
   const source = 'a'.repeat(40);
@@ -61,10 +65,14 @@ test('review existing pages, save an optional major note, and approve a release'
   await expect(details.getByRole('link', { name: 'Live /schedule?view=calendar' })).toHaveAttribute('href', 'https://www.arkpedia.net/schedule?view=calendar');
   await expect(details.getByRole('button', { name: 'Publish release' })).toHaveCount(0);
   await expect(details.getByText(/reusable full Check/)).toBeVisible();
+  const step = page.getByRole('list', { name: 'Release pipeline' }).locator('[aria-current="step"]');
+  await expect(step).toContainText('Queued');
   ready = true;
   await page.getByRole('button', { name: 'Refresh queue' }).click();
   await expect(details.getByRole('button', { name: 'Publish release' })).toBeEnabled();
   await expect(row).toHaveAttribute('data-release-status', 'ready');
+  await expect(step).toContainText('Live');
+  await expect(step).toHaveAttribute('data-release-step', 'next');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await details.getByRole('checkbox', { name: 'Include an update note' }).check();
   await details.getByRole('textbox', { name: 'Note title' }).fill('The new planner');
@@ -79,6 +87,9 @@ test('review existing pages, save an optional major note, and approve a release'
   expect(confirmed).toBe(0);
   await details.getByRole('button', { name: 'Publish release' }).click();
   const confirmation = page.getByRole('dialog', { name: 'Publish this release?' });
+  await expect(confirmation.getByText('PR #172')).toBeVisible();
+  await expect(confirmation.getByRole('listitem').filter({ hasText: '/schedule?view=calendar' })).toBeVisible();
+  await expect(confirmation.getByText(/“The new planner”, shown as a major-update pop-up/)).toBeVisible();
   await confirmation.getByRole('button', { name: 'Cancel' }).click();
   expect(confirmed).toBe(0);
   await details.getByRole('button', { name: 'Publish release' }).click();
@@ -87,23 +98,114 @@ test('review existing pages, save an optional major note, and approve a release'
   await expect(details.getByRole('status')).toHaveText('Checking publication status…');
   await expect(details.getByRole('button', { name: 'Publish release' })).toBeDisabled();
   await expect(details.getByRole('textbox', { name: 'Note title' })).toBeDisabled();
+  // The click alone announces nothing: the request was cut off and the queue has not answered.
+  expect(await announced(page)).toEqual(['Update note saved']);
   await page.clock.fastForward(15_001);
   await expect(details.getByRole('status')).toHaveText('Publishing');
+  await expect(details.getByRole('progressbar', { name: 'Publishing to production' })).toBeVisible();
+  await expect(step).toHaveAttribute('data-release-step', 'running');
   expect(confirmed).toBe(1);
   const failedLoad = page.waitForResponse(response => response.url().endsWith('/api/dashboard/releases')
     && response.request().method() === 'GET' && response.status() === 503);
   await page.clock.fastForward(15_001);
   await failedLoad;
   await expect(details.getByRole('status')).toHaveText('Publishing');
+  expect(await announced(page)).toEqual(['Update note saved']);
   await expect.poll(async () => {
     await page.clock.runFor(15_001);
     return refreshes;
   }).toBe(2);
   await expect(details.getByRole('status')).toHaveText('Published');
   expect(confirmed).toBe(1);
+  // Told once, when the queue reported it live, and it stays on the card and behind the bell.
+  expect(await announced(page)).toEqual(['Release is live', 'Update note saved']);
+  await expect(details.getByText('This release is live.')).toBeVisible();
+  await expect(details.getByRole('progressbar')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Currently live' })).toContainText('Planner and schedule update');
+  await page.getByRole('button', { name: /^Notifications/ }).click();
+  const recent = page.getByRole('dialog', { name: 'Recent notifications' });
+  await expect(recent.getByRole('listitem').first()).toContainText('Release is live');
+  await expect(recent.getByRole('link', { name: /Open live site/ })).toHaveAttribute('href', 'https://www.arkpedia.net');
+  await page.keyboard.press('Escape');
   await expect(details.getByRole('heading', { name: 'Release pages' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Active releases' }).getByRole('button')).toHaveCount(0);
   expect(entry.note?.major).toBe(true);
+});
+
+test('a publish that production refuses says so and can be tried again', async ({ page }) => {
+  const source = 'a'.repeat(40);
+  let entry: ReleaseEntry = {
+    source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 181,
+    title: 'Stage list filters', paths: ['/stages'], note: null, state: 'queued', target: null, revision: 1,
+  };
+  let attempts = 0;
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/releases', route => {
+    if (route.request().method() === 'POST') {
+      const command = route.request().postDataJSON() as ReleaseCommand;
+      if (command.action === 'publish' && ++attempts === 1) {
+        return route.fulfill({ status: 409, json: { error: 'Production is serving a different build.' } });
+      }
+      if (command.action === 'publish') entry = { ...entry, state: 'publishing', revision: entry.revision + 1 };
+      if (command.action === 'refresh') entry = { ...entry, state: 'published', revision: entry.revision + 1 };
+    }
+    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: source, publicationEnabled: true } });
+  });
+  await page.goto('/game-modes');
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
+    .next.router.push('/dashboard/campaigns?tab=releases'));
+  const details = page.getByRole('region', { name: 'Release details' });
+  const confirmation = page.getByRole('dialog', { name: 'Publish this release?' });
+  await details.getByRole('button', { name: 'Publish release' }).click();
+  await expect(confirmation.getByText('None. Readers are not told about this release.')).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(details).toHaveAttribute('data-release-failed', 'true');
+  await expect(details.getByText('Not published.')).toBeVisible();
+  await expect(details.getByText('Production is serving a different build.')).toBeVisible();
+  await expect(details.getByText('This release is live.')).toHaveCount(0);
+  const toast = page.locator('[data-admin-toast]').filter({ hasText: 'Release not published' });
+  await expect(toast).toContainText('Stage list filters');
+  expect(await announced(page)).toEqual(['Release not published']);
+
+  // Trying again clears the failure, and the queue's answer is what announces the release.
+  await details.getByRole('button', { name: 'Publish release' }).click();
+  await page.clock.install();
+  await confirmation.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(details.getByRole('status')).toHaveText('Publishing');
+  await expect(details).not.toHaveAttribute('data-release-failed');
+  await expect(details.getByText('Not published.')).toHaveCount(0);
+  expect(await announced(page)).toEqual(['Release not published']);
+  await page.clock.fastForward(15_001);
+  await expect(details.getByRole('status')).toHaveText('Published');
+  await expect(details.getByText('This release is live.')).toBeVisible();
+  expect(await announced(page)).toEqual(['Release is live', 'Release not published']);
+});
+
+test('a retry that production refuses is reported once', async ({ page }) => {
+  const source = 'a'.repeat(40);
+  let entry: ReleaseEntry = {
+    source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 190,
+    title: 'Base planner layout', paths: ['/base'], note: null, state: 'publishing', target: null, revision: 4,
+  };
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/releases', route => {
+    if (route.request().method() === 'POST') {
+      // Production gave the build back: the row is queued again and the request fails.
+      entry = { ...entry, state: 'queued', revision: entry.revision + 1 };
+      return route.fulfill({ status: 409, json: { error: 'Production rolled this build back.' } });
+    }
+    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: source, publicationEnabled: true } });
+  });
+  await page.goto('/game-modes');
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
+    .next.router.push('/dashboard/campaigns?tab=releases'));
+  const details = page.getByRole('region', { name: 'Release details' });
+  await details.getByRole('button', { name: 'Retry publication' }).click();
+  await page.getByRole('dialog', { name: 'Publish this release?' }).getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(details).toHaveAttribute('data-release-failed', 'true');
+  await expect(details.getByText('Production rolled this build back.')).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Publish release' })).toBeEnabled();
+  expect(await announced(page)).toEqual(['Release not published']);
 });
 
 test('import, create, publish and edit offline events in Admin', async ({ page }, info) => {

@@ -624,10 +624,10 @@
   [data-admin-toast] { animation: admin-toast-in var(--dur-2) var(--ease); }
   [data-admin-popover] { animation: admin-popover-in var(--dur-1) var(--ease); }
   [data-admin-dot] { animation: admin-dot-in var(--dur-2) var(--ease); }
-  [data-admin-check] { transform-box: fill-box; transform-origin: center; animation: admin-check-in 0.36s var(--ease) 0.08s backwards; }
+  :is([data-admin-toast], [data-admin-popover], [data-admin-wash]) [data-admin-check] { transform-box: fill-box; transform-origin: center; animation: admin-check-in 0.36s var(--ease) 0.08s backwards; }
   [data-admin-skeleton] { animation: admin-skeleton-pulse 1.4s ease-in-out infinite; }
   [data-admin-save-bar] { transition: border-color var(--dur-2) var(--ease); }
-  [data-admin-save-bar][data-state="saved"]::before { animation: admin-saved-wash 0.9s var(--ease); }
+  [data-admin-save-bar][data-admin-wash]::before { animation: admin-saved-wash 0.9s var(--ease); }
   [data-admin-pick] { transition: outline-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
   [data-admin-entry] { transition: border-color var(--dur-2) var(--ease); }
   [data-admin-tip]::after { transition: opacity var(--dur-1) var(--ease); }
@@ -639,4 +639,14 @@
   @keyframes admin-check-in { from { opacity: 0; transform: scale(0.3); } }
   @keyframes admin-skeleton-pulse { 50% { opacity: 0.55; } }
   @keyframes admin-saved-wash { 30% { opacity: 1; } }
+
+  /* Admin's release queue: the pipeline's running step breathes and the publishing line
+     runs while production works, and a release the queue reports live washes its cards
+     green once (the hook comes off when the sweep ends, so a view shown again does not replay it). */
+  [data-release-step="running"] [data-release-mark] { animation: release-step-pulse 1.4s ease-in-out infinite; }
+  [data-release-progress] > span { animation: release-progress 1.6s var(--ease) infinite; }
+  [data-release-celebrate]::after { animation: release-sweep 1.1s var(--ease); }
+  @keyframes release-step-pulse { 50% { opacity: 0.45; } }
+  @keyframes release-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @keyframes release-sweep { from { opacity: 1; transform: scaleX(0); } 55% { opacity: 1; transform: scaleX(1); } to { opacity: 0; transform: scaleX(1); } }
 }
