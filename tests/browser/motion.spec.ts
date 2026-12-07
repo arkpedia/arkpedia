@@ -466,11 +466,12 @@ test.describe('cards lift, and only by paint', () => {
           global_window: { startAt: start, endAt: end }, start, end,
           banner_image: '/event-preview/bg_hunter_1/background.webp',
         };
-        await fixturePageProps(page, '/', (props: { ongoingBanners: typeof banner[]; ongoingSkins: unknown[]; now: number }) => {
+        await fixturePageProps(page, '/', (props: { ongoingBanners: typeof banner[]; ongoingSkins: unknown[]; skinSchedule?: unknown; now: number }) => {
           props.now = now;
           props.ongoingBanners = [banner, { ...banner, name: 'Second motion test banner' }];
           // Keep the skin card stationary so Playwright can hover it while motion is enabled.
           props.ongoingSkins = props.ongoingSkins.slice(0, 1);
+          delete props.skinSchedule;
         });
       }
       await page.goto(route);
