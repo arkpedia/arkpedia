@@ -288,6 +288,10 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 .event-skin-shop-group + .event-skin-shop-group {
   margin-top: 20px;
 }
+.event-skin-search {
+  max-width: 360px;
+  margin: 4px 0 16px;
+}
 @media (max-width: 560px) {
   .event-detail-skins {
     grid-template-columns: repeat(2, minmax(0, 1fr));

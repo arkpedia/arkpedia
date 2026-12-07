@@ -52,6 +52,8 @@ import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { withSkinArtwork } from '@/lib/skins/dynamicArtFallback';
 import PageHeader from '@/components/ui/PageHeader';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
+import SearchInput from '@/components/ui/SearchInput';
+import { matchesSearch } from '@/lib/search/searchNormalize';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import Rarity from '@/components/ui/Rarity';
@@ -436,7 +438,22 @@ export default function EventDetailPage({
 
   const [activeSkinKey, setActiveSkinKey] = useState<string | null>(null);
   const [shownSkinsCount, setShownSkinsCount] = useState(INITIAL_SKIN_BATCH);
-  useEffect(() => { setShownSkinsCount(INITIAL_SKIN_BATCH); }, [name]);
+  const [skinQuery, setSkinQuery] = useState('');
+  useEffect(() => { setShownSkinsCount(INITIAL_SKIN_BATCH); setSkinQuery(''); }, [name]);
+  /* Narrowing a long outfit list can shorten the page under the reader: the hold keeps
+     what their scroll position needs, captured in the handler before the list changes. */
+  const skinHold = useSwitchHold(name);
+  const searchSkins = (value: string) => {
+    skinHold.capture();
+    setSkinQuery(value);
+    setShownSkinsCount(INITIAL_SKIN_BATCH);
+  };
+  const skinSearchable = skins.length > INITIAL_SKIN_BATCH;
+  const shownSkins = useMemo(() => {
+    const query = skinQuery.trim();
+    if (!query) return skins;
+    return skins.filter((skin) => matchesSearch(`${skin.model || ''} ${skin.name} ${skin.series} ${(skin.searchAliases || []).join(' ')}`, query));
+  }, [skins, skinQuery]);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const [previewSceneOpen, setPreviewSceneOpen] = useState(false);
   const closePreview = useCallback(() => setPreview(null), []);
@@ -448,17 +465,17 @@ export default function EventDetailPage({
     const seen = new Set<string>();
     const list: Skin[] = [];
     for (const shop of visibleShops) {
-      for (const skin of skins) {
+      for (const skin of shownSkins) {
         const k = skinKey(skin);
         if (shop.skinIds.includes(k) && !seen.has(k)) { seen.add(k); list.push(skin); }
       }
     }
-    for (const skin of skins) {
+    for (const skin of shownSkins) {
       const k = skinKey(skin);
       if (!seen.has(k)) { seen.add(k); list.push(skin); }
     }
     return list;
-  }, [skins, visibleShops]);
+  }, [shownSkins, visibleShops]);
 
   const activeSkinIndex = activeSkinKey ? orderedSkins.findIndex((s) => skinKey(s) === activeSkinKey) : -1;
   const activeSkin = activeSkinIndex >= 0 ? orderedSkins[activeSkinIndex] : null;
@@ -880,10 +897,13 @@ export default function EventDetailPage({
               <div className="panel event-section-card artwork-glass">
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">Skins</h3></div>
                 {globalPredicted && <p className="hint">CN outfit inventory; Global availability awaits confirmation.</p>}
+                {skinSearchable && <SearchInput className="event-skin-search" label="Search outfits" name="event-skin-search" placeholder="Operator or outfit…" value={skinQuery} onChange={searchSkins} />}
+                <div ref={skinHold.ref} style={skinHold.style}>
                 {(() => {
+                  if (shownSkins.length === 0) return <p className="hint" role="status">No outfits match “{skinQuery.trim()}”.</p>;
                   let remaining = shownSkinsCount;
                   const shopBlocks = visibleShops.map((shop) => {
-                    const matched = skins.filter((skin) => shop.skinIds.includes(skinKey(skin)));
+                    const matched = shownSkins.filter((skin) => shop.skinIds.includes(skinKey(skin)));
                     if (matched.length === 0 || remaining <= 0) return null;
                     const take = Math.min(remaining, matched.length);
                     remaining -= take;
@@ -898,7 +918,7 @@ export default function EventDetailPage({
                       </section>
                     );
                   });
-                  const otherSkins = skins.filter((skin) => !shopKeys.has(skinKey(skin)));
+                  const otherSkins = shownSkins.filter((skin) => !shopKeys.has(skinKey(skin)));
                   const otherTake = Math.max(0, Math.min(remaining, otherSkins.length));
                   const hasShopBlocks = shopBlocks.some(Boolean);
                   const otherHeading = otherSkins.every((skin) => isNonShopReward(skin))
@@ -921,6 +941,7 @@ export default function EventDetailPage({
                     </>
                   );
                 })()}
+                </div>
               </div>
             </section>
           )}

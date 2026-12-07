@@ -75,7 +75,7 @@ for (const theme of ['dark', 'light']) test(`map zoom, drag, chapter and fullscr
   await expect(page.locator('.story-map-frame')).not.toHaveClass(/is-full/);
   await page.getByRole('button', { name: /^Full List/ }).click();
   await expect(page.locator('.story-library')).toBeVisible();
-  await page.getByRole('button', { name: /^Full List/ }).click();
+  await page.getByRole('button', { name: 'Story Map', exact: true }).click();
   await expect(map).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await fs.mkdir('.cache/story-review-qa', { recursive: true });
