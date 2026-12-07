@@ -26,3 +26,8 @@ export async function expectAdminView(page: Page, name: string) {
   await expect(page.locator('[data-admin-current]')).toHaveText(name);
   await expect(page.locator('[data-admin-view]:visible')).toHaveCount(1);
 }
+
+/** What Admin has announced this session, newest first. The bell's list is read rather than
+ *  the toast: a toast leaves on a timer, which a fake clock runs past. */
+export const adminNotices = (page: Page) => page.evaluate(() =>
+  (JSON.parse(sessionStorage.getItem('arkpedia-admin-notices') ?? '[]') as { title: string }[]).map(row => row.title));

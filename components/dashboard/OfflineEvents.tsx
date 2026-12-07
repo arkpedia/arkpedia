@@ -10,7 +10,10 @@ import {
   useDashboardRequest,
   useUnsavedChangesGuard,
 } from './DashboardRequest';
+import { ADMIN_ICON, EmptyState, IconAction, Skeleton, StatusPill } from './admin/AdminKit';
+import { useAdminNotify } from './admin/AdminNotifications';
 import { offlineEventsDemo } from './offlineEventsDemo';
+import own from './OfflineEvents.module.css';
 import styles from './ReleaseQueue.module.css';
 
 const eventDecisions = {
@@ -31,6 +34,22 @@ const kinds = [
   { value: 'fan', label: 'Fan event' },
   { value: 'guest', label: 'Guest appearance' },
 ] as const;
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const KIND_LABEL: Record<string, string> = Object.fromEntries(kinds.map(kind => [kind.value, kind.label]));
+
+/** The day an event starts, as the venue's own calendar shows it: read from the
+ *  timestamp's own date, never converted to the editor's time zone. */
+function DateBlock({ startTime }: { startTime: string }) {
+  const month = MONTHS[Number(startTime.slice(5, 7)) - 1];
+  const day = Number(startTime.slice(8, 10));
+  if (!month || !day) return <span className={own.date} aria-hidden="true" />;
+  return <span className={own.date} aria-hidden="true">
+    <span className={own.month}>{month}</span>
+    <span className={own.day}>{day}</span>
+    <span className={own.year}>{startTime.slice(0, 4)}</span>
+  </span>;
+}
 
 function formatEventDateRange(startTime: string, endTime?: string): string {
   const start = startTime.slice(0, 10);
@@ -244,6 +263,7 @@ interface OfflineEventsApiResult {
 
 export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
   const dashboardRequest = useDashboardRequest();
+  const notify = useAdminNotify();
   const [sampleRequest] = useState(() => (demo ? offlineEventsDemo({ seeded: true }) : undefined));
   const request = sampleRequest ?? dashboardRequest;
   const [entries, setEntries] = useState<OfflineEventDraft[]>();
@@ -273,7 +293,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
     setEditorDirty(false);
   }, []);
 
-  const refresh = useCallback(async (command?: Command) => {
+  const refresh = useCallback(async (command?: Command, subject?: string) => {
     setBusy(true);
     setError('');
     setMessage('');
@@ -292,40 +312,51 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
         throw new Error(dashboardErrorMessage(response, result, 'Offline events are unavailable.'));
       }
       setEntries(result.entries);
+      // Said from the server's answer: the line in the view, and a notification that stays
+      // behind the bell. `live` marks a change readers can see on World.
+      const say = (text: string, live = false) => {
+        setMessage(text);
+        const [title, ...rest] = text.split('. ');
+        const name = subject ?? (command && 'content' in command && command.action !== 'import' ? command.content.name : undefined);
+        notify({ tone: live ? 'success' : 'info', title: title.replace(/\.$/, ''), detail: [name, rest.join('. ')].filter(Boolean).join(' · ') || undefined,
+          ...(live && !demo ? { link: { href: '/world', label: 'Open World' } } : {}) });
+      };
       if (command?.action === 'create') {
         if (result.added !== 1) throw new Error('An event with this name, country, and start date already exists.');
-        setMessage('Draft created.');
+        say('Draft created.');
       }
       if (command?.action === 'import') {
         setBatch('');
         const added = result.added ?? 0;
         const skipped = result.skipped ?? 0;
-        setMessage(
+        say(
           `Imported ${added} ${added === 1 ? 'draft' : 'drafts'}.${skipped ? ` Skipped ${skipped} ${skipped === 1 ? 'duplicate' : 'duplicates'}.` : ''}`,
         );
       }
       if (command?.action === 'publish') {
-        setMessage(
+        say(
           demo
             ? 'Sample event published.'
             : result.refreshed
               ? 'Event published. World was refreshed.'
               : 'Event published. It will appear after World refreshes.',
+          true,
         );
       }
-      if (command?.action === 'save') setMessage('Draft saved.');
+      if (command?.action === 'save') say('Draft saved.');
       if (command?.action === 'update') {
-        setMessage(
+        say(
           demo
             ? 'Sample event updated.'
             : result.refreshed
               ? 'Event updated. World was refreshed.'
               : 'Event updated. Changes will appear after World refreshes.',
+          true,
         );
       }
-      if (command?.action === 'discard') setMessage('Draft discarded.');
+      if (command?.action === 'discard') say('Draft discarded.');
       if (command?.action === 'unpublish') {
-        setMessage(
+        say(
           demo
             ? 'Sample event removed.'
             : result.refreshed
@@ -342,7 +373,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
     } finally {
       setBusy(false);
     }
-  }, [demo, request]);
+  }, [demo, request, notify]);
 
   useEffect(() => {
     void refresh();
@@ -378,32 +409,30 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
     const { id, event, publishedAt } = draft;
     return (
       <li key={id}>
-        <div className={styles.identity}>
-          <strong>{event.name}</strong>
-          <span className="hint">
-            {event.country} · {formatEventDateRange(event.startTime, event.endTime)}
-          </span>
+        <div className={own.event}>
+          <DateBlock startTime={event.startTime} />
+          <div className={styles.identity}>
+            <strong>{event.name}</strong>
+            <span className={own.meta}>
+              <StatusPill tone="muted">{KIND_LABEL[event.kind ?? ''] ?? event.kind}</StatusPill>
+              <span className="hint">{event.country} · {formatEventDateRange(event.startTime, event.endTime)}</span>
+            </span>
+          </div>
         </div>
         <div className={styles.row}>
           <a className="ghost btn-sm" href={event.url} target="_blank" rel="noreferrer">
             Source <ExternalLinkIcon />
           </a>
-          <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => openModal({ action: 'edit', draft })}>
-            Edit
-          </button>
+          <IconAction label="Edit" icon={ADMIN_ICON.edit} disabled={busy} onClick={() => openModal({ action: 'edit', draft })} />
           {publishedAt === null ? (
             <>
+              <IconAction label="Discard" icon={ADMIN_ICON.remove} danger disabled={busy} onClick={() => openModal({ action: 'discard', draft })} />
               <button type="button" className="primary btn-sm" disabled={busy} onClick={() => openModal({ action: 'publish', draft })}>
                 Publish
               </button>
-              <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => openModal({ action: 'discard', draft })}>
-                Discard
-              </button>
             </>
           ) : (
-            <button type="button" className="danger btn-sm" disabled={busy} onClick={() => openModal({ action: 'unpublish', draft })}>
-              Remove
-            </button>
+            <IconAction label="Remove" icon={ADMIN_ICON.remove} danger disabled={busy} onClick={() => openModal({ action: 'unpublish', draft })} />
           )}
         </div>
       </li>
@@ -442,14 +471,18 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
         </div>
         {error && !modal && <p role="alert">{error}</p>}
         {message && <p role="status">{message}</p>}
-        {!entries && !error && <p role="status">Loading offline events…</p>}
+        {!entries && !error && <>
+          <div className={own.loading} aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={52} />)}</div>
+          <p role="status" className="visually-hidden">Loading offline events…</p>
+        </>}
         {drafts &&
           (drafts.length ? (
             <ul className={styles.pages} aria-label="Draft events">
               {drafts.map(row)}
             </ul>
           ) : (
-            <p className="hint">{needle ? 'No drafts match your filter.' : 'No drafts to review.'}</p>
+            needle ? <p className="hint">No drafts match your filter.</p>
+              : <EmptyState title="No drafts to review.">Import the batch from the weekly report, or add a draft by hand. A draft is not on World until you publish it.</EmptyState>
           ))}
         {!!allPublished?.length && (
           <details className={styles.history} open={Boolean(needle && published?.length)}>
@@ -570,7 +603,7 @@ export default function OfflineEvents({ demo = false }: { demo?: boolean }) {
                     type="button"
                     className={eventDecisions[decision].style}
                     disabled={busy}
-                    onClick={() => void refresh({ action: decision, id: modal.draft.id, revision: modal.draft.revision })}
+                    onClick={() => void refresh({ action: decision, id: modal.draft.id, revision: modal.draft.revision }, modal.draft.event.name)}
                   >
                     {eventDecisions[decision].label}
                   </button>

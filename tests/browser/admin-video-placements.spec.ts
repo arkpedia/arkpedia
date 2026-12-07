@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createVideoPlacementsDemo } from '../../components/dashboard/videoPlacementsDemo';
+import { adminNotices } from './admin-shell';
 
 for (const theme of ['dark', 'light']) {
   test('edit and move a video to an exact seasonal placement (' + theme + ')', async ({ page }) => {
@@ -22,6 +23,8 @@ for (const theme of ['dark', 'light']) {
     const panel = page.getByRole('region', { name: 'Video placements', exact: true });
     const dialog = page.getByRole('dialog');
     await expect(panel.getByRole('link', { name: /The Era of Casters/ })).toBeVisible();
+    // Each row shows its video's own thumbnail.
+    await expect(panel.getByRole('listitem').filter({ hasText: 'The Era of Casters' }).locator('img')).toHaveAttribute('src', /zr5CyrJvnq8/);
     await panel.getByRole('button', { name: 'Add video' }).click();
     await expect(dialog.getByLabel('YouTube URL')).toBeFocused();
     await dialog.getByLabel('YouTube URL').fill('https://youtu.be/jNQXAC9IVRw?t=1m30s');
@@ -62,6 +65,8 @@ for (const theme of ['dark', 'light']) {
     await expect(dialog.getByLabel('YouTube URL')).toHaveJSProperty('readOnly', true);
     await dialog.getByRole('button', { name: 'Restore video' }).click();
     await expect(panel.getByRole('button', { name: 'Edit Revised guide' })).toBeVisible();
+    await expect(panel.getByRole('listitem').filter({ hasText: 'Revised guide' }).getByText('Edited', { exact: true })).toBeVisible();
+    expect(await adminNotices(page)).toEqual(['Video restored', 'Video removed', 'Video moved to CCB #4 · Federal Prison', 'Video saved', 'Video saved']);
 
     const placement = panel.getByRole('combobox', { name: 'Placement', exact: true });
     await placement.fill('#1 Federal Prison');
@@ -84,6 +89,8 @@ for (const theme of ['dark', 'light']) {
     await expect(dialog.getByRole('alert')).toHaveText(/already exists/);
     await dialog.getByRole('button', { name: 'Discard edits and reload' }).click();
     await expect(panel.getByRole('link', { name: /The Era of Casters/ })).toBeVisible();
+    // A save the server refused announces nothing.
+    expect(await adminNotices(page)).toHaveLength(5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });
 }

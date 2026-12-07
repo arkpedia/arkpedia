@@ -23,6 +23,7 @@
 /* Save bar: sticks to the bottom of the window, above the music player, while the form
    above it is taller than the window. Always drawn, so using an editor never moves it. */
 .saveBar { position: sticky; bottom: 5.5rem; z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: var(--heading-gap); padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--panel-2); box-shadow: var(--shadow-lift-tight); }
+.saveBar[data-inline] { position: relative; bottom: auto; margin-top: 0; box-shadow: none; }
 .saveBar[data-state="dirty"], .saveBar[data-state="saving"] { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
 .saveBar[data-state="saved"] { border-color: color-mix(in srgb, var(--teal) 60%, transparent); }
 /* The wash a landed save flashes across the bar (motion.css). Clear at rest. */
@@ -67,3 +68,32 @@
 .confirmActions { display: flex; justify-content: flex-end; gap: 8px; }
 
 .checkStroke { stroke-dasharray: 24; stroke-dashoffset: 0; }
+
+/* Row actions: an icon button whose name shows above it on hover and keyboard focus. */
+.iconAction { position: relative; }
+.iconAction svg { width: 18px; height: 18px; }
+.iconAction[data-danger]:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.iconAction::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 5; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); font-family: var(--font-body); font-size: 0.72rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; text-transform: none; white-space: nowrap; color: var(--text-bright); opacity: 0; pointer-events: none; transform: translateX(-50%); }
+.iconAction:hover::after, .iconAction:focus-visible::after { opacity: 1; }
+.iconAction:disabled::after { content: none; }
+
+/* An operator's face beside a name, with the rarity edge the roster uses. */
+.face { display: inline-block; flex: none; overflow: hidden; border-radius: var(--radius-control); background: var(--well); line-height: 0; }
+.face img { display: block; width: 100%; height: auto; }
+.faceEmpty { display: inline-block; flex: none; border-radius: var(--radius-control); background: var(--well); }
+
+/* Step track: where something stands in the steps it moves through. Green is behind,
+   teal is the current step, amber is the current step held. */
+.track { display: grid; margin: 0; padding: 0; list-style: none; }
+.track li { position: relative; display: grid; align-content: start; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
+.track li + li::before { content: ""; position: absolute; top: 13px; inset-inline-end: calc(50% + 18px); width: calc(100% - 36px); height: 2px; background: var(--line); }
+.track li[data-state="done"] + li::before { background: color-mix(in srgb, var(--cat-green) 60%, var(--line)); }
+.trackMark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-faint); }
+.trackMark svg { width: 16px; height: 16px; }
+.trackLabel { max-width: 100%; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; overflow-wrap: anywhere; color: var(--text-dim); }
+.trackNote { max-width: 100%; font-size: 0.74rem; line-height: 1.35; overflow-wrap: anywhere; color: var(--text-faint); }
+.track li[data-state="done"] .trackMark { border-color: color-mix(in srgb, var(--cat-green) 55%, transparent); background: color-mix(in srgb, var(--cat-green) 12%, var(--panel)); color: var(--cat-green); }
+.track li[data-state="current"] .trackMark { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
+.track li[data-state="waiting"] .trackMark { border-color: var(--amber); color: var(--amber); }
+.track li[aria-current] .trackLabel { color: var(--text-bright); }
+.track li[aria-current] .trackNote { color: var(--text); }

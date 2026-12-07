@@ -1,5 +1,6 @@
 import {expect,test} from '@playwright/test';
 import {defaultPollSettings, publicPoll, type PollSettings} from '../../lib/polls/settings';
+import {adminNotices} from './admin-shell';
 
 for(const theme of ['dark','light']) test(`edit poll visibility, deadline and results (${theme})`,async({page})=>{
   const settings=defaultPollSettings();
@@ -24,7 +25,14 @@ for(const theme of ['dark','light']) test(`edit poll visibility, deadline and re
   await select('After voting closes','Keep in Open now');
   await select('Results','Show after voting closes');await select('Voting closes','At a set time');
   await editor.getByLabel('Closing time (UTC)').fill('2020-01-01T12:00');
+  // The card shows what readers would get from the edit before it is saved.
+  const track=editor.getByRole('list',{name:'Where this poll stands'});
+  await expect(editor.getByText('After saving',{exact:true})).toBeVisible();
+  await expect(track.locator('[aria-current]')).toContainText('Kept in Open now');
+  expect(await adminNotices(page)).toEqual([]);
   await editor.getByRole('button',{name:'Save settings'}).click();await expect(editor.getByRole('status')).toHaveText('Saved.');
+  await expect(editor.getByText('Now',{exact:true})).toBeVisible();
+  expect(await adminNotices(page)).toEqual(['Pull or Skip: settings saved']);
   expect(settings[0].closesAt).toBe(Date.UTC(2020,0,1,12));
   expect(settings[0].closedPlacement).toBe('featured');
   const directory = await page.context().newPage();

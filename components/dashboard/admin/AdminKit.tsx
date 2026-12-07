@@ -37,6 +37,45 @@ export function EmptyState({ title, children, art }: { title: string; children?:
   </div>;
 }
 
+/** A row action: an icon with its name shown on hover and on keyboard focus. `label` is the
+ *  accessible name ("Edit Seasonal guide"); `tip` is the short word shown ("Edit"). */
+export function IconAction({ label, tip = label, icon, onClick, disabled = false, danger = false }: {
+  label: string; tip?: string; icon: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean;
+}) {
+  return <button type="button" className={`ghost btn-icon ${styles.iconAction}`} data-admin-tip data-danger={danger || undefined}
+    data-tip={tip} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>;
+}
+
+export const ADMIN_ICON = {
+  edit: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="m13.500 6.500 4 4" /></svg>,
+  restore: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900" /><path d="M4 4v5h5" /></svg>,
+  remove: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h14" /><path d="M10 7V5h4v2" /><path d="M7 7l1 12h8l1-12" /><path d="M10 11v5M14 11v5" /></svg>,
+  publish: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></svg>,
+} as const;
+
+export interface TrackStep {
+  label: string;
+  /** A short line under the label: a date, a count, a reason. */
+  note?: ReactNode;
+  /** `done` is behind, `current` is where it stands, `waiting` is current but held, `todo` is ahead. */
+  state: 'done' | 'current' | 'waiting' | 'todo';
+}
+
+const TRACK_STATE: Record<TrackStep['state'], string> = { done: ', done', current: ', current step', waiting: ', on hold', todo: '' };
+
+/** The steps something moves through, on one line, with where it stands marked. */
+export function StepTrack({ label, steps }: { label: string; steps: readonly TrackStep[] }) {
+  return <ol className={styles.track} aria-label={label} style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+    {steps.map((step, index) => <li key={step.label} data-state={step.state} aria-current={step.state === 'current' || step.state === 'waiting' ? 'step' : undefined}>
+      <span className={styles.trackMark} aria-hidden="true">{step.state === 'done'
+        ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>
+        : index + 1}</span>
+      <span className={styles.trackLabel}>{step.label}<span className="visually-hidden">{TRACK_STATE[step.state]}</span></span>
+      {step.note && <span className={styles.trackNote}>{step.note}</span>}
+    </li>)}
+  </ol>;
+}
+
 interface SaveBarProps {
   /** Whether there are unpublished edits. The bar is always drawn, so using an editor
    *  never moves it; this only changes what it says and which buttons are live. */
@@ -55,6 +94,14 @@ interface SaveBarProps {
   /** Names the form to submit when the bar is rendered outside it. */
   form?: string;
   disabled?: boolean;
+  /** A bar inside a card in a list of editors: it stays in its card and does not stick. */
+  inline?: boolean;
+  /** The words for a view that saves settings and publishes nothing. */
+  savedLabel?: string;
+  dirtyLabel?: string;
+  idleLabel?: string;
+  /** Stands in for the publishing button when the next step is not a save ("Unhide poll"). */
+  action?: ReactNode;
 }
 
 /**
@@ -63,7 +110,8 @@ interface SaveBarProps {
  * (never fixed over content), sticking to the bottom edge while the form is taller than
  * the window.
  */
-export function SaveBar({ dirty, saving, saved = false, subject, impact, saveLabel, savingLabel = 'Publishing…', onDiscard, discardLabel = 'Discard edits', form, disabled = false }: SaveBarProps) {
+export function SaveBar({ dirty, saving, saved = false, subject, impact, saveLabel, savingLabel = 'Publishing…', onDiscard, discardLabel = 'Discard edits', form, disabled = false,
+  inline = false, savedLabel = 'Published', dirtyLabel = 'Unpublished edits', idleLabel = 'No unpublished edits', action }: SaveBarProps) {
   const state = saving ? 'saving' : dirty ? 'dirty' : saved ? 'saved' : 'clean';
   // The wash plays each time a save lands. Its hook comes off when it ends: an animation
   // left on the bar would run again each time its view is shown after being hidden.
@@ -74,21 +122,21 @@ export function SaveBar({ dirty, saving, saved = false, subject, impact, saveLab
     if (drawn.current) setWash(state === 'saved');
     drawn.current = true;
   }, [state]);
-  return <div className={styles.saveBar} data-admin-save-bar data-admin-wash={(wash && state === 'saved') || undefined} data-state={state}
+  return <div className={styles.saveBar} data-admin-save-bar data-inline={inline || undefined} data-admin-wash={(wash && state === 'saved') || undefined} data-state={state}
     onAnimationEnd={event => { if (event.animationName === 'admin-saved-wash') setWash(false); }}>
     <div className={styles.saveBarText}>
       {state === 'saved' ? <>
         <svg className={styles.saveBarCheck} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path data-admin-check d="m5 12.500 4.500 4.500L19 7.500" /></svg>
-        <span><strong>Published</strong> · {subject}</span>
-      </> : state === 'clean' ? <span className={styles.saveBarIdle}>No unpublished edits · {subject}</span> : <>
+        <span><strong>{savedLabel}</strong> · {subject}</span>
+      </> : state === 'clean' ? <span className={styles.saveBarIdle}>{idleLabel} · {subject}</span> : <>
         <span className={`${styles.dot} ${styles.saveBarDot}`} data-admin-dot aria-hidden="true" />
-        <span><strong>{saving ? savingLabel : 'Unpublished edits'}</strong> · {subject}</span>
+        <span><strong>{saving ? savingLabel : dirtyLabel}</strong> · {subject}</span>
       </>}
     </div>
     <div className={styles.saveBarActions}>
       {impact && state !== 'saved' && <ImpactBadge impact={impact} />}
       <button type="button" className="ghost btn-sm" disabled={!dirty || saving} onClick={onDiscard}>{discardLabel}</button>
-      <button type="submit" form={form} className="primary btn-sm" disabled={!dirty || saving || disabled}>{saving ? savingLabel : saveLabel}</button>
+      {action ?? <button type="submit" form={form} className="primary btn-sm" disabled={!dirty || saving || disabled}>{saving ? savingLabel : saveLabel}</button>}
     </div>
   </div>;
 }

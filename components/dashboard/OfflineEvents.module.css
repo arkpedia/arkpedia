@@ -1,0 +1,8 @@
+/* Offline events: each row leads with the day the event starts. */
+.event { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.date { display: grid; flex: none; justify-items: center; align-content: center; width: 52px; height: 52px; border: 1px solid var(--line-soft); border-radius: var(--radius-control); background: var(--well); line-height: 1; }
+.month { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); }
+.day { font-family: var(--font-display); font-size: 1.25rem; color: var(--text-bright); }
+.year { font-family: var(--font-mono); font-size: 0.56rem; color: var(--text-faint); }
+.meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.loading { display: grid; gap: 8px; }

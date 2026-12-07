@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import { ContentContext } from '@/lib/content/context';
@@ -56,6 +56,10 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     void router.replace({ pathname: router.pathname, query: { tab: 'videos', target: 'operator:' + name } }, undefined, { shallow: true, scroll: false });
   }} />;
 
+  const videos = <VideoPlacements initialTarget={typeof router.query.target === 'string' ? router.query.target : undefined} />;
+  // A view that shows operator faces reads them from the release the catalogue came from.
+  const inRelease = (view: JSX.Element) => (catalog?.release ? <ContentContext.Provider value={catalog.release}>{view}</ContentContext.Provider> : view);
+
   return <AdminShell title={sample ? 'Admin Preview' : 'Arkpedia admin'} current={current} pathname={router.pathname} onSelect={selectView}
     banner={sample ? <p className="notice">This Preview uses sample data. Draft edits stay in this tab.</p> : undefined}>
     <div {...adminPanelProps('queue')} hidden={!shown('queue')}>
@@ -68,13 +72,13 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       {kept('maintenance') && <PageMaintenance active={shown('maintenance')} />}
     </div>
     <div {...adminPanelProps('guides')} hidden={!shown('guides')}>
-      {kept('guides') && (catalog?.release ? <ContentContext.Provider value={catalog.release}>{guides}</ContentContext.Provider> : guides)}
+      {kept('guides') && inRelease(guides)}
     </div>
     <div {...adminPanelProps('videos')} hidden={!shown('videos')}>
-      {kept('videos') && <VideoPlacements initialTarget={typeof router.query.target === 'string' ? router.query.target : undefined} />}
+      {kept('videos') && inRelease(videos)}
     </div>
     <div {...adminPanelProps('skin-planner')} hidden={!shown('skin-planner')}>
-      {shown('skin-planner') && <SkinShopReview />}
+      {shown('skin-planner') && inRelease(<SkinShopReview sample={sample} />)}
     </div>
     <div {...adminPanelProps('offline-events')} hidden={!shown('offline-events')}>
       {kept('offline-events') && <OfflineEvents demo={sample} />}
