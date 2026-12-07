@@ -641,12 +641,12 @@
   @keyframes admin-saved-wash { 30% { opacity: 1; } }
 
   /* Admin's release queue: the pipeline's running step breathes and the publishing line
-     runs while production works, and a release the queue reports live sweeps its cards
-     once (the hook comes off when the sweep ends, so a view shown again does not replay it). */
+     runs while production works, and a release the queue reports live washes its cards
+     green once (the hook comes off when the sweep ends, so a view shown again does not replay it). */
   [data-release-step="running"] [data-release-mark] { animation: release-step-pulse 1.4s ease-in-out infinite; }
   [data-release-progress] > span { animation: release-progress 1.6s var(--ease) infinite; }
   [data-release-celebrate]::after { animation: release-sweep 1.1s var(--ease); }
   @keyframes release-step-pulse { 50% { opacity: 0.45; } }
   @keyframes release-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-  @keyframes release-sweep { from { opacity: 1; transform: translateX(-100%); } to { opacity: 1; transform: translateX(100%); } }
+  @keyframes release-sweep { from { opacity: 1; transform: scaleX(0); } 55% { opacity: 1; transform: scaleX(1); } to { opacity: 0; transform: scaleX(1); } }
 }

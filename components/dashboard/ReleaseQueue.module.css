@@ -26,9 +26,10 @@
 .track li:is([data-release-step='running'], [data-release-step='next']) .stepMark { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
 .track li[data-release-step='stuck'] .stepMark { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
 .track li[aria-current] .stepLabel { color: var(--text-bright); }
-/* A card the queue's news crosses once (motion.css): the band is clear at rest. */
-.sweep { position: relative; overflow: hidden; }
-.sweep::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, var(--teal-dim) 50%, transparent 70%); opacity: 0; pointer-events: none; transform: translateX(-100%); }
+/* A card the queue's news fills once, left to right, then lets go of (motion.css). The
+   wash is clear at rest and never leaves the card, so nothing inside has to be clipped. */
+.sweep { position: relative; }
+.sweep::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--cat-green) 16%, transparent); opacity: 0; pointer-events: none; transform: scaleX(0); transform-origin: left center; }
 .progress { height: 3px; overflow: hidden; border-radius: var(--radius-control); background: var(--line-soft); }
 .progress > span { display: block; width: 40%; height: 100%; background: var(--cat-blue); }
 .landed { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--cat-green) 50%, transparent); border-radius: var(--radius-frame); background: color-mix(in srgb, var(--cat-green) 10%, var(--panel)); }

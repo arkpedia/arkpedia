@@ -107,12 +107,15 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
 
   /** Every answer from the queue lands here, so a release going live is announced when the
    *  queue reports it, whichever request brought the news, and never on the click. The
-   *  first answer announces nothing: it is the state Admin was opened on. */
-  const receive = useCallback((next: ReleaseQueueData) => {
+   *  first answer announces nothing: it is the state Admin was opened on. `cause` is the
+   *  failed request that prompted this read: its message explains a publication that fell
+   *  back. Returns the releases reported as failed, so the caller does not say it twice. */
+  const receive = useCallback((next: ReleaseQueueData, cause?: { source: string; message: string }): string[] => {
     const before = previous.current;
     previous.current = next;
     setData(next);
-    if (!before) return;
+    const failed: string[] = [];
+    if (!before) return failed;
     for (const row of next.entries) {
       const was = before.entries.find(entry => entry.source === row.source)?.state;
       if (row.state === 'published' && (was === 'queued' || was === 'publishing')) {
@@ -120,9 +123,11 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
         setLanded({ source: row.source, sweep: true });
         notify({ tone: 'success', title: 'Release is live', detail: `PR #${row.pullRequest} · ${row.title}`, link: { href: LIVE_ORIGIN, label: 'Open live site' } });
       } else if (was === 'publishing' && (row.state === 'queued' || row.state === 'needs_review')) {
-        fail(row.source, row.title, 'Production did not confirm this build.');
+        fail(row.source, row.title, cause?.source === row.source ? cause.message : 'Production did not confirm this build.');
+        failed.push(row.source);
       }
     }
+    return failed;
   }, [notify, fail]);
   const detailsId = useId();
   const detailsHeading = useRef<HTMLHeadingElement>(null);
@@ -208,7 +213,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           ? await activeClient.send({ action: 'refresh', source: publishingSource, revision: publishingRevision }).catch(() => activeClient.load())
           : await activeClient.load();
         if (!valid) return;
-        receive(next);
+        const failed = receive(next, unconfirmed);
         if (!noteEditedRef.current) {
           const currentRow = next.entries.find(row => row.source === selectedRef.current);
           if (currentRow) setNote(currentRow.note);
@@ -217,7 +222,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
           const row = next.entries.find(row => row.source === unconfirmed.source);
           if (row?.state !== 'publishing' && row?.state !== 'published') {
             setError(unconfirmed.message);
-            fail(unconfirmed.source, row?.title ?? 'This release', unconfirmed.message);
+            if (!failed.includes(unconfirmed.source)) fail(unconfirmed.source, row?.title ?? 'This release', unconfirmed.message);
           }
           setUnconfirmed(undefined);
         }
@@ -286,10 +291,10 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       // Recover the persisted state without discarding a locally edited note.
       try {
         const next = await activeClient.load();
-        receive(next);
+        const failed = receive(next, publication ? { source: command.source, message } : undefined);
         if (!publication || !next.entries.some(row => row.source === command.source && (row.state === 'publishing' || row.state === 'published'))) {
           setError(message);
-          if (command.action === 'publish') fail(command.source, title, message);
+          if (command.action === 'publish' && !failed.includes(command.source)) fail(command.source, title, message);
         }
       } catch {
         if (command.action === 'publish' && !demo) setUnconfirmed({ source: command.source, message });

@@ -181,6 +181,33 @@ test('a publish that production refuses says so and can be tried again', async (
   expect(await announced(page)).toEqual(['Release is live', 'Release not published']);
 });
 
+test('a retry that production refuses is reported once', async ({ page }) => {
+  const source = 'a'.repeat(40);
+  let entry: ReleaseEntry = {
+    source, base: 'b'.repeat(40), fingerprint: 'c'.repeat(64), pullRequest: 190,
+    title: 'Base planner layout', paths: ['/base'], note: null, state: 'publishing', target: null, revision: 4,
+  };
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/releases', route => {
+    if (route.request().method() === 'POST') {
+      // Production gave the build back: the row is queued again and the request fails.
+      entry = { ...entry, state: 'queued', revision: entry.revision + 1 };
+      return route.fulfill({ status: 409, json: { error: 'Production rolled this build back.' } });
+    }
+    return route.fulfill({ json: { entries: [entry], previewSource: source, readySource: source, publicationEnabled: true } });
+  });
+  await page.goto('/game-modes');
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (path: string) => Promise<void> } } })
+    .next.router.push('/dashboard/campaigns?tab=releases'));
+  const details = page.getByRole('region', { name: 'Release details' });
+  await details.getByRole('button', { name: 'Retry publication' }).click();
+  await page.getByRole('dialog', { name: 'Publish this release?' }).getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(details).toHaveAttribute('data-release-failed', 'true');
+  await expect(details.getByText('Production rolled this build back.')).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Publish release' })).toBeEnabled();
+  expect(await announced(page)).toEqual(['Release not published']);
+});
+
 test('import, create, publish and edit offline events in Admin', async ({ page }, info) => {
   const event = {
     name: 'Sample Endfield exhibition', country: 'Japan', lat: 35.67, lng: 139.76,
