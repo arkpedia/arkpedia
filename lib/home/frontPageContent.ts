@@ -1,8 +1,8 @@
-import { eventShopEnd, parseGameWindow, type GameWindowTimes } from '@/lib/schedule/gameWindow';
+import { eventShopEnd, parseGameRangeDays, parseGameWindow, type GameWindowTimes } from '@/lib/schedule/gameWindow';
 import { loadAllEventYears } from '../events/loadEventsData';
 import type { HeadhuntingBanner } from '../gacha/headhuntingBanners';
 import { getBannersSortedByDate } from '../gacha/headhuntingBannerData';
-import { parseBannerDate, parseBannerEndDate } from '../gacha/realGachaBanners';
+import { parseBannerWindow } from '../gacha/realGachaBanners';
 import { bannerSeriesFromName } from '../operators/operatorSeries';
 import { getAllSkins } from '../skins/skins';
 import { Skin } from '../skins/skinTypes';
@@ -105,20 +105,96 @@ function bannerCategoryRank(banner: HeadhuntingBanner): number {
   return 7; // Orienteering, Celebration, special, unknown
 }
 
+export interface HomeBannerCalendarEvent {
+  name: string;
+  start: Date;
+  cn?: { dateRange?: string | null } | null;
+}
+
+function hasConfirmedGlobalSchedule(banner: HeadhuntingBanner): boolean {
+  if (banner.global_date_estimated) return false;
+  return Boolean(
+    banner.globalPoolId
+    || banner.global_window?.timingSource
+    || banner.globalScheduleStatus === 'announced'
+    || banner.globalScheduleStatus === 'datamined',
+  );
+}
+
+function rangeStartUtcDayMs(range: string | null | undefined): number | null {
+  const days = parseGameRangeDays(range);
+  if (!days) return null;
+  return Date.UTC(days.start.year, days.start.month - 1, days.start.day);
+}
+
+function formatUtcDay(date: Date): string {
+  return date.toISOString().slice(0, 10).replaceAll('-', '/');
+}
+
 /**
- * Uses parseBannerDate/parseBannerEndDate (from realGachaBanners.ts) --
- * the SAME functions the Gacha page's own "Upcoming" category already
- * uses to correctly identify currently-active banners.
+ * Resolves a banner's Global start/end window for the home page.
+ * Confirmed Global schedules always keep their exact `parseBannerWindow` window.
+ * Unconfirmed/estimated banners linked to an event on the Global schedule anchor
+ * their start to that event's Global start (preserving any CN start-day offset
+ * and the banner's own duration) so the home page matches `/schedule`.
  */
-export function getOngoingGachaBanners(now: Date, banners = getBannersSortedByDate()): GachaBannerWithWindow[] {
+export function resolveHomeBannerWindow(
+  banner: HeadhuntingBanner,
+  eventCalendar: readonly HomeBannerCalendarEvent[] = getEventCalendar(),
+): { start: Date; end: Date } | null {
+  if (!banner.global_date) return null;
+  const base = parseBannerWindow(banner);
+  if (!base) return null;
+  if (hasConfirmedGlobalSchedule(banner)) return base;
+
+  const anchor = banner.schedule_anchor || banner.linked_event;
+  if (!anchor) return base;
+  const linkedEvent = eventCalendar.find((event) => event.name === anchor);
+  if (!linkedEvent) return base;
+
+  const bannerCnDay = rangeStartUtcDayMs(banner.cn_date);
+  const eventCnDay = rangeStartUtcDayMs(linkedEvent.cn?.dateRange);
+  const cnOffsetMs = bannerCnDay !== null && eventCnDay !== null ? bannerCnDay - eventCnDay : 0;
+
+  const durationMs = base.end.getTime() - base.start.getTime();
+  const start = new Date(linkedEvent.start.getTime() + cnOffsetMs);
+  const end = new Date(start.getTime() + durationMs);
+  return { start, end };
+}
+
+function withResolvedHomeBannerWindow(
+  banner: HeadhuntingBanner,
+  eventCalendar: readonly HomeBannerCalendarEvent[],
+): GachaBannerWithWindow | null {
+  const window = resolveHomeBannerWindow(banner, eventCalendar);
+  if (!window) return null;
+  const base = parseBannerWindow(banner);
+  const shifted = Boolean(base && (window.start.getTime() !== base.start.getTime() || window.end.getTime() !== base.end.getTime()));
+  return {
+    ...banner,
+    ...(shifted ? { global_date: `${formatUtcDay(window.start)}–${formatUtcDay(window.end)}` } : {}),
+    start: window.start,
+    end: window.end,
+  };
+}
+
+/**
+ * Uses resolveHomeBannerWindow (parseBannerWindow for confirmed Global pools,
+ * and linked event alignment from the Global schedule for unconfirmed estimates)
+ * to identify currently-active banners on Global.
+ */
+export function getOngoingGachaBanners(
+  now: Date,
+  banners = getBannersSortedByDate(),
+  eventCalendar: readonly HomeBannerCalendarEvent[] = getEventCalendar(),
+): GachaBannerWithWindow[] {
   const result: GachaBannerWithWindow[] = [];
   for (const b of banners) {
     if (!b.global_date || b.globalLineupPending) continue; // CN-only pools are not active on Global.
-    const start = parseBannerDate(b);
-    const end = parseBannerEndDate(b);
-    if (!start || !end) continue;
-    if (start <= now && now < end) {
-      result.push({ ...b, start, end });
+    const resolved = withResolvedHomeBannerWindow(b, eventCalendar);
+    if (!resolved) continue;
+    if (resolved.start <= now && now < resolved.end) {
+      result.push(resolved);
     }
   }
   return result.sort((a, b) => {
@@ -129,11 +205,15 @@ export function getOngoingGachaBanners(now: Date, banners = getBannersSortedByDa
 }
 
 /** Keep the next Global banner visible with a start countdown. */
-export function getHomeGachaBanners(now: Date, banners = getBannersSortedByDate()): GachaBannerWithWindow[] {
-  const ongoing = getOngoingGachaBanners(now, banners);
+export function getHomeGachaBanners(
+  now: Date,
+  banners = getBannersSortedByDate(),
+  eventCalendar: readonly HomeBannerCalendarEvent[] = getEventCalendar(),
+): GachaBannerWithWindow[] {
+  const ongoing = getOngoingGachaBanners(now, banners, eventCalendar);
   const next = banners.filter(banner => banner.global_date && !banner.globalLineupPending).map(banner => {
-    const start = parseBannerDate(banner), end = parseBannerEndDate(banner);
-    return start && end && start > now ? { ...banner, start, end } : null;
+    const resolved = withResolvedHomeBannerWindow(banner, eventCalendar);
+    return resolved && resolved.start > now ? resolved : null;
   }).filter((banner): banner is GachaBannerWithWindow => banner !== null)
     .sort((a, b) => a.start.getTime() - b.start.getTime())[0];
   return next ? [...ongoing, next] : ongoing;
@@ -165,6 +245,7 @@ export function getOngoingSkins(now: Date, allSkins = getAllSkins(), events = lo
  * something the content export decides once. */
 export interface GameEventListing extends GameEvent {
   isPredicted: boolean; // True for projected dates. A dated client record has separate provenance.
+  cn?: { dateRange: string | null } | null;
 }
 
 /** Every event with a Global window, including a best-effort predicted
@@ -189,6 +270,7 @@ export function getEventCalendar(): GameEventListing[] {
       poster: publishedArt(e.poster),
       year: e.year,
       ...window,
+      ...(e.cn?.dateRange ? { cn: { dateRange: e.cn.dateRange } } : {}),
       isPredicted: window.releaseTiming === 'cn-estimate' || window.releaseTiming === 'estimated',
     });
   }
