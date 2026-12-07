@@ -24,7 +24,6 @@ const FREE_GROUP_KINDS = new Set<TableRewardGroup['kind']>([
   'login',
   'banner-gift',
   'mail',
-  'notice',
   'missions',
   'milestones',
   'first-clear',
@@ -110,9 +109,11 @@ function resolveTicketAcquisitionFromGroups(
     if (packName) return { acquisition: 'paid', packName };
   }
 
-  const newsSources = owningGroup?.kind === 'news' ? [owningGroup, ...allGroups] : allGroups;
-  for (const group of newsSources) {
-    if (group.kind !== 'news') continue;
+  const textSources = owningGroup?.kind === 'news' || owningGroup?.kind === 'notice'
+    ? [owningGroup, ...allGroups]
+    : allGroups;
+  for (const group of textSources) {
+    if (group.kind !== 'news' && group.kind !== 'notice') continue;
     const found = findPackInLines(group.lines, ticketName);
     if (found.matched) return { acquisition: 'paid', ...(found.packName ? { packName: found.packName } : {}) };
   }
@@ -125,7 +126,13 @@ function resolveTicketAcquisitionFromGroups(
   }
 
   const inferred = inferTicketAcquisition(ticketName, detail.description);
-  return inferred ? { acquisition: inferred, ...(inferred === 'paid' && explicitPack ? { packName: explicitPack } : {}) } : null;
+  if (inferred) {
+    return { acquisition: inferred, ...(inferred === 'paid' && explicitPack ? { packName: explicitPack } : {}) };
+  }
+  if (owningGroup?.kind === 'notice') {
+    return { acquisition: 'free' };
+  }
+  return null;
 }
 
 /** App-side wrapper over `announcedRewards` that attaches `acquisition` and `packName` to each ticket
@@ -162,7 +169,7 @@ export function announcedEventRewards(name: string, groups: TableRewardGroup[]):
 export function resolveTicketAcquisitionFromProps(
   ticketName: string,
   detail: { description?: string; acquisition?: TicketAcquisition; packName?: string | null },
-  extras: Pick<EventExtras, 'packs' | 'news'> | undefined,
+  extras: Pick<EventExtras, 'packs' | 'news'> & Partial<Pick<EventExtras, 'notices'>> | undefined,
   rewardStores: readonly Pick<ResolvedRewardStore, 'items'>[] | undefined,
 ): TicketAcquisitionInfo | null {
   const explicitPack = formatTicketPackName(detail.packName);
@@ -188,7 +195,7 @@ export function resolveTicketAcquisitionFromProps(
     return { acquisition: 'free' };
   }
 
-  for (const section of extras?.news ?? []) {
+  for (const section of [...(extras?.news ?? []), ...(extras?.notices ?? [])]) {
     const found = findPackInLines(section.lines, ticketName);
     if (found.matched) {
       return { acquisition: 'paid', ...(found.packName ? { packName: found.packName } : {}) };
