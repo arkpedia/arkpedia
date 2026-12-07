@@ -67,7 +67,7 @@ const nextConfig = {
     // Admin is drawn in the browser only (components/dashboard/CampaignDashboardClient.tsx),
     // and so are the views it loads on demand: they use the authenticated API after opening.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({
-      resourceRegExp: /^@\/components\/dashboard\/(AdminOverview|CampaignDashboard|OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates)$/,
+      resourceRegExp: /^@\/components\/dashboard\/(AdminOverview|CampaignDashboard|OfflineEvents|OperatorGuides|PollControls|PageMaintenance|NavigationEditor|SkinShopReview|SiteUpdates|SiteLanguages)$/,
     }));
     // 3D dorm stage, dorm preview, chibi lounge, Spine/Live2D canvases, base optimizer, imported friends, and canvas PNG exporter are client-only; keep them out of the Worker bundle.
     if (isServer) config.plugins.push(new webpack.IgnorePlugin({

@@ -121,6 +121,7 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/dashboard/videos.ts': 'components/dashboard/VideoPlacements.tsx',
   'pages/api/dashboard/offline-events.ts': 'components/dashboard/OfflineEvents.tsx',
   'pages/api/dashboard/navigation.ts': 'components/dashboard/NavigationEditor.tsx',
+  'pages/api/dashboard/languages.ts': 'components/dashboard/SiteLanguages.tsx',
   'pages/api/dashboard/page-visibility.ts': 'components/dashboard/PageVisibility.tsx',
   // A same-origin navigation opens the authenticated review handoff in a new tab.
   'pages/api/dashboard/release-review.ts': 'components/dashboard/ReleaseQueue.tsx',

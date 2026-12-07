@@ -17,6 +17,8 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'settings.admin': 'Admin dashboard',
   'settings.appearance': 'Appearance',
   'settings.audio': 'Audio',
+  'settings.language': 'Language',
+  'settings.languagePreview': '{language} (preview)',
   'audio.eventMusic': 'Event Music',
   'audio.eventMusicHelp': 'Original entrance effects and event lobby music. Your personal music pauses during events and resumes when you leave.',
   'audio.eventMusicBlocked': 'Allow external media in Privacy choices first.',

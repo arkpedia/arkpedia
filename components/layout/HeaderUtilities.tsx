@@ -6,6 +6,7 @@ import { useAccountActions } from '@/components/account/AccountActions';
 import { PROFILE_LINKS } from '@/lib/nav/navLinks';
 import ActionPopover from '@/components/ui/ActionPopover';
 import ThemeToggle from './ThemeToggle';
+import LanguageSetting from './LanguageSetting';
 import EventMusicSetting from '@/components/music/EventMusicSetting';
 import ServerClock from './ServerClock';
 import { SiteSearchTrigger, type SiteSearchControl } from './SiteSearch';
@@ -38,6 +39,7 @@ export default function HeaderUtilities({ search, mobile = false, onOpen }: { se
       )}
       <p className="label-tag">{t('settings.appearance')}</p><ThemeToggle menu />
       <p className="label-tag">{t('settings.audio')}</p><EventMusicSetting /><MusicVisualizerSetting menu />
+      <LanguageSetting />
     </ActionPopover>
     </div>
     <ServerClock variant={mobile ? 'mobile' : 'bar'} />

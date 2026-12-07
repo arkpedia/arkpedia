@@ -110,9 +110,15 @@ import { CloudSyncProvider } from '@/lib/cloud-account/SyncProvider';
 import { ReplayDownloadProvider } from '@/lib/replays/DownloadProvider';
 import ReplayDownloadBar from '@/components/account-import/ReplayDownloadBar';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import SiteLanguageProvider from '@/lib/i18n/SiteLanguageProvider';
 import { CHROME_TEXT } from '@/components/layout/strings';
 
-export default function App({ Component, pageProps }: AppProps) {
+/** The site under the reader's language: the frame below reads its own text through it. */
+export default function App(props: AppProps) {
+  return <SiteLanguageProvider><SiteApp {...props} /></SiteLanguageProvider>;
+}
+
+function SiteApp({ Component, pageProps }: AppProps) {
   useEffect(() => watchPrivacyWithdrawal(), []);
   const liveSponsors = useLiveCampaigns(!!pageProps.__contentTables?.['sponsor-campaigns']);
   const [cloudRestoreVersion, setCloudRestoreVersion] = useState(0);

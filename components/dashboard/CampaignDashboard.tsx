@@ -18,6 +18,7 @@ const NavigationEditor = dynamic(() => import('@/components/dashboard/Navigation
 const SkinShopReview = dynamic(() => import('@/components/dashboard/SkinShopReview'), { ssr: false });
 const SiteUpdates = dynamic(() => import('@/components/dashboard/SiteUpdates'), { ssr: false });
 const OfflineEvents = dynamic(() => import('@/components/dashboard/OfflineEvents'), { ssr: false });
+const SiteLanguages = dynamic(() => import('@/components/dashboard/SiteLanguages'), { ssr: false });
 const AdminOverview = dynamic(() => import('@/components/dashboard/AdminOverview'), { ssr: false });
 
 export interface DashboardProps { catalog: Catalog | null; historyId?: string; sample?: boolean; sampleReleases?: ReleaseQueueClient }
@@ -95,6 +96,9 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     </div>
     <div {...adminPanelProps('unlisted')} hidden={!shown('unlisted')}>
       {shown('unlisted') && <PageVisibility sample={sample} />}
+    </div>
+    <div {...adminPanelProps('languages')} hidden={!shown('languages')}>
+      {kept('languages') && <SiteLanguages active={shown('languages')} sample={sample} />}
     </div>
     <div {...adminPanelProps('campaigns')} hidden={!shown('campaigns')}>
       {catalog ? <CampaignEditor initial={catalog} historyId={historyId} historyTarget={historyTarget} /> : <p role="alert">Campaign storage is unavailable.</p>}

@@ -168,6 +168,7 @@ function sampleFeed(now: number): SummaryFeedRow[] {
 /** No Preview request reaches the private dashboard APIs. */
 function createSampleRequest(): typeof fetch {
   let videos: ReturnType<typeof import('@/components/dashboard/videoPlacementsDemo').createVideoPlacementsDemo> | undefined;
+  let languages: ReturnType<typeof import('@/components/dashboard/siteLanguagesDemo').createSiteLanguagesDemo> | undefined;
   let navigation: NavigationSettings = { layout: defaultNavigation, revision: 0 };
   const visibility = new Map<PageVisibilitySetting['id'], PageVisibilitySetting>(
     (Object.keys(managedPages) as ManagedPage[]).map(id => [id, defaultPageVisibility(id)]),
@@ -265,6 +266,10 @@ function createSampleRequest(): typeof fetch {
         ...(url.searchParams.get('feed') === '1' && { feed: feed.slice(0, 40) }),
       };
       return Response.json(summary);
+    }
+    if (url.pathname === '/api/dashboard/languages') {
+      languages ??= (await import('@/components/dashboard/siteLanguagesDemo')).createSiteLanguagesDemo();
+      return languages(url, init);
     }
     if (url.pathname === '/api/dashboard/videos') {
       videos ??= (await import('@/components/dashboard/videoPlacementsDemo')).createVideoPlacementsDemo();
