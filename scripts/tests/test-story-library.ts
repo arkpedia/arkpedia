@@ -66,16 +66,29 @@ test('story categories follow the requested order and representative groups use 
 test('main-story chapters absent from the canvas use reader covers before event banners', () => {
   const entries = bundledStoryLibrary();
   const art = JSON.parse(readFileSync('data/story-library-art.json', 'utf8'));
+  const map = JSON.parse(readFileSync('data/story-map.json', 'utf8'));
+  const offCanvasMap = {
+    ...map,
+    elements: map.elements.filter(
+      (element: { type?: string; link?: { story?: string } }) =>
+        element.type !== 'picture' || !['main_16', 'main_17'].includes(element.link?.story ?? ''),
+    ),
+  };
+  const rawLibrary = JSON.parse(readFileSync('data/story-library.json', 'utf8')).entries as StoryLibraryEntry[];
+  const offCanvasProjected = storyLibraryArt(rawLibrary.filter(entry => ['main_16', 'main_17'].includes(entry.id)), offCanvasMap);
   for (const id of ['main_16', 'main_17']) {
-    const entry = entries.find(entry => entry.id === id)!;
+    const entry = offCanvasProjected.find(entry => entry.id === id)!;
     assert.equal(entry.image, art.images[id]);
     assert.match(entry.image!, new RegExp(`^/story-map/timo-${id}-[a-f0-9]+\\.webp$`));
     assert.equal(entry.imageKind, 'art');
+    const shipped = entries.find(item => item.id === id)!;
+    assert.match(shipped.image!, /^\/(?:story-map|content-art|event-poster)\//, id);
+    assert.equal(shipped.imageKind, 'art', id);
   }
   assert.ok(Object.values(art.images).every(image => typeof image === 'string' && image.startsWith('/story-map/')), 'reader images are delivered by our assets repository');
   const legacy = { ...entries.find(entry => entry.id === 'main_17')!, image: 'https://arknights.timo.beer/covers/main_17.jpg' };
-  const map = JSON.parse(readFileSync('data/story-map.json', 'utf8'));
-  assert.equal(storyLibraryArt([legacy], map)[0].image, art.images.main_17, 'legacy hotlinks are projected onto mirrored artwork');
+  assert.equal(storyLibraryArt([legacy], offCanvasMap)[0].image, art.images.main_17, 'legacy hotlinks are projected onto mirrored artwork');
+  assert.match(storyLibraryArt([legacy], map)[0].image!, /^\/(?:story-map|content-art|event-poster)\//, 'legacy hotlinks on the live map never remain external');
 });
 
 test('a future story without art stays navigable and released image projections are preserved', () => {

@@ -504,12 +504,15 @@ const REGENERATED: Record<string, (props: Record<string, unknown>, clock: { from
     assert.ok((props.collections as { skinIds: string[] }[]).length > 0, 'the shops');
   },
   // The story map compiled into the bundle (a JSON import, nothing read from data/): the board
-  // with every picture, each linked to its story or titled.
+  // with its pictures (newly added Canva pictures may be unlinked until matched; every linked
+  // picture carries its title).
   '/story': (props) => {
     const map = props.map as { elements: { type: string; image?: string | null; link?: { title: string } }[] };
     const pictures = map.elements.filter((element) => element.type === 'picture');
+    const linked = pictures.filter((picture) => picture.link);
     assert.ok(pictures.length > 50, 'the board\'s pictures');
-    assert.ok(pictures.every((picture) => picture.link?.title), 'every picture titled, by its link');
+    assert.ok(linked.length > 50, 'the board\'s linked stories');
+    assert.ok(linked.every((picture) => picture.link?.title), 'every linked picture titled, by its link');
     assert.ok(map.elements.some((element) => element.type === 'line') && map.elements.some((element) => element.type === 'text'), 'the lines and the labels');
   },
   '/story/read': props => {
