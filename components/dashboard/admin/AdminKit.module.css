@@ -95,5 +95,6 @@
 .track li[data-state="done"] .trackMark { border-color: color-mix(in srgb, var(--cat-green) 55%, transparent); background: color-mix(in srgb, var(--cat-green) 12%, var(--panel)); color: var(--cat-green); }
 .track li[data-state="current"] .trackMark { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
 .track li[data-state="waiting"] .trackMark { border-color: var(--amber); color: var(--amber); }
+.track li[data-state="failed"] .trackMark { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
 .track li[aria-current] .trackLabel { color: var(--text-bright); }
 .track li[aria-current] .trackNote { color: var(--text); }
