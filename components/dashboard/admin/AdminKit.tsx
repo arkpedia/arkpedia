@@ -38,11 +38,12 @@ export function EmptyState({ title, children, art }: { title: string; children?:
 }
 
 /** A row action: an icon with its name shown on hover and on keyboard focus. `label` is the
- *  accessible name ("Edit Seasonal guide"); `tip` is the short word shown ("Edit"). */
-export function IconAction({ label, tip = label, icon, onClick, disabled = false, danger = false }: {
-  label: string; tip?: string; icon: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean;
+ *  accessible name ("Edit Seasonal guide"); `tip` is the short word shown ("Edit"). A button
+ *  at the end of its row sets `edge`, so its tip stays inside the row instead of widening the page. */
+export function IconAction({ label, tip = label, icon, onClick, disabled = false, danger = false, edge = false }: {
+  label: string; tip?: string; icon: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean; edge?: boolean;
 }) {
-  return <button type="button" className={`ghost btn-icon ${styles.iconAction}`} data-admin-tip data-danger={danger || undefined}
+  return <button type="button" className={`ghost btn-icon ${styles.iconAction}`} data-admin-tip data-danger={danger || undefined} data-edge={edge || undefined}
     data-tip={tip} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>;
 }
 

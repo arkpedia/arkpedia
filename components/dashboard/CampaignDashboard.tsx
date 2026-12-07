@@ -69,7 +69,7 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       {kept('announcements') && <SiteUpdates active={shown('announcements')} />}
     </div>
     <div {...adminPanelProps('maintenance')} hidden={!shown('maintenance')}>
-      {kept('maintenance') && <PageMaintenance active={shown('maintenance')} />}
+      {kept('maintenance') && <PageMaintenance active={shown('maintenance')} sample={sample} />}
     </div>
     <div {...adminPanelProps('guides')} hidden={!shown('guides')}>
       {kept('guides') && inRelease(guides)}
@@ -99,7 +99,7 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       <CampaignRotations active={shown('rotation')} />
     </div>
     <div {...adminPanelProps('recent')} hidden={!shown('recent')}>
-      {shown('recent') && <RecentCampaignChanges base={catalog?.base} historyPath={router.pathname} onOpenHistory={openCampaignHistory} />}
+      {shown('recent') && inRelease(<RecentCampaignChanges base={catalog?.base} edits={catalog?.edits} historyPath={router.pathname} onOpenHistory={openCampaignHistory} />)}
     </div>
   </AdminShell>;
 }

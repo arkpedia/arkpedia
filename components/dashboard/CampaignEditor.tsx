@@ -7,7 +7,10 @@ import { SPONSOR_PLACEMENTS, type SponsorArtwork, type SponsorCampaign } from '@
 import CampaignHistory from './CampaignHistory';
 import { dashboardErrorMessage, formatLocalTimePreview, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import ArtworkPreview from './ArtworkPreview';
+import { ADMIN_ICON, IconAction, SaveBar, StatusPill, StepTrack, type PillTone, type TrackStep } from './admin/AdminKit';
+import { useAdminNotify } from './admin/AdminNotifications';
 import { useConfirm } from './admin/ConfirmDialog';
+import { ContentImg } from '@/components/content/ContentImage';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { loadAssetImage } from '@/lib/assets/assetRetry';
 import styles from './CampaignEditor.module.css';
@@ -20,13 +23,76 @@ export function campaignLabel(c: Pick<SponsorCampaign, 'id' | 'sponsor'>) {
   return c.id.split('-').map(word => word.toLowerCase() === c.sponsor.toLowerCase() ? c.sponsor : word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }
 
-function statusBadgeTone(group?: string): 'live' | 'waiting' | 'ended' | 'draft' {
-  if (!group) return 'draft';
-  const lower = group.toLowerCase();
+const TEXT = {
+  intro: 'Sponsor banners on the homepage, the page banner, the mobile menu and the Support page. A saved change reaches open pages within about two minutes.',
+  campaigns: 'Campaigns',
+  newDraft: 'New draft',
+  refresh: 'Refresh',
+  refreshing: 'Refreshing…',
+  duplicate: 'Duplicate',
+  history: 'History',
+  removedSuffix: ' (removed)',
+  stands: 'Where this campaign stands',
+  stepDraft: 'Draft',
+  stepScheduled: 'Scheduled',
+  stepLive: 'Live',
+  stepEnded: 'Ended',
+  where: 'Where it shows',
+  placements: 'Placements',
+  notShown: 'Not shown here',
+  noArt: 'No artwork yet',
+  when: 'When it runs',
+  subjectNew: 'New draft',
+  saved: 'Saved',
+  dirty: 'Unsaved changes',
+  idle: 'No unsaved changes',
+  discard: 'Discard edits',
+  saving: 'Saving…',
+  restore: 'Restore published version',
+  remove: 'Remove campaign',
+  noticeRemoved: 'Campaign removed',
+  noticeRestored: 'Published version restored',
+  noticeDraft: (name: string) => `${name}: draft saved`,
+  noticeWaiting: (name: string) => `${name}: saved, waiting for Global dates`,
+  noticeSaved: (name: string) => `${name} saved`,
+  noticeSavedDetail: 'Open pages pick it up within about two minutes.',
+  noticeFailed: (name: string) => `${name}: not saved`,
+} as const;
+
+const PLACEMENT_LABEL = { header: 'Page and mobile menu', home: 'Homepage', support: 'Support page (Page artwork)' } as const;
+
+function groupTone(group?: string): PillTone {
+  const lower = group?.toLowerCase() ?? '';
   if (lower.includes('live')) return 'live';
-  if (lower.includes('wait') || lower.includes('schedul')) return 'waiting';
-  if (lower.includes('end') || lower.includes('pause')) return 'ended';
-  return 'draft';
+  if (lower.includes('wait') || lower.includes('next')) return 'waiting';
+  return 'muted';
+}
+
+/** The campaign's course, with where the catalogue says it stands. */
+function lifeSteps(group?: string): TrackStep[] {
+  const at = group === 'Live now' || group === 'Paused' ? 2 : group === 'Ended' ? 3 : group === 'Up next' || group === 'Waiting for Global dates' ? 1 : 0;
+  const here: TrackStep['state'] = group === 'Paused' || group === 'Waiting for Global dates' ? 'waiting' : 'current';
+  const labels = [TEXT.stepDraft, TEXT.stepScheduled, TEXT.stepLive, TEXT.stepEnded];
+  return labels.map((label, index) => ({
+    label,
+    state: index < at ? 'done' : index === at ? here : 'todo',
+    note: index === at && (group === 'Paused' || group === 'Waiting for Global dates' || group === 'Up next') ? group : undefined,
+  }));
+}
+
+/** A slot of the site in miniature with the banner in it, so the editor sees the placement rather than reads its name. */
+function SlotMock({ kind, art, on }: { kind: 'page' | 'menu' | 'home' | 'support'; art?: SponsorArtwork; on: boolean }) {
+  const banner = <span className={styles.mockSlot} data-on={on || undefined}
+    style={on && art?.image && art.width > 0 && art.height > 0 ? { aspectRatio: `${art.width} / ${art.height}` } : undefined}>
+    {on && art?.image ? <ContentImg src={art.image} alt="" /> : <span>{on ? TEXT.noArt : TEXT.notShown}</span>}
+  </span>;
+  return <span className={styles.mock} data-kind={kind} aria-hidden="true">
+    <span className={styles.mockBar} />
+    {kind === 'page' && <span className={styles.mockRow}><span className={styles.mockTitle} />{banner}</span>}
+    {kind === 'menu' && <><span className={styles.mockLine} /><span className={styles.mockLine} /><span className={styles.mockLine} />{banner}</>}
+    {kind === 'home' && <>{banner}<span className={styles.mockBlocks}><span /><span /><span /></span></>}
+    {kind === 'support' && <><span className={styles.mockTitle} /><span className={styles.mockLine} />{banner}<span className={styles.mockLine} /></>}
+  </span>;
 }
 
 type Upload = { art: SponsorArtwork; encoded: string };
@@ -65,7 +131,10 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
   initial: Catalog; historyId?: string; historyTarget?: { id: string; seq: number } | null;
 }) {
   const fetch = useDashboardRequest();
+  const notify = useAdminNotify();
   const [catalog, setCatalog] = useState(initial);
+  // The campaign whose save the server last accepted: its bar says Saved until the next edit.
+  const [landed, setLanded] = useState('');
   const [selected, select] = useState(historyTarget?.id ?? historyId ?? initial.base[0]?.id ?? '');
   const [draft, setDraft] = useState<SponsorCampaign>(blank);
   const [draftKey, setDraftKey] = useState(0);
@@ -156,51 +225,79 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
     }
   }
 
-  return <section className={styles.workspace}>
-    <p className="sub">Manage sponsor banners across home, header, and support slots. Saved changes refresh on public pages within ~2 minutes.</p>
-    <div className={'panel ' + styles.campaignBar}>
-      <label className={styles.picker}>Campaign<StyledSelect label="Campaign" value={selected}
-        onChange={async id => {
-          if (id === selected) return;
-          if (!await confirmDiscard()) return;
-          select(id); setMessage(''); setRefreshError(''); setHistoryOpen(false); setFormDirty(false);
-        }} options={[...(!selected ? [{ value: '', label: 'New draft' }] : []),
-          ...(removed ? [{ value: selected, label: campaignLabel({ id: selected, sponsor: '' }) + ' (removed)' }] : []),
-          ...records.map(c => ({ value: c.id, label: campaignLabel(c), group: catalog.groups[c.id] }))]} /></label>
-      <button type="button" className="btn-sm" onClick={() => void startDraft()}>New draft</button>
-      <button type="button" className="ghost" disabled={!selected || removed} onClick={() => void startDraft(edit?.campaign ?? source)}>Duplicate</button>
-      <button type="button" className="btn-sm" disabled={refreshing} onClick={() => void refreshCatalog()}>
-        {refreshing ? 'Refreshing…' : 'Refresh'}
-      </button>
-      {selected && !removed && <button type="button" className="filter-chip" aria-pressed={historyOpen} aria-expanded={historyOpen} aria-controls="campaign-history"
-        onClick={() => { setHistoryOpen(!historyOpen); setMessage(''); }}>
-        {historyOpen && <span aria-hidden="true" className={styles.modeCheck}>✓</span>}History</button>}
-    </div>
-    {refreshError && <p role="alert">{refreshError}</p>}
-    <ContentContext.Provider value={catalog.release ?? null}>
+  async function pick(id: string) {
+    if (id === selected) return;
+    if (!await confirmDiscard()) return;
+    select(id); setMessage(''); setRefreshError(''); setHistoryOpen(false); setFormDirty(false);
+  }
+  const thumb = (c?: SponsorCampaign) => c?.image
+    ? <ContentImg className={styles.railArt} src={c.image} alreadyPinned={c.image.startsWith('https://')} alt="" />
+    : <span className={styles.railArt} aria-hidden="true" />;
+  const body = <div className={styles.split}>
+    <section className={'panel ' + styles.rail} aria-label={TEXT.campaigns}>
+      <div className={styles.railHead}>
+        <span className="label-tag">{TEXT.campaigns}</span>
+        <IconAction label={TEXT.refresh} tip={refreshing ? TEXT.refreshing : TEXT.refresh} icon={ADMIN_ICON.refresh} disabled={refreshing} onClick={() => void refreshCatalog()} />
+      </div>
+      <button type="button" className="btn-sm" onClick={() => void startDraft()}>{TEXT.newDraft}</button>
+      <ul className={styles.railList}>
+        {!selected && <li><button type="button" className="pick-card btn-bare" data-admin-pick aria-pressed="true">
+          {thumb()}<span className={styles.railName}>{TEXT.newDraft}</span>
+        </button></li>}
+        {removed && <li><button type="button" className="pick-card btn-bare" data-admin-pick aria-pressed="true">
+          {thumb()}<span className={styles.railName}>{campaignLabel({ id: selected, sponsor: '' }) + TEXT.removedSuffix}</span>
+        </button></li>}
+        {records.map(c => <li key={c.id}><button type="button" className="pick-card btn-bare" data-admin-pick aria-pressed={c.id === selected} onClick={() => void pick(c.id)}>
+          {thumb(c)}
+          <span className={styles.railName}>{campaignLabel(c)}</span>
+          {catalog.groups[c.id] && <StatusPill tone={groupTone(catalog.groups[c.id])}>{catalog.groups[c.id]}</StatusPill>}
+        </button></li>)}
+      </ul>
+    </section>
+    <div className={styles.main}>
+      <div className={styles.tools}>
+        <button type="button" className="filter-chip" disabled={!selected || removed} aria-pressed={historyOpen} aria-expanded={historyOpen} aria-controls="campaign-history"
+          onClick={() => { setHistoryOpen(!historyOpen); setMessage(''); }}>{TEXT.history}</button>
+        <IconAction edge label={TEXT.duplicate} icon={ADMIN_ICON.duplicate} disabled={!selected || removed} onClick={() => void startDraft(edit?.campaign ?? source)} />
+      </div>
+      {refreshError && <p role="alert">{refreshError}</p>}
       {removed ? <CampaignHistory key={selected} campaignId={selected} currentRevision={edit.revision} /> : <CampaignForm key={selected + '-' + (edit?.revision ?? 0) + '-' + draftKey} source={source} edit={edit} selected={selected}
         draft={draft} events={catalog.events} records={records} statusGroup={selected ? catalog.groups[selected] : 'New draft'} historyOpen={historyOpen}
-        closeHistory={() => setHistoryOpen(false)}
-        onDirtyChange={setFormDirty}
-        onSave={(next, id, action) => {
+        closeHistory={() => setHistoryOpen(false)} landed={!!selected && landed === selected}
+        onDirtyChange={dirty => { setFormDirty(dirty); if (dirty) setLanded(''); }}
+        onFailed={(name, reason) => notify({ tone: 'error', title: TEXT.noticeFailed(name), detail: reason })}
+        onSave={(next, id, action, name) => {
           setCatalog(next); setHistoryOpen(false); setFormDirty(false); setRefreshError('');
           if (id) select(id); else startDraft(undefined, true);
-          if (action === 'remove') { setMessage('Campaign removed.'); return; }
-          if (action === 'restore') { setMessage('Restored published version.'); return; }
+          setLanded(action === 'save' ? id : '');
+          // Said from the catalogue the server returned: its group is where the campaign stands now.
+          if (action === 'remove') { setMessage('Campaign removed.'); notify({ tone: 'success', title: TEXT.noticeRemoved, detail: name }); return; }
+          if (action === 'restore') { setMessage('Restored published version.'); notify({ tone: 'success', title: TEXT.noticeRestored, detail: name }); return; }
           const group = next.groups[id];
           setMessage(group === 'Drafts' ? 'Draft saved.' : group === 'Waiting for Global dates'
             ? 'Saved. Waiting for confirmed Global dates.' : 'Saved. Open pages refresh campaigns within about two minutes.');
+          notify(group === 'Drafts' ? { tone: 'success', title: TEXT.noticeDraft(name) }
+            : group === 'Waiting for Global dates' ? { tone: 'success', title: TEXT.noticeWaiting(name) }
+            : { tone: 'success', title: TEXT.noticeSaved(name), detail: group ? `${group} · ${TEXT.noticeSavedDetail}` : TEXT.noticeSavedDetail });
         }} />}
-    </ContentContext.Provider>
-    {message && <p role="status">{message}</p>}
+      {message && <p role="status" className={landed ? 'visually-hidden' : undefined}>{message}</p>}
+    </div>
+  </div>;
+
+  // Art resolves against the release the catalogue was read from; without one (the
+  // sample) the page's own release context stays in force.
+  return <section className={styles.workspace + ' ' + styles.root}>
+    <p className="sub">{TEXT.intro}</p>
+    {catalog.release === undefined ? body : <ContentContext.Provider value={catalog.release}>{body}</ContentContext.Provider>}
   </section>;
 }
 
-function CampaignForm({ source, edit, selected, draft, events, records, statusGroup, historyOpen, closeHistory, onDirtyChange, onSave }: {
+function CampaignForm({ source, edit, selected, draft, events, records, statusGroup, historyOpen, closeHistory, landed, onDirtyChange, onSave, onFailed }: {
   source?: SponsorCampaign; edit?: CampaignEdit; selected: string;
   draft: SponsorCampaign; events: CampaignEvent[]; records: SponsorCampaign[]; statusGroup?: string;
-  historyOpen: boolean; closeHistory: () => void; onDirtyChange: (dirty: boolean) => void;
-  onSave: (next: Catalog, id: string, action: SaveAction) => void;
+  historyOpen: boolean; closeHistory: () => void; landed: boolean; onDirtyChange: (dirty: boolean) => void;
+  onSave: (next: Catalog, id: string, action: SaveAction, name: string) => void;
+  onFailed: (name: string, reason: string) => void;
 }) {
   const fetch = useDashboardRequest();
   const confirm = useConfirm();
@@ -227,6 +324,7 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const patch = (fields: Partial<SponsorCampaign>) => set(old => ({ ...old, ...fields }));
+  const name = selected ? campaignLabel(c) : TEXT.subjectNew;
 
   const dirty = useMemo(() => (
     timing !== initialTiming
@@ -271,8 +369,12 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
       const result = await readDashboardJson<Catalog>(response);
       if (!response.ok || !result) throw new Error(dashboardErrorMessage(response, result, 'Save failed.'));
       const action: SaveAction = reset ? (source ? 'restore' : 'remove') : 'save';
-      onSave(result, reset && !source ? '' : c.id, action);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Save failed.'); }
+      onSave(result, reset && !source ? '' : c.id, action, name);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'Save failed.';
+      setError(reason);
+      onFailed(name, reason);
+    }
     finally { setBusy(false); }
   }
 
@@ -310,11 +412,43 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
     {historyOpen && <CampaignHistory key={selected} campaignId={selected} source={source} currentRevision={edit?.revision ?? 0}
       disabled={busy} restore={restoreArtwork} />}
   </section><form hidden={historyOpen} onSubmit={submit} onInvalid={handleInvalid}><fieldset disabled={busy} className={styles.form}>
-    <div className={styles.fields}>
-      <div className={styles.formHeader}>
-        <h2 className="section-title">{selected ? campaignLabel(c) : 'New draft'}</h2>
-        {statusGroup && <span className={styles.statusBadge} data-tone={statusBadgeTone(statusGroup)}>{statusGroup}</span>}
-      </div>
+    <div className={styles.formHeader}>
+      <h2 className="section-title">{name}</h2>
+      {statusGroup && <StatusPill tone={groupTone(statusGroup)}>{statusGroup}</StatusPill>}
+      {edit?.campaign && <span className={styles.formHeaderEnd}><IconAction edge label={source ? TEXT.restore : TEXT.remove} danger={!source}
+        icon={source ? ADMIN_ICON.restore : ADMIN_ICON.remove} onClick={() => void save(true)} /></span>}
+    </div>
+    <StepTrack label={TEXT.stands} steps={lifeSteps(selected ? statusGroup : undefined)} />
+    <section className={'panel ' + styles.block} aria-label={TEXT.where}>
+      <h3 className="section-title">{TEXT.where}</h3>
+      <fieldset className={styles.placements}><legend className="visually-hidden">{TEXT.placements}</legend>{SPONSOR_PLACEMENTS.map(placement => {
+        const on = c.placements.includes(placement);
+        return <div key={placement} className={styles.placement} data-on={on || undefined}>
+          <label className="check"><input type="checkbox"
+            checked={on} onChange={event => patch({
+              placements: event.target.checked ? [...c.placements, placement] : c.placements.filter(value => value !== placement),
+              ...(placement === 'home' && event.target.checked && c.mainArtwork === undefined && { mainArtwork: null }),
+            })} />
+            {PLACEMENT_LABEL[placement]}</label>
+          <div className={styles.mocks}>
+            {placement === 'header' && <><SlotMock kind="page" art={c} on={on} /><SlotMock kind="menu" art={c.mobileArtwork?.image ? c.mobileArtwork : c} on={on} /></>}
+            {placement === 'home' && <SlotMock kind="home" art={separateMain ? mainArt : c} on={on} />}
+            {placement === 'support' && <SlotMock kind="support" art={c} on={on} />}
+          </div>
+        </div>;
+      })}</fieldset>
+    </section>
+    <div className={styles.artworkGrid}>
+      {separateMain && <ArtworkField title="Main artwork" art={mainArt}
+        empty="Awaiting main artwork" change={alt => patch({ mainArtwork: { image: mainArt.image, width: mainArt.width, height: mainArt.height, alt } })}
+        upload={f => upload(f, 'main')} clearLabel="Remove main artwork" clear={() => { patch({ mainArtwork: null }); setMain(undefined); }} />}
+      {(!onlyHome || !separateMain) && <ArtworkField title={onlyHome ? 'Main artwork' : 'Page artwork'} art={c} shape={c.placements.includes('header') ? 'header' : undefined} change={alt => patch({ alt })} upload={f => upload(f, 'page')} />}
+      {c.placements.includes('header') && <ArtworkField title="Mobile menu artwork" art={c.mobileArtwork ?? blankArt} fallback={c} shape="menu"
+        change={alt => patch({ mobileArtwork: { ...(c.mobileArtwork ?? blankArt), alt } })} upload={f => upload(f, 'mobile')}
+        clear={() => { patch({ mobileArtwork: undefined }); setMobile(undefined); }} />}
+    </div>
+    <section className={'panel ' + styles.block + ' ' + styles.fields} aria-label={TEXT.when}>
+      <h3 className="section-title">{TEXT.when}</h3>
       <label>Timing<StyledSelect label="Timing" value={timing} onChange={setTiming} options={[
         { value: 'event', label: 'Follow a Global event' }, { value: 'fixed', label: 'Set dates or run continuously' },
         ...(source ? [{ value: 'published', label: 'Follow published campaign schedule' }] : []),
@@ -347,22 +481,7 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
             : 'ISO 8601 format with timezone, e.g. 2026-12-01T15:00:00Z.'}</small>
         </label>;
       })}
-      <fieldset className={styles.placements}><legend>Placements</legend>{SPONSOR_PLACEMENTS.map(placement => <label key={placement} className="check"><input type="checkbox"
-        checked={c.placements.includes(placement)} onChange={event => patch({
-          placements: event.target.checked ? [...c.placements, placement] : c.placements.filter(value => value !== placement),
-          ...(placement === 'home' && event.target.checked && c.mainArtwork === undefined && { mainArtwork: null }),
-        })} />
-        {{ header: 'Page and mobile menu', home: 'Homepage', support: 'Support page (Page artwork)' }[placement]}</label>)}</fieldset>
-    </div>
-    <div className={styles.artworkGrid}>
-      {separateMain && <ArtworkField title="Main artwork" art={mainArt}
-        empty="Awaiting main artwork" change={alt => patch({ mainArtwork: { image: mainArt.image, width: mainArt.width, height: mainArt.height, alt } })}
-        upload={f => upload(f, 'main')} clearLabel="Remove main artwork" clear={() => { patch({ mainArtwork: null }); setMain(undefined); }} />}
-      {(!onlyHome || !separateMain) && <ArtworkField title={onlyHome ? 'Main artwork' : 'Page artwork'} art={c} shape={c.placements.includes('header') ? 'header' : undefined} change={alt => patch({ alt })} upload={f => upload(f, 'page')} />}
-      {c.placements.includes('header') && <ArtworkField title="Mobile menu artwork" art={c.mobileArtwork ?? blankArt} fallback={c} shape="menu"
-        change={alt => patch({ mobileArtwork: { ...(c.mobileArtwork ?? blankArt), alt } })} upload={f => upload(f, 'mobile')}
-        clear={() => { patch({ mobileArtwork: undefined }); setMobile(undefined); }} />}
-    </div>
+    </section>
     <details ref={detailsRef} className={'panel ' + styles.details} open={!selected && !draft.sponsor}>
       <summary>Campaign details</summary>
       <div className={styles.detailsGrid}>
@@ -373,10 +492,15 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
         options={[{ value: 'active', label: 'Active' }, { value: 'ended', label: 'Paused' }, { value: 'draft', label: 'Draft' }]} /></label>
       </div>
     </details>
-    <div className={styles.actions}><button ref={saveButton} className="primary btn-sm" disabled={incomplete}>
-      {c.status === 'draft' ? 'Save draft' : c.status === 'active' && timing === 'event' ? 'Schedule campaign' : 'Save campaign'}</button>
-      {c.status === 'draft' && timing === 'event' && <button className="btn-sm" type="submit" value="schedule" disabled={incomplete}>Schedule campaign</button>}
-      {edit?.campaign && <button className={source ? 'ghost' : 'danger'} type="button" onClick={() => void save(true)}>{source ? 'Restore published version' : 'Remove campaign'}</button>}
+    <SaveBar inline dirty={dirty} saving={busy} saved={landed} subject={name} saveLabel="" savingLabel={TEXT.saving}
+      savedLabel={TEXT.saved} dirtyLabel={TEXT.dirty} idleLabel={TEXT.idle} discardLabel={TEXT.discard}
+      onDiscard={() => { set(initialCampaign); setTiming(initialTiming); setMain(undefined); setDesktop(undefined); setMobile(undefined); setError(''); setRestored(''); }}
+      action={<>
+        <button ref={saveButton} className="primary btn-sm" disabled={incomplete}>
+          {c.status === 'draft' ? 'Save draft' : c.status === 'active' && timing === 'event' ? 'Schedule campaign' : 'Save campaign'}</button>
+        {c.status === 'draft' && timing === 'event' && <button className="btn-sm" type="submit" value="schedule" disabled={incomplete}>Schedule campaign</button>}
+      </>} />
+    <div className={styles.actions}>
       {incomplete && <small className="hint">Add {missingReasons.join(', ')} to save.</small>}
       {restored && <p role="status">{restored}</p>}
       {error && <p role="alert">{error}</p>}</div>

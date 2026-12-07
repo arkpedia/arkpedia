@@ -7,7 +7,9 @@ import { DashboardRequest } from '@/components/dashboard/DashboardRequest';
 import { skinShopReviewDemo } from '@/components/dashboard/skinShopReviewDemo';
 import { releaseQueueDemo } from '@/components/dashboard/releaseQueueDemo';
 import type { Catalog } from '@/components/dashboard/CampaignEditor';
-import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
+import type { SponsorArtwork, SponsorCampaign } from '@/lib/sponsors/campaigns';
+import type { RotationPlans, RotationSlot, RotationTurn } from '@/lib/sponsors/rotation';
+import type { CampaignRevision } from '@/lib/dashboard/campaignStore';
 import type { UpdateContent, UpdateDraft } from '@/lib/site-updates/types';
 import { dashboardEnv } from '@/lib/dashboard/access';
 import { guideFields, guideOperator, guideRoster, type GuideDocument, type GuideField, type GuideRosterRow, type GuideValue } from '@/lib/dashboard/operatorGuide';
@@ -27,12 +29,77 @@ const campaign: SponsorCampaign = {
   mainArtwork: { image: '/advertisements/lootbar/violet-orchid-main.webp', alt: 'LootBar Violet Orchid main artwork', width: 1920, height: 640 },
   mobileArtwork: { image: '/advertisements/lootbar/violet-orchid-mobile.webp', alt: 'LootBar Violet Orchid mobile artwork', width: 900, height: 200 },
 };
+// A second banner in the page slot, so the sample's rotation has a loop to show.
+const second: SponsorCampaign = {
+  id: 'lootbar-azure-dream', sponsor: 'LootBar', status: 'active', url: campaign.url, startAt: null, endAt: null, placements: ['header'],
+  image: '/advertisements/lootbar/violet-orchid-main.webp', alt: 'LootBar Azure Dream page artwork', width: 1920, height: 640,
+};
 const change = { id: campaign.id, sponsor: campaign.sponsor, revision: 1, actor: 'Sample editor',
   updatedAt: '2026-11-27T12:00:00Z', cleared: false, changes: ['Page artwork'] };
 const catalog: Catalog = {
-  base: [campaign], edits: [{ id: campaign.id, revision: 1, followsRelease: true, campaign }],
-  events: [], groups: { [campaign.id]: 'Live now' },
+  base: [campaign, second], edits: [{ id: campaign.id, revision: 1, followsRelease: true, campaign }],
+  events: [], groups: { [campaign.id]: 'Live now', [second.id]: 'Live now' },
 };
+
+interface SampleCampaignSave {
+  action?: string; slot?: RotationSlot; turns?: RotationTurn[]; id?: string; revision: number; campaign?: SponsorCampaign | null;
+  followsRelease?: boolean; mainUpload?: string; desktopUpload?: string; mobileUpload?: string;
+}
+
+/** The sample's campaign storage: saves, removals and rotations kept in this tab, answered
+ *  in the shapes the real route returns, so the editor's confirmations can be tried. */
+function createSampleCampaigns() {
+  let current = catalog;
+  const plans: RotationPlans = {};
+  const recent = new Map([[change.id, change]]);
+  const history = new Map<string, CampaignRevision[]>([[campaign.id, [{ ...change, campaign }]]]);
+  const uploaded = <T extends SponsorArtwork>(art: T, upload?: string): T => (upload ? { ...art, image: `data:image/webp;base64,${upload}` } : art);
+  return (url: URL, init?: RequestInit): Response => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)) as SampleCampaignSave;
+      if (body.action === 'rotation' && body.slot) {
+        const revision = plans[body.slot]?.revision ?? 0;
+        if (revision !== body.revision) return Response.json({ error: 'Another editor saved this rotation.' }, { status: 409 });
+        const plan = { revision: revision + 1, turns: body.turns ?? [] };
+        plans[body.slot] = plan;
+        return Response.json(plan);
+      }
+      const id = body.id ?? '';
+      const before = current.edits.find(edit => edit.id === id);
+      if (!id || (before?.revision ?? 0) !== body.revision) {
+        return Response.json({ error: 'This campaign changed in another session. Refresh before saving.' }, { status: 409 });
+      }
+      const saved = body.campaign ? {
+        ...uploaded(body.campaign, body.desktopUpload),
+        ...(body.campaign.mainArtwork && { mainArtwork: uploaded(body.campaign.mainArtwork, body.mainUpload) }),
+        ...(body.campaign.mobileArtwork && { mobileArtwork: uploaded(body.campaign.mobileArtwork, body.mobileUpload) }),
+      } : null;
+      const revision = body.revision + 1;
+      const groups = { ...current.groups };
+      if (saved) groups[id] = saved.status === 'draft' ? 'Drafts' : saved.status === 'ended' ? 'Paused' : saved.eventActivityId ? 'Waiting for Global dates' : 'Live now';
+      else if (current.base.some(row => row.id === id)) groups[id] = 'Live now';
+      else delete groups[id];
+      current = { ...current, groups, edits: [...current.edits.filter(edit => edit.id !== id), { id, revision, followsRelease: !!body.followsRelease, campaign: saved }] };
+      const row = { id, sponsor: saved?.sponsor ?? before?.campaign?.sponsor ?? '', revision, actor: 'Sample editor',
+        updatedAt: new Date().toISOString(), cleared: !saved, changes: [] };
+      recent.set(id, row);
+      history.set(id, [{ ...row, campaign: saved }, ...(history.get(id) ?? [])]);
+      return Response.json(current);
+    }
+    if (url.searchParams.get('view') === 'rotation') {
+      const live = current.base.map(row => current.edits.find(edit => edit.id === row.id)?.campaign ?? row)
+        .concat(current.edits.flatMap(edit => (edit.campaign && !current.base.some(row => row.id === edit.id) ? [edit.campaign] : [])))
+        .filter(row => row.status === 'active');
+      return Response.json({ table: { version: 1, campaigns: live }, plans });
+    }
+    if (url.searchParams.get('view') === 'recent') {
+      return Response.json([...recent.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+    }
+    const versions = history.get(url.searchParams.get('history') ?? '');
+    if (versions) return Response.json({ versions, nextBefore: null });
+    return url.searchParams.has('history') ? Response.json({ versions: [], nextBefore: null }) : Response.json(current);
+  };
+}
 
 const SAMPLE_PUBLISHED_SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccddeeff';
 const SAMPLE_STALE_SHA = '00112233445566778899aabbccddeeffa1b2c3d4e5f60718293a4b5c6d7e8f90';
@@ -152,6 +219,7 @@ function createSampleRequest(): typeof fetch {
       storyServed: phase === 'idle' || phase === 'live' ? SAMPLE_PUBLISHED_SHA : SAMPLE_STALE_SHA,
     };
   };
+  const campaigns = createSampleCampaigns();
   const drafts: UpdateDraft[] = [{ id: 'sample-update', revision: 1, publishedAt: null, images: [], major: false,
     title: 'Sample site update', body: 'Review the draft and open its preview before publishing.' }];
   return async (input, init) => {
@@ -271,7 +339,14 @@ function createSampleRequest(): typeof fetch {
           drafts.splice(idx, 1);
           return Response.json({ deleted: true });
         }
-        if (command.action !== 'save') return Response.json({ error: 'This Preview keeps site updates as drafts.' }, { status: 403 });
+        if (command.action === 'publish' && command.id) {
+          const idx = drafts.findIndex(d => d.id === command.id && d.revision === command.revision && d.publishedAt === null);
+          if (idx === -1) return Response.json({ error: 'This draft changed.' }, { status: 409 });
+          // Published in this tab only: the sample never writes to What's New.
+          drafts[idx] = { ...drafts[idx], revision: command.revision + 1, publishedAt: Date.now() };
+          return Response.json(drafts[idx]);
+        }
+        if (command.action !== 'save') return Response.json({ error: 'This action is unavailable in the sample.' }, { status: 403 });
         const existing = drafts.findIndex(draft => draft.id === command.id);
         const next: UpdateDraft = { ...command.content, id: command.id ?? crypto.randomUUID(), revision: command.revision + 1, publishedAt: null };
         if (existing === -1) drafts.unshift(next);
@@ -282,12 +357,7 @@ function createSampleRequest(): typeof fetch {
       return id ? Response.json(drafts.find(draft => draft.id === id) ?? null)
         : Response.json(drafts.map(({ id, title, publishedAt }) => ({ id, title, publishedAt })));
     }
-    if (url.pathname === '/api/dashboard/campaigns') {
-      if (init?.method === 'POST') return Response.json({ error: 'Campaign saves are disabled in this Preview.' }, { status: 403 });
-      if (url.searchParams.get('view') === 'rotation') return Response.json({ table: { version: 1, campaigns: [campaign] }, plans: {} });
-      if (url.searchParams.get('view') === 'recent') return Response.json([change]);
-      if (url.searchParams.get('history') === campaign.id) return Response.json({ versions: [{ ...change, campaign }], nextBefore: null });
-    }
+    if (url.pathname === '/api/dashboard/campaigns') return campaigns(url, init);
     return Response.json({ error: 'This action is unavailable in the sample.' }, { status: 404 });
   };
 }
