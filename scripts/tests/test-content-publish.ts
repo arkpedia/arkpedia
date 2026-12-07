@@ -281,6 +281,7 @@ test('with merge_main, a branch main moved past is merged with main when loaded 
     const loaded = repo.loadWith('fix', { MERGE_MAIN: 'true' });
     assert.equal(loaded.status, 0, loaded.output);
     assert.match(loaded.output, /Merged data main \([0-9a-f]{40}\) into fix/);
+    assert.equal(repo.deepened().length, 1, 'deepens the branch and main in a single fetch');
     repo.prepare('r4', 'r2');
     const result = repo.publish();
     assert.equal(result.status, 0, result.output);
