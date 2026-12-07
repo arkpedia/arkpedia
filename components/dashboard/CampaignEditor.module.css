@@ -37,6 +37,7 @@
 .detailsGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-block: 12px; align-items: start; }
 .tabStrip { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding-inline: var(--page-gutter); }
 .subTabs { margin-block-start: var(--heading-gap); }
+.maintenanceStack { display: grid; gap: var(--heading-gap); }
 .maintenanceBar, .sectionHeader { display: flex; align-items: center; gap: var(--heading-gap); flex-wrap: wrap; }
 .sectionHeader { justify-content: space-between; }
 .maintenanceBar h2, .sectionHeader h2 { margin: 0; }

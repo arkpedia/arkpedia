@@ -112,6 +112,7 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/search-feeds.ts': 'lib/search/siteSearch.ts',
   // The private request wrapper also runs the browser-local Admin Preview.
   'pages/api/dashboard/maintenance.ts': 'components/dashboard/PageMaintenance.tsx',
+  'pages/api/dashboard/story-map-refresh.ts': 'lib/dashboard/storyMapRefresh.ts',
   'pages/api/dashboard/operator-guides.ts': 'components/dashboard/OperatorGuides.tsx',
   'pages/api/dashboard/polls.ts': 'components/dashboard/PollControls.tsx',
   'pages/api/dashboard/releases.ts': 'components/dashboard/ReleaseQueue.tsx',
