@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { adminFeed, adminSummary } from '../../lib/dashboard/summary';
 import { guideRoster } from '../../lib/dashboard/operatorGuide';
+import { byNewestRelease } from '../../lib/dashboard/operatorGuideOrder';
 import { editedGuideCounts } from '../../lib/dashboard/operatorGuideStore';
 
 // The real migrations, so a renamed column or a changed time format fails here.
@@ -164,4 +165,18 @@ test('the guides picker marks an operator by the skills that carry an edit, and 
     assert.deepEqual(guideRoster(operators, new Map([['Surtr', 2]])), [{ ...operators[0], edited: 2 }, operators[1]]);
     assert.deepEqual(guideRoster(operators), operators);
   } finally { sqlite.close(); }
+});
+
+test('the guides picker lists the newest release first, and an undated record last', () => {
+  const roster = guideRoster([
+    { name: 'Old six', rarity: 6, class: 'Guard', releaseAt: '2020-01-16T10:00:00-07:00' },
+    { name: 'Undated six', rarity: 6, class: 'Guard' },
+    { name: 'New four', rarity: 4, class: 'Medic', releaseAt: '2026-11-20T10:00:00-07:00' },
+    { name: 'Dated by day', rarity: 5, class: 'Caster', characterInfo: { 'Release Date': '2024/05/01' } },
+    { name: 'Undated five', rarity: 5, class: 'Caster' },
+  ]);
+  assert.equal(roster[0].released, Date.parse('2020-01-16T10:00:00-07:00'));
+  assert.equal('released' in roster[1], false);
+  // Rarity no longer leads: a new four-star is above an old six-star.
+  assert.deepEqual(roster.slice().sort(byNewestRelease).map(row => row.name), ['New four', 'Dated by day', 'Old six', 'Undated six', 'Undated five']);
 });

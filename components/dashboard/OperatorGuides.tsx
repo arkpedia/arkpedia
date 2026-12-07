@@ -16,6 +16,7 @@ import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { masteryPriorityGroups } from '@/lib/operators/skillRecommendation';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import type { GuideDocument, GuideField, GuideRosterRow, GuideSkillContext, GuideValue } from '@/lib/dashboard/operatorGuide';
+import { byNewestRelease } from '@/lib/dashboard/operatorGuideOrder';
 import type { SkillRecommendationEntry } from '@/lib/operators/operatorTypes';
 import { EmptyState, IconAction, SaveBar, Skeleton, StatusPill } from './admin/AdminKit';
 import { useAdminNotify } from './admin/AdminNotifications';
@@ -254,7 +255,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
     const source: PickerRow[] = roster
       ? roster.map(row => ({ ...row, portraitPending: pending.get(row.name) }))
       : catalogue.map(op => ({ name: op.name, rarity: op.rarity, class: null, portraitPending: op.portraitPending }));
-    return source.slice().sort((a, b) => (b.rarity ?? 0) - (a.rarity ?? 0) || a.name.localeCompare(b.name));
+    return source.slice().sort(byNewestRelease);
   }, [roster, catalogue]);
   const classes = useMemo(() => [...new Set(rows.map(row => row.class).filter((value): value is string => Boolean(value)))].sort(), [rows]);
   const filtered = useMemo(() => {
@@ -360,7 +361,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
       setDoc({ ...doc, fields });
       // The picker's mark follows the server's answer: this operator's edited skills now.
       const edited = fields.filter(row => row.customized && row.source.kind === 'mastery').length;
-      setRoster(current => current?.map(row => (row.name === doc.name ? { name: row.name, rarity: row.rarity, class: row.class, ...(edited && { edited }) } : row)) ?? current);
+      setRoster(current => current?.map(row => (row.name === doc.name ? { ...row, edited: edited || undefined } : row)) ?? current);
       setDraft(null);
       setSavedKey(key);
       const live = `${publicSiteOrigin(sample)}${operatorHref(name, 'mastery')}`;
