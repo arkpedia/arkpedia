@@ -59,6 +59,15 @@ export async function listDrafts(db: D1Database): Promise<UpdateListItem[]> {
   return results;
 }
 
+export interface UpdateChange { id: string; title: string; publishedAt: number | null; updatedAt: number; actor: string }
+
+/** The announcements last saved or published, newest first: Admin's overview feed. */
+export async function recentUpdateChanges(db: D1Database, limit: number): Promise<UpdateChange[]> {
+  const { results } = await db.prepare(`SELECT id, json_extract(payload, '$.title') AS title, published_at AS publishedAt,
+    updated_at AS updatedAt, actor FROM site_updates ORDER BY updated_at DESC, id LIMIT ?`).bind(limit).all<UpdateChange>();
+  return results;
+}
+
 export async function readDraft(db: D1Database, id: string) {
   const row = await db.prepare(`SELECT ${fields} FROM site_updates WHERE id = ?`).bind(id).first<Row>();
   return row ? draft(row) : null;

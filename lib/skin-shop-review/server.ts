@@ -31,6 +31,16 @@ async function state(db: D1Database) {
   return row;
 }
 
+/**
+ * What the review table holds, read without touching it: Admin's overview. The row can
+ * name a candidate a later content release no longer carries; only shopReviewSnapshot,
+ * which loads the release, can tell.
+ */
+export async function shopReviewPending(db: D1Database) {
+  const row = await state(db);
+  return { pending: !!row.candidate_id && row.candidate_id !== row.live_id, held: Boolean(row.held), publishAt: row.publish_at };
+}
+
 export async function observeShopReview(db: D1Database, candidate: ShopReviewCandidate | null, readyAt: number, now: number) {
   if (!candidate) return state(db);
   const preparedAt = Date.parse(candidate.preparedAt);

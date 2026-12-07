@@ -40,6 +40,28 @@ export interface ReleaseQueueData {
   suggested?: SuggestedRelease | null;
 }
 
+/**
+ * Queued and needs-review builds a later publication has overtaken, as far as the table alone
+ * shows: in staged mode a build without a staged version, and any build last touched before
+ * the latest publication. `current` is the build staged for review now, which is never one.
+ */
+export function overtakenReleases(entries: readonly ReleaseEntry[], current: string | undefined, staged: boolean): Set<string> {
+  const latestPublishedAt = entries.reduce<number | null>(
+    (latest, row) => row.state === 'published' && typeof row.updatedAt === 'number'
+      ? (latest === null ? row.updatedAt : Math.max(latest, row.updatedAt))
+      : latest,
+    null,
+  );
+  const overtaken = new Set<string>();
+  for (const row of entries) {
+    if (row.source === current || !['queued', 'needs_review'].includes(row.state)) continue;
+    if ((staged && !row.version) || (latestPublishedAt !== null && typeof row.updatedAt === 'number' && row.updatedAt < latestPublishedAt)) {
+      overtaken.add(row.source);
+    }
+  }
+  return overtaken;
+}
+
 export type ReleaseCommand =
   | { action: 'queue'; pullRequest: number; paths: string[] }
   | { action: 'save-note'; source: string; revision: number; note: UpdateContent | null }

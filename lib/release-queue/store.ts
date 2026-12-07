@@ -84,3 +84,13 @@ export function releaseStore(db: D1Database) {
 }
 
 export type ReleaseStore = ReturnType<typeof releaseStore>;
+
+export interface ReleaseChange { title: string; pullRequest: number; state: ReleaseEntry['state']; updatedAt: number; actor: string }
+
+/** The builds last touched, newest first, with who touched them: Admin's overview feed. */
+export async function recentReleaseChanges(db: D1Database, limit: number): Promise<ReleaseChange[]> {
+  const { results } = await db.prepare(`SELECT title, pull_request AS pullRequest,
+    CASE WHEN ${superseded} THEN 'superseded' ELSE state END AS state, updated_at AS updatedAt, actor
+    FROM release_queue ORDER BY updated_at DESC, source LIMIT ?`).bind(limit).all<ReleaseChange>();
+  return results;
+}
