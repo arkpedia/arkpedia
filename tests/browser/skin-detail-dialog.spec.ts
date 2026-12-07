@@ -21,6 +21,7 @@ async function openHomeWithOutfit(page: Page, name = 'Supernova') {
     const body = html.replace(/(<script id="__NEXT_DATA__" type="application\/json"[^>]*>)([\s\S]*?)(<\/script>)/, (_, open: string, json: string, close: string) => {
       const data = JSON.parse(json);
       data.props.pageProps.ongoingSkins = [outfit];
+      delete data.props.pageProps.skinSchedule;
       given = true;
       return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
     });

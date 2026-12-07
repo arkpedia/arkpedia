@@ -164,12 +164,50 @@ export function supplyOpen(id: string, now: number, schedule: RegionalSchedule |
   return supplyDays(id, schedule, []).includes(pickedDay ?? today);
 }
 
+function regionalRewardWindow(
+  window: SkinWindow,
+  schedule: RegionalSchedule | undefined,
+  server: GameServer,
+  allWindows?: readonly SkinWindow[],
+): SkinWindow {
+  if (window.kind !== 'reward') return { ...window };
+  if (server === 'en' && !window.estimated) return { ...window };
+  const event = schedule?.events?.[window.event];
+  if (!event || event.modeId) return { ...window };
+  const eventStart = Date.parse(event.startAt);
+  const closeIso = window.label === 'Login reward' ? event.endAt : (event.shopEndAt ?? event.endAt);
+  const closeMs = Date.parse(closeIso);
+  if (!Number.isFinite(eventStart) || !Number.isFinite(closeMs) || eventStart >= closeMs) return { ...window };
+  if (server === 'en' && allWindows?.some(other => !other.estimated && other.kind === 'reward'
+    && window.skinIds.some(id => other.skinIds.includes(id))
+    && Date.parse(other.startAt) < closeMs && Date.parse(other.endAt) > eventStart)) {
+    return { ...window };
+  }
+  const releaseAt = window.skinIds.length === 1 ? schedule?.skinReleases?.[window.skinIds[0]]?.at : undefined;
+  const releaseMs = releaseAt ? Date.parse(releaseAt) : NaN;
+  const startAt = Number.isFinite(releaseMs) && releaseMs > eventStart && releaseMs < closeMs ? releaseAt! : event.startAt;
+  const newRelease = server === 'en'
+    ? (Number.isFinite(releaseMs) ? releaseMs >= eventStart - 86_400_000 && releaseMs < closeMs : window.newRelease)
+    : window.newRelease;
+  return {
+    ...window,
+    startAt,
+    endAt: closeIso,
+    estimated: false,
+    ...(event.timingSource ? { source: event.timingSource } : {}),
+    releaseTiming: sourcedTiming(event),
+    newRelease,
+  };
+}
+
 /** Shop windows need evidence for their own close. A chapter's stage close is not its shop close.
  * Global keeps its catalogue windows and adds the sales its own official posts list (sync-regional-schedules
  * englishNoticeSkinWindows): the anniversary store's new and re-edition outfits, 2026-10-14,
  * were in Global's post but in no catalogue window, so Global's home showed 3 of 28.
+ * Event rewards take their server's confirmed event window and any mid-event client release instant
+ * from skinReleases (such as Wulfenite / Bouncing Rhythms unlocking in Week 2).
  * JP and KR take Global's list (call them with the 'en' result) and move each window onto the
- * server's own official sale of the same outfits where it has one (regionalSale). A window
+ * server's own official sale or event reward window where it has one. A window
  * without one keeps Global's dates and flags: marking a confirmed Global sale estimated would
  * take its outfits off "Available now" (computeSkinCountdowns), and the list keeps Global's items. */
 export function regionalSkinWindows(windows: readonly SkinWindow[], schedule: RegionalSchedule | undefined, server: GameServer): SkinWindow[] {
@@ -181,14 +219,19 @@ export function regionalSkinWindows(windows: readonly SkinWindow[], schedule: Re
       const skinIds = window.skinIds.filter(id => !official.some(sale => !sale.estimated && sale.kind === window.kind && sale.skinIds.includes(id)
         && ((!!sale.source && sale.source === window.source)
           || (Date.parse(sale.startAt) < Date.parse(window.endAt) && Date.parse(window.startAt) < Date.parse(sale.endAt)))));
-      return skinIds.length ? [{ ...window, skinIds }] : [];
+      if (!skinIds.length) return [];
+      const kept = skinIds.length === window.skinIds.length ? window : { ...window, skinIds };
+      return [kept.kind === 'reward' && kept.estimated ? regionalRewardWindow(kept, schedule, 'en', windows) : kept];
     });
     return [...retained, ...official];
   }
   return windows.map(window => {
     const sale = regionalSale(window, schedule);
-    return sale ? { ...window, startAt: sale.startAt, endAt: sale.endAt, estimated: !!sale.estimated, source: sale.source,
-      releaseTiming: sale.releaseTiming ?? (sale.estimated ? 'estimated' : sourcedTiming({ timingSource: sale.source })) } : { ...window };
+    if (sale) {
+      return { ...window, startAt: sale.startAt, endAt: sale.endAt, estimated: !!sale.estimated, source: sale.source,
+        releaseTiming: sale.releaseTiming ?? (sale.estimated ? 'estimated' : sourcedTiming({ timingSource: sale.source })) };
+    }
+    return window.kind === 'reward' ? regionalRewardWindow(window, schedule, server) : { ...window };
   });
 }
 /** Global's shop collections, each on the server's own sale of its outfits where it has one, else

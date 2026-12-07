@@ -300,6 +300,7 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     // predate the release-time fields, so the release's ongoingSkins lacked them that day.
     '.ongoingSkins[].cnReleaseAt': "an outfit's CN release time (catalogue-model.mjs), absent from older outfit records; Skin has it optional and the carousel never reads it",
     '.ongoingSkins[].globalReleaseAt': "the same outfit's Global release time, absent from older records the same way",
+    '.skinSchedule': 'per-server live/upcoming skin carousel windows (buildHomeSkinSchedule), built from __calendar.skinWindows; older releases without __calendar.skinWindows omit it and selectHomeCarouselSkins falls back to ongoingSkins',
   },
   '/schedule': {
     '.eventRows[].releaseTiming': 'optional date provenance; older rows fall back to the regional window, the event source or the legacy prediction flag',

@@ -7,12 +7,14 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import { parseBannerWindow } from '@/lib/gacha/realGachaBanners';
 import { getEventFarmingMaterials } from '@/lib/farming/eventFarming';
 import { withContentPage } from '@/lib/content/server';
+import { readShippedTable } from '@/lib/content/shippedTable';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import { eventShopEnd, parseGameWindow } from '@/lib/schedule/gameWindow';
 import { eventHasStore } from '@/lib/schedule/countdownWindows';
 import { loadGameEvents } from '@/lib/home/frontPageContent';
+import { buildHomeSkinSchedule, selectHomeCarouselSkins, type HomeSkinSchedule } from '@/lib/home/homeSkinSchedule';
 import { getAllSkins } from '@/lib/skins/skins';
-import { availableSkins, getSkinWindows, type SkinWindow } from '@/lib/skins/skinAvailability';
+import { availableSkins, getSkinWindows, type EventRewardCatalogue, type EventStoreCatalogue, type SkinWindow } from '@/lib/skins/skinAvailability';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { getBannersSortedByDate } from '@/lib/gacha/headhuntingBannerData';
@@ -62,6 +64,9 @@ interface Props {
   upcomingEvent: SerializedGameEvent | null;
   ongoingBanners: SerializedGachaBanner[];
   ongoingSkins: Skin[];
+  /** Per-server direct skin windows (open now or unlocking within 48h) so the carousel
+   *  tracks regional clocks and mid-event unlock boundaries without waiting for ISR. */
+  skinSchedule?: HomeSkinSchedule;
   farmableMaterials: FarmingMaterial[];
   featuredStream: TwitchStream | null;
   featuredVideo: YouTubeVideo | null;
@@ -88,6 +93,7 @@ export default function HomePage({
   upcomingEvent: globalUpcoming,
   ongoingBanners: globalBanners,
   ongoingSkins: globalSkins,
+  skinSchedule,
   farmableMaterials: globalMaterials,
   featuredVideo,
   featuredVideos,
@@ -104,15 +110,16 @@ export default function HomePage({
      from the whole calendar: CN-predicted events and banners vanished, and the banners lost
      the panel's category order. */
   const selected = useMemo(() => {
-    if (server === 'en') return { ongoingEvents: globalOngoing, upcomingEvent: globalUpcoming, ongoingBanners: globalBanners, ongoingSkins: globalSkins };
+    const ongoingSkins = selectHomeCarouselSkins(globalSkins, skinSchedule, server, now);
+    if (server === 'en') return { ongoingEvents: globalOngoing, upcomingEvent: globalUpcoming, ongoingBanners: globalBanners, ongoingSkins };
     const ongoingEvents = regionalGameEvents(globalOngoing, schedule, server).filter(event => now < Date.parse(event.shopEndAt ?? event.end));
     const [upcomingEvent = null] = regionalGameEvents(globalUpcoming ? [globalUpcoming] : [], schedule, server);
     const ongoingBanners = regionalBanners(globalBanners, schedule, server).map(banner => {
       const window = parseBannerWindow(banner);
       return window ? { ...banner, start: window.start.toISOString(), end: window.end.toISOString() } : banner;
     }).filter(banner => now < Date.parse(banner.end));
-    return { ongoingEvents, upcomingEvent, ongoingBanners, ongoingSkins: globalSkins };
-  }, [server, schedule, now, globalOngoing, globalUpcoming, globalBanners, globalSkins]);
+    return { ongoingEvents, upcomingEvent, ongoingBanners, ongoingSkins };
+  }, [server, schedule, now, globalOngoing, globalUpcoming, globalBanners, globalSkins, skinSchedule]);
   const { ongoingEvents, upcomingEvent, ongoingBanners, ongoingSkins } = selected;
   const farmableMaterials = useMemo(() => server === 'en' ? globalMaterials : getEventFarmingMaterials(schedule?.farming ?? []), [globalMaterials, server, schedule]);
   useEffect(() => {
@@ -209,9 +216,18 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
   }));
   /* The farming rows the same way: the Events panel lists a stage only while its window runs
      (activeEventFarming), so a window that has closed is never shown. Those still to open
-     stay, for a page left open until one does. */
-  const lightTables = sliced && tables ? { ...tables, 'regional-schedules': { ...sliced, servers: Object.fromEntries(Object.entries(sliced.servers).map(([server, schedule]) => [server,
-    schedule?.farming ? { ...schedule, farming: schedule.farming.filter(drop => Date.parse(drop.endAt) > props.now) } : schedule])) } } : tables;
+     stay, for a page left open until one does. skinReleases only feeds skinSchedule server-side. */
+  const lightTables = sliced && tables ? { ...tables, 'regional-schedules': { ...sliced, servers: Object.fromEntries(Object.entries(sliced.servers).map(([server, schedule]) => {
+    if (!schedule) return [server, schedule];
+    const { skinReleases: _skinReleases, ...restSchedule } = schedule;
+    return [server, restSchedule.farming ? { ...restSchedule, farming: restSchedule.farming.filter(drop => Date.parse(drop.endAt) > props.now) } : restSchedule];
+  })) } } : tables;
+  const rawSkinSchedule = __calendar?.skinWindows
+    ? buildHomeSkinSchedule(__calendar.skins, __calendar.skinWindows, regional, props.now)
+    : undefined;
+  const skinSchedule = rawSkinSchedule
+    ? { ...rawSkinSchedule, extraSkins: await withSkinArtwork(rawSkinSchedule.extraSkins) }
+    : undefined;
   return { ...rest, ...(lightTables ? { __contentTables: lightTables } : {}),
     ongoingEvents, upcomingEvent, ongoingBanners,
     farmableMaterials: rest.farmableMaterials.map(material => ({ ...material, stages: material.stages.filter(stage => !stage.endAt || Date.parse(stage.endAt) > props.now) })).filter(material => material.stages.length),
@@ -220,25 +236,34 @@ async function finalizeHome(props: Props, context: GetStaticPropsContext): Promi
     ongoingSkins: await withSkinArtwork(__calendar?.skinWindows
       ? availableSkins(__calendar.skins, regionalSkinWindows(__calendar.skinWindows, regional?.servers?.en, 'en'), now)
       : getOngoingSkins(now, __calendar?.skins, events)),
+    ...(skinSchedule ? { skinSchedule } : {}),
     featuredVideo: videos[0] || null, featuredVideos: videos, videoContext, featuredStream: null, earliestCommunityEvent: communityEvent,
     // A release from before the regions, which held Global's list alone, counts as Global's.
     maintenance: currentRegionalMaintenance(Array.isArray(props.maintenance) ? { en: props.maintenance } : props.maintenance ?? {}, props.now),
   };
 }
 
-export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/', async () => ({ props: {
-  ongoingEvents: [], upcomingEvent: null, ongoingBanners: [], ongoingSkins: [],
-  farmableMaterials: getEventFarmingMaterials((await import('@/data/event-farming.json')).default.drops), featuredStream: null, featuredVideo: null, featuredVideos: [], earliestCommunityEvent: null,
-  maintenance: readMaintenanceWindows(),
-  // Stored in the data release, consumed on the server, and never sent to the browser.
-  __calendar: {
-    events: loadGameEvents().map(event => ({ ...event, start: event.start.toISOString(), end: event.end.toISOString() })), banners: getBannersSortedByDate(), skins: await withSkinArtwork(getAllSkins()),
-    skinWindows: getSkinWindows(getAllSkins(), getAllEvents(), {
-      confirmed: (await import('@/data/skin-availability-windows.json')).default,
-      rotations: (await import('@/data/skin-shop-rotations.json')).default,
-    }),
-  },
-} }), { finalize: finalizeHome, revalidate: 1500, tables: {
+export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/', async () => {
+  const [eventRewards, eventStores] = await Promise.all([
+    readShippedTable<EventRewardCatalogue>('event-rewards.json'),
+    readShippedTable<EventStoreCatalogue>('event-stores.json'),
+  ]);
+  return { props: {
+    ongoingEvents: [], upcomingEvent: null, ongoingBanners: [], ongoingSkins: [],
+    farmableMaterials: getEventFarmingMaterials((await import('@/data/event-farming.json')).default.drops), featuredStream: null, featuredVideo: null, featuredVideos: [], earliestCommunityEvent: null,
+    maintenance: readMaintenanceWindows(),
+    // Stored in the data release, consumed on the server, and never sent to the browser.
+    __calendar: {
+      events: loadGameEvents().map(event => ({ ...event, start: event.start.toISOString(), end: event.end.toISOString() })), banners: getBannersSortedByDate(), skins: await withSkinArtwork(getAllSkins()),
+      skinWindows: getSkinWindows(getAllSkins(), getAllEvents(), {
+        confirmed: (await import('@/data/skin-availability-windows.json')).default,
+        rotations: (await import('@/data/skin-shop-rotations.json')).default,
+        eventRewards,
+        eventStores,
+      }),
+    },
+  } };
+}, { finalize: finalizeHome, revalidate: 1500, tables: {
   // Only what the ticker reads: the record's own "about" stays in data/.
   'sss-cycle': async () => { const { version, cycleEnd, periodDays } = checkSssCycle((await import('@/data/sss-cycle.json')).default); return { version, cycleEnd, periodDays }; },
 } });
