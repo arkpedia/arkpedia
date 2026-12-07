@@ -1,8 +1,9 @@
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import PageMeta from '@/components/layout/PageMeta';
-import { regionalSkinWindows } from '@/lib/time/regional';
+import { regionalSkinWindows, withLightRegionalTable } from '@/lib/time/regional';
 import { SERVER_TIME } from '@/lib/time/servers.mjs';
 import { withContentPage } from '@/lib/content/server';
+import { readShippedTable } from '@/lib/content/shippedTable';
 import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -10,7 +11,7 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import { getAllSkins } from '@/lib/skins/skins';
 import { useSkinGalleryState } from '@/lib/skins/useSkinGalleryState';
 import { Skin } from '@/lib/skins/skinTypes';
-import { acquisitionLabel, compareUpcomingSkins, isUpcomingSkin, compareCurrentSkins, computeSkinCountdowns, dataminedSkinDebut, getSkinWindows, isAvailableNow, skinKey, skinWindowTiming, type SkinWindow } from '@/lib/skins/skinAvailability';
+import { acquisitionLabel, compareUpcomingSkins, isUpcomingSkin, compareCurrentSkins, computeSkinCountdowns, dataminedSkinDebut, getSkinWindows, isAvailableNow, skinKey, skinWindowTiming, type EventRewardCatalogue, type EventStoreCatalogue, type SkinWindow } from '@/lib/skins/skinAvailability';
 import { timingQualifier } from '@/lib/time/releaseTiming';
 import { assertSkinMatching } from '@/lib/schedule/scheduleSkinMatch';
 import { seriesKey, skinSeriesOptions } from '@/lib/skins/skinSeriesConfig';
@@ -352,14 +353,20 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/sk
   // `now`, the countdowns' first paint, is the request's clock from contentPageClock
   // (lib/content/pageClock.ts), rounded to the minute. The component re-picks the
   // reader's real time on mount (see the clock state above).
+  const [eventRewards, eventStores] = await Promise.all([
+    readShippedTable<EventRewardCatalogue>('event-rewards.json'),
+    readShippedTable<EventStoreCatalogue>('event-stores.json'),
+  ]);
   const availabilityWindows = getSkinWindows(skins, events, {
     confirmed: (await import('@/data/skin-availability-windows.json')).default,
     rotations: (await import('@/data/skin-shop-rotations.json')).default,
+    eventRewards,
+    eventStores,
   });
   const dynamicArt = skinDynamicArt(await loadDynamicArtIndex(), skins);
   // The events only size the windows above; the page reads the windows, so they stay here.
   return { props: { skins, availabilityWindows, dynamicArt } };
 }, {
   // A release exported before animated art: this deployment's data/dynamic-art.json fills the pointers in.
-  finalize: withSkinDynamicArt,
+  finalize: async (props) => withLightRegionalTable(await withSkinDynamicArt(props)),
 });

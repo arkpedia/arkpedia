@@ -12,9 +12,9 @@ const allSchedules = async (): Promise<RegionalSchedules> => (process.env.ARKPED
 export async function regionalTable(route: string): Promise<RegionalSchedules> {
   const all = await allSchedules();
   const fields: Record<string, string[]> = {
-    '/': ['events', 'banners', 'weekly', 'forceOpen', 'skinWindows', 'farming', 'sss'],
+    '/': ['events', 'banners', 'weekly', 'forceOpen', 'skinWindows', 'skinReleases', 'farming', 'sss'],
     '/gacha': ['banners'], '/schedule': ['events', 'banners'], '/events/[slug]': ['events', 'banners'],
-    '/pulls': ['events', 'banners', 'skinWindows'], '/skin-planner': ['skinWindows'], '/skins': ['skinWindows', 'skinReleases'],
+    '/pulls': ['events', 'banners', 'skinWindows'], '/skin-planner': ['skinWindows'], '/skins': ['events', 'skinWindows', 'skinReleases'],
     '/farming': ['events'], '/free-op': ['rewardWindows', 'releases'],
     '/stages/supplies': ['weekly', 'forceOpen'], '/stages/regular': ['annihilation', 'sss'],
     '/stages': ['contents', 'releases'], '/stages/browse': ['contents', 'weekly', 'forceOpen'],
