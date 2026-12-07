@@ -62,6 +62,64 @@ export function overtakenReleases(entries: readonly ReleaseEntry[], current: str
   return overtaken;
 }
 
+/** The road a change takes to readers, in order. */
+export const RELEASE_STEPS = ['Merged', 'Checked', 'Staged', 'Queued', 'Live'] as const;
+
+export type ReleaseStandingStep =
+  | 'publishing' | 'ready' | 'suggested' | 'checking' | 'staging' | 'build_needs_review'
+  | 'queued' | 'needs_review' | 'up_to_date';
+
+export interface ReleaseStanding {
+  /** The step of RELEASE_STEPS the newest build stands on; every step before it is done. */
+  at: number;
+  /** `running`: a machine is working. `next`: it waits for a person. `stuck`: it stopped. */
+  kind: 'running' | 'next' | 'stuck' | 'done';
+  step: ReleaseStandingStep;
+  /** The build it is about, where the queue holds one. */
+  entry?: ReleaseEntry;
+  /** A staged build that is not in the queue yet. */
+  suggested?: SuggestedRelease;
+}
+
+/** The build readers are served: the one production reports, else the newest published. */
+export function liveRelease(data: ReleaseQueueData): ReleaseEntry | null {
+  const published = data.entries.filter(row => row.state === 'published')
+    .sort((a, b) => b.pullRequest - a.pullRequest || (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+  if (data.liveSource) return published.find(row => row.source === data.liveSource) ?? null;
+  return published[0] ?? null;
+}
+
+/** A staged build the queue has no queued row for: the next thing to queue. */
+export function suggestedRelease(data: ReleaseQueueData): SuggestedRelease | null {
+  return data.suggested && !data.entries.some(row => row.source === data.suggested?.source && row.state === 'queued')
+    ? data.suggested
+    : null;
+}
+
+/**
+ * Where the newest build stands, from what the queue answered. The release queue draws its
+ * pipeline from this and Admin's overview repeats it, so both say the same thing.
+ */
+export function releaseStanding(data: ReleaseQueueData): ReleaseStanding {
+  const publishing = data.entries.find(row => row.state === 'publishing');
+  if (publishing) return { at: 4, kind: 'running', step: 'publishing', entry: publishing };
+  const ready = data.readySource ? data.entries.find(row => row.state === 'queued' && row.source === data.readySource) : undefined;
+  if (ready) return { at: 4, kind: 'next', step: 'ready', entry: ready };
+  const suggested = suggestedRelease(data);
+  if (suggested) return { at: 3, kind: 'next', step: 'suggested', suggested };
+  if (data.build) {
+    return data.build.state === 'needs_review' ? { at: 1, kind: 'stuck', step: 'build_needs_review' }
+      : data.build.state === 'staging' ? { at: 2, kind: 'running', step: 'staging' }
+      : { at: 1, kind: 'running', step: 'checking' };
+  }
+  const waiting = data.entries.filter(row => row.state === 'queued' || row.state === 'needs_review');
+  // A queued row is reviewable while it is the build on the review copy.
+  const reviewable = waiting.find(row => row.state === 'queued' && row.source === data.previewSource);
+  if (reviewable) return { at: 3, kind: 'next', step: 'queued', entry: reviewable };
+  if (waiting.length) return { at: 3, kind: 'stuck', step: 'needs_review', entry: waiting[0] };
+  return { at: RELEASE_STEPS.length, kind: 'done', step: 'up_to_date' };
+}
+
 export type ReleaseCommand =
   | { action: 'queue'; pullRequest: number; paths: string[] }
   | { action: 'save-note'; source: string; revision: number; note: UpdateContent | null }

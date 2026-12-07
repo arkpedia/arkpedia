@@ -10,7 +10,7 @@ import { releaseGateway, type ReleaseGateway } from '../../lib/release-queue/git
 import { inferReviewPaths } from '../../lib/release-queue/paths';
 import { releaseQueue } from '../../lib/release-queue/service';
 import { releaseStore } from '../../lib/release-queue/store';
-import { reviewPaths, type ReleaseCandidate, type ReleaseCommand } from '../../lib/release-queue/types';
+import { liveRelease, releaseStanding, reviewPaths, type ReleaseCandidate, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData } from '../../lib/release-queue/types';
 import { readPublishedUpdates } from '../../lib/site-updates/store';
 import { stagedChecksApp, stagedPr, stagedReleaseProviders, stagedSource, stagedVersion, servingVersion } from './helpers/staged-release-providers';
 
@@ -677,4 +677,37 @@ test('staged snapshot archives legacy preview and older queued builds while keep
     assert.equal(snap.entries.find(row => row.source === publishedSrc)?.state, 'published');
     assert.equal(compareCalls, 0);
   } finally { close(); }
+});
+
+test('where the newest build stands is one rule for the queue and the overview', () => {
+  const row = (source: string, state: ReleaseEntry['state'], rest: Partial<ReleaseEntry> = {}): ReleaseEntry => ({
+    ...candidate, source, note: null, target: null, revision: 1, state, ...rest,
+  });
+  const data = (rest: Partial<ReleaseQueueData>): ReleaseQueueData => ({ entries: [], previewSource: null, readySource: null, publicationEnabled: true, staged: true, ...rest });
+  const suggested = { source: C, pullRequest: 175, title: 'A staged build', paths: ['/pulls'] };
+  const stands = (rest: Partial<ReleaseQueueData>) => { const { at, kind, step } = releaseStanding(data(rest)); return { at, kind, step }; };
+
+  assert.deepEqual(stands({}), { at: 5, kind: 'done', step: 'up_to_date' });
+  assert.deepEqual(stands({ entries: [row(T, 'published')] }), { at: 5, kind: 'done', step: 'up_to_date' });
+  // A publication in flight comes before everything else the answer holds.
+  assert.deepEqual(stands({ entries: [row(A, 'publishing'), row(B, 'queued')], readySource: B, suggested }), { at: 4, kind: 'running', step: 'publishing' });
+  assert.deepEqual(stands({ entries: [row(A, 'queued')], readySource: A, previewSource: A, suggested }), { at: 4, kind: 'next', step: 'ready' });
+  // A staged build is suggested until the queue holds a queued row for it.
+  assert.deepEqual(stands({ suggested }), { at: 3, kind: 'next', step: 'suggested' });
+  assert.equal(releaseStanding(data({ suggested })).suggested, suggested);
+  assert.deepEqual(stands({ entries: [row(C, 'queued')], previewSource: C, suggested }), { at: 3, kind: 'next', step: 'queued' });
+  assert.deepEqual(stands({ build: { source: A, state: 'checking' } }), { at: 1, kind: 'running', step: 'checking' });
+  assert.deepEqual(stands({ build: { source: A, state: 'staging' } }), { at: 2, kind: 'running', step: 'staging' });
+  assert.deepEqual(stands({ build: { source: A, state: 'needs_review' } }), { at: 1, kind: 'stuck', step: 'build_needs_review' });
+  // A queued build that is not the one on the review copy cannot be reviewed as it stands.
+  assert.deepEqual(stands({ entries: [row(A, 'queued')], previewSource: B }), { at: 3, kind: 'stuck', step: 'needs_review' });
+  assert.deepEqual(stands({ entries: [row(A, 'needs_review')] }), { at: 3, kind: 'stuck', step: 'needs_review' });
+
+  // The live build is the one production reports; without a report, the newest published.
+  const older = row(A, 'published', { pullRequest: 170, updatedAt: 1 });
+  const newer = row(B, 'published', { pullRequest: 171, updatedAt: 2 });
+  assert.equal(liveRelease(data({ entries: [older, newer] }))?.source, B);
+  assert.equal(liveRelease(data({ entries: [older, newer], liveSource: A }))?.source, A);
+  assert.equal(liveRelease(data({ entries: [older, newer], liveSource: C })), null);
+  assert.equal(liveRelease(data({ entries: [row(A, 'queued')] })), null);
 });

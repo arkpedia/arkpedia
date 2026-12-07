@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Animatio
 import ImportDialog from '@/components/account/ImportDialog';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
-import { LIVE_ORIGIN, PREVIEW_ORIGIN, reviewPaths, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData } from '@/lib/release-queue/types';
+import { LIVE_ORIGIN, PREVIEW_ORIGIN, RELEASE_STEPS as PIPELINE, liveRelease, releaseStanding, reviewPaths, suggestedRelease, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData, type ReleaseStandingStep } from '@/lib/release-queue/types';
 import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/lib/site-updates/types';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import { Skeleton } from './admin/AdminKit';
@@ -21,7 +21,7 @@ async function readReleaseQueue(response: Response): Promise<ReleaseQueueData> {
   return data;
 }
 
-function createAdminClient(request: typeof fetch): ReleaseQueueClient {
+export function createAdminClient(request: typeof fetch): ReleaseQueueClient {
   return {
     load: async signal => readReleaseQueue(await request('/api/dashboard/releases', { cache: 'no-store', signal })),
     send: async command => readReleaseQueue(await request('/api/dashboard/releases', {
@@ -40,9 +40,13 @@ const labels = {
   checking: 'Checks running',
   staging: 'Staging build',
 };
-/** The road a change takes to readers. The queue's two cards and its list all describe a
- *  place on it, so it is drawn once, with the step the newest build stands on marked. */
-const PIPELINE = ['Merged', 'Checked', 'Staged', 'Queued', 'Live'] as const;
+/** The road a change takes to readers (PIPELINE). The queue's two cards and its list all
+ *  describe a place on it, so it is drawn once, with the step the newest build stands on marked. */
+const HEADLINE: Record<ReleaseStandingStep, string> = {
+  publishing: 'Publishing now', ready: 'Ready to publish', suggested: 'New build ready to queue',
+  checking: labels.checking, staging: labels.staging, build_needs_review: labels.needs_review,
+  queued: 'Queued for review', needs_review: 'Needs review', up_to_date: 'Up to date',
+};
 type PipelineKind = 'running' | 'next' | 'stuck' | 'done';
 const STEP_NOTE: Record<PipelineKind | 'idle', string> = { done: ', done', running: ', in progress', next: ', next', stuck: ', needs attention', idle: '' };
 const TICK = <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
@@ -145,9 +149,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   const current = !!entry && entry.source === data?.previewSource;
   const ready = !!entry && entry.source === data?.readySource;
   const reviewOrigin = entry?.state === 'superseded' ? null : data?.staged ? entry?.reviewOrigin : current ? PREVIEW_ORIGIN : null;
-  const suggested = data?.suggested && !data.entries.some(row => row.source === data.suggested?.source && row.state === 'queued')
-    ? data.suggested
-    : null;
+  const suggested = data ? suggestedRelease(data) : null;
 
   function openQueueDialog() {
     if (suggested && ((!pr.trim() && !paths.trim()) || (queuePrefilled !== null && queuePrefilled !== suggested.source))) {
@@ -321,11 +323,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   // the same sentence above the page as well would say it twice and push the queue down.
   const failureOnCard = !!failure && failure.source === entry?.source && failure.message === error;
   const history = useMemo(() => sortHistory(data?.entries.filter(archived) ?? []), [data]);
-  const liveEntry = useMemo(() => {
-    const published = history.filter(row => row.state === 'published');
-    if (data?.liveSource) return published.find(row => row.source === data.liveSource) ?? null;
-    return published[0] ?? null;
-  }, [data?.liveSource, history]);
+  const liveEntry = useMemo(() => (data ? liveRelease(data) : null), [data]);
   const isLiveEntry = (row: ReleaseEntry) => (
     row.state === 'published' && (data?.liveSource ? row.source === data.liveSource : liveEntry?.source === row.source)
   );
@@ -346,15 +344,14 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   // Where the newest build stands: every step before `at` is done, and `at` is running
   // (a machine is working), next (it waits for a person) or stuck.
   const reviewable = visible.some(row => status(row) === 'queued');
+  // A publication this tab sent and has not seen confirmed is the one thing the answer alone
+  // does not show; the rest is the rule the overview shares.
   const awaited = !active && !!unconfirmed && visible.some(row => row.source === unconfirmed.source);
-  const pipeline: { at: number; kind: PipelineKind; headline: string } = active
-    ? { at: 4, kind: 'running', headline: 'Publishing now' }
-    : awaited ? { at: 4, kind: 'running', headline: 'Checking publication status' }
-    : readyEntry ? { at: 4, kind: 'next', headline: 'Ready to publish' }
-    : suggested ? { at: 3, kind: 'next', headline: 'New build ready to queue' }
-    : data?.build ? { at: data.build.state === 'staging' ? 2 : 1, kind: data.build.state === 'needs_review' ? 'stuck' : 'running', headline: labels[data.build.state] }
-    : visible.length ? { at: 3, kind: reviewable ? 'next' : 'stuck', headline: reviewable ? 'Queued for review' : 'Needs review' }
-    : { at: PIPELINE.length, kind: 'done', headline: 'Up to date' };
+  const standing = data ? releaseStanding(data) : null;
+  const pipeline: { at: number; kind: PipelineKind; headline: string } = awaited
+    ? { at: 4, kind: 'running', headline: 'Checking publication status' }
+    : standing ? { at: standing.at, kind: standing.kind, headline: HEADLINE[standing.step] }
+    : { at: PIPELINE.length, kind: 'done', headline: HEADLINE.up_to_date };
   const endSweep = (event: AnimationEvent<HTMLElement>) => {
     if (event.animationName === 'release-sweep') setLanded(current => current && { ...current, sweep: false });
   };
