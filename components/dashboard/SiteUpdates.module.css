@@ -1,29 +1,53 @@
-.workspace { box-sizing: border-box; display: grid; max-width: var(--frame-max); margin-inline: auto; padding: var(--page-gutter); gap: 12px; }
-.workspace form { display: grid; gap: 12px; min-width: 0; padding: var(--card-inset); }
-.editorLayout { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 40rem); align-items: start; gap: var(--heading-gap); }
-.editorHeading { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
-.publishedMeta { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
-.queue { max-width: 30rem; }
-.queue, .drafts { display: grid; gap: 6px; min-width: 0; }
-.queueHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.drafts p { margin: 0; }
-.queue h2, .workspace form h2 { margin: 0; }
-.updateList { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.updateButton { display: grid; gap: 2px; width: 100%; padding: var(--card-inset); text-align: start; overflow-wrap: anywhere; }
+.workspace { display: grid; gap: var(--heading-gap); min-width: 0; }
+.workspace > p { margin: 0; }
+
+/* The queue on the left; the open announcement and how readers will see it on the right. */
+.editorLayout { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); align-items: start; gap: var(--heading-gap); }
+.queue { display: grid; gap: var(--heading-gap); min-width: 0; }
+.drafts { display: grid; gap: 10px; min-width: 0; padding: var(--card-inset); }
+.drafts p, .queue h2 { margin: 0; }
+.queueHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.updateList { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.updateButton { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 10px; width: 100%; padding: 10px; text-align: start; }
+.updateGlyph { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--well); color: var(--amber); }
+.updateGlyph[data-live] { border-color: color-mix(in srgb, var(--teal) 45%, transparent); color: var(--teal); }
+.updateGlyph svg { width: 18px; height: 18px; }
+.updateText { display: grid; gap: 2px; min-width: 0; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.updateText small { font-weight: 400; }
+.updatePill { grid-column: 2; justify-self: start; }
+.history { padding: var(--card-inset); }
 .history summary { cursor: pointer; }
-.history .updateList { margin-block-start: 8px; }
-.emptyEditor { padding: var(--card-inset); }
-.emptyEditor p { margin: 0; }
-@media (max-width: 720px) { .editorLayout { grid-template-columns: minmax(0, 1fr); } }
+.history .updateList { margin-block-start: 10px; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: var(--heading-gap); min-width: 0; }
+.editor { display: grid; gap: 14px; min-width: 0; padding: var(--card-inset); }
+.editor h2 { margin: 0; }
+.editorHeading { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.editorTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.editorHeading .row { flex: none; flex-wrap: nowrap; }
 .fields, .image { display: grid; gap: 10px; min-width: 0; }
 .fields { margin: 0; padding: 0; border: 0; }
 .fields label:not(:global(.check)) { display: grid; gap: 4px; min-width: 0; }
+.fields p { margin: 0; }
 .fieldLabel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .fields input[type="text"], .fields textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
-.fields textarea { resize: vertical; min-height: 7.5rem; line-height: 1.45; }
+.fields textarea { resize: vertical; min-height: 9rem; line-height: 1.45; }
 .fields input[type="text"]:disabled, .fields textarea:disabled { background: var(--panel-dim); color: var(--muted); border-color: var(--line); opacity: 1; }
 .fields input[type="file"] { min-width: 0; max-width: 100%; }
 .image { padding-block: 8px; border-block: 1px solid var(--line-soft); }
 .image .row { justify-content: space-between; }
 .imageThumb { display: block; max-width: 100%; max-height: 120px; width: auto; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--well); object-fit: contain; }
-.row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+/* The announcement as a reader will meet it on What's New, drawn while it is written. */
+.reader { display: grid; gap: 10px; min-width: 0; padding: var(--card-inset); }
+.readerHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.readerCard { display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--line-soft); border-inline-start: 3px solid var(--teal); border-radius: var(--radius-frame); background: var(--well); overflow-wrap: anywhere; }
+.readerCard p { margin: 0; }
+.readerMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
+.readerTitle { font-family: var(--font-display); font-size: 1.2rem; letter-spacing: 0.03em; line-height: 1.25; color: var(--text-bright); }
+.readerTitle[data-empty] { color: var(--text-faint); }
+.emptyEditor { min-width: 0; padding: var(--card-inset); }
+
+@media (max-width: 1240px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .editorLayout { grid-template-columns: minmax(0, 1fr); } }

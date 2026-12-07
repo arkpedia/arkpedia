@@ -66,7 +66,7 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
       {kept('queue') && <ReleaseQueue client={sampleReleases} demo={sample} />}
     </div>
     <div {...adminPanelProps('announcements')} hidden={!shown('announcements')}>
-      {kept('announcements') && <SiteUpdates active={shown('announcements')} />}
+      {kept('announcements') && <SiteUpdates active={shown('announcements')} sample={sample} />}
     </div>
     <div {...adminPanelProps('maintenance')} hidden={!shown('maintenance')}>
       {kept('maintenance') && <PageMaintenance active={shown('maintenance')} sample={sample} />}
