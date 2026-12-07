@@ -7,6 +7,7 @@ import { SPONSOR_PLACEMENTS, type SponsorArtwork, type SponsorCampaign } from '@
 import CampaignHistory from './CampaignHistory';
 import { dashboardErrorMessage, formatLocalTimePreview, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import ArtworkPreview from './ArtworkPreview';
+import { useConfirm } from './admin/ConfirmDialog';
 import StyledSelect from '@/components/ui/StyledSelect';
 import { loadAssetImage } from '@/lib/assets/assetRetry';
 import styles from './CampaignEditor.module.css';
@@ -81,9 +82,10 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
   const lastHistorySeq = useRef(historyTarget?.seq ?? 0);
   const lastHistoryId = useRef(historyId);
 
-  function confirmDiscard(): boolean {
+  const confirm = useConfirm();
+  async function confirmDiscard(): Promise<boolean> {
     if (!formDirty) return true;
-    return window.confirm('Discard unsaved campaign changes?');
+    return confirm({ title: 'Discard unsaved campaign changes?', body: <p>The edits to this campaign have not been saved. Discarding them cannot be undone.</p>, confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', tone: 'danger' });
   }
 
   useEffect(() => {
@@ -103,17 +105,22 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
 
   useEffect(() => {
     if (!historyTarget || historyTarget.seq === lastHistorySeq.current) return;
-    lastHistorySeq.current = historyTarget.seq;
-    if (formDirty && !window.confirm('Discard unsaved campaign changes?')) return;
-    select(historyTarget.id);
-    setHistoryOpen(true);
-    setMessage('');
-    setRefreshError('');
-    setFormDirty(false);
-  }, [historyTarget, formDirty]);
+    const target = historyTarget;
+    lastHistorySeq.current = target.seq;
+    void (async () => {
+      if (formDirty && !await confirm({ title: 'Discard unsaved campaign changes?', body: <p>The edits to this campaign have not been saved. Discarding them cannot be undone.</p>, confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', tone: 'danger' })) return;
+      // The editor may have asked for another campaign's history while the question was up.
+      if (lastHistorySeq.current !== target.seq) return;
+      select(target.id);
+      setHistoryOpen(true);
+      setMessage('');
+      setRefreshError('');
+      setFormDirty(false);
+    })();
+  }, [historyTarget, formDirty, confirm]);
 
-  function startDraft(copy?: SponsorCampaign, skipConfirm = false) {
-    if (!skipConfirm && !confirmDiscard()) return;
+  async function startDraft(copy?: SponsorCampaign, skipConfirm = false) {
+    if (!skipConfirm && !await confirmDiscard()) return;
     setHistoryOpen(false);
     let id = '';
     if (copy) {
@@ -131,7 +138,7 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
   }
 
   async function refreshCatalog() {
-    if (refreshing || !confirmDiscard()) return;
+    if (refreshing || !await confirmDiscard()) return;
     setRefreshing(true);
     setRefreshError('');
     try {
@@ -153,15 +160,15 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
     <p className="sub">Manage sponsor banners across home, header, and support slots. Saved changes refresh on public pages within ~2 minutes.</p>
     <div className={'panel ' + styles.campaignBar}>
       <label className={styles.picker}>Campaign<StyledSelect label="Campaign" value={selected}
-        onChange={id => {
+        onChange={async id => {
           if (id === selected) return;
-          if (!confirmDiscard()) return;
+          if (!await confirmDiscard()) return;
           select(id); setMessage(''); setRefreshError(''); setHistoryOpen(false); setFormDirty(false);
         }} options={[...(!selected ? [{ value: '', label: 'New draft' }] : []),
           ...(removed ? [{ value: selected, label: campaignLabel({ id: selected, sponsor: '' }) + ' (removed)' }] : []),
           ...records.map(c => ({ value: c.id, label: campaignLabel(c), group: catalog.groups[c.id] }))]} /></label>
-      <button type="button" className="btn-sm" onClick={() => startDraft()}>New draft</button>
-      <button type="button" className="ghost" disabled={!selected || removed} onClick={() => startDraft(edit?.campaign ?? source)}>Duplicate</button>
+      <button type="button" className="btn-sm" onClick={() => void startDraft()}>New draft</button>
+      <button type="button" className="ghost" disabled={!selected || removed} onClick={() => void startDraft(edit?.campaign ?? source)}>Duplicate</button>
       <button type="button" className="btn-sm" disabled={refreshing} onClick={() => void refreshCatalog()}>
         {refreshing ? 'Refreshing…' : 'Refresh'}
       </button>
@@ -196,6 +203,7 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
   onSave: (next: Catalog, id: string, action: SaveAction) => void;
 }) {
   const fetch = useDashboardRequest();
+  const confirm = useConfirm();
   const initialCampaign = useMemo(() => edit?.campaign ?? source ?? draft, [edit, source, draft]);
   const initialTiming = useMemo(() => (edit?.campaign ? edit.followsRelease : !!source) ? 'published'
     : initialCampaign.eventActivityId || !selected ? 'event' : 'fixed', [edit, source, initialCampaign.eventActivityId, selected]);
@@ -243,10 +251,9 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
 
   async function save(reset = false, status = c.status) {
     if (reset) {
-      const prompt = source
-        ? 'Restore the published version? Any admin overrides and unsaved edits for this campaign will be discarded.'
-        : 'Remove this campaign? This deletes the draft from the admin catalog.';
-      if (!window.confirm(prompt)) return;
+      if (!await confirm(source
+        ? { title: 'Restore the published version?', body: <p>Any admin overrides and unsaved edits for this campaign are discarded.</p>, confirmLabel: 'Restore', tone: 'danger' }
+        : { title: 'Remove this campaign?', body: <p>This deletes the draft from the admin catalog.</p>, confirmLabel: 'Remove', tone: 'danger' })) return;
     }
     setBusy(true); setError('');
     try {
