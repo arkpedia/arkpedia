@@ -10,18 +10,39 @@ function matchesReview(entry: ReleaseEntry, candidate: ReleaseCandidate) {
 
 export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
   async function archiveIncludedBuilds(entries: ReleaseEntry[], current?: string, liveSource?: string | null): Promise<ReleaseEntry[]> {
-    const stale = entries.filter(row => row.source !== current && ['queued', 'needs_review'].includes(row.state)).slice(0, 8);
+    const stale = entries.filter(row => row.source !== current && ['queued', 'needs_review'].includes(row.state));
     if (!stale.length) return entries;
-    const resolvedLive = liveSource !== undefined
-      ? liveSource
-      : await gateway.identity('production').then(info => info.source).catch(() => null);
-    if (!resolvedLive) return entries;
-    const included = await Promise.all(stale.map(async row => {
-      const isLive = (source: string) => gateway.includesRelease(source, resolvedLive).catch(() => false);
-      if (await isLive(row.source)) return row.source;
-      return row.target && row.target !== row.source && await isLive(row.target) ? row.source : null;
-    }));
-    return entries.map(row => included.includes(row.source) ? { ...row, state: 'superseded' } : row);
+    const latestPublishedAt = entries.reduce<number | null>(
+      (latest, row) => row.state === 'published' && typeof row.updatedAt === 'number'
+        ? (latest === null ? row.updatedAt : Math.max(latest, row.updatedAt))
+        : latest,
+      null,
+    );
+    const archived = new Set<string>();
+    const toCheck: ReleaseEntry[] = [];
+    for (const row of stale) {
+      if ((gateway.staged && !row.version) || (latestPublishedAt !== null && typeof row.updatedAt === 'number' && row.updatedAt < latestPublishedAt)) {
+        archived.add(row.source);
+      } else {
+        toCheck.push(row);
+      }
+    }
+    const candidates = toCheck.slice(0, 8);
+    if (candidates.length) {
+      const resolvedLive = liveSource !== undefined
+        ? liveSource
+        : await gateway.identity('production').then(info => info.source).catch(() => null);
+      if (resolvedLive) {
+        const included = await Promise.all(candidates.map(async row => {
+          const isLive = (source: string) => gateway.includesRelease(source, resolvedLive).catch(() => false);
+          if (await isLive(row.source)) return row.source;
+          return row.target && row.target !== row.source && await isLive(row.target) ? row.source : null;
+        }));
+        for (const source of included) if (source) archived.add(source);
+      }
+    }
+    if (!archived.size) return entries;
+    return entries.map(row => archived.has(row.source) ? { ...row, state: 'superseded' } : row);
   }
 
   async function snapshot(): Promise<ReleaseQueueData> {

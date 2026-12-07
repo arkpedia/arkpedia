@@ -2,9 +2,12 @@ import type { D1Database } from '@cloudflare/workers-types';
 import type { ReleaseCandidate, ReleaseEntry } from './types';
 import type { UpdateContent } from '@/lib/site-updates/types';
 
-const superseded = `state IN ('queued', 'needs_review') AND EXISTS (
+const superseded = `(state IN ('queued', 'needs_review') AND EXISTS (
   SELECT 1 FROM release_queue published WHERE published.pull_request = release_queue.pull_request
-  AND published.state = 'published' AND published.updated_at >= release_queue.updated_at)`;
+  AND published.state = 'published' AND published.updated_at >= release_queue.updated_at))
+  OR (state = 'needs_review' AND EXISTS (
+  SELECT 1 FROM release_queue published WHERE published.state = 'published'
+  AND published.updated_at > release_queue.updated_at))`;
 const fields = `source, base, fingerprint, pull_request AS pullRequest, title, paths, note,
   CASE WHEN ${superseded} THEN 'superseded' ELSE state END AS state,
   target, revision, updated_at AS updatedAt, version, review_origin AS reviewOrigin`;
