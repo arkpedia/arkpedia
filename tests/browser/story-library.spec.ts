@@ -109,13 +109,17 @@ test('search, keyboard navigation, missing chapters and map/list transitions sta
   await expect(library.getByText('No stories match these filters.')).toBeVisible();
   await library.getByRole('button', { name: 'Clear filters' }).click();
   await expect(library.getByRole('heading', { name: /^Main Story \d+$/ })).toBeVisible();
-  const listButton = page.getByRole('button', { name: /^Full List/ });
-  await expect(listButton).toHaveAttribute('aria-pressed', 'true');
-  await listButton.click();
+  /* The view switch names the view it opens, and keeps one width in both views. */
+  const toggle = page.locator('.story-view-toggle');
+  const listWidth = await toggle.evaluate(el => el.getBoundingClientRect().width);
+  await expect(page.getByRole('button', { name: 'Story Map', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Story Map', exact: true }).click();
   await expect(page.locator('.story-map-viewport')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Story map', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Map', exact: true })).toHaveCount(0);
-  await expect(page.locator('.story-link-grid').getByRole('button', { name: /^Full List/ })).toBeVisible();
+  const listButton = page.locator('.story-link-grid').getByRole('button', { name: /^Full List/ });
+  await expect(listButton).toBeVisible();
+  expect(await toggle.evaluate(el => el.getBoundingClientRect().width)).toBeCloseTo(listWidth, 0);
   await listButton.click();
   await expect(library).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Story list', exact: true })).toBeVisible();

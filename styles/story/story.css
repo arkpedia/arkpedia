@@ -1,5 +1,8 @@
 /* Reading destinations are compact actions; the library remains the main content. */
 .story-link-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.story-view-toggle { display: inline-grid; }
+.story-view-toggle-label { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.story-view-toggle-label[aria-hidden="true"] { visibility: hidden; }
 
 /* The story map paints element geometry at the displayed size; SVG viewBoxes
    keep glyphs, frames and arrows in the source coordinate system. */

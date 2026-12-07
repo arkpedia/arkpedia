@@ -68,8 +68,13 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
         <section className="op-section story-links" aria-labelledby="story-read">
           <h2 id="story-read">Read the story</h2>
           <div className="story-link-grid">
-            <button type="button" className="filter-chip" aria-pressed={view === 'list'} aria-controls="story-content" onClick={() => setView(view === 'list' ? 'map' : 'list')}>
-              Full List <span className="filter-chip-count">{library.length + (map.manga?.length ?? 0)}</span>
+            {/* The switch names the view it opens. Both labels sit in one grid cell, the
+                other one hidden, so the button keeps the wider label's width in either view. */}
+            <button type="button" className="filter-chip story-view-toggle" aria-controls="story-content" onClick={() => setView(view === 'list' ? 'map' : 'list')}>
+              <span className="story-view-toggle-label" aria-hidden={view === 'list'}>
+                Full List <span className="filter-chip-count">{library.length + (map.manga?.length ?? 0)}</span>
+              </span>
+              <span className="story-view-toggle-label" aria-hidden={view !== 'list'}>Story Map</span>
             </button>
             <Link prefetch={false} className="ghost" href="/manga">
               Manga
