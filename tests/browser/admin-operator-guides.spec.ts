@@ -93,14 +93,21 @@ for (const theme of ['dark', 'light']) {
       value: { kind: 'mastery', entries: [{ mastery: 'm3', priority: 'main', order: null, explanation: 'Her burst for bosses.' }] } }]);
     const toast = page.getByRole('region', { name: 'Notifications' });
     await expect(toast.getByText('Published to Surtr’s page')).toBeVisible();
+    // Its entrance ends fully drawn (a fade that stalls would still count as visible).
+    await expect(page.locator('[data-admin-toast]')).toHaveCSS('opacity', '1');
     await expect(toast.getByRole('link', { name: 'View live' })).toHaveAttribute('href', /\/operators\/Surtr/);
     await expect(first.getByText('Edited')).toBeVisible();
     await page.getByRole('button', { name: /^Notifications/ }).click();
     await expect(page.getByRole('dialog', { name: 'Recent notifications' }).getByText('Published to Surtr’s page')).toBeVisible();
     await page.keyboard.press('Escape');
 
+    // A row action is an icon whose name shows on hover and on keyboard focus.
+    const removeAction = form.getByRole('button', { name: 'Remove recommendation 1' });
+    await removeAction.focus();
+    await expect.poll(() => removeAction.evaluate(element => { const tip = getComputedStyle(element, '::after'); return `${tip.content} ${tip.opacity}`; })).toBe('"Remove recommendation 1" 1');
+
     // Removing a filled recommendation asks; an agreed removal can be published.
-    await form.getByRole('button', { name: 'Remove recommendation 1' }).click();
+    await removeAction.click();
     const remove = page.getByRole('dialog', { name: 'Remove recommendation 1?' });
     await remove.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(explanation).toHaveCount(0);

@@ -73,26 +73,45 @@ for (const theme of ['dark', 'light']) {
   });
 }
 
-test('picking a view while scrolled down opens it at its start and never clamps the page', async ({ page }) => {
+test('picking a view while scrolled down opens it at its start, and the page stays where that put it', async ({ page }, info) => {
   await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog }, __N_SSP: true } }));
   await page.route('**/api/dashboard/campaigns?**', route => route.fulfill({ json: [change] }));
   await openAdmin(page, '?tab=campaigns');
   await expectAdminView(page, 'Campaigns');
   // Make the open view several windows tall, then go to the end of it.
-  await page.evaluate(() => {
-    const panel = document.getElementById('admin-view-campaigns')!;
-    panel.style.minHeight = `${innerHeight * 3}px`;
+  const before = await page.evaluate(() => {
+    document.getElementById('admin-view-campaigns')!.style.minHeight = `${innerHeight * 3}px`;
     scrollTo(0, document.documentElement.scrollHeight);
+    return scrollY;
   });
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
-  await pickAdminView(page, 'Recent changes');
-  // The view's first line (the top bar that names it) is on screen under the site header,
-  // and the document still reaches the bottom of the window: the browser had nothing to clamp.
+  expect(before).toBeGreaterThan(500);
+  // On a phone the sidebar is a drawer whose button is in the view's first line, so
+  // reaching it has already brought the reader to the start; at desktop width the sidebar
+  // is beside the reader wherever they are, and the click itself has to move the page.
+  const drawer = page.getByRole('button', { name: 'Sections', exact: true });
+  if (await drawer.isVisible()) await drawer.click();
+  const link = page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Recent changes', exact: true });
+  await expect(link).toBeVisible();
+  // Read where the click's own handler put the page, before the short view is drawn...
+  const set = await link.evaluate(element => {
+    (element as HTMLElement).click();
+    return { y: scrollY, top: document.getElementById('admin-workspace')!.getBoundingClientRect().top, window: innerHeight };
+  });
+  await expectAdminView(page, 'Recent changes');
+  // ...and again once the short view is laid out and any clamp would have landed.
+  const settled = await page.evaluate(async () => {
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    await new Promise(done => setTimeout(done, 400));
+    return { y: scrollY, top: document.getElementById('admin-workspace')!.getBoundingClientRect().top, height: document.documentElement.scrollHeight };
+  });
+  info.annotations.push({ type: 'scroll', description: JSON.stringify({ before, set, settled }) });
+  // The handler brought the workspace's start under the site header...
+  expect(set.y).toBeLessThan(before);
+  expect(set.top).toBeGreaterThanOrEqual(0);
+  expect(set.top).toBeLessThan(set.window / 2);
+  // ...and the shorter view moved nothing: a document too short for that position would
+  // have been clamped, which shows as a different scroll position and a lower workspace.
+  expect(Math.abs(settled.y - set.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(settled.top - set.top)).toBeLessThanOrEqual(1);
   await expect(page.locator('[data-admin-current]')).toBeInViewport();
-  const after = await page.evaluate(() => ({
-    top: document.getElementById('admin-workspace')!.getBoundingClientRect().top,
-    room: document.documentElement.scrollHeight - (scrollY + innerHeight),
-  }));
-  expect(after.top).toBeGreaterThanOrEqual(0);
-  expect(after.room).toBeGreaterThanOrEqual(0);
 });
