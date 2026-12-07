@@ -115,3 +115,19 @@ test('picking a view while scrolled down opens it at its start, and the page sta
   expect(Math.abs(settled.top - set.top)).toBeLessThanOrEqual(1);
   await expect(page.locator('[data-admin-current]')).toBeInViewport();
 });
+
+test('the campaign rail lists what runs first and what ended last, and opens on the first', async ({ page }) => {
+  const named = (id: string, sponsor: string): SponsorCampaign => ({ ...campaign, id, sponsor });
+  // The catalogue's own order puts the ended campaign first.
+  const mixed: Catalog = {
+    base: [named('over', 'Over'), named('unlisted', 'Unlisted'), named('waiting', 'Waiting'), named('running', 'Running'), named('written', 'Written')], edits: [], events: [],
+    groups: { over: 'Ended', waiting: 'Waiting for Global dates', running: 'Live now', written: 'Drafts' },
+  };
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: mixed }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/campaigns?**', route => route.fulfill({ json: { versions: [], nextBefore: null } }));
+  await openAdmin(page, '?tab=campaigns');
+  await expectAdminView(page, 'Campaigns');
+  const rail = page.getByRole('region', { name: 'Campaigns', exact: true }).getByRole('list').getByRole('button');
+  await expect(rail).toHaveText([/Running.*Live now/, /Waiting.*Waiting for Global dates/, /Written.*Drafts/, /Unlisted/, /Over.*Ended/]);
+  await expect(rail.first()).toHaveAttribute('aria-pressed', 'true');
+});
