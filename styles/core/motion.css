@@ -611,4 +611,32 @@
     from { opacity: 0; transform: translateX(12px); }
     to { opacity: 1; transform: none; }
   }
+
+  /* Admin (components/dashboard/admin, OperatorGuides): its classes are CSS modules', so
+     each moving part carries a data-admin-* hook. A view fades in when its sidebar link
+     is picked and the link's marker grows; a toast drops in under the header and its
+     tick pops in; the save bar's edge changes with its state and a landed save washes it
+     green once; pickable faces and cards ease their edge; a row action's tip fades in. */
+  [data-admin-link] { transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+  [data-admin-link]::before { transition: transform var(--dur-2) var(--ease); }
+  [data-admin-view]:not([hidden]), [data-admin-reveal], [data-admin-entry] { animation: admin-fade-in var(--dur-2) var(--ease); }
+  [data-admin-drawer] { animation: admin-drawer-in var(--dur-2) var(--ease); }
+  [data-admin-toast] { animation: admin-toast-in var(--dur-2) var(--ease); }
+  [data-admin-popover] { animation: admin-popover-in var(--dur-1) var(--ease); }
+  [data-admin-dot] { animation: admin-dot-in var(--dur-2) var(--ease); }
+  [data-admin-check] { transform-box: fill-box; transform-origin: center; animation: admin-check-in 0.36s var(--ease) 0.08s backwards; }
+  [data-admin-skeleton] { animation: admin-skeleton-pulse 1.4s ease-in-out infinite; }
+  [data-admin-save-bar] { transition: border-color var(--dur-2) var(--ease); }
+  [data-admin-save-bar][data-state="saved"]::before { animation: admin-saved-wash 0.9s var(--ease); }
+  [data-admin-pick] { transition: outline-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
+  [data-admin-entry] { transition: border-color var(--dur-2) var(--ease); }
+  [data-admin-tip]::after { transition: opacity var(--dur-1) var(--ease); }
+  @keyframes admin-fade-in { from { opacity: 0; } }
+  @keyframes admin-drawer-in { from { opacity: 0; transform: translateX(-24px); } }
+  @keyframes admin-toast-in { from { opacity: 0; transform: translateY(-10px); } }
+  @keyframes admin-popover-in { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes admin-dot-in { from { transform: scale(0); } }
+  @keyframes admin-check-in { from { opacity: 0; transform: scale(0.3); } }
+  @keyframes admin-skeleton-pulse { 50% { opacity: 0.55; } }
+  @keyframes admin-saved-wash { 30% { opacity: 1; } }
 }

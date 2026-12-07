@@ -1,0 +1,104 @@
+.guides { box-sizing: border-box; display: grid; grid-template-columns: minmax(17rem, 20rem) minmax(0, 1fr); align-items: start; gap: var(--heading-gap); padding-block: var(--heading-gap); }
+
+/* Picker: search, filters and the face grid, which scrolls in its own box so the
+   editor beside it stays put while the list is searched. */
+.picker { display: grid; gap: 12px; min-width: 0; padding: var(--heading-gap); position: sticky; top: calc(var(--nav-h, 60px) + 12px); }
+.picker h2 { margin: 0; }
+.filters { display: grid; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.rarityChip { flex: 1 1 0; justify-content: center; min-width: 0; padding-inline: 0; }
+.classChip { position: relative; flex: 1 1 0; justify-content: center; min-width: 0; padding-inline: 0; }
+.classChip > span { display: inline-flex; }
+.recent { display: grid; gap: 6px; }
+.recentRow { display: flex; gap: 6px; }
+.recentFace { position: relative; display: block; overflow: visible; border-radius: var(--radius-control); background: var(--well); cursor: pointer; line-height: 0; }
+.recentFace img { display: block; border-radius: var(--radius-control) var(--radius-control) 0 0; }
+.gridBox { height: min(52vh, 34rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-inline: -4px; padding-inline: 4px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px 6px; margin: 0; padding: 2px 0 4px; list-style: none; }
+.face { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 0; cursor: pointer; color: var(--text-dim); }
+.faceArt { display: block; overflow: hidden; border-radius: var(--radius-control); background: var(--well); line-height: 0; outline: 2px solid transparent; outline-offset: 1px; }
+.faceArt img { display: block; width: 100%; height: auto; }
+.faceName { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-width: 100%; font-size: 0.68rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.face:hover { color: var(--text-bright); }
+.face:hover .faceArt, .recentFace:hover { outline: 2px solid color-mix(in srgb, var(--teal) 55%, transparent); outline-offset: 1px; }
+.face[aria-pressed="true"] { color: var(--teal); }
+.face[aria-pressed="true"] .faceArt, .recentFace[aria-pressed="true"] { outline: 2px solid var(--teal); outline-offset: 1px; }
+.face:focus-visible .faceArt, .recentFace:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+.workspace { display: grid; gap: var(--heading-gap); min-width: 0; }
+
+/* Operator header: face, name and the game's class, branch and faction art. */
+.header { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 14px 18px; overflow: hidden; padding: var(--heading-gap); }
+.faction { position: absolute; inset-block: 0; inset-inline-end: 8px; display: flex; align-items: center; opacity: 0.07; pointer-events: none; color: var(--text-bright); }
+.portrait { flex: none; display: block; overflow: hidden; border-radius: var(--radius-control); background: var(--well); line-height: 0; }
+.portrait img { display: block; }
+.identity { display: grid; gap: 8px; min-width: 0; }
+.identity h2 { margin: 0; }
+.traits { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; font-size: 0.86rem; color: var(--text); }
+.trait { display: inline-flex; align-items: center; gap: 6px; }
+.headerActions { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+
+/* Skills: one card each, the open one marked. */
+.skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 10px; }
+.skill { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius-frame); background: var(--panel-grad); text-align: start; cursor: pointer; color: var(--text); }
+.skillIcon { flex: none; display: block; width: 64px; height: 64px; border-radius: var(--radius-control); background: var(--well); }
+.skillLabel { display: grid; gap: 3px; min-width: 0; }
+.skillLabel strong { overflow: hidden; font-family: var(--font-display); font-size: 1.05rem; letter-spacing: 0.03em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; color: var(--text-bright); }
+.skillState { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-height: 22px; }
+.skillState :global(.op-skill-recommend-stack) { margin-left: 0; }
+.skill:hover { border-color: color-mix(in srgb, var(--teal) 55%, transparent); }
+.skill[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-dim); }
+.skill[aria-pressed="true"] .skillLabel strong { color: var(--teal); }
+.skill:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* Editor and the reader's view of it, side by side while there is room. */
+.editor { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); align-items: start; gap: var(--heading-gap); }
+.form { display: grid; gap: var(--heading-gap); min-width: 0; padding: var(--heading-gap); }
+/* As tall as the button it gains once a skill has edits, so publishing moves nothing. */
+.formHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: var(--control-h); }
+.formHead h2 { margin: 0; }
+.skillContext { display: grid; gap: 8px; padding: 12px; border-radius: var(--radius-frame); background: var(--well); }
+.skillFacts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.skillFacts li { padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.03em; color: var(--text); }
+.skillText { margin: 0; font-size: 0.88rem; line-height: 1.55; color: var(--text); }
+.fields { display: grid; gap: var(--heading-gap); min-width: 0; margin: 0; padding: 0; border: 0; }
+.fields > legend { margin-bottom: 4px; padding: 0; }
+.entry { position: relative; display: grid; gap: 12px; min-width: 0; margin: 0; padding: 14px 14px 14px 16px; border: 1px solid var(--line-soft); border-inline-start: 3px solid var(--line); border-radius: var(--radius-frame); }
+.entry[data-priority="main"] { border-inline-start-color: var(--teal); }
+.entry[data-priority="sub"] { border-inline-start-color: var(--amber); }
+.entry > legend { float: left; width: auto; margin: 0; padding: 0; line-height: var(--control-h); }
+.entryActions { display: flex; justify-content: flex-end; gap: 4px; }
+.entryControls { clear: both; display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; }
+.entryControls > div, .entryControls > label { display: grid; gap: 4px; }
+.masteryPicker { display: flex; gap: 4px; }
+.masteryChip { gap: 6px; padding-inline: 6px 10px; }
+.masteryChip > span { display: inline-flex; align-items: center; }
+.explanation { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.count { font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-faint); }
+.count[data-near] { color: var(--amber); }
+.entry textarea { box-sizing: border-box; width: 100%; min-width: 0; margin-top: -8px; resize: vertical; }
+.add { justify-self: start; gap: 6px; }
+
+/* A row action: the icon, with its name in a tip on hover and on keyboard focus. */
+.iconAction, .classChip, .recentFace { position: relative; }
+.iconAction svg { width: 18px; height: 18px; }
+.iconAction[data-danger]:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.iconAction::after, .classChip::after, .recentFace::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; z-index: 5; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); font-family: var(--font-body); font-size: 0.72rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; text-transform: none; white-space: nowrap; color: var(--text-bright); opacity: 0; pointer-events: none; transform: translateX(-50%); }
+.iconAction:hover::after, .iconAction:focus-visible::after, .classChip:hover::after, .classChip:focus-visible::after, .recentFace:hover::after, .recentFace:focus-visible::after { opacity: 1; }
+.iconAction:disabled::after { content: none; }
+
+.preview { display: grid; gap: 10px; min-width: 0; padding: var(--heading-gap); position: sticky; top: calc(var(--nav-h, 60px) + 12px); }
+.previewHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.preview h3 { margin: 0; }
+.preview p { margin: 0; }
+
+@media (max-width: 1180px) {
+  .editor { grid-template-columns: minmax(0, 1fr); }
+  .preview { position: static; }
+}
+@media (max-width: 760px) {
+  .guides { grid-template-columns: minmax(0, 1fr); }
+  .picker { position: static; }
+  .gridBox { height: min(40vh, 22rem); }
+  .headerActions { margin-inline-start: 0; }
+}

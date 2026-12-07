@@ -1,5 +1,5 @@
 import { getSkillIconPath } from '../operators/operatorIconPaths';
-import { getSkillList, type GuideEntry, type Operator, type SkillRecommendationEntry } from '../operators/operatorTypes';
+import { getSkillList, type GuideEntry, type Operator, type Skill, type SkillRecommendationEntry } from '../operators/operatorTypes';
 
 export type EditorialGuideEntry = GuideEntry & { startSeconds?: number; editorialCaption?: { label: string; creator: string } };
 type EditorialOperator = Omit<Operator, 'guides'> & { guides?: EditorialGuideEntry[] | null };
@@ -7,27 +7,60 @@ type EditorialOperator = Omit<Operator, 'guides'> & { guides?: EditorialGuideEnt
 export type GuideValue =
   | { kind: 'mastery'; entries: SkillRecommendationEntry[] }
   | { kind: 'video'; label: string; creator: string };
+/** What the editor needs to see of a skill while writing about it: its text at the highest
+ *  rank the record carries, and that rank's SP and duration. */
+export interface GuideSkillContext {
+  name: string | null;
+  description: string | null;
+  spCost: number | string | null;
+  initialSp: number | string | null;
+  duration: number | string | null;
+  recoveryType: string | null;
+  activationType: string | null;
+}
+/** The operator a guide document belongs to, for the editor's header art. */
+export interface GuideOperator { rarity: number | null; class: string | null; branch: string | null; faction: string | null }
+/** One row of the editor's operator picker. */
+export interface GuideRosterRow { name: string; rarity: number | null; class: string | null }
 export interface GuideField {
   key: string;
   title: string;
   icon?: string | null;
+  /** Mastery fields only. Absent from a document an older deployment answered with. */
+  skill?: GuideSkillContext;
   source: GuideValue;
   value: GuideValue;
   revision: number;
   customized: boolean;
 }
-export interface GuideDocument { name: string; fields: GuideField[] }
+export interface GuideDocument { name: string; operator?: GuideOperator; fields: GuideField[] }
 export interface GuideEdit { field: string; revision: number; value: GuideValue | null }
 
+function skillContext(skill: Skill): GuideSkillContext {
+  // A skill may carry no level table (an older or hand-written record): the editor then
+  // shows its name alone.
+  const top = skill.levels?.at(-1);
+  return { name: skill.name, description: top?.description ?? null, spCost: top?.spCost ?? null, initialSp: top?.initialSp ?? null,
+    duration: top?.duration ?? skill.duration ?? null, recoveryType: skill.recoveryType ?? null, activationType: skill.activationType ?? null };
+}
+
+export const guideOperator = (op: Pick<Operator, 'rarity' | 'class' | 'branch' | 'faction'>): GuideOperator =>
+  ({ rarity: op.rarity, class: op.class, branch: op.branch, faction: op.faction });
+
+/** The picker's rows from the published operator list, which carries each operator's class. */
+export function guideRoster(operators: readonly { name: string; rarity: number | null; class: string | null }[]): GuideRosterRow[] {
+  return operators.map(op => ({ name: op.name, rarity: op.rarity, class: op.class }));
+}
+
 export function guideFields(op: Operator, edits: GuideEdit[]): GuideField[] {
-  function field(key: string, title: string, source: GuideValue, icon?: string | null): GuideField {
+  function field(key: string, title: string, source: GuideValue, icon?: string | null, skill?: GuideSkillContext): GuideField {
     const saved = edits.find(edit => edit.field === key);
     return { key, title, source, icon: icon ?? null, value: saved?.value ?? source,
-      revision: saved?.revision ?? 0, customized: !!saved?.value };
+      revision: saved?.revision ?? 0, customized: !!saved?.value, ...(skill && { skill }) };
   }
   return [
     ...getSkillList(op).map((skill, i) => field('s' + (i + 1), 'Skill ' + (i + 1) + (skill.name ? ' · ' + skill.name : ''),
-      { kind: 'mastery', entries: skill.recommendation ?? [] }, skill.icon || getSkillIconPath(op.name, skill.name))),
+      { kind: 'mastery', entries: skill.recommendation ?? [] }, skill.icon || getSkillIconPath(op.name, skill.name), skillContext(skill))),
     ...(op.guides ?? []).map((guide, i) => field('video:' + guide.videoId, guide.label || ['Guide ' + (i + 1), guide.creator].filter(Boolean).join(' · '),
       { kind: 'video', label: guide.label ?? '', creator: guide.creator ?? '' })),
   ];

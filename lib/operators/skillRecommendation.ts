@@ -24,3 +24,44 @@ export function hasMasteryPriority(entry: { priority?: string | null; order?: st
 export function hasMasteryGuidance(entry: { priority?: string | null; order?: string | null; explanation?: string | null }): boolean {
   return hasMasteryPriority(entry) || Boolean(entry.explanation?.trim());
 }
+
+/** The fields of a recommendation the Mastery priorities list reads. */
+type Ranked = { mastery?: string | null; order?: string | null; priority?: string | null; explanation?: string | null };
+export interface MasteryPriorityRow<E extends Ranked> { skillIndex: number; iconPath: string | null; entry: E }
+export interface MasteryPriorityGroup<E extends Ranked> { order: string; entries: MasteryPriorityRow<E>[] }
+
+/**
+ * An operator's mastery recommendations as the operator page lists them: every entry that
+ * says something (hasMasteryGuidance), grouped by its order ("1st", "2nd", "—" for none),
+ * groups by the order's number, Main before Sub inside a group. Admin's live preview
+ * calls the same function with the draft in place, so the two cannot drift.
+ */
+export function masteryPriorityGroups<E extends Ranked>(
+  skills: readonly { recommendation?: readonly E[] | null }[],
+  iconOf: (skillIndex: number) => string | null,
+): MasteryPriorityGroup<E>[] {
+  const rows: MasteryPriorityRow<E>[] = [];
+  skills.forEach((skill, skillIndex) => {
+    const iconPath = iconOf(skillIndex);
+    (skill.recommendation ?? []).filter(hasMasteryGuidance).forEach(entry => {
+      rows.push({ skillIndex, iconPath, entry });
+    });
+  });
+
+  const priorityRank = (p: string | null | undefined) => (p === 'main' ? 0 : p === 'sub' ? 1 : 2);
+  const byOrder = new Map<string, MasteryPriorityRow<E>[]>();
+  for (const row of rows) {
+    const key = row.entry.order || '—';
+    if (!byOrder.has(key)) byOrder.set(key, []);
+    byOrder.get(key)!.push(row);
+  }
+  for (const group of byOrder.values()) {
+    group.sort((a, b) => priorityRank(a.entry.priority) - priorityRank(b.entry.priority));
+  }
+  // Groups themselves sorted by the order's parsed numeric value --
+  // stable within a group per the sort above, and stable across groups
+  // that happen to parse to the same number for the same reason.
+  return Array.from(byOrder.entries())
+    .sort(([orderA], [orderB]) => (parseInt(orderA, 10) || 0) - (parseInt(orderB, 10) || 0))
+    .map(([order, entries]) => ({ order, entries }));
+}

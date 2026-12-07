@@ -1,0 +1,44 @@
+/* Admin's frame: sidebar and workspace. The music player is fixed over the bottom of every
+   page, so the shell keeps the room under its last row that it always has. */
+.shell { padding-bottom: 5.5rem; }
+.frame { box-sizing: border-box; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: var(--page-gutter); max-width: calc(var(--frame-max) + 15rem); margin-inline: auto; padding-inline: var(--page-gutter); }
+
+/* The sidebar follows the editor down a long view; a short window scrolls it in place. */
+.sidebar { position: sticky; top: calc(var(--nav-h, 60px) + 12px); max-height: calc(100dvh - var(--nav-h, 60px) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 6px 0 12px; }
+.nav { display: grid; gap: 18px; }
+.group ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.groupLabel { margin: 0 0 6px; padding-inline: 12px; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-faint); }
+.link { position: relative; display: flex; align-items: center; gap: 10px; min-height: var(--control-h); padding: 0 12px; border-radius: var(--radius-control); font-family: var(--font-display); font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; color: var(--text-dim); }
+.link:hover { background: var(--row-grad); color: var(--text-bright); }
+.link[aria-current="page"] { background: var(--teal-dim); color: var(--teal); }
+.link::before { content: ""; position: absolute; inset-block: 7px; inset-inline-start: 0; width: 2px; background: var(--teal); transform: scaleY(0); }
+.link[aria-current="page"]::before { transform: scaleY(1); }
+.linkIcon { display: inline-flex; flex: none; width: 20px; height: 20px; }
+.linkIcon svg { width: 100%; height: 100%; }
+
+/* Never shorter than the window: a view swapped for a shorter one cannot pull the
+   document's end above the editor's scroll position. */
+.main { min-width: 0; min-height: calc(100dvh - var(--nav-h, 60px) - 5.5rem); }
+.topBar { display: flex; align-items: center; gap: 12px; min-height: var(--control-h); padding-block: 4px 12px; border-bottom: 1px solid var(--line-soft); }
+.crumb { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 0; font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+.crumb strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; color: var(--text-bright); }
+.topBarEnd { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; }
+.drawerButton { display: none; gap: 8px; }
+.drawerButton svg { width: 18px; height: 18px; }
+
+/* The views were laid out for a full-width page: inside the workspace they fill the
+   column and the frame supplies the side gutters. */
+.panel > * { max-width: none; padding-inline: 0; }
+.banner { box-sizing: border-box; max-width: calc(var(--frame-max) + 15rem); margin: 0 auto var(--heading-gap); padding-inline: var(--page-gutter); }
+.banner > p { margin: 0; }
+
+.drawerOverlay { justify-content: flex-start; align-items: stretch; padding: 0; }
+.drawer { box-sizing: border-box; width: min(20rem, 86vw); max-width: none; max-height: none; height: 100dvh; margin: 0; padding: 14px 10px 24px; border-radius: 0; }
+.drawerHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding-inline-start: 12px; }
+
+@media (max-width: 960px) {
+  .frame { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { display: none; }
+  .drawerButton { display: inline-flex; align-items: center; }
+  .crumb > span { display: none; }
+}
