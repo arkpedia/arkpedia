@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { PILOT, DASHBOARD_VARS, MEDIA_SECRET_UPDATE, PATREON_SECRET_UPDATE, PRE_CUTOVER_VERSION, assertPilotBindings, assertPilotIdentity, pilotReleaseMessage, readPilotIdentity,
+import { PILOT, DASHBOARD_VARS, MEDIA_SECRET_UPDATE, PATREON_SECRET_UPDATE, CONTENT_REFRESH_SECRET_UPDATE, PRE_CUTOVER_VERSION, assertPilotBindings, assertPilotIdentity, pilotReleaseMessage, readPilotIdentity,
   createPilotProvider } from '../deploy/pilot-release-provider.mjs';
 import { publishPilotRelease } from '../deploy/pilot-release.mjs';
 
@@ -114,6 +114,34 @@ test('Patreon setup accepts only the complete secret set and exact authorized da
   for (const mutate of [x => { x.resources.script.etag = 'changed'; }, x => { x.annotations['workers/message'] = 'manual change'; }, x => { x.id = foreignVersion; }]) {
     const invalid = structuredClone(v); mutate(invalid);
     assert.throws(() => assertPilotBindings(invalid), /code\/provenance changed|unrecognized pilot release owner/);
+  }
+});
+
+test('content-refresh secret setup accepts only the dashboard secret and exact authorized version', () => {
+  const withoutDashboard = version(nextVersion);
+  withoutDashboard.resources.bindings.push({ name: 'ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN', type: 'secret_text' });
+  assert.throws(() => assertPilotBindings(withoutDashboard), /unexpected pilot bindings/);
+  const v = enableAccounts(version(nextVersion));
+  v.resources.bindings.push(
+    ...Object.entries(DASHBOARD_VARS).map(([name, text]) => ({ name, type: 'plain_text', text })),
+    { name: 'ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN', type: 'secret_text' },
+  );
+  assert.equal(assertPilotBindings(v, { requireDashboard: true }), v);
+  const exposed = structuredClone(v); binding(exposed, 'ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN').type = 'plain_text';
+  assert.throws(() => assertPilotBindings(exposed), /ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN/);
+  v.id = CONTENT_REFRESH_SECRET_UPDATE.version;
+  v.resources.script = { etag: CONTENT_REFRESH_SECRET_UPDATE.etag };
+  v.annotations = { 'workers/triggered_by': 'version_upload', 'workers/message': 'Add secret: ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN' };
+  assert.equal(assertPilotBindings(v, { requireDashboard: true }), v);
+  assertPilotIdentity({ ...identity(nextVersion), commit: CONTENT_REFRESH_SECRET_UPDATE.source, codeFingerprint: CONTENT_REFRESH_SECRET_UPDATE.fingerprint }, v);
+  for (const mutate of [
+    x => { x.resources.script.etag = 'changed'; },
+    x => { x.annotations['workers/message'] = 'manual change'; },
+    x => { x.annotations['workers/triggered_by'] = 'secret'; },
+    x => { x.id = foreignVersion; },
+  ]) {
+    const invalid = structuredClone(v); mutate(invalid);
+    assert.throws(() => assertPilotBindings(invalid, { requireDashboard: true }), /code\/provenance changed|unrecognized pilot release owner/);
   }
 });
 

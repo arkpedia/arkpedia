@@ -11,18 +11,28 @@ const POLL_MS = 15_000;
 const START_GRACE_MS = 120_000;
 
 const TONE: Record<StoryMapPhase, 'live' | 'waiting' | 'ended' | undefined> = {
-  unconfigured: 'ended', idle: undefined, queued: 'waiting', importing: 'waiting', 'import-failed': 'ended',
-  unchanged: 'live', compiling: 'waiting', published: 'waiting', live: 'live',
+  unconfigured: 'ended',
+  idle: undefined,
+  queued: 'waiting',
+  importing: 'waiting',
+  'import-failed': 'ended',
+  unchanged: 'live',
+  'waiting-compile': 'waiting',
+  compiling: 'waiting',
+  'compile-failed': 'ended',
+  published: 'waiting',
+  live: 'live',
 };
 
-/** The Maintenance tab's story map refresh: one button, and where the last refresh stands. */
+/** The Maintenance tab's story map refresh: import & compile buttons, and where the last refresh stands. */
 export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { active?: boolean; onStoryRefreshed?: () => void }) {
   const request = useDashboardRequest();
   const [status, setStatus] = useState<StoryMapRefreshStatus>();
-  const [busy, setBusy] = useState<'check' | 'start' | 'story' | null>('check');
+  const [busy, setBusy] = useState<'check' | 'start' | 'compile' | 'story' | null>('check');
   const [message, setMessage] = useState('');
   // When this tab started a run GitHub does not list yet: until then the latest run is the previous one.
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [compileStartedAt, setCompileStartedAt] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const read = useCallback(async (signal?: AbortSignal) => {
@@ -41,6 +51,7 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
       setStatus(next);
       // The run this tab started is listed once one was created after the click (give or take the clocks).
       setStartedAt(since => since !== null && ((next.run && Date.parse(next.run.createdAt) >= since - 30_000) || Date.now() - since > START_GRACE_MS) ? null : since);
+      setCompileStartedAt(since => since !== null && ((next.compileRun && Date.parse(next.compileRun.createdAt) >= since - 30_000) || Date.now() - since > START_GRACE_MS) ? null : since);
       setMessage('');
     } catch (error) {
       if (!signal?.aborted) setMessage(error instanceof Error ? error.message : 'The story map status is unavailable.');
@@ -56,8 +67,9 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
   }, [check]);
 
   const waitingForRun = startedAt !== null;
-  const phase: StoryMapPhase | undefined = waitingForRun ? 'queued' : status?.phase;
-  const moving = !!phase && (waitingForRun || storyMapPhaseMoving(phase));
+  const waitingForCompile = compileStartedAt !== null;
+  const phase: StoryMapPhase | undefined = waitingForRun ? 'queued' : waitingForCompile ? 'compiling' : status?.phase;
+  const moving = !!phase && (waitingForRun || waitingForCompile || storyMapPhaseMoving(phase));
 
   useEffect(() => {
     if (!active || !moving) return;
@@ -83,6 +95,24 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
     }
   }
 
+  async function compile() {
+    setBusy('compile');
+    setMessage('');
+    try {
+      const response = await request(STORY_MAP_REFRESH_PATH, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'compile' }),
+      });
+      const body = await readDashboardJson<{ error?: string }>(response);
+      if (!response.ok) throw new Error(dashboardErrorMessage(response, body, 'Could not start the release compile. Check again in a minute.'));
+      setCompileStartedAt(Date.now());
+      await check();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not start the release compile.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function refreshStory() {
     setBusy('story');
     setMessage('');
@@ -103,18 +133,29 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
   }
 
   const configured = status?.configured !== false;
+  const compileConfigured = status?.compileConfigured !== false;
   const blocked = !!status?.busy || moving;
+  const importRunning = waitingForRun || !!status?.busy || (!!status?.run && status.run.status !== 'completed');
+  const compileRunning = waitingForCompile || (!!status?.compileRun && status.compileRun.status !== 'completed');
+  const compileBlocked = importRunning || compileRunning;
   const run = waitingForRun ? null : status?.run;
+  const compileRun = waitingForCompile ? null : status?.compileRun;
   return (
     <div className={'panel ' + styles.dashboardSection} aria-label="Story map refresh">
       <div className={styles.maintenanceBar}>
         <h2 className="section-title">{TEXT.heading}</h2>
-        <button type="button" className="primary btn-sm" disabled={!!busy || !status || !configured || blocked} onClick={() => void start()}>
-          {busy === 'start' ? TEXT.starting : TEXT.button}
-        </button>
+        <div className={styles.pollActions}>
+          <button type="button" className="primary btn-sm" disabled={!!busy || !status || !configured || blocked} onClick={() => void start()}>
+            {busy === 'start' ? TEXT.starting : TEXT.button}
+          </button>
+          <button type="button" className="btn btn-sm" disabled={!!busy || !status || !configured || !compileConfigured || compileBlocked} onClick={() => void compile()}>
+            {busy === 'compile' ? TEXT.compilingStart : TEXT.compileButton}
+          </button>
+        </div>
       </div>
       <p className="sub">{TEXT.intro}</p>
       {!configured && <p className="sub">{TEXT.unconfigured}</p>}
+      {configured && status && !compileConfigured && <p className="sub">{TEXT.compileUnconfigured}</p>}
       {configured && status?.busy && !moving && <p className="sub">{TEXT.busy} <a href={status.busy.url} target="_blank" rel="noopener noreferrer">{status.busy.title} <span aria-hidden="true">↗</span></a></p>}
       {phase && configured && (
         <p role="status">
@@ -127,6 +168,16 @@ export default function StoryMapRefresh({ active = true, onStoryRefreshed }: { a
                 Started <time dateTime={run.createdAt}>{new Date(run.createdAt).toLocaleString()}</time>
                 {' · '}
                 <a href={run.url} target="_blank" rel="noopener noreferrer">{TEXT.runLink} <span aria-hidden="true">↗</span></a>
+              </small>
+            </>
+          )}
+          {compileRun && (
+            <>
+              <br />
+              <small className="sub">
+                Compile started <time dateTime={compileRun.createdAt}>{new Date(compileRun.createdAt).toLocaleString()}</time>
+                {' · '}
+                <a href={compileRun.url} target="_blank" rel="noopener noreferrer">{TEXT.compileRunLink} <span aria-hidden="true">↗</span></a>
               </small>
             </>
           )}

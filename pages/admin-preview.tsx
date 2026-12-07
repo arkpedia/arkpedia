@@ -100,21 +100,56 @@ function createSampleRequest(): typeof fetch {
       lastRefresh: idx === 0 ? new Date(Date.now() - 3_600_000).toISOString() : null,
     })),
   };
-  // The story map refresh, simulated: a started run moves one phase along every ~15 s.
+  // The story map refresh, simulated: a started run moves through import to waiting-compile,
+  // and either the simulated watcher or a manual "Compile & release" compiles and publishes it.
   let storyMapRun: { createdAt: number; storyRefreshed: boolean } | null = null;
+  let storyMapCompile: { createdAt: number; storyRefreshed: boolean } | null = null;
   const storyMapStatus = (): StoryMapRefreshStatus => {
-    const checkedAt = new Date().toISOString();
-    const base = { configured: true, busy: null, published: SAMPLE_PUBLISHED_SHA, checkedAt };
-    if (!storyMapRun) return { ...base, phase: 'idle', run: null, storyServed: SAMPLE_PUBLISHED_SHA };
-    const elapsed = Date.now() - storyMapRun.createdAt;
-    const phase: StoryMapPhase = elapsed < 10_000 ? 'queued' : elapsed < 30_000 ? 'importing' : elapsed < 45_000 ? 'compiling'
-      : storyMapRun.storyRefreshed || elapsed > 120_000 ? 'live' : 'published';
-    const at = new Date(storyMapRun.createdAt).toISOString();
+    const now = Date.now();
+    const checkedAt = new Date(now).toISOString();
+    const base = { configured: true, compileConfigured: true, busy: null, published: SAMPLE_PUBLISHED_SHA, checkedAt };
+    const importElapsed = storyMapRun ? now - storyMapRun.createdAt : Infinity;
+    const importActive = !!storyMapRun && importElapsed < 25_000;
+    const run = storyMapRun ? {
+      id: 1,
+      title: STORY_MAP_RUN_TITLE,
+      status: importElapsed < 10_000 ? 'queued' : importElapsed < 25_000 ? 'in_progress' : 'completed',
+      conclusion: importActive ? null : 'success',
+      url: 'https://github.com/arkpedia/arkpedia-data/actions',
+      createdAt: new Date(storyMapRun.createdAt).toISOString(),
+      updatedAt: checkedAt,
+      startedAt: new Date(storyMapRun.createdAt).toISOString(),
+    } : null;
+    // If no manual compile was started yet, simulate the watcher picking up the import after 20 s.
+    const autoCompileStart = storyMapRun && importElapsed >= 45_000 ? storyMapRun.createdAt + 45_000 : null;
+    const compileStart = storyMapCompile?.createdAt ?? autoCompileStart;
+    const compileElapsed = compileStart !== null ? now - compileStart : Infinity;
+    const compileRun = compileStart !== null ? {
+      id: 2,
+      title: 'Prepare content release',
+      status: compileElapsed < 20_000 ? 'in_progress' : 'completed',
+      conclusion: compileElapsed < 20_000 ? null : 'success',
+      url: 'https://github.com/arkpedia/arkpedia/actions/workflows/prepare-content.yml',
+      createdAt: new Date(compileStart).toISOString(),
+      updatedAt: checkedAt,
+      startedAt: new Date(compileStart).toISOString(),
+    } : null;
+    let phase: StoryMapPhase = 'idle';
+    if (storyMapRun && importElapsed < 10_000) phase = 'queued';
+    else if (storyMapRun && importElapsed < 25_000) phase = 'importing';
+    else if (compileRun && compileRun.status !== 'completed') phase = 'compiling';
+    else if (compileRun) {
+      const refreshed = !!(storyMapCompile?.storyRefreshed || storyMapRun?.storyRefreshed);
+      phase = refreshed || compileElapsed > 120_000 ? 'live' : 'published';
+    } else if (storyMapRun) {
+      phase = 'waiting-compile';
+    }
     return {
-      ...base, phase, storyServed: phase === 'live' ? SAMPLE_PUBLISHED_SHA : SAMPLE_STALE_SHA,
-      run: { id: 1, title: STORY_MAP_RUN_TITLE, status: phase === 'queued' ? 'queued' : phase === 'importing' ? 'in_progress' : 'completed',
-        conclusion: phase === 'queued' || phase === 'importing' ? null : 'success', url: 'https://github.com/arkpedia/arkpedia-data/actions',
-        createdAt: at, updatedAt: checkedAt, startedAt: at },
+      ...base,
+      phase,
+      run,
+      compileRun,
+      storyServed: phase === 'idle' || phase === 'live' ? SAMPLE_PUBLISHED_SHA : SAMPLE_STALE_SHA,
     };
   };
   const drafts: UpdateDraft[] = [{ id: 'sample-update', revision: 1, publishedAt: null, images: [], major: false,
@@ -194,7 +229,10 @@ function createSampleRequest(): typeof fetch {
         if (!page) return Response.json({ error: 'Choose a valid public page to refresh.' }, { status: 400 });
         page.served = SAMPLE_PUBLISHED_SHA;
         page.lastRefresh = new Date().toISOString();
-        if (page.route === '/story' && storyMapRun) storyMapRun.storyRefreshed = true;
+        if (page.route === '/story') {
+          if (storyMapRun) storyMapRun.storyRefreshed = true;
+          if (storyMapCompile) storyMapCompile.storyRefreshed = true;
+        }
         maintenance.checkedAt = new Date().toISOString();
         return Response.json({ refreshed: page.route });
       }
@@ -203,9 +241,22 @@ function createSampleRequest(): typeof fetch {
     }
     if (url.pathname === STORY_MAP_REFRESH_PATH) {
       if (init?.method === 'POST') {
-        const moving = storyMapRun && storyMapPhaseMoving(storyMapStatus().phase);
+        const body = JSON.parse(String(init.body ?? '{}')) as { action?: string };
+        const current = storyMapStatus();
+        if (body.action === 'compile') {
+          if (current.phase === 'queued' || current.phase === 'importing') {
+            return Response.json({ error: 'An import is currently running. Wait for it to finish before compiling.' }, { status: 409 });
+          }
+          if (current.phase === 'compiling') {
+            return Response.json({ error: 'A content release compile is already running.' }, { status: 409 });
+          }
+          storyMapCompile = { createdAt: Date.now(), storyRefreshed: false };
+          return Response.json({ started: true }, { status: 202 });
+        }
+        const moving = (storyMapRun || storyMapCompile) && storyMapPhaseMoving(current.phase);
         if (moving) return Response.json({ error: 'A story map refresh is already running.' }, { status: 409 });
         storyMapRun = { createdAt: Date.now(), storyRefreshed: false };
+        storyMapCompile = null;
         return Response.json({ started: true }, { status: 202 });
       }
       return Response.json(storyMapStatus());

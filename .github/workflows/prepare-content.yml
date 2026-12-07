@@ -166,13 +166,14 @@ jobs:
           # issue, and only a run that compiled it (or a descendant) closes that issue.
           echo "head=$data_head" >> "${GITHUB_OUTPUT:-/dev/null}"
           if [ "$data_head" != "$data_main" ]; then
-            # Both checkouts are shallow; deepen the branch until it reaches main.
-            git -C "$RUNNER_TEMP/arkpedia-data" fetch --deepen=100 origin "$data_head"
+            # Both checkouts are shallow; deepen them together in a single --no-tags fetch so Git
+            # updates .git/shallow once instead of rewriting it across back-to-back deepens or tag
+            # backfills (which fails with "shallow file has changed since we read it").
+            git -C "$RUNNER_TEMP/arkpedia-data" fetch --no-tags --deepen=100 origin "$data_head" main
             if git -C "$RUNNER_TEMP/arkpedia-data" merge-base --is-ancestor "$data_main" "$data_head"; then :
             elif [ "${MERGE_MAIN:-}" = true ]; then
               # The merge commit exists only in this checkout; the publish step pushes it to
               # main under the release commit, which leaves the branch behind main: published.
-              git -C "$RUNNER_TEMP/arkpedia-data" fetch --deepen=100 origin main
               if ! git -C "$RUNNER_TEMP/arkpedia-data" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
                   merge --quiet --no-edit -m "Merge data main into $DATA_REF" "$data_main"; then
                 git -C "$RUNNER_TEMP/arkpedia-data" merge --abort || true
@@ -409,7 +410,7 @@ jobs:
           if [ "$prepared_base" != "$current_base" ] && ! git -C "$repo" merge-base --is-ancestor "$current_base" "$prepared_base"; then
             # Load already deepened a correction branch until it reached main, so this
             # extra history is fetched only when main has moved since.
-            git -C "$repo" fetch --deepen=100 origin "$prepared_base"
+            git -C "$repo" fetch --no-tags --deepen=100 origin "$prepared_base"
             if ! git -C "$repo" merge-base --is-ancestor "$current_base" "$prepared_base"; then
               echo "::error::Data main ($current_base) is not contained in the compiled data ($prepared_base). Merge main into the correction branch, or retry from the new main."
               exit 1

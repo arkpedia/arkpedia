@@ -58,6 +58,18 @@ const SKIN_REFRESH_SECRET_UPDATE = Object.freeze({
   fingerprint: '72f9531ae77ec006ad168bcd99979abd51eca0b5d5917b8ccb86c19d03a31420',
   checkRun: 46203739108, previousVersion: 'acc28f86-e89f-489a-9331-07ac3c7bdddc',
 });
+// Maintainer-authorized dashboard secret setup on 2026-12-07 for Admin →
+// Maintenance → Story map refresh (ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN).
+// Pin this exact observed version and etag so arbitrary dashboard/secret edits
+// remain rejected.
+export const CONTENT_REFRESH_SECRET_UPDATE = Object.freeze({
+  version: '6986c188-cc3b-4620-8b65-af63743ed6ba',
+  baseline: '142c4658-8436-4088-bc89-b02eba246e58',
+  etag: '054d651ad47aebdb9525eca15eaa16ff7ed0901b31b1bfd6a9cb57d77f7a1dee',
+  source: 'a8e4fb042f857ceff0c375ce226c1f52cb37165e',
+  fingerprint: '9c537a7c4d7d64962fb1cbfe3334b87513871688b2901fe30ebf2d9b8296daf3',
+  checkRun: 47830427886,
+});
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const SHA = /^[a-f0-9]{40}$/;
 const HASH = /^[a-f0-9]{64}$/;
@@ -70,6 +82,14 @@ const wrangler = fileURLToPath(new URL('../../node_modules/wrangler/bin/wrangler
 export const pilotReleaseMessage = releaseMessage;
 
 function releaseOwner(version) {
+  if (version.id === CONTENT_REFRESH_SECRET_UPDATE.version) {
+    requireValue(version.resources.script?.etag === CONTENT_REFRESH_SECRET_UPDATE.etag
+      && version.annotations?.['workers/triggered_by'] === 'version_upload'
+      && version.annotations?.['workers/message'] === 'Add secret: ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN',
+    'content-refresh secret update code/provenance changed');
+    return { source: CONTENT_REFRESH_SECRET_UPDATE.source, fingerprint: CONTENT_REFRESH_SECRET_UPDATE.fingerprint,
+      checkRun: CONTENT_REFRESH_SECRET_UPDATE.checkRun, previousVersion: CONTENT_REFRESH_SECRET_UPDATE.baseline };
+  }
   if (version.id === SKIN_REFRESH_SECRET_UPDATE.version) {
     requireValue(version.resources.script?.etag === SKIN_REFRESH_SECRET_UPDATE.etag
       && version.annotations?.['workers/triggered_by'] === 'secret'
@@ -103,7 +123,7 @@ export function assertPilotBindings(version, { requireDashboard = false } = {}) 
   const patreon = bindings.some(b => PATREON_SECRETS.includes(b.name));
   const dashboard = requireDashboard || bindings.some(b => Object.hasOwn(DASHBOARD_VARS, b.name));
   const releaseQueue = dashboard && bindings.some(b => b.name === 'ARKPEDIA_RELEASE_QUEUE_GITHUB_TOKEN');
-  const releaseSecrets = ['ARKPEDIA_RELEASE_REFRESH_SECRET', 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN', CHECKS_APP_SECRET]
+  const releaseSecrets = ['ARKPEDIA_RELEASE_REFRESH_SECRET', 'ARKPEDIA_APP_RELEASE_CLOUDFLARE_TOKEN', CHECKS_APP_SECRET, 'ARKPEDIA_CONTENT_REFRESH_GITHUB_TOKEN']
     .filter(name => dashboard && bindings.some(binding => binding.name === name));
   const names = ['ARKPEDIA_ACCOUNTS_DB', 'ARKPEDIA_AUTH_URL', 'ASSETS', 'BETTER_AUTH_SECRET',
     'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET',
