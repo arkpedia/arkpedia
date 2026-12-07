@@ -20,6 +20,15 @@ const awards = {
   6: [1, 10, 10, 10, 10, 10, 25],
 };
 
+// Commendation (green) certificates: 3★ dupe gives 5 (+5 traded excess token at pot 6);
+// 4★ dupe gives 30 (excess 4★ token trades for 1 yellow cert, not green); 5★/6★ give 0.
+const greenAwards = {
+  3: [0, 5, 5, 5, 5, 5, 10],
+  4: [0, 30, 30, 30, 30, 30, 30],
+  5: [0, 0, 0, 0, 0, 0, 0],
+  6: [0, 0, 0, 0, 0, 0, 0],
+};
+
 /** Binomial probabilities for exactly 0…5 copies and at least 1…6.
  * Beyond the sixth copy every award is constant, even for very large goals. */
 function copyChances(pulls: number, p: number) {
@@ -35,10 +44,12 @@ function copyChances(pulls: number, p: number) {
 export function rosterBannerCerts(pulls: number, pool: CertificatePool, owned: ReadonlyMap<string, number>, previous: PotentialDistribution) {
   const next = new Map(previous);
   let earned = 0;
+  let greenEarned = 0;
   for (const group of pool) {
     const p = group.probability / group.names.length;
     const { exact, atLeast } = copyChances(pulls, p);
     const rewards = awards[group.rarity];
+    const greenRewards = greenAwards[group.rarity];
     for (const name of group.names) {
       const pot = owned.get(name) ?? 0;
       const prior = previous.get(name) ?? Array.from({ length: 7 }, (_, rank) => Number(rank === pot));
@@ -48,15 +59,24 @@ export function rosterBannerCerts(pulls: number, pool: CertificatePool, owned: R
         // Pay all pulls at the max-potential rate, then correct the first few
         // copies by the probability the operator reaches each intermediate rank.
         let expected = pulls * p * rewards[6];
+        let greenExpected = pulls * p * greenRewards[6];
         for (let rank = start; rank < 6; rank++) {
           expected += (rewards[rank] - rewards[6]) * atLeast[rank - start + 1];
+          greenExpected += (greenRewards[rank] - greenRewards[6]) * atLeast[rank - start + 1];
           after[rank] += prior[start] * exact[rank - start];
         }
         after[6] += prior[start] * atLeast[6 - start];
         earned += prior[start] * expected;
+        greenEarned += prior[start] * greenExpected;
       }
       next.set(name, after);
     }
   }
-  return { amount: Math.floor(Math.max(0, earned) + 1e-9), expected: Math.max(0, earned), next };
+  return {
+    amount: Math.floor(Math.max(0, earned) + 1e-9),
+    expected: Math.max(0, earned),
+    greenAmount: Math.floor(Math.max(0, greenEarned) + 1e-9),
+    greenExpected: Math.max(0, greenEarned),
+    next,
+  };
 }

@@ -43,7 +43,7 @@ test('the pull planner settings are checkboxes', async ({ page }) => {
   await page.goto("/pull-planner");
   await expect(page.getByRole('heading', { name: 'Pull Planner' })).toBeVisible();
   const income = page.getByRole('group', { name: 'Recurring income' });
-  for (const name of ['Daily missions', 'Weekly missions', 'Annihilation', 'Yellow cert shop', 'Green cert shop', 'Monthly card']) {
+  for (const name of ['Daily missions', 'Weekly missions', 'Annihilation', 'Cert shop', 'Monthly card']) {
     await expectCheckPrimitive(income.getByRole('checkbox', { name, exact: true }));
   }
   await expect(income.getByRole('button')).toHaveCount(0);

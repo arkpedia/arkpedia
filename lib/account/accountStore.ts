@@ -88,13 +88,15 @@ export interface AccountRecord {
 /** From the game's status: Orundum (diamondShard); Originite Prime (payDiamond plus
  *  freeDiamond where the server splits it, otherwise the larger of the two platforms'
  *  androidDiamond and iosDiamond); Headhunting Permits (gachaTicket, plus ten for each
- *  tenGachaTicket); Distinction Certificates, the yellow ones (hggShard); and when the
+ *  tenGachaTicket); Distinction Certificates, the yellow ones (hggShard); Commendation
+ *  Certificates, the green ones (lggShard, optional on older snapshots); and when the
  *  Monthly Card runs out (monthlySubscriptionEndTime, ISO), null without one. */
 export interface AccountWallet {
   orundum: number;
   originitePrime: number;
   permits: number;
   yellowCerts: number;
+  greenCerts?: number;
   monthlyCardUntil: string | null;
 }
 
@@ -189,6 +191,7 @@ function walletFromStatus(status: Record<string, any>): AccountWallet {
     originitePrime: split ? amount(status.payDiamond) + amount(status.freeDiamond) : Math.max(amount(status.androidDiamond), amount(status.iosDiamond)),
     permits: amount(status.gachaTicket) + 10 * amount(status.tenGachaTicket),
     yellowCerts: amount(status.hggShard),
+    ...(typeof status.lggShard === 'number' ? { greenCerts: amount(status.lggShard) } : {}),
     monthlyCardUntil: Number.isFinite(until) && until > 0 ? new Date(until * 1000).toISOString() : null,
   };
 }
@@ -230,7 +233,16 @@ export function parseAccount(raw: string | null): AccountRecord | null {
       .slice(0, 5000).flatMap(([name, skin]) => (name.length <= 200 && skinId(skin) ? [[name, skinId(skin)!]] : []))) } : {}),
     ...(value.wallet && typeof value.wallet === 'object' ? (() => {
       const wallet = value.wallet as Record<string, unknown>;
-      return { wallet: { orundum: amount(wallet.orundum), originitePrime: amount(wallet.originitePrime), permits: amount(wallet.permits), yellowCerts: amount(wallet.yellowCerts), monthlyCardUntil: isoDate(wallet.monthlyCardUntil) } };
+      return {
+        wallet: {
+          orundum: amount(wallet.orundum),
+          originitePrime: amount(wallet.originitePrime),
+          permits: amount(wallet.permits),
+          yellowCerts: amount(wallet.yellowCerts),
+          ...(wallet.greenCerts === undefined ? {} : { greenCerts: amount(wallet.greenCerts) }),
+          monthlyCardUntil: isoDate(wallet.monthlyCardUntil),
+        },
+      };
     })() : {}),
     ...(profile ? { profile: {
       level: typeof profile.level === 'number' && Number.isFinite(profile.level) ? profile.level : null,

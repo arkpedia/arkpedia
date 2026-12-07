@@ -4,7 +4,13 @@ import type { BannerOdds } from './probability';
 import type { UpcomingBanner } from './pulls';
 import { planBudgets, type BannerGoal } from './plan';
 import { planningDeadline } from './planningWindows';
-import { certificateSpending, type CertificateCredit } from './incomeSettings';
+import {
+  certificateSpending,
+  greenCertificateSpending,
+  type CertificateCredit,
+  type GreenCertOptions,
+  type YellowCertMode,
+} from './incomeSettings';
 import type { GameServer } from '@/lib/time/servers.mjs';
 
 /** At base rarity rates, max-potential four-stars yield one traded token and
@@ -21,6 +27,13 @@ export function estimatedBannerCerts(pulls: number, rules?: BannerOdds) {
   return Math.floor(certs);
 }
 
+/** At base rarity rates (40% 3★ × 10 + 50% 4★ × 30) assuming max-potential 3★/4★. */
+export function estimatedBannerGreenCerts(pulls: number) {
+  return Math.floor(Math.max(0, pulls) * 19 + 1e-9);
+}
+
+const isKernelBanner = (banner: UpcomingBanner) => /kernel|classic/i.test(banner.category + ' ' + banner.ruleType + ' ' + banner.poolId);
+
 export function projectCertificateIncome(goals: BannerGoal[], banners: UpcomingBanner[], odds: Record<string, BannerOdds>,
   now: Date, server: GameServer, holdings: number, budgets: Record<string, number>, recruitment: number | DailyRecruitment,
   walletWithoutShop: (when: Date) => number, owned?: ReadonlyMap<string, number> | null, pools: Record<string, CertificatePool> = {}) {
@@ -28,7 +41,7 @@ export function projectCertificateIncome(goals: BannerGoal[], banners: UpcomingB
   const credits: CertificateCredit[] = [];
   const rows = planBudgets(goals, banners, now, () => 0, server);
   for (const { goal, banner, issue, free, spentBefore } of rows) {
-    if (!banner || issue || !goal.pulls || /kernel|classic/i.test(banner.category + ' ' + banner.ruleType + ' ' + banner.poolId)) continue;
+    if (!banner || issue || !goal.pulls || isKernelBanner(banner)) continue;
     const when = planningDeadline(banner, goal.spendOn);
     const ordinaryPulls = walletWithoutShop(when) - spentBefore;
     const potentials = recruiting.at(+when - +now).potentials;
@@ -49,4 +62,89 @@ export function projectCertificateIncome(goals: BannerGoal[], banners: UpcomingB
     recruiting.record(when, after);
   }
   return { credits, recruitmentAt: recruiting.cumulative };
+}
+
+export interface ProjectCertShopsInput {
+  goals: readonly BannerGoal[];
+  banners: readonly UpcomingBanner[];
+  odds: Record<string, BannerOdds>;
+  now: Date;
+  server: GameServer;
+  yellow: {
+    enabled: boolean;
+    holdings: number;
+    mode: YellowCertMode;
+    budgets: Readonly<Record<string, number>>;
+    boughtThisMonth: boolean;
+  };
+  green: GreenCertOptions & {
+    enabled: boolean;
+    holdings: number;
+  };
+  recruitment: number | DailyRecruitment;
+  /** Ordinary savings (excluding banner-only free pulls) at `when` when adding shop permits & Orundum. */
+  walletAtWithShop: (when: Date, extraPermits: number, extraOrundum: number) => number;
+  owned?: ReadonlyMap<string, number> | null;
+  pools?: Record<string, CertificatePool>;
+}
+
+/** Jointly project Yellow and Green cert shop credits via a bounded fixed-point loop so
+ *  shop pulls increase funded banner pulls, which in turn earn more Yellow and Green certs. */
+export function projectCertShops({
+  goals, banners, odds, now, server, yellow, green, recruitment, walletAtWithShop, owned, pools = {},
+}: ProjectCertShopsInput) {
+  const rows = planBudgets(goals, banners, now, () => 0, server)
+    .filter(row => !!row.banner && !row.issue && row.goal.pulls > 0)
+    .map(row => ({
+      ...row,
+      banner: row.banner!,
+      when: planningDeadline(row.banner!, row.goal.spendOn),
+      kernel: isKernelBanner(row.banner!),
+    }));
+
+  const yellowCredits: CertificateCredit[] = rows.map(row => ({ when: row.when, amount: 0 }));
+  const greenCredits: CertificateCredit[] = rows.map(row => ({ when: row.when, amount: 0 }));
+
+  let recruiting = recruitmentTimeline(now, recruitment, owned);
+  for (let pass = 0; pass < 6; pass++) {
+    recruiting = recruitmentTimeline(now, recruitment, owned);
+    let changed = false;
+    for (let i = 0; i < rows.length; i++) {
+      const { goal, banner, free, spentBefore, when, kernel } = rows[i];
+      const yShop = yellow.enabled
+        ? certificateSpending(now, when, yellow.holdings, yellow.budgets, server, yellowCredits, recruiting.cumulative, {
+            mode: yellow.mode,
+            boughtThisMonth: yellow.boughtThisMonth,
+          })
+        : null;
+      const gShop = green.enabled
+        ? greenCertificateSpending(now, when, green.holdings, green, server, greenCredits, recruiting.cumulativeGreen)
+        : null;
+      const extraPermits = (yShop?.pulls ?? 0) + (gShop?.permits ?? 0);
+      const extraOrundum = gShop?.orundum ?? 0;
+      const ordinaryPulls = walletAtWithShop(when, extraPermits, extraOrundum) - spentBefore;
+      const funded = Math.min(goal.pulls, free + Math.max(0, ordinaryPulls));
+
+      const potentials = recruiting.at(+when - +now).potentials;
+      const pool = !kernel && !banner.globalLineupPending && pools[banner.name];
+      const estimate = owned && pool ? rosterBannerCerts(funded, pool, owned, potentials) : null;
+      const nextYellow = kernel ? 0 : (estimate?.amount ?? estimatedBannerCerts(funded, odds[banner.name]));
+      const nextGreen = estimate ? estimate.greenAmount : estimatedBannerGreenCerts(funded);
+      if (estimate) recruiting.record(when, estimate.next);
+
+      if (nextYellow !== yellowCredits[i].amount || nextGreen !== greenCredits[i].amount) {
+        yellowCredits[i].amount = nextYellow;
+        greenCredits[i].amount = nextGreen;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+
+  return {
+    yellowCredits: yellowCredits.filter(c => c.amount > 0),
+    greenCredits: greenCredits.filter(c => c.amount > 0),
+    recruitmentYellowAt: recruiting.cumulative,
+    recruitmentGreenAt: recruiting.cumulativeGreen,
+  };
 }

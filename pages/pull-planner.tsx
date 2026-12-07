@@ -24,12 +24,12 @@ import { RewardAmount } from "@/components/pulls/RewardAmount";
 import DataLink from '@/components/account/DataLink';
 import ImportDialog from '@/components/account/ImportDialog';
 import { PastRewards } from '@/components/pulls/PastRewards';
-import RecruitmentIncome from '@/components/pulls/RecruitmentIncome';
-import { dailyRecruitAverage } from '@/lib/pulls/recruitmentCertificates';
+import CertShopPanel from '@/components/pulls/CertShopPanel';
+import { dailyRecruitAverage, DEFAULT_DAILY_RECRUITS } from '@/lib/pulls/recruitmentCertificates';
 import { certificatePools, recruitmentCertificatePool } from '@/lib/pulls/certificatePoolsServer';
 import { importedPotentials, type CertificatePool } from '@/lib/pulls/rosterCertificates';
-import { projectCertificateIncome } from '@/lib/pulls/bannerCertificates';
-import { certificateSpending, greenCertificateIncome, selectedIncome, usesOriginite, DEFAULT_INCOME_SETTINGS, type IncomeSettings } from '@/lib/pulls/incomeSettings';
+import { projectCertShops } from '@/lib/pulls/bannerCertificates';
+import { certificateSpending, greenCertificateSpending, selectedIncome, usesOriginite, DEFAULT_INCOME_SETTINGS, type IncomeSettings } from '@/lib/pulls/incomeSettings';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { getEventCalendar } from '@/lib/home/frontPageContent';
 import { PULL_PLAN_EVENT } from '@/lib/polls/pull-poll-sync';
@@ -232,8 +232,10 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const handledLink = useRef('');
   const [orundum, setOrundum] = useState('');
   const [yellowCerts, setYellowCerts] = useState('');
+  const [greenCerts, setGreenCerts] = useState('');
   const [certSpending, setCertSpending] = useState<Record<string, number>>({});
   const [incomeSettings, setIncomeSettings] = useState<IncomeSettings>(DEFAULT_INCOME_SETTINGS);
+  const lastCertSelection = useRef<{ yellow: boolean; green: boolean } | null>(null);
   const [originite, setOriginite] = useState('');
   const [permits, setPermits] = useState('');
   const [includeBacklog, setIncludeBacklog] = useState(false);
@@ -281,7 +283,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   /* `skins`: take the plan's outfits into the shared skin plan -- for an imported file, not for
      the copy this page saved, which the shared plan already holds and may have moved past. */
   const applyPlan = useCallback((plan: SavedPullPlan, skins: boolean) => {
-    setYellowCerts(plan.yellowCerts ?? ''); setCertSpending(plan.certificateSpending ?? {}); setIncomeSettings(plan.incomeSettings ?? DEFAULT_INCOME_SETTINGS);
+    setYellowCerts(plan.yellowCerts ?? ''); setGreenCerts(plan.greenCerts ?? ''); setCertSpending(plan.certificateSpending ?? {}); setIncomeSettings(plan.incomeSettings ?? DEFAULT_INCOME_SETTINGS);
     setOrundum(plan.orundum); setOriginite(plan.originite); setPermits(plan.permits); setReservedOP(plan.reservedOP);
     setFollowBanners(plan.followBanners ?? false); setUntil(plan.until); setBannerName(plan.bannerName);
     monthlyCardChosen.current = true;
@@ -325,13 +327,13 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     setBannerName(last?.banner?.name ?? '');
   }, [hydrated, followBanners, now, goals, scheduledBanners, server]);
 
-  const savedPlan = useMemo((): SavedPullPlan => ({ version: 1, orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, certificateSpending: certSpending, incomeSettings, selectedOrundumExtras,
+  const savedPlan = useMemo((): SavedPullPlan => ({ version: 1, orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, ...(greenCerts ? { greenCerts } : {}), certificateSpending: certSpending, incomeSettings, selectedOrundumExtras,
     /* The Past events ticks live in their own store (lib/pulls/pastProgress.ts), once: an
        account import claims thousands of rewards, more with every event the game adds, and
        a copy of them here outgrew what a plan may hold, so the page refused its own save. */
     monthlyCard, ...(cardExpiresAt ? { monthlyCardUntil: cardExpiresAt } : {}), collectedEventPermits, ...(eventPermitOwner ? { eventPermitOwner } : {}), includeBacklog, includeSkins, annihilationDone: false, doneEvents: [], doneKeys: [], clearedReruns: [...clearedReruns], future: {}, manualEventDate: '', goals, skinIds, wishingWallMode,
     ...(walletFrom ? { walletFrom } : {}),
-  }), [orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, certSpending, incomeSettings, selectedOrundumExtras, monthlyCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
+  }), [orundum, originite, permits, reservedOP, until, followBanners, bannerName, yellowCerts, greenCerts, certSpending, incomeSettings, selectedOrundumExtras, monthlyCard, includeBacklog, includeSkins, clearedReruns, goals, skinIds, wishingWallMode, walletFrom, cardExpiresAt, collectedEventPermits, eventPermitOwner]);
 
   /* An account import fills resources and card expiry once per import. Only a new
      plan defaults the card checkbox from ownership; later imports preserve the choice. Run after
@@ -341,6 +343,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     if (!hydrated || !wallet || walletFrom === account.importedAt) return;
     setOrundum(String(wallet.orundum)); setOriginite(String(wallet.originitePrime));
     setPermits(String(wallet.permits)); setYellowCerts(String(wallet.yellowCerts));
+    if (wallet.greenCerts !== undefined) setGreenCerts(String(wallet.greenCerts));
     if (!monthlyCardChosen.current && !walletFrom) setMonthlyCard(!!wallet.monthlyCardUntil && Date.parse(wallet.monthlyCardUntil) > Date.now());
     monthlyCardChosen.current = true;
     setMonthlyCardUntil(wallet.monthlyCardUntil ?? '');
@@ -415,9 +418,8 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
      ever came out of OP, then takes nothing. The amounts are still listed, marked as not counted. */
   const useOP = usesOriginite(incomeSettings);
   const opForPulls = useCallback((op: number) => (useOP ? op : 0), [useOP]);
-  const totalWithShop = useCallback((when: Date, certs: number) => {
+  const totalWithShop = useCallback((when: Date, yellowPulls: number, greenOrundum: number, greenPermits: number) => {
     const inc = selectedIncome(now ? incomeBetween(now, when, server) : incomeBetween(new Date(0), new Date(0), server), incomeSettings);
-    const green = greenCertificateIncome(now ?? when, when, !!incomeSettings.greenCertificates, server);
     const mc = monthlyCardIncome(inc, now ? { from: now, to: when, expiresAt: cardExpiresAt } : undefined);
     const haul = bannerHaul(rewardEvents, when, rerunOptions);
     const login = now ? loginOrundumByDate(loginOrundum, now, when, claims, server) : [];
@@ -425,7 +427,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     const grants = [...login, ...selectedExtras].reduce((sum, reward) => sum + reward.amount, 0);
     const withExtras = {
       ...inc,
-      orundum: inc.orundum + green.orundum + (monthlyCard ? mc.orundum : 0) + haul.wishOrundum + grants,
+      orundum: inc.orundum + greenOrundum + (monthlyCard ? mc.orundum : 0) + haul.wishOrundum + grants,
     };
     const grossOP = inHand.originitePrime + haul.op
       + (monthlyCard ? mc.originitePrime : 0);
@@ -434,7 +436,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       /* A future event's Originite is NOT in hand -- it does not exist until the
          event runs -- so it arrives here rather than in the holdings above. */
       originitePrime: opForPulls(Math.max(0, grossOP - reserve)),
-      permits: inHand.permits + haul.permits + certs + green.permits,
+      permits: inHand.permits + haul.permits + yellowPulls + greenPermits,
     };
     /* Banner-locked, so it belongs to the banner being ASKED about and to no
        other date: a limited banner passing in the meantime hands you pulls you
@@ -443,9 +445,9 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
        reason permits are -- they are pulls, not currency. */
     const free = picked && now ? availableBannerFreePulls(picked, when, now, goals.find(g => g.banner === picked.name)?.ticketUsed) : 0;
     const p = pullsFrom(holdings, withExtras);
-    const recurringHoldings = { orundum: readNumber(orundum), permits: readNumber(permits) + certs + green.permits };
+    const recurringHoldings = { orundum: readNumber(orundum), permits: readNumber(permits) + yellowPulls + greenPermits };
     const recurringOP = readNumber(originite) + (monthlyCard ? mc.originitePrime : 0);
-    const recurringIncome = { ...inc, orundum: inc.orundum + green.orundum + (monthlyCard ? mc.orundum : 0) };
+    const recurringIncome = { ...inc, orundum: inc.orundum + greenOrundum + (monthlyCard ? mc.orundum : 0) };
     const recurringOnly = pullsFrom({ ...recurringHoldings, originitePrime: opForPulls(Math.max(0, recurringOP - reserve)) }, recurringIncome);
     /* The same two sums with nothing held back for the Skin wishlist: the Pull calculation row
        shows what you hold and gain in full, then takes the wishlist off as its own term. */
@@ -460,12 +462,11 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       free,
       income: inc,
       card: mc,
-      green,
-      certs,
+      certs: yellowPulls,
       haul, login, selectedExtras,
       resources: {
         held: { orundum: readNumber(orundum), originitePrime: readNumber(originite), permits: readNumber(permits) },
-        income: { orundum: recurringIncome.orundum, originitePrime: monthlyCard ? mc.originitePrime : 0, permits: certs + green.permits },
+        income: { orundum: recurringIncome.orundum, originitePrime: monthlyCard ? mc.originitePrime : 0, permits: yellowPulls + greenPermits },
         rewards: { orundum: inHand.orundum - readNumber(orundum) + haul.wishOrundum + grants,
           originitePrime: inHand.originitePrime - readNumber(originite) + haul.op,
           permits: inHand.permits - readNumber(permits) + haul.permits },
@@ -475,18 +476,71 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   }, [now, rewardEvents, picked, rerunOptions, monthlyCard, inHand.orundum, inHand.originitePrime,
     inHand.permits, reserve, orundum, originite, permits, goals, incomeSettings, server, opForPulls, cardExpiresAt, loginOrundum, claims, extraRewards, selectedOrundumExtras]);
 
-  const recruitment = useMemo(() => incomeSettings.recruitmentDaily && recruitPool
-    ? { daily: dailyRecruitAverage(incomeSettings.recruitmentDaily), pool: recruitPool }
-    : incomeSettings.recruitmentPer30Days ?? 0, [incomeSettings.recruitmentDaily, incomeSettings.recruitmentPer30Days, recruitPool]);
+  const certShopOn = !!incomeSettings.certificates || !!incomeSettings.greenCertificates;
+  const recruitment = useMemo(() => {
+    const daily = dailyRecruitAverage(incomeSettings.recruitmentDaily ?? { min: DEFAULT_DAILY_RECRUITS });
+    return recruitPool ? { daily, pool: recruitPool } : (incomeSettings.recruitmentPer30Days ?? 0);
+  }, [incomeSettings.recruitmentDaily, incomeSettings.recruitmentPer30Days, recruitPool]);
   const ownedPotentials = useMemo(() => importedPotentials(account?.server === server ? account : null), [account, server]);
-  const projected = useMemo(() => now && incomeSettings.certificates ? projectCertificateIncome(goals, scheduledBanners, bannerOdds,
-    now, server, readNumber(yellowCerts), certSpending, recruitment, when => {
-      const base = totalWithShop(when, 0);
+  const yellowOptions = useMemo(() => ({
+    mode: incomeSettings.yellowCertMode ?? 'auto',
+    boughtThisMonth: !!incomeSettings.yellowBoughtThisMonth,
+  }), [incomeSettings.yellowCertMode, incomeSettings.yellowBoughtThisMonth]);
+  const greenOptions = useMemo(() => ({
+    tier1Pulls: incomeSettings.greenTier1Pulls ?? 3,
+    tier2: incomeSettings.greenTier2 ?? true,
+    tier3Pulls: incomeSettings.greenTier3Pulls ?? 0,
+    boughtThisMonth: !!incomeSettings.greenBoughtThisMonth,
+    includeWeekly: incomeSettings.weekly,
+  }), [incomeSettings.greenTier1Pulls, incomeSettings.greenTier2, incomeSettings.greenTier3Pulls, incomeSettings.greenBoughtThisMonth, incomeSettings.weekly]);
+  const projected = useMemo(() => now && certShopOn ? projectCertShops({
+    goals,
+    banners: scheduledBanners,
+    odds: bannerOdds,
+    now,
+    server,
+    yellow: {
+      enabled: !!incomeSettings.certificates,
+      holdings: readNumber(yellowCerts),
+      mode: yellowOptions.mode,
+      budgets: certSpending,
+      boughtThisMonth: yellowOptions.boughtThisMonth,
+    },
+    green: {
+      enabled: !!incomeSettings.greenCertificates,
+      holdings: readNumber(greenCerts),
+      ...greenOptions,
+    },
+    recruitment,
+    walletAtWithShop: (when, extraPermits, extraOrundum) => {
+      const base = totalWithShop(when, extraPermits, extraOrundum, 0);
       return base.pulls.pulls - base.free;
-    }, ownedPotentials, certPools) : null, [ownedPotentials, certPools, now, goals, scheduledBanners, bannerOdds, server, yellowCerts, certSpending, recruitment, totalWithShop, incomeSettings.certificates]);
-  const shopAt = useCallback((when: Date) => certificateSpending(now ?? when, when, readNumber(yellowCerts), certSpending, server, projected?.credits, projected?.recruitmentAt),
-    [now, yellowCerts, certSpending, server, projected]);
-  const totalAt = useCallback((when: Date) => totalWithShop(when, incomeSettings.certificates ? shopAt(when).pulls : 0), [totalWithShop, incomeSettings.certificates, shopAt]);
+    },
+    owned: ownedPotentials,
+    pools: certPools,
+  }) : null, [
+    now, certShopOn, goals, scheduledBanners, bannerOdds, server,
+    incomeSettings.certificates, incomeSettings.greenCertificates,
+    yellowCerts, greenCerts, yellowOptions, greenOptions, certSpending,
+    recruitment, totalWithShop, ownedPotentials, certPools,
+  ]);
+  const yellowShopAt = useCallback((when: Date) => certificateSpending(
+    now ?? when, when, readNumber(yellowCerts), certSpending, server,
+    projected?.yellowCredits, projected?.recruitmentYellowAt, yellowOptions,
+  ), [now, yellowCerts, certSpending, server, projected, yellowOptions]);
+  const greenShopAt = useCallback((when: Date) => greenCertificateSpending(
+    now ?? when, when, readNumber(greenCerts), greenOptions, server,
+    projected?.greenCredits, projected?.recruitmentGreenAt,
+  ), [now, greenCerts, greenOptions, server, projected]);
+  const totalAt = useCallback((when: Date) => {
+    const yellowShop = incomeSettings.certificates ? yellowShopAt(when) : null;
+    const greenShop = incomeSettings.greenCertificates ? greenShopAt(when) : null;
+    return {
+      ...totalWithShop(when, yellowShop?.pulls ?? 0, greenShop?.orundum ?? 0, greenShop?.permits ?? 0),
+      yellowShop,
+      greenShop,
+    };
+  }, [totalWithShop, incomeSettings.certificates, incomeSettings.greenCertificates, yellowShopAt, greenShopAt]);
   const at = useMemo(() => (target ? totalAt(target) : null), [target, totalAt]);
   const income = at?.income ?? selectedIncome(incomeBetween(new Date(0), new Date(0), server), incomeSettings);
   const card = at?.card ?? monthlyCardIncome(income);
@@ -494,7 +548,6 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const haul = at ? at.haul : bannerHaul([], new Date(0), rerunOptions);
 
   const today = pullsFrom({ ...held, originitePrime: opForPulls(Math.max(0, held.originitePrime - reserve)) }, incomeBetween(new Date(0), new Date(0), server));
-  const greenIncome = at?.green ?? greenCertificateIncome(new Date(0), new Date(0), false, server);
   /* The Pull calculation row: what you hold, plus income, plus event rewards, all with nothing
      held back, then minus the pulls the Skin wishlist's OP reservation removes -- so the row
      adds up to Before spending, which (like the banner budgets) keeps the reservation. */
@@ -537,8 +590,9 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const monthlyEnd = new Date((now?.getTime() ?? 0) + 30 * DAY_MS);
   const monthlyBase = selectedIncome(incomeBetween(now ?? monthlyEnd, monthlyEnd, server), incomeSettings);
   const monthlyBonus = monthlyCardIncome(monthlyBase, now ? { from: now, to: monthlyEnd, expiresAt: cardExpiresAt } : undefined);
-  const monthlyGreen = greenCertificateIncome(now ?? monthlyEnd, monthlyEnd, !!incomeSettings.greenCertificates, server);
-  const monthlyIncome = (monthlyBase.orundum + monthlyGreen.orundum + (monthlyCard ? monthlyBonus.orundum + opForPulls(monthlyBonus.originitePrime) * ORUNDUM_PER_ORIGINITE : 0)) / ORUNDUM_PER_PULL + monthlyGreen.permits + (incomeSettings.certificates ? shopAt(monthlyEnd).pulls : 0);
+  const monthlyGreen = incomeSettings.greenCertificates ? greenShopAt(monthlyEnd) : null;
+  const monthlyYellow = incomeSettings.certificates ? yellowShopAt(monthlyEnd).pulls : 0;
+  const monthlyIncome = (monthlyBase.orundum + (monthlyGreen?.orundum ?? 0) + (monthlyCard ? monthlyBonus.orundum + opForPulls(monthlyBonus.originitePrime) * ORUNDUM_PER_ORIGINITE : 0)) / ORUNDUM_PER_PULL + (monthlyGreen?.permits ?? 0) + monthlyYellow;
   return <>
     <PageMeta title="Pull Planner" description="Plan your Arknights pulls: Orundum, Originite Prime and permits over time, against the banners ahead." path="/pulls" />
     {/* The site's page header, outside <main> like every page's: it was a 34px
@@ -570,7 +624,19 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         <div className={workspace.incomeRow}>
             {/* Six settings, each a real checkbox (.check): #64 had made them highlighted
                 .tgl buttons, and the maintainer asked for the checkboxes back. */}
-            <div className="pulls-recurring-grid" role="group" aria-label="Recurring income">{([['daily', 'Daily missions', `${DAILY_ORUNDUM} / day`], ['weekly', 'Weekly missions', `${WEEKLY_ORUNDUM} / week`], ['annihilation', 'Annihilation', `${ANNIHILATION_WEEKLY_ORUNDUM} / week`], ['certificates', 'Yellow cert shop', '258 certs → 38 pulls'], ['greenCertificates', 'Green cert shop', '5 pulls / month']] as const).map(([key, label, rate]) => <label key={key} className="check" title={rate}><input type="checkbox" checked={!!incomeSettings[key]} onChange={event => setIncomeSettings(previous => ({ ...previous, [key]: event.target.checked }))} />{label}</label>)}<label className="check"><input type="checkbox" checked={monthlyCard} onChange={e => { monthlyCardChosen.current = true; setMonthlyCard(e.target.checked); }} />Monthly card</label><label className="check" title="Originite Prime counts towards pulls at 180 Orundum each: what you hold, the monthly card's, events' and the back catalogue's"><input type="checkbox" checked={useOP} onChange={event => setIncomeSettings(previous => ({ ...previous, originite: event.target.checked }))} />Use OP for pulls</label></div>
+            <div className="pulls-recurring-grid" role="group" aria-label="Recurring income">{([['daily', 'Daily missions', `${DAILY_ORUNDUM} / day`], ['weekly', 'Weekly missions', `${WEEKLY_ORUNDUM} / week`], ['annihilation', 'Annihilation', `${ANNIHILATION_WEEKLY_ORUNDUM} / week`]] as const).map(([key, label, rate]) => <label key={key} className="check" title={rate}><input type="checkbox" checked={!!incomeSettings[key]} onChange={event => setIncomeSettings(previous => ({ ...previous, [key]: event.target.checked }))} />{label}</label>)}<label className="check" title="Distinction (Yellow) and Commendation (Green) monthly certificate shops"><input type="checkbox" checked={certShopOn} onChange={event => {
+              const checked = event.target.checked;
+              setIncomeSettings(previous => {
+                if (!checked) {
+                  lastCertSelection.current = { yellow: !!previous.certificates, green: !!previous.greenCertificates };
+                  return { ...previous, certificates: false, greenCertificates: false };
+                }
+                const restored = lastCertSelection.current;
+                const yellow = restored ? (restored.yellow || !restored.green) : true;
+                const green = restored ? (restored.green || !restored.yellow) : true;
+                return { ...previous, certificates: yellow, greenCertificates: green };
+              });
+            }} />Cert shop</label><label className="check"><input type="checkbox" checked={monthlyCard} onChange={e => { monthlyCardChosen.current = true; setMonthlyCard(e.target.checked); }} />Monthly card</label><label className="check" title="Originite Prime counts towards pulls at 180 Orundum each: what you hold, the monthly card's, events' and the back catalogue's"><input type="checkbox" checked={useOP} onChange={event => setIncomeSettings(previous => ({ ...previous, originite: event.target.checked }))} />Use OP for pulls</label></div>
 <div className={workspace.rate}><strong>{formatOneDecimal(monthlyIncome)}</strong><span>pulls / 30 days</span></div></div>
         <div className={workspace.utilities}>
           <button type="button" id="tab-income" aria-haspopup="dialog" onClick={() => setIncomeOpen(true)}><span>Income</span><span aria-hidden="true">+</span></button>
@@ -594,13 +660,23 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       <section className={`op-section ${workspace.forecast}`} aria-label="Pull calculation">
         <div className={workspace.calculationHeading}><h2>Pull calculation</h2><label className="check"><input type="checkbox" checked={followBanners} onChange={e => setFollowBanners(e.target.checked)} />Follow last banner</label><div className={workspace.forecastDate}><label htmlFor="pull-calculation-date">Until</label><input id="pull-calculation-date" type="date" value={until} onChange={e => {if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName('');}} /></div></div>
         <p className="hint">{picked ? `${picked.name} · ${until === picked.end ? 'through banner close' : 'through the selected day'}` : followBanners ? 'Next 30 days · add a banner to follow its spending date' : 'Custom date · through the end of the selected server day'}. Banner rows use their own closing deadlines.</p>
-        {incomeSettings.certificates && now && shopThrough && <details className="pulls-disclosure" open>
-          <summary>Yellow cert shop · monthly spending</summary>
-          <p className="hint">Enter a budget for each month. Complete tiers cost 10 / 28 / 68 / 138 / 258 certs for 1 / 3 / 8 / 18 / 38 pulls. Include only purchases you have not already claimed.</p>
-          <p className="hint">Estimates use affordable pulls on each planned spending date. {ownedPotentials ? 'Your imported roster supplies ownership and potential for known banner pools. Estimates use base rarity rates and assume excess tokens are traded. Other pools use the general estimate.' : 'The general estimate assumes max-potential 4★ token trades, first hires for 5★ and 6★, and extra copies of known featured 5★ operators.'} Kernel pulls earn blue certs. Budgets extend through your last planned banner.</p>
-          <RecruitmentIncome settings={incomeSettings} onChange={setIncomeSettings} monthly={projected?.recruitmentAt(30 * DAY_MS) ?? 0} imported={!!ownedPotentials} />
-          <div className="pulls-cert-months">{shopAt(shopThrough).rows.map(row => <label key={row.month}>{row.month}<NumberInput min="0" max="258" step="1" aria-label={`Yellow cert spending ${row.month}`} value={certSpending[row.month] ?? 0} onChange={e => setCertSpending(value => ({ ...value, [row.month]: Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))) }))} /><span>{row.earned > 0 && <>~{row.earned} banner certs · </>}{row.recruited > 0 && <>~{row.recruited} recruitment certs · </>}{row.spent} certs → {row.pulls} pulls{row.short ? ` · ${row.short} certs short` : ''}</span></label>)}</div>
-        </details>}
+        {certShopOn && now && shopThrough && (
+          <CertShopPanel
+            settings={incomeSettings}
+            onChange={setIncomeSettings}
+            yellowHeld={readNumber(yellowCerts)}
+            greenCerts={greenCerts}
+            onGreenCertsChange={setGreenCerts}
+            certSpending={certSpending}
+            onCertSpendingChange={(month, amount) => setCertSpending(value => ({ ...value, [month]: amount }))}
+            yellowSummary={yellowShopAt(shopThrough)}
+            greenSummary={greenShopAt(shopThrough)}
+            monthlyRecruitYellow={projected?.recruitmentYellowAt(30 * DAY_MS) ?? 0}
+            monthlyRecruitGreen={projected?.recruitmentGreenAt(30 * DAY_MS) ?? 0}
+            imported={!!ownedPotentials}
+            walletLocked={walletLocked}
+          />
+        )}
 
         <dl className={workspace.fiveTerms}>
           <div><dt>Available now</dt><dd>{availableNow}</dd></div>
@@ -708,8 +784,24 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 {`${income.days} sign-ins × ${MONTHLY_CARD_DAILY_ORUNDUM} Orundum · ${card.cards} future renewals × ${MONTHLY_CARD_ORIGINITE} OP`}
                 {cardExpiresAt && <small className={`hint ${workspace.renewalDate}`}>Renewals follow the imported expiry ({formatDayMonthYear(cardExpiresAt.slice(0, 10))}).</small>}
               </>} pulls={monthlyCard ? (card.orundum + opForPulls(card.originitePrime) * ORUNDUM_PER_ORIGINITE) / ORUNDUM_PER_PULL : 0} off={!monthlyCard} />
-              <ReportRow what="Green cert shop" how={`${greenIncome.months} resets · 600 Orundum + 4 permits each`} pulls={greenIncome.orundum / ORUNDUM_PER_PULL + greenIncome.permits} off={!incomeSettings.greenCertificates} />
-              <ReportRow what="Yellow cert shop" how="planned monthly shop purchases" pulls={at?.certs ?? 0} off={!incomeSettings.certificates} />
+              <ReportRow
+                what="Green cert shop"
+                how={at?.greenShop
+                  ? at.greenShop.pulls > 0
+                    ? `${formatNumber(at.greenShop.orundum)} Orundum + ${at.greenShop.permits} permits · ${formatNumber(at.greenShop.spent)} certs spent`
+                    : `0 pulls · ${formatNumber(at.greenShop.left)} certs left`
+                  : 'off'}
+                pulls={at?.greenShop ? at.greenShop.orundum / ORUNDUM_PER_PULL + at.greenShop.permits : 0}
+                off={!incomeSettings.greenCertificates}
+              />
+              <ReportRow
+                what="Yellow cert shop"
+                how={at?.yellowShop
+                  ? `${formatNumber(at.yellowShop.spent)} certs spent · ${formatNumber(at.yellowShop.left)} left (${yellowOptions.mode === 'manual' ? 'manual' : 'wait for 258'})`
+                  : 'off'}
+                pulls={at?.yellowShop?.pulls ?? 0}
+                off={!incomeSettings.certificates}
+              />
               <tr className="pulls-report-sum"><th scope="row">Income</th><td>in whole pulls, with what you hold</td><td>{recurringGained}</td></tr>
             </tbody>
             <tbody>
