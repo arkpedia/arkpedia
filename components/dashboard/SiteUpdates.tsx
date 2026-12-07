@@ -431,8 +431,8 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
             savedLabel={locked ? TEXT.publishedBar : TEXT.savedBar} dirtyLabel={TEXT.dirty} idleLabel={TEXT.idle}
             onDiscard={() => { setContent(saved ? contentOf(saved) : EMPTY); setError(''); setMessage(''); setLanded(false); }}
             action={<>
-              <button className={(dirty ? 'primary' : 'ghost') + ' btn-sm'} type="submit" disabled={!complete || !dirty || busy || locked}>{doing === 'save' ? TEXT.saving : TEXT.save}</button>
-              <button className={(kept && !locked ? 'primary' : 'ghost') + ' btn-sm'} type="button" disabled={busy || !kept || locked} onClick={() => void publish()}>{doing === 'publish' ? TEXT.publishing : TEXT.publish}</button>
+              <button className="primary btn-sm" type="submit" disabled={!complete || !dirty || busy || locked}>{doing === 'save' ? TEXT.saving : TEXT.save}</button>
+              <button className="primary btn-sm" type="button" disabled={busy || !kept || locked} onClick={() => void publish()}>{doing === 'publish' ? TEXT.publishing : TEXT.publish}</button>
             </>} />
           <span className="visually-hidden" role="status">{message}</span>
         </form>

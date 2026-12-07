@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { managedPages, publicPageVisibility, type PageVisibilitySetting } from '../../lib/page-visibility/settings';
 import { defaultNavigation, type NavigationSettings } from '../../lib/nav/navigationSettings';
+import { adminNotices } from './admin-shell';
 import { setTheme } from './overlay-checks';
 
 const { href, title } = managedPages.ccb;
@@ -112,6 +113,8 @@ test('admin can schedule a page to appear and disappear from public discovery', 
   await editor.getByLabel('Hide at (UTC)').fill('2026-12-01T16:02');
   await save.click();
   await expect(editor.getByRole('status')).toHaveText('Page visibility saved.');
+  // Each save is announced from the server's answer, newest first; a refused draft adds none.
+  expect(await adminNotices(page)).toEqual([`${title}: schedule saved`, `${title} is unlisted`, `${title} is listed`]);
   expect(setting.showAt).toBe(start + 60_000);
   expect(setting.hideAt).toBe(start + 120_000);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
@@ -175,6 +178,7 @@ for (const theme of ['dark', 'light'] as const) test(`Admin navigation updates t
   await editor.getByRole('button', { name: 'Move page up' }).click();
   await editor.getByRole('button', { name: 'Save navigation' }).click();
   await expect(editor.getByText('Navigation saved.', { exact: true })).toBeVisible();
+  expect(await adminNotices(page)).toEqual(['Menu layout saved']);
   expect(navigation.layout.groups[1].label).toBe('Archive');
   expect(navigation.layout.items.find(row => row.href === '/operators')).toMatchObject({ label: 'Operator index', group: 'guides' });
   const visibility = page.getByRole('form', { name: 'Operators', exact: true });
@@ -190,6 +194,7 @@ for (const theme of ['dark', 'light'] as const) test(`Admin navigation updates t
   await editor.getByRole('button', { name: 'Operator index', exact: true }).click();
   await expect(visibility.getByText('Unlisted now', { exact: true })).toBeVisible();
   await changeListing('Listed');
+  expect(await adminNotices(page)).toEqual(['Operators is listed', 'Operators is unlisted', 'Menu layout saved']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Open navigation menu' }).click();
   await expect(page.getByRole('button', { name: 'Archive', exact: true })).toBeVisible();

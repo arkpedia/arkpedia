@@ -32,14 +32,14 @@
 .mocks { display: flex; align-items: start; gap: 8px; }
 .mock { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 5px; flex: 1 1 0; min-width: 0; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg); }
 .mock[data-kind="menu"] { flex: 0 0 34%; }
-.mockBar { height: 5px; border-radius: 2px; background: var(--line); }
-.mockLine, .mockTitle { height: 4px; border-radius: 2px; background: var(--line-soft); }
+.mockBar { height: 5px; background: var(--line); }
+.mockLine, .mockTitle { height: 4px; background: var(--line-soft); }
 .mockTitle { width: 45%; height: 6px; background: var(--line); }
 .mockRow { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); align-items: center; gap: 6px; }
 .mockRow .mockTitle { width: 100%; }
 .mockBlocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.mockBlocks span { height: 16px; border-radius: 2px; background: var(--line-soft); }
-.mockSlot { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-width: 0; min-height: 22px; overflow: hidden; border: 1px dashed var(--line); border-radius: 2px; font-size: 0.62rem; line-height: 1.2; text-align: center; color: var(--text-faint); }
+.mockBlocks span { height: 16px; background: var(--line-soft); }
+.mockSlot { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-width: 0; min-height: 22px; overflow: hidden; border: 1px dashed var(--line); font-size: 0.62rem; line-height: 1.2; text-align: center; color: var(--text-faint); }
 .mockSlot[data-on] { border-style: solid; border-color: var(--teal); }
 .mockSlot img { display: block; width: 100%; min-width: 0; height: 100%; object-fit: cover; }
 

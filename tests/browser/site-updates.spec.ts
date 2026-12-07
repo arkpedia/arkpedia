@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAdminView, pickAdminView } from './admin-shell';
+import { adminNotices, expectAdminView, pickAdminView } from './admin-shell';
 import { setTheme } from './overlay-checks';
 import type { SiteUpdate, UpdateDraft } from '@/lib/site-updates/types';
 
@@ -189,6 +189,8 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(queue.getByRole('button', { name: title })).toHaveAttribute('aria-pressed', 'true');
+  // A save is announced once the server has answered; a preview and a view change are not.
+  expect(await adminNotices(page)).toEqual(['Draft saved']);
 
   await whatsNew();
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
@@ -204,9 +206,11 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   const confirm = page.getByRole('dialog', { name: 'Publish this update?' });
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(saved).toBeVisible();
+  expect(await adminNotices(page)).toEqual(['Draft saved']);
   await page.getByRole('button', { name: 'Publish update', exact: true }).click();
   await confirm.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Published update', exact: true })).toBeFocused();
+  expect(await adminNotices(page)).toEqual(['Announcement published', 'Draft saved']);
   await expect(saved).toHaveCount(0);
   await expect(queue.getByRole('button', { name: original.title })).toBeVisible();
   await page.getByText('Published updates', { exact: true }).click();
