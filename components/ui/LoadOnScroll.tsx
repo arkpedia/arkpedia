@@ -20,14 +20,14 @@ function scrollBox(el: HTMLElement): HTMLElement | null {
  * the batch still comes before the reader reaches it. A tab or keyboard focus that moves to
  * the last item scrolls it into view, so keyboard readers load the next batch the same way.
  */
-export default function LoadOnScroll({ shown, total, onMore, inline = false }: { shown: number; total: number; onMore: () => void; inline?: boolean }) {
+export default function LoadOnScroll({ shown, total, onMore, inline = false, paused = false }: { shown: number; total: number; onMore: () => void; inline?: boolean; paused?: boolean }) {
   const ref = useRef<HTMLElement | null>(null);
   const more = useRef(onMore);
   more.current = onMore;
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || shown >= total) return;
+    if (!el || paused || shown >= total) return;
     // A fresh observer for every batch: when the new batch still ends within reach (a tall
     // screen), it reports at once and the next batch follows.
     const observer = new IntersectionObserver(entries => {
@@ -37,7 +37,7 @@ export default function LoadOnScroll({ shown, total, onMore, inline = false }: {
     }, { root: scrollBox(el), rootMargin: `${AHEAD} 0px` });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [shown, total, inline]);
+  }, [shown, total, inline, paused]);
 
   if (shown >= total) return null;
   const attach = (element: HTMLElement | null) => { ref.current = element; };

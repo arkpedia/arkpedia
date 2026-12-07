@@ -64,6 +64,7 @@ import { allFreeRewards, canonicalEventWelfare, eventRewardOperators, eventWelfa
 import { computeRewardTotals, stockLimit, type ResolvedRewardItem, type ResolvedRewardStore, type RewardTotal } from '@/lib/events/rewardTotals';
 import { eventExtras, furniturePieceSource, NO_EXTRAS, tableRewardStores, TABLE_REWARD_LABEL } from '@/lib/events/tableRewards';
 import { ALL_TAB, eventLink, EXTRA_TABS, readEventLink, rewardTabsFor, shownRewardTab } from '@/lib/events/rewardTabs';
+import { EVENT_SECTIONS, isScrollInterruptionKey, isSectionAfterSkins, shouldPauseSkinsLoadOnScroll, type EventSectionKey } from '@/lib/events/eventSections';
 import { eventTitle, isRerun } from '@/lib/events/eventName.mjs';
 import { furnitureKey } from '@/lib/events/furnitureName.mjs';
 import { announcedEventRewards, resolveTicketAcquisitionFromProps } from '@/lib/events/ticketAcquisition';
@@ -147,23 +148,7 @@ interface Props {
   returningChibis?: DormOperatorChibi[];
 }
 
-type SectionKey = 'overview' | 'banner' | 'furniture' | 'rewards' | 'skins' | 'packs' | 'news' | 'pvs';
-
-// Events only expose sections with content. Furniture sits directly after Operators.
-const SECTIONS: { key: SectionKey; label: string }[] = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'banner', label: 'Operators' },
-  { key: 'furniture', label: 'Furniture' },
-  { key: 'rewards', label: 'Rewards' },
-  { key: 'skins', label: 'Skins' },
-  { key: 'packs', label: 'Packs' },
-  /* The rest of the event's official announcement: a Sanity limit raised, a recruitment pool, a
-     store's redeemables, a Kernel Locating banner (build-event-rewards.mjs `news`). */
-  { key: 'news', label: 'News' },
-  /* The event's PVs and the official videos made for it, from official channels
-     (YouTube for Global, Bilibili for CN-only events): a thumbnail each until the reader presses play. */
-  { key: 'pvs', label: 'PVs' },
-];
+type SectionKey = EventSectionKey;
 
 const INITIAL_SKIN_BATCH = 12;
 
@@ -325,13 +310,28 @@ export default function EventDetailPage({
     news: news.length + board.length > 0,
     pvs: videos.length > 0,
   };
-  const sections = SECTIONS.filter(({ key }) => availableSections[key]);
+  const sections = EVENT_SECTIONS.filter(({ key }) => availableSections[key]);
   const [activeSection, setActiveSection] = useState<SectionKey | null>(sections[0]?.key ?? null);
+  const [jumpTarget, setJumpTarget] = useState<SectionKey | null>(null);
   const [navStuck, setNavStuck] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const navSentinelRef = useRef<HTMLDivElement>(null);
   const stickyNavRef = useRef<HTMLDivElement>(null);
+  const jumpTargetRef = useRef<SectionKey | null>(null);
+  const jumpCleanupRef = useRef<(() => void) | null>(null);
+  const skinsLoadPaused = shouldPauseSkinsLoadOnScroll(activeSection, jumpTarget);
+  const skinsLoadPausedRef = useRef(skinsLoadPaused);
+  skinsLoadPausedRef.current = skinsLoadPaused;
   const hold = useSwitchHold(name);
+
+  const clearJumpLock = useCallback(() => {
+    jumpCleanupRef.current?.();
+    jumpCleanupRef.current = null;
+    jumpTargetRef.current = null;
+    setJumpTarget(null);
+  }, []);
+
+  useEffect(() => clearJumpLock, [clearJumpLock, name]);
 
   useEffect(() => {
     const sentinel = navSentinelRef.current;
@@ -348,14 +348,49 @@ export default function EventDetailPage({
     return () => observer.disconnect();
   }, [name, sections.length]);
 
-  const scrollToSection = useCallback((key: SectionKey, behavior: ScrollBehavior = 'smooth') => {
-    const target = document.getElementById(`event-section-panel-${key}`);
-    if (!target) return;
+  const startSectionJump = useCallback((next: SectionKey, behavior: ScrollBehavior = 'smooth') => {
+    jumpCleanupRef.current?.();
+    jumpCleanupRef.current = null;
+    jumpTargetRef.current = next;
+    if (isSectionAfterSkins(next)) skinsLoadPausedRef.current = true;
+    setJumpTarget(next);
+    setActiveSection(next);
+
+    const target = document.getElementById(`event-section-panel-${next}`);
+    if (!target) {
+      clearJumpLock();
+      return;
+    }
     const siteNavHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
     const stickyHeight = stickyNavRef.current?.getBoundingClientRect().height || 44;
     const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - siteNavHeight - stickyHeight - 12);
+    const maxTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    if (Math.abs(window.scrollY - Math.min(top, maxTop)) <= 1) {
+      clearJumpLock();
+      return;
+    }
+
+    const onDone = () => clearJumpLock();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isScrollInterruptionKey(event.key)) clearJumpLock();
+    };
+    const timer = window.setTimeout(onDone, behavior === 'smooth' ? 1500 : 200);
+
+    window.addEventListener('scrollend', onDone, { once: true });
+    window.addEventListener('wheel', onDone, { passive: true });
+    window.addEventListener('touchstart', onDone, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+
+    jumpCleanupRef.current = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scrollend', onDone);
+      window.removeEventListener('wheel', onDone);
+      window.removeEventListener('touchstart', onDone);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+
     window.scrollTo({ top, behavior });
-  }, []);
+  }, [clearJumpLock]);
 
   const activeImage = shownImages[0];
   const displayTitle = eventTitle(name).replace(/\s+Rerun$/i, '');
@@ -369,9 +404,8 @@ export default function EventDetailPage({
      an announcement has no All and opens on its first tab. */
   const activeRewardTab = shownRewardTab(chosenRewardTab, rewardTabs) ?? ALL_TAB;
   function jumpToSection(next: SectionKey) {
-    setActiveSection(next);
     setLink(eventLink(next, activeRewardTab, rewardTabs));
-    scrollToSection(next, 'smooth');
+    startSectionJump(next, 'smooth');
   }
   function changeRewardTab(next: string) {
     hold.capture();
@@ -383,18 +417,29 @@ export default function EventDetailPage({
      select any reward sub-tab and jump smoothly to the target section. */
   useEffect(() => {
     const sectionKeys = sections.map((s) => s.key);
+    let pendingFrame = 0;
     const follow = (instant = false) => {
       const link = readEventLink(window.location.hash, sectionKeys, rewardTabs);
       if (!link) return;
+      jumpTargetRef.current = link.section;
+      if (isSectionAfterSkins(link.section)) skinsLoadPausedRef.current = true;
+      setJumpTarget(link.section);
       setActiveSection(link.section);
       if (link.rewardTab !== undefined) setRewardTab(link.rewardTab);
-      requestAnimationFrame(() => scrollToSection(link.section, instant ? 'auto' : 'smooth'));
+      cancelAnimationFrame(pendingFrame);
+      pendingFrame = requestAnimationFrame(() => {
+        pendingFrame = 0;
+        startSectionJump(link.section, instant ? 'auto' : 'smooth');
+      });
     };
     if (window.location.hash) follow(true);
     else setActiveSection(sections[0]?.key ?? null);
     const onHash = () => follow(false);
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    return () => {
+      cancelAnimationFrame(pendingFrame);
+      window.removeEventListener('hashchange', onHash);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name]);
 
@@ -405,9 +450,10 @@ export default function EventDetailPage({
     if (!root || sections.length <= 1) return;
     let frame = 0;
     const updateSection = () => {
-      if (frame) return;
+      if (jumpTargetRef.current !== null || frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
+        if (jumpTargetRef.current !== null) return;
         const siteNavHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
         const stickyHeight = stickyNavRef.current?.getBoundingClientRect().height || 44;
         const edge = siteNavHeight + stickyHeight + 28;
@@ -936,7 +982,12 @@ export default function EventDetailPage({
                       <LoadOnScroll
                         shown={Math.min(shownSkinsCount, orderedSkins.length)}
                         total={orderedSkins.length}
-                        onMore={() => setShownSkinsCount((count) => count + INITIAL_SKIN_BATCH)}
+                        paused={skinsLoadPaused}
+                        onMore={() => {
+                          if (!skinsLoadPausedRef.current) {
+                            setShownSkinsCount((count) => count + INITIAL_SKIN_BATCH);
+                          }
+                        }}
                       />
                     </>
                   );
