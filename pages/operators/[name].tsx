@@ -1,4 +1,5 @@
 import { videoWatchUrl } from '@/lib/dashboard/videoPlacements';
+import { hasMusicClaimRisk } from '@/lib/music/claimRisk';
 import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import { completeOperatorText } from '@/lib/operators/operatorTextServer';
 import TranslationNote from '@/components/operators/TranslationNote';
@@ -979,7 +980,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             <OperatorChibi key={operator.name} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
             <div className={pageStyles.artworkCaptionRow}>
               <OperatorArtworkCaption operator={operator.name} appearances={appearances} activeIndex={shownIndex} prices={skinObtainByLabel} />
-              {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && epTrack.copyright} onClick={() => music.playFirst(epTrack.id)}>{text('page.playEp')}</button>}
+              {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && hasMusicClaimRisk({ id: epTrack.id, copyright: epTrack.copyright }, music.streamSafe)} onClick={() => music.playFirst(epTrack.id)}>{text('page.playEp')}</button>}
             </div>
             <OperatorAppearancePicker key={operator.name} operator={operator.name} appearances={appearances} activeIndex={activeIndex}
               onSelect={selectAppearance} onWarm={setWarmIndex} rotating={rotating} onRotationChange={setRotating} />
