@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ContentImg } from '@/components/content/ContentImage';
 import { RewardAmount } from '@/components/pulls/RewardAmount';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { EmptyState, Skeleton, StatusPill, StepTrack, type TrackStep } from './admin/AdminKit';
@@ -173,7 +174,9 @@ export default function SkinShopReview({ sample = false }: { sample?: boolean })
       <section className={`panel ${styles.panel}`} aria-labelledby="skin-shop-prices">
         <h3 id="skin-shop-prices">CN outfit prices ({candidate.prices.length})</h3>
         {candidate.prices.length ? <ul className={styles.prices}>{candidate.prices.map(price => <li key={`${price.operator}:${price.name}:${price.source}`}>
-          <OperatorFace record={faces.get(price.operator)} size={36} />
+          {/* The outfit itself where the release has its art; its owner's face otherwise. */}
+          {price.image ? <span className={styles.outfit}><ContentImg src={price.image} alreadyPinned={price.image.startsWith('https://')} alt="" width={56} height={56} /></span>
+            : <span className={styles.outfit}><OperatorFace record={faces.get(price.operator)} size={56} /></span>}
           <span>{price.operator} · {price.name}</span>
           <a className="ghost btn-sm" href={price.source} target="_blank" rel="noreferrer"
             aria-label={`${price.operator} · ${price.name}, ${price.op} OP. Open price source`}>

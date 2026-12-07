@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import type { D1Database } from '@cloudflare/workers-types';
-import { applyShopReview, nextZurichNoon, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
+import { reviewStatus, applyShopReview, nextZurichNoon, type ShopReviewCandidate } from '@/lib/skin-shop-review/model';
 import { observeShopReview, updateShopReview } from '@/lib/skin-shop-review/server';
 
 const time = (value: string) => Date.parse(value);
@@ -75,4 +75,23 @@ test('the shared planner overlay only adds active outfits and preserves the Glob
   assert.deepEqual(applyShopReview([], [], first).catalogue.map(skin => skin.op), [21]);
   const localized = { ...first.catalogue[0], id: 'Tragodia / Global name', op: 18 };
   assert.deepEqual(applyShopReview([localized], [], first).catalogue, [localized]);
+});
+
+test('the review is sent each priced outfit with its art, and none of the catalogue', () => {
+  const price = { operator: 'Tragodia', name: '真我自扼', op: 21, source: 'https://example.org/price' };
+  const other = { operator: 'Tragodia', name: 'Another outfit', op: 18, source: 'https://example.org/other' };
+  const candidate: ShopReviewCandidate = {
+    ...first, prices: [price, other],
+    catalogue: [
+      { id: 'Tragodia / 真我自扼', skinId: 'char_fixture@1', operator: 'Tragodia', name: '真我自扼', op: 21, image: '/six-star-skins/Tragodia%20-%20x.webp' },
+      // The same outfit name under another operator is another outfit.
+      { id: 'Someone / Another outfit', skinId: 'char_fixture@2', operator: 'Someone', name: 'Another outfit', op: 18, image: '/six-star-skins/Someone.webp' },
+    ],
+  };
+  const status = reviewStatus(candidate, null, 5, false);
+  assert.deepEqual(status.candidate, {
+    id: candidate.id, preparedAt: candidate.preparedAt, entries: [],
+    prices: [{ ...price, image: '/six-star-skins/Tragodia%20-%20x.webp' }, { ...other, image: null }],
+  });
+  assert.equal(reviewStatus(null, 'live', null, true).candidate, null);
 });
