@@ -317,6 +317,9 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
   }
 
   const message = error && <p role="alert" className="notice notice-danger">{error}</p>;
+  // A failed publication is explained on the release's own card, which is then the alert:
+  // the same sentence above the page as well would say it twice and push the queue down.
+  const failureOnCard = !!failure && failure.source === entry?.source && failure.message === error;
   const history = useMemo(() => sortHistory(data?.entries.filter(archived) ?? []), [data]);
   const liveEntry = useMemo(() => {
     const published = history.filter(row => row.state === 'published');
@@ -391,7 +394,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       : 'Checks or staging did not complete cleanly. Inspect the commit on GitHub.';
 
   return <Workspace className={styles.workspace} aria-label="Release queue">
-    {dialog !== 'queue' && message}
+    {dialog !== 'queue' && !failureOnCard && message}
     {demo && <p className="notice">Preview demo. Drafts and publication are simulated in this browser.</p>}
     {data ? <>
       <div className={styles.toolbar}>
@@ -566,7 +569,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
             <span><strong>This release is live.</strong> {demo ? 'The demo marked it published.' : 'Production confirmed the new build.'}</span>
             <a className="ghost btn-sm" href={LIVE_ORIGIN} target="_blank" rel="noreferrer">Open live site <ExternalLinkIcon /></a>
           </p>}
-          {failure?.source === entry.source && <div className={`notice notice-danger ${styles.failure}`}>
+          {failure?.source === entry.source && <div role="alert" className={`notice notice-danger ${styles.failure}`}>
             <p><strong>Not published.</strong> {failure.message}</p>
             <p>{entry.state === 'publishing' ? 'Use Check status to ask production again.'
               : ready ? 'Nothing was queued twice: use Publish release to try again.'
