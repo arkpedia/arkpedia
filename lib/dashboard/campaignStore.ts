@@ -170,6 +170,15 @@ export async function readRotationPlans(db: D1Database): Promise<RotationPlans> 
   return Object.fromEntries(results.map(row => [row.placement, { revision: row.revision, turns: JSON.parse(row.turns) }]));
 }
 
+export interface RotationChange { slot: RotationSlot; actor: string; updatedAt: string }
+
+/** When each slot's rotation was last saved, and by whom: Admin's overview feed. */
+export async function recentRotationChanges(db: D1Database): Promise<RotationChange[]> {
+  const { results } = await db.prepare('SELECT placement AS slot, editor AS actor, updated_at AS updatedAt FROM sponsor_rotations ORDER BY updated_at DESC, placement')
+    .all<RotationChange>();
+  return results;
+}
+
 export async function saveRotation(db: D1Database, actor: string, slot: unknown, revision: unknown, turns: unknown) {
   if (!isRotationSlot(slot) || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0 || !validTurns(turns)) {
     throw new InvalidEdit('Choose a valid rotation and whole seconds from 1 to 3600 for each banner.');

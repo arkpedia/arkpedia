@@ -11,6 +11,16 @@ export async function readGuideEdits(db: D1Database, id: string): Promise<GuideE
   return results.map(row => ({ field: row.field, revision: row.revision, value: row.value_json ? JSON.parse(row.value_json) : null }));
 }
 
+export interface GuideChange { operatorId: string; field: string; customized: boolean; actor: string; updatedAt: string }
+
+/** The guide fields last published or restored, newest first: Admin's overview feed. */
+export async function recentGuideChanges(db: D1Database, limit: number): Promise<GuideChange[]> {
+  const { results } = await db.prepare(`SELECT operator_id AS operatorId, field, value_json IS NOT NULL AS customized,
+    editor AS actor, updated_at AS updatedAt FROM operator_guide_edits ORDER BY updated_at DESC, operator_id, field LIMIT ?`)
+    .bind(limit).all<Omit<GuideChange, 'customized'> & { customized: number }>();
+  return results.map(row => ({ ...row, customized: row.customized === 1 }));
+}
+
 export async function saveGuideEdit(db: D1Database, id: string, field: string, revision: number, value: GuideValue | null, actor: string) {
   const json = value === null ? null : JSON.stringify(value);
   const statement = revision === 0

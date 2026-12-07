@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 export type AdminImpact = 'instant' | 'minutes' | 'staged';
 
 export type AdminViewKey =
+  | 'overview'
   | 'queue' | 'announcements' | 'maintenance'
   | 'guides' | 'videos' | 'skin-planner' | 'offline-events'
   | 'polls'
@@ -31,6 +32,9 @@ const svg = (path: JSX.Element): JSX.Element => (
  * one panel in CampaignDashboard.
  */
 export const ADMIN_VIEWS: readonly AdminView[] = [
+  { key: 'overview', group: 'Home', label: 'Overview', tab: 'overview',
+    icon: svg(<><rect x="3" y="3" width="8" height="10" rx="1.500" /><rect x="13" y="3" width="8" height="6" rx="1.500" /><rect x="13" y="11" width="8" height="10" rx="1.500" /><rect x="3" y="15" width="8" height="6" rx="1.500" /></>) },
+
   { key: 'queue', group: 'Publish', label: 'Release queue', tab: 'releases', impact: 'staged',
     icon: svg(<><path d="M12 3v12" /><path d="m7 8 5-5 5 5" /><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></>) },
   { key: 'announcements', group: 'Publish', label: 'Announcements', tab: 'releases', view: 'announcements',
@@ -74,6 +78,9 @@ const one = (value: string | string[] | undefined) => (typeof value === 'string'
  * The view an address names. Every address Admin has ever written resolves: `tab=updates`
  * (Announcements), `tab=visibility` (Unlisted pages), `tab=releases&view=…`,
  * `tab=navigation&view=unlisted`, and a bare `history=` (a campaign's history).
+ *
+ * The bare address, and one whose `tab` names nothing, opens the overview: Admin's home.
+ * `tab=releases` has always meant the release queue and still does.
  */
 export function resolveAdminView(query: Query): AdminViewKey {
   const tab = one(query.tab);
@@ -86,7 +93,7 @@ export function resolveAdminView(query: Query): AdminViewKey {
   if (tab === 'navigation') return view === 'unlisted' ? 'unlisted' : 'menu';
   if (tab === 'guides' || tab === 'videos' || tab === 'polls' || tab === 'maintenance'
     || tab === 'campaigns' || tab === 'rotation' || tab === 'recent') return tab;
-  return one(query.history) ? 'campaigns' : 'queue';
+  return one(query.history) ? 'campaigns' : 'overview';
 }
 
 /** The query a view's sidebar link writes. */

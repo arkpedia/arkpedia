@@ -18,6 +18,7 @@ const NavigationEditor = dynamic(() => import('@/components/dashboard/Navigation
 const SkinShopReview = dynamic(() => import('@/components/dashboard/SkinShopReview'), { ssr: false });
 const SiteUpdates = dynamic(() => import('@/components/dashboard/SiteUpdates'), { ssr: false });
 const OfflineEvents = dynamic(() => import('@/components/dashboard/OfflineEvents'), { ssr: false });
+const AdminOverview = dynamic(() => import('@/components/dashboard/AdminOverview'), { ssr: false });
 
 export interface DashboardProps { catalog: Catalog | null; historyId?: string; sample?: boolean; sampleReleases?: ReleaseQueueClient }
 
@@ -62,6 +63,9 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
 
   return <AdminShell title={sample ? 'Admin Preview' : 'Arkpedia admin'} current={current} pathname={router.pathname} onSelect={selectView}
     banner={sample ? <p className="notice">This Preview uses sample data. Draft edits stay in this tab.</p> : undefined}>
+    <div {...adminPanelProps('overview')} hidden={!shown('overview')}>
+      {kept('overview') && inRelease(<AdminOverview active={shown('overview')} sample={sample} releases={sampleReleases} campaigns={catalog} />)}
+    </div>
     <div {...adminPanelProps('queue')} hidden={!shown('queue')}>
       {kept('queue') && <ReleaseQueue client={sampleReleases} demo={sample} />}
     </div>

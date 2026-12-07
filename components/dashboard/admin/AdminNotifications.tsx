@@ -29,6 +29,10 @@ const LogContext = createContext<LogState>({ log: [], unseen: 0, markSeen: () =>
 /** Report the outcome of a save, a publish or a failure. Every Admin view uses this one. */
 export const useAdminNotify = () => useContext(NotifyContext);
 
+/** The newest notice's number, 0 before the first: it changes each time a view reports an
+ *  outcome, which is when Admin's counts may have changed. */
+export const useLatestNotice = () => useContext(LogContext).log[0]?.id ?? 0;
+
 function readLog(): LoggedNotice[] {
   try {
     const rows = JSON.parse(sessionStorage.getItem(LOG_KEY) ?? '[]') as LoggedNotice[];

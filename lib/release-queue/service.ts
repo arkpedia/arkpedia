@@ -1,6 +1,6 @@
 import type { ReleaseGateway } from './github';
 import type { ReleaseStore } from './store';
-import { matchesStagedReview, type ReleaseCandidate, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData } from './types';
+import { matchesStagedReview, overtakenReleases, type ReleaseCandidate, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData } from './types';
 
 export class ReleaseConflict extends Error {}
 
@@ -12,21 +12,8 @@ export function releaseQueue(store: ReleaseStore, gateway: ReleaseGateway) {
   async function archiveIncludedBuilds(entries: ReleaseEntry[], current?: string, liveSource?: string | null): Promise<ReleaseEntry[]> {
     const stale = entries.filter(row => row.source !== current && ['queued', 'needs_review'].includes(row.state));
     if (!stale.length) return entries;
-    const latestPublishedAt = entries.reduce<number | null>(
-      (latest, row) => row.state === 'published' && typeof row.updatedAt === 'number'
-        ? (latest === null ? row.updatedAt : Math.max(latest, row.updatedAt))
-        : latest,
-      null,
-    );
-    const archived = new Set<string>();
-    const toCheck: ReleaseEntry[] = [];
-    for (const row of stale) {
-      if ((gateway.staged && !row.version) || (latestPublishedAt !== null && typeof row.updatedAt === 'number' && row.updatedAt < latestPublishedAt)) {
-        archived.add(row.source);
-      } else {
-        toCheck.push(row);
-      }
-    }
+    const archived = overtakenReleases(entries, current, !!gateway.staged);
+    const toCheck = stale.filter(row => !archived.has(row.source));
     const candidates = toCheck.slice(0, 8);
     if (candidates.length) {
       const resolvedLive = liveSource !== undefined

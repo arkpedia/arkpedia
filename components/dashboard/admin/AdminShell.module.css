@@ -15,6 +15,13 @@
 .link[aria-current="page"]::before { transform: scaleY(1); }
 .linkIcon { display: inline-flex; flex: none; width: 20px; height: 20px; }
 .linkIcon svg { width: 100%; height: 100%; }
+/* What waits in a view, at the link's end. It sits over the link without being part of it,
+   so a press on the number still opens the view. */
+.item { position: relative; }
+.badge { position: absolute; inset-block: 0; inset-inline-end: 10px; display: grid; place-items: center; height: 20px; min-width: 20px; margin-block: auto; padding-inline: 5px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent); border-radius: var(--radius-control); background: var(--panel); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; line-height: 1; color: var(--amber); pointer-events: none; }
+.badge[data-tone="danger"] { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
+.badge[data-tone="muted"] { border-color: var(--line); color: var(--text-dim); }
+.item:has(.badge) .link { padding-inline-end: 40px; }
 
 /* Never shorter than the window: a view swapped for a shorter one cannot pull the
    document's end above the editor's scroll position. */

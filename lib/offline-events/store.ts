@@ -10,6 +10,15 @@ export async function listOfflineEventDrafts(db: D1Database): Promise<OfflineEve
   return results.map(({ payload, ...draft }) => ({ ...draft, event: JSON.parse(payload) }));
 }
 
+export interface OfflineEventChange { id: string; name: string; publishedAt: number | null; updatedAt: number; actor: string }
+
+/** The offline events last imported, saved or published, newest first: Admin's overview feed. */
+export async function recentOfflineEventChanges(db: D1Database, limit: number): Promise<OfflineEventChange[]> {
+  const { results } = await db.prepare(`SELECT id, json_extract(payload, '$.name') AS name, published_at AS publishedAt,
+    updated_at AS updatedAt, actor FROM offline_events ORDER BY updated_at DESC, id LIMIT ?`).bind(limit).all<OfflineEventChange>();
+  return results;
+}
+
 export async function readOfflineEventDraft(db: D1Database, id: string): Promise<OfflineEventDraft | null> {
   const row = await db.prepare(`SELECT id, revision, published_at AS publishedAt, payload
     FROM offline_events WHERE id = ?`).bind(id).first<Row>();

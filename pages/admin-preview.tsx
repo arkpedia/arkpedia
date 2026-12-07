@@ -21,6 +21,8 @@ import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigation
 import { defaultPageVisibility, managedPages, type ManagedPage, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
 import { defaultPollSettings, type PollSettings } from '@/lib/polls/settings';
 import { PREVIEW_ORIGIN } from '@/lib/release-queue/types';
+import type { AdminSummary, SummaryFeedRow } from '@/lib/dashboard/summary';
+import type { ShopReviewStatus } from '@/lib/skin-shop-review/model';
 
 const campaign: SponsorCampaign = {
   id: 'lootbar-violet-orchid', sponsor: 'LootBar', status: 'active', url: 'https://www.lootbar.com/shop/kukkikaze',
@@ -146,6 +148,23 @@ async function loadSampleGuide(name: string): Promise<GuideDocument> {
   return op?.name ? { name: op.name, operator: guideOperator(op), fields: guideFields(op, []) } : createSampleGuide(name);
 }
 
+const SAMPLE_ACTOR = 'Sample editor';
+const MINUTE = 60_000;
+
+/** The sample's recent changes: a few from before this tab opened, then whatever is saved in it. */
+function sampleFeed(now: number): SummaryFeedRow[] {
+  const row = (minutes: number, rest: Omit<SummaryFeedRow, 'at' | 'actor'>): SummaryFeedRow => ({ ...rest, at: now - minutes * MINUTE, actor: SAMPLE_ACTOR });
+  return [
+    row(12, { kind: 'guide-edited', subject: 'Surtr', detail: 's3', operator: true }),
+    row(130, { kind: 'release-queued', subject: 'Sample planner and schedule update', detail: '#172' }),
+    row(310, { kind: 'campaign-saved', subject: campaign.id, campaign: campaign.id, detail: 'Page artwork' }),
+    row(26 * 60, { kind: 'release-published', subject: 'Skin Planner shop dates', detail: '#171' }),
+    row(50 * 60, { kind: 'announcement-draft', subject: 'Sample site update' }),
+    row(75 * 60, { kind: 'video-saved', subject: 'Exusiai', detail: 'Sample showcase', operator: true }),
+    row(100 * 60, { kind: 'event-published', subject: 'Sample convention' }),
+  ];
+}
+
 /** No Preview request reaches the private dashboard APIs. */
 function createSampleRequest(): typeof fetch {
   let videos: ReturnType<typeof import('@/components/dashboard/videoPlacementsDemo').createVideoPlacementsDemo> | undefined;
@@ -222,8 +241,31 @@ function createSampleRequest(): typeof fetch {
   const campaigns = createSampleCampaigns();
   const drafts: UpdateDraft[] = [{ id: 'sample-update', revision: 1, publishedAt: null, images: [], major: false,
     title: 'Sample site update', body: 'Review the draft and open its preview before publishing.' }];
+  const feed = sampleFeed(Date.now());
+  const record = (row: Omit<SummaryFeedRow, 'at' | 'actor'>) => { feed.unshift({ ...row, at: Date.now(), actor: SAMPLE_ACTOR }); };
   return async (input, init) => {
     const url = new URL(String(input), 'https://preview.arkpedia.net');
+    // What waits in the sample, counted from the same in-tab state its views edit, so a
+    // save in one moves the sidebar's badge and the overview. Offline events keep their
+    // sample inside their own view, so the summary names them as not read.
+    if (url.pathname === '/api/dashboard/summary') {
+      const now = Date.now();
+      const queue = await releaseQueueDemo.load();
+      const builds = (state: string) => queue.entries.filter(entry => entry.state === state).length;
+      const review = await skinShopReviewDemo().json() as ShopReviewStatus;
+      const sponsors = await campaigns(new URL('/api/dashboard/campaigns', url)).json() as Catalog;
+      const summary: AdminSummary = {
+        checkedAt: now,
+        releases: { queued: builds('queued'), publishing: builds('publishing'), needsReview: builds('needs_review') },
+        announcements: { drafts: drafts.filter(draft => draft.publishedAt === null).length },
+        skinPlanner: { pending: !!review.candidate && review.candidate.id !== review.liveId, held: review.held, publishAt: review.publishAt },
+        campaigns: { drafts: sponsors.edits.filter(edit => edit.campaign?.status === 'draft').length },
+        pages: { scheduled: [...visibility.values()].filter(row => row.mode === 'scheduled' && Math.max(row.showAt ?? 0, row.hideAt ?? 0) > now).length },
+        unavailable: ['offlineEvents'],
+        ...(url.searchParams.get('feed') === '1' && { feed: feed.slice(0, 40) }),
+      };
+      return Response.json(summary);
+    }
     if (url.pathname === '/api/dashboard/videos') {
       videos ??= (await import('@/components/dashboard/videoPlacementsDemo')).createVideoPlacementsDemo();
       return videos(url, init);
@@ -286,6 +328,7 @@ function createSampleRequest(): typeof fetch {
         };
         doc = { ...doc, fields: doc.fields.map(f => (f.key === body.key ? updated : f)) };
         guides.set(name, doc);
+        record({ kind: updated.customized ? 'guide-edited' : 'guide-restored', subject: name, detail: body.key, operator: true });
         return Response.json({ ...updated, refreshed: true });
       }
       return Response.json(doc);
@@ -344,6 +387,7 @@ function createSampleRequest(): typeof fetch {
           if (idx === -1) return Response.json({ error: 'This draft changed.' }, { status: 409 });
           // Published in this tab only: the sample never writes to What's New.
           drafts[idx] = { ...drafts[idx], revision: command.revision + 1, publishedAt: Date.now() };
+          record({ kind: 'announcement-published', subject: drafts[idx].title });
           return Response.json(drafts[idx]);
         }
         if (command.action !== 'save') return Response.json({ error: 'This action is unavailable in the sample.' }, { status: 403 });
@@ -351,13 +395,22 @@ function createSampleRequest(): typeof fetch {
         const next: UpdateDraft = { ...command.content, id: command.id ?? crypto.randomUUID(), revision: command.revision + 1, publishedAt: null };
         if (existing === -1) drafts.unshift(next);
         else drafts[existing] = next;
+        record({ kind: 'announcement-draft', subject: next.title });
         return Response.json(next);
       }
       const id = url.searchParams.get('id');
       return id ? Response.json(drafts.find(draft => draft.id === id) ?? null)
         : Response.json(drafts.map(({ id, title, publishedAt }) => ({ id, title, publishedAt })));
     }
-    if (url.pathname === '/api/dashboard/campaigns') return campaigns(url, init);
+    if (url.pathname === '/api/dashboard/campaigns') {
+      const response = campaigns(url, init);
+      if (init?.method === 'POST' && response.ok) {
+        const body = JSON.parse(String(init.body)) as SampleCampaignSave;
+        if (body.action === 'rotation' && body.slot) record({ kind: 'rotation-saved', subject: body.slot });
+        else if (body.id) record({ kind: body.campaign ? 'campaign-saved' : 'campaign-removed', subject: body.id, campaign: body.id });
+      }
+      return response;
+    }
     return Response.json({ error: 'This action is unavailable in the sample.' }, { status: 404 });
   };
 }

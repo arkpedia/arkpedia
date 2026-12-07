@@ -8,6 +8,16 @@ export async function readVideoEdits(db: D1Database, target: string): Promise<Vi
   return result.results.map(row => ({ value: JSON.parse(row.value_json), revision: row.revision, removed: row.removed === 1 }));
 }
 
+export interface VideoChange { target: string; title: string; removed: boolean; actor: string; updatedAt: string }
+
+/** The video placements last changed, newest first: Admin's overview feed. */
+export async function recentVideoChanges(db: D1Database, limit: number): Promise<VideoChange[]> {
+  const { results } = await db.prepare(`SELECT target, json_extract(value_json, '$.title') AS title, removed,
+    editor AS actor, updated_at AS updatedAt FROM video_placement_edits ORDER BY updated_at DESC, target, video_id LIMIT ?`)
+    .bind(limit).all<Omit<VideoChange, 'removed'> & { removed: number }>();
+  return results.map(row => ({ ...row, removed: row.removed === 1 }));
+}
+
 export async function readerVideoEdits(target: string) {
   const db = dashboardDatabase(dashboardEnv());
   if (!db) return [];
