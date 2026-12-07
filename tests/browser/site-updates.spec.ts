@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectAdminView, pickAdminView } from './admin-shell';
 import { setTheme } from './overlay-checks';
 import type { SiteUpdate, UpdateDraft } from '@/lib/site-updates/types';
 
@@ -151,17 +152,9 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await page.goto('/game-modes');
   await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
   await openDashboard('tab=releases');
-  const sections = page.getByRole('tablist', { name: 'Admin sections' });
-  const releaseViews = page.getByRole('tablist', { name: 'Release views' });
-  const releaseQueueTab = releaseViews.getByRole('tab', { name: 'Queue', exact: true });
-  const announcements = releaseViews.getByRole('tab', { name: 'Announcements', exact: true });
-  await expect(sections.getByRole('tab', { name: 'Releases', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(sections.getByRole('tab', { name: 'Site updates', exact: true })).toHaveCount(0);
-  await expect(releaseQueueTab).toHaveAttribute('aria-selected', 'true');
-  await releaseQueueTab.focus();
-  await releaseQueueTab.press('ArrowRight');
-  await expect(announcements).toBeFocused();
-  await expect(announcements).toHaveAttribute('aria-selected', 'true');
+  // Announcements is its own entry in Admin's sidebar, beside the Release queue.
+  await expectAdminView(page, 'Release queue');
+  await pickAdminView(page, 'Announcements');
   await expect(page).toHaveURL(/tab=releases&view=announcements$/);
   const queue = page.getByRole('region', { name: 'Draft queue' });
   const title = 'A routine update for the planner';
@@ -190,9 +183,9 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await destination.close();
   await preview.getByRole('button', { name: 'Close', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await releaseQueueTab.click();
+  await pickAdminView(page, 'Release queue');
   await expect(page.getByRole('heading', { name: 'Release queue', exact: true })).toBeVisible();
-  await announcements.click();
+  await pickAdminView(page, 'Announcements');
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(title);
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(queue.getByRole('button', { name: title })).toHaveAttribute('aria-pressed', 'true');
@@ -200,8 +193,9 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await whatsNew();
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: original.title })).toHaveCount(0);
+  // The old address of the view still opens it.
   await openDashboard('tab=updates');
-  await expect(announcements).toHaveAttribute('aria-selected', 'true');
+  await expectAdminView(page, 'Announcements');
   const saved = queue.getByRole('button', { name: title });
   await saved.focus();
   await saved.press('Enter');
