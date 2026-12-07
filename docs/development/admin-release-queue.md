@@ -94,9 +94,11 @@ the Announcements history and public feed in the same database transaction as
 the release completion.
 
 The active queue shows candidates that can still be acted on. Release history
-contains published releases, earlier builds of the same PR, and stale builds
-whose exact commit GitHub confirms is already included in production. Archived
-entries retain their draft notes and metadata.
+contains published releases, earlier builds of the same PR, legacy non-versioned
+Preview-queue entries in staged mode, stale builds older than the latest
+published release, and stale builds whose exact commit GitHub confirms is
+already included in production. Archived entries retain their draft notes and
+metadata.
 
 Releases opens on Queue. Use Releases → Announcements for standalone drafts,
 image attachments, and published history. Saving a draft keeps it private until

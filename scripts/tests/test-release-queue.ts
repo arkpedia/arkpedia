@@ -122,7 +122,7 @@ function database() {
       return results;
     } catch (error) { sqlite.exec('ROLLBACK'); throw error; }
   } } as unknown as D1Database;
-  return { db, close: () => sqlite.close() };
+  return { db, sqlite, close: () => sqlite.close() };
 }
 
 test('a note is private until the confirmed release fingerprint is live', async () => {
@@ -561,5 +561,120 @@ test('staged snapshot ignores suggestion errors without failing the queue load',
     assert.equal(snap.previewSource, stagedSource);
     assert.equal(snap.readySource, null);
     assert.equal(snap.suggested, null);
+  } finally { close(); }
+});
+
+test('stale needs_review rows from earlier PRs archive once a newer release is published while recent failures stay visible', async () => {
+  const { db, sqlite, close } = database();
+  try {
+    const store = releaseStore(db);
+    const oldFailed = '1'.repeat(40);
+    const publishedSrc = '2'.repeat(40);
+    const recentFailed = '3'.repeat(40);
+    const version = 'a0000000-0000-4000-8000-000000000010';
+    const reviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
+
+    await store.queue({ ...candidate, source: oldFailed, pullRequest: 185, title: 'Old amended PR', version, reviewOrigin }, actor);
+    await store.start((await store.read(oldFailed))!, oldFailed, actor);
+    await store.needsReview((await store.read(oldFailed))!);
+    sqlite.prepare('UPDATE release_queue SET updated_at = ? WHERE source = ?').run(1_000, oldFailed);
+
+    await store.queue({ ...candidate, source: publishedSrc, pullRequest: 278, title: 'Latest published release', version, reviewOrigin }, actor);
+    await store.start((await store.read(publishedSrc))!, publishedSrc, actor);
+    await store.finish((await store.read(publishedSrc))!);
+    sqlite.prepare('UPDATE release_queue SET updated_at = ? WHERE source = ?').run(2_000, publishedSrc);
+
+    await store.queue({ ...candidate, source: recentFailed, pullRequest: 279, title: 'Recent failed release', version, reviewOrigin }, actor);
+    await store.start((await store.read(recentFailed))!, recentFailed, actor);
+    await store.needsReview((await store.read(recentFailed))!);
+    sqlite.prepare('UPDATE release_queue SET updated_at = ? WHERE source = ?').run(3_000, recentFailed);
+
+    assert.equal((await store.read(oldFailed))?.state, 'superseded');
+    assert.equal((await store.read(publishedSrc))?.state, 'published');
+    assert.equal((await store.read(recentFailed))?.state, 'needs_review');
+
+    const listed = await store.list();
+    assert.deepEqual(listed.map(row => [row.source, row.state]), [
+      [recentFailed, 'needs_review'],
+      [publishedSrc, 'published'],
+      [oldFailed, 'superseded'],
+    ]);
+
+    const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
+    const gateway: ReleaseGateway = {
+      enabled: true,
+      identity: async () => ({ source: publishedSrc, fingerprint }),
+      deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      // Simulate pre-rebase/amended SHAs that are NOT git ancestors of live main.
+      includesRelease: async () => false,
+      staged: {
+        buildStatus: async () => undefined,
+        ready: async () => null,
+        review: async () => { throw Error('unused'); },
+        activate: async () => { throw Error('unused'); },
+        verify: async () => 'pending',
+      },
+    };
+    const snap = await releaseQueue(store, gateway).snapshot();
+    assert.equal(snap.entries.find(row => row.source === oldFailed)?.state, 'superseded');
+    assert.equal(snap.entries.find(row => row.source === publishedSrc)?.state, 'published');
+    assert.equal(snap.entries.find(row => row.source === recentFailed)?.state, 'needs_review');
+  } finally { close(); }
+});
+
+test('staged snapshot archives legacy preview and older queued builds while keeping the ready build queued', async () => {
+  const { db, sqlite, close } = database();
+  try {
+    const store = releaseStore(db);
+    const legacyPreview = '4'.repeat(40);
+    const oldStaged = '5'.repeat(40);
+    const publishedSrc = '6'.repeat(40);
+    const currentReady = '7'.repeat(40);
+    const currentVersion = 'a0000000-0000-4000-8000-000000000020';
+    const previousVersion = 'a0000000-0000-4000-8000-000000000019';
+    const reviewOrigin = 'https://immutable-arkpedia.cloudflare-1ff.workers.dev';
+
+    // Legacy non-versioned Preview-queue row (even with a newer timestamp than published).
+    await store.queue({ ...candidate, source: legacyPreview, pullRequest: 185, title: 'Legacy Preview entry' }, actor);
+    sqlite.prepare('UPDATE release_queue SET updated_at = ? WHERE source = ?').run(4_000, legacyPreview);
+
+    // Older staged queued build from an earlier PR (not an ancestor of live main).
+    await store.queue({ ...candidate, source: oldStaged, pullRequest: 199, title: 'Stale staged build', version: 'a0000000-0000-4000-8000-000000000018', reviewOrigin }, actor);
+    sqlite.prepare('UPDATE release_queue SET updated_at = ? WHERE source = ?').run(1_000, oldStaged);
+
+    // Published production release.
+    await store.queue({ ...candidate, source: publishedSrc, pullRequest: 278, title: 'Live production release', version: previousVersion, reviewOrigin }, actor);
+    await store.start((await store.read(publishedSrc))!, publishedSrc, actor);
+    await store.finish((await store.read(publishedSrc))!);
+    sqlite.prepare('UPDATE release_queue SET updated_at = ? WHERE source = ?').run(2_000, publishedSrc);
+
+    // Current ready staged build.
+    const readyBuild = { ...candidate, source: currentReady, base: publishedSrc, pullRequest: 280, title: 'Current ready build', version: currentVersion, reviewOrigin };
+    await store.queue(readyBuild, actor);
+    sqlite.prepare('UPDATE release_queue SET updated_at = ? WHERE source = ?').run(3_000, currentReady);
+
+    let compareCalls = 0;
+    const legacy = async () => { throw Error('The legacy Preview path must not run.'); };
+    const gateway: ReleaseGateway = {
+      enabled: true,
+      identity: async () => ({ source: publishedSrc, fingerprint }),
+      deployment: legacy, review: legacy, main: legacy, advance: legacy, rejected: () => false,
+      includesRelease: async () => { compareCalls++; return false; },
+      staged: {
+        buildStatus: async () => undefined,
+        ready: async () => ({ ...readyBuild, previousVersion, checkRun: 280 }),
+        review: async () => readyBuild,
+        activate: async () => { throw Error('unused'); },
+        verify: async () => 'pending',
+      },
+    };
+
+    const snap = await releaseQueue(store, gateway).snapshot();
+    assert.equal(snap.readySource, currentReady);
+    assert.equal(snap.entries.find(row => row.source === currentReady)?.state, 'queued');
+    assert.equal(snap.entries.find(row => row.source === legacyPreview)?.state, 'superseded');
+    assert.equal(snap.entries.find(row => row.source === oldStaged)?.state, 'superseded');
+    assert.equal(snap.entries.find(row => row.source === publishedSrc)?.state, 'published');
+    assert.equal(compareCalls, 0);
   } finally { close(); }
 });
