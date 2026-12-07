@@ -5,7 +5,8 @@ import TranslationNote from '@/components/operators/TranslationNote';
 import CombatText, { CombatKeywords } from '@/components/operators/CombatText';
 import type { EditorialGuideEntry } from '@/lib/dashboard/operatorGuide';
 import { withOperatorGuides } from '@/lib/dashboard/operatorGuideStore';
-import { hasMasteryGuidance, hasMasteryPriority } from '@/lib/operators/skillRecommendation';
+import { hasMasteryPriority, masteryPriorityGroups } from '@/lib/operators/skillRecommendation';
+import { MasteryPriorityGrid, RecommendationBadge } from '@/components/operators/MasteryPriorities';
 import PageMeta from '@/components/layout/PageMeta';
 import { operatorJsonLd } from '@/lib/seo/structuredData';
 import BaseSkillText from '@/components/operators/BaseSkillText';
@@ -35,7 +36,7 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import type { SearchableOperatorRecord as SearchableOperator } from '@/lib/operators/operatorSearch';
 import type { Operator } from '@/lib/operators/operatorTextTypes';
-import { GuideEntry, SkillRecommendationEntry, SkillTechnique, getSkillList, getSkillCost, CostGroup, getWelfareInfo } from '@/lib/operators/operatorTypes';
+import { GuideEntry, SkillTechnique, getSkillList, getSkillCost, CostGroup, getWelfareInfo } from '@/lib/operators/operatorTypes';
 import { MEMBER_TO_UMBRELLA, UMBRELLA_DESCRIPTIONS, skillTechniques, talentTechniques } from '@/lib/techniques/autoTechniques';
 import { buildTechniqueGroups } from '@/lib/techniques/buildTechniqueGroups';
 import { SYNERGY_CLASS_NAMES, findSynergyMatches, isSynergyExcluded, namesContainingSynergyTerms } from '@/lib/techniques/synergyDetection';
@@ -244,26 +245,6 @@ function CostRow({ cost, order, promotion = false }: { cost: CostGroup | null | 
         </>
       ) : sorted.map(renderItem)}
     </div>
-  );
-}
-
-function RecommendationBadge({ entries }: { entries: SkillRecommendationEntry[] | null | undefined }) {
-  if (!entries || entries.length === 0) return null;
-  const visible = entries.filter(hasMasteryPriority);
-  if (visible.length === 0) return null;
-  return (
-    <span className="op-skill-recommend-stack">
-      {visible.map((e, i) => (
-        <span key={i} className="op-skill-recommend-row">
-          {e.mastery && <>
-            <span className={pageStyles.recommendArt} aria-hidden="true"><OperatorGameIcon label={e.mastery.toUpperCase()} color size={26} /></span>
-            <span className={pageStyles.recommendLevel}>{e.mastery.toUpperCase()}</span>
-          </>}
-          {e.mastery && e.order && <span className="op-skill-recommend-dot">·</span>}
-          {e.order && <span className="op-skill-recommend-mastery">{e.order}</span>}
-        </span>
-      ))}
-    </span>
   );
 }
 
@@ -622,33 +603,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   // Show the recorded mastery and priority beside every recommended skill tab.
   const showRecommendations = skillList.some(skill => skill.recommendation?.some(hasMasteryPriority));
   const skillCost = useMemo(() => getSkillCost(operator), [operator]);
-  const priorityGuideGroups = useMemo(() => {
-    type Row = { skillIndex: number; iconPath: string | null; entry: SkillRecommendationEntry };
-    const rows: Row[] = [];
-    skillList.forEach((s, i) => {
-      const iconPath = s.icon || getSkillIconPath(operator.name, s.name);
-      (s.recommendation || []).filter(hasMasteryGuidance).forEach((entry) => {
-        rows.push({ skillIndex: i, iconPath, entry });
-      });
-    });
-
-    const priorityRank = (p: string | null) => (p === 'main' ? 0 : p === 'sub' ? 1 : 2);
-    const byOrder = new Map<string, Row[]>();
-    for (const row of rows) {
-      const key = row.entry.order || '—';
-      if (!byOrder.has(key)) byOrder.set(key, []);
-      byOrder.get(key)!.push(row);
-    }
-    for (const group of byOrder.values()) {
-      group.sort((a, b) => priorityRank(a.entry.priority) - priorityRank(b.entry.priority));
-    }
-    // Groups themselves sorted by the order's parsed numeric value --
-    // stable within a group per the sort above, and stable across groups
-    // that happen to parse to the same number for the same reason.
-    return Array.from(byOrder.entries())
-      .sort(([orderA], [orderB]) => (parseInt(orderA, 10) || 0) - (parseInt(orderB, 10) || 0))
-      .map(([order, entries]) => ({ order, entries }));
-  }, [skillList, operator.name]);
+  const priorityGuideGroups = useMemo(() => masteryPriorityGroups(skillList,
+    index => skillList[index].icon || getSkillIconPath(operator.name, skillList[index].name)), [skillList, operator.name]);
 
   if (operator.stats?.phases.length) availableSections.push({ key: 'stats', label: 'Stats' });
   if (skillList.length > 0) availableSections.push({ key: 'skills', label: 'Skills' });
@@ -1268,22 +1224,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {priorityGuideGroups.length > 0 && (
               <section id="operator-mastery" data-operator-section="mastery" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <h2>Mastery priorities</h2>
-                <div className={pageStyles.masteryGrid}>
-                  {priorityGuideGroups.flatMap(group => group.entries.map((row, index) => (
-                    <article key={`${group.order}-${row.skillIndex}-${index}`} className={pageStyles.masteryCard}>
-                      <div className={pageStyles.masteryHeading}>
-                        <span className={pageStyles.priorityOrder}>{group.order}</span>
-                        <a href="#skills" onClick={() => setActiveSkillIndex(row.skillIndex)} className={pageStyles.masterySkill} title={skillList[row.skillIndex].name || undefined}>
-                          {row.iconPath && <Image src={row.iconPath} alt="" width={28} height={28} />}
-                          <span>Skill {row.skillIndex + 1}</span>
-                        </a>
-                        {row.entry.mastery && <OperatorGameIcon label={row.entry.mastery.toUpperCase()} color />}
-                        <span className={pageStyles.priorityKind}>{row.entry.priority === 'main' ? 'Main' : row.entry.priority === 'sub' ? 'Sub' : ''}</span>
-                      </div>
-                      {row.entry.explanation && <p>{row.entry.explanation}</p>}
-                    </article>
-                  )))}
-                </div>
+                <MasteryPriorityGrid groups={priorityGuideGroups} skillNames={skillList.map(skill => skill.name)} onPickSkill={setActiveSkillIndex} />
               </section>
             )}
 

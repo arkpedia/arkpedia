@@ -379,6 +379,7 @@ const NOT_PUBLISHED_FILES: Record<string, string> = {
   'pages/api/music-art/[id].ts: url': "Monster Siren's song API",
   'pages/api/music-cover/[id].ts: url': "Monster Siren's song API",
   'pages/api/music-cover/[id].ts: art.cover': "Monster Siren's cover CDN",
+  'pages/admin-preview.tsx: `/_next/data/${build}${path}.json`': "the running application's own page data for one public operator page, which gives the Admin sample a real record",
   'lib/content/shippedTable.ts: request: Request': "the Worker's ASSETS binding's type: its own static files, read in the same isolate",
 };
 /** Pictures and sounds made outside the page: how many each file makes, and why they need no retry. */

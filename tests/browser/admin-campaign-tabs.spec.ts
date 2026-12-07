@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Catalog } from '../../components/dashboard/CampaignEditor';
 import type { RecentCampaignChange } from '../../lib/dashboard/campaignStore';
 import type { SponsorCampaign } from '../../lib/sponsors/campaigns';
+import { expectAdminView, openAdmin, pickAdminView, pushAdmin } from './admin-shell';
 
 const campaign: SponsorCampaign = {
   id: 'sample-campaign', sponsor: 'Sample', status: 'active', url: '/',
@@ -18,7 +19,7 @@ const change: RecentCampaignChange = {
 };
 
 for (const theme of ['dark', 'light']) {
-  test(`Ad Campaigns groups the campaign views and preserves history links (${theme})`, async ({ page }) => {
+  test(`the Admin sidebar opens each view, keeps drafts and honours old addresses (${theme})`, async ({ page }) => {
     await page.addInitScript(value => localStorage.setItem('theme', value), theme);
     await page.route('**/_next/data/**/dashboard/campaigns.json*', route => {
       const history = new URL(route.request().url()).searchParams.get('history');
@@ -31,50 +32,86 @@ for (const theme of ['dark', 'light']) {
       if (view === 'rotation') return route.fulfill({ json: { table: { version: 1, campaigns: [campaign] }, plans: {} } });
       return route.fulfill({ json: { versions: [], nextBefore: null } });
     });
-    await page.goto('/game-modes');
-    const open = (path: string) => page.evaluate(url => (window as unknown as {
-      next: { router: { push: (path: string) => Promise<void> } };
-    }).next.router.push(url), path);
-    await open('/dashboard/campaigns?tab=recent');
+    await openAdmin(page, '?tab=recent');
 
-    const sections = page.getByRole('tablist', { name: 'Admin sections' });
-    const ads = sections.getByRole('tab', { name: 'Ad Campaigns' });
-    const views = page.getByRole('tabpanel', { name: 'Ad Campaigns' }).getByRole('tablist', { name: 'Ad campaign views' });
-    const recent = views.getByRole('tab', { name: 'Recent changes' });
-    const campaigns = views.getByRole('tab', { name: 'Campaigns' });
-    const rotation = views.getByRole('tab', { name: 'Rotation' });
-    await expect(ads).toHaveAttribute('aria-selected', 'true');
-    await expect(sections.getByRole('tab', { name: /rotation|recent changes/i })).toHaveCount(0);
-    await expect(recent).toHaveAttribute('aria-selected', 'true');
+    // One list of views, grouped by task: no second strip of tabs inside a view.
+    await expectAdminView(page, 'Recent changes');
+    await expect(page.getByRole('tablist', { name: /admin sections|ad campaign views/i })).toHaveCount(0);
     const historyLink = page.getByRole('link', { name: 'Sample Campaign' });
     const historyPath = `/dashboard/campaigns?history=${campaign.id}`;
     await expect(historyLink).toHaveAttribute('href', historyPath);
-    await open(historyPath);
-    await expect(campaigns).toHaveAttribute('aria-selected', 'true');
+    await pushAdmin(page, `?history=${campaign.id}`);
+    await expectAdminView(page, 'Campaigns');
     await expect(page.getByRole('heading', { name: 'Campaign history' })).toBeVisible();
     await page.goBack();
-    await expect(recent).toHaveAttribute('aria-selected', 'true');
+    await expectAdminView(page, 'Recent changes');
 
-    await campaigns.click();
+    // A draft survives a visit to another view and back.
+    await pickAdminView(page, 'Campaigns');
     const description = page.getByLabel('Image description');
     const support = page.getByRole('checkbox', { name: 'Support page (Page artwork)' });
     await description.fill('Unsaved description');
     await support.check();
-    await campaigns.focus();
-    await campaigns.press('ArrowRight');
-    await expect(rotation).toBeFocused();
+    await pickAdminView(page, 'Rotation');
     await expect(page).toHaveURL(/\?tab=rotation$/);
     await expect(page.getByRole('region', { name: 'Page banner rotation' }).getByText('Sample Campaign')).toBeVisible();
-    await rotation.press('ArrowLeft');
-    await expect(description).toHaveValue('Unsaved description');
-
-    await sections.getByRole('tab', { name: 'Navigation' }).click();
-    await expect(page.getByRole('tab', { name: 'Unlisted pages' })).toBeVisible();
-    await expect(views).toBeHidden();
-    await ads.click();
+    await pickAdminView(page, 'Menu layout');
+    await expect(description).toBeHidden();
+    await pickAdminView(page, 'Campaigns');
     await expect(description).toHaveValue('Unsaved description');
     await expect(support).toBeChecked();
+
+    // Addresses from before the sidebar still open their view.
+    for (const [query, name] of [['?tab=visibility', 'Unlisted pages'], ['?tab=updates', 'Announcements'], ['?tab=releases&view=offline-events', 'Offline events'], ['?tab=navigation', 'Menu layout']]) {
+      await pushAdmin(page, query);
+      await expectAdminView(page, name);
+    }
+
+    // The frame fits the window at this width.
     await page.evaluate(() => scrollTo(0, 0));
-    expect(await views.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   });
 }
+
+test('picking a view while scrolled down opens it at its start, and the page stays where that put it', async ({ page }, info) => {
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/campaigns?**', route => route.fulfill({ json: [change] }));
+  await openAdmin(page, '?tab=campaigns');
+  await expectAdminView(page, 'Campaigns');
+  // Make the open view several windows tall, then go to the end of it.
+  const before = await page.evaluate(() => {
+    document.getElementById('admin-view-campaigns')!.style.minHeight = `${innerHeight * 3}px`;
+    scrollTo(0, document.documentElement.scrollHeight);
+    return scrollY;
+  });
+  expect(before).toBeGreaterThan(500);
+  // On a phone the sidebar is a drawer whose button is in the view's first line, so
+  // reaching it has already brought the reader to the start; at desktop width the sidebar
+  // is beside the reader wherever they are, and the click itself has to move the page.
+  const drawer = page.getByRole('button', { name: 'Sections', exact: true });
+  if (await drawer.isVisible()) await drawer.click();
+  const link = page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Recent changes', exact: true });
+  await expect(link).toBeVisible();
+  // Read where the click's own handler put the page, before the short view is drawn...
+  const set = await link.evaluate(element => {
+    (element as HTMLElement).click();
+    return { y: scrollY, top: document.getElementById('admin-workspace')!.getBoundingClientRect().top, window: innerHeight };
+  });
+  await expectAdminView(page, 'Recent changes');
+  // ...and again once the short view is laid out and any clamp would have landed.
+  const settled = await page.evaluate(async () => {
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    await new Promise(done => setTimeout(done, 400));
+    return { y: scrollY, top: document.getElementById('admin-workspace')!.getBoundingClientRect().top, height: document.documentElement.scrollHeight };
+  });
+  info.annotations.push({ type: 'scroll', description: JSON.stringify({ before, set, settled }) });
+  // The handler brought the workspace's start under the site header...
+  expect(set.y).toBeLessThan(before);
+  expect(set.top).toBeGreaterThanOrEqual(0);
+  expect(set.top).toBeLessThan(set.window / 2);
+  // ...and the shorter view moved nothing: a document too short for that position would
+  // have been clamped, which shows as a different scroll position and a lower workspace.
+  expect(Math.abs(settled.y - set.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(settled.top - set.top)).toBeLessThanOrEqual(1);
+  await expect(page.locator('[data-admin-current]')).toBeInViewport();
+});

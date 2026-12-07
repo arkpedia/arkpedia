@@ -1,14 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
+import CombatText from '@/components/operators/CombatText';
+import { MasteryPriorityGrid, RecommendationBadge } from '@/components/operators/MasteryPriorities';
+import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
+import LoadOnScroll from '@/components/ui/LoadOnScroll';
+import Rarity, { type RarityLevel } from '@/components/ui/Rarity';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import StyledSelect from '@/components/ui/StyledSelect';
+import { getBranchIconPath, getClassIconPath, getFactionIconPath } from '@/lib/operators/classBranchIcons';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorHref } from '@/lib/operators/operatorHref';
-import { getOperatorSearchResults } from '@/lib/operators/operatorSearch';
+import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
+import { masteryPriorityGroups } from '@/lib/operators/skillRecommendation';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
-import type { GuideDocument, GuideField, GuideValue } from '@/lib/dashboard/operatorGuide';
+import type { GuideDocument, GuideField, GuideRosterRow, GuideSkillContext, GuideValue } from '@/lib/dashboard/operatorGuide';
 import type { SkillRecommendationEntry } from '@/lib/operators/operatorTypes';
+import { EmptyState, SaveBar, Skeleton, StatusPill } from './admin/AdminKit';
+import { useAdminNotify } from './admin/AdminNotifications';
+import { useConfirm } from './admin/ConfirmDialog';
 import {
   dashboardErrorMessage,
   publicSiteOrigin,
@@ -16,13 +27,85 @@ import {
   useDashboardRequest,
   useUnsavedChangesGuard,
 } from './DashboardRequest';
-import styles from './CampaignEditor.module.css';
+import styles from './OperatorGuides.module.css';
+
+/** Reader-facing words of this editor, kept together for the planned site-language layer. */
+const TEXT = {
+  pickerTitle: 'Operators',
+  search: 'Search operators',
+  searchPlaceholder: 'Name or alias…',
+  rarity: 'Rarity',
+  operatorClass: 'Class',
+  recent: 'Recently opened',
+  noMatch: 'No operator matches these filters.',
+  loadingRoster: 'Loading operators…',
+  emptyTitle: 'Pick an operator',
+  emptyBody: 'Choose a face on the left to set which skills to master first, and why. A published change shows on the operator page at once.',
+  noSkills: 'This operator has no skills to recommend.',
+  manageVideos: 'Manage videos',
+  viewOperator: 'View operator',
+  skillPicker: 'Skills',
+  recommendationsTitle: 'Recommendations',
+  noEntries: 'No recommendation yet. Add one to set a priority, a mastery level and the reason.',
+  add: 'Add recommendation',
+  priority: 'Priority',
+  mastery: 'Mastery level',
+  order: 'Order',
+  explanation: 'Explanation',
+  previewTitle: 'On the operator page',
+  previewList: 'Mastery priorities',
+  previewEmpty: 'Nothing is shown on the operator page for this operator yet. A priority, an order or an explanation makes a recommendation appear.',
+  loadSource: 'Load source version',
+  publish: 'Publish changes',
+  restore: 'Restore source version',
+  loadFailed: 'Could not load this operator’s guides.',
+  publishFailed: 'Could not confirm publication.',
+} as const;
 
 const blankEntry: SkillRecommendationEntry = { mastery: 'm3', priority: 'main', order: null, explanation: null };
 const ranks = ['', '1st', '2nd', '3rd', '4th', '5th', '6th'];
 const priorities = [{ value: 'main', label: 'Main' }, { value: 'sub', label: 'Sub' }, { value: '', label: 'Unranked' }] as const;
+const masteries = ['m1', 'm2', 'm3'] as const;
+const RARITIES: readonly RarityLevel[] = [6, 5, 4, 3, 2, 1];
+const EXPLANATION_LENGTH = 5000;
+const GRID_BATCH = 60;
+const RECENT_KEY = 'arkpedia-admin-recent-operators';
+const RECENT_SIZE = 6;
+
+function readRecent(): string[] {
+  try {
+    const rows = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as unknown;
+    return Array.isArray(rows) ? rows.filter((row): row is string => typeof row === 'string').slice(0, RECENT_SIZE) : [];
+  } catch { return []; }
+}
+
+const ICON = {
+  up: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6" /></svg>,
+  down: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6" /></svg>,
+  remove: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 7h14" /><path d="M10 7V5h4v2" /><path d="M7 7l1 12h8l1-12" /><path d="M10 11v5M14 11v5" /></svg>,
+};
+
+/** A row action: an icon with its name shown on hover and on keyboard focus. */
+function IconAction({ label, icon, onClick, disabled = false, danger = false }: { label: string; icon: React.ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+  return <button type="button" className={`ghost btn-icon ${styles.iconAction}`} data-admin-tip data-danger={danger || undefined} data-tip={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>;
+}
+
+function SkillFacts({ skill }: { skill: GuideSkillContext }) {
+  const facts = [
+    skill.recoveryType, skill.activationType,
+    skill.spCost != null && skill.spCost !== '' ? `SP ${skill.spCost}` : null,
+    skill.initialSp != null && skill.initialSp !== '' ? `Initial SP ${skill.initialSp}` : null,
+    skill.duration != null && skill.duration !== '' ? `Duration ${skill.duration}` : null,
+  ].filter((fact): fact is string => Boolean(fact));
+  return <div className={styles.skillContext}>
+    {facts.length > 0 && <ul className={styles.skillFacts} aria-label="Skill facts at its highest rank">{facts.map(fact => <li key={fact}>{fact}</li>)}</ul>}
+    {skill.description && <p className={styles.skillText}><CombatText text={skill.description} /></p>}
+  </div>;
+}
 
 function MasteryFields({ entries, change }: { entries: SkillRecommendationEntry[]; change: (next: SkillRecommendationEntry[]) => void }) {
+  const confirm = useConfirm();
+  const id = useId();
   function update(index: number, patch: Partial<SkillRecommendationEntry>) {
     change(entries.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)));
   }
@@ -33,107 +116,152 @@ function MasteryFields({ entries, change }: { entries: SkillRecommendationEntry[
     [copy[index], copy[next]] = [copy[next], copy[index]];
     change(copy);
   }
+  async function remove(index: number) {
+    const entry = entries[index];
+    // An empty recommendation holds nothing worth asking about.
+    const filled = Boolean(entry.explanation?.trim()) || Boolean(entry.order);
+    if (filled && !await confirm({
+      title: `Remove recommendation ${index + 1}?`,
+      body: <p>Its priority, order and explanation are removed from this draft. Nothing changes on the operator page until you publish.</p>,
+      confirmLabel: 'Remove', tone: 'danger',
+    })) return;
+    change(entries.filter((_, i) => i !== index));
+  }
   return (
     <>
-      {!entries.length && (
-        <p className="sub">No mastery recommendations yet. Add one below to set a priority and explanation.</p>
-      )}
-      {entries.map((entry, i) => (
-        <fieldset className={styles.guideEntry} key={i}>
-          <legend className="label-tag">Recommendation {i + 1}</legend>
-          <div className={styles.guideControls}>
-            <div>
-              <span className="label-tag">Priority</span>
-              <SegmentedControl
-                label="Priority"
-                options={priorities}
-                value={String(entry.priority) === 'primary' ? 'main' : entry.priority ?? ''}
-                onChange={value => update(i, { priority: value || null })}
-              />
+      {!entries.length && <p className="sub">{TEXT.noEntries}</p>}
+      {entries.map((entry, i) => {
+        const priority = String(entry.priority) === 'primary' ? 'main' : entry.priority ?? '';
+        const length = entry.explanation?.length ?? 0;
+        return (
+          <fieldset className={styles.entry} key={i} data-admin-entry data-priority={priority || 'none'}>
+            <legend className="label-tag">Recommendation {i + 1}</legend>
+            <div className={styles.entryActions}>
+              {entries.length > 1 && <>
+                <IconAction label="Move up" icon={ICON.up} disabled={i === 0} onClick={() => move(i, -1)} />
+                <IconAction label="Move down" icon={ICON.down} disabled={i === entries.length - 1} onClick={() => move(i, 1)} />
+              </>}
+              <IconAction label={`Remove recommendation ${i + 1}`} icon={ICON.remove} danger onClick={() => void remove(i)} />
             </div>
-            <label>
-              Mastery level
-              <StyledSelect
-                label="Mastery level"
-                value={entry.mastery ?? ''}
-                onChange={level => update(i, { mastery: level || null })}
-                options={['', 'm1', 'm2', 'm3'].map(value => ({ value, label: value.toUpperCase() || 'Unspecified' }))}
-              />
+            <div className={styles.entryControls}>
+              <div>
+                <span className="label-tag">{TEXT.priority}</span>
+                <SegmentedControl label={TEXT.priority} options={priorities} value={priority} onChange={value => update(i, { priority: value || null })} />
+              </div>
+              <div>
+                <span className="label-tag">{TEXT.mastery}</span>
+                <div className={styles.masteryPicker} role="group" aria-label={TEXT.mastery}>
+                  {masteries.map(level => (
+                    <button key={level} type="button" className={`filter-chip ${styles.masteryChip}`} aria-pressed={entry.mastery === level}
+                      aria-label={level.toUpperCase()} onClick={() => update(i, { mastery: entry.mastery === level ? null : level })}>
+                      <span aria-hidden="true"><OperatorGameIcon label={level.toUpperCase()} color size={26} /></span>
+                      <span aria-hidden="true">{level.toUpperCase()}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label>
+                <span className="label-tag">{TEXT.order}</span>
+                <StyledSelect
+                  label={TEXT.order}
+                  value={entry.order ?? ''}
+                  onChange={order => update(i, { order: order || null })}
+                  options={[...new Set([...ranks, entry.order ?? ''])].map(value => ({ value, label: value || 'Unspecified' }))}
+                />
+              </label>
+            </div>
+            <label className={styles.explanation} htmlFor={`${id}-explanation-${i}`}>
+              <span className="label-tag">{TEXT.explanation}</span>
+              <span className={styles.count} data-near={length > EXPLANATION_LENGTH * 0.9 || undefined}>{length} / {EXPLANATION_LENGTH}</span>
             </label>
-            <label>
-              Order
-              <StyledSelect
-                label="Order"
-                value={entry.order ?? ''}
-                onChange={order => update(i, { order: order || null })}
-                options={[...new Set([...ranks, entry.order ?? ''])].map(value => ({ value, label: value || 'Unspecified' }))}
-              />
-            </label>
-          </div>
-          <label>
-            Explanation
             <textarea
+              id={`${id}-explanation-${i}`}
               className="prose-input"
               rows={4}
-              maxLength={5000}
+              maxLength={EXPLANATION_LENGTH}
               value={entry.explanation ?? ''}
               onChange={e => update(i, { explanation: e.target.value || null })}
             />
-          </label>
-          <div className={styles.entryActions}>
-            {entries.length > 1 && (
-              <>
-                <button type="button" className="ghost btn-sm" disabled={i === 0} onClick={() => move(i, -1)}>
-                  Move up
-                </button>
-                <button type="button" className="ghost btn-sm" disabled={i === entries.length - 1} onClick={() => move(i, 1)}>
-                  Move down
-                </button>
-              </>
-            )}
-            <button
-              className="ghost btn-sm"
-              type="button"
-              onClick={() => {
-                if (window.confirm(`Remove recommendation ${i + 1}?`)) {
-                  change(entries.filter((_, index) => i !== index));
-                }
-              }}
-            >
-              Remove recommendation
-            </button>
-          </div>
-        </fieldset>
-      ))}
-      <button className="btn-sm" type="button" disabled={entries.length >= 12} onClick={() => change([...entries, { ...blankEntry }])}>
-        Add recommendation
+          </fieldset>
+        );
+      })}
+      <button className={`ghost btn-sm ${styles.add}`} type="button" disabled={entries.length >= 12} onClick={() => change([...entries, { ...blankEntry }])}>
+        <span aria-hidden="true">+</span> {TEXT.add}
       </button>
     </>
   );
 }
 
+interface PickerRow extends GuideRosterRow { portraitPending?: boolean }
+
+function Face({ row, size }: { row: PickerRow; size: number }) {
+  return <ContentImg src={getOperatorIconPath(row)} width={size} height={size} alt="" />;
+}
+
 export default function OperatorGuides({ sample = false, onManageVideos }: { sample?: boolean; onManageVideos: (name: string) => void }) {
   const request = useDashboardRequest();
-  const { operators, loading } = useOperatorSearchCatalogue(true);
+  const notify = useAdminNotify();
+  const confirm = useConfirm();
+  const { operators: catalogue, loading: catalogueLoading } = useOperatorSearchCatalogue(true);
+  const [roster, setRoster] = useState<GuideRosterRow[] | null>(null);
   const [query, setQuery] = useState('');
+  const [rarity, setRarity] = useState<RarityLevel | 0>(0);
+  const [operatorClass, setOperatorClass] = useState('');
+  const [shown, setShown] = useState(GRID_BATCH);
+  const [recent, setRecent] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [doc, setDoc] = useState<GuideDocument | null>(null);
   const [key, setKey] = useState('');
   const [draft, setDraft] = useState<GuideValue | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savedKey, setSavedKey] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const preferredKeyRef = useRef('');
+  const formId = useId();
 
-  const field = doc?.fields.find(row => row.key === key);
+  const masteryFields = useMemo(() => doc?.fields.filter(row => row.source.kind === 'mastery') ?? [], [doc]);
+  const field = masteryFields.find(row => row.key === key);
   const value = draft ?? field?.value;
   const restoring = !!field?.customized && draft === field.source;
   const dirty = restoring || (!!draft && JSON.stringify(draft) !== JSON.stringify(field?.value));
-  const matches = getOperatorSearchResults(operators, query);
-  const operator = operators.find(op => op.name === doc?.name);
 
   useUnsavedChangesGuard(dirty);
+  useEffect(() => setRecent(readRecent()), []);
+
+  // The published operator list carries each operator's class. Without it (an older
+  // deployment, or the list unavailable) the search catalogue still fills the grid.
+  useEffect(() => {
+    const controller = new AbortController();
+    request('/api/dashboard/operator-guides?view=roster', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        const rows = await readDashboardJson<GuideRosterRow[]>(response);
+        if (response.ok && Array.isArray(rows) && !controller.signal.aborted) setRoster(rows);
+      })
+      .catch(() => { /* The search catalogue is the fallback. */ });
+    return () => controller.abort();
+  }, [request]);
+
+  const rows = useMemo<PickerRow[]>(() => {
+    const pending = new Map(catalogue.map(op => [op.name, op.portraitPending]));
+    const source: PickerRow[] = roster
+      ? roster.map(row => ({ ...row, portraitPending: pending.get(row.name) }))
+      : catalogue.map(op => ({ name: op.name, rarity: op.rarity, class: null, portraitPending: op.portraitPending }));
+    return source.slice().sort((a, b) => (b.rarity ?? 0) - (a.rarity ?? 0) || a.name.localeCompare(b.name));
+  }, [roster, catalogue]);
+  const classes = useMemo(() => [...new Set(rows.map(row => row.class).filter((value): value is string => Boolean(value)))].sort(), [rows]);
+  const filtered = useMemo(() => {
+    const aliases = new Map(catalogue.map(op => [op.name, op]));
+    const rank = query.trim() ? operatorSearchMatcher(query) : null;
+    const matched = rows.filter(row => (!rarity || row.rarity === rarity) && (!operatorClass || row.class === operatorClass));
+    if (!rank) return matched;
+    const scored = matched.map(row => ({ row, score: rank(aliases.get(row.name) ?? { name: row.name }) })).filter(item => Number.isFinite(item.score));
+    return scored.sort((a, b) => a.score - b.score || a.row.name.localeCompare(b.row.name)).map(item => item.row);
+  }, [rows, catalogue, query, rarity, operatorClass]);
+  useEffect(() => setShown(GRID_BATCH), [query, rarity, operatorClass]);
+  const recentRows = useMemo(() => recent.flatMap(recentName => rows.find(row => row.name === recentName) ?? []), [recent, rows]);
+  const rosterLoading = !rows.length && catalogueLoading;
 
   useEffect(() => {
     if (!name) return;
@@ -146,7 +274,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
         });
         const result = await readDashboardJson<GuideDocument & { error?: string }>(response);
         if (!response.ok || !result || !Array.isArray(result.fields)) {
-          throw new Error(dashboardErrorMessage(response, result, 'Could not load this operator’s guides.'));
+          throw new Error(dashboardErrorMessage(response, result, TEXT.loadFailed));
         }
         if (controller.signal.aborted) return;
         setDoc(result);
@@ -158,7 +286,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
         preferredKeyRef.current = '';
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err instanceof Error && err.message || 'Could not load this operator’s guides.');
+          setError(err instanceof Error && err.message || TEXT.loadFailed);
         }
       }
     }
@@ -168,7 +296,6 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
 
   function open(operatorName: string, preserveSelection = false) {
     preferredKeyRef.current = preserveSelection ? key : '';
-    setQuery('');
     setName(operatorName);
     setAttempt(n => n + 1);
     setDoc(null);
@@ -176,13 +303,34 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
     setDraft(null);
     setMessage('');
     setError('');
+    setSavedKey('');
+    setRecent(prev => {
+      const next = [operatorName, ...prev.filter(row => row !== operatorName)].slice(0, RECENT_SIZE);
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* Only the shortcut row is lost. */ }
+      return next;
+    });
   }
 
-  function selectField(next: string) {
+  const askDiscard = () => confirm({
+    title: 'Discard unpublished edits?',
+    body: <p>Your edits to <strong>{field?.title}</strong> have not been published. Discarding them cannot be undone.</p>,
+    confirmLabel: 'Discard edits', cancelLabel: 'Keep editing', tone: 'danger',
+  });
+
+  async function pickOperator(operatorName: string) {
+    if (saving || operatorName === name && doc) return;
+    if (dirty && !await askDiscard()) return;
+    open(operatorName);
+  }
+
+  async function selectField(next: string) {
+    if (next === key || saving) return;
+    if (dirty && !await askDiscard()) return;
     setKey(next);
     setDraft(null);
     setError('');
     setMessage('');
+    setSavedKey('');
   }
 
   async function publish(next: GuideValue | null) {
@@ -190,6 +338,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
     setSaving(true);
     setMessage('');
     setError('');
+    setSavedKey('');
     try {
       const response = await request(`/api/dashboard/operator-guides?operator=${encodeURIComponent(name)}`, {
         method: 'POST',
@@ -198,160 +347,173 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
       });
       const result = await readDashboardJson<GuideField & { refreshed?: boolean; error?: string }>(response);
       if (!response.ok || !result || !('key' in result)) {
-        throw new Error(dashboardErrorMessage(response, result, 'Could not confirm publication.'));
+        throw new Error(dashboardErrorMessage(response, result, TEXT.publishFailed));
       }
-      setDoc({ ...doc, fields: doc.fields.map(row => (row.key === key ? (result as GuideField) : row)) });
+      setDoc({ ...doc, fields: doc.fields.map(row => (row.key === key ? { ...row, ...(result as GuideField) } : row)) });
       setDraft(null);
-      setMessage(result.refreshed ? 'Published to the operator page.' : 'Saved. The operator page will update on its next refresh.');
+      setSavedKey(key);
+      const live = `${publicSiteOrigin(sample)}${operatorHref(name, 'mastery')}`;
+      if (result.refreshed) {
+        setMessage('Published to the operator page.');
+        notify({ tone: 'success', title: `Published to ${doc.name}’s page`, detail: field.title, link: { href: live, label: 'View live' } });
+      } else {
+        setMessage('Saved. The operator page will update on its next refresh.');
+        notify({ tone: 'info', title: `Saved for ${doc.name}`, detail: `${field.title} · the operator page updates on its next refresh.`, link: { href: live, label: 'View operator' } });
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not confirm publication.');
+      const reason = e instanceof Error ? e.message : TEXT.publishFailed;
+      setError(reason);
+      notify({ tone: 'error', title: `${doc.name}: not published`, detail: reason });
     } finally {
       setSaving(false);
     }
   }
 
+  // The reader's page lists every skill's recommendations together, so the preview does
+  // too: each skill's published value, with the open skill's draft in its place.
+  const previewSkills = masteryFields.map(row => {
+    const shownValue = row.key === key && value ? value : row.value;
+    return { name: row.skill?.name ?? null, icon: row.icon ?? null, recommendation: shownValue.kind === 'mastery' ? shownValue.entries : [] };
+  });
+  const previewGroups = masteryPriorityGroups(previewSkills, index => previewSkills[index].icon);
+  const operator = doc?.operator;
+  const pickerRow = rows.find(row => row.name === (doc?.name ?? name));
+  const operatorRarity = operator?.rarity ?? pickerRow?.rarity ?? null;
+  const classIcon = getClassIconPath(operator?.class);
+  const branchIcon = getBranchIconPath(operator?.branch);
+  const factionIcon = getFactionIconPath(operator?.faction);
+
   return (
-    <section className={styles.workspace} aria-label="Operator guides">
-      <div className={styles.guideLayout}>
-        <aside className={'panel ' + styles.guideSidebar}>
-          <h2 className="section-title">Find operator</h2>
-          <p className="sub">Edit mastery recommendations and video guides for individual operators. Published changes go live immediately.</p>
-          {dirty && <p className={styles.guideLockHint}>Save or discard changes before switching.</p>}
-          <fieldset disabled={saving || dirty} className={styles.guidePicker}>
-            <SearchInput
-              label="Search operators"
-              placeholder="Search operators…"
-              value={query}
-              onChange={setQuery}
-              suggestions={matches}
-              getKey={op => op.name}
-              renderSuggestion={op => (
-                <>
-                  <ContentImg src={getOperatorIconPath(op)} width={32} height={32} alt="" />
-                  {op.name}
-                </>
-              )}
-              onPick={op => open(op.name)}
-              suggestLabel="Matching operators"
-              emptyText={loading ? 'Loading operators…' : 'No operators found.'}
-            />
-            {doc && (
-              <>
-                <div className={styles.operatorIdentity}>
-                  {operator && <ContentImg src={getOperatorIconPath(operator)} width={48} height={48} alt="" />}
-                  <h3 className="entity-title">{doc.name}</h3>
-                </div>
-                <button className="ghost btn-sm" type="button" onClick={() => onManageVideos(name)}>Manage videos</button>
-                <div className={styles.guideList}>
-                  {doc.fields
-                    .filter(row => row.source.kind === 'mastery')
-                    .map(row => (
-                      <button
-                        type="button"
-                        key={row.key}
-                        className="filter-chip"
-                        aria-label={row.title}
-                        title={row.title}
-                        aria-pressed={row.key === key}
-                        onClick={() => selectField(row.key)}
-                      >
-                        {row.icon && <ContentImg src={row.icon} width={24} height={24} alt="" />}
-                        <span>
-                          {row.source.kind === 'mastery' ? (
-                            <>
-                              Skill {row.key.slice(1)}
-                              <span className={styles.skillName}>{row.title.slice(('Skill ' + row.key.slice(1)).length)}</span>
-                            </>
-                          ) : (
-                            row.title
-                          )}
-                        </span>
-                        {row.customized && <span className={styles.guideItemBadge}>Edited</span>}
-                      </button>
-                    ))}
-                </div>
-              </>
-            )}
-          </fieldset>
-        </aside>
-        <section className={'panel ' + styles.guideBody}>
-          {!field || !value || value.kind !== 'mastery' ? (
-            <>
-              {error ? (
-                <p role="alert">
-                  {error}{' '}
-                  <button type="button" className="btn-sm" onClick={() => open(name, true)}>
-                    Retry
+    <section className={styles.guides} aria-label="Operator guides">
+      <aside className={`panel ${styles.picker}`} aria-label="Find an operator">
+        <h2 className="section-title">{TEXT.pickerTitle}</h2>
+        <SearchInput label={TEXT.search} placeholder={TEXT.searchPlaceholder} value={query} onChange={setQuery} />
+        <div className={styles.filters}>
+          <div className={styles.chips} role="group" aria-label={TEXT.rarity}>
+            {RARITIES.map(level => (
+              <button key={level} type="button" className={`filter-chip ${styles.rarityChip}`} aria-pressed={rarity === level} aria-label={`${level}-star`}
+                onClick={() => setRarity(rarity === level ? 0 : level)}><Rarity n={level} /></button>
+            ))}
+          </div>
+          {classes.length > 0 && <div className={styles.chips} role="group" aria-label={TEXT.operatorClass}>
+            {classes.map(value => (
+              <button key={value} type="button" className={`filter-chip ${styles.classChip}`} aria-pressed={operatorClass === value} aria-label={value} data-admin-tip data-tip={value}
+                onClick={() => setOperatorClass(operatorClass === value ? '' : value)}>
+                <span aria-hidden="true"><OperatorGameIcon src={getClassIconPath(value)!} label={value} size={20} /></span>
+              </button>
+            ))}
+          </div>}
+        </div>
+        {recentRows.length > 0 && !query && !rarity && !operatorClass && <div className={styles.recent}>
+          <span className="label-tag">{TEXT.recent}</span>
+          <div className={styles.recentRow}>
+            {recentRows.map(row => (
+              <button key={row.name} type="button" className={`btn-bare ${styles.recentFace} tier-${row.rarity ?? 1}`} aria-label={`${row.name}, recently opened`} data-admin-tip data-admin-pick data-tip={row.name}
+                aria-pressed={row.name === name} onClick={() => void pickOperator(row.name)}><Face row={row} size={44} /></button>
+            ))}
+          </div>
+        </div>}
+        <div className={styles.gridBox}>
+          {rosterLoading ? <div className={styles.grid} aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <Skeleton key={i} height={96} />)}</div>
+            : filtered.length ? <ul className={styles.grid} aria-label="Operators">
+              {filtered.slice(0, shown).map(row => (
+                <li key={row.name}>
+                  <button type="button" className={`btn-bare ${styles.face}`} aria-pressed={row.name === name} onClick={() => void pickOperator(row.name)}>
+                    <span className={`${styles.faceArt} tier-${row.rarity ?? 1}`} data-admin-pick><Face row={row} size={64} /></span>
+                    <span className={styles.faceName}>{row.name}</span>
                   </button>
-                </p>
-              ) : (
-                <p role="status">
-                  {!name
-                    ? 'Choose an operator to manage mastery priorities or videos.'
-                    : !doc
-                      ? 'Loading guides…'
-                      : 'This operator has no mastery recommendations.'}
-                </p>
-              )}
-            </>
-          ) : (
-            <>
-              <div className={styles.guideHeading}>
-                <h2 className="section-title">{field.title}</h2>
-                <a
-                  className="ghost"
-                  href={`${publicSiteOrigin(sample)}${operatorHref(name, 'mastery')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View operator ↗
-                </a>
+                </li>
+              ))}
+            </ul> : <p className="sub" role="status">{TEXT.noMatch}</p>}
+          {rosterLoading && <p className="visually-hidden" role="status">{TEXT.loadingRoster}</p>}
+          <LoadOnScroll shown={Math.min(shown, filtered.length)} total={filtered.length} onMore={() => setShown(count => count + GRID_BATCH)} />
+        </div>
+      </aside>
+
+      <div className={styles.workspace}>
+        {!name ? <div className="panel"><EmptyState title={TEXT.emptyTitle}
+          art={<><OperatorGameIcon label="M1" color size={34} /><OperatorGameIcon label="M2" color size={34} /><OperatorGameIcon label="M3" color size={34} /></>}>{TEXT.emptyBody}</EmptyState></div>
+          : <>
+            <header className={`panel ${styles.header}`} data-admin-reveal data-rarity={operatorRarity ?? undefined}>
+              {factionIcon && <span className={styles.faction} aria-hidden="true"><OperatorGameIcon src={factionIcon} label={operator?.faction ?? ''} size={150} /></span>}
+              <span className={`${styles.portrait} tier-${operatorRarity ?? 1}`}>
+                {pickerRow ? <Face row={pickerRow} size={96} /> : <Skeleton width={96} height={96} />}
+              </span>
+              <div className={styles.identity}>
+                <h2 className="entity-title entity-title-name">{doc?.name ?? name}</h2>
+                <div className={styles.traits}>
+                  {operatorRarity ? <Rarity n={operatorRarity as RarityLevel} format="stars" /> : null}
+                  {operator?.class && <span className={styles.trait}>{classIcon && <OperatorGameIcon src={classIcon} label={operator.class} size={20} />}{operator.class}</span>}
+                  {operator?.branch && <span className={styles.trait}>{branchIcon && <OperatorGameIcon src={branchIcon} label={operator.branch} size={20} />}{operator.branch}</span>}
+                  {operator?.faction && <span className={styles.trait}>{operator.faction}</span>}
+                </div>
               </div>
-              <form
-                onSubmit={e => {
-                  e.preventDefault();
-                  void publish(restoring ? null : value);
-                }}
-              >
-                <fieldset className={styles.guideForm} disabled={saving}>
-                  <MasteryFields entries={value.entries} change={entries => setDraft({ kind: 'mastery', entries })} />
-                  <div className={styles.actions}>
-                    <button type="submit" className="primary btn-sm" disabled={!dirty}>
-                      {restoring ? 'Restore source version' : 'Publish changes'}
+              <div className={styles.headerActions}>
+                <button className="ghost btn-sm" type="button" onClick={() => onManageVideos(name)}>{TEXT.manageVideos}</button>
+                <a className="ghost btn-sm" href={`${publicSiteOrigin(sample)}${operatorHref(name, 'mastery')}`} target="_blank" rel="noopener noreferrer">{TEXT.viewOperator} <ExternalLinkIcon /></a>
+              </div>
+            </header>
+
+            {!doc ? (error ? <p role="alert" className="notice notice-danger">
+              {error}{' '}<button type="button" className="ghost btn-sm" onClick={() => open(name, true)}>Retry</button>
+            </p> : <div className={styles.skills} role="status" aria-label="Loading guides…">
+              {[0, 1, 2].map(i => <Skeleton key={i} height={84} />)}
+            </div>) : !masteryFields.length ? <p className="notice" role="status">{TEXT.noSkills}</p> : <>
+              <div className={styles.skills} role="group" aria-label={TEXT.skillPicker}>
+                {masteryFields.map((row, index) => {
+                  const shownValue = row.key === key && value ? value : row.value;
+                  return (
+                    <button type="button" key={row.key} className={`btn-bare ${styles.skill}`} data-admin-pick aria-label={row.title} aria-pressed={row.key === key} onClick={() => void selectField(row.key)}>
+                      {row.icon ? <ContentImg className={styles.skillIcon} src={row.icon} width={64} height={64} alt="" /> : <span className={styles.skillIcon} />}
+                      <span className={styles.skillLabel}>
+                        <span className="label-tag">Skill {index + 1}</span>
+                        <strong>{row.skill?.name ?? row.title.replace(/^Skill \d+( · )?/, '')}</strong>
+                        <span className={styles.skillState}>
+                          <RecommendationBadge entries={shownValue.kind === 'mastery' ? shownValue.entries : null} />
+                          {row.customized && <StatusPill tone="edited">Edited</StatusPill>}
+                        </span>
+                      </span>
                     </button>
-                    {dirty && (
-                      <button type="button" className="ghost" onClick={() => { setDraft(null); setError(''); }}>
-                        Discard edits
-                      </button>
-                    )}
-                    {field.customized && !dirty && (
-                      <button type="button" className="ghost" onClick={() => setDraft(field.source)}>
-                        Preview source version
-                      </button>
-                    )}
+                  );
+                })}
+              </div>
+
+              {field && value?.kind === 'mastery' && <div className={styles.editor} data-admin-reveal>
+                <form id={formId} className={`panel ${styles.form}`} aria-label={field.title}
+                  onSubmit={e => { e.preventDefault(); void publish(restoring ? null : value); }}>
+                  <div className={styles.formHead}>
+                    <h2 className="section-title">{field.title}</h2>
+                    {field.customized && !dirty && <button type="button" className="ghost btn-sm" onClick={() => setDraft(field.source)}>{TEXT.loadSource}</button>}
                   </div>
-                </fieldset>
-              </form>
-              {error && (
-                <p role="alert">
-                  {error}{' '}
-                  <button
-                    type="button"
-                    className="btn-sm"
-                    onClick={() => {
-                      if (!dirty || window.confirm('Discard your edits and reload this guide?')) open(name, true);
-                    }}
-                  >
-                    Reload guide
-                  </button>
-                </p>
-              )}
-              {(saving || dirty || message) && (
-                <p role="status">{saving ? 'Publishing…' : dirty ? 'Unpublished edits' : message}</p>
-              )}
-            </>
-          )}
-        </section>
+                  {field.skill && <SkillFacts skill={field.skill} />}
+                  <fieldset className={styles.fields} disabled={saving}>
+                    <legend className="section-title">{TEXT.recommendationsTitle}</legend>
+                    <MasteryFields entries={value.entries} change={entries => { setSavedKey(''); setDraft({ kind: 'mastery', entries }); }} />
+                  </fieldset>
+                  {error && <p role="alert" className="notice notice-danger">
+                    {error}{' '}
+                    <button type="button" className="ghost btn-sm" onClick={async () => {
+                      if (!dirty || await confirm({ title: 'Discard your edits and reload this guide?', body: <p>The guide is loaded again as it is published now. Your unpublished edits are lost.</p>, confirmLabel: 'Discard and reload', tone: 'danger' })) open(name, true);
+                    }}>Reload guide</button>
+                  </p>}
+                  <p className="visually-hidden" role="status">{saving ? 'Publishing…' : dirty ? 'Unpublished edits' : message}</p>
+                  <SaveBar dirty={dirty} saving={saving} saved={savedKey === key} subject={field.title} impact="instant"
+                    saveLabel={restoring ? TEXT.restore : TEXT.publish} onDiscard={() => { setDraft(null); setError(''); }} />
+                </form>
+
+                <aside className={`panel ${styles.preview}`} aria-label={TEXT.previewTitle}>
+                  <div className={styles.previewHead}>
+                    <span className="label-tag">{TEXT.previewTitle}</span>
+                    {dirty && <StatusPill tone="waiting">Unpublished</StatusPill>}
+                  </div>
+                  {previewGroups.length ? <>
+                    <h3 className="label-tag">{TEXT.previewList}</h3>
+                    <MasteryPriorityGrid groups={previewGroups} skillNames={previewSkills.map(skill => skill.name)} />
+                  </> : <p className="sub">{TEXT.previewEmpty}</p>}
+                </aside>
+              </div>}
+            </>}
+          </>}
       </div>
     </section>
   );

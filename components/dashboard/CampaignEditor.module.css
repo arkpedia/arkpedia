@@ -1,4 +1,3 @@
-.dashboardShell { padding-bottom: 5.5rem; }
 .workspace { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding: var(--page-gutter); }
 .form, .fields, .artworkBody, .detailsGrid, .picker, .versionPicker { display: grid; gap: 12px; min-width: 0; }
 .form { grid-template-columns: minmax(0, 1fr); align-items: start; border: 0; padding: 0; }
@@ -35,8 +34,6 @@
 .details { grid-column: 1 / -1; }
 .details summary { cursor: pointer; }
 .detailsGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-block: 12px; align-items: start; }
-.tabStrip { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding-inline: var(--page-gutter); }
-.subTabs { margin-block-start: var(--heading-gap); }
 .maintenanceStack { display: grid; gap: var(--heading-gap); }
 .maintenanceBar, .sectionHeader { display: flex; align-items: center; gap: var(--heading-gap); flex-wrap: wrap; }
 .sectionHeader { justify-content: space-between; }
@@ -57,35 +54,16 @@
 .campaignBar, .guideHeading { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
 .campaignBar, .dashboardSection, .details { padding: var(--heading-gap); }
 .campaignBar { margin-bottom: var(--page-gutter); }
-.guideLayout { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.6fr); align-items: start; gap: var(--heading-gap); }
-.guideSidebar, .guideBody { min-width: 0; padding: var(--page-gutter); }
-.guidePicker, .guideForm, .guideEntry { display: grid; gap: var(--heading-gap); border: 0; padding: 0; margin: 0; min-width: 0; }
-.guideList { display: grid; gap: 4px; }
-.guideList button { text-align: left; white-space: normal; justify-content: flex-start; overflow-wrap: anywhere; }
-.operatorIdentity { display: flex; align-items: center; gap: 10px; }
-.guideList img { flex: none; }
-.guideForm > button, .guideEntry > button { justify-self: start; }
+.guideEntry { display: grid; gap: var(--heading-gap); border: 0; padding: 0; margin: 0; min-width: 0; }
+.guideEntry > button { justify-self: start; }
 .guideEntry { border-bottom: 1px solid var(--line); padding-block: 8px var(--heading-gap); }
 .guideControls, .guideHeading { display: flex; flex-wrap: wrap; align-items: end; gap: var(--heading-gap); }
 .guideHeading { justify-content: space-between; align-items: center; margin-bottom: var(--heading-gap); }
-.guideHeading h2, .guideSidebar h3 { margin: 0; }
-.guideLockHint { margin: 0 0 8px; padding: 6px 8px; border-radius: var(--radius); border: 1px solid var(--amber); color: var(--amber); font-size: 0.8rem; }
-.guideItemBadge { margin-inline-start: auto; padding: 1px 6px; border-radius: var(--radius-control); font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid var(--teal); color: var(--teal); background: var(--teal-dim); flex: none; }
-.entryActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.guideHeading h2 { margin: 0; }
 .pollHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 .pollActions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .saveBtn:disabled { opacity: 0.62; color: var(--text); background: var(--panel-2); border-color: var(--control-border); }
 .timePreview { font-size: 0.72rem; line-height: 1.3; }
-.guideForm textarea { resize: vertical; min-width: 0; width: 100%; }
-.guideBody > :last-child, .guideBody [role="status"]:empty { margin-bottom: 0; }
-.tabStrip { overflow-x: auto; }
-.tabStrip > button { flex: 0 0 auto; }
-@media (max-width: 760px) {
-  .guideLayout { grid-template-columns: minmax(0, 1fr); }
-  .guideSidebar, .guideBody { padding: var(--heading-gap); }
-  .guideList { display: flex; flex-wrap: wrap; }
-  .skillName { display: none; }
-}
 
 .rotationGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--heading-gap); align-items: start; }
 .rotationFields { border: 0; margin: 0; padding: 0; min-width: 0; }

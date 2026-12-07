@@ -1,17 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
-import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import { ContentContext } from '@/lib/content/context';
-import { ICONS } from '@/components/layout/NavIcons';
+import AdminShell, { adminPanelProps } from '@/components/dashboard/admin/AdminShell';
+import { adminViewQuery, resolveAdminView, type AdminViewKey } from '@/components/dashboard/admin/adminViews';
 import CampaignRotations from '@/components/dashboard/CampaignRotations';
 import RecentCampaignChanges from '@/components/dashboard/RecentCampaignChanges';
 import PageVisibility from '@/components/dashboard/PageVisibility';
 import ReleaseQueue, { type ReleaseQueueClient } from '@/components/dashboard/ReleaseQueue';
-import styles from '@/components/dashboard/CampaignEditor.module.css';
-import navigationStyles from '@/components/dashboard/NavigationEditor.module.css';
 import CampaignEditor, { type Catalog } from '@/components/dashboard/CampaignEditor';
-import PageHeader from '@/components/ui/PageHeader';
 
 const OperatorGuides = dynamic(() => import('@/components/dashboard/OperatorGuides'), { ssr: false });
 const VideoPlacements = dynamic(() => import('@/components/dashboard/VideoPlacements'), { ssr: false });
@@ -24,64 +21,24 @@ const OfflineEvents = dynamic(() => import('@/components/dashboard/OfflineEvents
 
 export interface DashboardProps { catalog: Catalog | null; historyId?: string; sample?: boolean; sampleReleases?: ReleaseQueueClient }
 
-const sections = [
-  { value: 'campaigns', label: 'Ad Campaigns', icon: ICONS.grid },
-  { value: 'guides', label: 'Operator guides', icon: ICONS.profile },
-  { value: 'videos', label: 'Videos', icon: ICONS.world },
-  { value: 'polls', label: 'Polls', icon: ICONS.polls },
-  { value: 'navigation', label: 'Navigation', icon: ICONS.grid },
-  { value: 'releases', label: 'Releases', icon: ICONS.history },
-  { value: 'maintenance', label: 'Maintenance', icon: ICONS.base },
-] as const;
-
-const campaignViews = [
-  { value: 'campaigns', label: 'Campaigns' },
-  { value: 'rotation', label: 'Rotation' },
-  { value: 'recent', label: 'Recent changes' },
-] as const;
-
-const releaseViews = [
-  { value: 'queue', label: 'Queue' },
-  { value: 'announcements', label: 'Announcements' },
-  { value: 'skin-planner', label: 'Skin Planner' },
-  { value: 'offline-events', label: 'Offline events' },
-] as const;
-
-const navigationViews = [{ value: 'menu', label: 'Menu layout' }, { value: 'unlisted', label: 'Unlisted pages' }] as const;
-
 export default function CampaignDashboard({ catalog, historyId, sample = false, sampleReleases }: DashboardProps) {
   const router = useRouter();
-  const view = router.query.tab;
-  const options = sections;
-  const tab = view === 'updates' ? 'releases' : view === 'visibility' ? 'navigation' : options.find(section => section.value === view)?.value ?? 'campaigns';
-  const navigationView = view === 'visibility' || router.query.view === 'unlisted' ? 'unlisted' : 'menu';
-  const campaignView = campaignViews.find(option => option.value === view)?.value ?? 'campaigns';
-  const releaseView = view === 'updates' ? 'announcements' : releaseViews.find(option => option.value === router.query.view)?.value ?? 'queue';
-  const announcementsActive = tab === 'releases' && releaseView === 'announcements';
-  const queueActive = tab === 'releases' && releaseView === 'queue';
-  const [openedGuides, setOpenedGuides] = useState(tab === 'guides');
-  const [openedVideos, setOpenedVideos] = useState(tab === 'videos');
-  const [openedPolls, setOpenedPolls] = useState(tab === 'polls');
-  const [openedAnnouncements, setOpenedAnnouncements] = useState(announcementsActive);
-  const offlineEventsActive = tab === 'releases' && releaseView === 'offline-events';
-  const [openedOfflineEvents, setOpenedOfflineEvents] = useState(offlineEventsActive);
-  const [openedQueue, setOpenedQueue] = useState(queueActive);
-  const [openedMaintenance, setOpenedMaintenance] = useState(tab === 'maintenance');
-  const [openedNavigation, setOpenedNavigation] = useState(tab === 'navigation' && navigationView === 'menu');
+  const current = resolveAdminView(router.query);
+  // A view stays mounted once it has been opened, hidden while another is shown, so an
+  // unsaved draft or release note is still there when the editor comes back to it.
+  const [opened, setOpened] = useState<ReadonlySet<AdminViewKey>>(() => new Set([current]));
+  useEffect(() => {
+    setOpened(prev => (prev.has(current) ? prev : new Set(prev).add(current)));
+  }, [current]);
   const [historyTarget, setHistoryTarget] = useState<{ id: string; seq: number } | null>(
     historyId ? { id: historyId, seq: 0 } : null,
   );
 
-  function selectView(value: string, subview?: string) {
-    // Keep in-progress drafts and release notes when switching sections.
-    if (tab === 'videos') setOpenedVideos(true);
-    if (tab === 'polls') setOpenedPolls(true);
-    if (announcementsActive) setOpenedAnnouncements(true);
-    if (queueActive) setOpenedQueue(true);
-    if (offlineEventsActive) setOpenedOfflineEvents(true);
-    if (tab === 'navigation' && navigationView === 'menu') setOpenedNavigation(true);
-    const query = subview && subview !== 'queue' ? { tab: value, view: subview } : { tab: value };
-    void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
+  const shown = (key: AdminViewKey) => current === key;
+  const kept = (key: AdminViewKey) => current === key || opened.has(key);
+
+  function selectView(key: AdminViewKey) {
+    void router.replace({ pathname: router.pathname, query: adminViewQuery(key) }, undefined, { shallow: true, scroll: false });
   }
 
   function openCampaignHistory(id: string) {
@@ -93,69 +50,52 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     );
   }
 
-  const title = sample ? 'Admin Preview' : 'Arkpedia admin';
-  return <div className={styles.dashboardShell}>
-    <PageHeader eyebrow="Arkpedia // Editorial workspace" title={title} slim compact />
-    {sample && <div className={styles.workspace}><p className="notice">This Preview uses sample data. Draft edits stay in this tab.</p></div>}
-    <Tabs id="dashboard" label="Admin sections" className={styles.tabStrip} options={options} value={tab} onChange={value => {
-      if (value === 'guides') setOpenedGuides(true);
-      if (value === 'polls') setOpenedPolls(true);
-      if (value === 'maintenance') setOpenedMaintenance(true);
-      selectView(value);
-    }} />
-    <div {...tabPanelProps('dashboard', 'campaigns')} hidden={tab !== 'campaigns'}>
-      <Tabs id="dashboard-campaigns" label="Ad campaign views" className={`${styles.tabStrip} ${styles.subTabs}`}
-        options={campaignViews} value={campaignView} onChange={selectView} />
-      <div {...tabPanelProps('dashboard-campaigns', 'campaigns')} hidden={campaignView !== 'campaigns'}>
-        {catalog ? <CampaignEditor initial={catalog} historyId={historyId} historyTarget={historyTarget} /> : <p role="alert">Campaign storage is unavailable.</p>}
-      </div>
-      <div {...tabPanelProps('dashboard-campaigns', 'rotation')} hidden={campaignView !== 'rotation'}>
-        <CampaignRotations active={tab === 'campaigns' && campaignView === 'rotation'} />
-      </div>
-      <div {...tabPanelProps('dashboard-campaigns', 'recent')} hidden={campaignView !== 'recent'}>
-        {tab === 'campaigns' && campaignView === 'recent' && <RecentCampaignChanges base={catalog?.base} historyPath={router.pathname} onOpenHistory={openCampaignHistory} />}
-      </div>
+  // Art resolves against the release the catalogue was read from; without one (the
+  // sample) the page's own release context stays in force.
+  const guides = <OperatorGuides sample={sample} onManageVideos={name => {
+    void router.replace({ pathname: router.pathname, query: { tab: 'videos', target: 'operator:' + name } }, undefined, { shallow: true, scroll: false });
+  }} />;
+
+  return <AdminShell title={sample ? 'Admin Preview' : 'Arkpedia admin'} current={current} pathname={router.pathname} onSelect={selectView}
+    banner={sample ? <p className="notice">This Preview uses sample data. Draft edits stay in this tab.</p> : undefined}>
+    <div {...adminPanelProps('queue')} hidden={!shown('queue')}>
+      {kept('queue') && <ReleaseQueue client={sampleReleases} demo={sample} />}
     </div>
-    <div {...tabPanelProps('dashboard', 'guides')} hidden={tab !== 'guides'}>
-      {(tab === 'guides' || openedGuides) && <ContentContext.Provider value={catalog?.release ?? null}><OperatorGuides sample={sample} onManageVideos={name => {
-        setOpenedGuides(true); setOpenedVideos(true);
-        void router.replace({ pathname: router.pathname, query: { tab: 'videos', target: 'operator:' + name } }, undefined, { shallow: true, scroll: false });
-      }} /></ContentContext.Provider>}
+    <div {...adminPanelProps('announcements')} hidden={!shown('announcements')}>
+      {kept('announcements') && <SiteUpdates active={shown('announcements')} />}
     </div>
-    <div {...tabPanelProps('dashboard', 'videos')} hidden={tab !== 'videos'}>
-      {(tab === 'videos' || openedVideos) && <VideoPlacements initialTarget={typeof router.query.target === 'string' ? router.query.target : undefined} />}
+    <div {...adminPanelProps('maintenance')} hidden={!shown('maintenance')}>
+      {kept('maintenance') && <PageMaintenance active={shown('maintenance')} />}
     </div>
-    <div {...tabPanelProps('dashboard', 'polls')} hidden={tab !== 'polls'}>
-      {(tab === 'polls' || openedPolls) && <PollControls sample={sample} />}
+    <div {...adminPanelProps('guides')} hidden={!shown('guides')}>
+      {kept('guides') && (catalog?.release ? <ContentContext.Provider value={catalog.release}>{guides}</ContentContext.Provider> : guides)}
     </div>
-    <div {...tabPanelProps('dashboard', 'navigation')} hidden={tab !== 'navigation'}>
-      <Tabs id="dashboard-navigation" label="Navigation views" className={`${styles.tabStrip} ${styles.subTabs}`}
-        options={navigationViews} value={navigationView} onChange={value => selectView('navigation', value)} />
-      <section {...tabPanelProps('dashboard-navigation', 'menu')} className={navigationStyles.workspace} hidden={navigationView !== 'menu'}>
-        {(tab === 'navigation' && navigationView === 'menu' || openedNavigation) && <NavigationEditor sample={sample} />}
-      </section>
-      <section {...tabPanelProps('dashboard-navigation', 'unlisted')} className={navigationStyles.workspace} hidden={navigationView !== 'unlisted'}>
-        {tab === 'navigation' && navigationView === 'unlisted' && <PageVisibility sample={sample} />}
-      </section>
+    <div {...adminPanelProps('videos')} hidden={!shown('videos')}>
+      {kept('videos') && <VideoPlacements initialTarget={typeof router.query.target === 'string' ? router.query.target : undefined} />}
     </div>
-    <div {...tabPanelProps('dashboard', 'releases')} hidden={tab !== 'releases'}>
-      <Tabs id="dashboard-releases" label="Release views" className={`${styles.tabStrip} ${styles.subTabs}`}
-        options={releaseViews} value={releaseView} onChange={value => selectView('releases', value)} />
-      <div {...tabPanelProps('dashboard-releases', 'queue')} hidden={releaseView !== 'queue'}>
-        {(queueActive || openedQueue) && <ReleaseQueue client={sampleReleases} demo={sample} />}
-      </div>
-      <div {...tabPanelProps('dashboard-releases', 'skin-planner')} hidden={releaseView !== 'skin-planner'}>
-        {tab === 'releases' && releaseView === 'skin-planner' && <SkinShopReview />}
-      </div>
-      <div {...tabPanelProps('dashboard-releases', 'offline-events')} hidden={releaseView !== 'offline-events'}>
-        {(offlineEventsActive || openedOfflineEvents) && <OfflineEvents demo={sample} />}
-      </div>
-      <div {...tabPanelProps('dashboard-releases', 'announcements')} hidden={releaseView !== 'announcements'}>
-        {(announcementsActive || openedAnnouncements) && <SiteUpdates active={announcementsActive} />}
-      </div>
+    <div {...adminPanelProps('skin-planner')} hidden={!shown('skin-planner')}>
+      {shown('skin-planner') && <SkinShopReview />}
     </div>
-    <div {...tabPanelProps('dashboard', 'maintenance')} hidden={tab !== 'maintenance'}>
-      {(tab === 'maintenance' || openedMaintenance) && <PageMaintenance active={tab === 'maintenance'} />}
+    <div {...adminPanelProps('offline-events')} hidden={!shown('offline-events')}>
+      {kept('offline-events') && <OfflineEvents demo={sample} />}
     </div>
-  </div>;
+    <div {...adminPanelProps('polls')} hidden={!shown('polls')}>
+      {kept('polls') && <PollControls sample={sample} />}
+    </div>
+    <div {...adminPanelProps('menu')} hidden={!shown('menu')}>
+      {kept('menu') && <NavigationEditor sample={sample} />}
+    </div>
+    <div {...adminPanelProps('unlisted')} hidden={!shown('unlisted')}>
+      {shown('unlisted') && <PageVisibility sample={sample} />}
+    </div>
+    <div {...adminPanelProps('campaigns')} hidden={!shown('campaigns')}>
+      {catalog ? <CampaignEditor initial={catalog} historyId={historyId} historyTarget={historyTarget} /> : <p role="alert">Campaign storage is unavailable.</p>}
+    </div>
+    <div {...adminPanelProps('rotation')} hidden={!shown('rotation')}>
+      <CampaignRotations active={shown('rotation')} />
+    </div>
+    <div {...adminPanelProps('recent')} hidden={!shown('recent')}>
+      {shown('recent') && <RecentCampaignChanges base={catalog?.base} historyPath={router.pathname} onOpenHistory={openCampaignHistory} />}
+    </div>
+  </AdminShell>;
 }

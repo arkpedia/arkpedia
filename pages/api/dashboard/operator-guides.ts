@@ -4,7 +4,7 @@ import { readPublishedContentPageProps } from '@/lib/content/release';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import type { Operator } from '@/lib/operators/operatorTypes';
 import { publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
-import { guideFields, validGuideValue } from '@/lib/dashboard/operatorGuide';
+import { guideFields, guideOperator, guideRoster, validGuideValue } from '@/lib/dashboard/operatorGuide';
 import { readGuideEdits, saveGuideEdit } from '@/lib/dashboard/operatorGuideStore';
 
 export const config = { api: { bodyParser: { sizeLimit: '192kb' } } };
@@ -17,6 +17,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method === 'POST' && !acceptDashboardWrite(env, req, res)) return;
   const db = dashboardDatabase(env);
   if (!db) return res.status(503).json({ error: 'Guide storage is unavailable.' });
+  if (req.method === 'GET' && req.query.view === 'roster') {
+    // The picker's face grid: every published operator with its class, from the operator list page.
+    try {
+      const list = await readPublishedContentPageProps<{ operators: Parameters<typeof guideRoster>[0] }>('/operators');
+      if (!Array.isArray(list?.operators)) return res.status(503).json({ error: 'The operator list is unavailable.' });
+      return res.json(guideRoster(list.operators));
+    } catch {
+      return res.status(503).json({ error: 'The operator list is unavailable.' });
+    }
+  }
   const name = req.query.operator;
   if (typeof name !== 'string' || !name || name.length > 160 || /[\/\\]/.test(name) || name === '.' || name === '..') {
     return res.status(400).json({ error: 'Choose an operator.' });
@@ -26,7 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const op = page?.operator;
     if (!op?.internalName) return res.status(404).json({ error: 'This operator has no published record.' });
     const fields = guideFields(op, await readGuideEdits(db, op.internalName));
-    if (req.method === 'GET') return res.json({ name: op.name, fields });
+    if (req.method === 'GET') return res.json({ name: op.name, operator: guideOperator(op), fields });
     const { key, value, revision, source } = req.body ?? {};
     const field = fields.find(row => row.key === key);
     if (!field || !Number.isSafeInteger(revision) || revision < 0 || (value !== null && !validGuideValue(value, field.source.kind))) {

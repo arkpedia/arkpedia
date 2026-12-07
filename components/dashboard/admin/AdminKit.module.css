@@ -1,0 +1,69 @@
+
+/* Impact badge: when a save reaches readers. */
+.impact { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--line); border-radius: var(--radius-control); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--text); }
+/* The one round thing here: a status dot. Each use sizes and colours its own. */
+.dot { flex: none; border-radius: 50%; }
+.impactDot { width: 6px; height: 6px; background: currentColor; }
+.impact[data-impact="instant"] { border-color: color-mix(in srgb, var(--teal) 45%, transparent); color: var(--teal); }
+.impact[data-impact="minutes"] { border-color: color-mix(in srgb, var(--amber) 45%, transparent); color: var(--amber); }
+.impact[data-impact="staged"] { color: var(--text-dim); }
+
+.pill { display: inline-flex; align-items: center; padding: 1px 7px; border: 1px solid var(--line); border-radius: var(--radius-control); font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; color: var(--text-dim); }
+.pill[data-tone="live"], .pill[data-tone="edited"] { border-color: color-mix(in srgb, var(--teal) 50%, transparent); background: var(--teal-dim); color: var(--teal); }
+.pill[data-tone="waiting"] { border-color: color-mix(in srgb, var(--amber) 50%, transparent); color: var(--amber); }
+.pill[data-tone="danger"] { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
+
+.skeleton { display: block; border-radius: var(--radius-control); background: var(--row-grad); }
+
+.empty { display: grid; justify-items: center; gap: 8px; padding: 40px 20px; text-align: center; color: var(--text-dim); }
+.empty strong { font-family: var(--font-display); font-size: 1.15rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-bright); }
+.empty p { max-width: 34rem; margin: 0; }
+.emptyArt { display: flex; gap: 6px; margin-bottom: 6px; opacity: 0.85; }
+
+/* Save bar: sticks to the bottom of the window, above the music player, while the form
+   above it is taller than the window. Always drawn, so using an editor never moves it. */
+.saveBar { position: sticky; bottom: 5.5rem; z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: var(--heading-gap); padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--panel-2); box-shadow: var(--shadow-lift-tight); }
+.saveBar[data-state="dirty"], .saveBar[data-state="saving"] { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+.saveBar[data-state="saved"] { border-color: color-mix(in srgb, var(--teal) 60%, transparent); }
+/* The wash a landed save flashes across the bar (motion.css). Clear at rest. */
+.saveBar::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--teal-dim); opacity: 0; pointer-events: none; }
+.saveBar > * { position: relative; }
+.saveBarText { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); }
+.saveBarText strong { color: var(--text-bright); }
+.saveBarIdle { color: var(--text-faint); }
+.saveBarDot { width: 8px; height: 8px; background: var(--amber); }
+.saveBarCheck { flex: none; width: 20px; height: 20px; color: var(--teal); }
+.saveBarActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
+
+/* Toasts: stacked under the site header at the window's end, beside the bell that keeps
+   them. Up there they cover neither a save bar nor the music player. */
+.toasts { position: fixed; inset-inline-end: 20px; top: calc(var(--nav-h, 60px) + 12px); z-index: 60; display: grid; gap: 8px; width: min(24rem, calc(100vw - 40px)); pointer-events: none; }
+.toast { pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 12px 10px 12px 12px; border: 1px solid var(--line); border-inline-start: 3px solid var(--teal); border-radius: var(--radius-frame); background: var(--panel-2); box-shadow: 0 12px 32px rgb(0 0 0 / 0.45); color: var(--text); }
+.toast[data-tone="error"] { border-inline-start-color: var(--danger); }
+.toast[data-tone="info"] { border-inline-start-color: var(--text-dim); }
+.toastGlyph { display: inline-flex; flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: var(--radius-control); background: var(--teal-dim); color: var(--teal); }
+[data-tone="error"] > .toastGlyph { background: var(--danger-dim); color: var(--danger); }
+[data-tone="info"] > .toastGlyph { background: var(--row-grad-hi); color: var(--text); }
+.toastGlyph svg { width: 100%; height: 100%; }
+.toastBody { display: grid; gap: 2px; min-width: 0; font-size: 0.86rem; line-height: 1.4; overflow-wrap: anywhere; }
+.toastBody strong { color: var(--text-bright); }
+.toastBody a { justify-self: start; margin-top: 2px; color: var(--teal); }
+.toastClose { margin: -4px -2px 0 0; }
+
+.bell { position: relative; }
+.bellButton svg { width: 18px; height: 18px; }
+.bellDot { position: absolute; top: 5px; inset-inline-end: 5px; width: 8px; height: 8px; border: 2px solid var(--panel); background: var(--amber); }
+.bellPanel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 40; width: min(24rem, calc(100vw - 32px)); max-height: min(28rem, 70vh); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--panel); box-shadow: 0 20px 50px rgb(0 0 0 / 0.5); }
+.bellHead { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; min-height: var(--control-h); padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line-soft); background: var(--panel); }
+.bellList { margin: 0; padding: 0; list-style: none; }
+.bellList li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); }
+.bellList li:last-child { border-bottom: 0; }
+.bellList time { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-faint); }
+.bellEmpty { margin: 0; padding: 18px 14px; color: var(--text-dim); }
+
+.confirm { --dialog-w: 440px; }
+.confirmBody { margin-bottom: 16px; line-height: 1.55; color: var(--text); }
+.confirmBody p { margin: 0; }
+.confirmActions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.checkStroke { stroke-dasharray: 24; stroke-dashoffset: 0; }

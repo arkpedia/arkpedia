@@ -5,6 +5,7 @@ import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import { LIVE_ORIGIN, PREVIEW_ORIGIN, reviewPaths, type ReleaseCommand, type ReleaseEntry, type ReleaseQueueData } from '@/lib/release-queue/types';
 import { UPDATE_BODY_LENGTH, UPDATE_TITLE_LENGTH, type UpdateContent } from '@/lib/site-updates/types';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
+import { useConfirm } from './admin/ConfirmDialog';
 import styles from './ReleaseQueue.module.css';
 
 export interface ReleaseQueueClient {
@@ -67,6 +68,7 @@ function initialRelease(data: ReleaseQueueData) {
 
 export default function ReleaseQueue({ client, demo = false }: { client?: ReleaseQueueClient; demo?: boolean }) {
   const request = useDashboardRequest();
+  const confirm = useConfirm();
   const activeClient = useMemo(() => client ?? createAdminClient(request), [client, request]);
   const Workspace = demo ? 'main' : 'section';
   const [data, setData] = useState<ReleaseQueueData | null>(null);
@@ -195,7 +197,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     focusDetails.current = false;
   }, [selected]);
 
-  function choose(row: ReleaseEntry) {
+  async function choose(row: ReleaseEntry) {
     const compact = window.matchMedia('(max-width: 720px)').matches;
     if (selected === row.source) {
       if (compact) {
@@ -204,7 +206,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
       }
       return;
     }
-    if (dirty && !window.confirm('Discard the unsaved release note?')) return;
+    if (dirty && !await confirm({ title: 'Discard the unsaved release note?', body: <p>The update note has edits that were not saved. Discarding them cannot be undone.</p>, confirmLabel: 'Discard note', cancelLabel: 'Keep editing', tone: 'danger' })) return;
     focusDetails.current = compact;
     setSelected(row.source);
     setNote(row.note);
@@ -290,7 +292,7 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
     const liveRow = isLiveEntry(row);
     return <li key={row.source}>
       <button className={`btn-bare pick-card release-status-panel ${styles.releaseChoice}`} data-release-status={status(row)} type="button"
-        disabled={busy} aria-pressed={selected === row.source} aria-controls={entry ? detailsId : undefined} onClick={() => choose(row)}>
+        disabled={busy} aria-pressed={selected === row.source} aria-controls={entry ? detailsId : undefined} onClick={() => void choose(row)}>
         <strong>{row.title}</strong>
         <span className={styles.metadata}>
           <span className={styles.statusGroup}>
@@ -328,8 +330,8 @@ export default function ReleaseQueue({ client, demo = false }: { client?: Releas
         </div>
         <div className={styles.row}>
           <button type="button" className="ghost btn-sm" disabled={busy} onClick={openQueueDialog}>{data.staged ? 'Queue checked build' : 'Queue Preview'}</button>
-          <button type="button" className="ghost btn-sm" disabled={busy} aria-label="Refresh queue" onClick={() => {
-            if (!dirty || window.confirm('Discard the unsaved release note?')) void load();
+          <button type="button" className="ghost btn-sm" disabled={busy} aria-label="Refresh queue" onClick={async () => {
+            if (!dirty || await confirm({ title: 'Discard the unsaved release note?', body: <p>The update note has edits that were not saved. Discarding them cannot be undone.</p>, confirmLabel: 'Discard note', cancelLabel: 'Keep editing', tone: 'danger' })) void load();
           }}>Refresh</button>
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   useUnsavedChangesGuard,
 } from './DashboardRequest';
 import PageVisibility, { PAGE_VISIBILITY_SAVED_EVENT } from './PageVisibility';
+import { useConfirm } from './admin/ConfirmDialog';
 import styles from './NavigationEditor.module.css';
 
 function move<T>(list: T[], index: number, next: number) {
@@ -79,10 +80,11 @@ export default function NavigationEditor({ sample }: { sample: boolean }) {
   const changed = saved ? JSON.stringify(draft) !== JSON.stringify(saved.layout) : false;
   useUnsavedChangesGuard(changed || visibilityDirty);
 
-  const confirmVisibilitySwitch = useCallback(() => {
+  const confirm = useConfirm();
+  const confirmVisibilitySwitch = useCallback(async (): Promise<boolean> => {
     if (!visibilityDirty) return true;
-    return window.confirm('You have unsaved page visibility changes. Discard them and switch pages?');
-  }, [visibilityDirty]);
+    return confirm({ title: 'Discard page visibility changes?', body: <p>This page’s visibility changes have not been saved. Switching pages discards them.</p>, confirmLabel: 'Discard and switch', cancelLabel: 'Keep editing', tone: 'danger' });
+  }, [visibilityDirty, confirm]);
 
   function reload() {
     setNotice('');
@@ -136,9 +138,9 @@ export default function NavigationEditor({ sample }: { sample: boolean }) {
       <div className={`panel ${styles.menuBar}`}>
         <div className={styles.menuControls}>
           <label>Menu<StyledSelect label="Menu" value={group} options={options}
-            onChange={value => {
+            onChange={async value => {
               if (value === group) return;
-              if (!confirmVisibilitySwitch()) return;
+              if (!await confirmVisibilitySwitch()) return;
               setGroup(value);
               setHref('');
             }} /></label>
@@ -197,9 +199,9 @@ export default function NavigationEditor({ sample }: { sample: boolean }) {
                 type="button"
                 aria-pressed={selected}
                 className="pick-card btn-bare"
-                onClick={() => {
+                onClick={async () => {
                   if (selected) return;
-                  if (!confirmVisibilitySwitch()) return;
+                  if (!await confirmVisibilitySwitch()) return;
                   if (row.group !== group) setGroup(row.group);
                   setHref(row.href);
                 }}

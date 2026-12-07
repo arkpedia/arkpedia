@@ -5,6 +5,7 @@ import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import StyledSelect from '@/components/ui/StyledSelect';
 import XButton from '@/components/ui/XButton';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
+import { useConfirm } from './admin/ConfirmDialog';
 import {
   UPDATE_BODY_LENGTH, UPDATE_IMAGE_COUNT, UPDATE_IMAGE_LIMIT, UPDATE_TITLE_LENGTH,
   type UpdateContent, type UpdateDraft, type UpdateImage, type UpdateListItem,
@@ -45,6 +46,7 @@ function contentOf(update: UpdateDraft): UpdateContent {
 }
 
 export default function SiteUpdates({ active }: { active: boolean }) {
+  const confirm = useConfirm();
   const fetch = useDashboardRequest();
   const [queue, setQueue] = useState<UpdateListItem[] | null>(null);
   const [saved, setSaved] = useState<UpdateDraft | null>(null);
@@ -96,7 +98,7 @@ export default function SiteUpdates({ active }: { active: boolean }) {
   }
 
   async function select(id: string, openEditor = true) {
-    if (dirty && !window.confirm('Discard the unsaved changes to this draft?')) return;
+    if (dirty && !await confirm({ title: 'Discard the unsaved changes to this draft?', body: <p>The edits to this announcement have not been saved. Discarding them cannot be undone.</p>, confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', tone: 'danger' })) return;
     setError('');
     setMessage('');
     if (!id) {
@@ -212,8 +214,8 @@ export default function SiteUpdates({ active }: { active: boolean }) {
             <h2 ref={queueTitle} tabIndex={-1} className="section-title" id="site-update-queue-title">Draft queue</h2>
             <div className={styles.row}>
               <button className="ghost btn-sm" type="button" disabled={busy || (editing && !saved && !dirty)} onClick={() => void select('')}>New draft</button>
-              <button className="ghost btn-sm" type="button" disabled={busy} onClick={() => {
-                if (dirty && !window.confirm('Discard the unsaved changes to this draft?')) return;
+              <button className="ghost btn-sm" type="button" disabled={busy} onClick={async () => {
+                if (dirty && !await confirm({ title: 'Discard the unsaved changes to this draft?', body: <p>The edits to this announcement have not been saved. Discarding them cannot be undone.</p>, confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', tone: 'danger' })) return;
                 setError('');
                 setMessage('');
                 setAttempt(value => value + 1);

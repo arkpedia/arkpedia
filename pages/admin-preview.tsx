@@ -10,7 +10,9 @@ import type { Catalog } from '@/components/dashboard/CampaignEditor';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
 import type { UpdateContent, UpdateDraft } from '@/lib/site-updates/types';
 import { dashboardEnv } from '@/lib/dashboard/access';
-import type { GuideDocument, GuideField, GuideValue } from '@/lib/dashboard/operatorGuide';
+import { guideFields, guideOperator, guideRoster, type GuideDocument, type GuideField, type GuideRosterRow, type GuideValue } from '@/lib/dashboard/operatorGuide';
+import { operatorHref } from '@/lib/operators/operatorHref';
+import type { Operator } from '@/lib/operators/operatorTypes';
 import { REFRESH_PAGES, type MaintenanceStatus, type RefreshPage } from '@/lib/dashboard/refreshPages';
 import { STORY_MAP_REFRESH_PATH, STORY_MAP_RUN_TITLE, storyMapPhaseMoving, type StoryMapPhase, type StoryMapRefreshStatus } from '@/lib/dashboard/storyMapRefresh';
 import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigationSettings';
@@ -58,6 +60,25 @@ function createSampleGuide(name: string): GuideDocument {
   };
 }
 
+/** A public page's own data, as the reader's browser loads it: the sample's source for real records. */
+async function publicPageProps<P>(path: string): Promise<P | null> {
+  try {
+    const build = (window as unknown as { __NEXT_DATA__?: { buildId?: string } }).__NEXT_DATA__?.buildId;
+    if (!build) return null;
+    const response = await fetch(`/_next/data/${build}${path}.json`);
+    if (!response.ok) return null;
+    return ((await response.json()) as { pageProps?: P }).pageProps ?? null;
+  } catch { return null; }
+}
+
+/** The operator's real skills and published recommendations, so the sample shows the
+ *  editor as it is used. Falls back to an invented guide when the page data is unavailable. */
+async function loadSampleGuide(name: string): Promise<GuideDocument> {
+  const page = await publicPageProps<{ operator?: Operator }>(operatorHref(name, null));
+  const op = page?.operator;
+  return op?.name ? { name: op.name, operator: guideOperator(op), fields: guideFields(op, []) } : createSampleGuide(name);
+}
+
 /** No Preview request reaches the private dashboard APIs. */
 function createSampleRequest(): typeof fetch {
   let videos: ReturnType<typeof import('@/components/dashboard/videoPlacementsDemo').createVideoPlacementsDemo> | undefined;
@@ -67,6 +88,7 @@ function createSampleRequest(): typeof fetch {
   );
   let polls: PollSettings[] = defaultPollSettings();
   const guides = new Map<string, GuideDocument>();
+  let roster: GuideRosterRow[] | null = null;
   const maintenance: MaintenanceStatus = {
     published: SAMPLE_PUBLISHED_SHA,
     checkedAt: new Date().toISOString(),
@@ -168,11 +190,18 @@ function createSampleRequest(): typeof fetch {
       return Response.json(polls);
     }
     if (url.pathname === '/api/dashboard/operator-guides') {
+      if (url.searchParams.get('view') === 'roster') {
+        if (!roster) {
+          const list = await publicPageProps<{ operators?: Parameters<typeof guideRoster>[0] }>('/operators');
+          roster = Array.isArray(list?.operators) ? guideRoster(list.operators) : null;
+        }
+        return roster ? Response.json(roster) : Response.json({ error: 'The operator list is unavailable.' }, { status: 503 });
+      }
       const name = url.searchParams.get('operator') ?? '';
       if (!name) return Response.json({ error: 'Operator name is required.' }, { status: 400 });
       let doc = guides.get(name);
       if (!doc) {
-        doc = createSampleGuide(name);
+        doc = await loadSampleGuide(name);
         guides.set(name, doc);
       }
       if (init?.method === 'POST') {
@@ -277,6 +306,9 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const env = dashboardEnv();
   // The private Worker authenticates all requests before forwarding them to Next.
   const privateReview = env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging' && !!env.ARKPEDIA_APP_REVIEW_KEY;
-  return privateReview || process.env.ARKPEDIA_PREVIEW === '1' || process.env.NODE_ENV === 'development'
-    ? { props: {} } : { notFound: true };
+  if (!privateReview && process.env.ARKPEDIA_PREVIEW !== '1' && process.env.NODE_ENV !== 'development') return { notFound: true };
+  // The sample draws real game art (operator faces, skill icons), so it resolves it
+  // against the published release like a reader page does.
+  const release = (await import('@/lib/content/release').then(content => content.loadRelease()).catch(() => null))?.context;
+  return { props: release ? { __contentRelease: release } : {} };
 };
