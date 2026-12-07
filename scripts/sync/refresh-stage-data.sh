@@ -39,6 +39,10 @@ stage upstream-en --invariant --timeout-minutes 20 -- bash scripts/lib/upstream.
 # the Story page's complete library and chapter popups: read from the reader's catalogue as data,
 # independently of the map, so a failed canvas import cannot block new stories.
 stage story-chapters -- node scripts/imports/import-story-chapters.mjs
+# What the reader's catalogue has not given the library, from the English tables
+# (scripts/lib/story-library-from-tables.mjs): run from the retained library when story-chapters
+# fails, so new stories still arrive while Timo refuses the runners.
+stage story-tables --needs upstream-en -- node scripts/imports/import-story-tables.mjs
 # Reader cover images, staged under .cache/story-covers/ for the staged-art stage (the daily
 # release's), so an art-source outage cannot discard stories.
 stage story-covers -- node scripts/imports/import-story-covers.mjs

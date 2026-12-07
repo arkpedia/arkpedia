@@ -104,3 +104,26 @@ to that same library artwork. Existing canvas cover geometry is preserved.
 The story library uses Timo’s reader for available sections. If the catalogue
 refresh fails, the last complete import stays in use. Legacy Arkpedia reader
 bookmarks return to the story library with their chapter query intact.
+
+## New stories while Timo's catalogue is unreachable
+
+Since 2026-11-14 arknights.timo.beer answers GitHub's runners with HTTP 403, so `story-chapters`
+fails and keeps the last library. The `story-tables` stage runs after it either way
+(`scripts/imports/import-story-tables.mjs`, `scripts/lib/story-library-from-tables.mjs`): it
+hands Timo's own library rules (`timo-library.mjs`) a catalogue made of the English
+`story_review_table`, `character_table` and `uniequip_table`, and adds only the groups the library
+lacks, each marked `from: "tables"` and recomputed every run:
+
+- main story chapters, side stories and vignettes whose review `startTime` has passed, linked to
+  the start of the chapter in Timo's reader with no popup sections and no cover. The reader
+  inserts opening videos and battle scenes the tables do not have, so its section numbers
+  cannot be derived (14 of 18 main chapters and 23 of 52 side stories differ). Each is reported
+  as `story-table:<group>` until Timo's catalogue lists it;
+- operator records and module stories, with their section, for operators Arkpedia has as
+  released on Global and the game does not mark `isNotObtainable`.
+
+Integrated Strategies, Reclamation Algorithm and side content are Timo's curation and are not
+added. Before adding anything the stage checks that the tables reproduce what Timo published
+for every group both have (943 of 943 on 2026-12-07); if more than 2% differ, Timo's rules have
+changed and the stage fails, keeping yesterday's library. When Timo's catalogue can be read
+again, `story-chapters` replaces the library and its own entries take over.

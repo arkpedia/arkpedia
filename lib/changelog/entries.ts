@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-07T00:02:00Z',
+    fixed: [{
+      title: 'New operator records and module stories',
+      detail: 'The story library now adds new operator records and module stories straight from the game files.',
+      href: '/story?view=list',
+    }],
+  },
+  {
     at: '2026-12-06T20:20:15Z',
     fixed: [{
       title: 'Banner goals earn yellow certs',
