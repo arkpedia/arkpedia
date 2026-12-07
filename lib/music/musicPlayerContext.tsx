@@ -638,8 +638,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     // Turned on before the verdicts were loaded: the rules apply at once, the verdicts when they
     // arrive, through the same refilter, so a song an editor blocked leaves the queue then.
     if (v && streamSafeRef.current === BUILT_IN_RULES_ONLY) {
+      // The load writes the verdicts' ref before this runs, so the queue's filter before them is
+      // passed in: refilterQueue adds a song only if `before` kept it out (one an editor cleared).
+      const rulesOnly = streamSafeRef.current;
       void startStreamSafeLoad(streamSafeLoadRef, streamSafeRef, setStreamSafeState).then((loaded) => {
-        if (loaded !== BUILT_IN_RULES_ONLY && excludeCopyrightedRef.current) applySongFilter({ ...songFilter(), streamSafe: loaded });
+        if (loaded !== rulesOnly && excludeCopyrightedRef.current) refilterTo({ ...songFilter(), streamSafe: rulesOnly }, { ...songFilter(), streamSafe: loaded });
       });
     }
   }
@@ -670,7 +673,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // the songs now left out where they stand and puts the songs now let in on the end, so
   // everything already there keeps its place, in the queue and in the shuffle order.
   function applySongFilter(next: SongFilter) {
-    const before = songFilter();
+    refilterTo(songFilter(), next);
+  }
+  /** applySongFilter from a filter the queue was last built with that the refs no longer show: the
+   *  verdicts, written to their ref by the load before its callers see them. */
+  function refilterTo(before: SongFilter, next: SongFilter) {
     excludeCopyrightedRef.current = next.excludeCopyrighted; setExcludeCopyrightedState(next.excludeCopyrighted);
     streamSafeRef.current = next.streamSafe; setStreamSafeState(next.streamSafe);
     includeEndfieldRef.current = next.includeEndfield; setIncludeEndfieldState(next.includeEndfield);

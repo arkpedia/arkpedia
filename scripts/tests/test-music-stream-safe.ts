@@ -5,7 +5,7 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { BUILT_IN_RULES_ONLY, claimRiskReasons, hasMusicClaimRisk, streamSafeVerdict } from '../../lib/music/claimRisk';
-import { songAllowed } from '../../lib/music/songFilter';
+import { refilterQueue, songAllowed } from '../../lib/music/songFilter';
 import { loadStreamSafeOverrides, parseStreamSafeOverrides } from '../../lib/music/streamSafeOverrides';
 import { parseStreamSafeChange } from '../../lib/dashboard/musicStreamSafe';
 import { publicStreamSafeOverrides, readStreamSafeEdits, saveStreamSafeEdit } from '../../lib/dashboard/musicStreamSafeStore';
@@ -38,6 +38,19 @@ test('verdicts reach every shape a list filters: catalogue rows, queue tracks an
   const safe = { excludeCopyrighted: true, includeEndfield: true, streamSafe: overrides };
   assert.equal(songAllowed(safe, { id: 'bbbbbbbbbbb' }), false);
   assert.equal(songAllowed({ ...safe, excludeCopyrighted: false }, { id: 'bbbbbbbbbbb' }), true);
+});
+
+test('verdicts that arrive after the queue was built move songs in and out of it', () => {
+  const catalogue = [{ id: 'aaaaaaaaaaa', artist: 'Yuki Hayashi' }, { id: 'bbbbbbbbbbb', artist: 'Adam Gubman' }, { id: 'ccccccccccc' }];
+  const rulesOnly = { excludeCopyrighted: true, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY };
+  const queue = catalogue.filter(song => songAllowed(rulesOnly, song));
+  assert.deepEqual(queue.map(song => song.id), ['bbbbbbbbbbb', 'ccccccccccc']);
+  const after = { ...rulesOnly, streamSafe: { aaaaaaaaaaa: 'cleared', bbbbbbbbbbb: 'blocked' } as const };
+  const result = refilterQueue({ queue, queueIndex: 0, shuffleOrder: null, catalogue, before: rulesOnly, after, toTrack: song => song, playlistIds: null });
+  assert.deepEqual(result.queue.map(song => song.id), ['ccccccccccc', 'aaaaaaaaaaa']);
+  // With the verdicts on both sides (the refs already updated) the cleared song never joins: the bug this guards.
+  const stale = refilterQueue({ queue, queueIndex: 0, shuffleOrder: null, catalogue, before: after, after, toTrack: song => song, playlistIds: null });
+  assert.ok(!stale.queue.some(song => song.id === 'aaaaaaaaaaa'));
 });
 
 test('the admin tab can say why the rules flag a song', () => {

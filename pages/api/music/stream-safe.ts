@@ -3,9 +3,11 @@ import { readerStreamSafeOverrides } from '@/lib/dashboard/musicStreamSafeStore'
 import type { StreamSafeOverridesResponse } from '@/lib/music/streamSafeOverrides';
 
 /* The editors' Stream-safe verdicts for the player (lib/music/streamSafeOverrides.ts): track id ->
-   'blocked' | 'cleared', nothing else. A save in the admin Music tab evicts the edge copy
-   (pages/api/dashboard/music.ts), so the short browser lifetime is all a reader waits. */
-const CACHE = 'public, max-age=60, s-maxage=600, stale-while-revalidate=600';
+   'blocked' | 'cleared', nothing else. A save in the admin Music tab evicts the copy in the data
+   centre that handled it (pages/api/dashboard/music.ts); the others, and readers' browsers, keep
+   theirs for these short lifetimes, so a verdict reaches every reader within a few minutes. Only
+   Stream-safe readers ask, once per page load, so the short lifetimes cost little. */
+const CACHE = 'public, max-age=60, s-maxage=120, stale-while-revalidate=60';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {

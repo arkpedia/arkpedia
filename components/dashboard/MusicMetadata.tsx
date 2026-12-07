@@ -17,7 +17,7 @@ const endpoint = '/api/dashboard/music';
 /* Every string the tab shows, in one place, for the site-language layer to replace later. */
 const TEXT = {
   title: 'Music',
-  intro: 'Search the music catalogue and set how each song behaves in the player’s Stream-safe mode. Auto follows the built-in rules; Hidden and Plays override them for every reader within minutes, with no release.',
+  intro: 'Search the music catalogue and set how each song behaves in the player’s Stream-safe mode. Auto follows the built-in rules; Hidden and Plays override them for every reader within a few minutes, with no release.',
   search: 'Search songs',
   searchPlaceholder: 'Title, artist, album or ID',
   loading: 'Loading the music catalogue…',
@@ -32,7 +32,7 @@ const TEXT = {
     cleared: 'Play in Stream-safe mode even if a rule flags it, e.g. a claim was released.',
   },
   reasons: {
-    'catalogue-flag': 'Flagged in the published catalogue',
+    'catalogue-flag': 'Flagged in the catalogue (its copyright field or a rule below)',
     'cleared-recording': 'Cleared recording in the built-in list',
     'listed-recording': 'Reported recording (Monster Siren ID list)',
     'listed-video': 'Reported YouTube upload',
@@ -43,8 +43,8 @@ const TEXT = {
   save: 'Save',
   close: 'Close',
   edit: 'Edit',
-  saved: 'Saved. Readers get it at their next page load.',
-  savedSlow: 'Saved. The edge copy could not be cleared, so readers may wait up to 10 minutes.',
+  saved: 'Saved. Readers get it within a few minutes, at their next page load.',
+  savedSlow: 'Saved. The cached copy could not be cleared, so readers may wait a few minutes longer.',
 } as const;
 
 type Verdict = StreamSafeVerdict | 'auto';
