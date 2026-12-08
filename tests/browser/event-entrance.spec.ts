@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { chromium, expect, test, type Page } from '@playwright/test';
 import { stubYouTube, youtube } from './youtube-stub';
 import { signedHeads, stubMonsterSiren } from './monster-siren-stub';
 
@@ -13,6 +13,18 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: "Opening The Mas
 const scene = { schemaVersion: 1, width: 1280, height: 720, duration: 4,
   clip: 'fixture', nodes: [], curves: [], textures: [], materials: [], shaders: [],
   sound: { file: 'entrance.wav', offset: .05, duration: .1 } };
+// A recovered Unity vertex shader in the shape the player links: buffers and all.
+const vertex = `#version 300 es
+#define HLSLCC_ENABLE_UNIFORM_BUFFERS 1
+#if HLSLCC_ENABLE_UNIFORM_BUFFERS
+layout(std140) uniform UnityPerDraw { vec4 hlslcc_mtx4x4unity_ObjectToWorld[4]; };
+#else
+uniform vec4 hlslcc_mtx4x4unity_ObjectToWorld[4];
+#endif
+uniform vec4 hlslcc_mtx4x4unity_MatrixVP[4]; in vec4 in_POSITION0;
+void main(){gl_Position=mat4(hlslcc_mtx4x4unity_MatrixVP[0],hlslcc_mtx4x4unity_MatrixVP[1],hlslcc_mtx4x4unity_MatrixVP[2],hlslcc_mtx4x4unity_MatrixVP[3])*mat4(hlslcc_mtx4x4unity_ObjectToWorld[0],hlslcc_mtx4x4unity_ObjectToWorld[1],hlslcc_mtx4x4unity_ObjectToWorld[2],hlslcc_mtx4x4unity_ObjectToWorld[3])*in_POSITION0;}`;
+const quad = { parent: null, active: true, alpha: 1, position: [0, 0], z: 0, pivot: [.5, .5], anchorMin: [.5, .5], anchorMax: [.5, .5], scale: [1, 1, 1], rotation: [0, 0, 0, 1] };
+const plainImage = { texture: null, rect: { x: 0, y: 0, width: 1, height: 1 }, offset: { x: 0, y: 0 }, spriteSize: [1, 1], border: [0, 0, 0, 0], color: [1, 1, 1, 1], material: 0, type: 0, preserveAspect: false, fill: 1, fillMethod: 0, clockwise: true, origin: 0 };
 async function media(page: Page, fail: boolean | 'slow' = false) {
   const requests: string[] = [];
   const wav = Buffer.alloc(44 + 9600);
@@ -55,6 +67,76 @@ async function unlocked(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.style.overflow)).not.toBe('hidden');
   await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollbarGutter)).toBe('');
 }
+type EntranceFrame = { phase: string; stage: number[]; canvas: number[]; art: number[] | null; mark: number[] | null };
+type EntranceLog = { phases: string[]; opened: number[]; frames: EntranceFrame[]; clicks: number[]; routeStarts: number[]; contextLost: number[] };
+// What the entrance did, written down in the page as it happens. A test reads the list afterwards
+// instead of racing a phase that lasts half a second. `frames` also measures every drawn frame:
+// the entrance frame, the landing art, and where a red marker in the scene sits on the screen.
+async function record(page: Page, frames = false) {
+  await page.addInitScript(frames => {
+    const log: EntranceLog = { phases: [], opened: [], frames: [], clicks: [], routeStarts: [], contextLost: [] };
+    Object.assign(window, { __entrance: log });
+    // The provider gives up without a word when a route starts more than 500 ms after its
+    // click, when loading passes 1.8 s, or when the GPU context is lost. These times say which.
+    document.addEventListener('click', () => log.clicks.push(performance.now()), true);
+    document.addEventListener('webglcontextlost', () => log.contextLost.push(performance.now()), true);
+    const router = () => {
+      const events = (window as unknown as { next?: { router?: { events?: { on: (name: string, handler: () => void) => void } } } }).next?.router?.events;
+      if (events) events.on('routeChangeStart', () => log.routeStarts.push(performance.now()));
+      else setTimeout(router, 20);
+    };
+    router();
+    const showModal = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function() {
+      if (this.matches('.event-entrance')) { log.opened.push(performance.now()); log.phases.push('open'); }
+      return showModal.call(this);
+    };
+    new MutationObserver(records => {
+      for (const record of records) {
+        const box = record.target;
+        if (!(box instanceof HTMLDialogElement) || !box.matches('.event-entrance')) continue;
+        if (record.attributeName === 'open') { if (!box.open) log.phases.push('closed'); }
+        else if (box.open && box.dataset.phase !== 'black' && log.phases.at(-1) !== box.dataset.phase) log.phases.push(box.dataset.phase!);
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-phase', 'open'] });
+    if (!frames) return;
+    const box = (element: Element) => { const r = element.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+    let last = -1;
+    const sample = (time: number) => {
+      const dialog = document.querySelector<HTMLDialogElement>('dialog.event-entrance[open]'), phase = dialog?.dataset.phase;
+      if (!dialog || !phase || phase === 'black') return;
+      const stage = dialog.querySelector('.event-entrance-stage')!, canvas = dialog.querySelector('canvas')!;
+      const art = document.querySelector('[data-event-entrance-art]'), gl = canvas.getContext('webgl2');
+      let mark: number[] | null = null;
+      if (gl && canvas.width > 1) {
+        // The player keeps its drawing buffer, so the row read here is the frame on screen.
+        const row = new Uint8Array(canvas.width * 4), rect = canvas.getBoundingClientRect();
+        gl.readPixels(0, Math.floor(canvas.height / 2), canvas.width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row);
+        let first = -1, end = -1;
+        for (let x = 0; x < canvas.width; x++) if (row[x * 4] > 128 && row[x * 4 + 1] < 64) { if (first < 0) first = x; end = x + 1; }
+        if (first >= 0) mark = [rect.left + first * rect.width / canvas.width, rect.left + end * rect.width / canvas.width];
+      }
+      if (time === last) log.frames.pop();
+      last = time;
+      log.frames.push({ phase, stage: box(stage), canvas: box(canvas), art: art ? box(art) : null, mark });
+    };
+    // Measure after each animation callback, so the reading follows the entrance's own draw.
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => request(time => { callback(time); sample(time); });
+  }, frames);
+}
+const entranceLog = (page: Page) => page.evaluate(() => (window as unknown as { __entrance: EntranceLog }).__entrance);
+const DOCKED = ['open', 'playing', 'docking', 'fading', 'closed'];
+// A failed test that recorded its entrance says what the entrance did, in the job's log and
+// beside the screenshot.
+test.afterEach(async ({ page }, info) => {
+  if (info.status === info.expectedStatus) return;
+  const log = await page.evaluate(() => (window as unknown as { __entrance?: EntranceLog }).__entrance ?? null).catch(() => null);
+  if (!log) return;
+  const body = JSON.stringify({ ...log, frames: log.frames.length, now: await page.evaluate(() => performance.now()).catch(() => null) });
+  console.log(`entrance record for "${info.title}": ${body}`);
+  await info.attach('entrance-record.json', { body, contentType: 'application/json' });
+});
 for (const theme of ['dark', 'light']) {
   test(`clicking or tapping anywhere skips without a corner button (${theme})`, async ({ page, isMobile }) => {
     await media(page);
@@ -77,7 +159,7 @@ for (const theme of ['dark', 'light']) {
     }
   });
   test(`native entrance uses the viewport, docks and leaves Back usable (${theme})`, async ({ page }) => {
-    const requests = await media(page);
+    const requests = await media(page); await record(page);
     await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
     const link = await open(page); await link.click();
     await expect(dialog(page)).toBeVisible();
@@ -95,8 +177,9 @@ for (const theme of ['dark', 'light']) {
     expect(Math.abs(bounds!.width - viewport.width)).toBeLessThan(2);
     expect(Math.abs(bounds!.height - viewport.height)).toBeLessThan(2);
     expect(await page.evaluate(() => document.elementFromPoint(innerWidth - 2, innerHeight / 2)?.tagName)).toBe('CANVAS');
-    await expect(dialog(page)).toHaveAttribute('data-phase', 'docking');
     await unlocked(page);
+    // Docking lasts 560 ms: read it from the record, a poll for the attribute can miss it.
+    expect((await entranceLog(page)).phases).toEqual(DOCKED);
     await expect(page.locator('.artwork-heading')).toHaveCSS('opacity', '1');
     await expect(page.locator('.event-detail-sticky-nav')).toHaveCSS('opacity', '1');
     await expect(launchTime).toHaveCSS('opacity', '1');
@@ -109,8 +192,68 @@ for (const theme of ['dark', 'light']) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
+// Where the page scrollbar takes room (Windows, Linux, macOS set to always show it) the entrance
+// has the whole window while the event page stops at the scrollbar. The artwork must already sit
+// on the page's frame while it plays, so nothing moves when it is handed to the page.
+for (const [shape, viewport] of [['a tall window', { width: 1440, height: 1000 }], ['a wide window', { width: 1440, height: 700 }]] as const) {
+  test(`the entrance art stays where it lands beside a page scrollbar (${shape})`, async ({ baseURL }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'the page scrollbar takes room on a desktop');
+    test.setTimeout(90_000);
+    // Playwright hides scrollbars by default. Without --hide-scrollbars, Chromium on Linux (CI)
+    // draws bars that take room. macOS draws overlay bars: there, point
+    // ARKPEDIA_CLASSIC_SCROLLBAR_BROWSER at a script that starts the test browser with
+    // `-AppleShowScrollBars Always` after its other arguments.
+    const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'], executablePath: process.env.ARKPEDIA_CLASSIC_SCROLLBAR_BROWSER || undefined });
+    try {
+      const page = await browser.newPage({ baseURL, viewport, storageState: testInfo.project.use.storageState });
+      await media(page); await record(page, true);
+      const fragment = `#version 300 es
+out highp vec4 result; void main(){result=vec4(1.0,0.0,0.0,1.0);}`;
+      await page.route('**/event-transitions/**/scene.json', route => route.fulfill({ json: { ...scene, duration: 1.2, sound: null,
+        nodes: [{ ...quad, name: 'marker', position: [90, 0], size: [560, 2000], uniforms: {}, image: plainImage }],
+        shaders: [{ name: 'marker', vertex, fragment, defaults: {}, samplers: {}, blend: [{ name: '<noninit>', val: 5 }, { name: '<noninit>', val: 10 }] }],
+        materials: [{ name: 'marker', shader: 0, values: {}, textures: {} }],
+      } }));
+      let log: EntranceLog | null = null, bar = 0;
+      // A machine too busy to load the scene in time is given the event page with no entrance.
+      // That is a different promise from this one, so such a visit is repeated, not judged.
+      for (let attempt = 0; attempt < 3 && !log?.phases.includes('docking'); attempt++) {
+        const link = await open(page);
+        bar = await page.evaluate(() => innerWidth - document.documentElement.clientWidth);
+        if (!bar) break;
+        await link.click();
+        await expect(page).toHaveURL(/\/events\//);
+        await expect.poll(async () => { const { phases } = await entranceLog(page); return !phases.length || phases.at(-1) === 'closed'; }, { timeout: 20_000 }).toBe(true);
+        await unlocked(page);
+        log = await entranceLog(page);
+      }
+      test.skip(!bar && !process.env.CI, 'this browser draws an overlay scrollbar, which takes no room');
+      expect(bar, 'the page scrollbar takes room in this browser').toBeGreaterThan(0);
+      expect(log!.phases, 'the entrance played and docked').toEqual(['open', 'playing', 'docking', 'fading', 'closed']);
+      const frames = log!.frames, drawn = frames.filter(frame => frame.mark);
+      expect(drawn.filter(frame => frame.phase === 'playing').length, 'frames measured while playing').toBeGreaterThan(3);
+      // While it plays it has the whole window, the scrollbar's strip included.
+      for (const frame of frames.filter(frame => frame.phase === 'playing')) {
+        expect(frame.canvas[0], `playing canvas ${frame.canvas}`).toBeLessThanOrEqual(0);
+        expect(frame.canvas[0] + frame.canvas[2], `playing canvas ${frame.canvas}`).toBeGreaterThanOrEqual(viewport.width - .5);
+      }
+      const landing = frames.filter(frame => frame.phase !== 'playing');
+      expect(landing.length, 'frames measured while docking').toBeGreaterThan(3);
+      const art = landing.at(-1)!.art!;
+      expect(art[2], 'the landing art stops at the scrollbar').toBeCloseTo(viewport.width - bar, 0);
+      // From the first docking frame the entrance's frame is the landing art's frame: no travel.
+      for (const frame of landing) for (const side of [0, 1, 2, 3]) expect(Math.abs(frame.stage[side] - frame.art![side]), `${frame.phase} frame ${frame.stage} on art ${frame.art}`).toBeLessThanOrEqual(1);
+      // And the artwork inside it never moved: the marker's edges are where they were while it played.
+      const [left, right] = drawn[0].mark!;
+      for (const frame of drawn) for (const [side, at] of [[0, left], [1, right]]) expect(Math.abs(frame.mark![side] - at), `${frame.phase} marker ${frame.mark} began at ${[left, right]}`).toBeLessThanOrEqual(1);
+      // It is drawn at the landing art's size, which is the page's frame and not the window's.
+      const fit = Math.max(art[2] / scene.width, art[3] / scene.height);
+      expect(Math.abs(right - left - 560 * fit), `marker ${right - left} wide, ${560 * fit} at the page's size`).toBeLessThanOrEqual(2);
+    } finally { await browser.close(); }
+  });
+}
 for (const key of ['Escape', 'Enter', 'Space']) test(`${key} releases the modal, focus and scroll lock`, async ({ page }) => {
-  await media(page);
+  await media(page); await record(page);
   let link = await open(page); await link.focus(); await page.keyboard.press('Enter');
   await expect(dialog(page)).toBeVisible(); await page.keyboard.press(key); await unlocked(page);
   await expect(page.locator('#page-content')).toBeFocused();
@@ -234,12 +377,8 @@ for (const consent of [true, false]) {
       localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({
         version: 1, analytics: false, externalMedia: consent, externalMediaChosen: true, savedAt: Date.now() - 1,
       }));
-      const lobby = { starts: [] as { phase: string; at: number }[], animationStarted: null as number | null, audio: null as HTMLAudioElement | null };
+      const lobby = { starts: [] as { phase: string; at: number }[], audio: null as HTMLAudioElement | null };
       Object.assign(window, { __crossingLobby: lobby });
-      new MutationObserver(records => {
-        if (lobby.animationStarted === null && records.some(record => record.target instanceof HTMLDialogElement
-          && record.target.matches('dialog.event-entrance[data-phase="playing"]'))) lobby.animationStarted = performance.now();
-      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-phase'] });
       const play = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function() {
         if (this instanceof HTMLAudioElement && /(?:music-audio\/232227|\/232227\.wav)/.test(this.src)) {
@@ -250,7 +389,7 @@ for (const consent of [true, false]) {
         return play.call(this);
       };
     }, consent);
-    const requests = await media(page);
+    const requests = await media(page); await record(page);
     await page.route('**/act20mini/*/scene.json', route => route.fulfill({ json: { ...scene, duration: 6, sound: null } }));
     await page.goto(schedulePath, { waitUntil: 'domcontentloaded' });
     const link = await eventLink(page, crossingPath);
@@ -259,12 +398,17 @@ for (const consent of [true, false]) {
     const intro = page.getByRole('dialog', { name: 'Opening Crossing', exact: true });
     const playback = page.locator('[data-page-audio]');
     const lobby = () => page.evaluate(() => {
-      const { starts, animationStarted, audio } = (window as unknown as {
-        __crossingLobby: { starts: { phase: string; at: number }[]; animationStarted: number | null; audio: HTMLAudioElement | null };
+      const { starts, audio } = (window as unknown as {
+        __crossingLobby: { starts: { phase: string; at: number }[]; audio: HTMLAudioElement | null };
       }).__crossingLobby;
+      const opened = (window as unknown as { __entrance: EntranceLog }).__entrance.opened[0];
       return {
         phases: starts.map(start => start.phase),
-        cueDelay: starts[0] && animationStarted !== null ? starts[0].at - animationStarted : null,
+        // Counted from the moment the entrance opened, which is before its animation clock
+        // starts. A slow machine can only lengthen this, so the bound needs no allowance.
+        // Counted from the first sighting of the playing phase it came up short: that
+        // sighting trails the clock by however long the page took to show the phase.
+        cueDelay: starts[0] && opened !== undefined ? starts[0].at - opened : null,
         time: audio?.currentTime ?? 0, paused: audio?.paused ?? true,
       };
     });
@@ -277,10 +421,10 @@ for (const consent of [true, false]) {
       playingTime = (await lobby()).time;
       const began = await lobby();
       expect(began.phases).toEqual(['playing']);
-      expect(began.cueDelay).toBeGreaterThanOrEqual(1300);
+      expect(began.cueDelay, 'the music waits for its 1.4 s cue').toBeGreaterThanOrEqual(1400);
     } else await expect(playback).toHaveCount(0);
-    await expect(intro).toHaveAttribute('data-phase', 'docking');
-    await expect(intro).toBeHidden();
+    await expect(intro).toBeHidden({ timeout: 20_000 });
+    expect((await entranceLog(page)).phases).toEqual(DOCKED);
     if (consent) {
       await expect(playback).toHaveAttribute('data-page-audio', 'playing');
       const landed = await lobby();
@@ -299,15 +443,6 @@ test('native shader buffers, animated material values and soft masks render on t
   await media(page);
   const transform = { name: 'mask', parent: null, active: true, alpha: 1, position: [0, 0], z: 0,
     size: [400, 400], pivot: [.5, .5], anchorMin: [.5, .5], anchorMax: [.5, .5], scale: [1, 1, 1], rotation: [0, 0, 0, 1] };
-  const vertex = `#version 300 es
-#define HLSLCC_ENABLE_UNIFORM_BUFFERS 1
-#if HLSLCC_ENABLE_UNIFORM_BUFFERS
-layout(std140) uniform UnityPerDraw { vec4 hlslcc_mtx4x4unity_ObjectToWorld[4]; };
-#else
-uniform vec4 hlslcc_mtx4x4unity_ObjectToWorld[4];
-#endif
-uniform vec4 hlslcc_mtx4x4unity_MatrixVP[4]; in vec4 in_POSITION0;
-void main(){gl_Position=mat4(hlslcc_mtx4x4unity_MatrixVP[0],hlslcc_mtx4x4unity_MatrixVP[1],hlslcc_mtx4x4unity_MatrixVP[2],hlslcc_mtx4x4unity_MatrixVP[3])*mat4(hlslcc_mtx4x4unity_ObjectToWorld[0],hlslcc_mtx4x4unity_ObjectToWorld[1],hlslcc_mtx4x4unity_ObjectToWorld[2],hlslcc_mtx4x4unity_ObjectToWorld[3])*in_POSITION0;}`;
   const fragment = `#version 300 es
 uniform vec4 _Tint; uniform vec2 _Offset; out vec4 result;
 void main(){result=vec4(_Tint.r,_Offset.x,0.0,1.0);}`;
@@ -418,6 +553,7 @@ test('Adele replaces a warmed night scene at dawn and docks on the day artwork',
     if (file === 'scene.json') return route.fulfill({ json: { ...scene, sound: null } });
     return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1cAAAAASUVORK5CYII=', 'base64') });
   });
+  await record(page);
 
   await page.goto(schedulePath, { waitUntil: 'domcontentloaded' });
   const link = await eventLink(page, adelePath);
@@ -430,8 +566,8 @@ test('Adele replaces a warmed night scene at dawn and docks on the day artwork',
   await expect(intro).toHaveAttribute('data-phase', 'playing');
   await expect.poll(() => request.has('day/scene.json')).toBe(true);
   await expect(page.locator('[data-event-entrance-art="act27sre"] img')).toHaveAttribute('src', /day\/menu\.webp/);
-  await expect(intro).toHaveAttribute('data-phase', 'docking');
   await expect(intro).toBeHidden();
+  expect((await entranceLog(page)).phases).toEqual(DOCKED);
   await page.goBack();
   await expect(page).toHaveURL(/\/schedule\?past=1$/);
   await expect(page.getByRole('button', { name: 'Past', exact: true })).toHaveAttribute('aria-pressed', 'true');
