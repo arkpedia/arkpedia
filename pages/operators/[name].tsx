@@ -34,6 +34,7 @@ import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { useAppearanceName } from '@/components/operators/useAppearanceName';
+import { moduleEffectKind, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -475,6 +476,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   // the page's title, address, links and search keep the English name.
   const official = useOfficialRecordNames();
   const appearanceName = useAppearanceName();
+  // The record's text in the reader's language where the game's own client prints it; English otherwise.
+  const recordText = useOperatorRecordText(operator.internalName);
   const text = useSiteText(OPERATOR_TEXT);
   const ownName = official.operator(operator.name);
   const ownBranch = official.branch(operator.branch);
@@ -870,8 +873,14 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
     setShowMission(false);
   }
 
-  const activeModule = activeModuleIndex != null ? modules[activeModuleIndex] : null;
+  const activeModule = activeModuleIndex != null ? recordText.module(modules[activeModuleIndex]) : null;
   const activeStage = activeModule?.stages[activeModuleStage];
+  /* A module line's label in the reader's words. The record's English label stays the key the
+     stages merge by (getModuleStageEffects); its talent name is the client's where paired. */
+  const moduleEffectLabel = (label: string) => {
+    const effect = moduleEffectKind(label);
+    return effect ? text(`modules.effect.${effect.kind}`, { name: effect.name ? recordText.moduleTalentName(effect.name) : '' }) : label;
+  };
   const baseModuleRange = overviewRanges.at(-1)?.range;
   const moduleRangeChange = activeStage?.attackRange;
   const activeModuleRange = baseModuleRange && moduleRangeChange
@@ -904,7 +913,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
           .join(', ') || null
       : null;
   // Every promotion's trait where it changes (Pudding jumps to 3 enemies, 4 from Elite 2).
-  const traitLines = traitPhases(operator.trait);
+  const traitLines = traitPhases(recordText.trait(operator.trait));
 
 
   /* What a tab, a search result and a share card say about this operator. The picture is the
@@ -1130,7 +1139,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                         <span key={index} className={pageStyles.skillTitleVariant}
                           aria-hidden={index !== activeSkillIndex}
                           style={{ visibility: index === activeSkillIndex ? 'visible' : 'hidden' }}>
-                          <span>{skill.name || text('skills.tab', { number: index + 1 })}</span>
+                          <span>{recordText.skillName(index, skill.name) || text('skills.tab', { number: index + 1 })}</span>
                         </span>
                       ))}
                     </h3>
@@ -1156,7 +1165,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           <div className={pageStyles.skillMetricSp}><dt>{text('skills.spCost')}</dt><dd>{activeStep.spCost ?? '—'}</dd></div>
                           <div><dt>{text(`skills.timing.${skillTiming.label}`)}</dt><dd>{'seconds' in skillTiming.value ? text('skills.timing.seconds', { seconds: skillTiming.value.seconds }) : 'word' in skillTiming.value ? text(`skills.timing.${skillTiming.value.word}`) : skillTiming.value.shown}</dd></div>
                         </dl>
-                        <p><CombatText text={activeStep.description} /></p>
+                        <p lang={recordText.lang ?? undefined}><CombatText text={recordText.skillLevel(activeSkillIndex, activeSkill.levels.indexOf(activeStep), activeStep.description)} /></p>
                         {skillRange && activeSkillRange && (
                           <RangeComparison
                             label={text('skills.rangeActive')}
@@ -1219,7 +1228,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
             {sectionVisible('talents') && operator.talents && (
               <section id="operator-talents" data-operator-section="talents" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <OperatorTalents key={operator.name} talents={operator.talents}
+                <OperatorTalents key={operator.name} talents={recordText.talents(operator.talents)}
                   note={<TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.talents} text={operator.talents} />}
                   elites={operator.stats?.phases.map(phase => phase.elite) ?? []}
                   renderDetails={(talent, unlocked) => {
@@ -1238,7 +1247,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {priorityGuideGroups.length > 0 && (
               <section id="operator-mastery" data-operator-section="mastery" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <h2>{text('section.masteryPriorities')}</h2>
-                <MasteryPriorityGrid groups={priorityGuideGroups} skillNames={skillList.map(skill => skill.name)} onPickSkill={setActiveSkillIndex} />
+                <MasteryPriorityGrid groups={priorityGuideGroups} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} onPickSkill={setActiveSkillIndex} />
               </section>
             )}
 
@@ -1297,7 +1306,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             </p>
                             {getModuleStageEffects(activeModule, activeModuleStage).map(effect => (
                               <p key={effect.label}>
-                                <b>{effect.label}:</b> <CombatText text={effect.text} />
+                                <b>{moduleEffectLabel(effect.label)}:</b> <CombatText text={effect.text} />
                               </p>
                             ))}
                             {baseModuleRange && activeModuleRange && (
@@ -1357,7 +1366,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                       ) : (
                         <b>{text('potential.row', { level: p.level })}</b>
                       )}
-                      <span><CombatText text={p.benefit} /></span>
+                      <span><CombatText text={recordText.potential(i, p.benefit)} /></span>
                     </p>
                   );
                 })}
@@ -1372,12 +1381,13 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 <div className="op-base-skill-list">
                   {operator.baseSkills.map((bs, i) => {
                     const iconPath = getBaseSkillIconPath(operator.name, bs);
+                    const shown = recordText.baseSkill(bs.buffId, { name: baseSkillDisplayName(bs), description: bs.description });
                     return (
                       <div key={i} className="op-base-skill-card">
                         <div className="op-base-skill-header">
                           {iconPath && <Image src={iconPath} alt="" width={32} height={32} />}
                           <div>
-                            <b>{baseSkillDisplayName(bs)}</b>
+                            <b>{shown.name}</b>
                             <p className="hint op-base-skill-meta">
                               {bs.facility}
                               {bs.eliteLevel && (
@@ -1386,7 +1396,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             </p>
                           </div>
                         </div>
-                        <p><BaseSkillText text={bs.description} keywords={bs.keywords} /></p>
+                        <p>{shown.description === bs.description ? <BaseSkillText text={bs.description} keywords={bs.keywords} /> : shown.description}</p>
                       </div>
                     );
                   })}

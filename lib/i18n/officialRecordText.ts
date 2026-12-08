@@ -1,0 +1,96 @@
+/**
+ * Operators' record text in the words the JP, KR and CN game clients print: skills, talents,
+ * the trait, potentials, base skills and modules.
+ *
+ * arkpedia-data's `official-record-text` import stage writes data/official-record-text.json,
+ * pairing every item with the record by game id and writing a client's text only where its
+ * numbers and shape equal Global's (importer/scripts/sync/sync-official-record-text.mjs).
+ * scripts/build/build-official-record-text.ts cuts it into one small file per operator and
+ * language, /record-text/<lang>/<game id>.json, which scripts/content/export.mjs publishes
+ * with the release. The operator page fetches only the reader's language's file for the
+ * operator it shows (useOperatorRecordText).
+ *
+ * Display only. The record keeps its English, which the page's logic reads (skill timing,
+ * keyword highlighting, DPS); an item the file lacks prints the record's English.
+ */
+import { OFFICIAL_NAME_LANGUAGES, officialNameLanguage, type OfficialNameLanguage } from './officialRecordNames';
+
+export const RECORD_TEXT_LANGUAGES = OFFICIAL_NAME_LANGUAGES;
+export type RecordTextLanguage = OfficialNameLanguage;
+export const recordTextLanguage = officialNameLanguage;
+
+/** A game id as a file name: the ids are ASCII words (char_002_amiya), nothing else is let through. */
+export const recordTextId = (id: string | null | undefined) => (id && /^[a-z0-9_]+$/i.test(id) ? id : null);
+export const recordTextPath = (lang: RecordTextLanguage, id: string) => `/record-text/${lang}/${id}.json`;
+
+export type ModuleEffectKind = 'newTrait' | 'traitImproved' | 'newTalent' | 'talentImproved';
+export interface ModuleStageText { effects: { kind: ModuleEffectKind; name?: string; text: string }[] }
+
+/** One operator's text in one language, as the import stage writes it. Every part is optional. */
+export interface OperatorRecordText {
+  id: string;
+  skills?: ({ name?: string; levels: string[] } | null)[];
+  talents?: ({ name: string; rows: string[]; rowNames?: string[] } | null)[];
+  trait?: string | Record<string, string>;
+  potentials?: (string | null)[];
+  baseSkills?: Record<string, { name: string; description: string }>;
+  modules?: Record<string, { name?: string; missions?: string[]; stages?: (ModuleStageText | null)[] }>;
+}
+
+export interface RecordTextFile extends OperatorRecordText { version: 1; lang: RecordTextLanguage }
+
+/** data/official-record-text.json as the import stage writes it. */
+export interface OfficialRecordTextSource {
+  version: 1;
+  text: Partial<Record<RecordTextLanguage, Record<string, OperatorRecordText>>>;
+}
+
+const plain = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+const list = (value: unknown) => value === undefined || Array.isArray(value);
+
+/** The files for one language, by game id. A source of another shape fails the build. */
+export function recordTextFiles(source: OfficialRecordTextSource | null, lang: RecordTextLanguage): Map<string, RecordTextFile> {
+  const files = new Map<string, RecordTextFile>();
+  if (!source) return files;
+  if (!plain(source) || source.version !== 1 || !plain(source.text)) throw new Error('data/official-record-text.json is not {"version":1,"text":{"<lang>":{...}}}');
+  const operators = source.text[lang] ?? {};
+  if (!plain(operators)) throw new Error(`data/official-record-text.json has no operators for ${lang}`);
+  for (const [name, text] of Object.entries(operators)) {
+    const id = recordTextId(text?.id);
+    if (!id || !isOperatorText(text)) throw new Error(`data/official-record-text.json: ${lang} ${name} is not an operator's text`);
+    files.set(id, { version: 1, lang, ...text, id });
+  }
+  return files;
+}
+
+function isOperatorText(value: unknown): value is OperatorRecordText {
+  return plain(value) && typeof value.id === 'string' && list(value.skills) && list(value.talents) && list(value.potentials)
+    && (value.trait === undefined || typeof value.trait === 'string' || plain(value.trait))
+    && (value.baseSkills === undefined || plain(value.baseSkills)) && (value.modules === undefined || plain(value.modules));
+}
+
+type Fetcher = (input: string, init?: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
+
+async function fetchFile(url: string, lang: RecordTextLanguage, id: string, fetcher: Fetcher): Promise<RecordTextFile | null> {
+  try {
+    const response = await fetcher(url);
+    if (!response.ok) return null;
+    const data = await response.json();
+    return plain(data) && data.version === 1 && data.lang === lang && data.id === id && isOperatorText(data) ? data as unknown as RecordTextFile : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The release's file for this operator, else null: the page keeps English. Never throws,
+ * never retries. A deployment carries no copy (the files are per operator, and only the
+ * release publishes them), so a release compiled before these files existed prints English.
+ * `local` is for `next dev`, whose public/ has the files build-official-record-text.ts wrote
+ * while the release it reads may not.
+ */
+export async function loadRecordText(url: string, lang: RecordTextLanguage, id: string, { fetcher = fetch, local = false }: { fetcher?: Fetcher; local?: boolean } = {}): Promise<RecordTextFile | null> {
+  const own = recordTextPath(lang, id);
+  const found = await fetchFile(url, lang, id, fetcher);
+  return found ?? (local && url !== own ? fetchFile(own, lang, id, fetcher) : null);
+}

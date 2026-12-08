@@ -901,5 +901,9 @@
   "operators:voiceLanguage.italian": "Итальянский",
   "operators:voiceLanguage.spanish": "Испанский",
   "operators:voiceLanguage.german": "Немецкий",
-  "operators:voiceLanguage.french": "Французский"
+  "operators:voiceLanguage.french": "Французский",
+  "operators:modules.effect.newTrait": "Новая особенность",
+  "operators:modules.effect.traitImproved": "Особенность улучшена",
+  "operators:modules.effect.newTalent": "Новый талант: {name}",
+  "operators:modules.effect.talentImproved": "{name}: улучшение"
 }

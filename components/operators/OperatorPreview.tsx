@@ -19,6 +19,9 @@ import { StatReadout } from './OperatorStatsPanel';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
+import { useAppearanceName } from './useAppearanceName';
+import { moduleEffectKind, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
+import type { ModuleEffectKind } from '@/lib/i18n/officialRecordText';
 
 export type OperatorPreviewItem = Pick<PulledItem, 'name' | 'icon'> & { rarity: number; build?: Owned; rosterContext?: boolean; support?: SupportUnit; initialSkill?: number };
 
@@ -49,6 +52,17 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const [selectedStage, setSelectedStage] = useState(0);
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(OPERATOR_TEXT);
+  // The record's text in the reader's language where the game's own client prints it; English otherwise.
+  const recordText = useOperatorRecordText(details?.id);
+  const appearanceName = useAppearanceName();
+  const effectLabel = (effect: { kind: ModuleEffectKind; name?: string }) => text(`modules.effect.${effect.kind}`, { name: effect.name ?? '' });
+  /* One module stage's label and lines: the client's where its stage paired, else the record's,
+     with the English label's words still put in the reader's language. */
+  const stageText = (moduleId: string | undefined, index: number, english: { label: string | null; effect: string | null }) => {
+    const own = recordText.moduleStage(moduleId, index);
+    if (own) return { label: own.effects.map(effectLabel).join(' · '), effect: own.effects.map(effect => effect.text).join('\n') };
+    return { label: english.label?.split(' · ').map(label => { const kind = moduleEffectKind(label); return kind ? effectLabel(kind) : label; }).join(' · ') ?? null, effect: english.effect };
+  };
   // Display only: the fetch, the art path and the link keep the English name.
   const shownName = officialNames.operatorName(item.name);
   const shownBranch = details?.branch ? officialNames.branchName(details.branch) : null;
@@ -95,6 +109,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const selectedModuleData = details?.modules[selectedModule];
   const moduleStage = selectedModuleData?.stages[selectedStage];
   const skill = details?.skills[selectedSkill];
+  const shownStage = moduleStage ? stageText(selectedModuleData?.moduleId, selectedStage, moduleStage) : null;
   const content = (
       <div className="modal-box gacha-pull-preview" onClick={(event) => event.stopPropagation()}>
         <div className="gacha-pull-preview-header">
@@ -142,17 +157,17 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
               <TranslationNote region={details.sourceRegion} credit={details.translationCredits?.trait} text={details.traitPhases} />
               {details.traitPhases.map((line) => line.stage
                 ? <div className="gacha-preview-entry" key={line.stage}>
-                  <div className="gacha-preview-entry-title"><span>{line.stage}</span></div>
-                  <p><CombatText text={line.text} /></p>
+                  <div className="gacha-preview-entry-title"><span>{appearanceName(line.stage, details.name)}</span></div>
+                  <p><CombatText text={recordText.traitPhase(line.stage, line.text)} /></p>
                 </div>
-                : <p key="trait"><CombatText text={line.text} /></p>)}
+                : <p key="trait"><CombatText text={recordText.traitPhase(null, line.text)} /></p>)}
             </section>}
             {!!details?.talents.length && <section className="gacha-preview-section">
               <h3>{text('section.talents')}</h3>
               <TranslationNote region={details.sourceRegion} credit={details.translationCredits?.talents} text={details.talents} />
               {details.talents.map((talent, index) => <div className="gacha-preview-entry" key={`${talent.name}-${index}`}>
-                <div className="gacha-preview-entry-title"><strong>{talent.name}</strong>{talent.stage && <span>{talent.stage}</span>}</div>
-                <p><CombatText text={talent.description} /></p>
+                <div className="gacha-preview-entry-title"><strong>{talent.at ? recordText.talentName(talent.at[0], talent.name) : talent.name}</strong>{talent.stage && <span>{appearanceName(talent.stage, details.name)}</span>}</div>
+                <p><CombatText text={talent.at ? recordText.talentRow(talent.at[0], talent.at[1], talent.description) : talent.description} /></p>
               </div>)}
             </section>}
             {!!details?.skills.length && <section className="gacha-preview-section gacha-preview-ability-section">
@@ -164,28 +179,29 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
                   label: text('skills.tabShort', { number: index + 1 }),
                   // The name starts with what the tab shows (WCAG 2.5.3): "click S1" in
                   // voice control finds it.
-                  ariaLabel: `${text('skills.tabShort', { number: index + 1 })}${entry.name ? `: ${entry.name}` : ''}`,
-                  title: entry.name || undefined,
+                  ariaLabel: `${text('skills.tabShort', { number: index + 1 })}${entry.name ? `: ${recordText.skillName(index, entry.name)}` : ''}`,
+                  title: recordText.skillName(index, entry.name) || undefined,
                   icon: entry.icon ? <ContentImg src={entry.icon} alt="" width={28} height={28} /> : undefined,
                 }))} />
               {skill && <div ref={skillPanel.ref} className="gacha-preview-entry" {...tabPanelProps('gacha-preview-skill', selectedSkill)} style={skillPanel.style}>
-                <div className="gacha-preview-entry-title"><strong>{skill.name}</strong><SkillRank rank={skill.rank} /></div>
+                <div className="gacha-preview-entry-title"><strong>{recordText.skillName(selectedSkill, skill.name)}</strong><SkillRank rank={skill.rank} /></div>
                 <div className="gacha-preview-skill-facts">
                   {skill.recovery && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.recovery) ? ' auto' : /^(?:offensive|defensive)/i.test(skill.recovery) ? ' amber' : ''}`}>{skill.recovery}</span>}
                   {skill.activation && <span className={`gacha-preview-skill-fact${/^auto/i.test(skill.activation) ? ' auto' : /^manual/i.test(skill.activation) ? ' amber' : ''}`}>{skill.activation}</span>}
                   {skill.spCost !== null && <span className="gacha-preview-skill-fact sp">{text('preview.sp', { initial: skill.initialSp ?? 0, cost: skill.spCost })}</span>}
                   {skill.duration !== null && <span className="gacha-preview-skill-fact">{typeof skill.duration === 'number' || /^\d+(?:\.\d+)?$/.test(String(skill.duration)) ? text('preview.seconds', { value: skill.duration }) : skill.duration}</span>}
                 </div>
-                <p><CombatText text={skill.description || text('preview.noDescription')} /></p>
+                <p><CombatText text={(skill.at ? recordText.skillLevel(skill.at[0], skill.at[1], skill.description) : skill.description) || text('preview.noDescription')} /></p>
               </div>}
             </section>}
             {!!details?.modules.length && <section className="gacha-preview-section gacha-preview-ability-section">
               <h3>{text('section.modules')}</h3>
               <Tabs label={text('statsPanel.module')} id="gacha-preview-module" className="gacha-preview-tabs gacha-preview-module-tabs" value={selectedModule}
                 onChange={(index) => { modulePanel.hold(); setSelectedModule(index); setSelectedStage(Math.max(0, (details.modules[index]?.stages.length ?? 1) - 1)); }}
-                options={details.modules.map((entry, index) => ({ value: index, label: entry.name }))} />
+                options={details.modules.map((entry, index) => ({ value: index, label: recordText.moduleName(entry.moduleId, entry.name) }))} />
               <div ref={modulePanel.ref} {...tabPanelProps('gacha-preview-module', selectedModule)} style={modulePanel.style}>
                 <TranslationNote region={details.sourceRegion} credit={selectedModuleData?.translationCredit} text={[selectedModuleData?.name, moduleStage]} />
+                {/* The stage as shown: the client's lines where they paired. */}
                 {/* The module's stage is a value picked from 1-3, not a panel of its own:
                     the operator page's module stage is the same SegmentedControl. */}
                 {selectedModuleData?.stages.length ? <>
@@ -193,8 +209,8 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
                     options={selectedModuleData.stages.map((entry, index) => ({ value: index, label: entry.stage }))} />
                   {moduleStage && <div className="gacha-preview-entry">
                     {moduleStage.attributes && <div className="gacha-preview-meta">{moduleStage.attributes}</div>}
-                    {moduleStage.label && <strong>{moduleStage.label}</strong>}
-                    {moduleStage.effect && <p><CombatText text={moduleStage.effect} /></p>}
+                    {shownStage?.label && <strong>{shownStage.label}</strong>}
+                    {shownStage?.effect && <p><CombatText text={shownStage.effect} /></p>}
                   </div>}
                 </> : <p>{text('preview.noUpgrades')}</p>}
               </div>
@@ -206,9 +222,9 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
                 {details.baseSkills.map((baseSkill, index) => <div className="gacha-preview-base-skill" key={`${baseSkill.name}-${index}`}>
                   {baseSkill.icon && <ContentImg src={baseSkill.icon} alt="" width={36} height={36} />}
                   <div>
-                    <strong>{baseSkill.name}</strong>
+                    <strong>{recordText.baseSkill(baseSkill.buffId, baseSkill).name}</strong>
                     {(baseSkill.facility || baseSkill.unlock) && <div className="gacha-preview-meta">{[baseSkill.facility, baseSkill.unlock].filter(Boolean).join(' · ')}</div>}
-                    <p><BaseSkillText text={baseSkill.description} keywords={baseSkill.keywords} /></p>
+                    <p>{recordText.baseSkill(baseSkill.buffId, baseSkill).description === baseSkill.description ? <BaseSkillText text={baseSkill.description} keywords={baseSkill.keywords} /> : recordText.baseSkill(baseSkill.buffId, baseSkill).description}</p>
                   </div>
                 </div>)}
               </div>

@@ -901,5 +901,9 @@
   "operators:voiceLanguage.italian": "イタリア語",
   "operators:voiceLanguage.spanish": "スペイン語",
   "operators:voiceLanguage.german": "ドイツ語",
-  "operators:voiceLanguage.french": "フランス語"
+  "operators:voiceLanguage.french": "フランス語",
+  "operators:modules.effect.newTrait": "特性追加",
+  "operators:modules.effect.traitImproved": "特性強化",
+  "operators:modules.effect.newTalent": "素質追加：{name}",
+  "operators:modules.effect.talentImproved": "{name}強化"
 }
