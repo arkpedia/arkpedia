@@ -9,7 +9,6 @@ import { masteryPriorityGroups } from '@/lib/operators/skillRecommendation';
 import type { SkillRecommendationEntry } from '@/lib/operators/operatorTypes';
 import { EmptyState, SaveBar, StatusPill } from './admin/AdminKit';
 import { useAdminNotify } from './admin/AdminNotifications';
-import { useConfirm } from './admin/ConfirmDialog';
 import { dashboardErrorMessage, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
 import styles from './OperatorGuides.module.css';
 
@@ -18,7 +17,6 @@ const TEXT = {
   title: (language: string) => `Translation · ${language}`,
   intro: 'Each line beside the English it translates. A line shows on the operator page in this language only while its English stays as it is; change the English and the line is shown in English again until it is translated anew.',
   fill: (count: number) => `Fill ${count} AI ${count === 1 ? 'draft' : 'drafts'}`,
-  fillAll: 'Fill AI drafts for every guide',
   english: 'English',
   translation: 'Translation',
   reviewed: 'Reviewed',
@@ -52,7 +50,7 @@ function stateOf(line: GuideTranslationLine): { tone: 'muted' | 'waiting' | 'edi
  * number its English states is refused by the server; one that names none of an operator's
  * names is flagged here, for a person to judge (a translation may rightly say "she").
  */
-export default function GuideTranslations({ operator, language, languageName, siteNames, skills }: {
+export default function GuideTranslations({ operator, language, languageName, siteNames, skills, onChanged }: {
   operator: string;
   language: string;
   languageName: string;
@@ -60,10 +58,11 @@ export default function GuideTranslations({ operator, language, languageName, si
   siteNames: readonly string[];
   /** The guide's skill fields in force (s1, s2 …), for the preview. */
   skills: readonly { key: string; name: string | null; icon: string | null; recommendation: readonly SkillRecommendationEntry[] }[];
+  /** Called after anything is stored, so the language's overview counts again. */
+  onChanged: () => void;
 }) {
   const request = useDashboardRequest();
   const notify = useAdminNotify();
-  const confirm = useConfirm();
   const contentUrl = useContentUrl();
   const formId = useId();
   const [doc, setDoc] = useState<GuideTranslationDocument | null>(null);
@@ -145,31 +144,20 @@ export default function GuideTranslations({ operator, language, languageName, si
     const edits = dirtyKeys.map(key => ({ key, value: drafts[key].value.trim() || null, reviewed: drafts[key].reviewed }));
     const result = await send({ action: 'save', operator, edits });
     if (!result) return;
-    setDoc(result); setDrafts({}); setSaved(true);
+    setDoc(result); setDrafts({}); setSaved(true); onChanged();
     notify({ tone: 'success', title: `Saved ${operator}'s ${languageName} guide`, detail: `${edits.length} ${edits.length === 1 ? 'line' : 'lines'}` });
   }
 
   async function fill() {
     const result = await send({ action: 'fill', operator });
     if (!result) return;
-    setDoc(result);
+    setDoc(result); onChanged();
     notify({ tone: 'success', title: `Filled ${result.stored ?? 0} AI ${result.stored === 1 ? 'draft' : 'drafts'}`, detail: `${operator} · ${languageName}` });
-  }
-
-  async function fillAll() {
-    if (!await confirm({ title: `Fill AI drafts for every guide in ${languageName}?`, body: <p>Every guide line with nothing stored in {languageName} gets the AI draft shipped with the site, marked as not reviewed. Stored translations are kept as they are.</p>, confirmLabel: 'Fill drafts' })) return;
-    const result = await send({ action: 'fill' });
-    if (!result) return;
-    notify({ tone: 'success', title: `Filled ${result.stored ?? 0} AI drafts`, detail: `Every guide · ${languageName}` });
-    setDoc(null);
-    const response = await request(url, { cache: 'no-store' });
-    const again = await readDashboardJson<GuideTranslationDocument>(response);
-    if (response.ok && again) setDoc(again);
   }
 
   async function removeEarlier(key: string) {
     const result = await send({ action: 'save', operator, edits: [{ key, value: null, reviewed: false }] });
-    if (result) setDoc(result);
+    if (result) { setDoc(result); onChanged(); }
   }
 
   if (error && !doc) return <p role="alert" className="notice notice-danger">{error}</p>;
@@ -182,10 +170,9 @@ export default function GuideTranslations({ operator, language, languageName, si
       <form id={formId} className={`panel ${styles.form}`} aria-label={TEXT.title(languageName)} onSubmit={event => { event.preventDefault(); void save(); }}>
         <div className={styles.formHead}>
           <h2 className="section-title">{TEXT.title(languageName)}</h2>
-          <span className={styles.headerActions}>
-            {doc.drafts > 0 && <button type="button" className="ghost btn-sm" disabled={busy || dirty} onClick={() => void fill()}>{TEXT.fill(doc.drafts)}</button>}
-            <button type="button" className="ghost btn-sm" disabled={busy || dirty} onClick={() => void fillAll()}>{TEXT.fillAll}</button>
-          </span>
+          {doc.drafts > 0 && <span className={styles.headerActions}>
+            <button type="button" className="ghost btn-sm" disabled={busy || dirty} onClick={() => void fill()}>{TEXT.fill(doc.drafts)}</button>
+          </span>}
         </div>
         <p className="sub">{TEXT.intro}</p>
         {!doc.lines.length ? <EmptyState title={TEXT.noLines} /> : fields.map(field => (

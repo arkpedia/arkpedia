@@ -46,3 +46,55 @@ export function guideDraftProblems(sources: GuideDraftFile, drafts: GuideDraftFi
   }
   return problems;
 }
+
+/** What a stored line says of itself, for the overview. */
+export interface GuideStoredLine { document: string; key: string; origin: 'ai' | 'manual'; reviewed: boolean }
+
+/** One guide's state in one language: its lines in force, and how many are translated, still
+ *  an AI draft nobody changed, and marked reviewed. */
+export interface GuideTranslationState { lines: number; translated: number; ai: number; reviewed: number }
+
+/** The skills' explanations edited in Admin, by operator id and field: the English each shows. */
+export type EditedExplanations = ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>;
+
+/**
+ * Each guide's line keys in force: the record's English (sources), except a skill edited in
+ * Admin, whose lines are the English its edit shows. `known` gives the lines of a guide read
+ * whole (Admin Preview's open guides), which then win.
+ */
+export function guideKeysInForce(sources: GuideDraftFile, edited: EditedExplanations, known: ReadonlyMap<string, readonly string[]> = new Map()): Map<string, Set<string>> {
+  const keys = new Map<string, Set<string>>();
+  for (const id of new Set([...Object.keys(sources), ...edited.keys()])) {
+    const fields = edited.get(id);
+    const own = new Set(Object.keys(sources[id] ?? {}).filter(key => !fields?.has(key.split(':')[0])));
+    for (const [field, englishes] of fields ?? []) for (const english of englishes) own.add(guideTextKey(field, english));
+    if (own.size) keys.set(id, own);
+  }
+  for (const [id, lines] of known) {
+    if (lines.length) keys.set(id, new Set(lines)); else keys.delete(id);
+  }
+  return keys;
+}
+
+/** Every guide's state in one language, from its keys in force and what is stored. A line
+ *  stored for English the guide no longer shows counts for nothing. */
+export function guideTranslationStates(keys: ReadonlyMap<string, ReadonlySet<string>>, rows: readonly GuideStoredLine[]): Map<string, GuideTranslationState> {
+  const stored = new Map(rows.map(row => [`${row.document}\n${row.key}`, row]));
+  const states = new Map<string, GuideTranslationState>();
+  for (const [id, lines] of keys) {
+    const state: GuideTranslationState = { lines: lines.size, translated: 0, ai: 0, reviewed: 0 };
+    for (const key of lines) {
+      const row = stored.get(`guide:${id}\n${key}`);
+      if (!row) continue;
+      state.translated += 1;
+      if (row.origin === 'ai' && !row.reviewed) state.ai += 1;
+      if (row.reviewed) state.reviewed += 1;
+    }
+    states.set(id, state);
+  }
+  return states;
+}
+
+/** One row of Admin's overview of a language's guides. */
+export interface GuideOverviewRow extends GuideTranslationState { name: string }
+export interface GuideOverview { available: boolean; language: string; operators: GuideOverviewRow[] }

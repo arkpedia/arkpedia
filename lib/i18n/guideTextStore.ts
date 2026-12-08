@@ -1,5 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import type { ContentTranslation } from './guideText';
+import type { GuideStoredLine } from './guideDrafts';
 
 const ROW = 'key, source, value, origin, reviewed, editor, updated_at AS updatedAt';
 
@@ -18,6 +19,13 @@ export async function contentTranslationCounts(db: D1Database, prefix: string): 
   const { results } = await db.prepare(`SELECT language, COUNT(*) AS stored, SUM(reviewed) AS reviewed FROM content_translations WHERE document LIKE ? GROUP BY language`)
     .bind(`${prefix}%`).all<{ language: string; stored: number; reviewed: number | null }>();
   return Object.fromEntries(results.map(row => [row.language, { stored: row.stored, reviewed: row.reviewed ?? 0 }]));
+}
+
+/** Every guide line stored in one language, without its words: what the overview counts. */
+export async function readGuideLineStates(db: D1Database, language: string): Promise<GuideStoredLine[]> {
+  const { results } = await db.prepare(`SELECT document, key, origin, reviewed FROM content_translations WHERE language = ? AND document LIKE 'guide:%'`)
+    .bind(language).all<Omit<GuideStoredLine, 'reviewed'> & { reviewed: number }>();
+  return results.map(row => ({ ...row, reviewed: row.reviewed === 1 }));
 }
 
 /** A change to one line: a value stores it, null removes it. */

@@ -8,9 +8,9 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { getAllOperators } from '../../lib/operators/operators';
 import { getSkillList } from '../../lib/operators/operatorTypes';
 import { guideDocument, guideLines, guideTextKey, guideTranslationLines, missingOperators, namedOperators, translationProblem, validGuideTextKey } from '../../lib/i18n/guideText';
-import { guideDraftProblems, guideRoster, sourceOfficialName, type GuideDraftFile } from '../../lib/i18n/guideDrafts';
+import { guideDraftProblems, guideKeysInForce, guideRoster, guideTranslationStates, sourceOfficialName, type GuideDraftFile } from '../../lib/i18n/guideDrafts';
 import { draftEditsFor, draftEditsForAll, editedExplanations } from '../../lib/i18n/guideDraftPacks';
-import { contentTranslationCounts, contentTranslationsMissing, readContentTranslations, saveContentTranslations } from '../../lib/i18n/guideTextStore';
+import { contentTranslationCounts, contentTranslationsMissing, readContentTranslations, readGuideLineStates, saveContentTranslations } from '../../lib/i18n/guideTextStore';
 import { readerGuideText } from '../../lib/i18n/guideReader';
 import { addLanguage, removeLanguage, updateLanguage, readLanguage } from '../../lib/i18n/languageStore';
 import { STARTER_LANGUAGES } from '../../lib/i18n/languages';
@@ -105,7 +105,7 @@ test('every shipped guide draft fits its English', () => {
     const drafts = JSON.parse(fs.readFileSync(path.join(dir, `${lang}.json`), 'utf8')) as GuideDraftFile;
     assert.deepEqual(guideDraftProblems(sources, drafts, names ? guideRoster(sites, sourceOfficialName(names, lang)) : null), [], `${lang}: run scripts/i18n/check-guide-drafts.ts ${lang}`);
   }
-  for (const file of fs.readdirSync(dir)) assert.ok(file === 'sources.json' || STARTER_LANGUAGES.includes(file.replace(/\.json$/, '')), `${file}: drafts only for a starter language`);
+  for (const file of fs.readdirSync(dir)) assert.ok(file === 'sources.json' || file === 'operators.json' || STARTER_LANGUAGES.includes(file.replace(/\.json$/, '')), `${file}: drafts only for a starter language`);
   // Not a failure: the records' guides move with the data, and Admin shows a line with no draft as untranslated.
   const current = Object.fromEntries(getAllOperators().filter(op => op.internalName).map(op => [op.internalName!, guideLines(getSkillList(op))]));
   const behind = Object.entries(current).flatMap(([id, lines]) => lines.filter(line => !sources[id]?.[line.key]));
@@ -131,6 +131,9 @@ test('the store files lines per language and document, and Fill keeps what stand
     assert.equal(rows.find(row => row.source === 'A.')?.reviewed, true);
     assert.ok(!rows.some(row => row.source === 'B.'), 'null removes');
     assert.deepEqual(await contentTranslationCounts(db, 'guide:'), { ja: { stored: 2, reviewed: 1 } });
+    // The overview reads every guide line's state without its words.
+    assert.deepEqual((await readGuideLineStates(db, 'ja')).map(row => [row.document, row.origin, row.reviewed]).sort(),
+      [[doc, 'ai', false], [doc, 'manual', true]]);
     // The reader: a hidden language answers nothing; preview only with the link; live to anyone.
     assert.equal(await readerGuideText(db, 'ja', 'char_002_amiya', true), null, 'hidden');
     let language = (await readLanguage(db, 'ja'))!;
@@ -160,6 +163,31 @@ test('before migration 0044 the reader answers nothing and Admin can tell why', 
   // No database at all (a review copy, CI): a preview reads the shipped drafts.
   assert.equal(await readerGuideText(null, 'ja', 'char_002_amiya', false), null);
   assert.deepEqual(typeof await readerGuideText(null, 'ja', 'char_002_amiya', true), 'object');
+});
+
+test('the overview counts each guide\'s lines in force: translated, AI drafts waiting, reviewed', () => {
+  const key = guideTextKey;
+  const sources: GuideDraftFile = {
+    char_1: { [key('s1', 'Old.')]: 'Old.', [key('s2', 'Kept.')]: 'Kept.' },
+    char_2: { [key('s1', 'Two.')]: 'Two.' },
+    char_3: { [key('s1', 'Three.')]: 'Three.' },
+  };
+  // char_1's first skill was rewritten in Admin; char_2's explanation was cleared.
+  const edited = new Map([['char_1', new Map([['s1', new Set(['New.', 'Newer.'])]])], ['char_2', new Map([['s1', new Set<string>()]])]]);
+  const keys = guideKeysInForce(sources, edited);
+  assert.deepEqual([...keys.get('char_1')!].sort(), [key('s1', 'New.'), key('s1', 'Newer.'), key('s2', 'Kept.')].sort());
+  assert.equal(keys.has('char_2'), false, 'a guide with no line left has nothing to translate');
+  const states = guideTranslationStates(keys, [
+    { document: 'guide:char_1', key: key('s1', 'New.'), origin: 'ai', reviewed: false },
+    { document: 'guide:char_1', key: key('s2', 'Kept.'), origin: 'manual', reviewed: true },
+    // Stored for English the guide no longer shows: counts for nothing.
+    { document: 'guide:char_1', key: key('s1', 'Old.'), origin: 'ai', reviewed: true },
+    { document: 'guide:char_3', key: key('s1', 'Three.'), origin: 'ai', reviewed: true },
+  ]);
+  assert.deepEqual(states.get('char_1'), { lines: 3, translated: 2, ai: 1, reviewed: 1 });
+  assert.deepEqual(states.get('char_3'), { lines: 1, translated: 1, ai: 0, reviewed: 1 });
+  // A guide read whole (Admin Preview's open guide) wins over the sources.
+  assert.deepEqual([...guideKeysInForce(sources, new Map(), new Map([['char_3', ['s1:abc']]])).get('char_3')!], ['s1:abc']);
 });
 
 test('Fill lays drafts only for the English in force', async () => {

@@ -7,7 +7,9 @@ import { guideFields } from '@/lib/dashboard/operatorGuide';
 import { readGuideEdits } from '@/lib/dashboard/operatorGuideStore';
 import { guideDocument, guideTranslationLines, translationProblem, type GuideTranslationDocument } from '@/lib/i18n/guideText';
 import { draftEditsFor, draftEditsForAll, editedExplanations, guideDrafts, guideSources } from '@/lib/i18n/guideDraftPacks';
-import { contentTranslationsMissing, readContentTranslations, saveContentTranslations, type ContentEdit } from '@/lib/i18n/guideTextStore';
+import { contentTranslationsMissing, readContentTranslations, readGuideLineStates, saveContentTranslations, type ContentEdit } from '@/lib/i18n/guideTextStore';
+import { guideKeysInForce, guideTranslationStates, type GuideOverview, type GuideOverviewRow } from '@/lib/i18n/guideDrafts';
+import { communityOperators } from '@/lib/community/catalogues';
 import { LANGUAGE_CODE } from '@/lib/i18n/languages';
 import type { D1Database } from '@cloudflare/workers-types';
 
@@ -37,6 +39,21 @@ async function document(db: D1Database, op: Operator, language: string): Promise
   };
 }
 
+/** Every guide's state in one language, by operator name (the table names an operator by id,
+ *  so the published catalogue supplies the name). */
+async function overview(db: D1Database, language: string): Promise<GuideOverview> {
+  const [sources, edited, rows, operators] = await Promise.all([guideSources(), editedExplanations(db), readGuideLineStates(db, language), communityOperators()]);
+  const states = guideTranslationStates(guideKeysInForce(sources, edited), rows);
+  const named: GuideOverviewRow[] = [];
+  for (const op of operators) {
+    for (const id of op.charIds) {
+      const state = states.get(id);
+      if (state) { named.push({ name: op.name, ...state }); break; }
+    }
+  }
+  return { available: true, language, operators: named };
+}
+
 /**
  * Admin's guide translations: one operator's mastery explanations in one language, side by
  * side with the English in force (record plus guide edits). A save is refused where a line
@@ -60,6 +77,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const written = await saveContentTranslations(db, language, edits, actor, { onlyNew: true });
       return written === null ? res.status(404).json({ error: 'That language is not in the list any more.' }) : res.json({ stored: written });
     }
+    if (req.method === 'GET' && body.view === 'overview') return res.json(await overview(db, language));
     const op = await operator(body.operator);
     if (!op) return res.status(404).json({ error: 'This operator has no published record.' });
     if (req.method === 'GET') return res.json(await document(db, op, language));
@@ -100,7 +118,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     // Before migration 0044 the editor explains itself instead of failing.
     if (contentTranslationsMissing(error)) {
-      return req.method === 'GET' ? res.json({ available: false } satisfies Partial<GuideTranslationDocument>) : res.status(503).json({ error: 'The guide translation table is not in this database yet.' });
+      return req.method === 'GET' ? res.json({ available: false } satisfies Partial<GuideTranslationDocument | GuideOverview>) : res.status(503).json({ error: 'The guide translation table is not in this database yet.' });
     }
     return res.status(503).json({ error: 'Guide storage is unavailable.' });
   }
