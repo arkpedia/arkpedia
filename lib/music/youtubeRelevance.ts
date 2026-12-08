@@ -33,6 +33,24 @@ export function mentionsVideoSubject(title: string, aliases: string[]): boolean 
  *  a surface that says it in the reader's language. */
 export interface VideoRelevance { score: number; label: string; say?: { kind: 'event' | 'outfit' | 'operator'; name: string; key?: string; model?: string } }
 
+/**
+ * The name in a relevance reason, in the reader's language: looked up by the record the subject
+ * is (never by the shortened English label, which no table holds), English for anything the
+ * lookups do not name or a reason from a release that carried no record.
+ */
+export function officialRelevanceName(say: NonNullable<VideoRelevance['say']>, official: {
+  event: (key: string) => string | null | undefined;
+  operator: (name: string) => string | null | undefined;
+  outfit: (skinId: string | undefined) => string | null | undefined;
+}): string {
+  if (say.kind === 'event') return (say.key && official.event(say.key)) || say.name;
+  if (say.kind === 'operator') return official.operator(say.name) || say.name;
+  // "Model · Outfit": each half in its own name.
+  const prefix = say.model ? `${say.model} · ` : null;
+  if (!say.model || !prefix || !say.name.startsWith(prefix)) return say.name;
+  return `${official.operator(say.model) || say.model} · ${official.outfit(say.key) || say.name.slice(prefix.length)}`;
+}
+
 /** Titles and explicit indexed-guide associations only. In particular, a skin
  * showcase must name the available outfit, not merely the same operator. */
 export function currentVideoRelevance(video: YouTubeVideo, context: VideoDiscoveryContext, now: number): VideoRelevance {

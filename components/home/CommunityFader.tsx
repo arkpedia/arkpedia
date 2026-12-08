@@ -9,7 +9,7 @@ import { CommunityEvent } from '@/lib/schedule/eventTypes';
 import { useLiveTwitchStreams } from '@/lib/community/useLiveTwitchStreams';
 import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import { featuredChannelVideos, videoDate } from '@/lib/music/youtubeDiscovery';
-import { currentVideoRelevance, type VideoDiscoveryContext, type VideoRelevance } from '@/lib/music/youtubeRelevance';
+import { currentVideoRelevance, officialRelevanceName, type VideoDiscoveryContext, type VideoRelevance } from '@/lib/music/youtubeRelevance';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
@@ -71,13 +71,9 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
   // the reader's language, looked up by the record (never by the shortened English label).
   const material = useOfficialMaterial();
   const names = useOfficialRecordNames();
-  const officialRelevantName = (say: NonNullable<VideoRelevance['say']>) => {
-    if (say.kind === 'event') return (say.key && material.event(say.key)?.name) || say.name;
-    if (say.kind === 'operator') return names.operator(say.name) ?? say.name;
-    const outfit = say.model && say.name.startsWith(`${say.model} · `) ? say.name.slice(say.model.length + 3) : null;
-    if (!say.model || outfit === null) return say.name;
-    return `${names.operator(say.model) ?? say.model} · ${names.outfit(say.key) ?? outfit}`;
-  };
+  const officialRelevantName = (say: NonNullable<VideoRelevance['say']>) => officialRelevanceName(say, {
+    event: key => material.event(key)?.name, operator: names.operator, outfit: names.outfit,
+  });
   const [position, setPosition] = useState(0);
   const index = slides.length ? ((position % slides.length) + slides.length) % slides.length : 0;
   const videoIndex = featuredVideos.length ? ((Math.floor(position / slides.length) % featuredVideos.length) + featuredVideos.length) % featuredVideos.length : 0;

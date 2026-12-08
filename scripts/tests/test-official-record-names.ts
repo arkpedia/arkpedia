@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { contentUrl } from '../../lib/content/urls';
+import { officialRelevanceName } from '../../lib/music/youtubeRelevance';
 import {
   loadOfficialNames, officialNameLanguage, officialNameSlice, officialNamesPath, OFFICIAL_NAME_LANGUAGES, type OfficialNamesSource,
 } from '../../lib/i18n/officialRecordNames';
@@ -92,4 +93,22 @@ test('the browser reads the release\'s file, then the deployment\'s, then keeps 
   assert.deepEqual(await loads({}), { found: null, requests: [releaseUrl, '/official-names-ja.json'] });
   assert.equal((await loads({ [releaseUrl]: officialNameSlice(SOURCE, 'ko'), '/official-names-ja.json': 'html' })).found, null);
   assert.deepEqual((await loads({}, '/official-names-ja.json')).requests, ['/official-names-ja.json'], 'no release: one request');
+});
+
+test('a video\'s reason names its event, operator or outfit by the record, in the reader\'s language', () => {
+  const official = {
+    event: (key: string) => ({ '[Rerun] A Flurry to the Flame Rerun': '紅炎遣らう落葉・復刻' } as Record<string, string>)[key] ?? null,
+    operator: (name: string) => ({ Vendela: 'ヴァンデラ', Amiya: 'アーミヤ' } as Record<string, string>)[name] ?? null,
+    outfit: (skinId: string | undefined) => (skinId === 'char_4105_almond@xmas#1' ? '謎抱く薔薇' : null),
+  };
+  // The English label is shortened ("A Flurry to the Flame"); the record is what is looked up.
+  assert.equal(officialRelevanceName({ kind: 'event', name: 'A Flurry to the Flame', key: '[Rerun] A Flurry to the Flame Rerun' }, official), '紅炎遣らう落葉・復刻');
+  assert.equal(officialRelevanceName({ kind: 'operator', name: 'Amiya' }, official), 'アーミヤ');
+  assert.equal(officialRelevanceName({ kind: 'outfit', name: 'Vendela · The Enigma of Roses', key: 'char_4105_almond@xmas#1', model: 'Vendela' }, official), 'ヴァンデラ · 謎抱く薔薇');
+  // Half named: each half on its own.
+  assert.equal(officialRelevanceName({ kind: 'outfit', name: 'Vendela · Other Outfit', key: 'char_4105_almond@other#1', model: 'Vendela' }, official), 'ヴァンデラ · Other Outfit');
+  // A reason from a release that carried no record, or one no table names: English.
+  assert.equal(officialRelevanceName({ kind: 'event', name: 'A Flurry to the Flame' }, official), 'A Flurry to the Flame');
+  assert.equal(officialRelevanceName({ kind: 'outfit', name: 'Vendela · The Enigma of Roses' }, official), 'Vendela · The Enigma of Roses');
+  assert.equal(officialRelevanceName({ kind: 'operator', name: 'Nobody' }, official), 'Nobody');
 });
