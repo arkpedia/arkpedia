@@ -30,6 +30,7 @@ import { portraitStatus } from '@/lib/operators/operatorPortrait';
 import OperatorSearch from '@/components/operators/OperatorSearch';
 import CommunityStats from '@/components/community/CommunityStats';
 import { operatorHref, isOperatorSection, OperatorSection } from '@/lib/operators/operatorHref';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -464,6 +465,11 @@ function GuideVideoCard({ guide, operatorName }: { guide: EditorialGuideEntry; o
 export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack, operator, appearances, skinObtainByLabel, synergyMatches, autoSynergyGroups, techniqueUnitIcons, techniqueBranchOperators, techniqueGroupOperators, techniqueRelatedOperators, forms, skillRanges, skillTimings, factionEmblem, artworkCredits, overviewRanges, voiceData, branchRelatedOperators = [], relatedByArtist = {}, relatedByVoiceActor = {}, materialOrder, dynamicArt = {} }: Props) {
   const music = useMusicPlayer();
   const contentUrl = useContentUrl();
+  // The game's own names in the reader's language, for the heading and the branch label only:
+  // the page's title, address, links and search keep the English name.
+  const official = useOfficialRecordNames();
+  const ownName = official.operator(operator.name);
+  const ownBranch = official.branch(operator.branch);
   // The faction emblem is a CSS mask, which has no error event (lib/assets/assetRetry.ts).
   const emblemRef = useRef<HTMLSpanElement>(null);
   const emblem = useAssetUrl(factionEmblem ? contentUrl(factionEmblem) : '', emblemRef);
@@ -908,7 +914,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
           never scrolls and the information panel scrolls inside it. */}
       <div className={`${pageStyles.frame}${infoExpanded ? ` ${pageStyles.infoExpanded}` : ''}`} ref={frameRef}>
       <PageHeader slim eyebrow={<>Rhodes Island // <Link prefetch={false} href="/operators">Operator roster</Link></>}
-        title={operator.name} actions={<OperatorSearch section={activeSection} />} />
+        title={ownName ? <span lang={official.lang}>{ownName}</span> : operator.name} actions={<OperatorSearch section={activeSection} />} />
 
       <main className={pageStyles.page} onClick={(event) => {
         const link = (event.target as HTMLElement).closest('a[href^="#"]');
@@ -986,7 +992,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     )}
                     {getBranchIconPath(operator.branch) && (
                       <OperatorRelationPopover label={operator.branch || 'Branch'} title={`Other ${operator.branch} operators`} operators={branchRelatedOperators} section={activeSection}>
-                        <span className={pageStyles.classLabel}><OperatorGameIcon src={getBranchIconPath(operator.branch)!} label={operator.branch || 'Branch'} size={20} /><span>{operator.branch}</span></span>
+                        <span className={pageStyles.classLabel}><OperatorGameIcon src={getBranchIconPath(operator.branch)!} label={operator.branch || 'Branch'} size={20} /><span lang={ownBranch ? official.lang : undefined}>{ownBranch ?? operator.branch}</span></span>
                       </OperatorRelationPopover>
                     )}
                   </div>

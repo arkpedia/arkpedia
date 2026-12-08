@@ -27,6 +27,7 @@ import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import { operatorBelongsToFaction, expandFactionAliases } from '@/lib/operators/factionAliases';
 import { publicFiles } from '@/lib/assets/publicAssets';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import PageHeader from '@/components/ui/PageHeader';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
@@ -160,6 +161,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // Rounded to the minute, so a re-read within it is a no-op for React.
   const clock = useReaderClock(now, { tickMs: 1000 });
   const siteServer = useSiteServer();
+  // The game's own names in the reader's language, printed on the cards only: search, sort,
+  // filters and links keep the English name.
+  const official = useOfficialRecordNames();
   const birthdayToday = sortField === 'birthday'
     ? Math.floor(+serverCalendarTime(new Date(clock), siteServer) / DAY_MS) * DAY_MS
     : undefined;
@@ -607,9 +611,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                   className="card roster-card rise-in"
                 >
                   <div className={`avatar${op.rarity ? ` tier-${rarityLevel(op.rarity)}` : ''}`}>
-                    <Image src={getOperatorIconPath(op)} alt={op.name} fill sizes="(max-width: 600px) 33vw, 160px" />
+                    <Image src={getOperatorIconPath(op)} alt={official.operator(op.name) ?? op.name} fill sizes="(max-width: 600px) 33vw, 160px" />
                   </div>
-                  <p className="op-name">{op.name}</p>
+                  <p className="op-name" lang={official.operator(op.name) ? official.lang : undefined}>{official.operator(op.name) ?? op.name}</p>
                   {birthdayToday !== undefined && <p className="hint roster-class-branch">{rosterBirthdayLabel(sortValue?.(op), birthdayToday)}</p>}
                   {statSort && <p className="hint roster-class-branch">{rosterStatText(op, statSort)}</p>}
                   {profileSort && <p className="hint roster-class-branch">{op.bio?.[profileSort]?.label ?? 'Unknown'}</p>}

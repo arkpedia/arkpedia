@@ -30,6 +30,7 @@ import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
 import { withSkinDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { matchesSearch, searchRelevance } from '@/lib/search/searchNormalize';
 
@@ -61,6 +62,9 @@ const SORT_OPTIONS = [
 
 export default function SkinsGallery({ skins, now, availabilityWindows, dynamicArt = {} }: Props) {
   const { server, schedule, globalSchedule } = useRegionalTime();
+  // The game's own names in the reader's language, on the cards only: search, links and the
+  // address keep the English name.
+  const official = useOfficialRecordNames();
   // The open skin lives in the URL, addressed by name (the same key the
   // wishlist already treats as a skin's identity) -- so a specific
   // skin's detail view can be shared as a link. Opening the dialog sets
@@ -219,8 +223,8 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
             )}
           </div>
           <div className="skin-card-info">
-            <span className="skin-card-operator">{skin.model}</span>
-            <span className="skin-card-name">{skin.name}</span>
+            <span className="skin-card-operator" lang={official.operator(skin.model) ? official.lang : undefined}>{official.operator(skin.model) ?? skin.model}</span>
+            <span className="skin-card-name" lang={official.outfit(skin.skinId) ? official.lang : undefined}>{official.outfit(skin.skinId) ?? skin.name}</span>
             <span className="skin-card-status">{availabilityText(skin, window) ?? 'No scheduled availability'}</span>
           </div>
         </button>

@@ -12,6 +12,7 @@ import type { Skin } from '@/lib/skins/skinTypes';
 import { SERVER_TIME, serverOffsetLabel } from '@/lib/time/servers.mjs';
 import ResponsiveSkinArtwork from './ResponsiveSkinArtwork';
 import SkinZoomOverlay from './SkinZoomOverlay';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {
   skin: Skin;
@@ -33,6 +34,9 @@ const exactDate = (value: string) => new Date(value).toLocaleString('en-GB', { d
  * the native dialog keeps actions available while its single body scrolls. */
 export default function SkinDetailDialog({ skin, onClose, onPrev, onNext, positionLabel, availability, dataminedDebut, wishlist, dynamic = skin.dynamic ?? null, alternate = skin.alternate ?? null, footer }: Props) {
   const [zooming, setZooming] = useState(false);
+  // The outfit's official name in the reader's language, shown as the title only.
+  const official = useOfficialRecordNames();
+  const ownName = official.outfit(skin.skinId);
   const [navMotion, setNavMotion] = useState<{ dir: 'prev' | 'next'; seq: number } | null>(null);
 
   const handlePrev = useCallback(() => {
@@ -83,7 +87,7 @@ export default function SkinDetailDialog({ skin, onClose, onPrev, onNext, positi
       </button>}
     </div>
   ) : undefined;
-  return <ImportDialog title={skin.name} className={`skin-modal${canNavigate ? ' skin-modal-navigable' : ''}`} onClose={onClose} dismissible={!zooming} actions={headerActions}>
+  return <ImportDialog title={ownName ?? skin.name} titleLang={ownName ? official.lang : undefined} className={`skin-modal${canNavigate ? ' skin-modal-navigable' : ''}`} onClose={onClose} dismissible={!zooming} actions={headerActions}>
     {onPrev && (
       <button type="button" className="btn-bare skin-nav-arrow skin-nav-prev" onClick={handlePrev} aria-label="Previous skin" disabled={zooming}>
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
