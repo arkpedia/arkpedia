@@ -111,6 +111,7 @@ import { ReplayDownloadProvider } from '@/lib/replays/DownloadProvider';
 import ReplayDownloadBar from '@/components/account-import/ReplayDownloadBar';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import SiteLanguageProvider from '@/lib/i18n/SiteLanguageProvider';
+import { OfficialRecordNamesProvider } from '@/lib/i18n/useOfficialRecordNames';
 import { CHROME_TEXT } from '@/components/layout/strings';
 
 /** The site under the reader's language: the frame below reads its own text through it. */
@@ -158,6 +159,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
   return (
     <ContentContext.Provider value={pageProps.__contentRelease ?? null}>
     <ContentTablesContext.Provider value={contentTablesValue}>
+    <OfficialRecordNamesProvider>
     <CloudSyncProvider onRestore={onCloudRestore}>
     <ReplayDownloadProvider>
     <MusicPlayerProvider>
@@ -238,6 +240,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
     </MusicPlayerProvider>
     </ReplayDownloadProvider>
     </CloudSyncProvider>
+    </OfficialRecordNamesProvider>
     </ContentTablesContext.Provider>
     </ContentContext.Provider>
   );

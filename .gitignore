@@ -127,6 +127,8 @@ __pycache__/
 /public/dps-deployment-allies.json
 /public/dps-roster.json
 /public/dps-survival.json
+# One file per official language (scripts/build/build-official-names.ts).
+/public/official-names-*.json
 # Tables the Worker reads from its static files (scripts/build/ship-tables.mjs).
 /public/_tables/
 
