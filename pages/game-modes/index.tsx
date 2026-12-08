@@ -48,6 +48,14 @@ const MATRIX: Mode = {
  */
 export default function GamemodesPage({ modes }: { modes: Mode[] }) {
   const listed = usePageVisibility();
+  const allModes = [
+    ...modes,
+    ...(listed.includes('ccb') ? [BATTLEPLAN] : []),
+    ...(listed.includes('matrix') ? [MATRIX] : []),
+  ];
+  const available = allModes.filter((m): m is Mode & { href: string } => m.href !== null);
+  const upcoming = allModes.filter((m) => m.href === null);
+
   return (
     <>
       <PageMeta
@@ -62,34 +70,64 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
         title="Game Modes"
         sub="The modes that run beside the mainline, each with its own rules to learn."
       />
-      <main className="terminal-scene">
-        <section className="panel terminal-panel wide" data-tab="Modes">
-          <ul className="terminal-list">
-            {[...modes, ...(listed.includes('ccb') ? [BATTLEPLAN] : []), ...(listed.includes('matrix') ? [MATRIX] : [])].map((m) => {
-              const inside = (
-                <>
-                  <ModeMark name={m.mark} className="gm-modemark" />
-                  <span className="terminal-row-text">
-                    <span className="terminal-row-name">{m.name}</span>
-                    <span className="terminal-row-meta">{m.blurb}</span>
-                  </span>
-                  <span className="terminal-pill">{m.holds}</span>
-                </>
-              );
-              return (
-                <li key={m.name}>
-                  {m.href ? (
-                    <Link prefetch={false} href={m.href} scroll={false} className="terminal-row">{inside}</Link>
-                  ) : (
-                    /* Not a link and not a button: there is nowhere to go yet, and a
-                       control that does nothing when clicked is worse than a plain row. */
-                    <div className="terminal-row gm-nopage" aria-disabled="true">{inside}</div>
-                  )}
-                </li>
-              );
-            })}
+      <main className="terminal-scene gm-hub">
+        <section className="op-section gm-hub-section" aria-labelledby="gm-available-heading">
+          <div className="gm-hub-head">
+            <h2 id="gm-available-heading">Available rulebooks</h2>
+            <span className="gm-hub-count">{available.length} {available.length === 1 ? 'mode' : 'modes'}</span>
+          </div>
+          <ul className="gm-hub-grid" data-count={available.length}>
+            {available.map((m) => (
+              <li key={m.name}>
+                <Link prefetch={false} href={m.href} scroll={false} className="gm-mode-card lift">
+                  <div className="gm-mode-top">
+                    <span className="gm-mode-emblem" aria-hidden="true">
+                      <ModeMark name={m.mark} className="gm-modemark" />
+                    </span>
+                    <div className="gm-mode-copy">
+                      <span className="gm-mode-kind">Mode rulebook</span>
+                      <h3 className="entity-title">{m.name}</h3>
+                      <p className="gm-mode-blurb">{m.blurb}</p>
+                    </div>
+                  </div>
+                  <div className="gm-mode-foot">
+                    <span className="gm-mode-version">{m.holds}</span>
+                    <span className="gm-mode-cta">Open rulebook <span aria-hidden="true">→</span></span>
+                  </div>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
+
+        {upcoming.length > 0 && (
+          <section className="op-section gm-hub-section" aria-labelledby="gm-upcoming-heading">
+            <div className="gm-hub-head">
+              <h2 id="gm-upcoming-heading">In preparation</h2>
+              <span className="gm-hub-note">
+                Stage records are already available under <Link prefetch={false} href="/stages">Stages</Link>.
+              </span>
+            </div>
+            <ul className="gm-upcoming-grid">
+              {upcoming.map((m) => (
+                <li key={m.name}>
+                  {/* Not a link and not a button: there is nowhere to go yet, and a
+                      control that does nothing when clicked is worse than a plain card. */}
+                  <div className="gm-upcoming-card gm-nopage" aria-disabled="true">
+                    <div className="gm-upcoming-top">
+                      <span className="gm-upcoming-emblem" aria-hidden="true">
+                        <ModeMark name={m.mark} className="gm-modemark" />
+                      </span>
+                      <h3 className="entity-title entity-title-sm entity-title-name">{m.name}</h3>
+                    </div>
+                    <p className="gm-upcoming-blurb">{m.blurb}</p>
+                    <span className="gm-upcoming-status">{m.holds}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
     </>
   );

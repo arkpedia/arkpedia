@@ -97,9 +97,10 @@
 .music-time {
   flex-shrink: 0;
   width: 28px;
-  color: var(--text-faint);
+  color: var(--text-dim);
   font-family: var(--font-mono);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
 }
 .music-time:last-child { text-align: right; }
 /* The transport buttons are square at the control height (ui-primitives rule 4). */
@@ -167,6 +168,7 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-frame);
   background: var(--panel-2);
+  box-shadow: var(--shadow-panel);
 }
 /* The player's fallback art (Monster Siren's cover or the YouTube thumbnail), a plain <img>. */
 .music-now-playing-cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -191,9 +193,20 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
 .music-now-playing-credits {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
   color: var(--text-dim);
   font-size: 13px;
+}
+.music-now-playing-credits b {
+  margin-right: 4px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 /* Holds only the phone's Lyrics toggle, so it is not drawn on a desktop. */
 .music-now-playing-actions {
@@ -324,14 +337,15 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
   cursor: pointer;
 }
 .music-song-row-main:disabled { cursor: default; }
-.music-song-row-art { position: relative; flex-shrink: 0; width: 40px; height: 40px; overflow: hidden; border-radius: var(--radius); background: var(--panel-2); }
+.music-song-row-art { position: relative; flex-shrink: 0; width: 40px; height: 40px; overflow: hidden; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel-2); }
 .music-song-row-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
 .music-song-row-cover.music-album-cover-placeholder { display: flex; align-items: center; justify-content: center; color: var(--text-faint); font-size: 15px; }
 .music-song-row-playing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / .45); color: var(--teal); }
 .music-song-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.music-song-row-title { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.music-song-row-title { overflow: hidden; color: var(--text-bright); font-size: 13px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .music-song-row-sub { overflow: hidden; color: var(--text-dim); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .music-song-row-main:hover .music-song-row-title,
+.music-song-row-main:focus-visible .music-song-row-title,
 .music-song-row.active .music-song-row-title { color: var(--teal); }
 .music-song-row.disabled { opacity: .7; }
 /* A wide row gives the album a column of its own, so the second line is the artist alone. */
@@ -500,8 +514,9 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
 .music-discover-album-tile-cover { display: block; width: 100%; height: auto; aspect-ratio: 1; border: 1px solid transparent; border-radius: var(--radius-control); object-fit: cover; background: var(--panel-2); background-clip: padding-box; transition: border-color 0.15s ease; }
 .music-discover-album-tile:hover .music-discover-album-tile-cover { border-color: var(--teal); }
 .music-discover-album-tile-cover.music-album-cover-placeholder { display: flex; font-size: 26px; }
-.music-discover-album-tile-name { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.music-discover-album-tile:hover .music-discover-album-tile-name { color: var(--teal); }
+.music-discover-album-tile-name { display: block; overflow: hidden; color: var(--text-bright); font-size: 12px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.music-discover-album-tile:hover .music-discover-album-tile-name,
+.music-discover-album-tile:focus-visible .music-discover-album-tile-name { color: var(--teal); }
 /* Browse by album's Show all: a grid of covers the size of Recently added's (three across on a
    phone), each name on up to two lines and its song count under it, as Monster Siren lists them. */
 .music-discover-row.expanded.music-discover-grid.music-discover-album-row { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 12px; }
@@ -516,7 +531,7 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
 .music-discover-like-tile > .music-song-more[aria-expanded="true"] { background: var(--panel-2); color: var(--teal); }
 .music-discover-like-tile .music-discover-album-tile-name { display: -webkit-box; min-height: 2.7em; max-width: 100%; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .music-discover-album-row.expanded .music-discover-album-tile-name { display: -webkit-box; min-height: 2.7em; overflow: hidden; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.music-discover-album-tile-count { margin-top: -2px; color: var(--text-dim); font-size: 11px; }
+.music-discover-album-tile-count { margin-top: -2px; color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; }
 .music-discover-album-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .music-discover-album-tools .music-discover-artist-filter { flex: 1 1 260px; margin-bottom: 0; }
 .music-discover-album-order { display: flex; gap: 6px; }
@@ -526,12 +541,13 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
 /* Featured artists: one card per artist, name over song count, most songs first
    (lib/music/artistCredits.ts). A fixed-width card in the preview row; with Show all, a
    grid that fills the frame, under a filter for finding a name among a hundred. */
-.music-discover-artist-card { display: flex; flex-direction: column; flex-shrink: 0; align-items: flex-start; justify-content: center; gap: 2px; width: 180px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius-control); color: var(--text); text-align: left; cursor: pointer; }
+.music-discover-artist-card { display: flex; flex-direction: column; flex-shrink: 0; align-items: flex-start; justify-content: center; gap: 3px; width: 180px; min-height: 58px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: var(--radius-control); background: var(--panel-grad); color: var(--text); text-align: left; cursor: pointer; }
 .music-discover-artist-card:hover,
 .music-discover-artist-card:focus-visible { border-color: var(--teal); }
-.music-discover-artist-name { max-width: 100%; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.music-discover-artist-card:hover .music-discover-artist-name { color: var(--teal); }
-.music-discover-artist-count { color: var(--text-dim); font-size: 11px; }
+.music-discover-artist-name { max-width: 100%; overflow: hidden; color: var(--text-bright); font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.music-discover-artist-card:hover .music-discover-artist-name,
+.music-discover-artist-card:focus-visible .music-discover-artist-name { color: var(--teal); }
+.music-discover-artist-count { color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; }
 .music-discover-row.expanded.music-discover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .music-discover-grid .music-discover-artist-card { width: auto; min-width: 0; }
 .music-discover-artist-filter { max-width: 420px; margin-bottom: 12px; }
@@ -543,11 +559,13 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
    teal on the tile's ground, so the tile reads as deliberate rather than as art that failed. */
 .music-discover-character-initials { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--teal); font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: 0.04em; }
 .music-discover-character-tile:hover .music-discover-character-portrait { border-color: var(--teal); }
-.music-discover-character-name { max-width: 100%; overflow: hidden; font-size: 11px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
-.music-discover-character-tile:hover .music-discover-character-name { color: var(--teal); }
+.music-discover-character-name { max-width: 100%; overflow: hidden; color: var(--text); font-size: 11px; font-weight: 500; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.music-discover-character-tile:hover .music-discover-character-name,
+.music-discover-character-tile:focus-visible .music-discover-character-name { color: var(--teal); }
 
-.music-discover-origin-pill { flex-shrink: 0; padding: 4px 10px; border: 1px solid var(--control-border); border-radius: var(--radius); color: var(--text); line-height: 1.4; white-space: nowrap; cursor: pointer; }
-.music-discover-origin-pill:hover { border-color: var(--teal); color: var(--teal); }
+.music-discover-origin-pill { flex-shrink: 0; padding: 4px 10px; border: 1px solid var(--card-border); border-radius: var(--radius); background: var(--panel-grad); color: var(--text); line-height: 1.4; white-space: nowrap; cursor: pointer; }
+.music-discover-origin-pill:hover,
+.music-discover-origin-pill:focus-visible { border-color: var(--teal); color: var(--teal); }
 
 /* Album covers and portraits carry no resting frame (maintainer, 2026-09-26); keyboard
    focus draws the same teal edge as hover. */
@@ -696,7 +714,7 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
 /* Music polish: independent centered transport, and measured clearance for every view. */
 .music-player-page,
 .music-discover-page { padding-bottom: calc(var(--music-bar-height, 160px) + 16px + env(safe-area-inset-bottom, 0px)); }
-.music-player-bottombar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, var(--frame-max)); box-sizing: border-box; padding: 8px var(--page-gutter) calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); gap: 6px; }
+.music-player-bottombar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, var(--frame-max)); box-sizing: border-box; padding: 8px var(--page-gutter) calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow-panel); gap: 6px; }
 .music-transport-song-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .music-transport-song-row .music-list-btn,
 .music-transport-song-row .music-fav-btn { flex: none; width: var(--control-h); height: var(--control-h); padding: 0; }
@@ -837,7 +855,7 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
   .music-lyric-line { margin-bottom: 4px; font-size: clamp(18px, 1.45vw, 22px); }
   .music-lyric-seek { width: fit-content; max-width: 100%; }
   .music-workspace-rail { max-height: max(160px, calc(100dvh - var(--nav-h, 72px) - var(--music-bar-height, 120px) - 40px)); overflow-y: auto; }
-  .music-player-bottombar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1.2fr) minmax(0, 1fr); grid-template-rows: [notice] auto [transport] auto [seek] auto [end]; gap: 4px 24px; padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .music-player-bottombar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1.2fr) minmax(0, 1fr); grid-template-rows: [notice] auto [transport] auto [seek] auto [end]; gap: 4px 24px; padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px)); border-inline: 1px solid var(--line-soft); border-radius: var(--radius-frame) var(--radius-frame) 0 0; }
   .music-player-bottombar:has(> .music-widget-background) { grid-template-rows: [notice] auto [background] auto [transport] auto [seek] auto [end]; }
   .music-player-bottombar > .music-widget-background { grid-row: background; }
   .music-transport-notice { grid-column: 1 / -1; grid-row: notice; }
@@ -872,10 +890,14 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
   .music-workspace-content .music-lyrics-scroll { padding: 16px; }
 }
 
-.music-workspace-content .music-song-row { border-color: transparent; border-bottom-color: var(--line-soft); background: transparent; }
+.music-workspace-content .music-song-row { border-color: transparent; border-left: 2px solid transparent; border-bottom-color: var(--line-soft); background: transparent; }
 .music-workspace-content .music-song-row:hover { background: var(--panel-2); }
 .music-workspace-content .music-song-row[aria-current="true"],
-.music-workspace-content .music-song-row.active { background: var(--teal-dim); }
+.music-workspace-content .music-song-row.active { border-left-color: var(--teal); background: var(--teal-dim); }
+.music-workspace-content .music-song-row .music-song-row-actions > button { border-color: var(--line-soft); background: transparent; }
+.music-workspace-content .music-song-row .music-song-row-actions > button:is(:hover, :focus-visible):where(:not(:disabled)) { border-color: var(--teal); background: var(--panel); color: var(--teal); }
+.music-workspace-content .music-song-row .music-song-favorite[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
+.music-workspace-content .music-song-row .music-song-no-autoplay[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
 .music-workspace-content .music-all-songs-list { margin-inline: -9px; }
 
 .music-workspace-title { margin: 0 0 var(--heading-gap); }
@@ -916,7 +938,7 @@ body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 7
 .music-context-art { width: clamp(72px, 12vw, 128px); height: auto; aspect-ratio: 1; }
 .music-album-artists { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
 .music-album-all-artist { grid-column: 1 / -1; justify-self: start; }
-.music-detail-reference { margin-block: 6px; overflow-wrap: anywhere; }
+.music-detail-reference { margin-block: 4px; color: var(--text-dim); font-size: 12px; overflow-wrap: anywhere; }
 /* Queue overlays page toolbars (30), below site navigation (50+) and nested menus. */
 .music-queue-drawer { position: fixed; z-index: 40; bottom: calc(var(--music-bar-height, 120px) + 8px); min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px;
   max-height: calc(100dvh - var(--nav-h) - var(--music-bar-height, 120px) - 24px); overflow: hidden; }

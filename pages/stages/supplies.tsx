@@ -57,8 +57,8 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
         eyebrow={<><ModeMark name="supplies.svg" className="head-mark" />Rhodes Island // Daily rotation</>}
         title="Supplies"
         sub={<>
-          The rotating operations. Pick a day to see what it opens -- it starts on{' '}
-          {today.toLowerCase()}, which is today on the {server.toUpperCase()} server. The day turns over
+          The rotating operations. Pick a day to see what it opens — it starts on{' '}
+          {today}, which is today on the {server.toUpperCase()} server. The day turns over
           at {String(SERVER_TIME[server].resetHour).padStart(2, '0')}:00 {serverOffsetLabel(server)}, so it can still be yesterday in game while your own clock has
           moved on.
         </>}
@@ -108,7 +108,7 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
                   <span className="supply-card-code">{card.label}</span>
                   <span className="supply-card-name">{card.name}</span>
                   <span className="supply-card-days">
-                    {always ? 'Always open.' : `Open on ${card.days.map((d) => d.slice(0, 3)).join('/')}`}
+                    {always ? 'Always open' : `Open on ${card.days.map((d) => d.slice(0, 3)).join('/')}`}
                   </span>
                   {/* One pip per stage, as the game marks how deep the operation runs. */}
                   <span className="supply-pips" aria-hidden="true">

@@ -1,5 +1,6 @@
 import { SERVER_IDS } from '@/lib/account-import/yostar';
 import { currentMaintenance, maintenanceText, type RegionalMaintenance } from '@/lib/home/maintenance';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 
 /** The home page's word about a server maintenance announced in game, while it is still to come
  *  or under way. Rendered from the page's props and the request clock, so the first paint and
@@ -21,7 +22,7 @@ export default function MaintenanceNotice({ maintenance, now }: { maintenance: R
               <p key={window.startAt}>
                 <span className="maintenance-notice-dot" aria-hidden="true" />
                 <span>{maintenanceText(window, now, server)}</span>
-                {' '}<a href={window.url} target="_blank" rel="noopener noreferrer">Notice</a>
+                {' '}<a href={window.url} target="_blank" rel="noopener noreferrer">Notice <ExternalLinkIcon /></a>
               </p>
             ))}
           </aside>

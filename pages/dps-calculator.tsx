@@ -549,6 +549,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                   pick={(id) => add([createBuild(id, next.current++)])}
                 />
               </div>
+              {builds.length > 0 && <div className={css.buildList}>
               {builds.map((b, index) => {
                 const selected = b.character.skills.find(skill => skill.slot === b.skill);
                 const hasArchiveAction = !!selected?.archive?.actions[b.rank - 1];
@@ -558,8 +559,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                       <div className={css.row}>
                         <Image src={profile(b).icon ?? getOperatorIconPath(profile(b))} alt="" width={40} height={40} />
                         <div>
-                          <strong>{profile(b).name}</strong>
-                          <small>#{index + 1} · E{b.elite} Lv {b.level}
+                          <strong className={css.buildName}>{profile(b).name}</strong>
+                          <small className={css.buildMeta}>#{index + 1} · E{b.elite} Lv {b.level}
                             {b.potential > 1 && ' · P' + b.potential}
                             {b.stage > 0 && ' · ' + selectedModule(b)!.name + b.stage}</small>
                         </div>
@@ -592,6 +593,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                   </article>
                 );
               })}
+              </div>}
             </section>
             {(!builds.length || hasDamageSource) && <section className={css.panel}>
               <div className={css.heading}>
@@ -698,7 +700,14 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
             {!builds.length ? (
               <section className={css.panel}>
                 <h2 className="section-title">Build comparison</h2>
-                <p>Add an operator to compare damage or healing.</p>
+                <div className={css.emptyState}>
+                  <p>Add one or more operators to plot damage curves, healing rates, elemental burst timing, and target breakdowns.</p>
+                  <ol className={css.emptySteps}>
+                    <li><strong>01</strong>Add operators</li>
+                    <li><strong>02</strong>Pick enemy or DEF / RES</li>
+                    <li><strong>03</strong>Inspect curves &amp; breakdowns</li>
+                  </ol>
+                </div>
               </section>
             ) : (
               <>
@@ -756,7 +765,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                   <small>
                     {multipleTargets
                       ? 'Damage totals all enemies hit. Injury and enemy HP follow one enemy. All enemies use the selected defenses.'
-                      : 'Damage sums all modeled hits in the listed attack, tick or use against one enemy.'}
+                      : 'Damage sums all modeled hits in the listed attack, tick or use against one enemy.'}{' '}
                     DPS averages repeating damage while the source is active. A single cast or trigger shows its damage total.
                   </small>
                 </section>}

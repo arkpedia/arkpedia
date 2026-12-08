@@ -25,7 +25,7 @@ export default function BasePresetToolbar({ presets, selected, dirty, status, on
       <button type="button" className="danger" onClick={() => { naming.close(); management.close(); onClear(); }}>Clear base</button>
       <button ref={management.buttonRef} type="button" className="ghost btn-icon" aria-label="Preset actions" disabled={!preset} aria-expanded={management.open} aria-controls="base-preset-management" onClick={() => { naming.close(); management.setOpen(!management.open); }}>•••</button>
     </div>
-    <div className="base-preset-feedback"><span className="base-preset-state">{preset ? dirty ? 'Unsaved changes' : 'Saved setup' : 'Unsaved setup'}</span><span className="hint base-preset-message" role="status" aria-live="polite" title={status}>{status}</span></div>
+    <div className="base-preset-feedback"><span className={`base-preset-state${preset ? dirty ? ' is-dirty' : ' is-saved' : ''}`}>{preset ? dirty ? 'Unsaved changes' : 'Saved setup' : 'Unsaved setup'}</span>{status && <span className="hint base-preset-message" role="status" aria-live="polite" title={status}>{status}</span>}{!status && <span className="hint base-preset-message" role="status" aria-live="polite" />}</div>
     {naming.open && <div ref={naming.menuRef} id="base-preset-name-editor" className="base-preset-popover" role="region" aria-label={renaming ? 'Rename preset' : 'Save preset'} style={naming.menuStyle}>
       <form onSubmit={event => { event.preventDefault(); if (renaming ? onRename(name) : onSave(name)) closeNaming(); }}>
         <label>{renaming ? 'Preset name' : 'New preset'}<input ref={input} type="text" maxLength={80} value={name} placeholder="e.g. Gold team" onChange={event => setName(event.target.value)} /></label>

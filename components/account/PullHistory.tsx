@@ -33,7 +33,7 @@ const day = (seconds: number) => DAY.format(new Date(seconds * 1000));
 const percent = (part: number, total: number) => (total ? `${((part / total) * 100).toFixed(1)}%` : '0%');
 const SESSIONS_PAGE = 20;
 
-export default function PullHistory({ account, map }: { account: AccountRecord | null; map: GameAccountMap }) {
+export default function PullHistory({ account, map, onImport }: { account: AccountRecord | null; map: GameAccountMap; onImport?: () => void }) {
   const archives = usePullArchives(), sync = useCloudSync();
   const [selected, setSelected] = useState('');
   // A record an older build wrote (or a backup of one, just restored) still carries its rows:
@@ -66,14 +66,14 @@ export default function PullHistory({ account, map }: { account: AccountRecord |
         <p>Import regularly before Yostar’s 90-day window expires. Arkpedia keeps older archived pulls; it cannot recover pulls that expired before they were imported.</p></InfoPopover></span></p>
       </>}
     </div>
-    <PullHistoryDetails key={archive ? archiveKey(archive) : account?.server ?? 'empty'} imported={!!account} history={archive?.history ?? null} read={read} map={map} />
+    <PullHistoryDetails key={archive ? archiveKey(archive) : account?.server ?? 'empty'} imported={!!account} history={archive?.history ?? null} read={read} map={map} onImport={onImport} />
   </>;
 }
 
 /** `history`: the archive entry shown, the same object while the archive is unchanged (the
  *  summaries are memoised on it); `read`: what the last import said of it; `imported`: whether
  *  any account is. */
-function PullHistoryDetails({ imported, history, read, map }: { imported: boolean; history: History | null; read: PullReadStatus | null; map: GameAccountMap }) {
+function PullHistoryDetails({ imported, history, read, map, onImport }: { imported: boolean; history: History | null; read: PullReadStatus | null; map: GameAccountMap; onImport?: () => void }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
@@ -84,7 +84,14 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
     return { ...labels, counts: rarityCounts(history.rows, labels.rarity), banners: bannerPulls(history.rows, labels.rarity) };
   }, [history, map]);
 
-  if (!imported && !history) return <p className="hint">No account imported yet: use Import / export above, and the pulls Yostar keeps come with it.</p>;
+  if (!imported && !history) return (
+    <div className="panel account-tab-empty">
+      <span className="label-tag">Pull archive · Browser storage</span>
+      <h2 className="entity-title entity-title-sm">No pull history imported</h2>
+      <p className="hint account-empty-note">Import your Arknights save and the headhunting records Yostar keeps come with it.</p>
+      {onImport && <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={onImport}>Import account</button>}
+    </div>
+  );
   if (!history && !read) return <p className="hint">Import again to add your pull history: this account was imported before Arkpedia read it.</p>;
   const note = read?.error ? <p className="hint">The last import could not read your pull history ({read.error}).{history?.rows.length ? ' What earlier imports kept is below.' : ''}</p> : null;
   if (!view || !history) return <>{note ?? <p className="hint">No pulls in the last 90 days.</p>}</>;

@@ -28,6 +28,8 @@ import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCat
 import { operatorBelongsToFaction, expandFactionAliases } from '@/lib/operators/factionAliases';
 import { publicFiles } from '@/lib/assets/publicAssets';
 import PageHeader from '@/components/ui/PageHeader';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import SearchInput from '@/components/ui/SearchInput';
@@ -79,6 +81,12 @@ function rosterStatText(operator: RosterOperator, stat: typeof ROSTER_STAT_SORTS
 }
 
 export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMITED, celebrationBannerDates = NO_DATES, now }: Props) {
+  const discovery = usePageDiscovery();
+  const relatedLinks = [
+    { href: '/tools/operator-comparison', label: 'Compare' },
+    { href: '/obtain-method', label: 'Obtain method' },
+    { href: '/tools/trends', label: 'Trends' },
+  ].filter(link => pageIsDisclosed(link.href, discovery));
   /* A release exported before the Obtain filter carries no `obtain` on any operator: the filter
      is not drawn until one does (the nightly content run re-exports every page after a deploy). */
   const hasObtain = useMemo(() => operators.some((op) => op.obtain), [operators]);
@@ -469,6 +477,15 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
       <PageMeta title="Operator Roster" description="Every Arknights operator with class, rarity, faction and release date, filterable and searchable." path="/operators" />
 
       <PageHeader stickyActions eyebrow="Rhodes Island // Personnel Archive" title="Operator roster"
+        sub={<>
+          {shown.length.toLocaleString('en-US')} {showUnreleased ? 'upcoming CN' : 'Global'} operators
+          {relatedLinks.map(link => (
+            <span key={link.href}>
+              {' · '}
+              <Link prefetch={false} href={link.href}>{link.label}</Link>
+            </span>
+          ))}
+        </>}
 
         actions={<div className="roster-controls operator-roster-controls">
           <SearchInput className="roster-search" label="Search operators" name="operator-search" placeholder="Search by name…" value={search} onChange={setSearch} />

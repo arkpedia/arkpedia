@@ -26,9 +26,11 @@ export default function ExternalMediaPrompt() {
   };
   const content=<>
     <p>Allow {request?.provider ? `${request.provider}, YouTube and Monster Siren` : 'YouTube and Monster Siren'} music and videos? These providers receive connection information, including your IP address, and may use their own cookies or storage.</p>
-    <AutoplayMusicChoice kind="event" checked={events} onChange={setEvents} />
+    <div className="statistics-prompt-meta">
+      <AutoplayMusicChoice kind="event" checked={events} onChange={setEvents} />
+      <Link href="/cookies" className="statistics-prompt-link" onClick={()=>{request?.cancel?.();setRequest(null);}}>Privacy choices</Link>
+    </div>
     <div className="statistics-prompt-actions"><button type="button" className="ghost btn-sm" onClick={()=>choose(true)}>{request ? 'Allow external media' : 'Allow music playback'}</button><button type="button" className="ghost btn-sm" onClick={()=>choose(false)}>No thanks</button></div>
-    <Link href="/cookies" onClick={()=>{request?.cancel?.();setRequest(null);}}>Privacy choices</Link>
     {error&&<p role="alert">{error}</p>}
   </>;
   if(request)return <ImportDialog title="Allow external media?" onClose={()=>choose(false)}><div className="reading-copy">{content}</div></ImportDialog>;

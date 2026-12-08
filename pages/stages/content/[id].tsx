@@ -204,12 +204,13 @@ export default function StageContentPage({ id, label, name, kind, release, group
           {group.title && (
             <h3 className="stage-drop-group-title">
               {group.title}
-              {group.hint && <span className="hint"> -- {group.hint}</span>}
+              <span className="stage-group-count">{group.cards.length}</span>
+              {group.hint && <span className="hint"> — {group.hint}</span>}
             </h3>
           )}
           <div className="stage-card-grid">
             {group.cards.map((card) => (
-          <Link prefetch={false} key={card.slug} href={`/stages/browse?s=${encodeURIComponent(card.slug)}`} className="stage-card">
+          <Link prefetch={false} key={card.slug} href={`/stages/browse?s=${encodeURIComponent(card.slug)}`} className="stage-card lift">
             <span className="stage-card-art">
               {card.art ? (
                 <Image
@@ -247,7 +248,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
             <span className="stage-card-foot">
               <span className="stage-card-name">{card.name}</span>
               {card.forms.length > 0 && (
-                <span className="stage-card-forms">{card.forms.join(' \u00b7 ')} available</span>
+                <span className="stage-card-forms">{card.forms.join(' \u00b7 ')}</span>
               )}
             </span>
               </Link>

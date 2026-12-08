@@ -542,7 +542,7 @@ export default function EventDetailPage({
             <button
               type="button"
               key={skinKey(skin)}
-              className="btn-bare event-detail-skin-item"
+              className="btn-bare lift event-detail-skin-item"
               aria-haspopup="dialog"
               onClick={() => setActiveSkinKey(skinKey(skin))}
             >
@@ -557,14 +557,16 @@ export default function EventDetailPage({
                   />
                 )}
               </div>
-              <span className="event-detail-skin-name">{skin.model ? `${skin.model} — ${skin.name}` : skin.name}</span>
-              {prices.length > 0 ? (
-                <span className="hint">
-                  <PriceDisplay prices={prices} />
-                </span>
-              ) : skin.howToObtain ? (
-                <span className="hint">{skin.howToObtain}</span>
-              ) : null}
+              <div className="event-detail-skin-copy">
+                <span className="event-detail-skin-name">{skin.model ? `${skin.model} — ${skin.name}` : skin.name}</span>
+                {prices.length > 0 ? (
+                  <span className="hint">
+                    <PriceDisplay prices={prices} />
+                  </span>
+                ) : skin.howToObtain ? (
+                  <span className="hint">{skin.howToObtain}</span>
+                ) : null}
+              </div>
             </button>
           );
         })}

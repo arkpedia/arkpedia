@@ -65,7 +65,23 @@
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
 }
-.youtube-topic-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0; }
+.youtube-topic-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin: 0 0 14px;
+}
+.youtube-toolbar-search {
+  flex: 1 1 260px;
+  max-width: 420px;
+  min-width: 0;
+}
+.youtube-toolbar-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .youtube-topic-list { display: grid; gap: var(--section-gap); }
 .youtube-topic-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
 .youtube-topic-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--heading-gap); }
@@ -73,17 +89,22 @@
 /* A card is a link, and its thumbnail says so: no resting frame (maintainer,
    2026-09-26), teal on hover and keyboard focus. */
 .video-card {
-  display: block;
+  display: flex;
+  flex-direction: column;
   text-decoration: none;
   color: inherit;
   background: var(--panel);
   border: 1px solid transparent;
+  background-clip: padding-box;
   border-radius: var(--radius-frame);
   overflow: hidden;
   transition: border-color 0.15s;
 }
-.video-card:hover, .video-card:focus-visible { border-color: var(--teal); }
-.video-card:hover .video-title { color: var(--teal); }
+@media (hover: hover) {
+  .video-card:hover { border-color: var(--teal); }
+  .video-card:hover .video-title { color: var(--teal); }
+}
+.video-card:focus-visible { border-color: var(--teal); }
 .video-thumb {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -94,14 +115,30 @@
 .video-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* The text keeps one inset from the flush art, --card-inset (shared.css): the card's teal
    hover edge boxes it. It was 14px here, 10-12px on the other picture cards. */
-.video-card-body { padding: var(--card-inset); }
-.video-published { margin: 6px 0 0; }
-.video-relevance { margin: 6px 0 0; }
+.video-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--card-inset);
+}
+.video-card-meta-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.video-published { margin: 0; font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); }
+.video-relevance { margin: 0; font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
 .video-title {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 15px;
   line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: var(--text-bright);
   margin: 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;

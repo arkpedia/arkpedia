@@ -9,6 +9,7 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getModeCardsOfKind } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
+import { countOf } from '@/lib/stages/stageText';
 
 /**
  * Long-Term Exploration: the two modes that never close.
@@ -64,7 +65,7 @@ function Mode({ label, cards }: { label: string; cards: StageModeCard[] }) {
         <span className="explore-hero-text">
           <span className="explore-hero-kind">{latest.label || 'Current'}</span>
           <span className="explore-hero-name">{latest.name}</span>
-          <span className="explore-hero-meta">{latest.count} stages</span>
+          <span className="explore-hero-meta">{countOf(latest.count, 'stage')}</span>
         </span>
       </Link>
 
@@ -82,7 +83,7 @@ function Mode({ label, cards }: { label: string; cards: StageModeCard[] }) {
                 {card.label && <span className="score-node-code">{card.label}</span>}
                 <span className="score-node-name">{card.name}</span>
               </span>
-              <span className="score-node-meta">{card.count} stages</span>
+              <span className="score-node-meta">{countOf(card.count, 'stage')}</span>
             </Link>
           ))}
         </Rail>

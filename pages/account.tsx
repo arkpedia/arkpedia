@@ -104,8 +104,15 @@ export default function AccountPage({ skins, operators }: Props) {
         ]} />
         <div ref={floor.ref} {...tabPanelProps('account-content', tab)} className="account-tab-content">
         {tab === 'following' && <ImportedFriends operators={collectionOperators} skins={collectionSkins} />}
-        {tab === 'pulls' && <PullHistory key={account ? `${account.server}:${account.importedAt}` : 'empty'} account={account} map={map} />}
-        {view && (account ? <FriendCollection key={view} inline own friend={makeFriendFile(account, shareableRoster(account, Object.values(others), readRoster()))} operators={collectionOperators} skins={collectionSkins} view={view} onClose={closePanel} /> : <p className="hint">Import your Arknights account to see your {view}.</p>)}
+        {tab === 'pulls' && <PullHistory key={account ? `${account.server}:${account.importedAt}` : 'empty'} account={account} map={map} onImport={() => actions.open('import')} />}
+        {view && (account ? <FriendCollection key={view} inline own friend={makeFriendFile(account, shareableRoster(account, Object.values(others), readRoster()))} operators={collectionOperators} skins={collectionSkins} view={view} onClose={closePanel} /> : (
+          <div className="panel account-tab-empty">
+            <span className="label-tag">Browser storage · No snapshot</span>
+            <h2 className="entity-title entity-title-sm">{view === 'operators' ? 'No operators imported' : 'No skins imported'}</h2>
+            <p className="hint account-empty-note">Import your Arknights account to browse your owned {view} and compare them against the catalogue.</p>
+            <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>Import account</button>
+          </div>
+        ))}
         {tab === 'profile' && !settingUp && <>
         {/* Drawn the same with or without an account, so the record arriving after
             hydration fills it in rather than moving everything below. */}
@@ -125,9 +132,15 @@ export default function AccountPage({ skins, operators }: Props) {
                grey wash, and the instruction on it read as a failed load. */
             <div className="account-card account-card-empty">
               <div className="account-empty">
+                <span className="label-tag">Browser storage · No snapshot</span>
                 <h2 className="entity-title entity-title-sm">No account imported</h2>
-                <p className="hint account-empty-note">Import your Arknights save to see your profile, pull history and owned operators here.</p>
-                <button type="button" className="ghost btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>Import account</button>
+                <p className="hint account-empty-note">Import your Arknights save to view your Doctor profile card, pull history, owned operators and outfits here.</p>
+                <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>Import account</button>
+                <dl className="account-empty-features" aria-label="What an account import unlocks">
+                  <div><dt>Profile card</dt><dd>Namecard, medals &amp; support</dd></div>
+                  <div><dt>Pull history</dt><dd>90-day archive &amp; CSV</dd></div>
+                  <div><dt>Roster &amp; skins</dt><dd>Owned filters &amp; planners</dd></div>
+                </dl>
               </div>
             </div>
           )}

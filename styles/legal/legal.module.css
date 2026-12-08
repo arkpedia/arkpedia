@@ -1,0 +1,357 @@
+/* /privacy & /cookies: structured Rhodes Island legal dossiers inside InformationLayout. */
+
+.metaStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.updatedTag {
+  font: 500 11px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.summaryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.eyebrowTag {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.summaryCopy {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.contactGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.contactCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+.contactPerson {
+  font: 700 18px/1.2 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--text-bright);
+}
+
+.monoLink {
+  font: 500 12px/1.4 var(--font-mono);
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.monoLink:hover,
+.monoLink:focus-visible {
+  color: var(--teal);
+}
+
+.cardHint {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.calloutWell {
+  padding: 14px 16px;
+  margin-top: 16px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-frame);
+}
+
+.calloutLabel {
+  display: block;
+  margin-bottom: 6px;
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.calloutWell p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.calloutWell p + p {
+  margin-top: 10px;
+}
+
+.topicStack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.topicSpan {
+  grid-column: 1 / -1;
+}
+
+.topicPanel {
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+.topicHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.topicTitle {
+  font: 700 15px/1.25 var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-bright);
+}
+
+.topicPanel p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+
+.topicPanel p + p {
+  margin-top: 10px;
+}
+
+.importGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.importGrid .calloutWell {
+  margin-top: 0;
+}
+
+.securityPanel {
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+.securityPanel p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.providerGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.providerLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel-grad);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-frame);
+  text-decoration: none;
+  color: var(--text);
+  min-width: 0;
+}
+
+.providerLink:hover,
+.providerLink:focus-visible {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+.providerMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.providerName {
+  font: 600 13px/1.3 var(--font-body);
+}
+
+.providerRole {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.providerArrow {
+  font: 500 13px/1 var(--font-mono);
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.providerLink:hover .providerArrow,
+.providerLink:focus-visible .providerArrow {
+  color: var(--teal);
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* /cookies interactive choice enhancements */
+.choiceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.statusBadge {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-soft);
+  background: var(--well);
+  color: var(--text-faint);
+}
+
+.statusOn {
+  border-color: var(--teal);
+  background: var(--teal-dim);
+  color: var(--teal);
+}
+
+.subChoiceWell {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+
+.subChoiceWell :global(.media-autoplay-choice) {
+  margin-block: 6px 0;
+}
+
+.errorNotice {
+  margin-top: 14px;
+}
+
+.storagePanel {
+  padding: 0;
+  margin: 18px 0 20px;
+  overflow: hidden;
+}
+
+.storageList {
+  margin: 0;
+}
+
+.storageRow {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 8px 20px;
+  padding: 16px 18px;
+  align-items: start;
+}
+
+.storageRow + .storageRow {
+  border-top: 1px solid var(--line-soft);
+}
+
+.storageKeyCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.storageKeyCol dt {
+  padding-top: 0;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
+.storageDuration {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.storageRow dd {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-dim);
+}
+
+@media (max-width: 900px) {
+  .topicStack,
+  .importGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .summaryGrid,
+  .contactGrid,
+  .providerGrid,
+  .storageRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

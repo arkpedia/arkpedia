@@ -192,7 +192,7 @@
    the art on the same ground: the art column was a well of page ground (--bg) beside it. */
 .simple-dossier { display:grid; grid-template-columns:minmax(200px,30%) minmax(0,1fr); overflow:hidden; }
 /* Fill the column when costs grow taller; only the art canvas has a fixed height. */
-.simple-portrait { min-width:0; }
+.simple-portrait { min-width:0; display:flex; flex-direction:column; border-right:1px solid var(--line-soft); background:var(--well); }
 /* A dedicated canvas keeps the full art independent of material-list height. As a button
    (it opens the operator preview) it fills the column, and draws the teal edge of a picture
    on hover and keyboard focus; it does not lift, it is the pane's art (rule 23). */
@@ -202,39 +202,42 @@ button.simple-portrait-art { display:block; width:100%; padding:0; border:0; bor
 button.simple-portrait-art::after { content:''; position:absolute; inset:0; border:1px solid transparent; border-radius:inherit; pointer-events:none; }
 button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visible::after { border-color:var(--teal); }
 .simple-portrait-art > img { object-fit:contain; object-position:center; }
-.simple-portrait-caption { padding:12px 20px 18px; }
+.simple-portrait-caption { padding:14px 20px 18px; border-top:1px solid var(--line-soft); background:var(--panel); margin-top:auto; }
 /* The operator's name heads the dossier: an .entity-title (shared.css), 22px. */
 .simple-portrait-caption h2 { line-height:1.05; margin:6px 0 0; }
 .simple-portrait-caption > span { color:var(--text-dim); font-size:13px; }
 .simple-dossier-content { padding:20px; min-width:0; }
-.simple-build-overview { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
+.simple-build-overview { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; }
 .simple-build-summary { display:flex; align-items:center; gap:10px; flex-shrink:0; }
 /* Three lines (label, level, action), 84px on every width: a literal 44px floor under
    it did nothing, and a control-sized height reads as a row control (audit:styles). */
-.simple-build-summary .simple-state-link { display:grid; gap:3px; text-align:left; background:transparent; border:1px solid var(--control-border); border-radius:var(--radius); padding:6px 10px; color:var(--text); }
+.simple-build-summary .simple-state-link { display:grid; gap:3px; min-width:120px; text-align:left; background:var(--well); border:1px solid var(--control-border); border-radius:var(--radius); padding:8px 12px; color:var(--text); }
 .simple-build-summary .simple-state-link:hover { border-color:var(--teal); color:var(--teal); }
 .simple-build-summary .simple-state-link:focus-visible { outline:2px solid var(--teal); outline-offset:3px; }
-.simple-build-summary small { color:var(--text-dim); font-size:12px; }
+.simple-build-summary small { font:500 10px/1.2 var(--font-mono); letter-spacing:0.08em; text-transform:uppercase; color:var(--text-faint); }
 .simple-build-summary b { font-family:var(--font-display); font-size:22px; white-space:nowrap; }
 .simple-build-summary b span { color:var(--text-bright); }
+.simple-state-arrow { font-family:var(--font-mono); font-size:15px; color:var(--text-faint); }
+.simple-build-remove { margin-left:auto; }
 
-.simple-upgrade-labels { display:flex; flex:1 1 180px; flex-wrap:wrap; gap:4px 12px; color:var(--text-dim); font-size:12px; }
-.simple-upgrade-labels > span { white-space:nowrap; }
+.simple-upgrade-labels { display:flex; flex:1 1 180px; flex-wrap:wrap; gap:6px; color:var(--text-dim); font-size:11px; }
+.simple-upgrade-labels > span { white-space:nowrap; padding:3px 8px; border:1px solid var(--line-soft); border-radius:var(--radius); background:var(--well); font:500 11px/1.4 var(--font-mono); color:var(--text-dim); }
 .simple-cost-groups section { border-top:1px solid var(--line); margin-top:16px; padding-top:12px; }
 .simple-cost-groups h3 { margin:0 0 10px; }
-.simple-materials { list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:8px 18px; }
-.simple-materials li { display:flex; align-items:center; gap:5px; min-width:82px; }
+.simple-materials { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; }
+.simple-materials li { display:flex; align-items:center; gap:8px; min-width:0; padding:7px 10px; border:1px solid var(--line-soft); border-radius:var(--radius); background:var(--row-grad); }
 .simple-materials img { flex-shrink:0; object-fit:contain; }
 .simple-materials li > span { min-width:0; display:grid; gap:2px; }
-.simple-materials b { font-size:15px; font-variant-numeric:tabular-nums; }
+.simple-materials b { font-family:var(--font-mono); font-size:13px; font-weight:600; color:var(--text-bright); font-variant-numeric:tabular-nums; }
 .simple-materials small { font-size:11px; line-height:1.2; color:var(--text-dim); overflow-wrap:anywhere; }
 .simple-no-cost { font-size:13px; color:var(--text-dim); margin:0; }
 
 /* Section headings in Simple mode are .section-title: the look and the gap below
    (--heading-gap) are shared.css's .op-section h2. */
 .simple-all { padding:24px; } /* .panel (the shared card) */
-.simple-empty { padding:60px 20px; text-align:center; border:1px dashed var(--line); border-radius:var(--radius-frame); }
-.simple-empty p { margin-top:0; color:var(--text-dim); } /* --heading-gap under the heading, not the paragraph's own 1em */
+.simple-empty { padding:56px 24px; text-align:center; }
+.simple-empty-code { display:inline-block; margin-bottom:12px; padding:3px 9px; border:1px solid var(--line); border-radius:var(--radius); background:var(--well); font:500 10px/1.4 var(--font-mono); letter-spacing:0.12em; color:var(--text-faint); }
+.simple-empty p { margin:0; color:var(--text-dim); } /* --heading-gap under the heading, not the paragraph's own 1em */
 /* The starting levels' lock (OperatorStateForm `locked`): a fieldset only for the disabled state it
    gives every control inside, so none of its own box. */
 .state-form-lock { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -245,17 +248,19 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 
 @media(max-width:640px) {
   .simple-dossier { grid-template-columns:1fr; }
-  .simple-portrait { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:center; }
+  .simple-portrait { display:grid; grid-template-columns:150px minmax(0,1fr); align-items:center; border-right:0; border-bottom:1px solid var(--line-soft); padding-bottom:14px; background:transparent; }
   .simple-portrait-art { height:200px; }
-  .simple-portrait-caption { padding:0 0 0 12px; }
+  .simple-portrait-caption { padding:0 0 0 12px; border-top:0; background:transparent; margin-top:0; }
   /* Stacked, the portrait band takes the content's inset too, so the art, the name
      and the build below it start on one edge (the content was 16px in from the
      full-bleed band above it). */
   .simple-dossier { padding:16px; row-gap:16px; }
   .simple-dossier-content { padding:0; }
-  .simple-build-summary { gap:12px; }
+  .simple-build-summary { gap:8px; width:100%; }
+  .simple-build-summary .simple-state-link { flex:1 1 0; min-width:0; }
   .simple-build-summary b { font-size:22px; }
-  .simple-materials { gap:8px 12px; }
+  .simple-build-remove { margin-left:0; }
+  .simple-materials { grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:6px; }
 
   .simple-wizard .wizard-head { padding:10px; }
   .simple-wizard .state-blocks { grid-template-columns:1fr; }
@@ -1039,7 +1044,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   display: block;
   width: 100%;
   padding: 11px 13px;
-  border: 0;
+  border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--row-grad);
   text-align: left;
@@ -1140,6 +1145,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   align-items: center;
   gap: 14px;
   padding: 8px 11px;
+  border: 1px solid var(--line-soft);
   background: var(--row-grad);
   border-radius: var(--radius);
 }
@@ -1200,7 +1206,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   color: var(--text-faint);
 }
 .plan-arrow b { font-weight: 500; color: var(--text-dim); }
-.plan-arrow em { font-style: normal; color: var(--line); }
+.plan-arrow em { font-style: normal; color: var(--text-faint); }
 .plan-arrow .to { color: var(--text-bright); font-weight: 700; }
 .plan-arrow .unset { color: var(--text-faint); }
 

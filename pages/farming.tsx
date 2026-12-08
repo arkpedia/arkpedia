@@ -90,18 +90,23 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
 
       <main>
         <div className="farming-legend farming-legend-top">
-          {LEGEND.map((item) => (
-            <p key={item.kind}>
-              <span className={`farming-legend-label farming-kind-${item.kind}`}>{item.label}</span>{' '}
-              {item.rest}
-            </p>
-          ))}
-          <p className="hint">Drop reports: <a href="https://penguin-stats.io/" target="_blank" rel="noreferrer">Penguin Statistics</a> · CC BY-NC 4.0.</p>
+          <div className="farming-legend-grid">
+            {LEGEND.map((item) => (
+              <p key={item.kind} className="farming-legend-item">
+                <span className={`farming-legend-label farming-kind-${item.kind}`}>{item.label}</span>
+                <span className="farming-legend-text">{item.rest}</span>
+              </p>
+            ))}
+          </div>
+          <p className="hint farming-legend-credit">Drop reports: <a href="https://penguin-stats.io/" target="_blank" rel="noreferrer">Penguin Statistics</a> · CC BY-NC 4.0.</p>
         </div>
 
         <div className="farming-accordion farming-table-enter" ref={floor.ref}>
           {tiers.map(({ n, tier }) => {
             const isOpen = openTiers.has(n);
+            const activeCount = tier.materials.reduce((count, m) => (
+              count + (displayStagesFor(m).some((s) => s.active) ? 1 : 0)
+            ), 0);
             return (
               <section key={n} className={`farming-accordion-section${isOpen ? ' open' : ''}`}>
                 <h2 className="section-title farming-accordion-title">
@@ -113,7 +118,11 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                     onClick={() => toggleTier(n)}
                   >
                     <span>Tier {n}</span>
-                    <span className="farming-accordion-arrow" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                    <span className="farming-accordion-meta" aria-hidden="true">
+                      {activeCount > 0 && <span className="farming-tier-active">{activeCount} active now</span>}
+                      <span className="farming-tier-count">{tier.materials.length} materials</span>
+                      <span className="farming-accordion-arrow">{isOpen ? '▾' : '▸'}</span>
+                    </span>
                   </button>
                 </h2>
 
@@ -138,9 +147,10 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
 }
 
 function MaterialTile({ material, stages, sources }: { material: FarmingMaterial; stages: FarmingStage[]; sources: FarmingSources }) {
+  const hasActive = stages.some((s) => s.active);
   return (
-    <div className="farming-tile farming-tile-open" title={material.name}>
-      <Image src={material.icon} alt={material.name} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} style={{ width: 44, height: 44 }} />
+    <div className={`farming-tile farming-tile-open${hasActive ? ' farming-tile-active' : ''}`} title={material.name}>
+      <Image src={material.icon} alt={material.name} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} style={{ width: 48, height: 48 }} />
       <p className="farming-material-name-open">{material.name}</p>
       <div className="farming-stage-chips">
         {stages.map((s, i) => (

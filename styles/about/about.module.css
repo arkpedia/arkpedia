@@ -1,0 +1,120 @@
+/* /about (pages/about.tsx): structured Rhodes Island dossier cards inside InformationLayout. */
+
+.rosterGrid,
+.contactGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.contactGrid {
+  margin-bottom: 20px;
+}
+
+.personCard,
+.contactCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+
+.roleTag {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.personName {
+  font: 700 18px/1.2 var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--text-bright);
+}
+
+.personNote {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.repoRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 16px;
+}
+
+.repoMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.repoLabel {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.monoLink {
+  font: 500 12px/1.4 var(--font-mono);
+  color: var(--teal);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.monoLink:hover,
+.monoLink:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.disclaimerNote {
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-frame);
+  background: var(--well);
+  margin-top: 16px;
+}
+
+.disclaimerLabel {
+  display: block;
+  margin-bottom: 6px;
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.disclaimerText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.contactPerson {
+  font: 700 15px/1.25 var(--font-display);
+  letter-spacing: 0.03em;
+  color: var(--text-bright);
+}
+
+.contactHint {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+@media (max-width: 640px) {
+  .rosterGrid,
+  .contactGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

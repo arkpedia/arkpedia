@@ -98,29 +98,37 @@ export default function ImportedFriends({ operators, skins }: Props) {
 
   return <>
     <div className={`${styles.actions} ${styles.toolbar}`}>
-      <div className={styles.toolbarGroup}><button type="button" className="primary btn-sm" aria-haspopup="dialog" onClick={()=>setDirectoryOpen(true)}>Find players</button><ProfileLink onMessage={announce} /></div>
       <div className={styles.toolbarGroup}>
-      <button type="button" className="btn-sm" onClick={() => input.current?.click()}>Import a profile</button>
-      <button type="button" className="btn-sm" disabled={!account} onClick={exportAccount} title={!account ? 'Import your own Arknights account on My account first' : undefined}>Export my account</button>
-      <InfoPopover label="About following and imports">
-        <p>Find players lists people who allow following. A full collection is visible only when that player explicitly publishes it. Saved public links are checked again when you open them.</p>
-        <p>Shared files contain your profile, operators and skins. Manual sharing still works: ask someone to export their account, then import their JSON file here. Import a newer export to update it. Followed links and imported profiles are kept in this browser, separate from your account and planners.</p>
-        <p>Pull history, resources, credentials and unrelated planner saves are excluded.</p>
-        {!account && <><p>Import your own Arknights account to enable Export my account.</p><DataLink /></>}
-      </InfoPopover>
+        <button type="button" className="primary btn-sm" aria-haspopup="dialog" onClick={()=>setDirectoryOpen(true)}>Find players</button>
+        <ProfileLink onMessage={announce} />
+      </div>
+      <div className={`${styles.toolbarGroup} ${styles.toolbarSecondary}`}>
+        <button type="button" className="btn-sm ghost" onClick={() => input.current?.click()}>Import a profile</button>
+        <button type="button" className="btn-sm ghost" disabled={!account} onClick={exportAccount} title={!account ? 'Import your own Arknights account on My account first' : undefined}>Export my account</button>
+        <InfoPopover label="About following and imports">
+          <p>Find players lists people who allow following. A full collection is visible only when that player explicitly publishes it. Saved public links are checked again when you open them.</p>
+          <p>Shared files contain your profile, operators and skins. Manual sharing still works: ask someone to export their account, then import their JSON file here. Import a newer export to update it. Followed links and imported profiles are kept in this browser, separate from your account and planners.</p>
+          <p>Pull history, resources, credentials and unrelated planner saves are excluded.</p>
+          {!account && <><p>Import your own Arknights account to enable Export my account.</p><DataLink /></>}
+        </InfoPopover>
       </div>
     </div>
       <input ref={input} className={styles.file} type="file" accept=".json,application/json" aria-label="Profile account file" onChange={event => {
         void importFriend(event.currentTarget.files?.[0]); event.currentTarget.value = '';
       }} />
-      <p className={styles.status} role={error ? 'alert' : 'status'} hidden={!message}>{message}</p>
-      {shared.error&&<p role="alert">{shared.error} <button type="button" className="btn-sm" onClick={shared.retry}>Retry followed profiles</button></p>}
-      {!!shared.ids.length&&<section className={`op-section ${styles.friendList}`} aria-label="Followed profiles">{shared.ids.map(id=>{
-        const summary=shared.profiles.get(id);
-        const remove=()=>{try{shared.remove(id);announce("Unfollowed player.");}catch{announce("This browser could not save the updated following list.",true);}};
-        return summary?<SharedFriendCard key={id} summary={summary} map={map} operators={operators} onOpen={()=>setSharedId(id)} actions={<><button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={shared.checking} onClick={()=>setSharedId(id)}>View profile</button><button type="button" className="btn-sm" onClick={remove}>Unfollow</button></>} />:<div key={id} className="panel"><p>{shared.checking?"Checking followed profile…":"This player’s profile is unavailable."}</p><button type="button" className="btn-sm" onClick={remove}>Unfollow</button></div>;
-      })}</section>}
-      {friends.length ? <section className={`op-section ${styles.friendList}`} aria-label="Imported profiles">
+      {message && <p className={`${styles.status} ${error ? 'notice notice-danger' : 'notice'}`} role={error ? 'alert' : 'status'}>{message}</p>}
+      {shared.error&&<div className={`notice notice-danger ${styles.errorRow}`} role="alert"><span>{shared.error}</span><button type="button" className="btn-sm ghost" onClick={shared.retry}>Retry followed profiles</button></div>}
+      {!!shared.ids.length&&<section className="op-section" aria-labelledby="followed-profiles-heading">
+        <h2 id="followed-profiles-heading">Followed profiles <span className="hint">{shared.ids.length}</span></h2>
+        <div className={styles.friendList}>{shared.ids.map(id=>{
+          const summary=shared.profiles.get(id);
+          const remove=()=>{try{shared.remove(id);announce("Unfollowed player.");}catch{announce("This browser could not save the updated following list.",true);}};
+          return summary?<SharedFriendCard key={id} summary={summary} map={map} operators={operators} onOpen={()=>setSharedId(id)} actions={<><button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={shared.checking} onClick={()=>setSharedId(id)}>View profile</button><button type="button" className="btn-sm ghost" onClick={remove}>Unfollow</button></>} />:<div key={id} className={`panel ${styles.unavailableRow}`}><p className="hint">{shared.checking?"Checking followed profile…":"This player’s profile is unavailable."}</p><button type="button" className="btn-sm ghost" onClick={remove}>Unfollow</button></div>;
+        })}</div>
+      </section>}
+      {friends.length ? <section className="op-section" aria-labelledby="imported-profiles-heading">
+        <h2 id="imported-profiles-heading">Imported profiles <span className="hint">{friends.length}</span></h2>
+        <div className={styles.friendList}>
         {friends.map(entry => {
           const show = (kind: 'profile' | 'operators' | 'skins', trigger: HTMLElement) => { opener.current = trigger; setFriend(entry); setProfileOpen(kind === 'profile'); setView(kind === 'profile' ? null : kind); };
           const name = entry.account.doctor ?? 'Player';
@@ -135,16 +143,35 @@ export default function ImportedFriends({ operators, skins }: Props) {
               <button type="button" className="ghost btn-sm" aria-label={`Show ${name}'s skins`} aria-haspopup="dialog" onClick={event => show('skins', event.currentTarget)}><span className="site-nav-icon" aria-hidden="true">{ICONS.skins}</span>Skins</button>
             </>} />;
         })}
-      </section> : !shared.ids.length&&<section className={styles.empty}><h2>Not following anyone yet</h2><p className="hint">Find an opted-in player, or import an exported account file.</p></section>}
+        </div>
+      </section> : !shared.ids.length&&<section className={`panel ${styles.empty}`} aria-labelledby="following-empty-heading">
+        <div className={styles.emptyHead}>
+          <p className={styles.stateEyebrow}>Following // 0 profiles</p>
+          <h2 id="following-empty-heading" className="entity-title entity-title-sm">Not following anyone yet</h2>
+          <p className={styles.stateBody}>Browse opted-in Doctors to inspect their support units and shared collections, or import an exported account JSON file locally.</p>
+        </div>
+        <div className={styles.emptyPaths}>
+          <div className={styles.emptyPath}>
+            <p className="label-tag">Opted-in directory</p>
+            <p className="hint">Search players by operator or friend tag and save their public Arkpedia profile link in this browser.</p>
+          </div>
+          <div className={styles.emptyPath}>
+            <p className="label-tag">Exported profile file</p>
+            <p className="hint">Import a friend’s exported JSON snapshot to view their roster, masteries, and skins offline without cloud sync.</p>
+          </div>
+        </div>
+      </section>}
     {directoryOpen&&<FindFriends operators={operators} saved={shared.ids} onAdd={shared.add} onOpen={setSharedId} onClose={closeDirectory} />}
     {sharedId&&<SharedProfileDialog key={sharedId} id={sharedId} operators={operators} skins={skins} onClose={closeShared} />}
     {friend && profileOpen && <ImportDialog title={`${friend.account.doctor ?? 'Player'} · Profile`} className={styles.profileDialog} onClose={closeCollection}>
       <div className={styles.profile}><ProfileCard account={friend.account} map={map} outfits={friend.account.skins.length} outfitArt={outfitArt} outfitNames={outfitNames} onOperators={() => { setProfileOpen(false); setView('operators'); }} onSkins={() => { setProfileOpen(false); setView('skins'); }} /></div>
-      <button type="button" className="ghost btn-sm" onClick={() => {
-        const next = friends.filter(entry => friendKey(entry) !== friendKey(friend));
-        try { localStorage.setItem(FRIENDS_STORAGE_KEY, JSON.stringify({ version: 1, friends: next })); setFriends(next); closeCollection(); }
-        catch { setError(true); setMessage('This browser could not save the updated following list.'); }
-      }}>Remove imported profile</button>
+      <div className={styles.dialogFoot}>
+        <button type="button" className="danger btn-sm" onClick={() => {
+          const next = friends.filter(entry => friendKey(entry) !== friendKey(friend));
+          try { localStorage.setItem(FRIENDS_STORAGE_KEY, JSON.stringify({ version: 1, friends: next })); setFriends(next); closeCollection(); }
+          catch { setError(true); setMessage('This browser could not save the updated following list.'); }
+        }}>Remove imported profile</button>
+      </div>
     </ImportDialog>}
     {friend && view && <FriendCollection key={view} friend={friend} operators={operators} skins={skins} view={view} onClose={closeCollection} />}
   </>;

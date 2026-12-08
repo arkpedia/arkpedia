@@ -49,6 +49,8 @@ import { useRouter } from 'next/router';
 import { getAllSkins } from '@/lib/skins/skins';
 import StyledSelect from '@/components/ui/StyledSelect';
 import PageHeader from '@/components/ui/PageHeader';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { DetailOptionContent, type DetailOption } from '@/components/pulls/DetailOption';
 import { IncludePastCheckbox, IncludeSkinsCheckbox } from '@/components/pulls/IncludePastCheckbox';
 import SkinPlanner from '@/components/skins/SkinPlanner';
@@ -190,6 +192,11 @@ function IntelligenceCertificateIcon() {
 type PullsProps = { recruitPool?: CertificatePool; certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
 
 export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, certPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
+  const discovery = usePageDiscovery();
+  const headerLinks = [
+    { href: '/reward-tracker', label: 'Reward tracker' },
+    { href: '/skin-planner', label: 'Skin planner' },
+  ].filter(link => pageIsDisclosed(link.href, discovery));
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [selectedOrundumExtras, setSelectedOrundumExtras] = useState<string[]>([]);
@@ -602,7 +609,12 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       eyebrow="Rhodes Island // Headhunting Budget"
       title="Pull Planner"
       sub={server === 'en' ? undefined : <>Income follows your {server.toUpperCase()} account ({serverOffsetLabel(server)}). Banner and event schedules follow your account server.</>}
-      actions={<DataLink />}
+      actions={<>
+        <DataLink />
+        {headerLinks.map(link => (
+          <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{link.label}</Link>
+        ))}
+      </>}
     />
     <main className={`pulls-page ${workspace.page}`}>
       {notice && <p role="status">{notice}</p>}

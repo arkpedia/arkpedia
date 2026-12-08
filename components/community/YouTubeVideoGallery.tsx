@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import { VIDEO_TOPICS, discoveryVideoTopic } from '@/lib/music/youtubeDiscovery';
 import { currentVideoRelevance, rankDiscoveryVideos, EMPTY_VIDEO_CONTEXT, type VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
@@ -12,7 +12,7 @@ const PREVIEW = 4;
 const PAGE = 24;
 
 /** The hub and full video directory share topic rules, filtering and deep links. */
-export default function YouTubeVideoGallery({ videos, query, now, context = EMPTY_VIDEO_CONTEXT, grouped = true }: { videos: YouTubeVideo[]; query: string; now: number; context?: VideoDiscoveryContext; grouped?: boolean }) {
+export default function YouTubeVideoGallery({ videos, query, now, context = EMPTY_VIDEO_CONTEXT, grouped = true, toolbarStart, afterToolbar }: { videos: YouTubeVideo[]; query: string; now: number; context?: VideoDiscoveryContext; grouped?: boolean; toolbarStart?: ReactNode; afterToolbar?: ReactNode }) {
   const selectId = useId();
   const [topicQuery, setTopic] = useQueryState('videoTopic', 'all');
   const topic = VIDEO_TOPICS.some(item => item.value === topicQuery) ? topicQuery : 'all';
@@ -28,15 +28,19 @@ export default function YouTubeVideoGallery({ videos, query, now, context = EMPT
   const card = (video: YouTubeVideo) => <VideoCard key={video.videoId} v={video} relevanceLabel={currentVideoRelevance(video, context, now).label} />;
   return <>
     <div className="youtube-topic-filters">
-      <StyledSelect id={selectId} label="Video category" value={topic} onChange={setTopic} options={[
-        { value: 'all', label: `All categories (${matches.length})` },
-        ...groups.map(group => ({ value: group.value, label: `${group.label} (${group.videos.length})` })),
-      ]} />
-      <InfoPopover label="How videos are grouped">
-        <p>Current Global event guides and available operator/outfit showcases come first, including older videos.</p>
-        <p>Guides teach stage or event strategies. Stage clears show runs and challenges. Pulls show summoning; resource plans, tools and probability discussions belong in Discussions.</p>
-      </InfoPopover>
+      {toolbarStart && <div className="youtube-toolbar-search">{toolbarStart}</div>}
+      <div className="youtube-toolbar-select">
+        <StyledSelect id={selectId} label="Video category" value={topic} onChange={setTopic} options={[
+          { value: 'all', label: `All categories (${matches.length})` },
+          ...groups.map(group => ({ value: group.value, label: `${group.label} (${group.videos.length})` })),
+        ]} />
+        <InfoPopover label="How videos are grouped">
+          <p>Current Global event guides and available operator/outfit showcases come first, including older videos.</p>
+          <p>Guides teach stage or event strategies. Stage clears show runs and challenges. Pulls show summoning; resource plans, tools and probability discussions belong in Discussions.</p>
+        </InfoPopover>
+      </div>
     </div>
+    {afterToolbar}
     {!grouped && topic === 'all' ? <>
       <div className="video-grid youtube-topic-grid">
         {matches.slice(0, shown).map(card)}

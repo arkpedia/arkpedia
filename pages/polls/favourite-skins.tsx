@@ -96,7 +96,7 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
         set({skin:skin.id});
       }} aria-haspopup="dialog" aria-label={`Rate ${skin.name} by ${skin.operator}`}>
       <div className={styles.art}>{skin.image?<ResponsiveSkinArtwork src={skin.image} alt="" width={220} height={220} sizes={imageSizes}/>:<span className={`art-placeholder ${styles.missing}`}>Artwork unavailable</span>}</div>
-      <span className={styles.skinCopy}><strong>{skin.name}</strong><small>{skin.operator}</small>{status&&<span className={styles.ownRating}>{status}</span>}</span>
+      <span className={styles.skinCopy}><strong>{skin.name}</strong><small>{skin.operator}</small>{status&&<span className={styles.ownRating} data-rated={score!=null&&!pending.has(skin.id)&&!failures[skin.id]?'true':undefined} data-failed={failures[skin.id]?'true':undefined}>{status}</span>}</span>
     </button>;
   };
   return <>

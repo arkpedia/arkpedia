@@ -40,7 +40,7 @@ function OperatorHeading({ operator, baseline, remove }: {
   const rarity = operator.rarity ? rarityLevel(operator.rarity) : undefined;
   return <th scope="col" data-baseline={baseline || undefined} aria-label={baseline ? `${operator.name}, baseline` : operator.name}>
     <div className={css.columnActions}>
-      {baseline && <span>Baseline</span>}
+      {baseline && <span className={css.baselineBadge}>Baseline</span>}
       <XButton dense label={baseline ? 'Clear baseline' : `Remove ${operator.name} from comparison`} onClick={remove} />
     </div>
     <div className={css.operatorHeading}>
@@ -73,7 +73,7 @@ function StatCell({ value, baseline, isBaseline, unit, preference, showDifferenc
   return <td data-baseline={isBaseline || undefined} data-comparison={comparison}>
     <div className={css.reading}>
       {value === undefined ? <span className={css.unavailable}><span aria-hidden="true">—</span><span className="visually-hidden">Unavailable</span></span>
-        : <span>{number.format(value)}{unit}</span>}
+        : <span className={css.readingValue}>{number.format(value)}{unit}</span>}
       {difference !== undefined && <>
         <span className="visually-hidden">{comparisonLabel}</span>
         {showDifferences && <span className={css.delta}>
@@ -118,14 +118,14 @@ export default function OperatorComparison({ operators }: { operators: Compariso
   }
 
   return <main>
-    <div className={css.pickers}>
+    <div className={`panel ${css.pickers}`}>
       <div ref={baselinePicker} className={css.picker}>
-        <p>Baseline operator</p>
+        <p className={css.pickerLabel}>Baseline operator</p>
         <BuildSearch operators label="Baseline operator" placeholder={baseline ? 'Replace baseline…' : 'Find an operator…'}
           choices={choices} pick={selectBaseline} />
       </div>
       <div ref={peerPicker} className={css.picker}>
-        <p>Comparison operators</p>
+        <p className={css.pickerLabel}>Comparison operators</p>
         <BuildSearch operators label="Add comparison operator" placeholder="Add an operator…"
           choices={choices.filter(choice => !selected.has(choice.id))} pick={addPeer} />
       </div>
@@ -167,7 +167,10 @@ export default function OperatorComparison({ operators }: { operators: Compariso
             </tbody>
           </table>
         </ScrollRow>
-      </> : <p className={css.empty}>Choose operators to compare their stats side by side.</p>}
+      </> : <div className={css.empty}>
+        <p className={css.emptyEyebrow}>No operators selected</p>
+        <p className={css.emptyCopy}>Choose a baseline and one or more comparison operators above to inspect their base stats side by side.</p>
+      </div>}
     </section>
   </main>;
 }

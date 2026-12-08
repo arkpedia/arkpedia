@@ -5,6 +5,7 @@ import { isLineupPending, lineupPendingNote, RETURNING_LIMITED_NOTE } from '@/li
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { withContentPage } from '@/lib/content/server';
 import { GetStaticProps } from 'next';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
 import BannerArtworkFallback, { BannerArtworkThumbnail } from '@/components/gacha/BannerArtworkFallback';
@@ -28,6 +29,8 @@ import { doPulls, sixStarWeightedPool, fiveStarWeightedPool, simulatorPullable, 
 import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtualRows';
 import StyledSelect from '@/components/ui/StyledSelect';
 import PageHeader from '@/components/ui/PageHeader';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import ModalDialog from '@/components/ui/ModalDialog';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
@@ -230,6 +233,11 @@ function selectionStatus(banner: BannerConfig, state: GachaState) {
 }
 
 export default function GachaSimulator({ pools, banners: globalBanners, fallbackArtwork = {}, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap, now }: Props) {
+  const discovery = usePageDiscovery();
+  const headerLinks = [
+    { href: '/pull-planner', label: 'Pull planner' },
+    { href: '/selector-tickets', label: 'Selector tickets' },
+  ].filter(link => pageIsDisclosed(link.href, discovery));
   const { server, schedule } = useRegionalTime();
   const banners = useMemo(() => regionalBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
   const router = useRouter();
@@ -254,7 +262,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const selectedArt = selectedBanner?.banner_image;
   const selectedFallback = selectedBanner && !selectedBanner.globalLineupPending && fallbackArtwork[selectedBanner.name];
   const bannerArtworkView = !selectedBanner ? null : selectedArt ? (
-    <a className="gacha-banner-art-link lift" href={contentUrl(selectedArt)} target="_blank" rel="noreferrer"
+    <a className="gacha-banner-art-link lift" href={contentUrl(selectedArt)} target="_blank" rel="noopener noreferrer"
       aria-label={`Open full-size banner artwork for ${bannerDisplayName(selectedBanner.name)} (opens in a new tab)`}>
       <Image src={selectedArt} alt={bannerDisplayName(selectedBanner.name)} width={1600} height={900}
         className="gacha-banner-main-image" priority />
@@ -553,7 +561,15 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     <>
       <PageMeta title="Gacha Simulator" description="Simulate Arknights headhunting banners with the real rates, pity and rate-ups." path="/gacha" />
 
-      <PageHeader eyebrow="Rhodes Island // Headhunting Simulation" title="Gacha Simulator" />
+      <PageHeader
+        eyebrow="Rhodes Island // Headhunting Simulation"
+        title="Gacha Simulator"
+        actions={headerLinks.length > 0 ? <>
+          {headerLinks.map(link => (
+            <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{link.label}</Link>
+          ))}
+        </> : undefined}
+      />
 
       <main className="gacha-main">
         <div className="gacha-category-row" role="group" aria-label="Banner category">
@@ -644,18 +660,21 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
               <>
                 {!((isOrienteering && !orienteeringConfirmed) || (isKernelLocating && !kernelLocatingConfirmed)) && (
                   <section className="op-section gacha-featured-section">
-                    <h2>
-                      {banner.label} <span className="gacha-banner-date">({bannerDateLabel(selectedBanner)})</span>
-                    </h2>
+                    <div className="gacha-banner-head">
+                      <h2>
+                        <span>{banner.label}</span>
+                        <span className="gacha-banner-date">{bannerDateLabel(selectedBanner)}</span>
+                      </h2>
+                      <div className="gacha-banner-actions">
+                        <button type="button" className="ghost btn-sm gacha-banner-action" onClick={() => setShowDetails(true)}>Details</button>
+                        <button type="button" className="ghost btn-sm gacha-banner-action" onClick={openGuide}>How does this work?</button>
+                        {banner.type === 'limited' && <button type="button" className="gacha-spark-store-btn" onClick={() => setShowSparkStore(true)}>Spark Store</button>}
+                      </div>
+                    </div>
                     {!selectedBanner?.global_date && <p className="hint">Global release date unannounced.</p>}
                     {bannerArtworkView ?? (
                       <div className="gacha-banner-main-image gacha-banner-main-placeholder art-placeholder">No art yet</div>
                     )}
-                    <div className="gacha-banner-actions">
-                      <button type="button" className="ghost btn-sm gacha-banner-action" onClick={() => setShowDetails(true)}>Details</button>
-                      <button type="button" className="ghost btn-sm gacha-banner-action" onClick={openGuide}>How does this work?</button>
-                      {banner.type === 'limited' && <button type="button" className="gacha-spark-store-btn" onClick={() => setShowSparkStore(true)}>Spark Store</button>}
-                    </div>
                   </section>
                 )}
 
@@ -862,15 +881,15 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     <div className="panel gacha-pity-row">
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">Total pulls</span>
-                        <span className="gacha-pity-value">{state.pullCount}</span>
+                        <span className={`gacha-pity-value${state.pullCount === 0 ? ' is-muted' : ''}`}>{state.pullCount}</span>
                       </div>
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">Pulls since last 6★</span>
-                        <span className="gacha-pity-value">{state.softPitySince6}</span>
+                        <span className={`gacha-pity-value${state.softPitySince6 >= 50 ? ' is-warn' : state.softPitySince6 === 0 ? ' is-muted' : ''}`}>{state.softPitySince6}</span>
                       </div>
                       <div className="gacha-pity-stat">
                         <span className="gacha-pity-label">First-10 5★+ guarantee</span>
-                        <span className="gacha-pity-value">
+                        <span className={`gacha-pity-value${state.firstTenGuaranteeUsed || state.pullCount >= 10 ? ' is-muted' : ''}`}>
                           {state.firstTenGuaranteeUsed
                             ? 'Used'
                             : state.pullCount < 10
@@ -881,13 +900,13 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.sixStarGuarantee === 'selection' && banner.sixStarFeatured.length === 2 && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">{banner.type === 'kernel' ? 'Kernel Selection' : 'Standard Selection'}</span>
-                          <span className="gacha-pity-value">{selectionStatus(banner, state)}</span>
+                          <span className={`gacha-pity-value${state.secondSelectionUsed ? ' is-muted' : ((state.firstSelection ? 300 : 150) - state.pullCount <= 0 ? ' is-active' : '')}`}>{selectionStatus(banner, state)}</span>
                         </div>
                       )}
                       {banner.sixStarGuarantee === 'focused' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">Featured guarantee</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${state.featuredGuaranteeUsed ? ' is-muted' : state.pullsSinceFeatured6Star >= 150 ? ' is-active' : ''}`}>
                             {state.featuredGuaranteeUsed
                               ? 'Used'
                               : state.pullsSinceFeatured6Star >= 150
@@ -899,7 +918,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.sixStarGuarantee === 'limitedBonus' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">Limited guarantee</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${state.limitedGuaranteeGranted ? ' is-active' : ''}`}>
                             {state.limitedGuaranteeGranted ? 'Granted (+1)' : `${Math.max(0, 300 - state.pullCount)} left`}
                           </span>
                         </div>
@@ -907,7 +926,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       {banner.type === 'crossover' && (
                         <div className="gacha-pity-stat">
                           <span className="gacha-pity-label">Crossover guarantee (120)</span>
-                          <span className="gacha-pity-value">
+                          <span className={`gacha-pity-value${banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? ' is-muted' : state.pullsSinceCrossover6Star >= 120 ? ' is-active' : ''}`}>
                             {banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? 'Used'
                               : state.pullsSinceCrossover6Star >= 120
                               ? 'Active'
@@ -917,7 +936,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       )}
                     </div>
 
-                    <div className="gacha-stats-rates">
+                    <div className="panel gacha-stats-rates">
                       <div className="gacha-rarity-stats" aria-label="Pull rates and results">
                         {(() => {
                           const currentPullNumber = state.softPitySince6 + 1;
@@ -931,7 +950,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                           ] as const).map(({ rarity, rate }) => (
                             <div className="gacha-rarity-stat" key={rarity}>
                               <span className="gacha-rarity-label"><Rarity n={rarity} /> <small>({(rate * 100).toFixed(decimals)}%)</small></span>
-                              <strong className="gacha-rarity-count">{stats[rarity]}</strong>
+                              <strong className="gacha-rarity-count" data-zero={stats[rarity] === 0 ? 'true' : undefined}>{stats[rarity]}</strong>
                             </div>
                           ));
                         })()}

@@ -156,8 +156,10 @@
   border-collapse: collapse;
   font-family: var(--font-mono);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   text-align: left;
 }
+.stats-table tbody tr:hover { background: var(--panel-dim); }
 .stats-table th, .stats-table td {
   border-bottom: 1px solid var(--line-soft);
   padding: 8px 10px;

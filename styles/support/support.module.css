@@ -1,0 +1,223 @@
+/* /support (pages/support.tsx): Rhodes Island support options, honour roll & recruitment dialog. */
+
+.introBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-frame);
+}
+
+.introText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  max-width: 72ch;
+}
+
+.introMeta {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.optionsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.optionPanel {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+.optionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.optionIndex {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.optionBadge {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 2px 7px;
+}
+
+.optionCopy {
+  margin: 0;
+  flex: 1 1 auto;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.optionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.supportersHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: var(--heading-gap);
+}
+
+.supportersHead h2 {
+  margin: 0;
+}
+
+.supportersMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.supportersCount {
+  font: 500 11px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 3px 8px;
+}
+
+.statusRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-frame);
+}
+
+.tierHeadingCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tierCount {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.supporterGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.supporterName {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  padding: 4px 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.joinDialog {
+  max-width: 480px;
+}
+
+.dialogHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dialogTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dialogEyebrow {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.dialogTitleGroup h2 {
+  margin: 0;
+}
+
+.handleBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  margin: 14px 0 4px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+
+.handleLabel {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.handleValue {
+  font: 600 13px/1.3 var(--font-mono);
+  color: var(--text-bright);
+}
+
+@media (max-width: 860px) {
+  .optionsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

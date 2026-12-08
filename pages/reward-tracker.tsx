@@ -31,6 +31,7 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import StickyControls from '@/components/ui/StickyControls';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryState } from '@/lib/hooks/useQueryState';
+import s from '@/styles/reward-tracker/RewardTracker.module.css';
 
 /*
  * The Reward Tracker (the Planner menu): every first-clear reward the game still owes the
@@ -155,39 +156,46 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
         sub="Track first clears, free rewards and the pulls still waiting for you."
         actions={<><DataLink /><Link prefetch={false} href="/pull-planner" className="ghost btn-sm">Pull Planner</Link><InfoPopover label="About Reward Tracker"><p>Your first-clear and permanent reward completion is shared with the Pull Planner. Mark rewards as claimed below, or use Import / export to fill completion from your account.</p></InfoPopover></>} />
       <main className="free-op-page">
-        <section className="op-section panel free-op-overview" aria-labelledby="free-op-left">
-          <div className="free-op-heading">
+        <section className={`op-section panel free-op-overview ${s.overview}`} aria-labelledby="free-op-left">
+          <div className={`free-op-heading ${s.headingRow}`}>
             <h2 id="free-op-left">Still to claim</h2>
             <label className="check"><input type="checkbox" checked={presentation} onChange={event => { setPresentation(event.target.checked); setDemoKeys(new Set()); setDemoEvents(new Set()); setDemoAnnihilation(false); }} />Fully uncompleted view</label>
           </div>
           {presentation && <p className="hint free-op-demo-note">Presentation view. Your saved completion stays unchanged.</p>}
-          <dl className="free-op-summary">
-            <div><Image src="/material-icons/Originite%20Prime.webp" alt="" width={48} height={48} /><dt>Originite Prime</dt><dd>{formatNumber(originitePrime)}</dd></div>
-            <div><Image src="/material-icons/Orundum.webp" alt="" width={48} height={48} /><dt>Orundum (OP unconverted)</dt><dd>{formatNumber(orundum)}</dd></div>
-            <div><Image src="/material-icons/Orundum.webp" alt="" width={48} height={48} /><dt>Orundum (OP converted)</dt><dd>{formatNumber(orundumConverted)}</dd></div>
-            <div><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>Headhunting permits</dt><dd>{formatNumber(permits)}</dd></div>
-            <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>Pulls (OP unconverted)</dt><dd>{formatOneDecimal(pullsUnconverted)}</dd></div>
-            <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>Pulls (OP converted)</dt><dd>{formatOneDecimal(pulls)}</dd></div>
+          <dl className={s.summaryGrid}>
+            <div className={s.kpiTile}><Image src="/material-icons/Originite%20Prime.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>Originite Prime</dt><dd className={s.kpiValue}>{formatNumber(originitePrime)}</dd></div>
+            <div className={s.kpiTile}><Image src="/material-icons/Orundum.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>Orundum (OP unconverted)</dt><dd className={s.kpiValue}>{formatNumber(orundum)}</dd></div>
+            <div className={s.kpiTile}><Image src="/material-icons/Orundum.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>Orundum (OP converted)</dt><dd className={s.kpiValue}>{formatNumber(orundumConverted)}</dd></div>
+            <div className={s.kpiTile}><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>Headhunting permits</dt><dd className={s.kpiValue}>{formatNumber(permits)}</dd></div>
+            <div className={`${s.kpiTile} ${s.kpiTotal}`}><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>Pulls (OP unconverted)</dt><dd className={s.kpiValue}>{formatOneDecimal(pullsUnconverted)}</dd></div>
+            <div className={`${s.kpiTile} ${s.kpiTotal}`}><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>Pulls (OP converted)</dt><dd className={s.kpiValue}>{formatOneDecimal(pulls)}</dd></div>
           </dl>
-          <p className="hint">Remaining sanity: <strong>{sanity === null ? 'Unavailable for some stages' : formatNumber(sanity)}</strong> · One successful clear per unfinished stage; excludes retries, farming and unlock costs. Pull totals include headhunting permits.</p>
+          <div className={s.sanityBar}>
+            <span className={s.sanityLead}>
+              <Image src="/stat-icons/sanity.webp" alt="" width={20} height={20} className={s.sanityIcon} />
+              <span>Remaining sanity:</span>
+              <strong className={s.sanityValue}>{sanity === null ? 'Unavailable for some stages' : formatNumber(sanity)}</strong>
+            </span>
+            <p className={s.sanityNote}>One successful clear per unfinished stage; excludes retries, farming and unlock costs. Pull totals include headhunting permits.</p>
+          </div>
           {/* Always the same lines, whatever is on, each short enough for one line on a phone: a
               toggle changes numbers, never the height. */}
-          <fieldset className="free-op-filters">
-            <legend>Stage exclusions <InfoPopover label="About stage exclusions"><p>Leave out stage types you cannot clear yet. The totals and unclaimed stage lists update together; your completion marks stay saved.</p></InfoPopover></legend>
-            <div className="free-op-stage-choices">{STAGE_FILTERS.map(({ kind, label }) => <label key={kind} className="check free-op-stage-choice"><input type="checkbox" checked={excluded.has(kind)} onChange={event => setExcluded(kind, event.target.checked)} />{label}</label>)}</div>
+          <fieldset className={`free-op-filters ${s.filters}`}>
+            <legend className={s.filterLegend}>Stage exclusions <InfoPopover label="About stage exclusions"><p>Leave out stage types you cannot clear yet. The totals and unclaimed stage lists update together; your completion marks stay saved.</p></InfoPopover></legend>
+            <div className="free-op-stage-choices">{STAGE_FILTERS.map(({ kind, label }) => <label key={kind} className={`check free-op-stage-choice ${s.stageChoice}`}><input type="checkbox" checked={excluded.has(kind)} onChange={event => setExcluded(kind, event.target.checked)} />{label}</label>)}</div>
             {/* Its narrowing choice is always drawn, only disabled while the box is off: turning
                 it on changes what is chosen, never the height. */}
-            <div className="free-op-stage-choice free-op-paradox-choice">
+            <div className={`free-op-stage-choice free-op-paradox-choice ${s.paradoxChoice}`}>
               <label className="check free-op-paradox-toggle"><input type="checkbox" checked={paradox !== null} onChange={event => setParadox(event.target.checked ? 'all' : null)} />Exclude Paradox Simulations</label>
               <SegmentedControl label="Which Paradox Simulations to exclude" value={paradox ?? 'all'} onChange={setParadox}
                 options={PARADOX_CHOICES.map(choice => ({ ...choice, disabled: paradox === null }))} />
             </div>
           </fieldset>
-          <p className="hint free-op-excluded" aria-live="polite">{excludedSummary}</p>
-          <div ref={welfareRef} className="free-op-welfare">
-            <div className="free-op-heading"><div><h3>Welfare operators</h3><a className="free-op-welfare-guide" href={WELFARE_GUIDE} target="_blank" rel="noopener noreferrer">kukkikaze’s welfare recommendations · +3 highest, +0 lowest</a></div>
+          <p className={`hint free-op-excluded ${s.excludedNote}`} aria-live="polite">{excludedSummary}</p>
+          <div ref={welfareRef} className={`free-op-welfare ${s.welfareSection}`}>
+            <div className={`free-op-heading ${s.welfareHead}`}><div className={s.welfareTitleGroup}><h3>Welfare operators</h3><a className={s.welfareGuide} href={WELFARE_GUIDE} target="_blank" rel="noopener noreferrer">kukkikaze’s welfare recommendations · +3 highest, +0 lowest <span aria-hidden="true">↗</span></a></div>
               <SegmentedControl label="Welfare order" value={welfareOrder} onChange={setWelfareOrder} options={[{ value: 'recommended', label: 'Recommended' }, { value: 'availability', label: 'Availability' }]} /></div>
-            {welfareOrder === 'availability' && <p className="support-copy">Running events ending soon come first, then permanent Record Restoration rewards. Your event unlocks and required stars are not checked here.</p>}
+            {welfareOrder === 'availability' && <p className={s.welfareSupportCopy}>Running events ending soon come first, then permanent Record Restoration rewards. Your event unlocks and required stars are not checked here.</p>}
             {operators.length
               ? <ul className="free-op-welfare-list" aria-label="Welfare operators to claim">{operators.map(({ reward, operator }) =>
                   <WelfareCard key={`${reward.id}:${operator.id}`} reward={reward} operator={operator} icon={rewardIcons[operator.id]} priority={welfarePriority(operator.name)} server={server} now={clock} onPreview={setPreview} />)}</ul>

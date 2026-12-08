@@ -89,7 +89,7 @@
   padding: 0 10px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  background: none;
+  background: var(--well);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -98,7 +98,8 @@
   text-align: left;
   cursor: pointer;
 }
-.terminal-bar-toggle:hover { border-color: var(--teal); color: var(--teal); }
+.terminal-bar-toggle:hover,
+.terminal-bar-toggle:focus-visible { border-color: var(--teal); color: var(--teal); }
 /* Three bars, drawn rather than typed: a glyph would inherit the font's own metrics
    and sit off-centre. Pushed to the far end, where a thumb is. */
 .terminal-bar-burger {
@@ -468,10 +469,12 @@
      which already knows what to do with it: the row name ellipsises, the meta wraps. */
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 .terminal-panel {
   position: relative;
+  display: flex;
+  flex-direction: column;
   padding: 14px;
 }
 /* An .op-section's --section-gap foot is for sections stacked in a column; these sit on
@@ -505,6 +508,7 @@
   display: block;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
   /* A banner: no resting frame (maintainer, 2026-09-26), teal on hover and focus. */
   border: 1px solid transparent;
@@ -515,9 +519,17 @@
 .terminal-lead-art img { object-fit: cover; }
 .terminal-lead-text {
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+}
+.terminal-lead-head {
+  display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-top: 10px;
+  gap: 3px;
+  min-width: 0;
 }
 .terminal-lead-kind {
   font-family: var(--font-mono);
@@ -534,14 +546,28 @@
   font-weight: 700;
   font-size: 22px;
   letter-spacing: 0.02em;
+  line-height: 1.15;
   text-transform: uppercase;
+  color: var(--text-bright);
 }
-.terminal-lead:hover .terminal-lead-name { color: var(--teal); }
+.terminal-lead:hover .terminal-lead-name,
+.terminal-lead:focus-visible .terminal-lead-name { color: var(--teal); }
 .terminal-lead-meta {
   font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
+.terminal-lead-action {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.terminal-lead:hover .terminal-lead-action,
+.terminal-lead:focus-visible .terminal-lead-action { color: var(--teal); }
 
 /* Attention: what else is open, with how long it has left. The rows hold their art
    inside the teal hover edge (5px and a 1px transparent border); the list and the mode
@@ -559,22 +585,27 @@
 .terminal-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 5px;
   border: 1px solid transparent;
+  border-radius: var(--radius);
   text-decoration: none;
   color: inherit;
 }
-.terminal-row:hover {
+.terminal-row:hover,
+.terminal-row:focus-visible {
   border-color: var(--teal);
   background: var(--panel-2);
 }
+.terminal-row:hover .terminal-row-name,
+.terminal-row:focus-visible .terminal-row-name { color: var(--teal); }
 .terminal-row-art {
   position: relative;
   flex: 0 0 auto;
-  width: 84px;
+  width: 96px;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
 }
 .terminal-row-art img { object-fit: cover; }
@@ -587,10 +618,14 @@
 .terminal-row-text {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 .terminal-row-name {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-bright);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -598,49 +633,59 @@
 .terminal-row-meta {
   font-family: var(--font-mono);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* The countdown pill the game stamps on everything with a deadline. */
 .terminal-pill {
   margin-left: auto;
   flex: 0 0 auto;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-control);
   background: var(--panel-2);
   border: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--text-faint);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
 }
 .terminal-pill.live { color: var(--amber); border-color: var(--amber); }
 
 /* The two permanent modes, pinned as the game pins Integrated Strategies. */
 .terminal-mode {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   margin: 0 -6px 8px;
   padding: 5px;
   border: 1px solid transparent;
+  border-radius: var(--radius);
   text-decoration: none;
   color: inherit;
 }
 .terminal-panel > h2 + .terminal-mode { margin-top: -6px; }
-.terminal-mode:hover {
+.terminal-mode:hover,
+.terminal-mode:focus-visible {
   border-color: var(--teal);
   background: var(--panel-2);
 }
+.terminal-mode:hover .terminal-mode-name,
+.terminal-mode:focus-visible .terminal-mode-name { color: var(--teal); }
 .terminal-mode-art {
   position: relative;
   flex: 0 0 auto;
   width: 96px;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
 }
 .terminal-mode-art img { object-fit: cover; }
 .terminal-mode-text {
   display: flex;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
 }
 .terminal-mode-kind {
@@ -652,11 +697,14 @@
 }
 .terminal-mode-name {
   font-size: 13px;
+  font-weight: 600;
   line-height: 1.25;
+  color: var(--text-bright);
 }
 .terminal-mode-meta {
   font-family: var(--font-mono);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* The game's Enter button, a wide flat slab: the site's .btn (its voice, border, radius
@@ -664,7 +712,7 @@
 .terminal-cta {
   display: flex;
   width: 100%;
-  margin-top: 4px;
+  margin-top: auto;
 }
 
 /* --- Regular Tasks ------------------------------------------------------
@@ -1029,7 +1077,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   /* The collapsed bar keeps the page's gutter, so its button lines up with the header
      and the scene under it; at 12px it started 12px left of everything else on the
      page (the page-bounds test measures that edge). */
-  .terminal-bar-inner { padding: 0 var(--page-gutter); }
+  .terminal-bar-inner { padding: 6px var(--page-gutter); }
   .terminal-tabs {
     display: none;
     position: absolute;

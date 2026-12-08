@@ -5,9 +5,12 @@ import { useRouter } from 'next/router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
+import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import SiteSearchRow from '@/components/search/SiteSearchRow';
-import { searchSite, siteSearchJump, siteSearchOffSite } from '@/lib/search/siteSearch';
+import { SITE_SEARCH_KIND_LABEL, searchSite, siteSearchJump, siteSearchOffSite } from '@/lib/search/siteSearch';
 import { useSiteSearch } from '@/lib/search/useSiteSearch';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { withContentPage } from '@/lib/content/server';
 
 /** Rows drawn at once; a query that matches more is one to narrow, not to scroll. */
@@ -18,6 +21,15 @@ const URL_DELAY_MS = 300;
  *  code, an event, a label -- not "example query" filler. Each is a link to ?s=, so a
  *  reader can share the one they meant. */
 const SEARCH_EXAMPLES = ['Skadi', 'Mlynar', '1-7', 'Il Siracusano', 'Monster Siren'];
+
+const SEARCH_DIRECTORY = [
+  { code: '01', title: 'Operators', href: '/operators', desc: 'Stats, skills, modules, voice actors and artists.' },
+  { code: '02', title: 'Stages', href: '/stages', desc: 'Main theme, side stories, drops and enemy waves.' },
+  { code: '03', title: 'Enemies', href: '/enemies', desc: 'Handbook entries, resistances and combat traits.' },
+  { code: '04', title: 'Events & Schedule', href: '/schedule', desc: 'Live events, banners, rewards and CN forecast.' },
+  { code: '05', title: 'Outfits', href: '/skins', desc: 'Collections, rerun windows and store prices.' },
+  { code: '06', title: 'Music', href: '/music', desc: 'Monster Siren albums, tracks and event themes.' },
+] as const;
 
 /**
  * /search?s=<query>: the site search as a page (lib/search/siteSearch.ts).
@@ -36,8 +48,16 @@ const SEARCH_EXAMPLES = ['Skadi', 'Mlynar', '1-7', 'Il Siracusano', 'Monster Sir
  */
 export default function SearchPage() {
   const router = useRouter();
-  const urlQuery = router.isReady && typeof router.query.s === 'string' ? router.query.s : '';
+  const discovery = usePageDiscovery();
+  const visibleDirectory = useMemo(
+    () => SEARCH_DIRECTORY.filter((item) => pageIsDisclosed(item.href, discovery)),
+    [discovery],
+  );
+  const rawParam = router.query.s ?? router.query.q;
+  const urlQuery = router.isReady && typeof rawParam === 'string' ? rawParam : '';
   const [query, setQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState<string>('all');
+  const hold = useSwitchHold('search-results');
   /* The queries this page has put in the URL since the last search from outside. One of
      them arriving there is this page's own write catching up -- possibly after the field
      has moved on, so comparing with the latest write alone would snap the field back.
@@ -48,6 +68,19 @@ export default function SearchPage() {
   const writeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { entries, loading, failed } = useSiteSearch(true, true);
   const results = useMemo(() => searchSite(entries, query), [entries, query]);
+  const kindCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { entry } of results) {
+      const label = SITE_SEARCH_KIND_LABEL[entry.kind];
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return Array.from(counts.entries());
+  }, [results]);
+  const activeFilter = kindFilter === 'all' || kindCounts.some(([label]) => label === kindFilter) ? kindFilter : 'all';
+  const filteredResults = useMemo(
+    () => (activeFilter === 'all' ? results : results.filter(({ entry }) => SITE_SEARCH_KIND_LABEL[entry.kind] === activeFilter)),
+    [results, activeFilter],
+  );
 
   const arrived = useRef('');
   useEffect(() => {
@@ -59,6 +92,7 @@ export default function SearchPage() {
     written.current = [];
     arrived.current = urlQuery;
     setQuery(urlQuery);
+    setKindFilter('all');
     pendingJump.current = urlQuery.trim() !== '';
   }, [router.isReady, urlQuery]);
 
@@ -73,6 +107,7 @@ export default function SearchPage() {
 
   function change(value: string) {
     setQuery(value);
+    setKindFilter('all');
     if (writeTimer.current) clearTimeout(writeTimer.current);
     writeTimer.current = setTimeout(() => {
       const next = value.trim();
@@ -81,7 +116,13 @@ export default function SearchPage() {
     }, URL_DELAY_MS);
   }
 
+  function selectKind(next: string) {
+    hold.capture();
+    setKindFilter(next);
+  }
+
   const q = query.trim();
+  const shown = filteredResults.slice(0, SHOWN);
   return (
     <>
       {/* A results page is not a page of its own to a search engine. */}
@@ -113,29 +154,76 @@ export default function SearchPage() {
                 </li>
               ))}
             </ul>
+            {visibleDirectory.length > 0 && (
+              <section className="site-search-directory" aria-label="Indexed archives">
+                <h2 className="label-tag site-search-directory-heading">Indexed Archives</h2>
+                <ul className="site-search-directory-grid">
+                  {visibleDirectory.map((item) => (
+                    <li key={item.href}>
+                      <Link prefetch={false} href={item.href} className="site-search-dir-card">
+                        <span className="site-search-dir-head">
+                          <span className="site-search-dir-code">{item.code}</span>
+                          <span className="site-search-dir-title">{item.title}</span>
+                        </span>
+                        <span className="site-search-dir-desc">{item.desc}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
         )}
         {q && (
-          <p className="site-search-page-count" aria-live="polite">
-            {failed ? 'Search is unavailable right now.'
-              : loading ? 'Loading search…'
-              : results.length === 0 ? `Nothing found for “${q}”.`
-              : results.length > SHOWN ? `The first ${SHOWN} of ${results.length} results for “${q}”.`
-              : `${results.length} result${results.length === 1 ? '' : 's'} for “${q}”.`}
-          </p>
+          <div className="site-search-results-head">
+            <p className="site-search-page-count" aria-live="polite">
+              {failed ? 'Search is unavailable right now.'
+                : loading ? 'Loading search…'
+                : results.length === 0 ? `Nothing found for “${q}”.`
+                : activeFilter !== 'all'
+                  ? `${filteredResults.length} ${activeFilter.toLowerCase()} result${filteredResults.length === 1 ? '' : 's'} of ${results.length} for “${q}”.`
+                : results.length > SHOWN ? `The first ${SHOWN} of ${results.length} results for “${q}”.`
+                : `${results.length} result${results.length === 1 ? '' : 's'} for “${q}”.`}
+            </p>
+            {kindCounts.length > 1 && (
+              <div className="site-search-filters" role="group" aria-label="Filter results by category">
+                <button
+                  type="button"
+                  className="filter-chip"
+                  aria-pressed={activeFilter === 'all'}
+                  onClick={() => selectKind('all')}
+                >
+                  All <span className="site-search-filter-count">{results.length}</span>
+                </button>
+                {kindCounts.map(([label, count]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="filter-chip"
+                    aria-pressed={activeFilter === label}
+                    onClick={() => selectKind(label)}
+                  >
+                    {label} <span className="site-search-filter-count">{count}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
-        {results.length > 0 && (
-          <ul className="site-search-page-list">
-            {results.slice(0, SHOWN).map(({ entry }) => (
-              <li key={`${entry.kind}:${entry.href}`}>
-                {/* YouTube and Twitch open in a new tab, as the community page's links do. */}
-                {siteSearchOffSite(entry)
-                  ? <a href={entry.href} target="_blank" rel="noopener noreferrer" className="site-search-page-row"><SiteSearchRow entry={entry} /></a>
-                  : <Link prefetch={false} href={entry.href} className="site-search-page-row"><SiteSearchRow entry={entry} /></Link>}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div ref={hold.ref} style={hold.style}>
+          {shown.length > 0 && (
+            <ul className="panel site-search-page-list">
+              {shown.map(({ entry }) => (
+                <li key={`${entry.kind}:${entry.href}`}>
+                  {/* YouTube and Twitch open in a new tab, as the community page's links do. */}
+                  {siteSearchOffSite(entry)
+                    ? <a href={entry.href} target="_blank" rel="noopener noreferrer" className="site-search-page-row"><SiteSearchRow entry={entry} /></a>
+                    : <Link prefetch={false} href={entry.href} className="site-search-page-row"><SiteSearchRow entry={entry} /></Link>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </main>
     </>
   );

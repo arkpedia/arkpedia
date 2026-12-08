@@ -16,11 +16,8 @@ export default function SupportAvailability({row,onReport}:{row:SupportPlayer;on
     }catch(e){setMessage(e instanceof Error?e.message:'Report could not be saved.');}
     finally{setBusy(false);}
   }
-  return <div>
-    <ActionPopover label={`Report availability for ${row.friendTag}`} trigger="Report slots" textTrigger>
-      {remote?<><p>Checked this player in Arknights?</p><div className="account-shortcuts"><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report('full')}>Friend list full</button><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report('open')}>Has room</button><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report(null)}>Remove my report</button></div></>:<p className="reading-copy"><Link href="/account">Log in</Link> to report availability.</p>}
-      <p role="status">{busy?'Saving report…':message}</p>
-    </ActionPopover>
-    {(row.fullReports>0||row.openReports>0)&&<p>Recent reports: {row.fullReports} full · {row.openReports} has room</p>}
-  </div>;
+  return <ActionPopover label={`Report availability for ${row.friendTag}`} trigger="Report slots" textTrigger>
+    {remote?<><p>Checked this player in Arknights?</p><div className="account-shortcuts"><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report('full')}>Friend list full</button><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report('open')}>Has room</button><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report(null)}>Remove my report</button></div></>:<p className="reading-copy"><Link href="/account">Log in</Link> to report availability.</p>}
+    {(busy||message)&&<p className="hint" role="status">{busy?'Saving report…':message}</p>}
+  </ActionPopover>;
 }

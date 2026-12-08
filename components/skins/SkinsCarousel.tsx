@@ -4,14 +4,23 @@ import { Skin } from '@/lib/skins/skinTypes';
 import SkinDetailDialog from './SkinDetailDialog';
 import SkinShelf from './SkinShelf';
 
-export default function SkinsCarousel({ skins }: { skins: Skin[] }) {
+export default function SkinsCarousel({ skins, showHeaderLink = true }: { skins: Skin[]; showHeaderLink?: boolean }) {
   const [active, setActive] = useState<Skin | null>(null);
   return (
     <section className="front-panel front-home-panel front-skins-panel">
       {skins.length ? (
-        <SkinShelf skins={skins} label="Skins on sale" active={!active} onOpen={setActive} />
+        <SkinShelf
+          skins={skins}
+          label="Skins on sale"
+          actions={showHeaderLink ? <Link prefetch={false} href="/skins" className="front-panel-link">All outfits</Link> : undefined}
+          active={!active}
+          onOpen={setActive}
+        />
       ) : <>
-        <h2 className="section-title">Skins</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">Skins</h2>
+          {showHeaderLink && <Link prefetch={false} href="/skins" className="front-panel-link">All outfits</Link>}
+        </div>
         <p className="hint">No ongoing skins right now.</p>
       </>}
 

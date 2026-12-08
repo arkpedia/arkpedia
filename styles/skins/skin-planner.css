@@ -2,40 +2,202 @@
    Planner. The cards are the site's picture pick-cards (.pick-card-picture). */
 
 .skin-plan { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
-.skin-plan-main { display: grid; gap: 22px; min-width: 0; }
-.skin-plan-toolbar { display: grid; gap: 8px; }
+.skin-plan-main { display: grid; gap: var(--section-gap); min-width: 0; }
+.skin-plan-toolbar { display: grid; gap: 10px; }
 .skin-plan-search { width: 100%; }
 .skin-plan-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.skin-plan-shop { display: grid; gap: 10px; }
-.skin-plan-shop-head { display: grid; gap: 2px; }
-.skin-plan-shop-head .section-title { margin: 0; }
+
+/* Event groups use h2.section-title (--heading, 18px) with --heading-gap below,
+   while sub-batches inside an event use global h3 (15px, --text-dim). */
+.skin-plan-event-group { display: grid; gap: var(--heading-gap); min-width: 0; }
+.skin-plan-event { margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+.skin-plan-batches { display: grid; gap: 22px; min-width: 0; }
+.skin-plan-shop { display: grid; gap: 12px; min-width: 0; }
+.skin-plan-shop-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.skin-plan-shop-head h3 { margin: 0; }
+.skin-plan-shop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0;
+  font: 400 11px/1.4 var(--font-mono);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.skin-plan-shop-meta > span + span::before {
+  content: '·';
+  margin: 0 6px;
+  color: var(--text-faint);
+}
+.skin-plan-countdown { color: var(--amber); font-weight: 600; }
+.skin-plan-planned-count { color: var(--text-bright); font-weight: 600; }
+
 .skin-plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
-/* The Skins gallery's card (.skin-card): the art on its own panel, then the operator, the
-   outfit's name and, at the foot, its price and whether it is planned. */
-.skin-plan-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; text-align: left; min-width: 0; }
+/* Match the Skins gallery's card (.skin-card): flat matte ground, transparent resting edge,
+   crisp mono operator label, bright display outfit name, and a clear interactive plan bar. */
+.skin-plan-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  border-radius: var(--radius-frame);
+  background: var(--panel-grad);
+  background-clip: padding-box;
+  text-align: left;
+  min-width: 0;
+}
 .skin-plan-art { display: block; position: relative; aspect-ratio: 4 / 5; background: var(--panel-2); }
 .skin-plan-art img { position: absolute; inset: 0; }
 .skin-plan-art > [aria-hidden="true"] { position: absolute; top: 0; left: 0; right: 0; display: block; }
 .skin-plan-art img, .skin-plan-noart { display: block; width: 100%; height: 100%; object-fit: contain; }
 .skin-plan-noart { display: grid; place-items: center; font: 11px var(--font-mono); color: var(--text-faint); }
-.skin-plan-card-text { display: grid; gap: 4px; padding: var(--card-inset); border-top: 1px solid var(--line-soft); overflow-wrap: anywhere; }
-.skin-plan-card-operator { color: var(--text-dim); font-size: 11px; }
-.skin-plan-card-text b { min-height: 2.4em; font: 700 15px/1.2 var(--font-display); color: var(--text); }
-.skin-plan-card-foot { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--text); }
-.skin-plan-card-foot strong { font: 600 11px var(--font-mono); color: var(--text-dim); }
+.skin-plan-view { display: flex; flex: 1; flex-direction: column; width: 100%; text-align: left; color: inherit; }
+.skin-plan-card-text { display: flex; flex: 1; flex-direction: column; gap: 3px; padding: var(--card-inset); border-top: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+.skin-plan-card-operator { color: var(--text-dim); font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.02em; }
+.skin-plan-card-text b { min-height: 2.5em; font: 700 15px/1.25 var(--font-display); letter-spacing: 0.01em; color: var(--text-bright); }
+@media (hover: hover) {
+  .skin-plan-view:hover .skin-plan-card-text b { color: var(--teal); }
+}
+.skin-plan-view:focus-visible .skin-plan-card-text b { color: var(--teal); }
+
+.skin-plan-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  margin-top: auto;
+  padding: 9px var(--card-inset);
+  border-top: 1px solid var(--line-soft);
+  font: 600 12px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-bright);
+}
+.skin-plan-card-foot strong {
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+@media (hover: hover) {
+  .skin-plan-card-foot:not(:disabled):hover { background: var(--row-grad-hi); }
+  .skin-plan-card-foot:not(:disabled):hover strong { color: var(--teal); }
+}
+.skin-plan-card-foot:not(:disabled):focus-visible strong { color: var(--teal); }
+.skin-plan-card-foot[aria-pressed="true"] { background: var(--teal-dim); }
 .skin-plan-card-foot[aria-pressed="true"] strong { color: var(--teal); }
+.skin-plan-card:has(.skin-plan-card-foot[aria-pressed="true"]) { border-color: var(--teal); }
 .skin-plan-owned { opacity: 0.55; }
-.skin-plan-summary { position: sticky; top: calc(var(--nav-h, 60px) + 12px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 16px; overflow-wrap: anywhere; }
-.skin-plan-summary .section-title { margin: 0; }
-.skin-plan-totals { display: grid; gap: 6px; }
-.skin-plan-totals > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-dim); }
-.skin-plan-totals > p { margin: 0; }
-.skin-plan-totals strong { color: var(--text); font-family: var(--font-mono); }
+
+/* Sticky summary sidebar: Rhodes Island OP budget ledger. */
+.skin-plan-summary {
+  position: sticky;
+  top: calc(var(--nav-h, 60px) + 12px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--heading-gap);
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.skin-plan-summary-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+.skin-plan-count {
+  font: 600 12px/1 var(--font-mono);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.skin-plan-totals { display: grid; gap: 8px; }
+.skin-plan-totals > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.skin-plan-totals > div + div {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.skin-plan-totals > .skin-plan-total-primary {
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+}
+.skin-plan-total-primary > span {
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.skin-plan-op-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 700 26px/1 var(--font-display);
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.skin-plan-op-value > span { display: inline-flex; align-items: baseline; gap: 4px; }
+.skin-plan-op-value img { object-fit: contain; flex-shrink: 0; }
+.skin-plan-op-value small {
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.skin-plan-totals > p { margin: 0; font-size: 12px; }
+.skin-plan-totals strong { color: var(--text-bright); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.skin-plan-empty { margin: 0; }
 .skin-plan-summary .skin-plan-extra { margin-top: 0; }
-.skin-plan-deadlines { display: grid; gap: 8px; }
-.skin-plan-deadlines h4 { margin: 0; font: 600 11px var(--font-mono); color: var(--text-faint); text-transform: uppercase; }
-.skin-plan-deadlines > div { display: grid; gap: 1px; font-size: 12px; color: var(--text-dim); }
-.skin-plan-deadlines b { color: var(--text); font-weight: 600; }
+.skin-plan-deadlines {
+  display: grid;
+  gap: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.skin-plan-deadlines h4 {
+  margin: 0 0 8px;
+  font: 600 10px/1.2 var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+.skin-plan-deadline-row {
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.skin-plan-deadline-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.skin-plan-deadline-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.skin-plan-deadline-top b { color: var(--text-bright); font-weight: 600; font-size: 12px; line-height: 1.3; }
+.skin-plan-deadline-cost {
+  flex-shrink: 0;
+  font: 600 12px/1.2 var(--font-mono);
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.skin-plan-deadline-meta {
+  font: 400 11px/1.35 var(--font-mono);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 900px) {
   .skin-plan { grid-template-columns: minmax(0, 1fr); }
   /* On one column the summary leads, rather than waiting under every shop. */
@@ -45,13 +207,5 @@
   .skin-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.skin-plan-view { display: block; width: 100%; text-align: left; color: inherit; }
-.skin-plan-card-foot { padding: 8px var(--card-inset); margin-top: auto; border-top: 1px solid var(--line-soft); width: 100%; }
-.skin-plan-card-foot:hover { background: var(--panel-2); }
-
-.skin-plan-card:has(.skin-plan-card-foot[aria-pressed="true"]) { border-color: var(--teal); }
-
-.skin-plan-event { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
-.skin-plan-shop-head h4 { margin: 0; }
 .skin-zoom-details { position: absolute; left: 12px; top: 12px; z-index: 3; max-width: min(420px, calc(100vw - 24px)); max-height: 45vh; overflow: auto; padding: 12px; border-radius: var(--radius-frame); background: var(--panel); color: var(--text); border: 1px solid var(--line-soft); }
 .skin-zoom-details summary { cursor: pointer; }

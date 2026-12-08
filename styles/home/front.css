@@ -115,8 +115,41 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
    the one panel (styles/core/arkpedia-theme.css): they restated a --line-soft edge and a flat
    --panel ground here (the ground against the gradient --panel-grad was then) until 2026-10-29. */
 .front-home-panel {
-  padding: 10px 12px;
+  padding: 12px 14px;
   flex-shrink: 0;
+}
+.front-hero-row > .front-home-panel {
+  padding: 14px 16px;
+}
+.front-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--heading-gap);
+}
+.front-panel-head > h2 {
+  margin-bottom: 0;
+}
+.front-panel-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin: -2px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .front-panel-link:hover { color: var(--teal); text-decoration: underline; }
+}
+.front-panel-link:focus-visible { color: var(--teal); text-decoration: underline; }
+.front-events-panel,
+.front-gacha-panel {
+  display: flex;
+  flex-direction: column;
 }
 /* The panels' headings are .section-title (shared.css): the site's section heading and
    its --heading-gap. They were --teal, then a copy of the look here at a 12px gap. */
@@ -130,7 +163,7 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
    panel's padding (docs/development/ui-primitives.md rules 15 and 17; the art sat 7px in
    and up to 21px under the heading). */
 /* Reserve the tallest slide, as the Community carousel does, without loading hidden art. */
-.front-events-slides { display: grid; min-width: 0; }
+.front-events-slides { display: grid; flex: 1; min-width: 0; }
 .front-events-slide { display: grid; grid-area: 1 / 1; grid-template-rows: min-content min-content 1fr; min-width: 0; }
 .front-events-slide:not([data-current]) { visibility: hidden; pointer-events: none; }
 .front-events-main {
@@ -145,7 +178,9 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   text-align: left;
   transition: border-color 0.15s ease;
 }
-.front-events-main:hover { border-color: var(--teal); }
+@media (hover: hover) {
+  .front-events-main:hover { border-color: var(--teal); }
+}
 /* The slot matches the art's own proportion, not a generic banner ratio. Event
    posters are 1024x328 (3.12:1); in the 16/7 slot they used to arrive through
    `object-fit: contain`, which painted 748x240 inside a 748x327 box -- 44px of
@@ -199,12 +234,14 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   flex-direction: column;
   align-items: flex-start;
   margin-top: 8px;
-  gap: 6px;
+  gap: 4px;
 }
 .front-events-name {
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 1.4;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 /* On a phone a long name takes three lines ("[Celebration] Critical Phase Transition") where a
    short one takes one, and a closed event's countdown ("Stages closed · Shop closes in: 6d 23h")
@@ -216,41 +253,82 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   .front-events-info .countdown-timer { min-height: 2lh; }
 }
 .front-events-dots {
-  display: flex;
-  margin-top: 10px;
-  justify-content: center;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  gap: 8px;
 }
-/* The button is the target and draws nothing; the ::before is the pip. Putting
-   the padding on the button itself wrapped its BORDER around the whole 28px,
-   which is what turned the upcoming state's amber into a big ring. */
+/* Compact Rhodes Island slide switcher: ::before carries the 8px status pip
+   (--text-dim at rest, --teal when aria-current="true") beside the event name
+   and date window, eliminating the dead space under the hero poster while
+   showing every active and upcoming event at a glance. */
 .front-events-dot {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  background: none;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-h);
+  padding: 6px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  text-align: left;
   cursor: pointer;
 }
-/* Like the Community carousel: neutral until selected. Event availability belongs to the
-   countdown and accessible name, so it cannot make an unselected dot look selected. */
 .front-events-dot::before {
   content: '';
+  flex: none;
   box-sizing: border-box;
-  width: 14px;
-  height: 14px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   background: var(--text-dim);
   transition: transform 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
-.front-events-dot:hover::before,
+@media (hover: hover) {
+  .front-events-dot:hover { border-color: var(--teal); }
+  .front-events-dot:hover::before { background: var(--text); transform: scale(1.15); }
+}
 .front-events-dot.active::before { transform: scale(1.15); }
+.front-events-dot[aria-current="true"] {
+  border-color: var(--teal);
+  background: var(--teal-dim);
+}
 .front-events-dot[aria-current="true"]::before { background: var(--teal); }
-.front-events-dot:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-radius: 50%; }
+.front-events-dot[aria-current="true"] .front-events-dot-title { color: var(--teal); }
+.front-events-dot:focus-visible { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 1px; border-radius: var(--radius); }
+.front-events-dot-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.front-events-dot-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.front-events-dot-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.25;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+  .front-events-dots { grid-template-columns: 1fr; }
+}
 @media (prefers-reduced-motion: reduce) {
   .front-events-dot::before { transition: none; }
 }
@@ -279,7 +357,9 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
   transition: border-color 0.15s ease;
 }
-.front-gacha-poster-wrap:hover { border-color: var(--teal); }
+@media (hover: hover) {
+  .front-gacha-poster-wrap:hover { border-color: var(--teal); }
+}
 /* No art yet: .art-placeholder (arkpedia-theme.css) over the whole poster box. */
 .front-gacha-art-placeholder { position: absolute; inset: 0; }
 /* The banner's state: .badge-live and .badge-upcoming (arkpedia-theme.css) draw it; this
@@ -301,14 +381,22 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 4px;
 }
-.front-gacha-name { font-weight: 600; font-size: 13px; }
+.front-gacha-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
 .front-gacha-thumbs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
 }
 .front-gacha-thumb {
   position: relative;
@@ -324,7 +412,9 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   cursor: pointer;
   padding: 0;
 }
-.front-gacha-thumb:hover { border-color: var(--teal); }
+@media (hover: hover) {
+  .front-gacha-thumb:hover { border-color: var(--teal); }
+}
 .front-gacha-thumb.active { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
 /* The thumbnail's state, placed as the poster's is but in its bottom left corner:
    the artwork keeps its size as the state changes. */
@@ -345,13 +435,20 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: 60px;
+  min-width: 68px;
+  max-width: 88px;
+  padding: 8px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
   font-size: 11px;
   text-align: center;
 }
 .front-material-item span {
   font-family: var(--font-mono);
   font-size: 10px;
+  line-height: 1.3;
+  color: var(--text-dim);
 }
 
 /* Live content panel (generic pattern, reused by Community fader
@@ -363,52 +460,63 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   left: 6px;
 }
 
-/* Featured Operators panel -- the selected banner's rate-up operators, at a fixed
-   68px tile, wrapping. The count is the banner's, not a design constant: Standard
-   Pool #178 features five, Orienteering #7 twelve, and an upcoming banner shows
-   whatever was datamined. So the strip must wrap; a single row that shrank every
-   tile to fit turned those twelve into 47px portraits with one-letter names.
-   The last row can therefore be a short one -- that is the cost of a count this
-   variable, not a broken layout. */
+/* Featured Operators panel -- horizontal operator cards in a 2-column grid
+   so both 2-operator banners and 6-12 operator banners fill the panel cleanly
+   with legible portraits, full names, and rarity stars. */
 .front-featured-ops-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: -5px -3px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-/* An operator preview button, framed like any control; the portrait's bottom edge is its
-   rarity (.tier-N). */
+@media (max-width: 380px) {
+  .front-featured-ops-row { grid-template-columns: 1fr; }
+}
+/* Horizontal operator row card: portrait is <20% of the button area, so it
+   carries the quiet --card-border on --panel-2 and lights up --teal on hover/focus. */
 .front-featured-op {
-  background: none;
+  background: var(--panel-2);
   font-family: inherit;
   cursor: pointer;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 3px;
-  width: 68px;
-  padding: 4px 2px 5px;
-  border: 1px solid transparent;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid var(--card-border);
   border-radius: var(--radius);
-  font-size: 11px;
-  text-align: center;
+  font-size: 12px;
+  text-align: left;
   text-decoration: none;
   color: var(--text);
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 .front-featured-op img {
+  flex: none;
   border-radius: var(--radius);
-  background: var(--panel-2);
+  background: var(--well);
 }
-.front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
+@media (hover: hover) {
+  .front-featured-op:hover { color: var(--teal); border-color: var(--teal); }
+}
+.front-featured-op-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 .front-featured-op-name {
-  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
   max-width: 100%;
 }
-.front-featured-op-rarity { font-size: 10px; }
+.front-featured-op-rarity { font-size: 11px; }
 
 /* Community fader panel (right column, under Featured Operators) */
 .front-community-fade-wrap {
@@ -430,29 +538,9 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   color: inherit;
   transition: border-color 0.15s ease;
 }
-.front-community-item:hover { border-color: var(--teal); }
-/* Under each card: the way from the home page into the World section that
-   collects the rest. The card itself still opens the stream or the video; this
-   is the second, quieter action, right-aligned so it does not read as a caption
-   of the card's title. Teal because the site's text links are teal. */
-.front-community-more-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 4px;
-  padding: 0 8px;
+@media (hover: hover) {
+  .front-community-item:hover { border-color: var(--teal); }
 }
-.front-community-more {
-  /* A standalone link, not prose inside a sentence, so it owes the 24px target
-     floor even at 12px of text. */
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  font-size: 12px;
-  color: var(--teal);
-  text-decoration: none;
-}
-.front-community-more:hover,
-.front-community-more:focus-visible { text-decoration: underline; }
 .front-community-thumb-wrap {
   position: relative;
   width: 100%;
@@ -476,35 +564,50 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   text-transform: uppercase;
 }
 .front-community-title {
-  font-weight: 600;
-  font-size: 13px;
-  margin: 8px 0 2px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  margin: 8px 0 4px;
 }
 .front-community-dots {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 10px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
   justify-content: center;
+  gap: 2px;
 }
+/* Unified 8px carousel pip (matching .front-events-dot) inside a 28px tap target. */
 .front-community-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  /* --text-dim, like the events pips: --line measured 1.31:1 on the panel. */
-  background: var(--text-dim);
-  /* The dot is a button now (tap to jump to a slide). content-box + padding
-     keeps the visible dot at 6px while growing the tap target to 24px, which
-     is also why the container above no longer needs its own gap. */
-  appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
-  padding: 9px;
-  box-sizing: content-box;
-  background-clip: content-box;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
   cursor: pointer;
 }
-/* Longhand on purpose: the background shorthand would reset background-clip
-   and flood the whole 24px tap pad with teal. */
-.front-community-dot.active { background-color: var(--teal); }
+.front-community-dot::before {
+  content: '';
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: var(--text-dim);
+}
+@media (hover: hover) {
+  .front-community-dot:hover::before { background: var(--text); transform: scale(1.15); }
+}
+.front-community-dot.active::before { transform: scale(1.15); }
+.front-community-dot[aria-current="true"]::before { background: var(--teal); }
+.front-community-dot:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; border-radius: var(--radius); }
 
 /* Mobile: one full-page scroller in a specific order, instead of two
    independently-scrolling columns. display: contents removes the

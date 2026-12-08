@@ -12,10 +12,17 @@ import { SIL_OPEN_FONT_LICENSE, WEBFONTS } from '@/lib/credits/fonts';
 function Links({ links }: { links: string[] }) {
   return (
     <span className="credits-links">
-      {links.map((href) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">{linkLabel(href)}</a>)}
+      {links.map((href) => (
+        <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+          {linkLabel(href)}
+          <span className="credits-ext" aria-hidden="true"> ↗</span>
+        </a>
+      ))}
     </span>
   );
 }
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function CreditsPage() {
   return (
@@ -25,19 +32,32 @@ export default function CreditsPage() {
         sub="The projects and sites Arkpedia is built on, and the licences it uses." />
       <main>
         <section className="op-section">
-          <p className="credits-intro">
-            Arknights and its art, the animated outfit art included, belong to Hypergryph and Yostar.
-            Arkpedia is a fan site and shows them for reference. Its data comes from the game and from
-            the community projects below. Thank you to everyone who keeps them going.
-          </p>
+          <div className="panel credits-intro-panel">
+            <span className="credits-intro-label">Attribution &amp; provenance</span>
+            <p className="credits-intro">
+              Arknights and its art, the animated outfit art included, belong to Hypergryph and Yostar.
+              Arkpedia is a fan site and shows them for reference. Its data comes from the game and from
+              the community projects below. Thank you to everyone who keeps them going.
+            </p>
+            <nav className="credits-jump-nav" aria-label="Credit sections">
+              {CREDIT_GROUPS.map((group) => (
+                <a key={group.id} className="credits-jump-link" href={`#credits-${group.id}`}>{group.title}</a>
+              ))}
+              <a className="credits-jump-link" href="#credits-arkpedia">Arkpedia&apos;s own data</a>
+              <a className="credits-jump-link" href="#licences">Licences</a>
+            </nav>
+          </div>
         </section>
 
         {CREDIT_GROUPS.map((group) => (
           <section key={group.id} className="op-section" aria-labelledby={`credits-${group.id}`}>
-            <h2 id={`credits-${group.id}`}>{group.title}</h2>
+            <div className="credits-section-head">
+              <h2 id={`credits-${group.id}`}>{group.title}</h2>
+              <span className="credits-section-count">{plural(group.sources.length, 'source')}</span>
+            </div>
             <ul className="credits-list">
               {group.sources.map((source) => (
-                <li key={source.name}>
+                <li key={source.name} className="panel credits-card">
                   <span className="credits-name">{source.name}</span>
                   <Links links={source.links} />
                 </li>
@@ -47,44 +67,62 @@ export default function CreditsPage() {
         ))}
 
         <section className="op-section" aria-labelledby="credits-arkpedia">
-          <h2 id="credits-arkpedia">Arkpedia&apos;s own data</h2>
+          <div className="credits-section-head">
+            <h2 id="credits-arkpedia">Arkpedia&apos;s own data</h2>
+            <span className="credits-section-count">{plural(OWN_REPOSITORIES.length, 'repository', 'repositories')}</span>
+          </div>
           <ul className="credits-list is-links">
-            {OWN_REPOSITORIES.map((href) => <li key={href}><Links links={[href]} /></li>)}
+            {OWN_REPOSITORIES.map((href) => (
+              <li key={href} className="panel credits-card">
+                <Links links={[href]} />
+              </li>
+            ))}
           </ul>
         </section>
 
         <section className="op-section" id="licences" aria-labelledby="credits-licences">
-          <h2 id="credits-licences">Licences</h2>
-          <p className="credits-copy">
-            The animated outfit art plays with the Spine Runtimes (spine-ts 3.8), copyright Esoteric
-            Software LLC. Arkpedia holds a Spine Essential licence, and uses the runtimes under the
-            Spine Runtimes License.{' '}
-            <a href="https://esotericsoftware.com/spine-runtimes-license" target="_blank" rel="noopener noreferrer">Licence</a>
-            {' · '}
-            <a href="https://github.com/EsotericSoftware/spine-runtimes/tree/3.8" target="_blank" rel="noopener noreferrer">Source</a>
-          </p>
-          <details className="credits-disclosure">
-            <summary>Spine Runtimes License</summary>
-            <pre className="credits-licence">{SPINE_RUNTIMES_LICENSE}</pre>
-          </details>
-          <div className="credits-fonts">
-            <p className="credits-copy">
-              The site&apos;s typefaces are {WEBFONTS.map((font) => font.family).join(', ').replace(/, ([^,]*)$/, ' and $1')},
-              served by Arkpedia itself under the SIL Open Font License 1.1.
-            </p>
-            <ul className="credits-list">
-              {WEBFONTS.map((font) => (
-                <li key={font.family}>
-                  <span className="credits-name">{font.family}</span>
-                  <span className="credits-notice">{font.copyright}</span>
-                  <Links links={[font.link]} />
-                </li>
-              ))}
-            </ul>
-            <details className="credits-disclosure">
-              <summary>SIL Open Font License 1.1</summary>
-              <pre className="credits-licence">{SIL_OPEN_FONT_LICENSE}</pre>
-            </details>
+          <div className="credits-section-head">
+            <h2 id="credits-licences">Licences</h2>
+            <span className="credits-section-count">2 licences</span>
+          </div>
+          <div className="credits-licences-stack">
+            <div className="panel credits-licence-block">
+              <span className="credits-intro-label">Animated outfit runtimes</span>
+              <p className="credits-copy">
+                The animated outfit art plays with the Spine Runtimes (spine-ts 3.8), copyright Esoteric
+                Software LLC. Arkpedia holds a Spine Essential licence, and uses the runtimes under the
+                Spine Runtimes License.{' '}
+                <a href="https://esotericsoftware.com/spine-runtimes-license" target="_blank" rel="noopener noreferrer">Licence ↗</a>
+                {' · '}
+                <a href="https://github.com/EsotericSoftware/spine-runtimes/tree/3.8" target="_blank" rel="noopener noreferrer">Source ↗</a>
+              </p>
+              <details className="credits-disclosure">
+                <summary>Spine Runtimes License</summary>
+                <pre className="credits-licence">{SPINE_RUNTIMES_LICENSE}</pre>
+              </details>
+            </div>
+            <div className="panel credits-licence-block credits-fonts">
+              <span className="credits-intro-label">Self-hosted web fonts</span>
+              <p className="credits-copy">
+                The site&apos;s typefaces are {WEBFONTS.map((font) => font.family).join(', ').replace(/, ([^,]*)$/, ' and $1')},
+                served by Arkpedia itself under the SIL Open Font License 1.1.
+              </p>
+              <ul className="credits-font-list">
+                {WEBFONTS.map((font) => (
+                  <li key={font.family} className="credits-font-row">
+                    <div className="credits-font-meta">
+                      <span className="credits-name">{font.family}</span>
+                      <span className="credits-notice">{font.copyright}</span>
+                    </div>
+                    <Links links={[font.link]} />
+                  </li>
+                ))}
+              </ul>
+              <details className="credits-disclosure">
+                <summary>SIL Open Font License 1.1</summary>
+                <pre className="credits-licence">{SIL_OPEN_FONT_LICENSE}</pre>
+              </details>
+            </div>
           </div>
         </section>
       </main>

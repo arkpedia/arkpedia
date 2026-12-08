@@ -74,7 +74,7 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
             <PollTiming poll={drip}/>
             <div className={styles.actions}>
               <Link className="primary btn-sm" href="/polls/favourite-skins">Rate skins</Link>
-              {drip.results && <Link className="ghost" href="/polls/favourite-skins?view=results">Live ranking</Link>}
+              {drip.results && <Link className="ghost btn-sm" href="/polls/favourite-skins?view=results">Live ranking</Link>}
             </div>
             <p className={`hint ${styles.access}`}>An Arkpedia account is required to vote.</p>
           </div>

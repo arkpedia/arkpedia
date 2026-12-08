@@ -437,7 +437,205 @@
   .gm-list { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* --- the mode list -------------------------------------------------------- */
+/* --- the mode list (/game-modes hub) -------------------------------------- */
+
+.gm-hub {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+}
+.gm-hub-section {
+  display: grid;
+  gap: var(--heading-gap);
+  margin: 0;
+}
+.gm-hub-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.gm-hub-head h2 { margin: 0; }
+.gm-hub-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.gm-hub-note {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.gm-hub-note a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+.gm-hub-note a:hover, .gm-hub-note a:focus-visible { color: var(--teal); }
+
+.gm-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gm-hub-grid[data-count='1'] { grid-template-columns: minmax(0, 1fr); }
+
+.gm-mode-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 22px 24px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-frame);
+  background: var(--panel-grad);
+  color: var(--text);
+  text-decoration: none;
+}
+.gm-mode-card:hover,
+.gm-mode-card:focus-visible { border-color: var(--teal); }
+
+.gm-mode-top {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.gm-mode-emblem {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 11px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-frame);
+  background: var(--well);
+  color: var(--text-dim);
+}
+.gm-mode-card:hover .gm-mode-emblem,
+.gm-mode-card:focus-visible .gm-mode-emblem {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.gm-mode-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.gm-mode-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.gm-mode-copy h3 { margin: 0; }
+.gm-mode-blurb {
+  margin: 4px 0 0;
+  max-width: 64ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+
+.gm-mode-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.gm-mode-version {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--well);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+.gm-mode-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.gm-mode-card:hover .gm-mode-cta,
+.gm-mode-card:focus-visible .gm-mode-cta { color: var(--teal); }
+
+.gm-upcoming-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.gm-upcoming-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-frame);
+  background: var(--panel-dim);
+}
+.gm-upcoming-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.gm-upcoming-emblem {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--well);
+  color: var(--text-dim);
+}
+.gm-upcoming-top h3 {
+  margin: 0;
+  min-width: 0;
+}
+.gm-upcoming-blurb {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.gm-upcoming-status {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
 
 .gm-modemark {
   flex: none;
@@ -446,10 +644,27 @@
   margin-right: 4px;
   color: var(--teal);
 }
-/* A mode with no page yet. Reads as listed-but-not-ready without changing a metric,
-   so the rows stay the same height as the one that does have a page. */
-.gm-nopage { cursor: default; opacity: 0.55; }
+.gm-mode-emblem .gm-modemark,
+.gm-upcoming-emblem .gm-modemark {
+  width: 100%;
+  height: 100%;
+  margin-right: 0;
+  color: inherit;
+}
+/* A mode with no page yet. Reads as listed-but-not-ready without changing a metric. */
+.gm-nopage { cursor: default; opacity: 0.72; }
 .gm-nopage .terminal-pill { color: var(--text-faint); }
+
+@media (max-width: 900px) {
+  .gm-upcoming-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .gm-hub-grid,
+  .gm-upcoming-grid { grid-template-columns: minmax(0, 1fr); }
+  .gm-mode-card { padding: 18px 16px; }
+  .gm-mode-top { grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
+  .gm-mode-emblem { width: 44px; height: 44px; padding: 9px; }
+}
 
 /* The way in, from the reference page to a run in progress. A band the width of the
    page, under the title, rather than a box floated up beside it: at the size it needs to
@@ -470,6 +685,8 @@
    buttons. */
 .gm-toplanner {
   display: block;
+  width: 100%;
+  box-sizing: border-box;
   margin: 14px 0 0;
   text-align: left;
   padding: 13px 14px;
@@ -477,6 +694,7 @@
   /* One teal edge down the side: how this site marks a block that DOES something
      rather than reports something. */
   border-left: 3px solid var(--teal);
+  border-radius: var(--radius-frame);
   background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -642,7 +860,7 @@
    a 13.6k page (2026-09-25 review, GM-12). Only on the page (.gm-mode): the companion
    draws the same rows at 390px. */
 @media (min-width: 1100px) {
-  .gm-mode .gm-oplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: start; }
+  .gm-mode .gm-oplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
 }
 .gm-oprow {
   display: grid;
@@ -653,6 +871,10 @@
   border: 1px solid var(--line-soft);
   background: var(--panel-2);
   border-radius: var(--radius-control);
+}
+.gm-mode .gm-oprow {
+  gap: 8px 10px;
+  padding: 10px 12px;
 }
 /* An alliance the reader has switched on in the filter bar. Border and tint only:
    nothing may change size, or filtering would reflow the list under the cursor. */
@@ -734,6 +956,10 @@ button.gm-opwho-rec:focus-visible .gm-opname b { color: var(--teal); }
 
 /* The attribute text, spanning the row under the three columns. */
 .gm-opwhat { grid-column: 1 / -1; }
+.gm-mode .gm-opwhat {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
 .gm-opwhat .gm-effect { margin: 0 0 3px; font-size: 11px; line-height: 1.5; }
 .gm-opwhat .gm-effect:last-child { margin-bottom: 0; }
 /* The promoted form is the same operator later, not a second one, so it is quieter. */

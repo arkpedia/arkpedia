@@ -97,7 +97,7 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
             >
               <span className="regular-now-crest">
                 {liveZone?.art
-                  ? <Image src={liveZone.art} alt="" width={132} height={132} className="regular-crest" />
+                  ? <Image src={liveZone.art} alt="" width={132} height={132} className="regular-crest stage-crest-ink" />
                   : <span className="terminal-row-art-none" />}
               </span>
               <span className="regular-now-text">
@@ -170,7 +170,7 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
 const ART_CLASS: Record<string, string | undefined> = {
   poster: undefined,
   map: 'score-node-map',
-  crest: 'score-node-crest',
+  crest: 'score-node-crest stage-crest-ink',
 };
 
 /** The back catalogue, at the size the other scenes use for a rail. Crests get a

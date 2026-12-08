@@ -75,6 +75,7 @@ import { getAllOperators } from '@/lib/operators/operators';
 import { BaseOperator, BaseSkill } from '@/lib/operators/operatorTypes';
 import { readRoster, ROSTER_EVENT } from '@/lib/planner/roster';
 import { GetStaticProps } from 'next';
+import Link from 'next/link';
 import DataLink from '@/components/account/DataLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -221,6 +222,7 @@ export default function BasePage({ operators }: Props) {
   /* The optimizer is a Preview feature for now (next.config.js ARKPEDIA_BASE_OPTIMIZER): a
      production build draws neither its button nor its dialog. */
   const optimizerAvailable = process.env.ARKPEDIA_BASE_OPTIMIZER === '1';
+  const wholeBaseOptimizerAvailable = process.env.NODE_ENV === 'development';
   const [calculationSource, setCalculationSource] = useState<'current' | 'rotation'>('current');
   const editLayoutButtonRef = useRef<HTMLButtonElement>(null);
   const layoutEditorScroll = useRef<number | null>(null);
@@ -1261,7 +1263,7 @@ export default function BasePage({ operators }: Props) {
           <PageHeader
             eyebrow="Rhodes Island // Base Layout"
             title={editingExistingLayout ? 'Edit Base Layout' : 'Base Formation'}
-            actions={<div className="base-view-controls">{optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>Optimize base</button>}{rotationPlan.shifts.length > 0 && <button type="button" className="ghost" onClick={() => setShowRotationPlan(true)}>Rotation</button>}</div>}
+            actions={<div className="base-view-controls">{optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>Optimize base</button>}{wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">Whole-base optimizer (Alpha)</Link>}{rotationPlan.shifts.length > 0 && <button type="button" className="ghost" onClick={() => setShowRotationPlan(true)}>Rotation</button>}</div>}
             sub={editingExistingLayout
               ? 'Change what stands in each production spot and how far each facility is built. Operators stay where they are, except in a spot whose facility type changes.'
               : 'Build your base from a familiar split, then adjust its rooms and facility levels.'}
@@ -1271,8 +1273,8 @@ export default function BasePage({ operators }: Props) {
             {rotationDialog}
             {renderBaseSources()}
             <section className="op-section base-setup-screen">
-              <p className="hint base-setup-intro">
-                The nine spots on floors 1-3 each hold a Trading Post, a Factory or a Power Plant --
+              <p className="base-setup-intro">
+                The nine spots on floors 1–3 each hold a Trading Post, a Factory or a Power Plant —
                 at most 5 Trading Posts, 5 Factories and 3 Power Plants. Every other room&apos;s type is
                 fixed by the base itself, so only its level can change. Any facility can be left
                 unbuilt. Dormitories and the Control Center reach Level 5, everything else Level 3.
@@ -1407,7 +1409,7 @@ export default function BasePage({ operators }: Props) {
                       </span>
                       <span className="hint">
                         {draftPower.ok
-                          ? `${draftPower.spare} spare -- Power Plants supply, every other facility draws.`
+                          ? `${draftPower.spare} spare · Power Plants supply, every other facility draws.`
                           : `${Math.abs(draftPower.spare)} short of what this layout needs.`}
                       </span>
                     </div>
@@ -1480,6 +1482,7 @@ export default function BasePage({ operators }: Props) {
         sub="Staff your rooms, compare setups and plan the next shift."
         actions={<div className="base-view-controls sidescroll">
           {optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>Optimize base</button>}
+          {wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">Whole-base optimizer (Alpha)</Link>}
           <button type="button" className="ghost" disabled={baseSource === 'account' && !account?.base} onClick={exportSnapshot}>Save image</button>
           {/* Outside the development-only guard below: the layout editor is a
               player-facing feature, not a debugging aid. It stays alongside
@@ -1499,7 +1502,34 @@ export default function BasePage({ operators }: Props) {
       <main>
         {optimizerDialog}
         {baseSource === 'account' && account?.base && <details className="base-import-notes"><summary>Snapshot and calculation limits{account.base.warnings.length ? ` (${account.base.warnings.length})` : ''}</summary><p>Rooms, staffing, levels and Morale are from the last import. Output uses known snapshot Morale, the current collection interval and manual skill conditions. Training mastery and factory recipe tiers are not imported; output is a planning estimate.</p><ul>{account.base.warnings.map(w => <li key={w}>{w}</li>)}</ul></details>}
-        {(baseSource === 'planner' || account?.base) && <div className="base-production-strip" aria-label="Daily production estimates">{calculationSource === 'rotation' ? <span className="hint">Rotation estimate</span> : baseSource === 'account' && <span className="hint">Estimated output</span>}<span><strong>{summaryUnavailable ? '—' : Math.round(dailyGoldWorthGreen).toLocaleString()}</strong> LMD / day</span><span><strong>{summaryUnavailable ? '—' : Math.round(dailyExpGreen).toLocaleString()}</strong> EXP / day</span><span><strong>{summaryUnavailable ? '—' : dailyGoldMadeGreen.toFixed(1)}</strong> Gold / day</span><span className={basePower.ok ? undefined : 'prod-danger'}>Power <strong>{basePower.drawn} / {basePower.supplied}</strong>{!basePower.ok && ` · ${Math.abs(basePower.spare)} short`}</span></div>}
+        {(baseSource === 'planner' || account?.base) && (
+          <div className="base-production-strip" aria-label="Daily production estimates">
+            {calculationSource === 'rotation' ? (
+              <span className="hint base-production-mode">Rotation estimate</span>
+            ) : baseSource === 'account' ? (
+              <span className="hint base-production-mode">Estimated output</span>
+            ) : null}
+            <div className="base-production-metric">
+              <span className="base-production-label">LMD / day</span>
+              <strong>{summaryUnavailable ? '—' : Math.round(dailyGoldWorthGreen).toLocaleString('en-US')}</strong>
+            </div>
+            <div className="base-production-metric">
+              <span className="base-production-label">EXP / day</span>
+              <strong>{summaryUnavailable ? '—' : Math.round(dailyExpGreen).toLocaleString('en-US')}</strong>
+            </div>
+            <div className="base-production-metric">
+              <span className="base-production-label">Gold / day</span>
+              <strong>{summaryUnavailable ? '—' : dailyGoldMadeGreen.toFixed(1)}</strong>
+            </div>
+            <div className={`base-production-metric base-production-power${basePower.ok ? '' : ' prod-danger'}`}>
+              <span className="base-production-label">Power</span>
+              <strong>
+                {basePower.drawn} / {basePower.supplied}
+                {!basePower.ok && ` · ${Math.abs(basePower.spare)} short`}
+              </strong>
+            </div>
+          </div>
+        )}
         {rotationDialog}
         {ROTATION_EXPERIMENT_ENABLED && showRotationPanel && (
           <section className="op-section" style={{ marginBottom: 20 }}>
@@ -2070,7 +2100,7 @@ export default function BasePage({ operators }: Props) {
                 const unit = statsPeriod === 'daily' ? 'day' : statsPeriod === 'weekly' ? 'week' : statsPeriod === 'monthly' ? 'month' : 'year';
                 return (
                   <>
-                    <div className="base-summary-row">
+                    <div className="base-summary-row base-summary-row-first-output">
                       <span className="base-summary-label">Average EXP</span>
                       <span className="base-summary-value">
                         {dailyExpGreen > 0
@@ -2105,7 +2135,7 @@ export default function BasePage({ operators }: Props) {
                   </>
                 );
               })()}
-<div><span className="base-summary-label">Estimate details</span><InfoPopover label="Production estimate limits"><p>Rotation uses the optimizer’s repeating simulation, including morale thresholds, storage and gold-funded LMD. Ramping skills are approximate. Excludes drones, crafting and training.</p></InfoPopover></div>
+              <div className="base-summary-footer"><span className="base-summary-label">Estimate details</span><InfoPopover label="Production estimate limits"><p>Rotation uses the optimizer’s repeating simulation, including morale thresholds, storage and gold-funded LMD. Ramping skills are approximate. Excludes drones, crafting and training.</p></InfoPopover></div>
             </div>
             </div>
 

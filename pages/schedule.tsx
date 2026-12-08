@@ -414,8 +414,13 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                two thirds of the way across, with the plan link on a line of its own
                under it. Two columns where the frame is wide enough. */
             <div className="events-list">
-              {eventRows.map((e) => (
-                <div key={e.name} className="events-row">
+              {eventRows.map((e) => {
+                const qualifier = [
+                  timingQualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')),
+                  e.modeId ? 'Permanent' : null,
+                ].filter(Boolean).join(' · ');
+                return (
+                <div key={e.name} className={`events-row${e.isOngoing ? ' is-live' : ''}`}>
                   <ScheduleRowLink name={e.name} modeId={e.modeId} bannerName={e.bannerName} onOpen={() => { const event = eventByName.get(e.name); if (event) openEvent(event); }}>
                     <div className="events-row-poster-wrap">
                       {e.poster
@@ -426,7 +431,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     <div className="events-row-info">
                       <span className="events-row-name">{e.bannerName ? bannerDisplayName(e.name) : e.name}</span>
                       <span className="events-row-date">
-                        {[`${e.modeId ? 'Launch: ' : ''}${e.dateRange}`, timingQualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? 'Permanent' : null].filter(Boolean).join(' · ')}
+                        <span>{`${e.modeId ? 'Launch: ' : ''}${e.dateRange}`}</span>
+                        {qualifier && <span className="events-row-qualifier">{` · ${qualifier}`}</span>}
                       </span>
                       {e.featuredOperators.length > 0 && (
                         <div className="events-row-ops">
@@ -435,8 +441,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                               key={op.name}
                               src={iconPathFor(op.name, op.rarity)}
                               alt={op.name}
-                              width={30}
-                              height={30}
+                              width={32}
+                              height={32}
                               title={op.name}
                               className={`tier-${op.rarity}`}
                             />
@@ -451,7 +457,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     </Link>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
           </section>
@@ -758,14 +765,14 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     </section>}
 
                     {panelMaterials && panelMaterials.length > 0 && (
-                      <>
+                      <section className="schedule-panel-section">
                         <h3 className="schedule-panel-subheading">Materials to Farm</h3>
                         <div className="schedule-panel-materials-row">
                           {panelMaterials.map((m) => (
                             <Image key={m} src={`/material-icons/${m}.webp`} alt={m} title={m} className="schedule-panel-material-icon" width={48} height={48} />
                           ))}
                         </div>
-                      </>
+                      </section>
                     )}
 
                     {!displayEvent.modeId && !displayEvent.bannerName && <>

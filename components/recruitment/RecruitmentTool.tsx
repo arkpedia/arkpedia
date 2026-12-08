@@ -230,14 +230,6 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
             ? <p className="recruit-window-notice" role="status">{OPERA_POPOUT_NOTICE}</p>
             : <p className="recruit-compact-note">Keep this window beside your game. This view does not stay on top.</p>)}
 
-          <div className="recruit-preferences">
-            <SegmentedControl label="Tag language" value={view.language ?? 'en'} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language })} />
-            <label>Text size <input type="range" aria-label="Recruitment text size" min="12" max="22" step="1" value={view.textSize ?? 14} onChange={e => updateView({ textSize: Number(e.target.value) })} />{view.textSize ?? 14}px</label>
-            {!isCompact && <button type="button" className="ghost btn-sm recruit-popout-button" onClick={openPopout}
-              title={pip.isOpen ? 'Focus pop-out' : supportsPinnedWindow ? 'Open an always-on-top window' : 'Open a regular window; it will not stay on top'}>
-              <PopoutIcon /> Pop-out
-            </button>}
-          </div>
           <div className="recruit-toolbar">
             <Tabs
               label="Recruitment view"
@@ -246,7 +238,23 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
               onChange={(section) => { if (!inPip) viewHold.capture(); updateView({ activeSection: section }); }}
               options={[{ value: 'calculator', label: 'Calculator' }, { value: 'cheatsheet', label: 'Guarantee cheat sheet' }]}
             />
-            {!isCompact && <span className="recruit-pool-count">{operators.length} recruitable operators</span>}
+            {!isCompact && (
+              <div className="recruit-toolbar-meta">
+                <span className="recruit-pool-count">{operators.length} recruitable operators</span>
+                <button type="button" className="ghost btn-sm recruit-popout-button" onClick={openPopout}
+                  title={pip.isOpen ? 'Focus pop-out' : supportsPinnedWindow ? 'Open an always-on-top window' : 'Open a regular window; it will not stay on top'}>
+                  <PopoutIcon /> Pop-out
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="recruit-preferences">
+            <SegmentedControl label="Tag language" value={view.language ?? 'en'} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language })} />
+            <label className="recruit-size-control">
+              <span className="recruit-size-label">Text size</span>
+              <input className="recruit-size-slider" type="range" aria-label="Recruitment text size" min="12" max="22" step="1" value={view.textSize ?? 14} onChange={e => updateView({ textSize: Number(e.target.value) })} />
+              <span className="recruit-size-value">{view.textSize ?? 14}px</span>
+            </label>
           </div>
 
           <div ref={inPip ? undefined : viewHold.ref} style={inPip ? undefined : viewHold.style}>
@@ -263,9 +271,10 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                 {!isCompact && <div className="recruit-selection" role="group" aria-label={`${selectedTags.length} of ${MAX_RECRUITMENT_TAGS} tags selected`}>
                   {Array.from({ length: MAX_RECRUITMENT_TAGS }, (_, index) => selectedTags[index] ? (
                     <button type="button" key={index} onClick={() => toggleTag(selectedTags[index])} aria-label={`Remove ${selectedTags[index]}`}>
-                      <span>{tagLabel(selectedTags[index])}</span><span aria-hidden="true">×</span>
+                      <span className="recruit-slot-name">{tagLabel(selectedTags[index])}</span>
+                      <span className="recruit-slot-remove" aria-hidden="true">×</span>
                     </button>
-                  ) : <span key={index} className="recruit-empty-slot" aria-hidden="true">+</span>)}
+                  ) : <span key={index} className="recruit-empty-slot" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>)}
                 </div>}
                 <div className="recruit-tag-groups" aria-describedby="recruit-selection-help">
                   <TagRow label="Qualification" options={categories.qualifications} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
@@ -276,7 +285,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                 <p className="recruit-picker-footnote">Explore five available tags. Each result uses up to three.</p>
               </section>
 
-              <section className="recruit-results op-section" aria-labelledby="recruit-results-title">
+              <section className="panel recruit-results op-section" aria-labelledby="recruit-results-title">
                 <div className="recruit-section-heading">
                   <h2 id="recruit-results-title">Possible recruits</h2>
                   <span className="recruit-result-count" role="status">{visibleCombos.length} {visibleCombos.length === 1 ? 'combination' : 'combinations'}</span>
@@ -313,8 +322,10 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                 <span className="recruit-sheet-legend"><span className="recruit-rarity-5">5★</span><span className="recruit-rarity-4">4★+</span></span>
               </div>
               <p className="recruit-help">Find a tag you have, then look for its pairings. Select a combination to see its operators.</p>
-              <SearchInput id="recruit-sheet-search" label="Search tags" className="recruit-search" placeholder="Try DPS, Healing, Nuker…" value={cheatSheetSearch} onChange={(value) => updateView({ cheatSheetSearch: value.slice(0, 100) })} />
-              <p className="recruit-sheet-count" role="status">{cheatSheetGroups.reduce((count, group) => count + group.entries.length, 0)} combinations</p>
+              <div className="recruit-sheet-controls">
+                <SearchInput id="recruit-sheet-search" label="Search tags" className="recruit-search" placeholder="Try DPS, Healing, Nuker…" value={cheatSheetSearch} onChange={(value) => updateView({ cheatSheetSearch: value.slice(0, 100) })} />
+                <p className="recruit-sheet-count" role="status">{cheatSheetGroups.reduce((count, group) => count + group.entries.length, 0)} combinations</p>
+              </div>
               {cheatSheetGroups.length ? cheatSheetGroups.map(({ tag, entries }) => (
                 <div key={tag} className="recruit-sheet-row">
                   <h3>{tagLabel(tag)}</h3>

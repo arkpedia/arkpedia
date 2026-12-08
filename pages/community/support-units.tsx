@@ -63,7 +63,7 @@ export default function SupportUnits({operators}:Props){
     <PageMeta title="Find support units" description="Find opted-in players with equipped support units and open friend slots." path="/community/support-units" noindex />
     <PageHeader eyebrow="Rhodes Island // Community" title="Find support units" sub="Equipped supports from players accepting friend requests."
       stickyActions actions={<div className={`${styles.filters} ${styles.supportToolbar}`}>
-        <div className={styles.supportSearches}><SearchInput label="Operator or in-game tag" value={tag} onChange={value=>{hold.capture();setTag(value);}} placeholder="Search an operator or in-game tag…" suggestions={choices} getKey={op=>op.name} renderSuggestion={op=><span>{op.name}</span>} onPick={op=>{hold.capture();setQuery(op.name);setTag('');}} suggestLabel="Matching support operators" />
+        <div className={styles.supportSearches}><SearchInput label="Operator or in-game tag" value={tag} onChange={value=>{hold.capture();setTag(value);}} placeholder="Search operator or friend tag…" suggestions={choices} getKey={op=>op.name} renderSuggestion={op=><span>{op.name}</span>} onPick={op=>{hold.capture();setQuery(op.name);setTag('');}} suggestLabel="Matching support operators" />
         </div>
         {selected&&<span className="filter-tag">{selected.name}<XButton dense label={`Remove operator: ${selected.name}`} onClick={()=>{hold.capture();setQuery('');}} /></span>}
         <FilterSheet controlsClassName={styles.filters} hold={hold} active={active} onReset={reset} controls={<div className={styles.filters}>
@@ -76,19 +76,22 @@ export default function SupportUnits({operators}:Props){
         </div>} />
       </div>} />
     <main>
-      <div className="account-shortcuts reading-copy"><span>Imports from the last 7 days · open slots</span>
-        <InfoPopover label="About finding supports"><p>Search a friend tag directly, or select an operator from the suggestions. After selecting an operator, you can type a friend tag to narrow those results. These are the three operators currently equipped as support, not a player’s full roster. Mastery filters match the selected support skill exactly, so No mastery and M1 can find less-developed builds. Unknown mastery does not match those filters.</p><p>Slots and builds are self-reported import snapshots and can change in-game. A listing does not prove ownership or reserve a friend slot. Use the friend tag in Arknights on the matching server; Arkpedia does not send requests for you.</p><p>After checking in-game, signed-in members can report Friend list full or Has room. One report per member counts across all of that player’s supports. Reports count for 24 hours; at least three full reports, outnumbering Has room reports, temporarily hide a listing. A new import clears old reports. Reports are observations, not verified availability.</p><p>Choose Saving &amp; sharing in Account settings to share or withdraw your own listing. Private cloud saves do not opt you in.</p></InfoPopover>
-        <Link href="/account?settings=community">Share my supports</Link>
+      <div className={styles.supportMetaBar}>
+        <div className={styles.supportMetaLead}>
+          <span role="status" className={styles.supportCount}>{busy?'Checking support units…':`${rows.length} player${rows.length===1?'':'s'}${next!==null?' · more available':''}`}</span>
+          <span className="hint">Imports from the last 7 days · open slots</span>
+          <InfoPopover label="About finding supports"><p>Search a friend tag directly, or select an operator from the suggestions. After selecting an operator, you can type a friend tag to narrow those results. These are the three operators currently equipped as support, not a player’s full roster. Mastery filters match the selected support skill exactly, so No mastery and M1 can find less-developed builds. Unknown mastery does not match those filters.</p><p>Slots and builds are self-reported import snapshots and can change in-game. A listing does not prove ownership or reserve a friend slot. Use the friend tag in Arknights on the matching server; Arkpedia does not send requests for you.</p><p>After checking in-game, signed-in members can report Friend list full or Has room. One report per member counts across all of that player’s supports. Reports count for 24 hours; at least three full reports, outnumbering Has room reports, temporarily hide a listing. A new import clears old reports. Reports are observations, not verified availability.</p><p>Choose Saving &amp; sharing in Account settings to share or withdraw your own listing. Private cloud saves do not opt you in.</p></InfoPopover>
+        </div>
+        <Link className="ghost btn-sm" href="/account?settings=community">Share my supports</Link>
       </div>
-      <p role="status">{busy?'Checking support units…':`${rows.length} player${rows.length===1?'':'s'}${next!==null?' · more available':''}`}</p>
-      {error?<p role="alert">{error} <button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!busy&&!rows.length?<div className="waiting-box"><h2>No matching support units</h2><p>Try another operator, in-game tag, server or build range. New community sharing starts empty until players opt in.</p></div>:null}
+      {error?<p className={`notice notice-danger ${styles.supportAlert}`} role="alert"><span>{error}</span><button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!busy&&!rows.length?<div className={`panel ${styles.supportEmpty}`}><h2 className="entity-title entity-title-sm">No matching support units</h2><p className="hint">Try another operator, in-game tag, server or build range. New community sharing starts empty until players opt in.</p>{(selected||tag.trim()||active.length>0)&&<button type="button" className="ghost btn-sm" onClick={reset}>Reset filters</button>}</div>:null}
       <div className={styles.results} ref={hold.ref} style={hold.style}>
         {rows.map(row=>{
           const appearance=row.appearance,card=appearance?.nameCard??'nc_rhodes_default',variants=map.nameCardVariants?.[card];
           const strip=`${card}-strip${variants?`-${Math.min(appearance?.nameCardVariant??0,variants-1)}`:''}`;
           return <FriendCard key={row.id} name={row.friendTag}
           avatar={avatarSources(appearance??{},map.chars,new Map())[0]} background={profileArtPath('profile-namecards',strip)}
-          metadata={<><span className="hint">{SERVERS[row.server].label}{appearance?.level?` · Level ${appearance.level}`:""} · {row.slots} open slots</span>{appearance&&<span className="hint">{appearance.operators} operators · {appearance.skins} skins</span>}<span className="hint">Imported {new Date(row.importedAt).toLocaleDateString()}</span></>}
+          metadata={<><span className="hint">{SERVERS[row.server].label}{appearance?.level?` · Level ${appearance.level}`:""} · {row.slots} open slots</span>{appearance&&<span className="hint">{appearance.operators} operators · {appearance.skins} skins</span>}<span className="hint">Imported {new Date(row.importedAt).toLocaleDateString()}</span>{(row.fullReports>0||row.openReports>0)&&<span className="hint">Recent reports: {row.fullReports} full · {row.openReports} has room</span>}</>}
           onProfile={()=>setPreview(row)} profileLabel={`View ${row.friendTag} support units`}
           supports={<FriendSupports map={map} units={supportUnits(row)} />}
           actions={<>
@@ -101,7 +104,7 @@ export default function SupportUnits({operators}:Props){
         </>} />;})}
       </div>
       {next!==null&&!busy&&!error&&<LoadOnScroll shown={rows.length} total={rows.length+1} onMore={()=>setCursor(next)} />}
-      <p role="status">{copied}</p>
+      <p role="status" className={styles.supportStatus}>{copied}</p>
     </main>
     {preview&&<FriendSupportDetails name={preview.friendTag} units={supportUnits(preview)} map={map} operators={operators} onClose={closePreview} />}
   </>;

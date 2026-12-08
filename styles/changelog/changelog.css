@@ -1,23 +1,128 @@
 /* What's new (pages/whats-new.tsx): each day, its Added / Changed / Fixed. */
-.changelog-entry { display:grid; grid-template-columns:160px minmax(0, 72ch); column-gap:40px; padding-bottom:28px; border-bottom:1px solid var(--line-soft); }
-.changelog-entry > h2 { margin:0; }
-.changelog-title { display:block; margin-top:8px; font-family: var(--font-body); text-transform: none; letter-spacing: 0; }
-.changelog-groups { display:grid; gap:24px; min-width:0; }
-.changelog-group h3 { margin: 0 0 12px; }
+.changelog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: var(--section-gap);
+}
+.changelog-summary {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.changelog-entry {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 72ch);
+  column-gap: 32px;
+  padding-bottom: 30px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.changelog-entry:last-child { border-bottom: 0; }
+.changelog-date-rail {
+  position: sticky;
+  top: 88px;
+  align-self: start;
+}
+.changelog-date-rail > h2 { margin: 0; }
+.changelog-title { display: block; margin-top: 8px; font-family: var(--font-body); text-transform: none; letter-spacing: 0; }
+.changelog-day-counts {
+  margin: 6px 0 0;
+  font: 500 11px/1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+
+.changelog-groups {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  padding-left: 28px;
+  border-left: 1px solid var(--line-soft);
+}
+.changelog-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: var(--heading-gap);
+}
+.changelog-group-head h3 { margin: 0; }
+.changelog-group-count {
+  padding: 1px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font: 500 10px/1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
 /* Read each update in order, with a comfortable line length on wide screens. */
-.changelog-group ul { display: grid; gap:18px; margin: 0; padding: 0; list-style: none; }
+.changelog-group ul { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
 /* The mark is drawn flush with the section's edge, as every first line on the site is (ui-primitives
    rule 17), the title and its line hanging beside it: + added, • changed, ✓ fixed. */
-.changelog-group li { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; }
-.changelog-group li::before { grid-row: span 2; content: '+'; color: var(--teal); font-weight: 700; line-height: 1.4; }
-.changelog-group.is-changed li::before { content: '•'; color: var(--amber); }
-.changelog-group.is-fixed li::before { content: '✓'; }
-.changelog-item-title { grid-column: 2; color: var(--text-bright); font-size: 18px; font-weight: 600; line-height: 1.5; text-decoration: none; }
-a.changelog-item-title:hover { color: var(--teal); }
+.changelog-group li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 10px;
+  align-content: start;
+}
+.changelog-group li::before {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  border: 1px solid color-mix(in srgb, var(--status-positive) 35%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--status-positive) 12%, transparent);
+  content: '+';
+  color: var(--status-positive);
+  font: 700 12px/1 var(--font-mono);
+}
+.changelog-group.is-changed li::before {
+  content: '•';
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 35%, transparent);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+.changelog-group.is-fixed li::before {
+  content: '✓';
+  color: var(--cat-blue);
+  border-color: color-mix(in srgb, var(--cat-blue) 35%, transparent);
+  background: color-mix(in srgb, var(--cat-blue) 12%, transparent);
+}
+.changelog-item-title {
+  grid-column: 2;
+  color: var(--text-bright);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-decoration: none;
+}
+a.changelog-item-title:hover,
+a.changelog-item-title:focus-visible { color: var(--teal); }
 .changelog-go { color: var(--teal); white-space: nowrap; }
-.changelog-item-detail { grid-column: 2; margin-top: 4px; color: var(--text); font-size: 15px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
-@media(max-width:720px) {
-  .changelog-entry { grid-template-columns:minmax(0,1fr); row-gap:20px; }
+.changelog-item-detail {
+  grid-column: 2;
+  margin-top: 4px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .changelog-entry { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
+  .changelog-date-rail { position: static; }
+  .changelog-groups { padding-left: 0; border-left: 0; }
 }
 /* The dot on the nav's What's new, and on the menu that holds it, until the latest entry is read. */
 .nav-new-dot { display: inline-block; flex: none; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--teal); vertical-align: middle; }

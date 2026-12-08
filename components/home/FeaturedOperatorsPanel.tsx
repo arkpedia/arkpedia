@@ -1,4 +1,5 @@
 import Image from '@/components/content/ContentImage';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useCallback, useState } from 'react';
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreviewModal';
@@ -20,22 +21,26 @@ function iconPathFor(name: string, rarity: 6 | 5 | 4): string {
 function OperatorRow({ operators, onSelect }: { operators: BannerOperator[]; onSelect: (operator: BannerOperator) => void }) {
   return <div className="front-featured-ops-row">
     {operators.map(op => <button type="button" key={`${op.rarity}-${op.name}`} onClick={() => onSelect(op)} className="front-featured-op btn-bare" title={op.name} aria-label={`View ${op.name} details`} aria-haspopup="dialog">
-
-      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={52} height={52} className={`tier-${op.rarity}`} />
-      <span className="front-featured-op-name">{op.name}</span>
-      <Rarity n={op.rarity} className="front-featured-op-rarity" />
+      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={48} height={48} className={`tier-${op.rarity}`} />
+      <span className="front-featured-op-meta">
+        <span className="front-featured-op-name">{op.name}</span>
+        <Rarity n={op.rarity} className="front-featured-op-rarity" />
+      </span>
     </button>)}
   </div>;
 }
 
-export default function FeaturedOperatorsPanel({ banner }: { banner: GachaBannerWithWindow | null }) {
+export default function FeaturedOperatorsPanel({ banner, showHeaderLink = true }: { banner: GachaBannerWithWindow | null; showHeaderLink?: boolean }) {
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
   const openPreview = (operator: BannerOperator) => setPreview({ ...operator, icon: iconPathFor(operator.name, operator.rarity) });
   if (!banner) {
     return (
       <section className="front-panel front-home-panel front-featured-ops-panel">
-        <h2 className="section-title">Featured Operators</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">Featured Operators</h2>
+          {showHeaderLink && <Link prefetch={false} href="/operators" className="front-panel-link">Operators</Link>}
+        </div>
         <p className="hint">No ongoing banner right now.</p>
       </section>
     );
@@ -47,7 +52,10 @@ export default function FeaturedOperatorsPanel({ banner }: { banner: GachaBanner
   if (featured.length === 0 || isLineupPending(banner)) {
     return (
       <section className="front-panel front-home-panel front-featured-ops-panel">
-        <h2 className="section-title">Featured Operators</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">Featured Operators</h2>
+          {showHeaderLink && <Link prefetch={false} href="/operators" className="front-panel-link">Operators</Link>}
+        </div>
         <p className="hint">{isLineupPending(banner) ? lineupPendingNote(banner) : 'No featured operators listed for this banner.'}</p>
       </section>
     );
@@ -55,7 +63,10 @@ export default function FeaturedOperatorsPanel({ banner }: { banner: GachaBanner
 
   return (
     <section className="front-panel front-home-panel front-featured-ops-panel">
-      <h2 className="section-title">Featured Operators</h2>
+      <div className="front-panel-head">
+        <h2 className="section-title">Featured Operators</h2>
+        {showHeaderLink && <Link prefetch={false} href="/operators" className="front-panel-link">Operators</Link>}
+      </div>
       <OperatorRow operators={featured} onSelect={openPreview} />
       {returning.length > 0 && <div className="front-returning-ops">
         <h3>Returning limited operators</h3>

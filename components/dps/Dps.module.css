@@ -22,14 +22,27 @@
   min-width: 0;
 }
 .panel {
-  background: var(--panel);
+  background: var(--panel-grad);
   border: 1px solid var(--line);
   border-radius: var(--radius-frame);
+  box-shadow: var(--shadow-panel);
   padding: 16px;
   min-width: 0;
 }
 .panel h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--heading-gap);
+}
+.panel > summary {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-bright);
+  line-height: 1.3;
+}
+.panel[open] > summary {
+  margin-bottom: 12px;
 }
 .heading,
 .row,
@@ -47,7 +60,7 @@
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: var(--heading-gap);
 }
 .heading h2 {
   margin: 0;
@@ -81,11 +94,31 @@
 .panel summary {
   color: var(--text-bright);
 }
+.buildList {
+  display: grid;
+  gap: 10px;
+}
 .build {
   padding: 12px;
   background: var(--well);
+  border: 1px solid var(--line-soft);
   border-left: 3px solid;
-  margin-block: 8px;
+  border-radius: var(--radius);
+}
+.buildName {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: var(--text-bright);
+}
+.buildMeta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
 }
 .buildHeader,
 .buildToolbar,
@@ -107,7 +140,9 @@
 .buildToolbar {
   align-items: flex-end;
   flex-wrap: wrap;
-  margin-block-start: 8px;
+  margin-block-start: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
 }
 .buildActions {
   margin-inline-start: auto;
@@ -145,14 +180,25 @@
   height: 24px;
   object-fit: contain;
 }
+.skillCaption {
+  font-size: 0.84rem;
+  color: var(--text);
+}
 .skillCaption span {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 8px;
 }
+.skillCaption small {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
 .actions {
-  margin-top: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
   flex-wrap: wrap;
 }
 .controls,
@@ -162,7 +208,11 @@
 .field {
   display: grid;
   gap: 4px;
-  font: 500 0.76rem var(--font-body);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
   min-width: 0;
 }
 .field input,
@@ -173,7 +223,9 @@
   border-radius: var(--radius-control);
   height: var(--control-h);
   padding-inline: 8px;
-  font: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
 }
 .field input {
   width: 85px;
@@ -227,6 +279,7 @@
   width: 100%;
   max-height: 295px;
   background: var(--well);
+  border: 1px solid var(--line-soft);
   border-radius: var(--radius);
 }
 .plot text {
@@ -263,6 +316,10 @@
   position: absolute;
   right: var(--axis-right);
   bottom: 0;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
 }
 .previewDialog {
   --dialog-w: 1080px;
@@ -281,15 +338,67 @@
   margin-block: 12px;
   font-variant-numeric: tabular-nums;
 }
+.targetResults > small {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
 .targetResults > div {
   display: flex;
   align-items: baseline;
   gap: 4px 12px;
   flex-wrap: wrap;
+  padding: 7px 10px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
 }
 .targetResults span {
   border-inline-start: 3px solid;
   padding-inline-start: 8px;
+  color: var(--text);
+}
+.targetResults strong {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+}
+.targetResults > div > small {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  margin-inline-start: auto;
+}
+.emptyState {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+.emptyState p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+.emptySteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line-soft);
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.emptySteps strong {
+  color: var(--text-dim);
+  margin-inline-end: 6px;
 }
 .legend span {
   display: inline-flex;
@@ -323,8 +432,15 @@
   text-align: left;
 }
 .panel thead th {
-  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
   font-weight: 500;
+}
+.panel tbody tr:last-child > :is(th, td) {
+  border-bottom: 0;
 }
 .panel .healingWithNotes > :is(th, td) {
   border-bottom: 0;
@@ -338,6 +454,9 @@
 }
 .breakdown {
   font-weight: 400;
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
 }
 .breakdown dl {
   margin: 8px 0;
@@ -380,6 +499,8 @@
   height: 9px;
   margin: 6px 0;
   background: var(--well);
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
 .panel tr > :first-child {
@@ -390,6 +511,8 @@
   display: block;
   width: 100%;
   background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
   margin-block: 10px;
 }
 .rowPlot text {

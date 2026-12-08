@@ -238,30 +238,48 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
       />
       <main>
         <div ref={hold.ref} style={hold.style}>
-          <p className="hint credit-summary" aria-live="polite">
-            {list.length
-              ? `${plural(list.length, noun)} · ${plural(credited, 'operator credit')}${filtered ? ' match' : ''}`
-              : `No ${noun}s match${unnamed.length ? '' : ' these filters'}.`}
-          </p>
+          <div className="credit-summary-bar" aria-live="polite">
+            <p className="hint credit-summary">
+              {list.length
+                ? `${plural(list.length, noun)} · ${plural(credited, 'operator credit')}${filtered ? ' match' : ''}`
+                : `No ${noun}s match${unnamed.length ? '' : ' these filters'}.`}
+            </p>
+            {filtered && list.length > 0 && (
+              <span className="credit-summary-state">Filtered view</span>
+            )}
+          </div>
+          {list.length === 0 && unnamed.length === 0 && (
+            <div className="panel credit-empty">
+              <p className="credit-empty-copy">No {noun}s match the active search or filters.</p>
+              <button type="button" className="ghost btn-sm" onClick={reset}>Reset filters</button>
+            </div>
+          )}
           {groups.map(group => (
             <section key={group.key} className="op-section credit-group" id={`credits-${group.key}`} aria-labelledby={`credits-${group.key}-h`}>
               <div className="credit-group-head">
                 <h2 id={`credits-${group.key}-h`}>{group.heading}</h2>
-                <span className="hint">{plural(group.size, noun)}</span>
+                <span className="credit-group-count">{plural(group.size, noun)}</span>
               </div>
               <ul className="directory-grid credit-people">
-                {group.people.map(person => (
-                  <li key={person.name} className="panel directory-card credit-person">
-                    <div className="credit-person-head">
-                      <h3 className="entity-title entity-title-sm entity-title-name">{person.name}</h3>
-                      <p className="hint credit-person-meta">
-                        {person.entries.length === person.total ? plural(person.total, 'operator') : `${person.entries.length} of ${plural(person.total, 'operator')}`}
-                        {voices ? ` · ${[...new Set(person.entries.flatMap(e => e.credits))].join(', ')}` : ''}
-                      </p>
-                    </div>
-                    <ul className="credit-ops">{person.entries.map(tile)}</ul>
-                  </li>
-                ))}
+                {group.people.map(person => {
+                  const personLangs = voices ? [...new Set(person.entries.flatMap(e => e.credits))] : [];
+                  return (
+                    <li key={person.name} className="panel directory-card credit-person">
+                      <div className="credit-person-head">
+                        <h3 className="entity-title entity-title-sm entity-title-name">{person.name}</h3>
+                        <p className="hint credit-person-meta">
+                          {person.entries.length === person.total ? plural(person.total, 'operator') : `${person.entries.length} of ${plural(person.total, 'operator')}`}
+                        </p>
+                        {personLangs.length > 0 && (
+                          <div className="credit-person-langs">
+                            {personLangs.map(language => <span key={language} className="credit-lang-tag">{language}</span>)}
+                          </div>
+                        )}
+                      </div>
+                      <ul className="credit-ops">{person.entries.map(tile)}</ul>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}
@@ -270,10 +288,12 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
             <section className="op-section credit-group credit-uncredited" id="credits-uncredited" aria-labelledby="credits-uncredited-h">
               <div className="credit-group-head">
                 <h2 id="credits-uncredited-h">Uncredited</h2>
-                <span className="hint">{plural(unnamed.length, 'operator')}</span>
+                <span className="credit-group-count">{plural(unnamed.length, 'operator')}</span>
               </div>
               <p className="hint credit-uncredited-note">The game’s files name no {noun} for these{voices ? ' recordings' : ''}.</p>
-              <ul className="credit-ops">{unnamed.map(tile)}</ul>
+              <div className="panel credit-uncredited-panel">
+                <ul className="credit-ops">{unnamed.map(tile)}</ul>
+              </div>
             </section>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { TwitchStream } from '@/lib/community/twitch';
@@ -8,6 +8,7 @@ import { useLiveTwitchStreams } from '@/lib/community/useLiveTwitchStreams';
 import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import { featuredChannelVideos, videoDate } from '@/lib/music/youtubeDiscovery';
 import { currentVideoRelevance, type VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 
 type Slide =
   | { kind: 'stream'; data: TwitchStream }
@@ -30,17 +31,11 @@ function formatEventWindow(startTime: string, endTime?: string, timeZone?: strin
   return from === to ? from : `${from} \u2013 ${to}`;
 }
 
-/** The quieter second path on a slide: the card opens the stream or the video
- *  itself (what a reader who presses a LIVE thumbnail wants), and this opens the
- *  World section that collects the rest. It is under the card rather than inside
- *  it -- one link cannot hold another -- and it follows the slide, so the label
- *  and destination always name what is on screen. */
-function WorldMore({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <div className="front-community-more-row">
-      <Link prefetch={false} className="front-community-more" href={href}>{children}</Link>
-    </div>
-  );
+/** Header jump link for the active slide's World destination. */
+function worldDestination(kind: Slide['kind']): { href: string; label: string } {
+  if (kind === 'stream') return { href: '/world?section=twitch', label: 'More Twitch streams' };
+  if (kind === 'video') return { href: '/world?section=youtube', label: 'More videos' };
+  return { href: '/world?section=offline', label: 'World' };
 }
 
 interface Props {
@@ -48,9 +43,10 @@ interface Props {
   now: number;
   context?: VideoDiscoveryContext;
   event: CommunityEvent | null;
+  showHeaderLink?: boolean;
 }
 
-export default function CommunityFader({ videos, now, context, event }: Props) {
+export default function CommunityFader({ videos, now, context, event, showHeaderLink = true }: Props) {
   const { streams } = useLiveTwitchStreams();
   const stream = streams[0] ?? null;
   const featuredVideos = featuredChannelVideos(videos, now, context);
@@ -106,39 +102,37 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
   if (slides.length === 0) {
     return (
       <section className="front-panel front-home-panel front-community-panel">
-        <h2 className="section-title">Community</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">Community</h2>
+          {showHeaderLink && <Link prefetch={false} href="/world" className="front-panel-link">World</Link>}
+        </div>
         <p className="hint">Nothing to feature right now.</p>
       </section>
     );
   }
 
   const current = index % slides.length;
+  const headerLink = worldDestination(slides[current].kind);
   const slide = (active: Slide) => {
     if (active.kind === 'stream') return (
-      <>
-        <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
-          <div className="front-community-thumb-wrap">
-            <Image src={active.data.thumbnailUrl} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
-            <span className="badge-live front-live-badge">LIVE</span>
-          </div>
-          <p className="front-community-title">{active.data.title}</p>
-          <p className="hint">{active.data.displayName} on Twitch</p>
-        </a>
-        <WorldMore href="/world?section=twitch">More Twitch streams</WorldMore>
-      </>
+      <a className="front-community-item" href={active.data.url} target="_blank" rel="noopener noreferrer">
+        <div className="front-community-thumb-wrap">
+          <Image src={active.data.thumbnailUrl} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
+          <span className="badge-live front-live-badge">LIVE</span>
+        </div>
+        <p className="front-community-title">{active.data.title}</p>
+        <p className="hint">{active.data.displayName} on Twitch <ExternalLinkIcon /></p>
+      </a>
     );
     if (active.kind === 'video') return (
-      <>
-        <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
-          <div className="front-community-thumb-wrap">
-            <Image src={active.data.thumbnail} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
-          </div>
-          <p className="front-community-title">{active.data.title}</p>
-          <p className="hint">{active.data.channelLabel} on YouTube{videoDate(active.data.publishedAt) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt)}</time></> : active.data.archived ? ' · Archive' : ''}{active.data.startSeconds ? ` · Starts at ${formatChapterTime(active.data.startSeconds)}` : ''}</p>
-          {context && currentVideoRelevance(active.data, context, now).label && <p className="hint">{currentVideoRelevance(active.data, context, now).label}</p>}
-        </a>
-        <WorldMore href="/world?section=youtube">More videos</WorldMore>
-      </>
+      <a className="front-community-item" href={active.data.url} target="_blank" rel="noopener noreferrer">
+        <div className="front-community-thumb-wrap">
+          <Image src={active.data.thumbnail} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
+        </div>
+        <p className="front-community-title">{active.data.title}</p>
+        <p className="hint">{active.data.channelLabel} on YouTube{videoDate(active.data.publishedAt) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt)}</time></> : active.data.archived ? ' · Archive' : ''}{active.data.startSeconds ? ` · Starts at ${formatChapterTime(active.data.startSeconds)}` : ''} <ExternalLinkIcon /></p>
+        {context && currentVideoRelevance(active.data, context, now).label && <p className="hint">{currentVideoRelevance(active.data, context, now).label}</p>}
+      </a>
     );
     return (
       <Link prefetch={false} className="front-community-item" href="/world?section=offline">
@@ -155,7 +149,10 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
     <section className="front-panel front-home-panel front-community-panel"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}>
-      <h2 className="section-title">Community</h2>
+      <div className="front-panel-head">
+        <h2 className="section-title">Community</h2>
+        {showHeaderLink && <Link prefetch={false} href={headerLink.href} className="front-panel-link">{headerLink.label}</Link>}
+      </div>
       {/* Every slide is in the markup, stacked in one grid cell, and only the current one shows:
           the panel is as tall as its tallest slide, so turning one never moves the page
           (a long event name took a line more than a video's title). pan-y keeps vertical
@@ -186,16 +183,20 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
 
       {slides.length > 1 && (
         <div className="front-community-dots">
-          {slides.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              className={`front-community-dot${i === current ? ' active' : ''}`}
-              aria-label={`Show slide ${i + 1} of ${slides.length}`}
-              aria-current={i === current}
-              onClick={() => goTo(i)}
-            />
-          ))}
+          {slides.map((item, i) => {
+            const label = item.kind === 'stream' ? 'Show Twitch stream' : item.kind === 'video' ? 'Show YouTube video' : 'Show community event';
+            return (
+              <button
+                key={item.kind}
+                type="button"
+                className={`front-community-dot${i === current ? ' active' : ''}`}
+                title={label}
+                aria-label={label}
+                aria-current={i === current}
+                onClick={() => goTo(i)}
+              />
+            );
+          })}
         </div>
       )}
     </section>

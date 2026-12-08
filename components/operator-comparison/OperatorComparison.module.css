@@ -1,8 +1,9 @@
 .pickers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--heading-gap);
-  width: min(100%, 700px);
+  gap: var(--heading-gap) 18px;
+  width: min(100%, 760px);
+  padding: 14px 16px;
   margin-block-end: var(--heading-gap);
 }
 
@@ -12,15 +13,17 @@
   min-inline-size: 0;
 }
 
-.picker p {
+.pickerLabel {
   margin: 0;
-  color: var(--text-dim);
-  font: 12px var(--font-mono);
+  color: var(--text-faint);
+  font: 500 10px / 1.2 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .panel {
-  --stat-column: 150px;
-  padding: var(--card-inset);
+  --stat-column: 160px;
+  padding: 18px 20px;
   min-inline-size: 0;
 }
 
@@ -29,7 +32,9 @@
   flex-wrap: wrap;
   align-items: end;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 16px;
+  padding-block-end: 12px;
+  border-block-end: 1px solid var(--line-soft);
   margin-block-end: var(--heading-gap);
 }
 
@@ -70,9 +75,10 @@
 }
 
 .table thead th {
-  min-width: 146px;
-  width: 146px;
+  min-width: 150px;
+  width: 150px;
   vertical-align: top;
+  border-block-end: 1px solid var(--line);
 }
 
 .table .statHeading,
@@ -83,6 +89,7 @@
   inset-inline-start: 0;
   z-index: 2;
   background: var(--panel-grad);
+  border-inline-end: 1px solid var(--line);
   color: var(--text-dim);
   text-align: start;
   font: 12px var(--font-mono);
@@ -90,6 +97,10 @@
 
 .table .statHeading {
   vertical-align: bottom;
+  color: var(--text-faint);
+  font: 500 10px / 1.2 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .table th[scope="row"] > span {
@@ -103,6 +114,7 @@
   inset-inline-start: var(--stat-column);
   z-index: 1;
   background: var(--row-grad);
+  border-inline-end: 1px solid var(--line);
 }
 
 .table [data-comparison="better"] {
@@ -117,10 +129,21 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 4px;
-  margin-block-end: 4px;
+  gap: 6px;
+  margin-block-end: 6px;
   color: var(--text-dim);
   font: 11px var(--font-mono);
+}
+
+.baselineBadge {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--well);
+  color: var(--text);
+  font: 500 10px / 14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .columnActions button {
@@ -132,7 +155,7 @@
   justify-items: center;
   align-content: start;
   gap: 5px;
-  padding-block-end: 4px;
+  padding-block-end: 6px;
   text-align: center;
 }
 
@@ -144,6 +167,7 @@
   display: grid;
   inline-size: 52px;
   aspect-ratio: 1;
+  overflow: hidden;
   background: var(--panel-2);
   border-radius: var(--radius);
 }
@@ -169,7 +193,7 @@
 .reading {
   display: flex;
   flex-wrap: wrap;
-  gap: 1px 6px;
+  gap: 2px 6px;
   align-items: baseline;
   justify-content: center;
   color: var(--text);
@@ -181,10 +205,23 @@
   white-space: nowrap;
 }
 
+.readingValue {
+  font-weight: 600;
+  color: var(--text-bright);
+}
+
 .delta,
 .unavailable {
   color: var(--text-dim);
   font-size: 11px;
+}
+
+.table [data-comparison="better"] .delta {
+  color: var(--status-positive);
+}
+
+.table [data-comparison="worse"] .delta {
+  color: var(--danger);
 }
 
 .emptyBaseline {
@@ -192,14 +229,42 @@
 }
 
 .empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--well);
+  text-align: center;
+}
+
+.emptyEyebrow {
   margin: 0;
-  padding: var(--card-inset) 0;
+  color: var(--text-faint);
+  font: 500 10px / 1.2 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.emptyCopy {
+  margin: 0;
+  max-width: 46ch;
   color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 @media (max-width: 640px) {
+  .pickers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
   .panel {
-    --stat-column: 88px;
+    --stat-column: 92px;
+    padding: 14px;
   }
 
   .panel :global(.scroll-row-controls) {
@@ -212,8 +277,8 @@
   }
 
   .table thead th {
-    min-width: 108px;
-    width: 108px;
+    min-width: 112px;
+    width: 112px;
   }
 
   .table th[scope="row"] > span {
@@ -226,11 +291,6 @@
 }
 
 @media (max-width: 380px) {
-  .pickers {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-
   .table [data-baseline="true"] {
     position: static;
   }

@@ -1,4 +1,5 @@
 import Image from '@/components/content/ContentImage';
+import Link from 'next/link';
 import { activeEventFarming } from '@/lib/farming/eventFarming';
 import type { FarmingMaterial } from '@/lib/farming/farmingTypes';
 
@@ -9,17 +10,21 @@ function farmLocationLabel(material: FarmingMaterial): string {
 
 /** `now` is the homepage's request clock on first paint and reader clock after mount. */
 export default function FarmableMaterialsPanel({
-  materials: allMaterials, now, canFarmEventCurrency,
+  materials: allMaterials, now, canFarmEventCurrency, showHeaderLink = true,
 }: {
   materials: FarmingMaterial[];
   now: number;
   canFarmEventCurrency: boolean;
+  showHeaderLink?: boolean;
 }) {
   const materials = activeEventFarming(allMaterials, now);
   if (materials.length === 0) {
     return (
       <section className="front-panel front-home-panel front-farmable-panel">
-        <h2 className="section-title">Currently Farmable</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">Currently Farmable</h2>
+          {showHeaderLink && <Link prefetch={false} href="/farming" className="front-panel-link">Farming guide</Link>}
+        </div>
         <p className="hint">{canFarmEventCurrency
           ? 'No event-boosted materials right now. Farm stages that drop event currency to clear out the event shop.'
           : 'No event-boosted materials right now, play any stage you would like.'}</p>
@@ -28,7 +33,10 @@ export default function FarmableMaterialsPanel({
   }
   return (
     <section className="front-panel front-home-panel front-farmable-panel">
-      <h2 className="section-title">Currently Farmable</h2>
+      <div className="front-panel-head">
+        <h2 className="section-title">Currently Farmable</h2>
+        {showHeaderLink && <Link prefetch={false} href="/farming" className="front-panel-link">Farming guide</Link>}
+      </div>
       <div className="front-materials-grid">
         {materials.map((m) => (
           <div className="front-material-item" key={m.name} title={m.name}>

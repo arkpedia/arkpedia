@@ -22,7 +22,7 @@ export default function StatisticsPrompt() {
     <div className="statistics-prompt-heading"><h2 className="entity-title entity-title-sm">Help improve Arkpedia?</h2><XButton label="No thanks, close statistics prompt" onClick={() => choose(false)} /></div>
     <p>Allow cookieless page-view and loading statistics? Your imported account, pulls and saves are never sent as analytics events.</p>
     <div className="statistics-prompt-actions"><button type="button" className="ghost btn-sm" onClick={() => choose(true)}>Allow statistics</button><button type="button" className="ghost btn-sm" onClick={() => choose(false)}>No thanks</button></div>
-    <Link href="/cookies">Privacy choices</Link>
+    <div className="statistics-prompt-footer"><Link href="/cookies" className="statistics-prompt-link">Privacy choices</Link></div>
     {error && <p role="alert">{error}</p>}
   </section>;
 }

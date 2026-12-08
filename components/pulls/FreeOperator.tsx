@@ -4,6 +4,7 @@ import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview
 import { freeRewardLabel, LOCKED_LABEL, welfareCardFacts, type FreeReward, type LockedReason } from '@/lib/pulls/freeRewards';
 import { regionalDate } from '@/lib/time/regional';
 import type { GameServer } from '@/lib/time/servers.mjs';
+import s from '@/styles/reward-tracker/RewardTracker.module.css';
 
 /* The site's operator quick preview, as recruitment opens it: loaded when first opened. */
 export { LazyOperatorPreview as FreeOperatorPreview } from '@/components/operators/LazyOperatorPreview';
@@ -46,9 +47,9 @@ export function WelfareCard({ reward, operator, icon, server, now, onPreview, cl
         {icon ? <Image src={icon} width={64} height={64} alt="" className="rarity-frame" data-rarity={preview.rarity} /> : <span className="free-op-welfare-blank rarity-frame" data-rarity={preview.rarity} />}
         {priority && <span className={`selector-score ${priority === 1 ? 'selector-score-great' : 'selector-score-middle'}`} aria-label={`kukkikaze recommendation +${4 - priority}`}>+{4 - priority}</span>}
       </span>
-      <span className="free-op-welfare-name">{operator.name}</span>
-      {task && <span className="free-op-welfare-task">{task}</span>}
-      <span className="free-op-welfare-source">{source}
+      <span className={`free-op-welfare-name ${s.welfareName}`}>{operator.name}</span>
+      {task && <span className={`free-op-welfare-task ${s.welfareTask}`}>{task}</span>}
+      <span className={`free-op-welfare-source ${s.welfareSource}`}>{source}
         {status.kind === 'until' && <> · <span className="free-op-welfare-until">until {date(status.at)}</span></>}
         {status.kind === 'upcoming' && <> · <span className="free-op-welfare-until">opens {date(status.at)}</span></>}
       </span>

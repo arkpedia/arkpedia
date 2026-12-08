@@ -17,13 +17,13 @@
 .boardHead { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; margin-bottom:12px; }
 .zoom { display:flex; align-items:center; gap:6px; }
 .zoomIcon { flex:none; color:var(--text-dim); }
-.zoomValue { min-width:5ch; font-family:var(--font-mono); font-size:13px; text-align:center; color:var(--text); }
+.zoomValue { min-width:5ch; font-family:var(--font-mono); font-size:13px; font-variant-numeric:tabular-nums; text-align:center; color:var(--text); }
 
 .name { flex:1 1 240px; box-sizing:border-box; min-width:0; max-width:420px; margin-right:auto; }
 
 /* Rows share one grid, so every label cell is as wide as the widest label needs. */
-.board { display:grid; grid-template-columns:minmax(72px,max-content) minmax(0,1fr) auto; gap:4px 0; margin:0; padding:0; list-style:none; }
-.row { display:grid; grid-template-columns:subgrid; grid-column:1/-1; min-height:calc(var(--tile) + 10px); background:var(--row-grad); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+.board { display:grid; grid-template-columns:minmax(72px,max-content) minmax(0,1fr) auto; gap:6px 0; margin:0; padding:0; list-style:none; }
+.row { display:grid; grid-template-columns:subgrid; grid-column:1/-1; min-height:calc(var(--tile) + 10px); background:var(--row-grad); border:1px solid var(--line); border-radius:var(--radius-frame); overflow:hidden; }
 
 /* The label: the reader's colour, with ink picked for it (labelInk), the same in both
    themes because the ground is theirs, not the theme's. The hidden copy of the text sizes
@@ -75,14 +75,14 @@
 .poolEmpty { grid-column:1/-1; margin:0; padding:24px 16px; text-align:center; }
 
 /* Detached. Parked left of the site's music tab, which holds the bottom right corner. */
-.pool[data-detached] { position:fixed; right:76px; bottom:16px; z-index:40; display:flex; flex-direction:column; box-sizing:border-box; width:468px; height:430px; min-width:320px; min-height:160px; max-width:calc(100vw - 32px); max-height:calc(100vh - 32px); padding:0 10px 10px; resize:both; overflow:hidden; }
+.pool[data-detached] { position:fixed; right:76px; bottom:16px; z-index:40; display:flex; flex-direction:column; box-sizing:border-box; width:468px; height:min(360px,calc(100vh - 180px)); min-width:320px; min-height:160px; max-width:calc(100vw - 32px); max-height:calc(100vh - 32px); padding:0 10px 10px; border-color:var(--card-border); box-shadow:var(--shadow-lift); resize:both; overflow:hidden; }
 .pool[data-detached][data-moved] { left:var(--pool-x); top:var(--pool-y); right:auto; bottom:auto; }
-.pool[data-detached] .poolHead { flex:none; margin:0 -10px 8px; padding:4px 4px 4px 12px; border-bottom:1px solid var(--line-soft); cursor:move; touch-action:none; user-select:none; -webkit-user-select:none; }
+.pool[data-detached] .poolHead { flex:none; margin:0 -10px 8px; padding:6px 6px 6px 12px; background:var(--panel-2); border-bottom:1px solid var(--line-soft); cursor:move; touch-action:none; user-select:none; -webkit-user-select:none; }
 .pool[data-detached] .status { flex:none; }
 .pool[data-detached] .poolItems { flex:1 1 auto; height:auto; min-height:0; }
 
 /* The chart maker's boards (components/community/ChartMaker.tsx). */
-.chartBar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin-bottom:12px; }
+.chartBar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-bottom:16px; }
 /* The grid is edited from its own edges: one frame holds a × over every column and beside
    every row, the cells, and a + down the right side and along the bottom. The cells share
    the frame's tracks (subgrid), so each × sits on the line it removes. The chart is kept
@@ -235,7 +235,7 @@
   /* The site's music tab floats in this corner (styles/music/music.css): the tiles can scroll clear of it. */
   .pool[data-detached] .poolHead { margin:0 calc(var(--page-gutter) * -1) 8px; padding:4px var(--page-gutter); cursor:default; touch-action:auto; }
   .pool[data-detached] .poolItems { padding-bottom:64px; }
-  .cellLabel { padding:5px 0 5px 22px; font-size:13px; }
+  .cellLabel { padding:5px 2px 5px 6px; font-size:12px; }
   .chartFrame[data-headers] .cellLabel { padding-inline-start:4px; }
   .cellColor { width:22px; }
   .bingoFree { font-size:15px; }
@@ -258,8 +258,8 @@
   .rowActions .rowDelete { display:none; }
 }
 
-@media (max-width:360px) {
+@media (max-width:560px) {
   .poolHead { flex-wrap:wrap; }
-  .poolHead .search { order:1; flex-basis:100%; }
+  .poolHead .search { order:1; flex-basis:100%; margin-left:0; }
   .poolHead .pin { margin-left:auto; }
 }

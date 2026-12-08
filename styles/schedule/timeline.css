@@ -58,6 +58,7 @@
   .cal-pick-month { flex: 1; min-width: 0; }
   .cal-pick-year { min-width: 0; }
   .cal-today-slot { grid-column: 1 / -1; min-height: 32px; margin-left: 0; justify-content: flex-end; }
+  .cal-today-slot:empty { display: none; }
   .cal-head-shows { flex: 1 1 100%; }
 }
 @media (max-width: 440px) {
@@ -84,16 +85,24 @@
   padding: 18px;
   overflow: hidden;
 }
+@media (max-width: 620px) {
+  .timeline-month-large { padding: 10px 8px; }
+}
 .timeline-weekday-row-large {
   flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  padding-bottom: 6px;
   margin-bottom: 6px;
+  border-bottom: 1px solid var(--line-soft);
 }
 .timeline-weekday-row-large span {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--text-faint);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
   text-align: center;
 }
 
@@ -104,7 +113,7 @@
   scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 .timeline-week-grid {
   flex: 1 0 auto;
@@ -113,15 +122,16 @@
   border-radius: var(--radius-frame);
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 0 4px;
+  gap: 0;
+  overflow: hidden;
 }
 .timeline-daybox {
   min-width: 0;
-  padding: 5px 6px;
+  padding: 6px 7px;
   border-radius: 0;
   background: var(--panel-2);
   border: 0;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--line-soft);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -129,20 +139,23 @@
 }
 .timeline-daybox.out-of-month { opacity: 0.35; }
 .timeline-daybox.is-today {
-  border-color: var(--teal);
-  box-shadow: inset 0 0 0 1px var(--teal);
+  background: color-mix(in srgb, var(--teal) 10%, var(--panel-2));
+  box-shadow: inset 0 2px 0 0 var(--teal);
+}
+.timeline-daybox.is-today .timeline-daynum-large {
+  color: var(--teal);
+  font-weight: 700;
 }
 .timeline-daybox-lanes {
   min-width: 0;
   border-radius: 0;
   background: var(--panel-2);
   border: 0;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--line-soft);
 }
 .timeline-daybox-lanes.out-of-month { opacity: 0.35; }
 .timeline-daybox-lanes.is-today {
-  border-color: var(--teal);
-  box-shadow: inset 0 0 0 1px var(--teal);
+  background: color-mix(in srgb, var(--teal) 6%, var(--panel-2));
 }
 .timeline-week-grid > div:nth-child(7) > .timeline-daybox,
 .timeline-week-grid > div:nth-child(7) > .timeline-daybox-lanes { border-right: 0; }
@@ -163,9 +176,10 @@
 .timeline-bar {
   align-self: stretch;
   min-width: 0;
-  margin-bottom: 2px;
+  margin: 0 2px 2px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 500;
   padding: 3px 8px;
   border-radius: var(--radius);
   overflow: hidden;
@@ -192,7 +206,13 @@
 }
 /* On hover the accent comes up, so the bar being pointed at is the loud one rather than
    all of them being loud at once. */
-.timeline-bar:hover {
+@media (hover: hover) {
+  .timeline-bar:hover {
+    background: color-mix(in srgb, var(--bar-accent, var(--teal)) 48%, var(--panel));
+    border-color: var(--teal);
+  }
+}
+.timeline-bar:focus-visible {
   background: color-mix(in srgb, var(--bar-accent, var(--teal)) 48%, var(--panel));
   border-color: var(--teal);
 }
@@ -360,7 +380,7 @@
 .schedule-event-art-frame.schedule-event-art-current { opacity: 1; }
 .schedule-event-art-control { position: absolute; bottom: 8px; left: 8px; }
 .schedule-panel-content { padding: 0 20px 20px; }
-.schedule-panel-intro { padding-block: 12px; }
+.schedule-panel-intro { padding-block: 14px; }
 .schedule-panel-title { margin: 3px 0 6px; }
 .schedule-panel-meta, .schedule-panel-section-head {
   display: flex;
@@ -372,7 +392,8 @@
 .schedule-panel-meta p { margin: 0; }
 .schedule-panel-event-link { margin: 4px 0; }
 .schedule-panel-subheading { margin: 0; }
-.schedule-panel-section { border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: 11px; }
+.schedule-panel-section { border-top: 1px solid var(--line-soft); padding-top: 12px; margin-bottom: 14px; }
+.schedule-panel-section-head { margin-bottom: 8px; }
 .schedule-panel-section-head h2 { margin: 0; }
 .schedule-panel-section-head p { margin: 0; }
 
@@ -413,14 +434,19 @@
   border: 1px solid var(--control-border);
   transition: border-color 0.15s ease;
 }
-.schedule-panel-skin:hover img { border-color: var(--teal); }
-.schedule-panel-skin:hover .schedule-panel-skin-price { color: var(--teal); }
+@media (hover: hover) {
+  .schedule-panel-skin:hover img { border-color: var(--teal); }
+  .schedule-panel-skin:hover .schedule-panel-skin-price { color: var(--teal); }
+}
+.schedule-panel-skin:focus-visible img { border-color: var(--teal); }
+.schedule-panel-skin:focus-visible .schedule-panel-skin-price { color: var(--teal); }
 
 .schedule-panel-materials-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-top: 8px;
+  margin-bottom: 0;
 }
 .schedule-panel-material-icon {
   width: 48px;
@@ -459,25 +485,36 @@
   display: block;
   border: 1px solid var(--line-soft);
 }
-.birthday-icon:hover .birthday-portrait { border-color: var(--teal); }
+@media (hover: hover) {
+  .birthday-icon:hover .birthday-portrait { border-color: var(--teal); }
+}
+.birthday-icon:focus-visible .birthday-portrait { border-color: var(--teal); }
 
 .schedule-panel-pullable-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
   gap: 8px;
   margin-top: 8px;
 }
 .schedule-panel-pullable-op {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  padding: 6px 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
   color: var(--text-bright);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.25;
   text-decoration: none;
 }
-.schedule-panel-pullable-op:hover { color: var(--teal); }
+@media (hover: hover) {
+  .schedule-panel-pullable-op:hover { color: var(--teal); border-color: var(--teal); }
+}
+.schedule-panel-pullable-op:focus-visible { color: var(--teal); border-color: var(--teal); }
 .schedule-panel-pullable-op img {
   display: block;
   flex: none;

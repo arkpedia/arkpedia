@@ -24,7 +24,7 @@ export default function AllOperationsPage({ cards, counts, now }: Props) {
         eyebrow="Rhodes Island // Every chapter and event"
         title="All Operations"
         sub={<>
-          Every chapter, event and mode the game has run --
+          Every chapter, event and mode the game has run —
           the Terminal&apos;s own sections show what is open and what is permanent, this shows
           the lot.
         </>}

@@ -11,6 +11,8 @@ import { useReaderClockSeconds } from '@/lib/time/readerClock';
 import { MinistoryMark } from '@/components/ui/ContentCardLink';
 import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { getTerminalHome, TerminalHome } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { countOf } from '@/lib/stages/stageText';
@@ -38,6 +40,11 @@ function daysLeft(end: number, from: number): number {
 }
 
 export default function TerminalPage({ candidates: globalCandidates, latestIs, latestRa, isThemes, raSeasons, now }: Props) {
+  const discovery = usePageDiscovery();
+  const headerLinks = [
+    { href: '/farming', label: 'Farming guide' },
+    { href: '/enemies', label: 'Enemy handbook' },
+  ].filter(link => pageIsDisclosed(link.href, discovery));
   const { server, schedule } = useRegionalTime();
   const candidates = useMemo(() => regionalCards(globalCandidates, schedule, server), [globalCandidates, schedule, server]);
   // The request's clock first, the reader's (to the minute) after mount.
@@ -74,7 +81,16 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
     <>
       <PageMeta title="Terminal" description="The Arknights Terminal: the main story, events, permanent modes and what is open right now." path="/stages" />
 
-      <PageHeader slim eyebrow="Rhodes Island // Operations board" title="Terminal" />
+      <PageHeader
+        slim
+        eyebrow="Rhodes Island // Operations board"
+        title="Terminal"
+        actions={headerLinks.length > 0 ? <>
+          {headerLinks.map(link => (
+            <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{link.label}</Link>
+          ))}
+        </> : undefined}
+      />
       <TerminalNav current="terminal" />
 
       <main className="terminal-scene">
@@ -154,16 +170,21 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
         {card.ministory && <MinistoryMark />}
       </span>
       <span className="terminal-lead-text">
-        <span className="terminal-lead-kind">
-          {card.label ? `${card.label} · ` : ''}
-          {live ? 'Open now' : 'Most recent'}
+        <span className="terminal-lead-head">
+          <span className="terminal-lead-kind">
+            {card.label ? `${card.label} · ` : ''}
+            {live ? 'Open now' : 'Most recent'}
+          </span>
+          <span className="terminal-lead-name">{card.name}</span>
+          <span className="terminal-lead-meta">
+            {countOf(card.count, 'stage')}
+            {card.end
+              ? live ? ` · ${daysLeft(card.end, clock)} days left` : ` · ran until ${ended(card.end, server)}`
+              : ''}
+          </span>
         </span>
-        <span className="terminal-lead-name">{card.name}</span>
-        <span className="terminal-lead-meta">
-          {countOf(card.count, 'stage')}
-          {card.end
-            ? live ? ` · ${daysLeft(card.end, clock)} days left` : ` · ran until ${ended(card.end, server)}`
-            : ''}
+        <span className="terminal-lead-action" aria-hidden="true">
+          Open operation →
         </span>
       </span>
     </Link>

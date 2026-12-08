@@ -278,7 +278,7 @@ export function SimplePlanner({
                       </b>
                       <span className="simple-state-action">{levelsLocked ? 'Locked' : 'Set current'}</span>
                     </button>
-                    <span aria-hidden="true">→</span>
+                    <span className="simple-state-arrow" aria-hidden="true">→</span>
                     <button type="button" className="btn-bare simple-state-link" onClick={() => onEdit(name, "goal")}>
                       <small>Goal</small>
                       <b>
@@ -315,7 +315,7 @@ export function SimplePlanner({
                       the tab that takes this panel's place. */}
                   <button
                     type="button"
-                    className="ghost btn-sm"
+                    className="ghost btn-sm simple-build-remove"
                     onClick={() => {
                       viewHold.capture();
                       onRemove(name);
@@ -368,7 +368,8 @@ export function SimplePlanner({
           </div>
         </>
       ) : (
-        <div className="simple-empty">
+        <div className="simple-empty panel">
+          <span className="simple-empty-code" aria-hidden="true">00 // STANDBY</span>
           <h2 className="section-title">Who are you building?</h2>
           <p>Search an operator to set their current level and goal.</p>
         </div>

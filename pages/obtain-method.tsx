@@ -15,8 +15,11 @@ import { portraitStatus } from '@/lib/operators/operatorPortrait';
 import { limitedOperatorNote } from '@/lib/gacha/limitedRerunNotes';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import SearchInput from '@/components/ui/SearchInput';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
+import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { operatorHref } from '@/lib/operators/operatorHref';
+import s from '@/styles/obtain-method/ObtainMethod.module.css';
 
 interface Props {
   operators: RosterOperator[];
@@ -29,21 +32,22 @@ interface Props {
 
 type MainSection = 'limited' | 'standard' | 'kernel' | 'recruitment' | 'welfare';
 
-const MAIN_SECTIONS: { key: MainSection; label: string }[] = [
-  { key: 'limited', label: 'Limited Headhunting' },
-  { key: 'standard', label: 'Standard Headhunting' },
-  { key: 'kernel', label: 'Kernel Headhunting' },
-  { key: 'recruitment', label: 'Pure Recruitment' },
-  { key: 'welfare', label: 'Welfare' },
+const MAIN_SECTIONS: { key: MainSection; label: string; note: string }[] = [
+  { key: 'limited', label: 'Limited Headhunting', note: 'Sorted newest first · rerun timing based on server calendar' },
+  { key: 'standard', label: 'Standard Headhunting', note: 'Sorted by rarity, then release date' },
+  { key: 'kernel', label: 'Kernel Headhunting', note: 'Sorted by rarity, then release date' },
+  { key: 'recruitment', label: 'Pure Recruitment', note: 'Obtainable exclusively through Recruitment' },
+  { key: 'welfare', label: 'Welfare', note: 'Free operators from events, Record Restoration, and stores' },
 ];
 
 function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }) {
+  const tier = op.rarity ? rarityLevel(op.rarity) : null;
   return (
     <Link prefetch={false}
       href={operatorHref(op.name, null)}
       className="card roster-card rise-in"
     >
-      <div className="avatar">
+      <div className={tier ? `avatar tier-${tier}` : 'avatar'}>
         <Image src={getOperatorIconPath(op)} alt={op.name} fill sizes="160px" />
       </div>
       <p className="op-name">{op.name}</p>
@@ -54,8 +58,8 @@ function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }
           (tests/browser/planning-pages.spec.ts). */}
       <p className="hint roster-class-branch">
         <span>
-          {op.rarity ? <Rarity n={rarityLevel(op.rarity)} /> : null}
-          {note ? `${op.rarity ? '\u00a0— ' : ''}${note.replace(/ — /g, '\u00a0— ')}` : ''}
+          {tier ? <Rarity n={tier} /> : null}
+          {note ? `${tier ? '\u00a0— ' : ''}${note.replace(/ — /g, '\u00a0— ')}` : ''}
         </span>
       </p>
     </Link>
@@ -63,9 +67,14 @@ function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }
 }
 
 /** Shows every matching operator at once -- no pagination. */
-function OperatorGrid({ operators, getNote }: { operators: RosterOperator[]; getNote?: (op: RosterOperator) => string | null }) {
+function OperatorGrid({ operators, getNote, query, onClearSearch }: { operators: RosterOperator[]; getNote?: (op: RosterOperator) => string | null; query: string; onClearSearch: () => void }) {
   if (operators.length === 0) {
-    return <p className="hint">No operators match this category.</p>;
+    return (
+      <div className={`panel ${s.emptyState}`}>
+        <p>{query ? `No operators matching “${query}” in this category.` : 'No operators match this category.'}</p>
+        {query && <button type="button" className="ghost btn-sm" onClick={onClearSearch}>Clear search</button>}
+      </div>
+    );
   }
 
   return (
@@ -88,6 +97,8 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
   const [activeSection, setActiveSection] = useState<MainSection>('limited');
   const [limitedSubType, setLimitedSubType] = useState<LimitedBannerType | 'all'>('all');
   const [welfareSubType, setWelfareSubType] = useState<string>('all');
+  const [query, setQuery] = useState('');
+  const switchHold = useSwitchHold('obtain-method');
 
   const byCategory = useMemo(() => {
     const limited: RosterOperator[] = [];
@@ -133,6 +144,33 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
     return byCategory.welfare.filter((op) => welfareMatches(welfareSourceOf(op.howToObtain) ?? undefined, welfareSubType));
   }, [byCategory.welfare, welfareSubType]);
 
+  const sectionMeta = MAIN_SECTIONS.find((sec) => sec.key === activeSection) ?? MAIN_SECTIONS[0];
+  const baseList = activeSection === 'limited'
+    ? limitedList
+    : activeSection === 'standard'
+      ? byCategory.standard
+      : activeSection === 'kernel'
+        ? byCategory.kernel
+        : activeSection === 'recruitment'
+          ? byCategory.pureRecruitment
+          : welfareList;
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const visibleList = useMemo(() => {
+    if (!trimmedQuery) return baseList;
+    return baseList.filter((op) => op.name.toLowerCase().includes(trimmedQuery));
+  }, [baseList, trimmedQuery]);
+
+  const countLabel = trimmedQuery
+    ? `${visibleList.length} of ${baseList.length} ${baseList.length === 1 ? 'operator' : 'operators'}`
+    : `${baseList.length} ${baseList.length === 1 ? 'operator' : 'operators'}`;
+
+  const getNote = activeSection === 'limited'
+    ? (op: RosterOperator) => limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)
+    : activeSection === 'welfare'
+      ? (op: RosterOperator) => welfareSourceOf(op.howToObtain)?.note ?? null
+      : undefined;
+
   return (
     <>
       <PageMeta title="Obtain Method" description="How each Arknights operator is obtained: headhunting, recruitment, events, the store or welfare." path="/obtain-method" />
@@ -148,51 +186,61 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
 
       <main>
         <section className="op-section obtain-method">
-          <SegmentedControl<MainSection>
-            label="How they are obtained"
-            className="obtain-filter-row"
-            value={activeSection}
-            onChange={setActiveSection}
-            options={MAIN_SECTIONS.map((s) => ({ value: s.key, label: s.label }))}
-          />
-
-          {activeSection === 'limited' && (
-            <>
-              <SegmentedControl<LimitedBannerType | 'all'>
-                label="Limited banner type"
-                className="obtain-filter-row obtain-subfilter-row"
-                value={limitedSubType}
-                onChange={setLimitedSubType}
-                options={[{ value: 'all', label: 'All' }, ...LIMITED_SUBTYPES.map((t) => ({ value: t, label: t }))]}
+          <div className={`panel ${s.controlDeck}`}>
+            <div className={s.primaryRow}>
+              <SegmentedControl<MainSection>
+                label="How they are obtained"
+                value={activeSection}
+                onChange={(next) => { switchHold.capture(); setActiveSection(next); }}
+                options={MAIN_SECTIONS.map((sec) => ({ value: sec.key, label: sec.label }))}
               />
-              <OperatorGrid
-                operators={limitedList}
-                getNote={(op) => limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)}
+              <SearchInput
+                className={s.searchField}
+                label="Filter operators by name"
+                placeholder="Filter by operator name…"
+                value={query}
+                onChange={setQuery}
               />
-            </>
-          )}
+            </div>
 
-          {activeSection === 'standard' && <OperatorGrid operators={byCategory.standard} />}
+            {activeSection === 'limited' && (
+              <div className={s.subfilterRow}>
+                <span className={s.subfilterLabel}>Banner type</span>
+                <SegmentedControl<LimitedBannerType | 'all'>
+                  label="Limited banner type"
+                  value={limitedSubType}
+                  onChange={(next) => { switchHold.capture(); setLimitedSubType(next); }}
+                  options={[{ value: 'all', label: 'All' }, ...LIMITED_SUBTYPES.map((t) => ({ value: t, label: t }))]}
+                />
+              </div>
+            )}
 
-          {activeSection === 'kernel' && <OperatorGrid operators={byCategory.kernel} />}
+            {activeSection === 'welfare' && (
+              <div className={s.subfilterRow}>
+                <span className={s.subfilterLabel}>Source</span>
+                <SegmentedControl<string>
+                  label="Welfare source"
+                  value={welfareSubType}
+                  onChange={(next) => { switchHold.capture(); setWelfareSubType(next); }}
+                  options={[{ value: 'all', label: 'All' }, ...WELFARE_SUBTYPES.map((w) => ({ value: w.label, label: w.label }))]}
+                />
+              </div>
+            )}
+          </div>
 
-          {activeSection === 'recruitment' && <OperatorGrid operators={byCategory.pureRecruitment} />}
+          <div className={s.metaBar}>
+            <p className={s.resultCount} aria-live="polite">{countLabel}</p>
+            <p className={s.categoryNote}>{sectionMeta.note}</p>
+          </div>
 
-          {activeSection === 'welfare' && (
-            <>
-              <SegmentedControl<string>
-                label="Welfare source"
-                className="obtain-filter-row obtain-subfilter-row"
-                value={welfareSubType}
-                onChange={setWelfareSubType}
-                options={[{ value: 'all', label: 'All' }, ...WELFARE_SUBTYPES.map((w) => ({ value: w.label, label: w.label }))]}
-              />
-              <OperatorGrid
-                operators={welfareList}
-                getNote={(op) => welfareSourceOf(op.howToObtain)?.note ?? null}
-              />
-            </>
-          )}
+          <div ref={switchHold.ref} style={switchHold.style}>
+            <OperatorGrid
+              operators={visibleList}
+              getNote={getNote}
+              query={query.trim()}
+              onClearSearch={() => setQuery('')}
+            />
+          </div>
         </section>
       </main>
     </>

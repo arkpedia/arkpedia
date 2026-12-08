@@ -1,0 +1,168 @@
+/* /404 & /500: Rhodes Island terminal diagnostic error screens. */
+
+.diagnosticPanel {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  padding: 24px;
+  align-items: center;
+}
+
+.codeTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 22px 16px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-frame);
+  text-align: center;
+}
+
+.codeEyebrow {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.codeNumber {
+  font: 700 30px/1 var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--text-bright);
+}
+
+.statusTag {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-soft);
+  background: var(--panel-dim);
+  color: var(--amber);
+}
+
+.statusFault {
+  color: var(--danger);
+  border-color: var(--danger-dim);
+  background: var(--danger-dim);
+}
+
+.diagnosticBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.diagnosticLead {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  max-width: 64ch;
+}
+
+.telemetryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 10px 14px;
+  background: var(--well);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+}
+
+.telemetryItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 500 11px/1.4 var(--font-mono);
+}
+
+.telemetryKey {
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.telemetryVal {
+  color: var(--text-dim);
+}
+
+.routeGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.routeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  background: var(--panel-grad);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-frame);
+  text-decoration: none;
+  color: var(--text);
+  min-width: 0;
+}
+
+.routeCard:hover,
+.routeCard:focus-visible {
+  border-color: var(--teal);
+}
+
+.routeTag {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.routeTitle {
+  font: 700 18px/1.2 var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-bright);
+}
+
+.routeCard:hover .routeTitle,
+.routeCard:focus-visible .routeTitle {
+  color: var(--teal);
+}
+
+.routeDesc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+@media (max-width: 900px) {
+  .routeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .diagnosticPanel {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px;
+    gap: 16px;
+  }
+
+  .codeTile {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 14px 16px;
+  }
+
+  .routeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

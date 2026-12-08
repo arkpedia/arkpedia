@@ -16,70 +16,73 @@
 .walletNote { grid-column: 1 / -1; margin: 0; }
 /* The resources' lock (components/ui/LockToggle), in the row's last column. */
 .walletLock { justify-self: end; }
-.wallet input:not([type=checkbox]) { font: 600 22px var(--font-display); padding: 0 8px; height: var(--control-h); }
+.wallet input:not([type=checkbox]) { font: 700 22px/1 var(--font-display); font-variant-numeric: tabular-nums; padding: 0 10px; height: var(--control-h); }
 .incomeRow { display: flex; align-items: center; gap: 24px; padding: 12px 20px; }
 .incomeRow :global(.pulls-recurring-grid) { flex: 1; }
 .rate { display: flex; align-items: baseline; gap: 8px; border-left: 1px solid var(--line); padding-left: 24px; white-space: nowrap; }
-.rate strong { font: 600 26px var(--font-display); color: var(--text-bright); font-variant-numeric: tabular-nums; }
+.rate strong { font: 700 26px/1 var(--font-display); color: var(--text-bright); font-variant-numeric: tabular-nums; }
 /* The display face has no tabular figures, so "32.1" and "30.3" differ in width, and the checkbox
    columns beside the figure, which share what it leaves, slid 2 to 4px whenever an income setting
    changed it (the owner, 2026-10-29). Room for "999.9", right-aligned, keeps them still.
    On a phone the rate has its own line and leads it, so it starts on the edge there (rule 17). */
 .rate strong { display: inline-block; min-width: 2.9em; text-align: right; }
-.rate span { font-size: 12px; color: var(--text-dim); }
+.rate span { font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.03em; color: var(--text-dim); }
 .utilities { display: grid; grid-template-columns: 1fr 1fr 1.4fr; border-top: 1px solid var(--line); }
 /* Three disclosure buttons: secondary buttons with the control border, and the
    open one in the picked state. */
 .utilities { gap: 8px; padding: 12px 0 14px; }
 .utilities button { min-height: var(--control-h); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px; min-width: 0; }
 .utilities button[aria-expanded=true] { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }
-.utilities button>span:last-child { color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; }
-.utilities b { padding-left: 5px; color: var(--text-bright); }
+.utilities button>span:last-child { color: var(--text-dim); font: 600 13px/1 var(--font-mono); letter-spacing: 0; }
+.utilities button:hover>span:last-child, .utilities button[aria-expanded=true]>span:last-child { color: var(--teal); }
+.utilities b { padding-left: 5px; color: var(--text-bright); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 /* The Skin wishlist's reserve, beside its name so the frame's middle stays the button's and the
    Include box sits where Past events' does, before the +. */
-.utilities button small { margin-left: 8px; color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0; }
+.utilities button small { margin-left: 8px; color: var(--text-dim); font: 500 11px/1.2 var(--font-mono); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
 .detailArea { border-top: 1px solid var(--line); background: var(--panel-2); }
 .detailPanel { padding: 20px; }
 .detailPanel[hidden],.detailArea[hidden] { display: none; }
 .detailPanel>h2 { display: none; }
 .detailPanel :global(.pulls-target-row) { margin-top: 0; }
 .forecast { display: flex; align-items: center; gap: 28px; padding: 0 4px; }
-.forecastDate { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 13px; }
-.forecastDate input { background: var(--panel); border: 1px solid var(--control-border); color: var(--text); font: 13px var(--font-mono); padding: 0 9px; border-radius: var(--radius); width: 140px; min-height: var(--control-h); color-scheme: inherit; }
+.forecastDate { display: flex; align-items: center; gap: 8px; white-space: nowrap; font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+.forecastDate input { background: var(--panel); border: 1px solid var(--control-border); color: var(--text-bright); font: 500 12px var(--font-mono); padding: 0 10px; border-radius: var(--radius); width: 144px; min-height: var(--control-h); color-scheme: inherit; }
 .forecastDate input:hover, .forecastDate input:focus { border-color: var(--teal); }
-.forecast dl { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.forecast dl { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft); }
 .forecast dl>span { color: var(--text-faint); }
-.forecast dl div { display: flex; flex-direction: column; gap: 2px; }
-.forecast dt { font-size: 11px; color: var(--text-dim); }
-.forecast dd { font: 600 22px var(--font-display); margin: 0; font-variant-numeric: tabular-nums; }
+.forecast dl div { display: flex; flex-direction: column; gap: 4px; }
+.forecast dt { font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
+.forecast dd { font: 700 22px/1.1 var(--font-display); color: var(--text); margin: 0; font-variant-numeric: tabular-nums; }
 .forecastTotal dd { color: var(--text-bright); }
-.forecast small { font: 12px var(--font-body); }
+.forecast small { font: 500 11px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
 .plan { border: 1px solid var(--line); border-radius: var(--radius-frame); overflow: visible; background: var(--panel); }
 .planHeading { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; }
-.planHeading h2 span { font: 500 13px var(--font-mono); margin-left: 6px; color: var(--text-dim); }
+.planHeading h2 span { font: 500 12px var(--font-mono); margin-left: 8px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .add { min-width: 120px; }
 .columns,.bannerRow { display: grid; grid-template-columns: minmax(245px,1fr) 80px 85px 85px 90px 75px var(--control-h); align-items: center; gap: 12px; padding: 10px 18px; }
-.columns { font-size: 11px; color: var(--text-dim); border-block: 1px solid var(--line); background: var(--panel-2); }
+.columns { font: 600 10px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); border-block: 1px solid var(--line); background: var(--panel-2); }
 .columns span:not(:first-child) { text-align: center; }
 .banner+.banner { border-top: 1px solid var(--line); }
 .bannerRow { min-height: 106px; }
-.bannerIdentity { color: var(--text); display: flex; align-items: center; text-align: left; padding: 0; gap: 12px; min-width: 0; }
+.bannerIdentity { color: var(--text); display: flex; align-items: center; text-align: left; padding: 6px 12px 6px 6px; gap: 12px; min-width: 0; }
+.banner[data-expanded="true"] .bannerIdentity { border-color: var(--teal); background: var(--teal-dim); }
 .bannerIdentity img { object-fit: cover; width: 96px; height: 60px; border-radius: var(--radius); flex-shrink: 0; }
 /* Art not published yet: the same box, so the row lines up with its neighbours. */
 .bannerArtPending { width: 96px; height: 60px; border-radius: var(--radius); flex-shrink: 0; background: var(--panel-2); }
 .bannerIdentity>span { min-width: 0; display: grid; gap: 3px; }
-.bannerIdentity strong { font: 600 18px/1.2 var(--font-display); }
-.bannerIdentity small { font-size: 11px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bannerIdentity em { font: normal 11px var(--font-body); color: var(--amber); }
+.bannerIdentity strong { font: 700 18px/1.15 var(--font-display); letter-spacing: 0.02em; color: var(--text-bright); }
+.bannerIdentity small { font: 400 11px/1.3 var(--font-mono); letter-spacing: 0; text-transform: none; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bannerIdentity em { font: 600 10px/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+.bannerIdentity:hover em, .bannerIdentity:focus-visible em, .bannerIdentity[aria-expanded="true"] em { color: var(--teal); }
 .date,.figure { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.date b { font-weight: 500; font-size: 13px; }
-.date small,.figure small { min-height: 14px; font-size: 10px; color: var(--text-dim); }
-.figure b { font: 600 22px/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.date b { font: 600 13px/1.2 var(--font-mono); color: var(--text-bright); font-variant-numeric: tabular-nums; }
+.date small,.figure small { min-height: 14px; font: 500 10px/1.2 var(--font-mono); color: var(--text-faint); }
+.figure b { font: 700 22px/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
 .available { width: 100%; height: var(--control-h); padding: 0 4px; letter-spacing: normal; }
 .figure .available b { line-height: 1.2; }
 .figure small { text-align: center; }
 .chance b { color: var(--text-bright); }
-.budget input { width: 100%; min-height: var(--control-h); background: var(--bg); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--radius); padding: 0 3px; text-align: center; font: 600 22px var(--font-display); appearance: textfield; }
+.budget input { width: 100%; min-height: var(--control-h); background: var(--bg); color: var(--text); border: 1px solid var(--control-border); border-radius: var(--radius); padding: 0 3px; text-align: center; font: 700 22px var(--font-display); font-variant-numeric: tabular-nums; appearance: textfield; }
 .budget input::-webkit-inner-spin-button { appearance: none; }
 /* The goal's remove is an XButton (the borderless × in a control-height square); its
    column is that wide at every width, and .remove only places it on a phone. */
@@ -98,11 +101,11 @@
 .goalEditor :global(.pulls-odds-headline) { display: none; }
 .goalEditor :global(.pulls-odds-result) { min-height: 0; }
 .planFooter { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; background: var(--panel-2); border-top: 1px solid var(--line); }
-.planFooter>span:first-child { display: grid; gap: 4px; font-size: 13px; }
-.planFooter>span:first-child small { font-size: 11px; color: var(--text-dim); }
-.planFooter>span:last-child { display: flex; align-items: baseline; gap: 16px; font-size: 13px; color: var(--text-dim); }
-.planFooter strong { color: var(--text-bright); font: 600 26px var(--font-display); font-variant-numeric: tabular-nums; }
-.planFooter strong small { font: 12px var(--font-body); }
+.planFooter>span:first-child { display: grid; gap: 3px; font: 600 13px/1.3 var(--font-body); color: var(--text-bright); }
+.planFooter>span:first-child small { font: 400 11px/1.3 var(--font-mono); color: var(--text-dim); }
+.planFooter>span:last-child { display: flex; align-items: baseline; gap: 12px; font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-dim); }
+.planFooter strong { color: var(--text-bright); font: 700 26px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.planFooter strong small { font: 500 11px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
 /* Whether the Skin wishlist's OP is held back from the budgets above (pages/pull-planner.tsx). */
 .planNote { margin: 0; padding: 10px 20px 14px; background: var(--panel-2); }
 .negative,.planFooter .negative { color: var(--danger); }
@@ -116,7 +119,7 @@
  .forecast { display: block; padding-inline: 2px; } .forecastDate { justify-content: space-between; margin-bottom: 12px; } .forecast dl { gap: 6px; } .forecast dt { font-size: 10px; } .forecast dd { font-size: 22px; }
  .columns { display: none; } .planHeading { padding: 12px; } .add { min-width: 105px; }
  .bannerRow { grid-template-columns: repeat(4,minmax(0,1fr)) var(--control-h); gap: 12px 7px; padding: 14px 12px; } .bannerIdentity { grid-column: 1/5; grid-row: 1; } .bannerIdentity img { width: 84px; height: 56px; } .bannerIdentity strong { font-size: 18px; } .remove { grid-column: 5; grid-row: 1; }
- .date { grid-column: 1/-1; flex-direction: row; gap: 6px; justify-content: flex-start; } .date .mobileLabel { margin: 0; } .date b { font-size: 11px; } .date small { min-height: auto; } .budget { grid-column: 1; } .bannerRow>.figure:last-of-type { grid-column: 4/6; } .mobileLabel { display: block; color: var(--text-dim); font: 11px var(--font-body); margin-bottom: 4px; } .budget .mobileLabel { text-align: center; } .figure { align-self: stretch; justify-content: flex-start; gap: 2px; } .figure b { line-height: var(--control-h); font-size: 22px; } .figure small { line-height: 12px; }
+ .date { grid-column: 1/-1; flex-direction: row; gap: 6px; justify-content: flex-start; } .date .mobileLabel { margin: 0; } .date b { font-size: 11px; } .date small { min-height: auto; } .budget { grid-column: 1; } .bannerRow>.figure:last-of-type { grid-column: 4/6; } .mobileLabel { display: block; color: var(--text-faint); font: 500 10px/1.2 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 4px; } .budget .mobileLabel { text-align: center; } .figure { align-self: stretch; justify-content: flex-start; gap: 2px; } .figure b { line-height: var(--control-h); font-size: 22px; } .figure small { line-height: 12px; }
  .goalEditor { padding: 12px; } .goalEditor :global(.pulls-goal-choices) { grid-template-columns: 1fr; } .planFooter { padding: 12px; align-items: flex-start; } .planFooter>span:last-child { display: grid; gap: 2px; text-align: right; font-size: 11px; } .detailPanel { padding: 12px; }
 }
 :global(html[data-theme='light']) .forecastDate input { color-scheme: light; }
@@ -153,8 +156,8 @@
    phone's two columns already fit four terms. */
 @media(min-width:701px) { .forecast dl.fiveTerms { grid-template-columns:repeat(4,minmax(0,1fr)) 1.2fr; } }
 .forecast dl>div { min-width:0; }
-.forecast dd { display:flex; align-items:baseline; gap:8px; }
-.forecast dd>span { font:500 18px var(--font-body); color:var(--text-dim); }
+.forecast dd { display:flex; align-items:baseline; gap:6px; }
+.forecast dd>span { font:600 15px/1 var(--font-mono); color:var(--text-faint); }
 .forecast .forecastTotal { padding-left:16px; border-left:1px solid var(--line); }
 .forecastTotal dd { font-size:26px; }
 .chooser { display:grid; gap:12px; }
@@ -167,19 +170,20 @@
 .pickerPortraits:empty { display:none; }
 .pickerPortraits img { width:68px; height:68px; object-fit:contain; }
 .pickerPortraits img+img { margin-left:-28px; }
-.pickerCopy { display:grid; gap:5px; min-width:0; flex:1; }
-.pickerCopy strong { font:600 18px/1.15 var(--font-display); }
-.pickerCopy small { font-size:11px; color:var(--text-dim); }
-.pickerAdd { color:var(--text-dim); font-size:22px; flex-shrink:0; }
+.pickerCopy { display:grid; gap:4px; min-width:0; flex:1; }
+.pickerCopy strong { font:700 18px/1.15 var(--font-display); letter-spacing:0.01em; color:var(--text-bright); }
+.pickerCopy small { font:400 11px/1.35 var(--font-mono); color:var(--text-dim); }
+.pickerAdd { color:var(--text-dim); font:600 18px/1 var(--font-mono); flex-shrink:0; }
+.chooser .bannerChoice[aria-disabled=true] .pickerAdd { color:var(--teal); }
 @media(max-width:700px) {
  .page .forecast { padding:12px; }
  .forecastDate { gap:6px; font-size:11px; }
- .forecastDate input { width:126px; padding:6px; }
- .forecast dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; }
- .forecast dl>div { flex-direction:row; justify-content:space-between; align-items:center; gap:6px; }
- .forecast dt { font-size:11px; max-width:70px; }
+ .forecastDate input { width:128px; padding:0 8px; }
+ .forecast dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; margin-top:10px; padding-top:4px; }
+ .forecast dl>div { flex-direction:row; justify-content:space-between; align-items:center; gap:6px; padding-block:7px; border-bottom:1px solid var(--line-soft); }
+ .forecast dt { font-size:11px; max-width:none; }
  .forecast dd { font-size:22px; gap:4px; }
- .forecast .forecastTotal { grid-column:1/-1; padding:10px 0 0; border-left:0; border-top:1px solid var(--line); }
+ .forecast .forecastTotal { grid-column:1/-1; padding:10px 0 2px; border-left:0; border-bottom:0; border-top:1px solid var(--line); }
  .forecastTotal dt { max-width:none; }
  .forecastTotal dd { font-size:26px; }
  .bannerChoices { grid-template-columns:1fr; }
@@ -233,7 +237,7 @@
 .wallet { align-items: stretch; }
 .wallet :global(.pulls-field) { justify-content: space-between; }
 .wallet :global(.pulls-field-box) { flex: none; }
-.wallet :global(.pulls-field-label) { flex: none; align-items: center; gap: 6px; font: 13px/1.3 var(--font-body); }
+.wallet :global(.pulls-field-label) { flex: none; align-items: center; gap: 6px; font: 600 11px/1.3 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
 .wallet :global(.pulls-field-label img) { object-fit: contain; flex-shrink: 0; }
 .page .wallet :global(.pulls-field-box) { background: var(--panel-2); }
 /* The lock sits at the end of the row, after Yellow certs, level with the boxes; under
@@ -257,12 +261,12 @@
 .page .columns { background: transparent; border-top: 0; }
 .planFooter { padding: 14px 16px; }
 .empty { padding: 18px 16px; font-size: 13px; }
-.forecast dt { font-size: 12px; }
+.forecast dt { font-size: 11px; }
 .page .budget input, .page .forecastDate input { background: var(--panel-2); }
 @media (max-width: 700px) {
   .page .resourceHeading { margin: 12px 12px 0; }
   .wallet { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--heading-gap) 12px 10px; gap: 10px; }
-  .wallet :global(.pulls-field-label) { gap: 4px; font-size: 12px; }
+  .wallet :global(.pulls-field-label) { gap: 4px; font-size: 11px; }
   .wallet :global(.pulls-field-label img) { width: 24px; height: 24px; }
   .incomeRow { padding: 8px 12px; }
   .incomeRow :global(.pulls-recurring-grid) { gap: 2px 8px; }
@@ -314,10 +318,10 @@
    line costs nothing. */
 @media (max-width: 700px) {
   /* Two normal text lines fit the shared control height without extra vertical padding. */
-  .utilities button { padding-block: 0; }
+  .utilities button { padding-block: 4px; }
   .pastUtility > button > span:first-child { white-space: normal; }
-  /* "0 OP reserved" moves to the second line whole, rather than breaking after "OP". */
-  .utilities button small { white-space: nowrap; }
+  /* "0 OP reserved" moves to the second line whole, aligned cleanly on the left edge. */
+  .utilities button small { display: block; margin-left: 0; margin-top: 2px; white-space: nowrap; }
 }
 
 /* Keep the forecast inputs aligned while longer event names wrap independently. */

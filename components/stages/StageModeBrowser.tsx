@@ -159,7 +159,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
         <SearchInput
           className="stage-mode-search"
           label="Search events, chapters and stages"
-          placeholder="Search an event, chapter or stage code..."
+          placeholder="Search events, chapters, or stage codes..."
           value={search}
           onChange={setSearch}
         />
@@ -172,7 +172,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
         {visible.map((card) => {
           const live = card.start && card.end && clock >= card.start && clock <= card.end;
           return (
-            <ContentCardLink key={card.id} id={card.id} mapless={card.mapless} className="stage-mode-card rise-in">
+            <ContentCardLink key={card.id} id={card.id} mapless={card.mapless} className="stage-mode-card lift rise-in">
               <span className="stage-mode-art">
                 {card.art ? (
                   <Image
@@ -199,9 +199,9 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                 </span>
                 <span className="stage-mode-sub">
                   {MODE_LABELS[card.kind] || card.kind}
-                  {' -- '}
+                  {' · '}
                   {card.count} {card.count === 1 ? 'stage' : 'stages'}
-                  {year(card.release) && ` -- ${year(card.release)}`}
+                  {year(card.release) && ` · ${year(card.release)}`}
                 </span>
               </span>
             </ContentCardLink>
@@ -234,7 +234,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                   </span>
                   <span className="stage-row-name">{s.name}</span>
                   <span className="stage-row-zone">
-                    {s.contentLabel ? `${s.contentLabel} -- ` : ''}
+                    {s.contentLabel ? `${s.contentLabel} · ` : ''}
                     {s.contentName || s.zoneName || ''}
                   </span>
                 </span>

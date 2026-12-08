@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import SearchInput from '@/components/ui/SearchInput';
 import InfoPopover from '@/components/ui/InfoPopover';
+import s from '@/styles/reward-tracker/RewardTracker.module.css';
 import { welfarePriority } from '@/lib/pulls/welfarePriority';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { freeRewardAvailable, freeRewardLabel, isOperatorReward, LOCKED_LABEL, type FreeReward, type LockedReason } from '@/lib/pulls/freeRewards';
@@ -48,8 +50,8 @@ export default function FreeRewards({ rewards, icons, done, locked, onKeys, now,
   return <section className="op-section free-rewards" aria-labelledby="free-rewards-title">
     <h2 id="free-rewards-title">Free rewards</h2>
     <p className="hint">Imports check recorded mission, sign-in and free level-up pack claims. Rewards without a claim record stay manually tracked, and your manual marks are kept; beginner rewards your import settles are locked. Hover or tap items for names.</p>
-    <div className="free-rewards-filters">
-      <input type="search" aria-label="Search free rewards" placeholder="Search rewards or tickets" value={query} onChange={event => { setQuery(event.target.value); setLimits({}); }} />
+    <div className={`free-rewards-filters ${s.freeToolbar}`}>
+      <SearchInput className={s.freeSearch} label="Search free rewards" placeholder="Search rewards or tickets" value={query} onChange={value => { setQuery(value); setLimits({}); }} />
       <SegmentedControl label="Free rewards status" value={show} onChange={value => { setShow(value); setLimits({}); }} options={[{ value: 'all', label: 'All' }, { value: 'unclaimed', label: 'Unclaimed' }, { value: 'claimed', label: 'Claimed' }, { value: 'unknown', label: 'Needs confirmation' }]} />
       <label className="check"><input type="checkbox" checked={upcoming} onChange={event => { setUpcoming(event.target.checked); setLimits({}); }} />Include upcoming rewards</label>
     </div>

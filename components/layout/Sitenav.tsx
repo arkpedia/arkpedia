@@ -93,6 +93,10 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
     return () => router.events.off('routeChangeStart', close);
   }, [router.events]);
 
+  const [activeAsPath, setActiveAsPath] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setActiveAsPath(router.asPath);
+  }, [router.asPath]);
   // A dot on What's new, and on the menu holding it, until the latest entry has been read.
   const changelogUnseen = useChangelogUnseen();
   const search = useSiteSearchControl();
@@ -102,7 +106,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
       key={link.href}
       href={link.href}
       title={iconOnly ? link.label : undefined}
-      className={`${className}${iconOnly ? ' site-nav-link-icon-only' : ''}${isActiveLink(link, router.pathname, router.asPath) ? ' active' : ''}`}
+      className={`${className}${iconOnly ? ' site-nav-link-icon-only' : ''}${isActiveLink(link, router.pathname, activeAsPath) ? ' active' : ''}`}
     >
       <span className="site-nav-icon" aria-hidden="true">{ICONS[link.icon]}</span>
       <span className={iconOnly ? 'visually-hidden' : undefined}>{link.label}</span>
@@ -129,7 +133,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
               const open = openMenu === group.id;
               const label = group.label;
               /* The menu lights when the page being read is one of its own. */
-              const holdsCurrent = group.items.some((l) => isActiveLink(l, router.pathname, router.asPath));
+              const holdsCurrent = group.items.some((l) => isActiveLink(l, router.pathname, activeAsPath));
               return (
                 <div key={group.id} className="site-nav-menu">
                   <button
