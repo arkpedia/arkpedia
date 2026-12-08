@@ -17,6 +17,8 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'settings.admin': 'Admin dashboard',
   'settings.appearance': 'Appearance',
   'settings.audio': 'Audio',
+  'settings.server': 'Game server',
+  'settings.serverNote': 'The clock, daily reset, events and banners follow this server. Its day resets at {hour}:00 ({offset}).',
   'settings.language': 'Language',
   'settings.languagePreview': '{language} (preview)',
   'audio.eventMusic': 'Event Music',

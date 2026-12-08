@@ -23,26 +23,30 @@ export function mentionsVideoSubject(title: string, aliases: string[]): boolean 
     && normalized.includes(` ${normalizeVideoText(alias)} `));
 }
 
+/** Why a video is current. `label` is the English line; `say` is the same reason in parts, for
+ *  a surface that says it in the reader's language. */
+export interface VideoRelevance { score: number; label: string; say?: { kind: 'event' | 'outfit' | 'operator'; name: string } }
+
 /** Titles and explicit indexed-guide associations only. In particular, a skin
  * showcase must name the available outfit, not merely the same operator. */
-export function currentVideoRelevance(video: YouTubeVideo, context: VideoDiscoveryContext, now: number): { score: number; label: string } {
+export function currentVideoRelevance(video: YouTubeVideo, context: VideoDiscoveryContext, now: number): VideoRelevance {
   for (const event of context.events.filter(subject => now < subject.until)) {
     const stageMatch = (event.stagePrefixes ?? []).some(prefix =>
       new RegExp(`\\b${prefix}[- ](?:EX[- ]|S[- ]|TR[- ])?\\d+\\b`, 'i').test(video.title));
     const guide = stageMatch || /\b(guide|clear|afk|walkthrough)\b|攻略|공략/i.test(video.title);
-    if (guide && (stageMatch || mentionsVideoSubject(video.title, event.aliases))) return { score: 3, label: `Current event · ${event.name}` };
+    if (guide && (stageMatch || mentionsVideoSubject(video.title, event.aliases))) return { score: 3, label: `Current event · ${event.name}`, say: { kind: 'event', name: event.name } };
   }
   const skinVideo = /\b(skin|outfit|costume|live\s?2d|l2d)\b|皮肤|スキン|스킨/i.test(video.title);
   if (skinVideo) {
     for (const skin of context.skins.filter(subject => now < subject.until)) {
-      if (mentionsVideoSubject(video.title, skin.aliases) || mentionsVideoSubject(video.title, skin.soleSkinModelAliases ?? [])) return { score: 1, label: `Outfit available · ${skin.name}` };
+      if (mentionsVideoSubject(video.title, skin.aliases) || mentionsVideoSubject(video.title, skin.soleSkinModelAliases ?? [])) return { score: 1, label: `Outfit available · ${skin.name}`, say: { kind: 'outfit', name: skin.name } };
     }
     return { score: 0, label: '' };
   }
   for (const operator of context.operators.filter(subject => now < subject.until)) {
     if ((video.operatorNames ?? []).includes(operator.name)
       || (/\b(analysis|review|guide|showcase|should you|skills?|s[123])\b/i.test(video.title)
-        && mentionsVideoSubject(video.title, operator.aliases))) return { score: 2, label: `Available now · ${operator.name}` };
+        && mentionsVideoSubject(video.title, operator.aliases))) return { score: 2, label: `Available now · ${operator.name}`, say: { kind: 'operator', name: operator.name } };
   }
   return { score: 0, label: '' };
 }

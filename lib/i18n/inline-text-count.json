@@ -1,5 +1,5 @@
 {
-  "total": 5237,
+  "total": 5166,
   "byFolder": {
     "components/account": 277,
     "components/account-import": 77,
@@ -13,7 +13,6 @@
     "components/friends": 98,
     "components/gacha": 73,
     "components/gamemodes": 100,
-    "components/home": 41,
     "components/matrix": 2,
     "components/minigames": 39,
     "components/music": 215,
@@ -24,16 +23,16 @@
     "components/privacy": 19,
     "components/pulls": 221,
     "components/recruitment": 58,
-    "components/schedule": 78,
+    "components/schedule": 60,
     "components/selectors": 11,
     "components/site-updates": 9,
-    "components/skins": 99,
+    "components/skins": 93,
     "components/stages": 130,
     "components/story": 36,
     "components/survey": 1,
     "components/techniques": 16,
     "components/trends": 148,
-    "components/ui": 35,
-    "pages": 1957
+    "components/ui": 30,
+    "pages": 1956
   }
 }

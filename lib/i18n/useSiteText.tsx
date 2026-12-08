@@ -34,6 +34,13 @@ export function useSiteText<M extends Messages>(catalogue: TextCatalogue<M>): Si
   }, [catalogue, lang, pack]);
 }
 
+/** The locale dates are written in for the reader's language. English keeps the site's
+ *  day-month-year order. */
+export function useSiteLocale(): string {
+  const { lang } = useContext(SiteTextContext);
+  return lang === SOURCE_LANGUAGE ? 'en-GB' : lang;
+}
+
 /**
  * Text whose English is data rather than a catalogue entry in the component's own file: a
  * menu label the owner may have renamed. Answers the translation stored at `key`, or the

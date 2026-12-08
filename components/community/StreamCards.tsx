@@ -4,6 +4,7 @@ import Image from '@/components/content/ContentImage';
 import { YouTubeVideo } from '@/lib/music/youtube';
 import { TwitchStream } from '@/lib/community/twitch';
 import { videoDate } from '@/lib/music/youtubeDiscovery';
+import { useSiteLocale } from '@/lib/i18n/useSiteText';
 
 /** The community pages' eyebrow: the section, with a crumb back to the hub. */
 export function CommunityEyebrow() {
@@ -11,6 +12,7 @@ export function CommunityEyebrow() {
 }
 
 export function VideoCard({ v, live, relevanceLabel }: { v: YouTubeVideo; live?: boolean; relevanceLabel?: string }) {
+  const locale = useSiteLocale();
   return (
     <a href={v.url} target="_blank" rel="noreferrer" className="video-card">
       <div className="video-thumb">
@@ -20,8 +22,8 @@ export function VideoCard({ v, live, relevanceLabel }: { v: YouTubeVideo; live?:
       </div>
       <div className="video-card-body">
         <p className="video-title">{v.title}</p>
-        {videoDate(v.publishedAt) && <p className="hint video-published"><time dateTime={v.publishedAt}>{videoDate(v.publishedAt)}</time></p>}
-        {!videoDate(v.publishedAt) && v.archived && <p className="hint video-published">Archive</p>}
+        {videoDate(v.publishedAt, locale) && <p className="hint video-published"><time dateTime={v.publishedAt}>{videoDate(v.publishedAt, locale)}</time></p>}
+        {!videoDate(v.publishedAt, locale) && v.archived && <p className="hint video-published">Archive</p>}
         {relevanceLabel && <p className="hint video-relevance">{relevanceLabel}</p>}
         {!!v.startSeconds && <p className="hint">Starts at {formatChapterTime(v.startSeconds)}</p>}
       </div>

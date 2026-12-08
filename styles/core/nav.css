@@ -330,7 +330,8 @@
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 /* The reader's languages, in Settings: a few chips that wrap inside the menu's width. */
-.site-language-options { display: flex; flex-wrap: wrap; gap: 6px; max-width: 17rem; padding: 4px 10px 8px; }
+.site-language-options, .site-server-options { display: flex; flex-wrap: wrap; gap: 6px; max-width: 17rem; padding: 4px 10px 8px; }
+.site-server-note { max-width: 17rem; margin: 0; padding: 0 10px 8px; }
 .site-nav-popitem:hover { background: var(--panel-2); color: var(--text); }
 .site-nav-popitem.active { color: var(--teal); background: var(--teal-dim); }
 /* Larger than the 15px the bar uses. A panel is a list read one line at a time and it

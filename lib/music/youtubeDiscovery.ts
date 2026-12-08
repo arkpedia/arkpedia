@@ -55,9 +55,9 @@ export function videoTopic(title: string): VideoTopic {
 
 export const FEATURED_VIDEO_WINDOW_MS = 2 * 24 * 60 * 60 * 1000;
 
-export function videoDate(publishedAt: string): string {
+export function videoDate(publishedAt: string, locale: string): string {
   const date = new Date(publishedAt);
-  return Number.isFinite(date.getTime()) ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+  return Number.isFinite(date.getTime()) ? date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
 }
 
 /** One newest upload per creator. Prefer a 48-hour window, but don't empty the

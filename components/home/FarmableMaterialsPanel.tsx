@@ -1,6 +1,8 @@
 import Image from '@/components/content/ContentImage';
 import { activeEventFarming } from '@/lib/farming/eventFarming';
 import type { FarmingMaterial } from '@/lib/farming/farmingTypes';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { HOME_TEXT } from './strings';
 
 /** More than one active event may offer the same material. */
 function farmLocationLabel(material: FarmingMaterial): string {
@@ -15,20 +17,19 @@ export default function FarmableMaterialsPanel({
   now: number;
   canFarmEventCurrency: boolean;
 }) {
+  const t = useSiteText(HOME_TEXT);
   const materials = activeEventFarming(allMaterials, now);
   if (materials.length === 0) {
     return (
       <section className="front-panel front-home-panel front-farmable-panel">
-        <h2 className="section-title">Currently Farmable</h2>
-        <p className="hint">{canFarmEventCurrency
-          ? 'No event-boosted materials right now. Farm stages that drop event currency to clear out the event shop.'
-          : 'No event-boosted materials right now, play any stage you would like.'}</p>
+        <h2 className="section-title">{t('farmable.title')}</h2>
+        <p className="hint">{t(canFarmEventCurrency ? 'farmable.noneShop' : 'farmable.none')}</p>
       </section>
     );
   }
   return (
     <section className="front-panel front-home-panel front-farmable-panel">
-      <h2 className="section-title">Currently Farmable</h2>
+      <h2 className="section-title">{t('farmable.title')}</h2>
       <div className="front-materials-grid">
         {materials.map((m) => (
           <div className="front-material-item" key={m.name} title={m.name}>

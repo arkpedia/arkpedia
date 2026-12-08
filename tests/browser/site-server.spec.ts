@@ -20,3 +20,24 @@ test('the reset label steps the site through Global, Japan and Korea, and the ch
   await expect(page.locator('.site-nav-clock-server:visible').first()).toHaveText(/^EN (Reset|RST)$/);
   await expect(page.locator('html')).not.toHaveAttribute('data-site-server', /./);
 });
+
+// Settings says the same choice in words. It is its own setting: the language does not move it.
+test('Settings offers the game server, apart from the language', async ({ page }) => {
+  await page.goto('/?lang=ja');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  // A Japanese reader is still on Global until they say otherwise.
+  await expect(page.locator('html')).not.toHaveAttribute('data-site-server', /./);
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  const servers = page.locator('.site-server-options:visible');
+  await expect(servers.getByRole('button')).toHaveText(['グローバル', '日本', '韓国']);
+  await expect(servers.getByRole('button', { name: 'グローバル' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.site-server-note:visible')).toContainText('04:00（UTC−7）');
+  await servers.getByRole('button', { name: '日本' }).click();
+  await expect(servers.getByRole('button', { name: '日本' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-site-server', 'jp');
+  await expect(page.locator('.site-server-note:visible')).toContainText('04:00（UTC+9）');
+  // The server moved; the language did not.
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-site-server', 'jp');
+});
