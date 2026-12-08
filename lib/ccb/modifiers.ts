@@ -1,6 +1,14 @@
+import ccbLocalization from '../../config/ccb-localization.json';
 import type { CcbStageStats, CombatStats, Contract, ContractGroup, RuneEffect } from './types';
 
 const ATTRS: Record<string, string> = { max_hp: 'hp', atk: 'atk', def: 'def', magic_resistance: 'res', move_speed: 'moveSpeed', attack_speed: 'aspd', base_attack_time: 'interval', respawn_time: 'redeploy', cost: 'dp' };
+const EXTRA_SUMMARY_ATTRS: Record<string, string> = {
+  EP_DAMAGE_RESISTANCE: 'Elemental Damage Resistance',
+  EP_RESISTANCE: 'Elemental Resistance',
+  hp_recovery_per_sec: 'HP regeneration',
+  taunt_level: 'Taunt level',
+};
+const LOCALIZED_CONTRACTS: Record<string, string> = (ccbLocalization as { contracts?: Record<string, string> }).contracts ?? {};
 export const STAT_LABELS: Record<string, string> = { hp: 'HP', atk: 'ATK', def: 'DEF', res: 'RES', dp: 'DP cost', block: 'Block count', interval: 'Attack interval (s)', redeploy: 'Redeploy time (s)', moveSpeed: 'Movement speed', weight: 'Weight', aspd: 'Attack speed', physicalTaken: 'Physical damage taken (%)', artsTaken: 'Arts damage taken (%)' };
 const CLASSES: Record<string, number> = { Guard: 1, Sniper: 2, Defender: 4, Medic: 8, Supporter: 16, Caster: 32, Specialist: 64, Vanguard: 512 };
 export interface Subject { side: 'operator' | 'enemy'; id?: string; className?: string | null; tile?: 'ground' | 'high'; elapsed?: number }
@@ -179,7 +187,7 @@ export function replacementId(id: string, contracts: Contract[]): string {
 function enemyIds(effect: RuneEffect): string[] {
   const bb = board(effect);
   const filter = effect.selector.enemyIdFilter;
-  return typeof bb.enemy === 'string' ? bb.enemy.split('|') : Array.isArray(filter) ? filter : [];
+  return typeof bb.enemy === 'string' ? bb.enemy.split('|').filter(Boolean) : Array.isArray(filter) ? filter.filter(Boolean) : [];
 }
 
 export function applies(effect: RuneEffect, subject: Subject): boolean {
@@ -299,10 +307,11 @@ export function effectSummary(effect: RuneEffect, names: Record<string, string> 
   const tile = effect.selector.heightTypeMask === 1 ? ' on ground tiles' : effect.selector.heightTypeMask === 2 ? ' on high tiles' : '';
   const duration = typeof bb.duration === 'number' ? ` for ${bb.duration}s after deployment` : '';
   if (/^(enemy|char)_attribute_(additive_mul|mul|add)$/.test(key) || key.startsWith('env_gbuff') && String(bb.key).startsWith('attr_common_global_buff[all_ally]')) {
+    if (typeof bb.char === 'string' && bb.char.length > 0) return null;
     const percent = key.endsWith('additive_mul') || key.startsWith('env_gbuff');
     const stats = Object.entries(bb).flatMap(([attr, value]) => {
-      if (!ATTRS[attr] || typeof value !== 'number') return [];
-      const label = STAT_LABELS[ATTRS[attr]];
+      const label = ATTRS[attr] ? STAT_LABELS[ATTRS[attr]] : EXTRA_SUMMARY_ATTRS[attr];
+      if (!label || typeof value !== 'number') return [];
       return [`${label} ${key.endsWith('_mul') && !key.endsWith('additive_mul') ? `×${value}` : signed(value, percent && attr !== 'attack_speed')}`];
     });
     return stats.length ? `${target}${tile}: ${stats.join(', ')}${duration}` : null;
@@ -329,6 +338,9 @@ export function effectSummary(effect: RuneEffect, names: Record<string, string> 
     const multiplier = recoveryMultiplier(bb.scale);
     return multiplier === 0 ? 'No natural DP recovery' : multiplier !== undefined ? `Natural DP recovery ×${Math.round(1000 * multiplier) / 1000}` : null;
   }
+  if (key === 'global_deploy_cost_post_delta' && typeof bb.value === 'number' && bb.value < 0) {
+    return `On deployment: lose up to ${Math.abs(bb.value)} additional DP`;
+  }
   if (bb.key === 'character_extra_cost') return `On deployment: lose up to ${bb.cost} additional DP`;
   if (bb.key === 'enemy_block_free') return `${target}: cannot be blocked`;
   if (bb.key === 'enemy_block_damage_reduce' && typeof bb.damage_scale === 'number') {
@@ -346,8 +358,13 @@ export function effectSummary(effect: RuneEffect, names: Record<string, string> 
 }
 
 export function contractSummary(contract: Contract, names: Record<string, string> = {}): string {
-  const summaries = contract.effects.map(effect => effectSummary(effect, names)).filter((s): s is string => !!s);
-  return summaries.length === contract.effects.length ? summaries.join('; ') : resolvedDescription(contract);
+  const hasDeployCostPostDelta = contract.effects.some(effect => effect.key === 'global_deploy_cost_post_delta');
+  const relevantEffects = hasDeployCostPostDelta
+    ? contract.effects.filter(effect => !(effect.key === 'env_gbuff_new_with_verify' && board(effect).key === 'common_apply_deploy_cost_post_delta'))
+    : contract.effects;
+  const summaries = relevantEffects.map(effect => effectSummary(effect, names)).filter((s): s is string => !!s);
+  if (summaries.length === relevantEffects.length && summaries.length > 0) return summaries.join('; ');
+  return LOCALIZED_CONTRACTS[contract.runeId] ?? resolvedDescription(contract);
 }
 
 /** The game's summary combines additive tiers; individual nodes stay selectable. */
