@@ -192,3 +192,104 @@ test('every shipped AI translation covers the text layer and fits its English', 
   const renamed = effectiveMessages({ ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) });
   assert.equal(renamed.find(message => message.key === 'nav:group.database')?.hash, sourceHash('Archive'));
 });
+
+/*
+ * The two endpoints themselves, as a signed-in editor's and a reader's browser call them, over
+ * the same database. The editor is recognised the way production does it: a Cloudflare Access
+ * token, here signed by a key made for the test and served as the issuer's key set.
+ */
+test('the endpoints add a language from the AI text, save, publish and remove it, and refuse a stranger', async () => {
+  const { exportJWK, generateKeyPair, SignJWT } = await import('jose');
+  const { default: languages } = await import('../../pages/api/dashboard/languages');
+  const { default: siteText } = await import('../../pages/api/site-text');
+  const { sqlite, db } = database();
+  const origin = 'https://admin.test', issuer = 'https://arkpedia-test.cloudflareaccess.com', audience = 'test-audience';
+  const context = Symbol.for('__cloudflare-context__');
+  const scope = globalThis as unknown as Record<symbol, unknown>;
+  const before = { context: scope[context], fetch: globalThis.fetch };
+  const { publicKey, privateKey } = await generateKeyPair('RS256');
+  const jwk = { ...await exportJWK(publicKey), kid: 'test', alg: 'RS256', use: 'sig' };
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0]) => {
+    assert.equal(String(input instanceof Request ? input.url : input), `${issuer}/cdn-cgi/access/certs`, 'nothing but the key set is fetched');
+    return Response.json({ keys: [jwk] });
+  }) as typeof fetch;
+  scope[context] = { env: { ARKPEDIA_DASHBOARD_ORIGIN: origin, ARKPEDIA_DASHBOARD_ACCESS_ISSUER: issuer, ARKPEDIA_DASHBOARD_ACCESS_AUD: audience, ARKPEDIA_ACCOUNTS_DB: db }, ctx: {}, cf: {} };
+  const token = await new SignJWT({ email: 'editor@example.org' }).setProtectedHeader({ alg: 'RS256', kid: 'test' })
+    .setIssuer(issuer).setAudience(audience).setSubject('editor').setIssuedAt().setExpirationTime('5m').sign(privateKey);
+
+  type Handler = (req: never, res: never) => unknown;
+  const call = async (handler: Handler, method: string, query: Record<string, string>, body?: unknown, headers: Record<string, string> = {}) => {
+    const answer = { status: 200, body: undefined as unknown };
+    const res = { setHeader() { return res; }, status(code: number) { answer.status = code; return res; }, json(value: unknown) { answer.body = value; return res; }, end() { return res; } };
+    await handler({ method, query, body, headers: { host: 'admin.test', ...headers } } as never, res as never);
+    return answer as { status: number; body: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  };
+  const signed = { 'cf-access-jwt-assertion': token };
+  const write = { ...signed, origin, 'content-type': 'application/json' };
+  const post = (body: unknown, headers: Record<string, string> = write) => call(languages as Handler, 'POST', {}, body, headers);
+
+  try {
+    // Nobody without Access reads or writes, and a write from another origin is refused.
+    assert.equal((await call(languages as Handler, 'GET', {})).status, 403);
+    assert.equal((await post({ action: 'add', ...japanese }, { origin, 'content-type': 'application/json' })).status, 403);
+    assert.equal((await post({ action: 'add', ...japanese }, { ...signed, origin: 'https://elsewhere.test', 'content-type': 'application/json' })).status, 403);
+    assert.equal((await post({ action: 'add', ...japanese }, { ...signed, origin })).status, 415);
+
+    const empty = await call(languages as Handler, 'GET', {}, undefined, signed);
+    assert.deepEqual([empty.status, empty.body.available, empty.body.languages, empty.body.messages], [200, true, [], messages.length]);
+
+    const added = await post({ action: 'add', ...japanese, starter: true });
+    assert.equal(added.status, 201);
+    assert.deepEqual([added.body.language.status, added.body.language.progress.unchecked, added.body.language.progress.reviewed], ['hidden', messages.length, 0]);
+    assert.equal(added.body.language.editor, 'editor@example.org');
+    assert.equal((await post({ action: 'add', ...japanese })).status, 409);
+    assert.equal((await post({ action: 'add', ...japanese, code: 'en' })).status, 400);
+
+    // A hidden language is sent to nobody, a preview only to the preview link.
+    assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' })).status, 404);
+    const key = messages[0].key;
+    const refused = await post({ action: 'save', code: 'ja', edits: [{ key: messages.find(message => message.english.includes('{'))!.key, value: 'no placeholder', reviewed: true }] });
+    assert.equal(refused.status, 400);
+    assert.equal(refused.body.refused.length, 1);
+    const saved = await post({ action: 'save', code: 'ja', edits: [{ key, value: '手で直した', reviewed: true }] });
+    assert.deepEqual([saved.status, saved.body.stored, saved.body.language.progress.reviewed], [200, 1, 1]);
+    assert.deepEqual(saved.body.rows.find((row: { key: string }) => row.key === key).state, 'reviewed');
+
+    const preview = await post({ action: 'update', language: { ...saved.body.language, status: 'preview' } });
+    assert.equal(preview.status, 200);
+    assert.equal((await post({ action: 'update', language: { ...saved.body.language, status: 'live' } })).status, 409, 'a stale revision is refused');
+    assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja' })).status, 404);
+    assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' })).body.messages[key], '手で直した');
+    const live = await post({ action: 'update', language: { ...preview.body.language, status: 'live' } });
+    const pack = await call(siteText as Handler, 'GET', { lang: 'ja' });
+    assert.deepEqual([live.status, pack.status, pack.body.lang, pack.body.name, Object.keys(pack.body.messages).length], [200, 200, 'ja', '日本語', messages.length]);
+    assert.deepEqual((await readLiveLanguages(db)).map(language => language.code), ['ja']);
+
+    const imported = await post({ action: 'import', code: 'ja', as: 'reviewed', entries: { [messages[1].key]: '取り込み', 'no:such.key': 'x' } });
+    assert.deepEqual([imported.status, imported.body.stored, imported.body.refused.length], [200, 1, 1]);
+    const one = await call(languages as Handler, 'GET', { language: 'ja' }, undefined, signed);
+    assert.equal(one.body.language.progress.reviewed, 2);
+    assert.equal((await call(languages as Handler, 'GET', { language: 'ko' }, undefined, signed)).status, 404);
+    assert.equal((await call(languages as Handler, 'PUT', {}, {}, write)).status, 405);
+    assert.equal((await post({ action: 'rename' })).status, 400);
+
+    assert.equal((await post({ action: 'remove', code: 'ja', revision: live.body.language.revision - 1 })).status, 409);
+    assert.deepEqual((await post({ action: 'remove', code: 'ja', revision: live.body.language.revision })).body, { removed: 'ja' });
+    assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja' })).status, 404);
+    assert.equal((sqlite.prepare('SELECT COUNT(*) AS rows FROM site_translations').get() as { rows: number }).rows, 0);
+
+    // Before the migration the view is told so and a save is refused, neither with a crash.
+    const bare = database(['0037_navigation_settings']);
+    try {
+      (scope[context] as { env: Record<string, unknown> }).env.ARKPEDIA_ACCOUNTS_DB = bare.db;
+      const told = await call(languages as Handler, 'GET', {}, undefined, signed);
+      assert.deepEqual([told.status, told.body.available, told.body.languages], [200, false, []]);
+      assert.equal((await post({ action: 'add', ...japanese })).status, 503);
+      assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' })).status, 404);
+    } finally { bare.sqlite.close(); }
+  } finally {
+    scope[context] = before.context;
+    globalThis.fetch = before.fetch;
+    sqlite.close();
+  }
+});
