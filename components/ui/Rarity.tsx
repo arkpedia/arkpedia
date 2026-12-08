@@ -1,3 +1,6 @@
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from './strings';
+
 export type RarityLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 interface RarityProps {
@@ -19,11 +22,12 @@ interface RarityProps {
  * "black star, black star, ...".
  */
 export default function Rarity({ n, format = 'short', className }: RarityProps) {
+  const t = useSiteText(COMMON_TEXT);
   const glyphs = format === 'stars' ? '★'.repeat(n) : `${n}★`;
   return (
     <span className={`rarity rarity-${n}${className ? ` ${className}` : ''}`}>
       <span aria-hidden="true">{glyphs}</span>
-      <span className="visually-hidden">{n}-star</span>
+      <span className="visually-hidden">{t('rarity.label', { count: n })}</span>
     </span>
   );
 }

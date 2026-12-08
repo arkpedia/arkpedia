@@ -3,7 +3,10 @@ import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { useEffect, useRef, useState } from 'react';
 import { getActiveReminders, Reminder } from '@/lib/schedule/opsSchedules';
 import type { SssCycle } from '@/lib/schedule/sssCycle';
-import { currentMaintenance, maintenanceText, type RegionalMaintenance } from '@/lib/home/maintenance';
+import { currentMaintenance, maintenanceLine, type RegionalMaintenance } from '@/lib/home/maintenance';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { HOME_TEXT } from '@/components/home/strings';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 // useLayoutEffect on the server is a no-op React warns about on every SSR'd page,
 // and this component rides _app so that was every page. On the server the swap is
@@ -34,6 +37,11 @@ export default function AnnouncementTicker({ sssCycle, maintenance }: { sssCycle
   sssCycleRef.current = sssCycle;
   const maintenanceRef = useRef(maintenance);
   maintenanceRef.current = maintenance;
+  /* The reader's language, read by the same timer: a pass is said in the language of the moment
+     it starts. */
+  const t = useSiteText(HOME_TEXT), common = useSiteText(COMMON_TEXT);
+  const sayRef = useRef({ t, common });
+  sayRef.current = { t, common };
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [text, setText] = useState('');
@@ -58,9 +66,21 @@ export default function AnnouncementTicker({ sssCycle, maintenance }: { sssCycle
   useEffect(() => {
     function runCycle() {
       const now = new Date();
+      const { t: say, common: shared } = sayRef.current;
+      const spoken = (reminder: Reminder) => {
+        const piece = reminder.say;
+        if (!piece) return reminder.text;
+        if (piece.kind === 'chips') return say('ticker.chips', { classes: piece.classes.join(', ') });
+        const left = piece.remaining;
+        const time = left.unit === 'underMinute' ? say('ticker.underMinute') : say(`ticker.${left.unit}`, { count: left.count });
+        return say(`ticker.${piece.kind}`, { time });
+      };
       const reminders: Reminder[] = [
-        ...currentMaintenance(maintenanceRef.current[server] ?? [], now.getTime()).map(window => ({ id: `maintenance-${window.startAt}`, text: maintenanceText(window, now.getTime(), server) })),
-        ...getActiveReminders(now, sssCycleRef.current, server, scheduleRef.current),
+        ...currentMaintenance(maintenanceRef.current[server] ?? [], now.getTime()).map(window => {
+          const line = maintenanceLine(window, now.getTime(), server);
+          return { id: `maintenance-${window.startAt}`, text: say(line.underway ? 'maintenance.underway' : 'maintenance.planned', { start: line.start, end: line.end, zone: line.zone, server: shared(`server.${server}`) }) };
+        }),
+        ...getActiveReminders(now, sssCycleRef.current, server, scheduleRef.current).map(reminder => ({ ...reminder, text: spoken(reminder) })),
       ];
       if (reminders.length === 0) {
         setVisible(false);

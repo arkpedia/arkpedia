@@ -11,7 +11,7 @@ import { addLanguage, currentMessages, languagesMissing, readAllTranslations, re
   removeLanguage, saveTranslations, updateLanguage } from '../../lib/i18n/languageStore';
 import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '../../lib/i18n/languages';
 import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
-import { sourceHash, translationProblem } from '../../lib/i18n/siteText';
+import { formatMessage, messagePlaceholders, sourceHash, translationProblem } from '../../lib/i18n/siteText';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
 
 /** The account database as the store uses it, on the real migrations. */
@@ -191,6 +191,32 @@ test('every shipped AI translation covers the text layer and fits its English', 
   // A renamed menu is English the shipped text was not made from: it is left for a person.
   const renamed = effectiveMessages({ ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) });
   assert.equal(renamed.find(message => message.key === 'nav:group.database')?.hash, sourceHash('Archive'));
+  for (const code of STARTER_LANGUAGES) {
+    const edits = await starterEdits(code, renamed);
+    assert.equal(edits.some(edit => edit.key === 'nav:group.database'), false, `${code}: the shipped text for "Database" is not a translation of "Archive"`);
+    assert.equal(edits.length, messages.length - 1);
+  }
+});
+
+test('every shipped AI translation can be said: plurals resolve and nothing is left in braces', async () => {
+  for (const code of STARTER_LANGUAGES) {
+    const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
+    for (const message of messages) {
+      // Every count a language may treat differently: one, a few, many, and none.
+      for (const count of [0, 1, 2, 3, 5, 11, 21, 22, 25, 101]) {
+        const params = Object.fromEntries(messagePlaceholders(message.english).map(name => [name, name === 'count' ? count : `<${name}>`]));
+        const said = formatMessage(pack[message.key], params, code);
+        // A # is the count inside a plural; elsewhere it may be a number sign of the text's own.
+        assert.doesNotMatch(said, /\bplural\b/.test(pack[message.key]) ? /[{}#]/ : /[{}]/, `${code} ${message.key} with ${count}: ${said}`);
+        if ('count' in params && /\bplural\b/.test(pack[message.key])) assert.match(said, new RegExp(String(count)), `${code} ${message.key} with ${count}: ${said}`);
+      }
+    }
+  }
+  // The ticker's lines as a Japanese and a Russian reader is given them.
+  const ja = JSON.parse(fs.readFileSync('lib/i18n/starter/ja.json', 'utf8')) as Record<string, string>;
+  const ru = JSON.parse(fs.readFileSync('lib/i18n/starter/ru.json', 'utf8')) as Record<string, string>;
+  assert.equal(formatMessage(ja['home:ticker.annihilation'], { time: formatMessage(ja['home:ticker.days'], { count: 3 }, 'ja') }, 'ja'), '殲滅作戦の終了まであと 3日');
+  assert.deepEqual([1, 3, 5, 21].map(count => formatMessage(ru['home:ticker.hours'], { count }, 'ru')), ['1 час', '3 часа', '5 часов', '21 час']);
 });
 
 /*
@@ -198,7 +224,7 @@ test('every shipped AI translation covers the text layer and fits its English', 
  * the same database. The editor is recognised the way production does it: a Cloudflare Access
  * token, here signed by a key made for the test and served as the issuer's key set.
  */
-test('the endpoints add a language from the AI text, save, publish and remove it, and refuse a stranger', async () => {
+test('the endpoints add a language from the AI text, save, publish, fill and remove it, and refuse a stranger', async () => {
   const { exportJWK, generateKeyPair, SignJWT } = await import('jose');
   const { default: languages } = await import('../../pages/api/dashboard/languages');
   const { default: siteText } = await import('../../pages/api/site-text');
@@ -277,6 +303,22 @@ test('the endpoints add a language from the AI text, save, publish and remove it
     assert.deepEqual((await post({ action: 'remove', code: 'ja', revision: live.body.language.revision })).body, { removed: 'ja' });
     assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja' })).status, 404);
     assert.equal((sqlite.prepare('SELECT COUNT(*) AS rows FROM site_translations').get() as { rows: number }).rows, 0);
+
+    // Text added to the layer after a language was made: one action lays the shipped AI
+    // translation under what is missing, and leaves a translation that stands alone.
+    const korean = await post({ action: 'add', code: 'ko', name: 'Korean', nativeName: '한국어' });
+    assert.deepEqual([korean.status, korean.body.language.progress.missing], [201, messages.length]);
+    await post({ action: 'save', code: 'ko', edits: [{ key, value: '손으로 쓴 번역', reviewed: true }] });
+    const filled = await post({ action: 'fill', code: 'ko' });
+    assert.deepEqual([filled.status, filled.body.stored, filled.body.kept, filled.body.refused.length], [200, messages.length - 1, 1, 0]);
+    assert.deepEqual([filled.body.language.progress.missing, filled.body.language.progress.reviewed, filled.body.language.progress.unchecked], [0, 1, messages.length - 1]);
+    assert.equal(filled.body.rows.find((row: { key: string }) => row.key === key).value, '손으로 쓴 번역');
+    const again = await post({ action: 'fill', code: 'ko' });
+    assert.deepEqual([again.status, again.body.stored, again.body.kept], [200, 0, messages.length]);
+    const german = await post({ action: 'add', code: 'de', name: 'German', nativeName: 'Deutsch' });
+    assert.equal((await post({ action: 'fill', code: 'de' })).status, 400, 'no AI translation is shipped for German');
+    assert.equal((await post({ action: 'fill', code: 'xx' })).status, 400);
+    for (const language of [again.body.language, german.body.language]) assert.equal((await post({ action: 'remove', code: language.code, revision: language.revision })).status, 200);
 
     // Before the migration the view is told so and a save is refused, neither with a crash.
     const bare = database(['0037_navigation_settings']);

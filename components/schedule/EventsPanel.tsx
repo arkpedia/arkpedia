@@ -13,6 +13,8 @@ import { broadcastStartCard, gameEventStartCard, type EventStartCard } from '@/l
 import type { RegionalSchedule } from '@/lib/time/regional';
 import type { GameServer } from '@/lib/time/servers.mjs';
 import EventStartTimesDialog from './EventStartTimesDialog';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { HOME_TEXT } from '@/components/home/strings';
 
 const SLIDE_INTERVAL_MS = 8000;
 const PAUSE_AFTER_CLICK_MS = 30000;
@@ -32,6 +34,7 @@ interface Props {
 }
 
 export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents }: Props) {
+  const t = useSiteText(HOME_TEXT);
   // Keep the first paint on the request clock. After mount, retire the start-time
   // button at the scheduled second, including for a livestream.
   const clock = useReaderClock(now, { tickMs: 1000, precision: 'second', onFocus: true });
@@ -76,8 +79,8 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
 
   return (
     <section ref={panelRef} className="front-panel front-home-panel front-events-panel">
-      <h2 className="section-title">Events</h2>
-      {slides.length === 0 && <p className="hint">No events to show right now.</p>}
+      <h2 className="section-title">{t('events.title')}</h2>
+      {slides.length === 0 && <p className="hint">{t('events.none')}</p>}
       {/* Overlap the slides in one grid cell so the tallest caption reserves the space
           for every selection, including broadcasts with regional links. */}
       <div className="front-events-slides">
@@ -96,16 +99,16 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
               <div className="front-events-info">
                 <span className="front-events-name">{slide.event.name}</span>
                 {shopOnly
-                  ? <CountdownTimer target={shopEnd!} label="Stages closed · Shop closes in" closed />
+                  ? <CountdownTimer target={shopEnd!} label={t('events.shopOnly')} closed />
                   : <CountdownTimer start={slide.event.start} target={slide.event.end} />}
               </div>
             </Link>}
             {showStartTimes && <div className="front-event-actions">
-              <button type="button" className="btn-sm front-event-start-trigger" aria-haspopup="dialog" aria-label={`Show Timezones for ${card.title}`} onClick={() => {
+              <button type="button" className="btn-sm front-event-start-trigger" aria-haspopup="dialog" aria-label={t('events.timezonesFor', { event: card.title })} onClick={() => {
                 setActiveKey(slide.key);
                 setStartCard(card);
               }}>
-                Show Timezones
+                {t('events.timezones')}
               </button>
             </div>}
           </div>;
@@ -121,8 +124,8 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
               className={`front-events-dot${i === activeIndex ? ' active' : ''}`}
               onClick={() => selectSlide(i)}
               /* Stage availability remains in the name; colour marks only the selected slide. */
-              title={s.broadcast ? s.broadcast.primary.title : s.isUpcoming ? `${s.event.name} — not started yet` : clock >= s.event.end.getTime() ? `${s.event.name} — stages closed` : `${s.event.name} — stages open`}
-              aria-label={s.broadcast ? s.broadcast.primary.title : s.isUpcoming ? `${s.event.name}, upcoming` : clock >= s.event.end.getTime() ? `${s.event.name}, stages closed` : `${s.event.name}, stages open`}
+              title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: s.event.name })}
+              aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: s.event.name })}
               aria-current={i === activeIndex}
             />
           ))}
@@ -135,21 +138,22 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
 
 function BroadcastSlide({group,now,showArtwork}:{group:BroadcastGroup;now:number;showArtwork:boolean}) {
   const broadcast=group.primary;
+  const t=useSiteText(HOME_TEXT);
   return <>
     <a href={broadcast.url} target="_blank" rel="noopener noreferrer" className="front-events-main">
       <div className="front-events-poster-wrap">
         {showArtwork && broadcast.thumbnail && <Image src={broadcast.thumbnail} alt={broadcast.title} fill sizes="600px" style={{objectFit:'contain'}} />}
       </div>
       <div className="front-events-info">
-        <span className={broadcast.status==='live'?'badge-live':'badge-upcoming'}>{broadcast.status==='live'?'Live now':Date.parse(broadcast.startsAt)<=now?'Starting soon':'Upcoming broadcast'}</span>
+        <span className={broadcast.status==='live'?'badge-live':'badge-upcoming'}>{t(broadcast.status==='live'?'broadcast.live':Date.parse(broadcast.startsAt)<=now?'broadcast.soon':'broadcast.upcoming')}</span>
         <span className="front-events-name">{broadcast.game==='endfield'?'Endfield':'Arknights'} · {BROADCAST_REGIONS[broadcast.region]} — {broadcast.title} <ExternalLinkIcon /></span>
         <LocalTime iso={broadcast.startsAt} precision="minute" />
-        {broadcast.status==='upcoming'&&Date.parse(broadcast.startsAt)>now&&<CountdownTimer target={new Date(broadcast.startsAt)} label="Starts in" />}
+        {broadcast.status==='upcoming'&&Date.parse(broadcast.startsAt)>now&&<CountdownTimer target={new Date(broadcast.startsAt)} label={t('broadcast.startsIn')} />}
       </div>
     </a>
-    {group.others.length>0&&<ul className="front-broadcast-regions" aria-label="Other regional broadcasts">
+    {group.others.length>0&&<ul className="front-broadcast-regions" aria-label={t('broadcast.others')}>
       {group.others.map(other=><li key={other.id}>
-        <a className="btn ghost btn-sm" href={other.url} target="_blank" rel="noopener noreferrer">{BROADCAST_REGIONS[other.region]}{other.status==='ended'?' replay':other.status==='live'?' · Live now':''} <ExternalLinkIcon /></a>
+        <a className="btn ghost btn-sm" href={other.url} target="_blank" rel="noopener noreferrer">{other.status==='ended'?t('broadcast.replay',{region:BROADCAST_REGIONS[other.region]}):other.status==='live'?t('broadcast.regionLive',{region:BROADCAST_REGIONS[other.region]}):BROADCAST_REGIONS[other.region]} <ExternalLinkIcon /></a>
         {' · '}<LocalTime iso={other.startsAt} precision="minute" />
       </li>)}
     </ul>}

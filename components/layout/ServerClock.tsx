@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { formatCountdown } from '@/lib/schedule/opsSchedules';
 import { applySiteServerAttribute, cycleSiteServer, nextServer, useSiteServer } from '@/lib/time/siteServer';
-import { SERVERS } from '@/lib/account-import/yostar';
 import { serverClockAt, serverOffsetLabel, SERVER_TIME } from '@/lib/time/servers.mjs';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 import { CHROME_TEXT } from './strings';
 
 /**
@@ -60,6 +60,7 @@ interface Display {
 export default function ServerClock({ variant }: { variant: ServerClockVariant }) {
   const server = useSiteServer();
   const t = useSiteText(CHROME_TEXT);
+  const common = useSiteText(COMMON_TEXT);
   // The nav is on every page, so it is what keeps the boot script's attribute current.
   useEffect(() => applySiteServerAttribute(server), [server]);
   const [display, setDisplay] = useState<Display | null>(null);
@@ -112,8 +113,8 @@ export default function ServerClock({ variant }: { variant: ServerClockVariant }
         type="button"
         className="btn-bare site-nav-clock-label site-nav-clock-server"
         onClick={() => cycleSiteServer()}
-        aria-label={t('clock.switch', { server: SERVERS[server].label, next: SERVERS[nextServer(server)].label })}
-        title={t('clock.switchTitle', { server: SERVERS[server].label, next: SERVERS[nextServer(server)].label })}
+        aria-label={t('clock.switch', { server: common(`server.${server}`), next: common(`server.${nextServer(server)}`) })}
+        title={t('clock.switchTitle', { server: common(`server.${server}`), next: common(`server.${nextServer(server)}`) })}
       >
         {t(variant === 'mobile' ? 'clock.resetShort' : 'clock.reset', { server: server.toUpperCase() })}
       </button>

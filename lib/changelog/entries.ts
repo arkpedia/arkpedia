@@ -34,7 +34,11 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    at: '2026-12-08T07:00:00Z',
+    at: '2026-12-08T08:30:00Z',
+    added: [{
+      title: 'Choose your game server in Settings',
+      detail: 'Settings now lists Global, Japan and Korea, and the clock, daily reset, events and banners follow your choice.',
+    }],
     fixed: [{
       title: 'Event entrance art holds still',
       detail: 'Where the page scrollbar takes room, the artwork no longer shifts as it settles into the event page.',

@@ -8,8 +8,14 @@ const WEEKDAY = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 } as co
 
 export interface Reminder {
   id: string;
+  /** The reminder in English. */
   text: string;
+  /** The same in pieces, for the ticker to say in the reader's language
+   *  (components/home/strings.ts, `ticker.*`). */
+  say?: { kind: 'annihilation' | 'sss' | 'sssSeason'; remaining: Remaining } | { kind: 'chips'; classes: string[] };
 }
+/** A time left in the one unit the ticker names it in. */
+export type Remaining = { unit: 'days' | 'hours' | 'minutes'; count: number } | { unit: 'underMinute' };
 
 /**
  * A gap in milliseconds as "7h 46m", rounded UP to the next whole minute.
@@ -53,20 +59,17 @@ const REMINDER_WINDOW_MS = 3 * DAY_MS;
  * remaining time drops below the previous unit's threshold, per spec:
  * days while >=24h, hours while under a day, minutes once under an hour. */
 export function formatRemaining(ms: number): string {
-  if (ms >= DAY_MS) {
-    const days = Math.ceil(ms / DAY_MS);
-    return `${days} day${days === 1 ? '' : 's'}`;
-  }
+  const left = remaining(ms);
+  if (left.unit === 'underMinute') return 'under a minute';
+  return `${left.count} ${left.unit.slice(0, -1)}${left.count === 1 ? '' : 's'}`;
+}
+export function remaining(ms: number): Remaining {
+  if (ms >= DAY_MS) return { unit: 'days', count: Math.ceil(ms / DAY_MS) };
   if (ms >= 60 * 1000) {
     const hours = ms / (60 * 60 * 1000);
-    if (hours >= 1) {
-      const wholeHours = Math.ceil(hours);
-      return `${wholeHours} hour${wholeHours === 1 ? '' : 's'}`;
-    }
-    const minutes = Math.max(1, Math.ceil(ms / (60 * 1000)));
-    return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+    return hours >= 1 ? { unit: 'hours', count: Math.ceil(hours) } : { unit: 'minutes', count: Math.max(1, Math.ceil(ms / (60 * 1000))) };
   }
-  return 'under a minute';
+  return { unit: 'underMinute' };
 }
 
 // --- Chip shop schedule -----------------------------------------------
@@ -116,19 +119,19 @@ export function getActiveReminders(now: Date, sssCycle: SssCycle, server: GameSe
   const annihilationEnd = getAnnihilationNextEnd(now, server);
   const annihilationDiff = annihilationEnd.getTime() - now.getTime();
   if (annihilationDiff > 0 && annihilationDiff <= REMINDER_WINDOW_MS) {
-    reminders.push({ id: 'annihilation', text: `Annihilation ends in ${formatRemaining(annihilationDiff)}` });
+    reminders.push({ id: 'annihilation', text: `Annihilation ends in ${formatRemaining(annihilationDiff)}`, say: { kind: 'annihilation', remaining: remaining(annihilationDiff) } });
   }
 
   const season = schedule?.sss?.find(season => season.start * 1000 <= now.getTime() && now.getTime() < season.end * 1000);
   const sssEnd = season ? season.end * 1000 : server === 'en' && !schedule ? getSSSNextEnd(now, sssCycle).getTime() : NaN;
   const sssDiff = sssEnd - now.getTime();
   if (sssDiff > 0 && sssDiff <= REMINDER_WINDOW_MS) {
-    reminders.push({ id: 'sss', text: `${season ? 'SSS season' : 'SSS'} ends in ${formatRemaining(sssDiff)}` });
+    reminders.push({ id: 'sss', text: `${season ? 'SSS season' : 'SSS'} ends in ${formatRemaining(sssDiff)}`, say: { kind: season ? 'sssSeason' : 'sss', remaining: remaining(sssDiff) } });
   }
 
   const availableClasses = getCurrentlyAvailableChipClasses(now, server, schedule);
   if (availableClasses.length > 0) {
-    reminders.push({ id: 'chips', text: `${availableClasses.join(', ')} available right now!` });
+    reminders.push({ id: 'chips', text: `${availableClasses.join(', ')} available right now!`, say: { kind: 'chips', classes: availableClasses } });
   }
 
   return reminders;

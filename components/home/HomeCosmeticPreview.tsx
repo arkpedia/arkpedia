@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from 'react';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { HOME_TEXT } from './strings';
 import { createPortal } from 'react-dom';
 import { ContentImg } from '@/components/content/ContentImage';
 import { useAssetUrl } from '@/lib/assets/assetRetry';
@@ -42,6 +44,7 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
   children?: (action: ReactElement) => ReactNode;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const t = useSiteText(HOME_TEXT);
   const [open, setOpen] = useState(false);
   const [animationStart, setAnimationStart] = useState(0);
   const [view, setView] = useState<SceneView>(preview.theme ? 'theme' : 'room');
@@ -220,9 +223,9 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
   }
 
   const audioControl = track && <button type="button" className="ghost btn-sm" onClick={toggleBgm}>
-    {playing ? 'Pause BGM' : 'Play BGM'}
+    {t(playing ? 'scene.pauseBgm' : 'scene.playBgm')}
   </button>;
-  const previewLabel = theme ? 'Preview UI' : 'Preview background';
+  const previewLabel = t(theme ? 'scene.previewUi' : 'scene.previewBackground');
   const action = <button type="button" className={children ? 'primary btn-sm' : 'primary'} aria-haspopup="dialog" onClick={enter}>{previewLabel}</button>;
   return <>
     {artwork && <button type="button" className={card ? 'btn-bare event-pack-promo-view' : 'btn-bare event-pack-preview-trigger'}
@@ -238,7 +241,7 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
       <dialog ref={dialog} className="event-scene-dialog" aria-labelledby={titleId} data-native-home={nativeHome || undefined}
         onCancel={event => { event.preventDefault(); event.stopPropagation(); leave(); }}
         onKeyDown={event => event.stopPropagation()}>
-        <div ref={stage} className="event-scene-stage" role="region" tabIndex={0} aria-label="Scene camera" aria-describedby={helpId}
+        <div ref={stage} className="event-scene-stage" role="region" tabIndex={0} aria-label={t('scene.camera')} aria-describedby={helpId}
           data-dragging={dragging ? 'true' : undefined}
           style={cursor ? { cursor: `${cssUrl(cursor)} 6 5, ${dragging ? 'grabbing' : 'grab'}` } : undefined}
           onKeyDown={moveWithKeys} onPointerDown={beginDrag} onPointerMove={moveDrag} onLostPointerCapture={endDrag}>
@@ -258,7 +261,7 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
             {view === 'theme' && theme && <EventHomeTheme theme={theme} animationStart={animationStart} />}
           </div>}
           {sceneArt !== 'ready' && <p className="event-scene-message" role="status">
-            {sceneArt === 'loading' ? 'Loading scene artwork…' : 'Scene artwork unavailable.'}
+            {t(sceneArt === 'loading' ? 'scene.loading' : 'scene.unavailable')}
           </p>}
         </div>
         <header className="event-scene-header">
@@ -266,18 +269,18 @@ export default function HomeCosmeticPreview({ preview, artwork, card = false, ch
             <h2 id={titleId} className="entity-title">{scene.title}</h2>
             <span>{scene.name}{view === 'theme' && theme ? ` · ${theme.name}` : ''}</span>
           </div>
-          <XButton label="Close scene" onClick={leave} />
+          <XButton label={t('scene.close')} onClick={leave} />
         </header>
         <footer className="event-scene-dock">
           <div className="event-scene-controls">
-            {theme && <SegmentedControl<SceneView> label="Preview mode" value={view}
-              options={[{ value: 'room', label: 'Room' }, { value: 'theme', label: 'Home screen' }]}
+            {theme && <SegmentedControl<SceneView> label={t('scene.mode')} value={view}
+              options={[{ value: 'room', label: t('scene.room') }, { value: 'theme', label: t('scene.home') }]}
               onChange={next => { setView(next); setCamera(WIDE); }} />}
             {audioControl}
           </div>
           <div className="event-scene-caption">
-            <span id={helpId}>Drag to pan. Ctrl or ⌘ + scroll to zoom.</span>
-            {audioError && <span role="status">BGM unavailable.</span>}
+            <span id={helpId}>{t('scene.help')}</span>
+            {audioError && <span role="status">{t('scene.bgmUnavailable')}</span>}
             {track && <a href={track.source} target="_blank" rel="noreferrer">{track.title}</a>}
           </div>
         </footer>

@@ -47,11 +47,18 @@ export function rememberSiteServer(server: ServerId): void {
 /** The server after `server` in the nav's cycle: Global, Japan, Korea, and round again. */
 export const nextServer = (server: ServerId): ServerId => SERVER_IDS[(SERVER_IDS.indexOf(server) + 1) % SERVER_IDS.length];
 
-/** The nav's click: the next server, and its imported account if one is waiting. */
+/** The reader's choice of server (Settings, and the nav's click): the server, and its imported
+ *  account if one is waiting. It is its own setting: the site's language does not move it. */
+export function chooseSiteServer(server: ServerId): void {
+  if (server === siteServerNow()) return;
+  if (storedOtherAccounts()[server]) showAccount(server);
+  rememberSiteServer(server);
+}
+
+/** The nav's click: the next server. */
 export function cycleSiteServer(): ServerId {
   const next = nextServer(siteServerNow());
-  if (storedOtherAccounts()[next]) showAccount(next);
-  rememberSiteServer(next);
+  chooseSiteServer(next);
   return next;
 }
 
