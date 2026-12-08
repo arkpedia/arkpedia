@@ -23,6 +23,12 @@ type Prepared = {
 type Session = { id: number; entry: EventEntrance; pathname: string };
 type Phase = 'black' | 'playing' | 'docking' | 'fading';
 const BLACK_MS = 160, DOCK_MS = 560, FADE_MS = 180, LOAD_BUDGET_MS = 1800;
+// How long a press on an event link stays tied to the route it asked for. The route's own
+// pathname and the clear on every route start already tie the two; this only lets go of a
+// press whose navigation never came. It was 500 ms, which a busy page overruns between the
+// press and the route starting (0.5 to 1 s measured on a loaded machine): the reader then
+// got the event with no entrance.
+const INTENT_MS = 4000;
 
 export default function EventEntranceProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -148,7 +154,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       intent.current = null;
       if (options.shallow) return;
       pending.current = null;
-      if (!armed || armed.pathname !== next.pathname || performance.now() - armed.at > 500 || reduced.matches) { finish(); return; }
+      if (!armed || armed.pathname !== next.pathname || performance.now() - armed.at > INTENT_MS || reduced.matches) { finish(); return; }
       pending.current = armed;
       finish(false); setTarget({}); setPhase('black'); setHolding(true);
       const nextSession = { id: ++serial.current, entry: armed.entry, pathname: next.pathname };
