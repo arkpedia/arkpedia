@@ -23,22 +23,25 @@ export interface Contract {
   adjacent: string[];
 }
 export interface ContractGroup { id: string; name: string; originalName: string; /** Extra risk for selecting the whole group (the game's "indicator set" completion). */ bonus?: number; x: number; y: number; width: number; contracts: Contract[] }
+export type LocalizedNames = Partial<Record<'ja' | 'ko' | 'zh-CN', string>>;
+
 export interface BattleplanMap {
   id: string;
   stage: string;
   name: string;
   originalName: string;
   area: string;
+  areaNames?: LocalizedNames;
   main: boolean;
   /** Game art ids: the area picture and the region logo. */
   pic?: string;
   logo?: string;
   groups: ContractGroup[];
 }
-export interface BattleplanSeason { id: string; name: string; number: number; maps: BattleplanMap[] }
+export interface BattleplanSeason { id: string; name: string; names?: LocalizedNames; number: number; maps: BattleplanMap[] }
 export interface OperatorBuildData { name: string; rarity: number | null; className: string | null; position: string | null; stats: OperatorStats | null; potential: Potential; modules: OperatorModule[]; /** Trait or module lets it deploy on both tile types. */ bothTiles?: boolean }
 export type CombatStats = Record<string, number | null>;
-export interface BattleplanEnemy { id: string; slug: string; name: string; icon: string | null; stats: CombatStats; conditional: boolean; hiddenGroups: string[] }
+export interface BattleplanEnemy { id: string; slug: string; name: string; names?: LocalizedNames; icon: string | null; stats: CombatStats; conditional: boolean; hiddenGroups: string[] }
 export type BattleplanLayout = Pick<StageGeometry, 'rows' | 'cols' | 'tileGrid' | 'tileLegend'> & {
   tileDescriptions?: TileLegend;
 };
@@ -71,6 +74,7 @@ export interface BattleplanData {
 export interface CcbSeasonSummary {
   number: number;
   name: string;
+  names?: LocalizedNames;
   permanent: string;
   rotating: string[];
 }

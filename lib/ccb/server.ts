@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ccbArt from '@/config/ccb-art.json';
+import ccbLocalization from '@/config/ccb-localization.json';
 import stageTileLegend from '@/data/stage-tile-legend.json';
 import { getStageBySlug, getStageEnemyDetails, getStageGeometryFor, getStagePreviewFile, getStagePreviewStem } from '@/lib/stages/stages';
 import type { TileLegend } from '@/lib/stages/stageTypes';
@@ -9,7 +10,11 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getAllOperators } from '@/lib/operators/operators';
 import { buildPlaybackPathsFor } from '@/lib/stages/stagePlayback';
 import type { MatrixArchive } from './matrix';
-import type { BattleplanData, BattleplanSeason, HiddenSpawn, MapDetails } from './types';
+import type { BattleplanData, BattleplanSeason, HiddenSpawn, LocalizedNames, MapDetails } from './types';
+
+const localizedSeasons = ccbLocalization.seasons as Record<string, LocalizedNames>;
+const localizedAreas = ccbLocalization.areas as Record<string, LocalizedNames>;
+const localizedEnemies = ccbLocalization.enemies as Record<string, LocalizedNames>;
 
 export const archive = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config/ccb-archive.json'), 'utf8')) as { source: string; seasons: BattleplanSeason[] };
 const fullPreviews = new Set(ccbArt.fullStagePreviews);
@@ -62,7 +67,7 @@ export function mapDetails(stageId: string): MapDetails | null {
       const stats = enemy?.levels.find(row => row.level === config.database_level)?.stats;
       const stat = (key: string) => config.overrides?.[key] ?? (stats as unknown as Record<string, number | null> | undefined)?.[key] ?? null;
       if (!stats && !config.overrides) return [];
-      return [{ id: config.enemy_id, slug: config.slug ?? config.enemy_id, name: config.name ?? enemy?.name ?? config.enemy_id, icon: enemy?.icon ?? null, conditional: true, hiddenGroups: [], stats: { hp: stat('hp'), atk: stat('atk'), def: stat('def'), res: stat('res'), interval: stat('attack_interval'), aspd: stat('attack_speed') ?? 100, moveSpeed: stat('move_speed'), weight: stat('weight'), physicalTaken: 100, artsTaken: 100 } }];
+      return [{ id: config.enemy_id, slug: config.slug ?? config.enemy_id, name: config.name ?? enemy?.name ?? config.enemy_id, names: localizedEnemies[config.enemy_id], icon: enemy?.icon ?? null, conditional: true, hiddenGroups: [], stats: { hp: stat('hp'), atk: stat('atk'), def: stat('def'), res: stat('res'), interval: stat('attack_interval'), aspd: stat('attack_speed') ?? 100, moveSpeed: stat('move_speed'), weight: stat('weight'), physicalTaken: 100, artsTaken: 100 } }];
     }),
     battle: { life: stage.battle?.max_life ?? null, deployment: stage.battle?.unit_limit ?? null, initialDp: stage.battle?.initial_dp ?? null, dpRecovery: stage.battle?.dp_per_second ?? null },
     enemies: Object.values(details).map(detail => {
@@ -70,7 +75,7 @@ export function mapDetails(stageId: string): MapDetails | null {
       const config = geometry?.enemyConfigurations.find(row => row.slug === detail.slug);
       const stats = enemy.levels.find(row => row.level === detail.level)?.stats;
       return {
-        id: enemy.id, slug: detail.slug, name: detail.name, icon: detail.icon,
+        id: enemy.id, slug: detail.slug, name: detail.name, names: localizedEnemies[enemy.id], icon: detail.icon,
         conditional: !mainSlugs.has(detail.slug),
         hiddenGroups: conditional.filter(row => row.enemy_id === enemy.id).flatMap(row => row.condition?.hidden_group ? [row.condition.hidden_group] : []),
         stats: { hp: detail.stats?.hp ?? null, atk: detail.stats?.atk ?? null, def: detail.stats?.def ?? null, res: detail.stats?.res ?? null, interval: detail.stats?.attackInterval ?? null, aspd: config?.overrides?.attack_speed ?? stats?.attack_speed ?? 100, moveSpeed: detail.moveSpeed, weight: config?.overrides?.weight ?? stats?.weight ?? null, physicalTaken: 100, artsTaken: 100 },
@@ -89,10 +94,11 @@ export function buildBattleplanCatalogues({ warnMissing = false } = {}): { ccb: 
 
   const seasons = [...archive.seasons].reverse().map(season => ({
     ...season,
+    names: localizedSeasons[season.id],
     maps: season.maps.map(map => {
       const details = mapDetails(map.stage);
       if (warnMissing && !details) console.warn(`CCB: no stage record for ${map.stage} yet (map ${map.id})`);
-      return { ...map, details };
+      return { ...map, areaNames: localizedAreas[map.area], details };
     }),
   }));
 
@@ -125,6 +131,7 @@ export function buildBattleplanManifestSummary(
       return {
         number: season.number,
         name: season.name,
+        ...(season.names ? { names: season.names } : {}),
         permanent: permanentMap ? `${permanentMap.name} (${permanentMap.area})` : '',
         rotating: season.maps.filter(map => !map.main).map(map => map.name),
       };

@@ -313,7 +313,14 @@ export function effectSummary(effect: RuneEffect, names: Record<string, string> 
   if (key === 'char_cost_add') return `${target}: DP cost ${signed(Number(bb.value))}`;
   if (key === 'char_blockcnt_add') return `${target}: block count ${signed(Number(bb.value))}`;
   if (key === 'char_blockcnt_max') return `${target}: block count capped at ${bb.value}`;
+  if (key === 'char_exclude') return `${target} cannot be deployed`;
   if (key === 'enemy_weight_add') return `${target}: weight ${signed(Number(bb.value))}`;
+  if (key === 'enemy_life_reduce_add') return `${target}: additional Life Point loss ${signed(Number(bb.life_point ?? bb.value ?? 0))}`;
+  if (key === 'enemy_attackradius_mul') return `${target}: attack range ×${bb.scale}`;
+  if (key === 'enemy_skill_cd_mul') return `${target}: skill cooldown ×${bb.scale}`;
+  if (key === 'enemy_skill_init_cd_mul') return `${target}: initial skill cooldown ×${bb.scale}`;
+  if (key === 'char_skill_cd_mul') return `${target}: skill SP cost ×${bb.scale}`;
+  if (key === 'global_token_cnt_add') return `Token limit ${signed(Number(bb.value))}`;
   if (key === 'global_lifepoint') return `Life points: ${bb.value}`;
   if (key === 'global_squad_num_limit') return `Squad size: at most ${bb.value}`;
   if (key === 'global_placable_char_num_add') return `Deployment limit ${signed(Number(bb.value))}`;
@@ -323,6 +330,11 @@ export function effectSummary(effect: RuneEffect, names: Record<string, string> 
     return multiplier === 0 ? 'No natural DP recovery' : multiplier !== undefined ? `Natural DP recovery ×${Math.round(1000 * multiplier) / 1000}` : null;
   }
   if (bb.key === 'character_extra_cost') return `On deployment: lose up to ${bb.cost} additional DP`;
+  if (bb.key === 'enemy_block_free') return `${target}: cannot be blocked`;
+  if (bb.key === 'enemy_block_damage_reduce' && typeof bb.damage_scale === 'number') {
+    const reduction = Math.round((1 - bb.damage_scale) * 100);
+    return `${target}: damage taken from non-blocking units -${reduction}%`;
+  }
   if (key === 'level_enemy_replace') return `Replace ${names[String(bb.key)] ?? bb.key} with ${names[String(bb.value)] ?? bb.value}`;
   if (key === 'enemy_dynamic_ability_new') return `${target}: ${formatDynamicAbility(bb.key)}`;
   if (key === 'enemy_abnormal_immune') return `${target}: ${['sleeping', 'frozen', 'stun'].filter(attr => bb[attr]).map(attr => attr === 'sleeping' ? 'Sleep' : attr === 'frozen' ? 'Freeze' : 'Stun').join(' / ') || 'status'} immunity`;

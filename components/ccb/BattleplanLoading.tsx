@@ -1,5 +1,8 @@
+import { useContext } from 'react';
 import type { CcbOverviewSummary, MatrixOverviewSummary } from '@/lib/ccb/types';
-import { CCB_TEXT as T } from './strings';
+import { ccbSeasonName } from '@/lib/ccb/localization';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { CCB_TEXT } from './strings';
 import { MATRIX_TEXT } from '@/components/matrix/strings';
 import styles from './BattleplanLoading.module.css';
 
@@ -14,24 +17,24 @@ export default function BattleplanLoading({
   ccbSummary?: CcbOverviewSummary | null;
   matrixSummary?: MatrixOverviewSummary | null;
 }) {
+  const t = useSiteText(CCB_TEXT);
+  const { lang } = useContext(SiteTextContext);
   const matrixMode = mode === 'matrix';
-  const loadingText = matrixMode ? MATRIX_TEXT.loading : T.loading;
-  const errorText = matrixMode ? MATRIX_TEXT.loadError : 'The battleplan could not load.';
-  const intro = matrixMode
-    ? MATRIX_TEXT.description
-    : 'Select Contingency Contract Battleplan maps and contracts, then compare original and modified operator and enemy stats.';
+  const loadingText = matrixMode ? MATRIX_TEXT.loading : t('loading');
+  const errorText = matrixMode ? MATRIX_TEXT.loadError : t('loadError');
+  const intro = matrixMode ? MATRIX_TEXT.description : t('description');
 
   return <main className={styles.workspace}>
     <div className={`panel ${styles.loading}`}>
       <p role={retry ? 'alert' : 'status'}>{retry ? errorText : loadingText}</p>
-      {retry && <button type="button" className="ghost btn-sm" onClick={retry}>Try again</button>}
-      <section className={styles.overview} aria-label={matrixMode ? 'Archived Holographic Combat Matrix batches' : 'Archived Contingency Contract seasons'}>
+      {retry && <button type="button" className="ghost btn-sm" onClick={retry}>{t('retry')}</button>}
+      <section className={styles.overview} aria-label={matrixMode ? t('archivedMatrixBatches') : t('archivedSeasons')}>
         <p className={styles.intro}>{intro}</p>
         {!matrixMode && ccbSummary && ccbSummary.seasons.length > 0 && (
           <ul className={styles.list}>
             {ccbSummary.seasons.map(season => (
               <li key={season.number} className={styles.row}>
-                <strong className={styles.name}>{T.seasonLabel(season.number)} · {season.name}</strong>
+                <strong className={styles.name}>{t('seasonLabel', { number: season.number })} · {ccbSeasonName(season, lang)}</strong>
                 <span className={styles.meta}>
                   {season.permanent}{season.rotating.length ? ` · ${season.rotating.join(', ')}` : ''}
                 </span>

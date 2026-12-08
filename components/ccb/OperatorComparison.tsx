@@ -10,12 +10,15 @@ import { useAccount, type AccountRecord } from '@/lib/account/accountStore';
 import { accountBuild, calculateOperatorBuild } from '@/lib/ccb/operatorBuild';
 import type { TeamBuild, TeamPresetMember } from '@/lib/ccb/teamPreset';
 import type { Contract, OperatorBuildData } from '@/lib/ccb/types';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import { getClassIconPath } from '@/lib/operators/classBranchIcons';
 import { getOperatorSearchResults } from '@/lib/operators/operatorSearch';
 import { clampInteger } from '@/lib/operators/operatorStats';
 import BattleplanDialog from './BattleplanDialog';
 import PresetsDialog, { type PresetBoard } from './PresetsDialog';
 import StatComparison, { StatGlyph, formatStatValue, statChange } from './StatComparison';
+import { CCB_TEXT } from './strings';
 import type { TeamDeployOverride } from '@/components/stages/StageDeployBar';
 import shared from './Battleplan.module.css';
 import styles from './OperatorComparison.module.css';
@@ -28,14 +31,14 @@ interface Member {
 type OperatorRecord = OperatorBuildData | 'loading' | 'error';
 
 const TEAM_COLUMNS = [
-  { key: 'hp', label: 'HP' },
-  { key: 'atk', label: 'ATK' },
-  { key: 'def', label: 'DEF' },
-  { key: 'res', label: 'RES' },
-  { key: 'dp', label: 'DP cost' },
-  { key: 'block', label: 'Block' },
-  { key: 'redeploy', label: 'Redeploy (s)' },
-  { key: 'interval', label: 'Interval (s)' },
+  { key: 'hp', labelKey: 'stats.hp' },
+  { key: 'atk', labelKey: 'stats.atk' },
+  { key: 'def', labelKey: 'stats.def' },
+  { key: 'res', labelKey: 'stats.res' },
+  { key: 'dp', labelKey: 'stats.dp' },
+  { key: 'block', labelKey: 'stats.block' },
+  { key: 'redeploy', labelKey: 'stats.redeploy' },
+  { key: 'interval', labelKey: 'stats.interval' },
 ] as const;
 
 export default function OperatorComparison({ operators, icons, contracts, presetBoard, onTeamDeployChange }: {
@@ -45,6 +48,9 @@ export default function OperatorComparison({ operators, icons, contracts, preset
   presetBoard: PresetBoard | null;
   onTeamDeployChange?: (team: ReadonlyMap<string, TeamDeployOverride>) => void;
 }) {
+  const t = useSiteText(CCB_TEXT);
+  const official = useOfficialRecordNames();
+  const displayOperator = (name: string) => official.operator(name) ?? name;
   const account = useAccount();
   const [query, setQuery] = useState('');
   const [suggestUp, setSuggestUp] = useState(false);
@@ -152,7 +158,10 @@ export default function OperatorComparison({ operators, icons, contracts, preset
   const selected = members.find(row => row.name === active);
   const teamNames = new Set(team.map(row => row.name));
   const matches = !query.trim() ? [] : getOperatorSearchResults(
-    operators.filter(name => !teamNames.has(name)).map(name => ({ name })), query,
+    operators.filter(name => !teamNames.has(name)).map(name => {
+      const local = official.operator(name);
+      return local ? { name, otherLanguages: { [official.lang]: local } } : { name };
+    }), query,
   ).map(row => row.name);
   const currentTeam = presetBoard && members.length && members.every(row => row.build !== undefined)
     ? members.flatMap(row => row.build ? [{
@@ -187,16 +196,16 @@ export default function OperatorComparison({ operators, icons, contracts, preset
 
   return <section className={`panel op-section ${styles.team}`} aria-labelledby={titleId}>
     <div className={styles.title}>
-      <h2 id={titleId}>Operator team</h2>
-      <span className={styles.count} role="status">{team.length}<span className="visually-hidden"> operators</span></span>
-      <InfoPopover label="About team stats">
-        <p>Stats apply the selected contracts to each operator’s build, tile and deployment time. Skills, talents and module combat effects are excluded.</p>
+      <h2 id={titleId}>{t('team.title')}</h2>
+      <span className={styles.count} role="status">{team.length}<span className="visually-hidden">{t('team.countSuffix')}</span></span>
+      <InfoPopover label={t('team.aboutLabel')}>
+        <p>{t('team.aboutBody')}</p>
       </InfoPopover>
     </div>
     <SearchInput
       inputRef={search}
-      label="Search operators"
-      placeholder="Add an operator…"
+      label={t('team.searchLabel')}
+      placeholder={t('team.searchPlaceholder')}
       value={query}
       onChange={searchOperators}
       upward={suggestUp}
@@ -204,107 +213,111 @@ export default function OperatorComparison({ operators, icons, contracts, preset
       getKey={name => name}
       renderSuggestion={name => <span className={shared.suggestion}>
         {icons[name] && <ContentImg src={icons[name]} alt="" width={28} height={28} />}
-        {name}
+        {displayOperator(name)}
       </span>}
       onPick={addOperator}
-      suggestLabel="Matching operators"
-      emptyText="No matching operators"
+      suggestLabel={t('team.matching')}
+      emptyText={t('team.noMatch')}
     />
     {members.length ? <>
-      <table className={styles.teamTable} aria-label="Team stat comparison" role="table">
+      <table className={styles.teamTable} aria-label={t('team.tableLabel')} role="table">
         <thead className={styles.teamHeading} role="rowgroup"><tr role="row">
-          <th scope="col" role="columnheader">Operator</th>
-          {TEAM_COLUMNS.map(({ key, label }) => <th key={key} scope="col" role="columnheader">
-            <span className={styles.columnLabel}><StatGlyph stat={key} />{label}</span>
+          <th scope="col" role="columnheader">{t('team.operatorColumn')}</th>
+          {TEAM_COLUMNS.map(({ key, labelKey }) => <th key={key} scope="col" role="columnheader">
+            <span className={styles.columnLabel}><StatGlyph stat={key} />{t(labelKey)}</span>
           </th>)}
         </tr></thead>
         <tbody className={styles.teamBody} role="rowgroup">{members.map(({ name, operator, record, stats }) => {
           const classIcon = getClassIconPath(operator?.className);
+          const displayName = displayOperator(name);
           return <tr key={name} className={styles.teamRow} data-active={name === active || undefined} role="row">
             <th scope="row" role="rowheader">
               <div className={styles.member}>
                 <button
                   type="button"
                   className={`btn-bare ${styles.memberButton}`}
-                  aria-label={`Edit ${name} build`}
+                  aria-label={t('team.editBuild', { operator: displayName })}
                   aria-haspopup="dialog"
                   ref={button => { if (button) editButtons.current.set(name, button); else editButtons.current.delete(name); }}
                   onClick={() => editOperator(name)}
                 >
                   {icons[name] && <ContentImg className={styles.portrait} src={icons[name]} alt="" width={32} height={32} />}
                   <span className={styles.memberIdentity}>
-                    <span className={styles.memberName}>{name}</span>
+                    <span className={styles.memberName}>{displayName}</span>
                     {operator?.className && <span className={styles.memberMeta}>
                       {classIcon && <ContentArt src={classIcon} className={`mode-mark ${styles.classIcon}`} aria-hidden="true" />}
-                      <span>{operator.className}{stats && ` · E${stats.phase.elite} Lv ${stats.level}`}</span>
+                      <span>{operator.className}{stats && t('team.eliteLevel', { elite: stats.phase.elite, level: stats.level })}</span>
                     </span>}
                   </span>
                 </button>
-                <XButton label={`Remove ${name}`} onClick={event => removeOperator(name, event)} />
+                <XButton label={t('team.removeOperator', { operator: displayName })} onClick={event => removeOperator(name, event)} />
               </div>
             </th>
-            {stats ? TEAM_COLUMNS.map(({ key, label }) => {
+            {stats ? TEAM_COLUMNS.map(({ key, labelKey }) => {
               const change = statChange(stats.original[key], stats.modified[key]);
               return <td role="cell" className={styles.metric} key={key}>
-                <span className={styles.mobileLabel} aria-hidden="true">{label}</span>
+                <span className={styles.mobileLabel} aria-hidden="true">{t(labelKey)}</span>
                 <span>{formatStatValue(stats.modified[key])}</span>
                 <small className={change?.direction} aria-hidden={!change}>{change?.text}</small>
               </td>;
             }) : <td role="cell" className={styles.rowStatus} colSpan={TEAM_COLUMNS.length}>
-              {record === 'error' ? <button className="ghost btn-sm" type="button" aria-label={`Retry ${name}`} onClick={() => void fetchOperator(name)}>Retry stats</button>
-                : record === 'loading' || !record ? <span role="status">Loading stats…</span> : 'Stats unavailable'}
+              {record === 'error' ? <button className="ghost btn-sm" type="button" aria-label={t('team.retryOperator', { operator: displayName })} onClick={() => void fetchOperator(name)}>{t('team.retryStats')}</button>
+                : record === 'loading' || !record ? <span role="status">{t('team.loadingStats')}</span> : t('team.statsUnavailable')}
             </td>}
           </tr>;
         })}</tbody>
       </table>
-      {editing && selected && <BattleplanDialog wide label={`${selected.name} build`} onClose={() => setEditing(false)}>
+      {editing && selected && <BattleplanDialog wide label={t('team.buildTitle', { operator: displayOperator(selected.name) })} onClose={() => setEditing(false)}>
         {selected.operator && selected.build && selected.stats ? <BuildEditor
           operator={selected.operator}
+          displayName={displayOperator(selected.name)}
           icon={icons[selected.name]}
           account={account}
           build={selected.build}
           stats={selected.stats}
           onChange={changeBuild}
-        /> : <p className={shared.note}>{selected.record === 'error' ? 'Stats unavailable' : 'Loading stats…'}</p>}
+        /> : <p className={shared.note}>{selected.record === 'error' ? t('team.statsUnavailable') : t('team.loadingStats')}</p>}
       </BattleplanDialog>}
-    </> : <p className={shared.empty}>Add operators to compare their stats under the selected contracts.</p>}
+    </> : <p className={shared.empty}>{t('team.empty')}</p>}
     {presetBoard && <PresetsDialog {...presetBoard} operators={operators} currentTeam={currentTeam} onLoadTeam={loadTeam} />}
   </section>;
 }
 
-function BuildEditor({ operator, icon, account, build, stats, onChange }: {
+function BuildEditor({ operator, displayName, icon, account, build, stats, onChange }: {
   operator: OperatorBuildData;
+  displayName: string;
   icon?: string;
   account: AccountRecord | null;
   build: TeamBuild;
   stats: NonNullable<ReturnType<typeof calculateOperatorBuild>>;
   onChange: (value: TeamBuild | null) => void;
 }) {
+  const t = useSiteText(CCB_TEXT);
   const owned = account?.operatorBuilds?.[operator.name];
   const { phase, level, moduleMinLevel, moduleAvailable, activeModule, moduleStage, tile, original, modified } = stats;
   function update(patch: Partial<TeamBuild>) { onChange({ ...build, ...patch }); }
   return <>
     <div className={shared.row}>
       {icon && <ContentImg src={icon} alt="" width={40} height={40} />}
-      <button className="ghost btn-sm" type="button" onClick={() => onChange(null)}>Reset to {owned ? 'account' : 'E0 Lv 1'}</button>
+      <button className="ghost btn-sm" type="button" onClick={() => onChange(null)}>{owned ? t('team.resetAccount') : t('team.resetDefault')}</button>
     </div>
     <div className={styles.editorGrid}>
       <div className={styles.editorFields}>
-        <p className={`hint ${shared.note}`}>{owned ? `Default: imported ${account?.server} build.` : <>Default: E0 Lv 1. <Link href="/account">Import account</Link></>} {owned && (owned.trust === undefined || owned.equippedModule === undefined) && 'This older import lacks trust or equipped-module data. Set them below or import again.'}</p>
+        <p className={`hint ${shared.note}`}>{owned ? t('team.defaultImported', { server: account?.server ?? '' }) : <>{t('team.defaultBase')} <Link href="/account">{t('team.importAccount')}</Link></>} {owned && (owned.trust === undefined || owned.equippedModule === undefined) && t('team.olderImportNote')}</p>
         <div className={shared.fields}>
-          <div className={shared.field}><span>Promotion</span><StyledSelect label="Operator promotion" value={String(phase.elite)} options={(operator.stats?.phases ?? []).map(row => ({ value: String(row.elite), label: `Elite ${row.elite}` }))} onChange={value => update({ elite: Number(value), level: 1, moduleIndex: -1 })} /></div>
-          <label>Level<input aria-label="Operator level" type="number" min={phase.minLevel} max={phase.maxLevel} value={level} onChange={event => update({ level: clampInteger(event.target.valueAsNumber, phase.minLevel, phase.maxLevel) })} /></label>
-          <div className={shared.field}><span>Potential</span><StyledSelect label="Operator potential" value={String(build.potential)} options={Array.from({ length: operator.potential.levels.length ? 6 : 1 }, (_, index) => ({ value: String(index + 1), label: `P${index + 1}` }))} onChange={value => update({ potential: Number(value) })} /></div>
-          <label>Trust (%)<input aria-label="Operator trust" type="number" min={0} max={200} value={build.trust} onChange={event => update({ trust: clampInteger(event.target.valueAsNumber, 0, 200) })} /></label>
-          <div className={`${shared.field} ${shared.wide}`}><span>Module{!moduleAvailable && operator.modules.some(row => row.type === 'Upgrade') && ` · E2 Lv ${moduleMinLevel}`}</span><StyledSelect label="Operator module" value={String(activeModule ? build.moduleIndex : -1)} disabled={!moduleAvailable} options={[{ value: '-1', label: 'None' }, ...operator.modules.flatMap((row, index) => row.type === 'Upgrade' ? [{ value: String(index), label: row.name ?? `Module ${index}` }] : [])]} onChange={value => update({ moduleIndex: Number(value), moduleStage: 0 })} /></div>
-          {activeModule && <div className={shared.field}><span>Module level</span><StyledSelect label="Module level" value={String(moduleStage)} options={activeModule.stages.map((_, index) => ({ value: String(index), label: String(index + 1) }))} onChange={value => update({ moduleStage: Number(value) })} /></div>}
+          <div className={shared.field}><span>{t('team.promotion')}</span><StyledSelect label={t('team.promotionLabel')} value={String(phase.elite)} options={(operator.stats?.phases ?? []).map(row => ({ value: String(row.elite), label: t('team.eliteOption', { elite: row.elite }) }))} onChange={value => update({ elite: Number(value), level: 1, moduleIndex: -1 })} /></div>
+          <label>{t('team.level')}<input aria-label={t('team.levelLabel')} type="number" min={phase.minLevel} max={phase.maxLevel} value={level} onChange={event => update({ level: clampInteger(event.target.valueAsNumber, phase.minLevel, phase.maxLevel) })} /></label>
+          <div className={shared.field}><span>{t('team.potential')}</span><StyledSelect label={t('team.potentialLabel')} value={String(build.potential)} options={Array.from({ length: operator.potential.levels.length ? 6 : 1 }, (_, index) => ({ value: String(index + 1), label: `P${index + 1}` }))} onChange={value => update({ potential: Number(value) })} /></div>
+          <label>{t('team.trust')}<input aria-label={t('team.trustLabel')} type="number" min={0} max={200} value={build.trust} onChange={event => update({ trust: clampInteger(event.target.valueAsNumber, 0, 200) })} /></label>
+          <div className={`${shared.field} ${shared.wide}`}><span>{t('team.module')}{!moduleAvailable && operator.modules.some(row => row.type === 'Upgrade') && t('team.moduleUnlock', { level: moduleMinLevel })}</span><StyledSelect label={t('team.moduleLabel')} value={String(activeModule ? build.moduleIndex : -1)} disabled={!moduleAvailable} options={[{ value: '-1', label: t('team.moduleNone') }, ...operator.modules.flatMap((row, index) => row.type === 'Upgrade' ? [{ value: String(index), label: row.name ?? t('team.moduleOption', { index }) }] : [])]} onChange={value => update({ moduleIndex: Number(value), moduleStage: 0 })} /></div>
+          {activeModule && <div className={shared.field}><span>{t('team.moduleLevel')}</span><StyledSelect label={t('team.moduleLevel')} value={String(moduleStage)} options={activeModule.stages.map((_, index) => ({ value: String(index), label: String(index + 1) }))} onChange={value => update({ moduleStage: Number(value) })} /></div>}
         </div>
         <div className={shared.row}>
-          {operator.bothTiles && <SegmentedControl label="Deployment tile" value={tile} onChange={value => update({ tile: value })} options={[{ value: 'ground', label: 'Ground' }, { value: 'high', label: 'High tile' }]} />}
-          <label className={shared.inlineField}>Seconds after deployment<input aria-label="Seconds after deployment" type="number" min={0} max={9999} value={build.elapsed} onChange={event => update({ elapsed: clampInteger(event.target.valueAsNumber, 0, 9999) })} /></label>
+          {operator.bothTiles && <SegmentedControl label={t('team.deployTile')} value={tile} onChange={value => update({ tile: value })} options={[{ value: 'ground', label: t('team.groundTile') }, { value: 'high', label: t('team.highTile') }]} />}
+          <label className={shared.inlineField}>{t('team.elapsed')}<input aria-label={t('team.elapsed')} type="number" min={0} max={9999} value={build.elapsed} onChange={event => update({ elapsed: clampInteger(event.target.valueAsNumber, 0, 9999) })} /></label>
         </div>
       </div>
-      <div className={styles.editorStats}><StatComparison label={`${operator.name} stat comparison`} original={original} modified={modified} /></div>
+      <div className={styles.editorStats}><StatComparison label={t('stats.comparisonLabel', { name: displayName })} original={original} modified={modified} /></div>
     </div>
   </>;
 }

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import XButton from '@/components/ui/XButton';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
+import { ccbMapName } from '@/lib/ccb/localization';
 import {
   CCB_PRESETS_KEY, HCM_PRESETS_KEY, PRESET_CODE_LENGTH, PRESET_NAME_LENGTH, decodeCcbPreset, encodeCcbPreset,
   parseCcbPreset, readCcbPresets, validatePresetContents, writeCcbPresets,
@@ -11,7 +12,9 @@ import {
 import type { MatrixCatalogue } from '@/lib/ccb/matrix';
 import { TEAM_PRESET_KEY, type TeamPresetMember } from '@/lib/ccb/teamPreset';
 import type { BattleplanSeason } from '@/lib/ccb/types';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import BattleplanDialog from './BattleplanDialog';
+import { CCB_TEXT } from './strings';
 import styles from './PresetsDialog.module.css';
 
 export interface PresetBoard {
@@ -23,35 +26,36 @@ export interface PresetBoard {
   onClose: () => void;
 }
 
-const TABS = [
-  { value: 'saved', label: 'Saved presets' },
-  { value: 'save', label: 'Save current' },
-  { value: 'import', label: 'Import code' },
-] as const;
-const SCOPES_BY_MODE = {
-  ccb: [
-    { value: 'both', label: 'Risks + operators' },
-    { value: 'risks', label: 'Risks only' },
-    { value: 'operators', label: 'Operators only' },
-  ],
-  matrix: [
-    { value: 'both', label: 'Indicators + operators' },
-    { value: 'risks', label: 'Indicators only' },
-    { value: 'operators', label: 'Operators only' },
-  ],
-} as const;
+type PresetTab = 'saved' | 'save' | 'import';
 
 export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRisks, onLoadRisks, onClose, operators, currentTeam, onLoadTeam }: PresetBoard & {
   operators: string[];
   currentTeam: TeamPresetMember[] | null;
   onLoadTeam: (members: TeamPresetMember[]) => void;
 }) {
-  const scopes = SCOPES_BY_MODE[mode];
+  const t = useSiteText(CCB_TEXT);
+  const { lang } = useContext(SiteTextContext);
+  const tabs: readonly { value: PresetTab; label: string }[] = [
+    { value: 'saved', label: t('presets.tabSaved') },
+    { value: 'save', label: t('presets.tabSave') },
+    { value: 'import', label: t('presets.tabImport') },
+  ];
+  const scopes = mode === 'matrix'
+    ? [
+      { value: 'both' as const, label: t('presets.scopeBothMatrix') },
+      { value: 'risks' as const, label: t('presets.scopeRisksMatrix') },
+      { value: 'operators' as const, label: t('presets.scopeOperators') },
+    ]
+    : [
+      { value: 'both' as const, label: t('presets.scopeBothCcb') },
+      { value: 'risks' as const, label: t('presets.scopeRisksCcb') },
+      { value: 'operators' as const, label: t('presets.scopeOperators') },
+    ];
   const { remote } = useCloudSync();
   const identity = remote?.profile ? { id: remote.user.id, username: remote.profile.username } : null;
   const identityKey = identity ? JSON.stringify([identity.id, identity.username]) : null;
   const tabsId = useId();
-  const [tab, setTab] = useState<typeof TABS[number]['value']>('saved');
+  const [tab, setTab] = useState<PresetTab>('saved');
   const [scope, setScope] = useState<'both' | 'risks' | 'operators'>(currentTeam ? 'both' : 'risks');
   const [presets, setPresets] = useState<SavedCcbPreset[]>([]);
   const [name, setName] = useState('');
@@ -72,13 +76,13 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
       try {
         setPresets(readCcbPresets(localStorage, operators, mode));
       } catch {
-        setError('Saved presets could not be read from this browser.');
+        setError(t('presets.readError'));
       }
     }
     syncPresets();
     window.addEventListener('storage', syncPresets);
     return () => window.removeEventListener('storage', syncPresets);
-  }, [operators, mode]);
+  }, [operators, mode, t]);
 
   useEffect(() => {
     if (focusId && tab === 'saved') {
@@ -107,11 +111,11 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
       const preset = { ...parseCcbPreset({ name, ...contents }), id: crypto.randomUUID() };
       updateSaved(current => [preset, ...current]);
       setName('');
-      setMessage(`Saved ${preset.name}.`);
+      setMessage(t('presets.savedMessage', { name: preset.name }));
       setTab('saved');
       setFocusId(preset.id);
     } catch {
-      setError('This browser could not save the preset.');
+      setError(t('presets.saveError'));
     }
   }
 
@@ -123,7 +127,7 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
       preset = decodeCcbPreset(importCode, mode);
       validatePresetContents(preset, seasons, operators, matrix);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The preset could not be imported.');
+      setError(cause instanceof Error ? cause.message : t('presets.importError'));
       return;
     }
     try {
@@ -134,10 +138,10 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
       const existing = saved.find(matches)!;
       setImportCode('');
       setFocusId(existing.id);
-      setMessage(existing.id === imported.id ? `Imported ${preset.name}.` : `${preset.name} is already saved.`);
+      setMessage(existing.id === imported.id ? t('presets.importedMessage', { name: preset.name }) : t('presets.alreadySaved', { name: preset.name }));
       setTab('saved');
     } catch {
-      setError('This browser could not save the imported preset.');
+      setError(t('presets.importSaveError'));
     }
   }
 
@@ -146,7 +150,7 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
     try {
       validatePresetContents(preset, seasons, operators, matrix);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The preset could not be loaded.');
+      setError(cause instanceof Error ? cause.message : t('presets.loadError'));
       return;
     }
     if (preset.risks) onLoadRisks(preset.risks);
@@ -160,9 +164,9 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
     try {
       updateSaved(current => current.filter(row => row.id !== preset.id));
       if (shareId === preset.id) selectShare(null);
-      setMessage(`Removed ${preset.name}.`);
+      setMessage(t('presets.removedMessage', { name: preset.name }));
     } catch {
-      setError('This browser could not remove the preset.');
+      setError(t('presets.removeError'));
     }
   }
 
@@ -181,20 +185,20 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
       code = encodeCcbPreset({ ...preset, creator: preset.imported ? preset.creator : ownName }, mode);
       setShareCode(code);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The share code could not be created.');
+      setError(cause instanceof Error ? cause.message : t('presets.shareError'));
       return;
     }
     try {
       await navigator.clipboard.writeText(code);
-      setMessage('Preset code copied.');
+      setMessage(t('presets.copiedMessage'));
     } catch {
-      setMessage('Select the preset code below to copy it.');
+      setMessage(t('presets.selectToCopy'));
     }
   }
 
-  return <BattleplanDialog label="Presets" onClose={onClose}>
+  return <BattleplanDialog label={t('presets.title')} onClose={onClose}>
     <div className={styles.content}>
-      <Tabs id={tabsId} label="Preset actions" options={TABS} value={tab} onChange={value => {
+      <Tabs id={tabsId} label={t('presets.actions')} options={tabs} value={tab} onChange={value => {
         selectShare(null);
         setTab(value);
       }} />
@@ -210,15 +214,15 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
               <div className={styles.summary}>
                 <div className={styles.identity}>
                   <strong>{preset.name}</strong>
-                  <span className="hint">{type}{map && ` · ${map.name}`}{preset.operators && ` · ${preset.operators.length} operators`}</span>
-                  {preset.imported && <span className="hint" title="Creator as supplied by the share code">Imported from {preset.creator ?? 'Anonymous'}</span>}
+                  <span className="hint">{type}{map && ` · ${ccbMapName(map, lang)}`}{preset.operators && t('presets.operatorsCount', { count: preset.operators.length })}</span>
+                  {preset.imported && <span className="hint" title={t('presets.creatorTitle')}>{t('presets.importedFrom', { creator: preset.creator ?? t('presets.anonymous') })}</span>}
                 </div>
                 <div className={styles.actions}>
-                  <button className="ghost btn-sm" type="button" aria-label={`Load ${preset.name}`}
-                    ref={focusId === preset.id ? loadButton : undefined} onClick={() => load(preset)}>Load</button>
-                  <button className="ghost btn-sm" type="button" aria-label={`Share ${preset.name}`}
-                    aria-expanded={shareId === preset.id} onClick={() => selectShare(shareId === preset.id ? null : preset.id)}>Share</button>
-                  <XButton label={`Remove preset ${preset.name}`} onClick={() => remove(preset)} />
+                  <button className="ghost btn-sm" type="button" aria-label={t('presets.loadName', { name: preset.name })}
+                    ref={focusId === preset.id ? loadButton : undefined} onClick={() => load(preset)}>{t('presets.load')}</button>
+                  <button className="ghost btn-sm" type="button" aria-label={t('presets.shareName', { name: preset.name })}
+                    aria-expanded={shareId === preset.id} onClick={() => selectShare(shareId === preset.id ? null : preset.id)}>{t('presets.share')}</button>
+                  <XButton label={t('presets.removeName', { name: preset.name })} onClick={() => remove(preset)} />
                 </div>
               </div>
               {shareId === preset.id && <div className={styles.content}>
@@ -228,33 +232,33 @@ export default function PresetsDialog({ mode = 'ccb', matrix, seasons, currentRi
                     setShareCode('');
                     setMessage('');
                   }} />
-                  Include my Arkpedia name ({identity.username})
+                  {t('presets.includeName', { username: identity.username })}
                 </label>}
-                {!preset.imported && !identity && <p className="hint">This preset will be shared as Anonymous.</p>}
-                <div><button className="primary btn-sm" type="button" onClick={() => void copy(preset)}>Copy code</button></div>
-                {shareCode && <label className={styles.field}>Share code
+                {!preset.imported && !identity && <p className="hint">{t('presets.shareAnonymous')}</p>}
+                <div><button className="primary btn-sm" type="button" onClick={() => void copy(preset)}>{t('presets.copyCode')}</button></div>
+                {shareCode && <label className={styles.field}>{t('presets.shareCode')}
                   <textarea readOnly rows={3} value={shareCode} onFocus={event => event.currentTarget.select()} />
                 </label>}
               </div>}
             </li>;
           })}
-        </ul> : <p className="hint">No saved presets yet. Save your current setup or import a code.</p>}
+        </ul> : <p className="hint">{t('presets.empty')}</p>}
       </div>}
       {tab === 'save' && <form {...tabPanelProps(tabsId, 'save')} className={styles.content} onSubmit={save}>
-        <label className={styles.field}>Preset name
+        <label className={styles.field}>{t('presets.nameLabel')}
           <input value={name} onChange={event => setName(event.target.value)} maxLength={PRESET_NAME_LENGTH} required />
         </label>
-        <SegmentedControl label="Preset contents" value={scope} onChange={setScope} options={scopes} />
-        <p className="hint">{scope !== 'risks' && !currentTeam ? 'Add operators and wait for their builds to load to save a team.' : 'Presets are saved in this browser.'}</p>
-        <div><button className="primary btn-sm" type="submit" disabled={!name.trim() || scope !== 'risks' && !currentTeam}>Save preset</button></div>
+        <SegmentedControl label={t('presets.contentsLabel')} value={scope} onChange={setScope} options={scopes} />
+        <p className="hint">{scope !== 'risks' && !currentTeam ? t('presets.waitForTeam') : t('presets.savedLocally')}</p>
+        <div><button className="primary btn-sm" type="submit" disabled={!name.trim() || scope !== 'risks' && !currentTeam}>{t('presets.saveButton')}</button></div>
       </form>}
       {tab === 'import' && <form {...tabPanelProps(tabsId, 'import')} className={styles.content} onSubmit={importPreset}>
-        <label className={styles.field}>Preset code
+        <label className={styles.field}>{t('presets.codeLabel')}
           <textarea value={importCode} onChange={event => setImportCode(event.target.value)} rows={4}
             spellCheck={false} autoCapitalize="none" maxLength={PRESET_CODE_LENGTH} required />
         </label>
-        <p className="hint">Import adds a saved preset. Load it from Saved presets when you’re ready.</p>
-        <div><button className="primary btn-sm" type="submit" disabled={!importCode.trim()}>Import preset</button></div>
+        <p className="hint">{t('presets.importHint')}</p>
+        <div><button className="primary btn-sm" type="submit" disabled={!importCode.trim()}>{t('presets.importButton')}</button></div>
       </form>}
     </div>
   </BattleplanDialog>;

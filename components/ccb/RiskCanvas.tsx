@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ContractTree } from './ContractBoard';
-import { CCB_TEXT as T } from './strings';
+import { ccbGroupName } from '@/lib/ccb/localization';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { CCB_TEXT } from './strings';
 import type { BattleplanMap, Contract } from '@/lib/ccb/types';
 import styles from './RiskCanvas.module.css';
 
@@ -55,6 +57,9 @@ export default function RiskCanvas({
   onOpenModifiers: () => void;
   onBack: () => void;
 }) {
+  const t = useSiteText(CCB_TEXT);
+  const { lang } = useContext(SiteTextContext);
+  const rotationLabel = t('testCriteria');
   const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
   const [dragging, setDragging] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -153,30 +158,30 @@ export default function RiskCanvas({
   }
 
   return (
-    <section className={`panel ${styles.canvasPanel}`} data-ccb-canvas aria-label="Expanded contract canvas">
+    <section className={`panel ${styles.canvasPanel}`} data-ccb-canvas aria-label={t('canvas.label')}>
       <div className={styles.toolbar}>
         <div className={styles.toolbarLeft}>
           <button type="button" className="primary btn-sm" onClick={onBack}>
-            « Back to map
+            {t('canvas.back')}
           </button>
-          <h2 className="section-title">Risks canvas</h2>
-          <output className={styles.scoreBadge} aria-label="Canvas contract score" aria-live="polite">
+          <h2 className="section-title">{t('canvas.title')}</h2>
+          <output className={styles.scoreBadge} aria-label={t('canvas.score')} aria-live="polite">
             ▲ {score}
             <span> / {max}</span>
           </output>
         </div>
         <div className={styles.toolbarRight}>
           <button type="button" className="ghost btn-sm" disabled={!selected.length} onClick={onClear}>
-            {T.clear}
+            {t('risks.clear')}
           </button>
           <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={onOpenModifiers}>
-            Active modifiers
+            {t('risks.activeModifiers')}
           </button>
-          <div className={styles.zoomGroup} role="group" aria-label="Canvas zoom">
+          <div className={styles.zoomGroup} role="group" aria-label={t('canvas.zoom')}>
             <button
               type="button"
               className="ghost btn-sm"
-              aria-label="Zoom out risk canvas"
+              aria-label={t('canvas.zoomOut')}
               disabled={view.zoom <= MIN_ZOOM}
               onClick={() => stepZoom(-BUTTON_ZOOM_STEP)}
             >
@@ -186,7 +191,7 @@ export default function RiskCanvas({
             <button
               type="button"
               className="ghost btn-sm"
-              aria-label="Zoom in risk canvas"
+              aria-label={t('canvas.zoomIn')}
               disabled={view.zoom >= MAX_ZOOM}
               onClick={() => stepZoom(BUTTON_ZOOM_STEP)}
             >
@@ -198,13 +203,13 @@ export default function RiskCanvas({
               disabled={view.zoom === 1 && view.x === 0 && view.y === 0}
               onClick={resetView}
             >
-              Reset
+              {t('canvas.reset')}
             </button>
           </div>
         </div>
       </div>
 
-      <div className={styles.categoryBar} role="group" aria-label="Jump to contract category">
+      <div className={styles.categoryBar} role="group" aria-label={t('canvas.jumpCategory')}>
         {map.groups.map(group => {
           const picked = group.contracts.filter(row => selected.includes(row.id)).reduce((sum, row) => sum + row.score, 0);
           return (
@@ -218,7 +223,7 @@ export default function RiskCanvas({
                 centerGroup(group.id);
               }}
             >
-              <span>{group.name}</span>
+              <span>{ccbGroupName(group, lang, rotationLabel)}</span>
               {picked > 0 && <small>▲{picked}</small>}
             </button>
           );
@@ -226,7 +231,7 @@ export default function RiskCanvas({
       </div>
 
       <p className={styles.hintBar}>
-        Drag empty space to pan · Pinch or Ctrl + scroll to zoom at cursor · Click any node to toggle risks
+        {t('canvas.hint')}
       </p>
 
       <div

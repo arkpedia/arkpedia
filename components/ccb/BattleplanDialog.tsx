@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import XButton from '@/components/ui/XButton';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { CCB_TEXT } from './strings';
 import styles from './Battleplan.module.css';
 
 export function jumpToDialogSection(id: string) {
@@ -20,6 +22,7 @@ export default function BattleplanDialog({ label, onClose, children, wide = fals
   focusSection?: string | null;
   headerAction?: ReactNode;
 }) {
+  const t = useSiteText(CCB_TEXT);
   const ref = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -44,7 +47,7 @@ export default function BattleplanDialog({ label, onClose, children, wide = fals
       <h2 className="entity-title">{label}</h2>
       <div className={styles.dialogActions}>
         {headerAction}
-        <XButton label={`Close ${label}`} onClick={onClose} autoFocus />
+        <XButton label={t('dialog.close', { label })} onClick={onClose} autoFocus />
       </div>
     </header>
     <div className={styles.dialogBody}>{children}</div>
