@@ -1,3 +1,4 @@
+import { CCB_TEXT } from '@/components/ccb/strings';
 import { HOME_TEXT } from '@/components/home/strings';
 import { CHROME_TEXT } from '@/components/layout/strings';
 import { COMMON_TEXT } from '@/components/ui/strings';
@@ -9,7 +10,7 @@ import { sourceHash, textKey, type TextCatalogue } from './siteText';
  * its text onto the layer adds its catalogue here: this list is what a language is
  * translated from, and what the translated share is counted against.
  */
-export const SITE_TEXT: readonly TextCatalogue[] = [CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT];
+export const SITE_TEXT: readonly TextCatalogue[] = [CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, CCB_TEXT];
 
 export interface SiteMessage { key: string; feature: string; english: string; hash: string }
 
