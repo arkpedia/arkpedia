@@ -903,6 +903,8 @@
   "operators:voiceLanguage.german": "독일어",
   "operators:voiceLanguage.french": "프랑스어",
   "operators:modules.effect.newTrait": "특성 추가",
+  "operators:keywords.againstEnemies": "적에게: {text}",
+  "operators:keywords.onAllies": "아군에게: {text}",
   "operators:modules.effect.traitImproved": "특성 강화",
   "operators:modules.effect.newTalent": "재능 추가: {name}",
   "operators:modules.effect.talentImproved": "{name} 강화"

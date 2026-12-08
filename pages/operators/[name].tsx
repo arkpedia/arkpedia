@@ -923,7 +923,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const metaImage = appearances[0]?.fullPath ?? null;
   const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
   return (
-    <CombatKeywords keywords={operator.combatKeywords}>
+    <CombatKeywords keywords={operator.combatKeywords} marks={recordText.marks}>
       <PageMeta title={operator.name} description={metaDescription} path={metaPath} image={metaImage}
         jsonLd={operatorJsonLd({ name: operator.name, description: metaDescription, path: metaPath, image: metaPicture })} />
       {/* The frame is the viewport under the nav: the header, then the workspace
@@ -1396,7 +1396,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             </p>
                           </div>
                         </div>
-                        <p>{shown.description === bs.description ? <BaseSkillText text={bs.description} keywords={bs.keywords} /> : shown.description}</p>
+                        {shown.description === bs.description ? <p><BaseSkillText text={bs.description} keywords={bs.keywords} /></p>
+                          : <p lang={recordText.lang ?? undefined}><CombatText text={shown.description} /></p>}
                       </div>
                     );
                   })}

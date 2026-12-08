@@ -224,7 +224,8 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
                   <div>
                     <strong>{recordText.baseSkill(baseSkill.buffId, baseSkill).name}</strong>
                     {(baseSkill.facility || baseSkill.unlock) && <div className="gacha-preview-meta">{[baseSkill.facility, baseSkill.unlock].filter(Boolean).join(' · ')}</div>}
-                    <p>{recordText.baseSkill(baseSkill.buffId, baseSkill).description === baseSkill.description ? <BaseSkillText text={baseSkill.description} keywords={baseSkill.keywords} /> : recordText.baseSkill(baseSkill.buffId, baseSkill).description}</p>
+                    {recordText.baseSkill(baseSkill.buffId, baseSkill).description === baseSkill.description ? <p><BaseSkillText text={baseSkill.description} keywords={baseSkill.keywords} /></p>
+                      : <p lang={recordText.lang ?? undefined}><CombatText text={recordText.baseSkill(baseSkill.buffId, baseSkill).description} /></p>}
                   </div>
                 </div>)}
               </div>
@@ -234,7 +235,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
       </div>
   );
   // Always render as a native top-layer <dialog> so previews stack cleanly above parent modals.
-  return <CombatKeywords keywords={details?.combatKeywords}><dialog ref={modal} className="operator-preview-dialog" aria-labelledby="gacha-pull-preview-title"
+  return <CombatKeywords keywords={details?.combatKeywords} marks={recordText.marks}><dialog ref={modal} className="operator-preview-dialog" aria-labelledby="gacha-pull-preview-title"
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }} onClick={onClose}>
     {content}
   </dialog></CombatKeywords>;

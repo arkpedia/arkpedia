@@ -903,6 +903,8 @@
   "operators:voiceLanguage.german": "Немецкий",
   "operators:voiceLanguage.french": "Французский",
   "operators:modules.effect.newTrait": "Новая особенность",
+  "operators:keywords.againstEnemies": "Против врагов: {text}",
+  "operators:keywords.onAllies": "На союзников: {text}",
   "operators:modules.effect.traitImproved": "Особенность улучшена",
   "operators:modules.effect.newTalent": "Новый талант: {name}",
   "operators:modules.effect.talentImproved": "{name}: улучшение"
