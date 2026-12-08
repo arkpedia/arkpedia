@@ -38,7 +38,9 @@ export function useSiteText<M extends Messages>(catalogue: TextCatalogue<M>): Si
  *  day-month-year order. */
 export function useSiteLocale(): string {
   const { lang } = useContext(SiteTextContext);
-  return lang === SOURCE_LANGUAGE ? 'en-GB' : lang;
+  if (lang === SOURCE_LANGUAGE) return 'en-GB';
+  // A code the browser cannot read as a locale would make every date on the page throw.
+  try { return Intl.DateTimeFormat.supportedLocalesOf(lang).length ? lang : 'en-GB'; } catch { return 'en-GB'; }
 }
 
 /**

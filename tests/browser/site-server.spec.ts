@@ -31,11 +31,13 @@ test('Settings offers the game server, apart from the language', async ({ page }
   const servers = page.locator('.site-server-options:visible');
   await expect(servers.getByRole('button')).toHaveText(['グローバル', '日本', '韓国']);
   await expect(servers.getByRole('button', { name: 'グローバル' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.site-server-note:visible')).toContainText('04:00（UTC−7）');
+  // Each choice says its own server's reset.
+  await expect(servers.getByRole('button', { name: '日本' })).toHaveAttribute('title', /04:00.*UTC\+9/);
+  // The menu holds its choices without a scroll: the language choice sits under this one.
+  expect(await servers.evaluate(group => { const menu = group.parentElement!; return menu.scrollHeight <= menu.clientHeight + 1; })).toBe(true);
   await servers.getByRole('button', { name: '日本' }).click();
   await expect(servers.getByRole('button', { name: '日本' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-site-server', 'jp');
-  await expect(page.locator('.site-server-note:visible')).toContainText('04:00（UTC+9）');
   // The server moved; the language did not.
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await page.reload();

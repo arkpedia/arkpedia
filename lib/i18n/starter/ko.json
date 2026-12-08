@@ -190,7 +190,6 @@
   "home:ticker.minutes": "{count, plural, other {#분}}",
   "home:ticker.underMinute": "1분 미만",
   "chrome:settings.server": "게임 서버",
-  "chrome:settings.serverNote": "시계, 일일 초기화, 이벤트, 배너가 이 서버를 따릅니다. 하루는 {hour}:00({offset})에 초기화됩니다.",
   "common:rarity.label": "{count}성",
   "common:scroll.through": "{label} 스크롤",
   "common:scroll.back": "{label} 이전으로 스크롤",

@@ -190,7 +190,6 @@
   "home:ticker.minutes": "{count, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}",
   "home:ticker.underMinute": "меньше минуты",
   "chrome:settings.server": "Игровой сервер",
-  "chrome:settings.serverNote": "Часы, ежедневный сброс, события и баннеры идут по этому серверу. Сутки начинаются в {hour}:00 ({offset}).",
   "common:rarity.label": "{count}★",
   "common:scroll.through": "Прокрутить: {label}",
   "common:scroll.back": "Прокрутить назад: {label}",

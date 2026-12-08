@@ -11,7 +11,7 @@ import { addLanguage, currentMessages, languagesMissing, readAllTranslations, re
   removeLanguage, saveTranslations, updateLanguage } from '../../lib/i18n/languageStore';
 import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '../../lib/i18n/languages';
 import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
-import { sourceHash, translationProblem } from '../../lib/i18n/siteText';
+import { formatMessage, messagePlaceholders, sourceHash, translationProblem } from '../../lib/i18n/siteText';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
 
 /** The account database as the store uses it, on the real migrations. */
@@ -191,6 +191,32 @@ test('every shipped AI translation covers the text layer and fits its English', 
   // A renamed menu is English the shipped text was not made from: it is left for a person.
   const renamed = effectiveMessages({ ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) });
   assert.equal(renamed.find(message => message.key === 'nav:group.database')?.hash, sourceHash('Archive'));
+  for (const code of STARTER_LANGUAGES) {
+    const edits = await starterEdits(code, renamed);
+    assert.equal(edits.some(edit => edit.key === 'nav:group.database'), false, `${code}: the shipped text for "Database" is not a translation of "Archive"`);
+    assert.equal(edits.length, messages.length - 1);
+  }
+});
+
+test('every shipped AI translation can be said: plurals resolve and nothing is left in braces', async () => {
+  for (const code of STARTER_LANGUAGES) {
+    const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
+    for (const message of messages) {
+      // Every count a language may treat differently: one, a few, many, and none.
+      for (const count of [0, 1, 2, 3, 5, 11, 21, 22, 25, 101]) {
+        const params = Object.fromEntries(messagePlaceholders(message.english).map(name => [name, name === 'count' ? count : `<${name}>`]));
+        const said = formatMessage(pack[message.key], params, code);
+        // A # is the count inside a plural; elsewhere it may be a number sign of the text's own.
+        assert.doesNotMatch(said, /\bplural\b/.test(pack[message.key]) ? /[{}#]/ : /[{}]/, `${code} ${message.key} with ${count}: ${said}`);
+        if ('count' in params && /\bplural\b/.test(pack[message.key])) assert.match(said, new RegExp(String(count)), `${code} ${message.key} with ${count}: ${said}`);
+      }
+    }
+  }
+  // The ticker's lines as a Japanese and a Russian reader is given them.
+  const ja = JSON.parse(fs.readFileSync('lib/i18n/starter/ja.json', 'utf8')) as Record<string, string>;
+  const ru = JSON.parse(fs.readFileSync('lib/i18n/starter/ru.json', 'utf8')) as Record<string, string>;
+  assert.equal(formatMessage(ja['home:ticker.annihilation'], { time: formatMessage(ja['home:ticker.days'], { count: 3 }, 'ja') }, 'ja'), '殲滅作戦の終了まであと 3日');
+  assert.deepEqual([1, 3, 5, 21].map(count => formatMessage(ru['home:ticker.hours'], { count }, 'ru')), ['1 час', '3 часа', '5 часов', '21 час']);
 });
 
 /*

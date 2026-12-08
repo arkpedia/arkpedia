@@ -190,7 +190,6 @@
   "home:ticker.minutes": "{count, plural, one {# minute} other {# minutes}}",
   "home:ticker.underMinute": "moins d’une minute",
   "chrome:settings.server": "Serveur de jeu",
-  "chrome:settings.serverNote": "L’horloge, la réinitialisation quotidienne, les événements et les bannières suivent ce serveur. Sa journée recommence à {hour}:00 ({offset}).",
   "common:rarity.label": "{count} étoiles",
   "common:scroll.through": "Faire défiler {label}",
   "common:scroll.back": "Revenir en arrière dans {label}",

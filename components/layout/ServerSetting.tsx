@@ -11,8 +11,10 @@ import { CHROME_TEXT } from './strings';
  * steps through, said in words.
  *
  * Its own setting, apart from the language: a reader can read Japanese and play on Global, and
- * each server keeps its own time and reset. Only servers the site holds a calendar for are
- * offered (lib/account-import/yostar SERVER_IDS).
+ * each server keeps its own time and reset (said on each choice's tooltip; a line of text under
+ * the choices made the menu taller than its popover, and the language choice below scrolled out
+ * of sight). Only servers the site holds a calendar for are offered
+ * (lib/account-import/yostar SERVER_IDS).
  */
 export default function ServerSetting() {
   const t = useSiteText(CHROME_TEXT);
@@ -22,9 +24,9 @@ export default function ServerSetting() {
     <p className="label-tag">{t('settings.server')}</p>
     <div className="site-server-options" role="group" aria-label={t('settings.server')}>
       {SERVER_IDS.map(id => (
-        <button key={id} type="button" className="filter-chip" aria-pressed={id === server} onClick={() => chooseSiteServer(id)}>{common(`server.${id}`)}</button>
+        <button key={id} type="button" className="filter-chip" aria-pressed={id === server} onClick={() => chooseSiteServer(id)}
+          title={t('clock.resetTitle', { server: common(`server.${id}`), hour: String(SERVER_TIME[id].resetHour).padStart(2, '0'), offset: serverOffsetLabel(id) })}>{common(`server.${id}`)}</button>
       ))}
     </div>
-    <p className="hint site-server-note">{t('settings.serverNote', { hour: String(SERVER_TIME[server].resetHour).padStart(2, '0'), offset: serverOffsetLabel(server) })}</p>
   </>;
 }

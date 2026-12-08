@@ -1,4 +1,4 @@
-import type { SiteMessage } from './catalogues';
+import { siteMessages, type SiteMessage } from './catalogues';
 import { editProblem, packVersion, type LanguagePack, type TranslationEdit } from './languageModel';
 import { KNOWN_LANGUAGES, STARTER_LANGUAGES } from './languages';
 
@@ -10,13 +10,17 @@ async function starterPack(code: string): Promise<Record<string, string> | null>
 }
 
 /** A starter pack as edits a new language is created with: AI text, unchecked. An entry the
- *  text layer no longer has, or that no longer fits its English, is left out. */
+ *  text layer no longer has, or that no longer fits its English, is left out. So is one whose
+ *  English the owner changed (a menu renamed in Menu layout): the shipped text translates the
+ *  built-in label, and stored against the new name it would read as a current translation of
+ *  words it was never made from. That string stays missing, for a person. */
 export async function starterEdits(code: string, messages: readonly SiteMessage[]): Promise<TranslationEdit[]> {
   const pack = await starterPack(code);
   if (!pack) return [];
   const known = new Map(messages.map(message => [message.key, message]));
+  const shipped = new Map(siteMessages().map(message => [message.key, message.hash]));
   return Object.entries(pack).map(([key, value]): TranslationEdit => ({ key, value, reviewed: false, origin: 'ai' }))
-    .filter(edit => !editProblem(known, edit));
+    .filter(edit => known.get(edit.key)?.hash === shipped.get(edit.key) && !editProblem(known, edit));
 }
 
 /** A starter pack as an import: what "fill what is missing" lays under a language that already

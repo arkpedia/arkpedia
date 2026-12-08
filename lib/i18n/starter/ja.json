@@ -190,7 +190,6 @@
   "home:ticker.minutes": "{count, plural, other {#分}}",
   "home:ticker.underMinute": "1分未満",
   "chrome:settings.server": "ゲームサーバー",
-  "chrome:settings.serverNote": "時計、デイリーリセット、イベント、スカウトはこのサーバーに合わせます。日付の切り替えは {hour}:00（{offset}）です。",
   "common:rarity.label": "★{count}",
   "common:scroll.through": "{label}をスクロール",
   "common:scroll.back": "{label}を前へスクロール",

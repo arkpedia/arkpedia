@@ -190,7 +190,6 @@
   "home:ticker.minutes": "{count, plural, other {#分鐘}}",
   "home:ticker.underMinute": "不到1分鐘",
   "chrome:settings.server": "遊戲伺服器",
-  "chrome:settings.serverNote": "時鐘、每日重置、活動與尋訪皆以此伺服器為準。每日 {hour}:00（{offset}）重置。",
   "common:rarity.label": "{count}星",
   "common:scroll.through": "捲動瀏覽{label}",
   "common:scroll.back": "向前捲動{label}",
