@@ -71,6 +71,8 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   budget?: SkinBudget;
 }) {
   const officialNames = useOfficialRecordNames();
+  /* A shop's name is "<event> · <shop>": the event by the game's own name in the reader's language. */
+  const shopTitle = (name: string) => { const [event, ...rest] = shopName(name).split(' · '); return [officialNames.eventName(event), ...rest].join(' · '); };
   const [viewing, setViewing] = useState<PlannedSkin | null>(null);
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<ShopOrder>('closing');
@@ -220,14 +222,14 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
         {eventGroups.slice(0, shopLimit).map((group) => {
           const ownedSkins = [...new Map(group.shops.flatMap(row => row.skins).filter(isOwned).map(skin => [skin.id, skin])).values()];
           const ownedLimit = cardLimits[`${group.id}:owned`] ?? CARDS_PER_STEP;
-          return <section key={group.id} className="skin-plan-shop" aria-label={group.name}>
-            <h3 className="section-title skin-plan-event">{group.name}</h3>
+          return <section key={group.id} className="skin-plan-shop" aria-label={officialNames.eventName(group.name)}>
+            <h3 className="section-title skin-plan-event">{officialNames.eventName(group.name)}</h3>
             <div className="skin-plan-shop">
               {group.shops.map(({ shop, skins }) => {
                 const inPlan = shop.skinIds.filter((id) => planned.has(id) && byId.has(id) && !isOwned(byId.get(id)!));
                 const limit = cardLimits[shop.id] ?? CARDS_PER_STEP;
                 const sorted = skins.filter(skin => !isOwned(skin));
-                return <section key={shop.id} className="skin-plan-shop" aria-label={shopName(shop.name)}>
+                return <section key={shop.id} className="skin-plan-shop" aria-label={shopTitle(shop.name)}>
                   <div className="skin-plan-shop-head">
                     <h4>{shopName(shop.name).split(' · ').slice(1).join(' · ') || 'Outfits'}</h4>
                     <span className="hint">{shop.start} – {shop.end}{today ? ` · ${shopCountdown(shop, today)}` : ''}{collectionTimingLabel(shop)}

@@ -39,7 +39,7 @@ export function WelfareCard({ reward, operator, icon, server, now, onPreview, cl
 }) {
   const officialNames = useOfficialRecordNames();
   const preview = freeOperatorPreview(operator, icon);
-  const { task, source, status } = welfareCardFacts(reward, now);
+  const { task, source, status } = welfareCardFacts(reward, now, officialNames.eventName);
   const date = (at: number) => regionalDate(new Date(at).toISOString(), server);
   const lock = claim?.lock;
   return <li className={`free-op-welfare-card lift${claim ? ' has-claim' : ''}${claim?.checked ? ' is-claimed' : ''}`}>

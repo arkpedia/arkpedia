@@ -91,17 +91,22 @@ function isTrail(reward: FreeReward) { return reward.source === 'trail' || (!rew
 export const freeRewardLabel = (reward: FreeReward) => reward.id === 'free:welcome-mail' ? 'New Doctor Orundum mail' : reward.name.replace(/Storyline(?=\d)/g, 'Storyline ');
 
 export type WelfareStatus = { kind: 'upcoming' | 'until'; at: number } | { kind: 'closed' | 'open' };
+/** An event's name as the record has it, for `welfareCardFacts` where no reader's language applies. */
+export const inEnglish = (name: string) => name;
+
 /**
  * What a welfare operator's card says, in the overview and the Free rewards tab alike
  * (components/pulls/FreeOperator.tsx WelfareCard):
  *   - `task`: the row's own requirement, after its kind ("Viy · Event missions (permanent):
  *     Clear 17-13" gives "Clear 17-13"); none when the name carries none;
- *   - `source`: "Record Restoration · <story>", "<event> · permanent", or the event;
+ *   - `source`: "Record Restoration · <story>", "<event> · permanent", or the event, the event
+ *     named by `eventName` (the reader's language on a page, `inEnglish` where the source is
+ *     English or a key);
  *   - `status`: 'upcoming' (opens `at`), 'closed' (no longer obtainable, obtainableWelfare),
  *     'until' (an event's own operator, to `at`), or 'open' (permanent, no end).
  */
-export function welfareCardFacts(reward: FreeReward, now: number): { task: string | undefined; source: string; status: WelfareStatus } {
-  const event = reward.event ?? reward.name;
+export function welfareCardFacts(reward: FreeReward, now: number, eventName: (name: string) => string): { task: string | undefined; source: string; status: WelfareStatus } {
+  const event = eventName(reward.event ?? reward.name);
   const trail = isTrail(reward);
   const requirement = reward.name.includes(': ') ? reward.name.slice(reward.name.lastIndexOf(': ') + 2) : undefined;
   const task = trail && requirement && /^\d+ stars?$/.test(requirement)
@@ -183,7 +188,7 @@ export function eventWelfareOperators(rewards: readonly FreeReward[], href: stri
   const out = new Map<string, EventWelfareOperator>();
   for (const reward of rewards) {
     if (reward.group !== 'Welfare operators' || reward.href !== href) continue;
-    const { task, source } = welfareCardFacts(reward, 0);
+    const { task, source } = welfareCardFacts(reward, 0, inEnglish);
     for (const item of reward.rewards) {
       if (!isOperatorReward(item) || out.has(item.name)) continue;
       out.set(item.name, { name: item.name, rarity: item.rarity ?? 0, task: task ?? null, source, characterId: item.id });

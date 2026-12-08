@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useContentUrl } from '@/lib/content/context';
-import { loadOfficialNames, officialNameLanguage, officialNamesPath, type OfficialNameSlice } from './officialRecordNames';
+import { fullOrShortName, loadOfficialNames, officialNameLanguage, officialNamesPath, type OfficialNameSlice } from './officialRecordNames';
 import { SOURCE_LANGUAGE } from './siteText';
 import { SiteTextContext } from './useSiteText';
 
@@ -15,10 +15,17 @@ export interface OfficialRecordNames {
   outfitByName: (model: string | null | undefined, name: string | null | undefined) => string | null;
   /** A branch's, by the site's branch name. */
   branch: (name: string | null | undefined) => string | null;
+  /** An event's, by the site's name ("[Side Story] Code of Brawl") or the short form a page prints
+   *  ("Code of Brawl"). A short form names the first run, never a rerun. */
+  event: (name: string | null | undefined) => string | null;
+  /** A banner's, for a banner that is one banner on every server; by full or short name too. */
+  banner: (name: string | null | undefined) => string | null;
   /* The name to print: the official one, else the English one given. */
   operatorName: (name: string) => string;
   outfitName: (outfit: { name: string; model?: string | null; skinId?: string | null }) => string;
   branchName: (name: string) => string;
+  eventName: (name: string) => string;
+  bannerName: (name: string) => string;
 }
 
 /* One download per file for the whole visit. */
@@ -31,9 +38,13 @@ function lookups(lang: string, names: OfficialNameSlice | null): OfficialRecordN
   const outfit = (skinId: string | null | undefined) => own(names?.outfits, skinId);
   const outfitByName = (model: string | null | undefined, name: string | null | undefined) => (model && name ? own(names?.outfitNames, `${model} / ${name}`) : null);
   const branch = (name: string | null | undefined) => own(names?.branches, name);
+  const event = fullOrShortName(names?.events);
+  const banner = fullOrShortName(names?.banners);
   return {
-    lang, operator, outfit, outfitByName, branch,
+    lang, operator, outfit, outfitByName, branch, event, banner,
     operatorName: name => operator(name) ?? name,
+    eventName: name => event(name) ?? name,
+    bannerName: name => banner(name) ?? name,
     outfitName: ({ name, model, skinId }) => outfit(skinId) ?? outfitByName(model, name) ?? name,
     branchName: name => branch(name) ?? name,
   };

@@ -10,6 +10,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { getSeasonalChallenge, seasonalFromRelease, SeasonalChallenge } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { countOf } from '@/lib/stages/stageText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * Seasonal Challenge: Contingency Contract Battleplan and the other challenge modes.
@@ -58,6 +59,7 @@ export default function SeasonalPage({ ccb, challenges }: Props) {
 /** One challenge mode: its newest season at hero size, every past one on a rail.
  *  `noun` is singular; countOf picks the number. */
 function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCard[]; noun: string; mark: string | null }) {
+  const officialNames = useOfficialRecordNames();
   if (!cards.length) return null;
   const [latest, ...rest] = cards;
   return (
@@ -73,7 +75,7 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
         </span>
         <span className="explore-hero-text">
           <span className="explore-hero-kind">{latest.label || 'Latest'}</span>
-          <span className="explore-hero-name">{latest.name}</span>
+          <span className="explore-hero-name">{officialNames.eventName(latest.name)}</span>
           <span className="explore-hero-meta">{countOf(latest.count, noun)}</span>
         </span>
       </ContentCardLink>
@@ -90,7 +92,7 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
               </span>
               <span className="score-node-foot">
                 {card.label && <span className="score-node-code">{card.label}</span>}
-                <span className="score-node-name">{card.name}</span>
+                <span className="score-node-name">{officialNames.eventName(card.name)}</span>
               </span>
               <span className="score-node-meta">{countOf(card.count, noun)}</span>
             </ContentCardLink>

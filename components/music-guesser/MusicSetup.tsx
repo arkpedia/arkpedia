@@ -9,6 +9,7 @@ import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import styles from '@/styles/games/song-guesser.module.css';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {
   songs: SongChoice[];
@@ -28,6 +29,7 @@ const CLIP_STARTS: { value: MusicSettings['startPosition']; label: string }[] = 
 ];
 
 export function MusicSetup({ songs, groups, settings, setSettings, asOf, count, ready, start }: Props) {
+  const officialNames = useOfficialRecordNames();
   const [query, setQuery] = useState('');
   const searching = Boolean(query);
   /* Which categories the reader has flipped from their default (closed, or open while
@@ -54,7 +56,7 @@ export function MusicSetup({ songs, groups, settings, setSettings, asOf, count, 
   }, [songs]);
   const musicGroups = groups.filter((group) => counts.has(group.id));
   const needle = normalizeTitle(query);
-  const matches = (group: MusicGroup) => normalizeTitle(`${group.name} ${group.search || ''}`).includes(needle);
+  const matches = (group: MusicGroup) => normalizeTitle(`${group.name} ${officialNames.eventName(group.name)} ${group.search || ''}`).includes(needle);
   const visible = musicGroups.filter(matches);
   const excluded = new Set(settings.excluded);
   const available = (group: MusicGroup) => settings.includeCn || isGlobalGroup(group, asOf);
@@ -105,8 +107,8 @@ export function MusicSetup({ songs, groups, settings, setSettings, asOf, count, 
             selected={selectable.filter(selected).length} total={selectable.length} disabled={!selectable.length}
             onToggle={(enabled) => choose(section.map((group) => group.id), enabled)}>
               <div className={styles.groupChoices}>{items.map((group) => <label key={group.id} className={`check ${styles.groupChoice}`} data-disabled={!available(group)}>
-                <input type="checkbox" aria-label={group.name} checked={selected(group)} disabled={!available(group)} onChange={(event) => choose([group.id], event.target.checked)} />
-                <span>{group.name}<small>{counts.get(group.id)} {counts.get(group.id) === 1 ? 'track' : 'tracks'}{!isGlobalGroup(group, asOf) && <em>CN</em>}</small></span>
+                <input type="checkbox" aria-label={officialNames.eventName(group.name)} checked={selected(group)} disabled={!available(group)} onChange={(event) => choose([group.id], event.target.checked)} />
+                <span>{officialNames.eventName(group.name)}<small>{counts.get(group.id)} {counts.get(group.id) === 1 ? 'track' : 'tracks'}{!isGlobalGroup(group, asOf) && <em>CN</em>}</small></span>
               </label>)}</div>
           </MusicCategory>;
         })}

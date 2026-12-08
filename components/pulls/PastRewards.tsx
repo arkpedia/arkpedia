@@ -122,8 +122,8 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
         return <li key={item.id} className={`pulls-past-row${done ? ' on' : ''}${availability?.ready === false && !done ? ' is-locked' : ''}`}>
           <label className="check pulls-past-check"><input type="checkbox" checked={done} onChange={(event) => setCompleted(group, [item.id], event.target.checked)} /><span className="visually-hidden">{item.name}: claimed</span></label>
           {staged
-            ? <button type="button" className="btn-bare pulls-past-name" aria-expanded={detail === key} onClick={() => setDetail(detail === key ? null : key)}>{officialNames.operatorName(item.name)}</button>
-            : <span className="pulls-past-name">{officialNames.operatorName(item.name)}{availability && <small className="pulls-paradox-requirement">{done ? 'Claimed · ' : availability.ready === true ? 'Ready to play · ' : ''}{availability.label}</small>}</span>}
+            ? <button type="button" className="btn-bare pulls-past-name" aria-expanded={detail === key} onClick={() => setDetail(detail === key ? null : key)}>{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}</button>
+            : <span className="pulls-past-name">{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}{availability && <small className="pulls-paradox-requirement">{done ? 'Claimed · ' : availability.ready === true ? 'Ready to play · ' : ''}{availability.label}</small>}</span>}
           <span className="pulls-past-amount">{done ? '✓' : item.certs && !item.amount ? `${item.certs} yellow certs` : <>
             {layout === 'page' ? <RewardAmount iconOnly resource={group.unit === 'OP' ? 'op' : 'orundum'} amount={item.amount} /> : `${formatNumber(item.amount)} ${group.unit}`}
             {layout === 'page' && group.unit === 'OP' && (sanity === null ? <small title="Some stage costs are missing">Sanity unknown</small> : <RewardAmount iconOnly resource="sanity" amount={sanity} />)}

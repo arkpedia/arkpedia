@@ -13,6 +13,7 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getScoreLines, ScoreLine } from '@/lib/stages/terminal';
 import { actMark } from '@/lib/stages/actMarks';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * Score: the story lines, laid out the way the game's own Terminal lays them out.
@@ -76,6 +77,7 @@ export default function ScorePage({ lines }: Props) {
 }
 
 function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
+  const officialNames = useOfficialRecordNames();
   const contentUrl = useContentUrl();
   const lineRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLSpanElement>(null);
@@ -148,7 +150,7 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
             </span>
             <span className="score-node-foot">
               {node.label && <span className="score-node-code">{node.label}</span>}
-              <span className="score-node-name">{node.name}</span>
+              <span className="score-node-name">{officialNames.eventName(node.name)}</span>
             </span>
             <span className="score-node-meta">
               {node.stages} {node.stages === 1 ? 'stage' : 'stages'}

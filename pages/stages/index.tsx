@@ -14,6 +14,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { getTerminalHome, TerminalHome } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { countOf } from '@/lib/stages/stageText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * Terminal: what is open right now, and the two modes that are always open.
@@ -38,6 +39,7 @@ function daysLeft(end: number, from: number): number {
 }
 
 export default function TerminalPage({ candidates: globalCandidates, latestIs, latestRa, isThemes, raSeasons, now }: Props) {
+  const officialNames = useOfficialRecordNames();
   const { server, schedule } = useRegionalTime();
   const candidates = useMemo(() => regionalCards(globalCandidates, schedule, server), [globalCandidates, schedule, server]);
   // The request's clock first, the reader's (to the minute) after mount.
@@ -100,7 +102,7 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
                         {card.ministory && <MinistoryMark />}
                       </span>
                       <span className="terminal-row-text">
-                        <span className="terminal-row-name">{card.name}</span>
+                        <span className="terminal-row-name">{officialNames.eventName(card.name)}</span>
                         <span className="terminal-row-meta">
                           {countOf(card.count, 'stage')}
                         </span>
@@ -144,6 +146,7 @@ function ended(end: number, server: GameServer): string {
 
 /** The event the board leads with, the way the game leads with it: its art, big. */
 function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live: boolean }) {
+  const officialNames = useOfficialRecordNames();
   const { server } = useRegionalTime();
   return (
     <Link prefetch={false} href={`/stages/content/${card.id}`} scroll={false} className={`terminal-lead${live ? ' live' : ''}`}>
@@ -158,7 +161,7 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
           {card.label ? `${card.label} · ` : ''}
           {live ? 'Open now' : 'Most recent'}
         </span>
-        <span className="terminal-lead-name">{card.name}</span>
+        <span className="terminal-lead-name">{officialNames.eventName(card.name)}</span>
         <span className="terminal-lead-meta">
           {countOf(card.count, 'stage')}
           {card.end
@@ -173,6 +176,7 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
 /** One permanent mode: its newest season, and the way into all of them. `noun` is
  *  singular ("season"); countOf picks the number. */
 function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: string; count: number; noun: string }) {
+  const officialNames = useOfficialRecordNames();
   return (
     <Link prefetch={false} href={`/stages/content/${card.id}`} scroll={false} className="terminal-mode">
       <span className="terminal-mode-art">
@@ -182,7 +186,7 @@ function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: str
       </span>
       <span className="terminal-mode-text">
         <span className="terminal-mode-kind">{kind}</span>
-        <span className="terminal-mode-name">{card.name}</span>
+        <span className="terminal-mode-name">{officialNames.eventName(card.name)}</span>
         <span className="terminal-mode-meta">{countOf(count, noun)} · {countOf(card.count, 'stage')}</span>
       </span>
     </Link>

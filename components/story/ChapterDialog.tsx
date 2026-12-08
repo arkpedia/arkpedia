@@ -3,6 +3,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { chapterRows, readerLink, type Section } from '@/lib/story/storyChapters';
 import type { StoryLink } from '@/lib/story/storyMap';
 import { useState } from 'react';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, writeStoryProgress } from '@/lib/story/storyProgress';
 
 /*
@@ -20,6 +21,7 @@ import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, wri
  */
 export default function ChapterDialog({ link, image, sections, onClose }: { link: StoryLink & { url: string; story: string }; image: { src: string; ratio: number } | null; sections: Section[]; onClose: () => void }) {
   const progress = useStoryProgress();
+  const officialNames = useOfficialRecordNames();
   const status = chapterProgress(progress, link.story, sections);
   const [note, setNote] = useState('');
   const isRead = (index: number) => !!progress[link.story]?.includes(index);
@@ -39,7 +41,7 @@ export default function ChapterDialog({ link, image, sections, onClose }: { link
     </span>
   );
   return (
-    <ImportDialog title={link.title} className="story-chapter-dialog" onClose={onClose}>
+    <ImportDialog title={officialNames.eventName(link.title)} className="story-chapter-dialog" onClose={onClose}>
       <div className="story-chapter-top">
         {image && <ContentImg className="story-chapter-art" src={image.src} alt="" style={{ aspectRatio: String(image.ratio) }} />}
         <div className="story-chapter-head">

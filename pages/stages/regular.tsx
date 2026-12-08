@@ -14,6 +14,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { getRegularTasks, RegularTasks } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { countOf } from '@/lib/stages/stageText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * Regular Tasks: Annihilation and Stationary Security Service.
@@ -176,6 +177,7 @@ const ART_CLASS: Record<string, string | undefined> = {
 /** The back catalogue, at the size the other scenes use for a rail. Crests get a
  *  squarer frame than banner art: an emblem in a 3.12 strip is a sliver. */
 function ModeRail({ cards }: { cards: StageModeCard[] }) {
+  const officialNames = useOfficialRecordNames();
   if (!cards.length) return null;
   const crests = cards.some((c) => c.artKind === 'crest');
   return (
@@ -189,7 +191,7 @@ function ModeRail({ cards }: { cards: StageModeCard[] }) {
               : <span className="score-node-art-none">{card.label || '--'}</span>}
           </span>
           <span className="score-node-foot">
-            <span className="score-node-name">{card.name}</span>
+            <span className="score-node-name">{officialNames.eventName(card.name)}</span>
           </span>
           <span className="score-node-meta">{countOf(card.count, 'stage')}</span>
         </Link>

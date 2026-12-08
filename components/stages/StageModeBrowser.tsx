@@ -11,6 +11,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { fetchAsset } from '@/lib/assets/assetRetry';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {
   cards: StageModeCard[];
@@ -54,6 +55,7 @@ function year(release: string | null): string {
  * arrived, lists the stages that match underneath.
  */
 export default function StageModeBrowser({ cards, counts, now }: Props) {
+  const officialNames = useOfficialRecordNames();
   const contentUrl = useContentUrl();
   const [mode, setMode] = useState('');
   const [search, setSearch] = useState('');
@@ -195,7 +197,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
               <span className="stage-mode-meta">
                 <span className="stage-mode-line">
                   {card.label && <span className="stage-mode-code">{card.label}</span>}
-                  <span className="stage-mode-name">{card.name}</span>
+                  <span className="stage-mode-name">{officialNames.eventName(card.name)}</span>
                 </span>
                 <span className="stage-mode-sub">
                   {MODE_LABELS[card.kind] || card.kind}
