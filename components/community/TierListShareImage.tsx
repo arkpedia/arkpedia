@@ -7,6 +7,8 @@ import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
 import { drawTile, fitText, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
 import { tileImage } from './tierTile';
 import styles from './TierList.module.css';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { officialTileText } from './makerParts';
 
 const WIDTH = 1200;
 const PAD = 24;
@@ -29,7 +31,9 @@ export default function TierListShareImage({ state: initial, byId, onClose }: { 
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState<string>(T.imagePreparing);
   const [retry, setRetry] = useState(0);
-  const rows = state.rows.map((row) => ({ ...row, items: row.items.flatMap((id) => byId.get(id) ?? []) }));
+  const officialNames = useOfficialRecordNames();
+  // The saved image names what the page names: official names in the reader's language.
+  const rows = state.rows.map((row) => ({ ...row, items: row.items.flatMap((id) => byId.get(id) ?? []).map((item) => ({ ...item, ...officialTileText(item, officialNames) })) }));
   const description = rows.map((row, i) => `${T.rowName(row.label, i + 1)}: ${row.items.map((item) => item.name).join(', ') || T.imageEmptyRow}`).join('. ');
 
   useEffect(() => {

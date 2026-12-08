@@ -4,6 +4,7 @@ import type {SavedSkinRating,SkinRatingResult} from '@/lib/polls/skin-ratings';
 import {skinRatingRows,personalRatingRows,SKIN_RATING_PRIOR,type SkinRatingRow} from '@/lib/polls/skin-rating-statistics';
 import {matchesSearch} from '@/lib/search/searchNormalize';
 import {ContentImg} from '@/components/content/ContentImage';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import SkinZoomOverlay from '@/components/skins/SkinZoomOverlay';
 import ImportDialog from '@/components/account/ImportDialog';
@@ -40,6 +41,9 @@ function RatingDistribution({row}:{row:SkinRatingRow}){
 const statisticColumns=[{label:'Median',key:'median'},{label:'Middle 50%',key:''},{label:'Spread',key:'spread'},{label:'Distribution',key:''},{label:'Ratings',key:'ratings'}];
 export default function SkinRatingResults({ownRatings,skins,result,error,onRetry,filters,onChange}:Props){
   const [shown,setShown]=useState(30),[viewing,setViewing]=useState<PollSkin|null>(null),group=filters.group==='operators'?'operators':'skins',display=['tierlist','detailed'].includes(filters.display)?filters.display:'podium';
+  const officialNames=useOfficialRecordNames();
+  /* A row is an outfit or an operator: its official name in the reader's language. */
+  const shownName=(row:SkinRatingRow)=>group==='skins'?officialNames.outfitName({name:row.name,model:row.operator}):officialNames.operatorName(row.name);
   const compact=filters.tierSize==='compact';
   const tierImageSizes=compact?'(max-width: 720px) 72px, 88px':'(max-width: 720px) 45vw, 240px';
   const weighted=filters.weighted!=='off',activeSort=!weighted&&filters.sort==='score'?'mean':filters.sort;
@@ -59,7 +63,7 @@ export default function SkinRatingResults({ownRatings,skins,result,error,onRetry
   const sorted=[...matching].sort((a,b)=>{const av=sortValue(a),bv=sortValue(b);return av===undefined?bv===undefined?a.rank-b.rank:1:bv===undefined?-1:(filters.order==='asc'?av-bv:bv-av)||a.rank-b.rank;});
   const details=(row:SkinRatingRow)=>onChange({detail:row.id});
   const openArt=(row:SkinRatingRow)=>setViewing(skins.find(skin=>skin.id===row.id)??skins.find(skin=>skin.image===row.image&&skin.operator===row.operator)??null);
-  const artwork=(row:SkinRatingRow,size:number)=>row.image&&<button type="button" className={`btn-bare ${styles.rankingArt}`} aria-haspopup="dialog" aria-label={`View full artwork of ${row.name}`} onClick={()=>openArt(row)}><ContentImg src={row.image} width={size} height={size} alt=""/></button>;
+  const artwork=(row:SkinRatingRow,size:number)=>row.image&&<button type="button" className={`btn-bare ${styles.rankingArt}`} aria-haspopup="dialog" aria-label={`View full artwork of ${shownName(row)}`} onClick={()=>openArt(row)}><ContentImg src={row.image} width={size} height={size} alt=""/></button>;
   const viewableSkins=useMemo(()=>{const seen=new Set<string>();const list:PollSkin[]=[];for(const row of matching){const s=skins.find(skin=>skin.id===row.id)??skins.find(skin=>skin.image===row.image&&skin.operator===row.operator);if(s?.image&&!seen.has(s.id)){seen.add(s.id);list.push(s);}}return list;},[matching,skins]);
   const viewingIndex=viewing?viewableSkins.findIndex(s=>s.id===viewing.id):-1;
   const canCycleViewing=viewingIndex>=0&&viewableSkins.length>1;
@@ -88,11 +92,11 @@ export default function SkinRatingResults({ownRatings,skins,result,error,onRetry
         <div className={galleryStyles.catalogue} data-compact={compact||undefined}>
           {entries.map(row=><div className={styles.tile} key={row.id}>
             <button type="button" className={`btn-bare pick-card pick-card-picture ${galleryStyles.art}`} onClick={()=>openArt(row)} disabled={!row.image}
-              aria-haspopup="dialog" aria-label={`View full artwork of ${row.name}`} title={`${row.name} · ${primary(row).toFixed(2)}/10 ${weighted?'weighted':'average'} · ${row.ratings} ratings${weighted?` · Average ${(row.total/row.ratings).toFixed(2)}`:''}`}>
+              aria-haspopup="dialog" aria-label={`View full artwork of ${shownName(row)}`} title={`${shownName(row)} · ${primary(row).toFixed(2)}/10 ${weighted?'weighted':'average'} · ${row.ratings} ratings${weighted?` · Average ${(row.total/row.ratings).toFixed(2)}`:''}`}>
               {row.image?<ResponsiveSkinArtwork src={row.image} alt="" width={220} height={220} sizes={tierImageSizes}/>:<span className={`art-placeholder ${galleryStyles.missing}`}>No artwork</span>}
             </button>
-            <span><button className="btn-bare" onClick={()=>details(row)} aria-haspopup="dialog" aria-label={`${row.name}${group==='skins'?` by ${row.operator}`:''}: show rating statistics`}>{row.name}</button></span>
-            {group==='skins'&&<small>{row.operator}</small>}
+            <span><button className="btn-bare" onClick={()=>details(row)} aria-haspopup="dialog" aria-label={`${shownName(row)}${group==='skins'?` by ${officialNames.operatorName(row.operator)}`:''}: show rating statistics`}>{shownName(row)}</button></span>
+            {group==='skins'&&<small>{officialNames.operatorName(row.operator)}</small>}
             {yourScore(row,{labelled:true,comparison:false})}
           </div>)}
         </div>

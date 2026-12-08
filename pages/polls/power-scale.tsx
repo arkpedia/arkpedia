@@ -13,6 +13,7 @@ import PowerDistributionCurve from '@/components/survey/PowerDistributionCurve';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import ModalDialog from '@/components/ui/ModalDialog';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {
   iconMap: Record<string, string>;
@@ -39,6 +40,7 @@ export default function PowerScale(props: Props) {
 }
 
 function Results({ iconMap }: Props) {
+  const officialNames = useOfficialRecordNames();
   const rows = FINAL_STATS_ROWS;
   const histograms = FINAL_HISTOGRAMS;
   const submissionCount = FINAL_SUBMISSION_COUNT;
@@ -111,10 +113,10 @@ function Results({ iconMap }: Props) {
                         key={r.operator_name}
                         type="button"
                         className="chip results-chip"
-                        title={`${r.operator_name} (avg ${r.mean}) -- click to view distribution`}
+                        title={`${officialNames.operatorName(r.operator_name)} (avg ${r.mean}) -- click to view distribution`}
                         onClick={() => setZoomedRow(r)}
                       >
-                        <Image src={iconMap[r.operator_name]} alt={r.operator_name} width={72} height={72} />
+                        <Image src={iconMap[r.operator_name]} alt={officialNames.operatorName(r.operator_name)} width={72} height={72} />
                       </button>
                     ))}
                   </div>
@@ -148,8 +150,8 @@ function Results({ iconMap }: Props) {
                 {sortedRows.map((r) => (
                   <tr key={r.operator_name}>
                     <td>
-                      <Image src={iconMap[r.operator_name]} alt={r.operator_name} width={28} height={28} />
-                      {r.operator_name}
+                      <Image src={iconMap[r.operator_name]} alt={officialNames.operatorName(r.operator_name)} width={28} height={28} />
+                      {officialNames.operatorName(r.operator_name)}
                     </td>
                     <td>{r.mean}</td>
                     <td>{r.median}</td>
@@ -181,7 +183,7 @@ function Results({ iconMap }: Props) {
             ‹ Back
           </button>
           <div className="boxplot-zoom-header">
-            <Image src={iconMap[zoomedRow.operator_name]} alt={zoomedRow.operator_name} width={48} height={48} />
+            <Image src={iconMap[zoomedRow.operator_name]} alt={officialNames.operatorName(zoomedRow.operator_name)} width={48} height={48} />
             <div>
               <h2 style={{ margin: 0 }}>{zoomedRow.operator_name}</h2>
               <p className="hint" style={{ margin: 0 }}>

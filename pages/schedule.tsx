@@ -59,6 +59,7 @@ import { Skin } from '@/lib/skins/skinTypes';
 import XButton from '@/components/ui/XButton';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { operatorHref } from '@/lib/operators/operatorHref';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const CollabArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
 
@@ -120,6 +121,7 @@ function ScheduleRowLink({ name, bannerName, onOpen, children }: { name: string;
 }
 
 export default function SchedulePage({ events: globalEvents, operators: exportedOperators, skins, eventScenes, eventRows: calendarRows, pullBanners, pullBannerLinks: legacyPullBannerLinks, now: requestNow }: Props) {
+  const officialNames = useOfficialRecordNames();
   /* The release's tables, which the page's props always carry (lib/content/tables.mjs). The
      bundled copies behind them are gone: a page rendered from a newer release read them
      whenever a table was missing, and the banner list alone was 223 KB of the chunk. */
@@ -441,10 +443,10 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                             <Image
                               key={op.name}
                               src={iconPathFor(op.name, op.rarity)}
-                              alt={op.name}
+                              alt={officialNames.operatorName(op.name)}
                               width={30}
                               height={30}
-                              title={op.name}
+                              title={officialNames.operatorName(op.name)}
                               className={`tier-${op.rarity}`}
                             />
                           ))}

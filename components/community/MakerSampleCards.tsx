@@ -4,9 +4,11 @@ import { CHART_STRINGS as CHART } from '@/lib/tier-list/chartStrings';
 import type { MakerSample } from '@/lib/tier-list/makerSamples';
 import { TIER_LIST_STRINGS as TIER } from '@/lib/tier-list/strings';
 import styles from './Polls.module.css';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 function SamplePortrait({ name, image, style }: { name: string; image: string; style?: CSSProperties }) {
-  return <ContentImg className={styles.samplePortrait} src={image} alt={name} title={name} width={40} height={40} style={style} />;
+  const officialNames = useOfficialRecordNames();
+  return <ContentImg className={styles.samplePortrait} src={image} alt={officialNames.operatorName(name)} title={officialNames.operatorName(name)} width={40} height={40} style={style} />;
 }
 
 function SamplePreview({ sample }: { sample: MakerSample }) {

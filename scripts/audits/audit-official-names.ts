@@ -26,9 +26,12 @@ const BASE = process.env.ARKPEDIA_CENSUS_BASE ?? 'http://localhost:3192';
 const OUT = path.join('test-results', 'official-names-census');
 type Kind = 'operator' | 'outfit' | 'branch' | 'event' | 'banner';
 interface Name { english: string; official: string; kind: Kind; operator?: string }
+/* Names the site prints that have no official Japanese name. They only stop a shorter name
+   inside them from counting: "Angelina" in "Angelina the Mellow Wish" is not Angelina. */
+interface Dictionary { names: Name[]; longer: string[] }
 interface Finding { english: string; kind: string; where: string; text: string; attr?: string }
 
-function dictionary(): Name[] {
+function dictionary(): Dictionary {
   const slice = JSON.parse(fs.readFileSync('public/official-names-ja.json', 'utf8')) as { operators: Record<string, string>; outfits: Record<string, string>; branches: Record<string, string> };
   if (!Object.keys(slice.operators).length) throw new Error('public/official-names-ja.json has no names: put data/official-names.json in place and run scripts/build/build-official-names.ts');
   const skins = JSON.parse(fs.readFileSync('data/skins.json', 'utf8')) as { name: string; model: string; skinId?: string }[];
@@ -57,11 +60,17 @@ function dictionary(): Name[] {
     add(name, official, 'banner');
     add(short(name), official, 'banner');
   }
-  return [...out.values()];
+  const longer = new Set<string>(skins.map(skin => skin.name.trim()));
+  for (const rarity of [1, 2, 3, 4, 5, 6]) {
+    const dir = path.join('data', `operators-${rarity}star`);
+    if (fs.existsSync(dir)) for (const file of fs.readdirSync(dir)) if (file.endsWith('.json')) longer.add(file.slice(0, -5));
+  }
+  for (const name of out.keys()) longer.delete(name);
+  return { names: [...out.values()], longer: [...longer].filter(name => name.length >= 4) };
 }
 
 /* Runs in the page: every visible text node and every label attribute. */
-function scan(names: Name[]): Finding[] {
+function scan({ names, longer }: Dictionary): Finding[] {
   const found: Finding[] = [];
   const boundary = (text: string, name: string) => {
     let at = text.indexOf(name);
@@ -87,6 +96,7 @@ function scan(names: Name[]): Finding[] {
       && (name.kind !== 'outfit' || text.trim() === name.english || (!!name.operator && text.includes(name.operator))));
     // The longest name wins: "Mizuki" inside "Mizuki & Caerula Arbor" is not Mizuki.
     hits = hits.filter(hit => !hits.some(other => other !== hit && other.english.length > hit.english.length && other.english.includes(hit.english)));
+    hits = hits.filter(hit => !longer.some(name => name.length > hit.english.length && name.includes(hit.english) && text.includes(name)));
     for (const name of hits) found.push({ english: name.english, kind: name.kind, where: where(element), text: text.trim().slice(0, 120), ...(attr ? { attr } : {}) });
   };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -106,7 +116,7 @@ function scan(names: Name[]): Finding[] {
 }
 
 async function main() {
-  const names = dictionary();
+  const words = dictionary();
   fs.rmSync(OUT, { recursive: true, force: true });
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ headless: true });
@@ -115,6 +125,8 @@ async function main() {
   try {
     for (const route of censusRoutes()) {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      // tsx names the functions inside scan() with a __name helper the page does not have.
+      await context.addInitScript({ content: 'globalThis.__name = (f) => f;' });
       await context.addInitScript(() => {
         localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() }));
       });
@@ -126,7 +138,7 @@ async function main() {
         await page.waitForTimeout(4000);
         await page.mouse.wheel(0, 4000);
         await page.waitForTimeout(1500);
-        const findings = await page.evaluate(scan, names);
+        const findings = await page.evaluate(scan, words);
         total += findings.length;
         for (const f of findings) {
           const place = `${route} | ${f.where.split(' < ')[0]}${f.attr ? ` @${f.attr}` : ''}`;

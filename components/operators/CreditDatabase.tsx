@@ -21,6 +21,7 @@ import { artCreditKind, letterGroup, letterGroupLabel, letterGroupRank, shortArt
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { matchesSearch } from '@/lib/search/searchNormalize';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /** The page's data, as getStaticProps hands it over: the credits, and the request's clock. */
 export type CreditPageProps = CreditDatabaseData & { now: number };
@@ -46,6 +47,7 @@ interface Shown { name: string; entries: CreditEntry[]; total: number }
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function CreditDatabase({ people, uncredited, operators, now, kind }: CreditPageProps & { kind: CreditKind }) {
+  const officialNames = useOfficialRecordNames();
   const voices = kind === 'voice-actors';
   const title = voices ? 'Voice actors' : 'Artists';
   const noun = voices ? 'voice actor' : 'artist';
@@ -161,15 +163,15 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
     const op = byName.get(entry.name);
     const tier = op?.rarity ? ` tier-${rarityLevel(op.rarity)}` : '';
     const cnOnly = op && !isReleasedAt(op, clock);
-    const label = voices ? entry.credits.join(' · ') : entry.credits.map(shortArtCredit).join(' · ');
+    const label = voices ? entry.credits.join(' · ') : entry.credits.map(credit => officialNames.outfitByName(entry.name, credit) ?? shortArtCredit(credit)).join(' · ');
     return (
       <li key={entry.name}>
-        <Link prefetch={false} className="credit-op" href={operatorHref(entry.name, voices ? 'voiceLines' : 'artwork')} title={`${entry.name}: ${entry.credits.join(', ')}`}>
+        <Link prefetch={false} className="credit-op" href={operatorHref(entry.name, voices ? 'voiceLines' : 'artwork')} title={`${officialNames.operatorName(entry.name)}: ${entry.credits.join(', ')}`}>
           <span className={`credit-op-art${tier}`}>
             {op?.icon ? <ContentImg src={op.icon} alt="" width={48} height={48} /> : <span className="art-placeholder">No art yet</span>}
           </span>
           <span className="credit-op-text">
-            <span className="credit-op-name">{entry.name}</span>
+            <span className="credit-op-name">{officialNames.operatorName(entry.name)}</span>
             <span className="credit-op-credit">{label}{cnOnly ? <span className="credit-op-cn"> · CN only</span> : null}</span>
           </span>
         </Link>

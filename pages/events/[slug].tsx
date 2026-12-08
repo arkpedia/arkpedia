@@ -99,6 +99,7 @@ import { useEventEntranceArt } from '@/lib/events/eventEntranceContext';
 import EventStartTimesDialog from '@/components/schedule/EventStartTimesDialog';
 import { managedPages } from '@/lib/page-visibility/settings';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 
 interface Props {
@@ -177,10 +178,12 @@ function Words({ text }: { text: string }) {
  *  operator quick preview (the gacha simulator's pop-up). `children`: the lines under the name. */
 function OperatorTile({ name, rarity, size = 52, onPreview, children }: { name: string; rarity: number; size?: number; onPreview: (item: OperatorPreviewItem) => void; children?: ReactNode }) {
   const icon = iconPathFor(name, rarity);
-  return <button type="button" className="btn-bare event-detail-featured-op" aria-haspopup="dialog" aria-label={`${name}: operator preview`}
+  const officialNames = useOfficialRecordNames();
+  const shown = officialNames.operator(name);
+  return <button type="button" className="btn-bare event-detail-featured-op" aria-haspopup="dialog" aria-label={`${shown ?? name}: operator preview`}
     onClick={() => onPreview({ name, icon, rarity })}>
     <Image src={icon} alt="" width={size} height={size} className={`tier-${rarity}`} />
-    <span>{name}</span>
+    <span lang={shown ? officialNames.lang : undefined}>{shown ?? name}</span>
     {children}
   </button>;
 }
@@ -268,6 +271,7 @@ export default function EventDetailPage({
   const pageMusic = useReleaseTable<PageMusicTable>('page-music');
   const { server, schedule, globalSchedule } = useRegionalTime();
   const regionalWindow = schedule?.events?.[name];
+  const officialNames = useOfficialRecordNames();
   // The event's and its banner's official name and key art in the reader's LANGUAGE, where the
   // game has them (lib/i18n/officialMaterial.ts). The server above moves the dates only. Links,
   // keys and saved data keep the English name.
@@ -565,14 +569,14 @@ export default function EventDetailPage({
                 {skin.image && (
                   <ResponsiveSkinArtwork
                     src={skin.image}
-                    alt={skin.name}
+                    alt={officialNames.outfitName(skin)}
                     width={480}
                     height={360}
                     sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 230px"
                   />
                 )}
               </div>
-              <span className="event-detail-skin-name">{skin.model ? `${skin.model} — ${skin.name}` : skin.name}</span>
+              <span className="event-detail-skin-name" lang={officialNames.outfit(skin.skinId) ?? officialNames.outfitByName(skin.model, skin.name) ? officialNames.lang : undefined}>{skin.model ? `${officialNames.operatorName(skin.model)} — ${officialNames.outfitName(skin)}` : officialNames.outfitName(skin)}</span>
               {prices.length > 0 ? (
                 <span className="hint">
                   <PriceDisplay prices={prices} />

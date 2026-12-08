@@ -16,6 +16,7 @@ import { operatorHref } from '@/lib/operators/operatorHref';
 import SkillRank from './SkillRank';
 import PreviewArtwork from './PreviewArtwork';
 import { StatReadout } from './OperatorStatsPanel';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 export type OperatorPreviewItem = Pick<PulledItem, 'name' | 'icon'> & { rarity: number; build?: Owned; rosterContext?: boolean; support?: SupportUnit; initialSkill?: number };
 
@@ -44,6 +45,10 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const [selectedSkill, setSelectedSkill] = useState(0);
   const [selectedModule, setSelectedModule] = useState(0);
   const [selectedStage, setSelectedStage] = useState(0);
+  const officialNames = useOfficialRecordNames();
+  // Display only: the fetch, the art path and the link keep the English name.
+  const shownName = officialNames.operatorName(item.name);
+  const shownBranch = details?.branch ? officialNames.branchName(details.branch) : null;
   const skillPanel = usePanelFloor(item.name);
   const modulePanel = usePanelFloor(item.name);
   useEffect(() => {
@@ -90,15 +95,15 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const content = (
       <div className="modal-box gacha-pull-preview" onClick={(event) => event.stopPropagation()}>
         <div className="gacha-pull-preview-header">
-          <div><span className="gacha-pull-preview-rarity"><Rarity n={rarityLevel(item.rarity)} /> Operator{details?.className ? ` · ${details.className}` : ''}{details?.branch ? ` / ${details.branch}` : ''}</span><h2 id="gacha-pull-preview-title">{item.name}</h2></div>
+          <div><span className="gacha-pull-preview-rarity"><Rarity n={rarityLevel(item.rarity)} /> Operator{details?.className ? ` · ${details.className}` : ''}{shownBranch ? ` / ${shownBranch}` : ''}</span><h2 id="gacha-pull-preview-title" lang={officialNames.operator(item.name) ? officialNames.lang : undefined}>{shownName}</h2></div>
           <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label="Close operator preview" />
         </div>
         <div className="gacha-preview-body">
           <div className="gacha-preview-portrait">
-            <PreviewArtwork src={art} alt={`${item.name} base artwork`} />
+            <PreviewArtwork src={art} alt={`${shownName} base artwork`} />
             <Link className="gacha-preview-link" href={operatorHref(item.name, null)}>View operator page ↗</Link>
           </div>
-          <div className="gacha-preview-data" role="region" aria-label={`${item.name} operator details`} tabIndex={0}>
+          <div className="gacha-preview-data" role="region" aria-label={`${shownName} operator details`} tabIndex={0}>
             {item.support&&<section className="gacha-preview-section" aria-label="Equipped support build">
               <h3>Equipped support</h3>
               <p>E{item.support.elite} Lv{item.support.level}{item.support.potential?` · Potential ${item.support.potential}`:''}</p>

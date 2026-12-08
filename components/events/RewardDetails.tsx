@@ -11,6 +11,7 @@ import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { VIDEOS_COMING_SOON } from '@/lib/selectors/videosComingSoon';
 import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { combinedRecommendation, pointLabel, rankByRecommendation, type Recommendation } from '@/lib/selectors/scoring';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
   /** howToUseVideoId: Kukkikaze's How to Use video, set by the selector guide only (lib/selectors/howToUse.ts). */
@@ -26,6 +27,7 @@ const Details = createContext<{ tickets: Record<string, ResolvedTicket>; open: (
 /** One native modal handles packs and their tickets. Browser focus containment, Escape,
  * scroll locking and restoring the original card keep both desktop and phone usable. */
 export function RewardDetailsProvider({ tickets, children, recommendations, recommendationNote, recommendationSettings, onPreviewOpenChange }: { tickets: Record<string, ResolvedTicket>; children: ReactNode; recommendations?: Record<string, Recommendation>; recommendationNote?: string; recommendationSettings?: ReactNode; onPreviewOpenChange?: (open: boolean) => void }) {
+  const officialNames = useOfficialRecordNames();
   const [stack, setStack] = useState<Detail[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsHeight, setSettingsHeight] = useState<number | undefined>();
@@ -80,17 +82,17 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
     const videos = comingSoon || items.some(op => op.howToUseVideoId);
     return <div className="event-selector-operators">
             {items.map(op => { const score = recommendations?.[op.name]; const breakdown = score ? `${score.complete ? "Recommendation" : "Available subtotal (rating data missing)"}: ${pointLabel(score.total)}. ${score.lines.map(line => `${line.label}: ${pointLabel(line.points)}`).join("; ")}` : undefined; return <div key={op.name} className="event-selector-cell">
-              <button type="button" className="btn-bare event-selector-operator" aria-haspopup="dialog" title={breakdown} aria-label={`${op.name}: operator preview${score ? `, ${breakdown}${score.owned ? ", already owned" : ""}` : ""}`}
+              <button type="button" className="btn-bare event-selector-operator" aria-haspopup="dialog" title={breakdown} aria-label={`${officialNames.operatorName(op.name)}: operator preview${score ? `, ${breakdown}${score.owned ? ", already owned" : ""}` : ""}`}
               onClick={() => setOperatorPreview({ name: op.name, icon: op.iconPath, rarity: 6 })}>
               <span className="selector-portrait"><Image src={op.iconPath} alt="" width={56} height={56} />
               {score && <span className={`selector-score selector-score-${score.tone}`} aria-hidden="true">{pointLabel(score.total)}</span>}
               </span>
-              <span>{op.name}</span>
+              <span lang={officialNames.operator(op.name) ? officialNames.lang : undefined}>{officialNames.operatorName(op.name)}</span>
             {score?.owned && <span className="selector-owned">Owned</span>}
             </button>
               {op.howToUseVideoId
-                ? <a className="selector-howto" href={`https://www.youtube.com/watch?v=${encodeURIComponent(op.howToUseVideoId)}`} target="_blank" rel="noopener noreferrer" aria-label={`How to use ${op.name} (YouTube video by Kukkikaze)`}>How to use <span aria-hidden="true">▶</span></a>
-                : comingSoon ? <span className="selector-howto-none selector-howto-soon">Coming soon<span className="visually-hidden">: a How to use video for {op.name}</span></span>
+                ? <a className="selector-howto" href={`https://www.youtube.com/watch?v=${encodeURIComponent(op.howToUseVideoId)}`} target="_blank" rel="noopener noreferrer" aria-label={`How to use ${officialNames.operatorName(op.name)} (YouTube video by Kukkikaze)`}>How to use <span aria-hidden="true">▶</span></a>
+                : comingSoon ? <span className="selector-howto-none selector-howto-soon">Coming soon<span className="visually-hidden">: a How to use video for {officialNames.operatorName(op.name)}</span></span>
                 : videos && <span className="selector-howto-none" aria-hidden="true" />}
             </div>; })}
           </div>;
@@ -167,9 +169,12 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
 
 export function RewardClick({ name, className, children }: { name: string; className: string; children: ReactNode }) {
   const details = useContext(Details);
+  const officialNames = useOfficialRecordNames();
+  // An operator given as a reward reads its official name; the key stays the English name.
+  const shown = officialNames.operatorName(name);
   const ticket = details?.tickets[name];
-  if (!ticket) return <span className={className} title={name}>{children}</span>;
-  return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={name} aria-label={`${name}: selectable operators`} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;
+  if (!ticket) return <span className={className} title={shown}>{children}</span>;
+  return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={shown} aria-label={`${shown}: selectable operators`} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;
 }
 
 export function PackButton({ pack, source, children, framed = true }: { pack: CosmeticPack; source: string; children: ReactNode; framed?: boolean }) {

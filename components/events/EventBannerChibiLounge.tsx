@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Image from '@/components/content/ContentImage';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
 import {
   chibiActivities,
@@ -124,6 +125,7 @@ export default function EventBannerChibiLounge({
   layout?: 'lounge' | 'compact' | 'paired';
   onStatusChange?: (hint: string | null) => void;
 }) {
+  const officialNames = useOfficialRecordNames();
   const containerRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -340,7 +342,7 @@ export default function EventBannerChibiLounge({
                   type="button"
                   className="btn-bare event-dorm-chibi-fallback"
                   onClick={() => handleTap(op.name)}
-                  aria-label={`${op.name} chibi — tap to interact`}
+                  aria-label={`${officialNames.operatorName(op.name)} chibi — tap to interact`}
                 >
                   <Image src={op.iconPath} alt="" width={52} height={52} className={`tier-${op.rarity}`} />
                 </button>
@@ -348,7 +350,7 @@ export default function EventBannerChibiLounge({
                 <div className="event-banner-chibi-canvas">
                   <ChibiCanvas
                     model={op.model}
-                    label={op.name}
+                    label={officialNames.operatorName(op.name)}
                     animation={actor.clip}
                     onAnimationChange={NOOP}
                     onAnimationsChange={(values, durations) => registerAnimations(op.name, values, durations)}
@@ -368,7 +370,7 @@ export default function EventBannerChibiLounge({
             </div>
             {layout === 'paired' ? (
               <span className="event-banner-chibi-label" aria-live="polite">{statusHint ?? 'Tap to interact'}</span>
-            ) : <span className="event-banner-chibi-label">{op.name}</span>}
+            ) : <span className="event-banner-chibi-label" lang={officialNames.operator(op.name) ? officialNames.lang : undefined}>{officialNames.operatorName(op.name)}</span>}
           </div>
         );
       })}
