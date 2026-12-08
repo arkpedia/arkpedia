@@ -1,0 +1,499 @@
+{
+ "char_003_kalts": {
+  "s2:1g1kln7v1xh": "Very fast-charging skill that acts as a pseudo-centurion with the penalty of taking 2 deployment slots away from the team. Fantastic for newbies, mid-game or even late-game players to still use today.",
+  "s3:1ccfwso5ror": "A wonderful skill at providing high single-target true damage while also stalling out hard-hitting enemies by granting Mon3tr increased DEF. A must-master skill."
+ },
+ "char_010_chen": {
+  "s2:j7mrb1v2s": "The spammier-skill of Ch'en. It has not survived very well to be relevant in Arknights today, so this is a luxury mastery. Come back to this when you have nothing else in mind to build.",
+  "s3:h6hr0wd20x": "The 'cool' skill of Ch'en. It was the first skill to introduce being invulnerable (unable to be hit) while it's active. Like Skill 2, it has not maintained relevancy in Arknights today, so it's also a luxury mastery. Come back to this when you have nothing else in mind to build."
+ },
+ "char_017_huang": {
+  "s2:fmlb653qpv": "Main skill for Blaze. Good for AFK purposes or trusting in her laneholding abilities."
+ },
+ "char_1012_skadi2": {
+  "s1:28y3t9ut7dx": "This skill allows the damage taken by allies to be soaked up by Skadi as she increases her HP, helping to keep everyone alive for longer.",
+  "s2:16iwvq662jm": "The AFK skill of Skadi that providing constant healing and ATK increase for the team in range. Convenient and easy to use as long as she is kept away from danger.",
+  "s3:sbe1estenb": "The true damage skill of Skadi that hits all enemies within range. Also provides a higher on-demand buff to allies in range."
+ },
+ "char_1013_chen2": {
+  "s3:95zrivkjs": "Ch'en's best skill, having big range, ignoring DEF of enemies as well. It is a very worthy skill to give masteries for and use actively. Bear in mind the deployment cost of Ch'en."
+ },
+ "char_1014_nearl2": {
+  "s2:1nt6zsn34u9": "Nearl's helidrop skill, allowing a monetary stun, giving initial shields and giving a strong 1v1 duel. This skill has survived to be more desirable for more active fights in the game.",
+  "s3:139bqtr3b3": "Nearl's true damage skill that give an additional sword to block, sustain some damage, while hitting a single target with high true damage. The skill was elevated at the time of release with minimal true damage options. With more choices and elemental damage thereafter, it's not stood the test of time. Consider this skill second."
+ },
+ "char_1016_agoat2": {
+  "s1:136a1wjmaoi": "While this is considered the AFK skill of Eyjafjalla, it does have one of the best consistent elemental healing. Master this when you don't have other building priorities.",
+  "s3:7m9ltpeuim": "Eyjafjalla's best skill, providing map-wide healing no matter where your units are. There's much to gain from giving masteries to this."
+ },
+ "char_1019_siege2": {
+  "s3:j07alwwbcm": "The primary skill for Vina Victoria that can deal high true damage to multiple enemies. There may be some difficulty to using this skill to its best due to needing as many lions to spawn as possible for a higher damage. It is still however the one to master if using Vina Victoria."
+ },
+ "char_1020_reed2": {
+  "s2:11djjcde1dr": "This skill is suited for higher HP harder to kill enemies. If the enemies are 'sandwiched' between two operators receiving the flame circles, it will causes high arts damage.",
+  "s3:26vcqivyafu": "This skill is suited for weaker enemies and bigger crowds. The explosion damage can scatter and wipe away large waves while also providing a bigger Arts Fragility."
+ },
+ "char_1023_ghost2": {
+  "s2:89cylwi7k7": "Skill 2 gives Specter increased ATK while not being able to be killed till the end of her skill. Immortality is very powerful, making this the main skill.",
+  "s3:1w665p508j7": "Skill 3 could allow Specter to dish a very high damage against a high HP enemy due to the enemy HP-percentage dependent nature. The skill could be less survivable or lasting shorter than Skill 2 however, hence the sub priority."
+ },
+ "char_1026_gvial2": {
+  "s2:8oam3ckig2": "The second skill of Gavial is wonderful to have due to the big range and damage it gives. The pseudo-puller nature may also provide some unique ways of clearing stages.",
+  "s3:1u200iwtsvk": "The priority skill of Gavial, the ability to have 5 block while also absorbing enemies damage is rare in the game. Combined with great damage, it is a worthy skill to master."
+ },
+ "char_1028_texas2": {
+  "s2:208msvyrbsz": "An awesome skill to master right after Skill 3 due to its on-demand RES debuff and supplementary damage. Fantastic for arts-damage centric teams.",
+  "s3:maa7r75051": "The highly-used skill of Texas that provides on-demand stun and damage. Super easy to use and seen as a panic button when things go wrong. One of the best masteries to enjoy."
+ },
+ "char_1029_yato2": {
+  "s1:5srwbzwol6": "The specialty of this skill is providing high hit-count through the skill duration rather than damage. A decent luxury mastery to consider.",
+  "s2:1io46egjiq": "One of two bread-and-butter's of Yato. Hard-hitting slices against most enemies instant killing or just peeling a big amount of HP.",
+  "s3:maxg3kezct": "A brilliant skill that can deal with larger waves of mobs, larger sized bosses or even to hit the air as the second skill can't. Both Skill 2 and 3 are great to master so it will depend on your personal needs to see what to prioritise first."
+ },
+ "char_103_angel": {
+  "s3:1c257mfhqtf": "This is still Exusiai's best skill after many years of Arknights. If the damage output isn't doing good, remember to buff Exusiai's ATK."
+ },
+ "char_1031_slent2": {
+  "s2:11bilqevpm": "Silence Skill 2 is a stronger version of Original Medic Silence, providing on-demand healing and also Sanctuary to keep allies more alive. Not necessary to master, but okay for Silence mains.",
+  "s3:u5yphzjw8l": "Silence's third skill can provide an extended playtime for a specific operator, whether to prolong their skill use or hold out an elite or boss for longer. Needs to only be considered for special strategies."
+ },
+ "char_1032_excu2": {
+  "s1:eqkkbclz8r": "This will be a luxury mastery. Only to be used by Executor 'mains' who wants him to be AFK.",
+  "s3:1k5pvqdv3gb": "Executor's main skill that can deal a big amount of damage in True AOE fashion. If enemies bypass him, deactivate or have the skill to end for a respectable-sized explosion too."
+ },
+ "char_1033_swire2": {
+  "s2:13fsa4vbtb5": "The AFK skill of Swire. The utility isn't necessarily very high due to it being a single-target slow. Swire is more often used for her talent rather than her skills, hence it may not be necessary to master this unless you want the heightened damage.",
+  "s3:aku82dbdy8": "An alternative skill of Swire. This should be chosen if you want a more controlled version of her skill, being able to choose when to pour out damage in a singular instance. Once again, Swire's talents are preferred so mastery for either skills are not necessary and instead should be flavour picks."
+ },
+ "char_1034_jesca2": {
+  "s3:2dh1bm515zv": "The go-to skill of Jessica, giving you a stunnable shield that can also change the direction of where she fires at during the skill duration. The skill is mainly used for supportive damage while also having higher defence and also block count."
+ },
+ "char_1035_wisdel": {
+  "s2:1qnouppxsvc": "A multi-target skill together with the shockwaves meaning even more targets. Good at wave clearance and a faster skill at charging. May find more control with this skill because of being able to deactivate. Not a must to master, but is a good skill to switch to at times away from Skill 3.",
+  "s3:21mh52ooo0u": "It's the best skill that wipes the map clean. What more can you ask for? (Also the crystals add more damage, camouflages W'isadel while also being a good bait, even better)"
+ },
+ "char_1038_whitw2": {
+  "s3:ryrr286vil": "Lappland's iconic skill that allows her wolves to fly through the map, locking onto enemies to kill them before moving on. High damage on top of continuous arts damage at where the wolves are. Fun and easy to use, a must-build."
+ },
+ "char_1039_thorn2": {
+  "s2:k6ppjq1v4c": "The bread-and-butter of Thorns that is easy to use, having high AOE damage, also damage over time which is great against hit-count required enemies. If healing is desired, this skill also provides it at a massive range with no target limit.",
+  "s3:pasa0jinyw": "This skill should only be mastered by Thorns 'mains'. One of the hardest skill to show off in the game as it requires good positioning of other units. When used well, it does have a high damage area and also debuff. Only consider this when you've understood the skill."
+ },
+ "char_1040_blaze2": {
+  "s2:712qldez2i": "Blaze's 2nd skill has good arts  damage while having movement speed down and also burn elemental damage. You will need to supplement her a medic to sustain her",
+  "s3:8yzvolr1pe": "Blaze's technical main skill that can push out a lot of damage especially with Yu. Without Yu, it can still be decent. Due to its restrictive nature, it is relegated to a sub priority."
+ },
+ "char_1041_angel2": {
+  "s2:1msggf8h7di": "This skill allows for Exusiai to be a soloist, or have a buddy to beef up her ASPD. Extremely high damage that also splashes onto multiple enemies while also having a shield that keeps her well and alive. Excellent skill to master.",
+  "s3:1k466thy5bv": "This skill has less survivability than the second but has a slightly higher damage ceiling than the second. When deemed necessary, the ability to redeploy another unit can provide brilliant strategies in solving stages. While Skill 2 generally sees more uses than Skill 3, Skill 3 nonetheless still sees a lot of uses, making it great to master right after finishing Skill 2."
+ },
+ "char_1042_phatm2": {
+  "s2:2u57261fol": "Bread-and-butter skill, almost always good. Use it for strategic or panic-like gameplay.",
+  "s3:19cugw71ldw": "With few enemies with elemental resistance, it's a great burst skill to use to clear the weakest to strongest enemies. You may M3 this right after the second skill."
+ },
+ "char_1043_leizi2": {
+  "s1:ibshl6bd6k": "When congregating enemies into the same tile of Leizi, this skill is very good at dealing high damage to them.",
+  "s2:oy2tlx1ygu": "The easiest skill to use of Leizi that has a wide range and giant damage due to its powerful ramp-up. Focus on this first.",
+  "s3:268xwl2tmjz": "While this skill also has high damage, it needs good maps or Nasti to allow for the lightning walls to ripple often to allow maximal damage. Master this once you've understood how to best use this skill."
+ },
+ "char_1044_hsgma2": {
+  "s2:59kxii3nb7": "An adored skill for its AFK nature, survivability, low SP cost and delicious AOE damage. Fantastic skill to master.",
+  "s3:c7bfoaiset": "Use the first phase of the skill in most instances to simply deal widespread damage while going into the second when more damage is called for or to protect your units from dying, redeploying her again after. Extremely versatile, strong skill that you will want to master."
+ },
+ "char_1045_svash2": {
+  "s2:2aspmc3ukje": "Skill 2 lowers the DP cost of your units while letting them have on-demand burst damage and cold or freeze when deployed. Good to use for people who enjoy highly active gameplay.",
+  "s3:shv90iqogh": "Skill 3 swaps the DP cost of the highest and lowest operator, while allowing Silverash and a chosen unit to dish out high damage for the skill duration. Good for people who wants something easier, or less clicky to use while still bearing high damage."
+ },
+ "char_1046_sbell2": {
+  "s2:mvqrapwpli": "The poster skill of Pramanix being the queen of AFK. Once activated, it's slow, freeze and big damage all-in-one. If close to the blue box, it also serves as a safeguard to prevent most ground enemies from entering.",
+  "s3:20617gxevpc": "The burst skill of Pramanix. Time it when lots of enemies are in range to lure them while also dishing out the needed arts damage. Stronger than Skill 2 when casting the full duration of skill damage, but has less utility to be combined with."
+ },
+ "char_1047_halo2": {
+  "s3:yvu73j80tn": "This skill is good at locking-on to enemies, meaning not switching away until they've been killed. Damage may not be impressive in all scenarios, so do use this skill in situations where it seems best."
+ },
+ "char_1050_chen3": {
+  "s2:1x199u10jy0": "Ch'en's Skill 2 has the ability to not receive damage on its first phase. It clears waves of medium to easy mobs, or dish big damage onto elite and bosses. A disadvantage is the final landing position being in an undesirable spot. Otherwise, a great skill to also have Mastery 3 for.",
+  "s3:10ckfv0adv5": "The dragon can be used for map-wide damage or concentrated areas. However, even on maps where the dragon may not be maximised, Ch'en personal multi-target damage is equally big. Great against all types of enemies."
+ },
+ "char_1051_headb2": {
+  "s2:1yy7b3u6kpv": "The golden AFK skill of Zima, activate it infinitely and it will provide massive multi-target physical damage. It also creates a tankier version of Zima that can withstand hard hitting enemies.",
+  "s3:ezxqzulg3o": "This skill requires conditions to be met in order to use it well such as a large boss and the existence of numerous high ground tiles. Tricky skill to use to dish out the maximum damage."
+ },
+ "char_1052_kalts2": {
+  "s2:2f7hrmv1aao": "The main skill of Kal'tsit. This skill has massive true damage per shot and slows the enemies down. It also supplements healing to allies in range. Easy and strong to use.",
+  "s3:11ug86u0squ": "This skill allows for redeployment of units but has no damage provided by Kal'tsit, only higher healing. It could allow for some smart strategies but will not find use in many stages, only for select few that could appreciate it."
+ },
+ "char_112_siege": {
+  "s1:1k92fiv09ke": "There's no masteries to consider here... 😞"
+ },
+ "char_113_cqbw": {
+  "s2:1x8kcor1s8o": "This skill can allow you to stun enemies with regularly placed mines. However, the interval can be seen as too slow in modern Arknights, and fast moving enemies can slip past too. Master this if you'd like to 'main' W.",
+  "s3:xryb5fo8hv": "If enemies are clumped together in a singular tile, this skill is very good at causing a mass wipeout. Not easy to make it look good. Master only if 'maining' W."
+ },
+ "char_134_ifrit": {
+  "s2:ifsz3henc3": "Cozy AFK skill, despite numerous stages perhaps not utilising Ifrit's range to the fullest, allow for at least 2 tiles of hitting her skill and you can still enjoy the AOE, the DEF debuff as well as RES down from her talent.",
+  "s3:2bl8t86ql32": "If her talent isn't enough to lower the enemies' RES as you may need, this skill comes into play. The second M3 to consider after her second skill."
+ },
+ "char_136_hsguma": {
+  "s1:24ykevtlu9u": "You do not have to provide masteries for her, her skills are all good to use without. But do so if you really enjoy Hoshiguma"
+ },
+ "char_147_shining": {
+  "s1:1k92fiv09ke": "There's no masteries to consider here... 😞"
+ },
+ "char_1502_crosly": {
+  "s3:21sd60zrycp": "Crownslayer's skill has a caveat where you want her module terribly to make it work well. Once you have it, it can allow for perma-stun on skill on several targets, which is a great utility to have. A worthy mastery."
+ },
+ "char_172_svrash": {
+  "s3:29of9j1yxnc": "This is Silverash's main skill that dishes out the most damage."
+ },
+ "char_179_cgbird": {
+  "s3:52lh3njsgg": "The ultimate skill for raising the RES of all allies in range. Combined with Nightingale's talent, it holds off hard-hitting arts damage from enemies while providing stronger healing if necessary."
+ },
+ "char_180_amgoat": {
+  "s2:clv8nddlh6": "Mastery 1 provides an extra charge which simply means an easier time and bombarding enemies who may need the third charge.",
+  "s2:pdlyflcfr8": "Once you've done the burst Skill 3, you can return to this skill to lower the SP cost and enhance its damage output even more.",
+  "s3:1uaqxi9kbhq": "The main skill for Eyjafjalla in modern times due to the large range and still promisingly high damage output."
+ },
+ "char_188_helage": {
+  "s1:48quhxqy5z": "Please play Arknights: Endfield for Pogranichnik instead"
+ },
+ "char_197_poca": {
+  "s2:22pqwxcmr24": "This skill is purely for damage purposes and due to its long skill duration and charge, it tends to only be used once in a short stage. Time it at the time you wish to inflict bigger damage on heavier enemies.",
+  "s3:2fl601tg7zc": "This skill is for utility and supportive damage. The bind time is decently long and could lead to cool, enjoyable strategies. Requires brain to give you satisfaction!"
+ },
+ "char_2012_typhon": {
+  "s2:2kohtbjzs0": "The easier, comfortable skill of Typhon. It is AFK and provides frequent stun utility onto two enemies. Not great against high enemy counts, but fantastic at assisting against elites.",
+  "s3:yta1ayerfe": "This skill is a little harder than Skill 2 due to the first kill locking a target spot against the enemies. When used well, it can provide a lot more damage than Skill 2. Master this afterwards if you use Typhon actively."
+ },
+ "char_2013_cerber": {
+  "s2:1xps22zj5na": "This skill has aged very well. Fantastic against high DEF enemies due to her uncapped scaling in damage."
+ },
+ "char_2014_nian": {
+  "s2:20ect1kl1ed": "Nian's best skill to increase her own defence and block count, while being able to silence the enemies hitting her. It's the only skill that may find use for loving Nian mains."
+ },
+ "char_2015_dusk": {
+  "s1:3uzlqz2o59": "This skill should be only considered if you want to use an AFK version of Dusk. It does have big splash radius which can be helpful, but it is still a luxury mastery.",
+  "s2:f837n18rq9": "The wide range of arts damage is appreciated but has too much competition with other giant damage dealers. Masteries to only be given by Dusk 'mains'.",
+  "s3:fl72qn8q3p": "Dusk's technical main skill. It has a major downside of being slow to charge and not great on damage, but if used well it can stall enemies and even bosses. It does not have much serious use cases today, so only give masteries if you are set on using Dusk in your teams."
+ },
+ "char_202_demkni": {
+  "s1:12fleneumu6": "M1 gives an extra charge that can help to give more burst healing when needed. Big upgrade for cheap.",
+  "s1:1hfi86gfaum": "Master this skill first if you find single-target healing important, whether for Saria when she tanks or for a different frontline unit.",
+  "s2:24ei5rdcedj": "Master this skill first if you want mass healing. Note that Saria has no limits to the number of healing targets within her range, making this skill exceptional.",
+  "s3:1cwfvm9o0tu": "This skill has a big range to add more arts damage onto enemies inside it, slow them down, or provide mass healing to your squad. Fantastic for arts-centric team."
+ },
+ "char_2023_ling": {
+  "s2:7ls647obu3": "A decent skill to master if wanting to play a bind-inflictor version of Ling while having retractable dragons. Not necessary in today's times but an acceptable mastery.",
+  "s3:lyldbberv9": "This skill enables for a soloist Ling in most stages with her dragons taking much of the deployment slots. Still very powerful and definitely the main skill to build."
+ },
+ "char_2024_chyue": {
+  "s3:qa50s2l39x": "Chongyue's main skill which can take a while to activate. Once ready, bear with the noise but also enjoy an elevated amount of damage. Keep Chongyue safe from being killed as he doesn't have survivabiity and he will be a great AFK unit to use."
+ },
+ "char_2025_shu": {
+  "s1:16k0cl85c65": "A single-target healing skill as with most guardians. Consider this if you do not have any Guardian's Skill 1 mastered.",
+  "s3:zjeqi4r3xo": "A giant team buff and healing while also not allowing enemies to pass and teleport them back where they came from. A well-timed skill goes a long way."
+ },
+ "char_2026_yu": {
+  "s2:8mdt9rb14f": "The primary skill for Yu. The ability to teleport enemies into him and block count of 5 makes it very iconic amongst every unit in the game. Gives a lot of control to manipulate stages even against bosses not resistant to teleport.",
+  "s3:n1enl4wwc6": "This skill is not meant to be used solo and needs arts damage dealers combined with it to maximise it. When used well, it's big elemental burst for every enemy in front of his wall. Best to master this skill only when ready to use it often in good teams."
+ },
+ "char_2027_wang": {
+  "s2:pjeqdos2t7": "Big cross-ranged skill that has no limits to the number of enemies damaged combined with utility. However, this skill may see less uses than Skill 3.",
+  "s3:oz44x39jk1": "This skill is outrageously powerful."
+ },
+ "char_206_gnosis": {
+  "s1:1tnlfzxgwm": "For a quicker and consistent interval of freezing single targets, this skill is a good choice to master when possible.",
+  "s2:6qieh4huzs": "A more controlled version of freezing which is multi-target rather than single-target in the first skill, either become more preferred depending on situation. Mastery for this skill can be considered.",
+  "s3:g62dnb92ab": "The prime skill of Gnosis where it has a long duration of freeze onto many enemies. Freeze is great at 'stunning' enemies while also lowering enemies' RES which can help arts damage dealers. Definitely the first skill to master."
+ },
+ "char_213_mostma": {
+  "s3:kzw43jk07q": "This skill is very slow at attacking, but has a very big range and nice pushing ability to stall enemies a little longer. Combined with her new global slow module, it does hold back enemies decently."
+ },
+ "char_222_bpipe": {
+  "s2:1ej43hmlrfy": "This skill's damage output is not as high as Skill 3 and doesn't last as long. However, it is still reliable at letting Bagpipe be uncontrolled and giving damage to earlier mobs. Fast-charging, AFK skill that you might prefer more than Skill 3.",
+  "s3:25xjl0zqct3": "Brilliant skill that can start any stage or even be heli-dropped in between to kill even up till elite enemies. It is advisable to focus on this skill first."
+ },
+ "char_225_haak": {
+  "s3:2a9bbeho4fg": "This is Aak's main skill but isn't widely used today as it's a single-target buffer with a penalty. Only master this skill if you main Aak."
+ },
+ "char_245_cello": {
+  "s1:vd6i2869yp": "Great AFK skill that can help to 'one-shot' enemies with necrosis damage. While still great in modern Arknights, may not be an actively considered choice by the community nowadays.",
+  "s2:21gvahdzl82": "A luxury mastery to be considered if wishes to allow other operators deal Necrosis damage together with Virtuosa.",
+  "s3:yagfxlku0i": "The main skill of Arturia providing specific buffs while also inflicting widespread Necrosis."
+ },
+ "char_248_mgllan": {
+  "s1:1k92fiv09ke": "There's no masteries to consider here... 😞"
+ },
+ "char_249_mlyss": {
+  "s3:dwan00y5w9": "This skill is most popularly used for its long duration of bind while also having decent attack when choosing a good unit to inherit stats from."
+ },
+ "char_250_phatom": {
+  "s2:1mv8acf3jrr": "Phantom's main skill that does not live well with other six star Executors being around. Most often considered for Integrated Strategies to give him high single-target ATK stacks."
+ },
+ "char_263_skadi": {
+  "s2:1mz46ikmu1q": "The more convenient skill of Skadi of most teams, letting you deploy her to 1v1 tough enemies when required.",
+  "s3:173sctpyhzp": "A more lane-holding version of Skadi to battle tougher enemies. Ideally used in an Abyssal Hunter team."
+ },
+ "char_264_f12yin": {
+  "s2:ncpeq32sz5": "Bread-and-butter. Won't go wrong with a cheap laneholder.",
+  "s3:ihwii5wv3q": "This skill lets you experience a bigger-damage output Mountain even against elite mobs, ideally if they can be pushed. Provide masteries if you wish to actively use Mountain in your teams."
+ },
+ "char_291_aglina": {
+  "s2:y5qjab9525": "Angelina's Skill 2 is the one of the best at single-target slow for a long duration, but does not have much real need today. Give masteries if you wish to 'main' her.",
+  "s3:2eyh142qssh": "The skill is good for multi-target slow and arts damage. The damage output is not impressive compared to modern units and may need other game modes like Integrated Strategies to feel impact with this skill."
+ },
+ "char_293_thorns": {
+  "s3:2912xfovjav": "The main AFK skill of Thorns. Activate it infinitely to enjoy constant high single-target physical and poison damage."
+ },
+ "char_300_phenxi": {
+  "s2:8c7gh5q0ph": "A luxury mastery for Fiammetta. In offensive-recovery based teams, this skill can be a nice spammy AOE machine with decent damage. To only be considered by Fiammetta 'mains'.",
+  "s3:ol3yadhlbu": "The well-known skill of Fiammetta, activate and have a constant circle of damage, easy to use at chokepoints of maps."
+ },
+ "char_311_mudrok": {
+  "s2:68a2cv8c4u": "Default skill for Mudrock. Place and play, easy to use.",
+  "s3:2ce9sbluln2": "If you're 'maining' Mudrock, this skill will allow you to have big slow utility, entered to a stun, and then a long duration of damage. Not necessary, but an acceptable M3 investment."
+ },
+ "char_322_lmlee": {
+  "s1:25o5lhswd52": "You do not need masteries for Lee, his Skill 3 is his main skill but you use it for utility rather than the damage. No masteries."
+ },
+ "char_332_archet": {
+  "s1:rrggdnsjfl": "Great skill for an auto version of Archetto, able to hit multiple targets, but may not have as high of a damage ceiling as the main skill. Consider doing this after Skill 3 only if you actively choose to use Archetto.",
+  "s2:1g57ff90iir": "A more controlled skill where you choose when to use it. Not ideal for people who don't enjoy clicking. It's a luxury mastery and not necessarily a bad one.",
+  "s3:gzqmbijha5": "This skill gives Archetto the highest damage output while also having the further range extension. Best to prioritise this first."
+ },
+ "char_340_shwaz": {
+  "s2:lgb5994gca": "A less restrictive skill that can provide high damage and required DEF debuff on a single-target enemy. Easier to use than Skill 3, but also slightly weaker. Only to be considered by Schwarz mains.",
+  "s3:2cxv4jma6tk": "The previous main skill of Schwarz that has struggled against too many stronger, newer units. Its single line and single-target nature makes it solely usable against a powerful elite or boss that ideally stays or is held in place. Only to be considered by Schwarz mains."
+ },
+ "char_350_surtr": {
+  "s3:ub91pcbnxw": "The classic skill for Surtr. Place her, activate and let it dish out satisfying damage. Heal her to sustain her for a little longer before she self-retreats and get redeployed again later."
+ },
+ "char_358_lisa": {
+  "s2:1ukres0bhk2": "Triple-target slow utility that is nice to use on its own or even better with ASPD increases. It's also Suzuran's AFK skill that can give fragile to the targets hit. A decent skill to provide masteries for.",
+  "s3:14tk09cw73g": "Suzuran's most powerful skill that has wide-range slow and debuff. Very good when combined with high-damaging squads to make them break their limits."
+ },
+ "char_362_saga": {
+  "s2:v2p7euwj9n": "The repeatable skill of Saga. The charges can be held to cast multiple burst damage when timed well. However, the skill has not stood to be as functional as Skill 3 over time, so go for this second.",
+  "s3:355lt5pc9z": "The stronger skill of Saga that is easier to handle. Great as a stage opener, providing additional SP to the backline and supportive damage afterwards."
+ },
+ "char_377_gdglow": {
+  "s2:13svqxgogqm": "This skill can be enjoyed for its AFK capabilities. It's an enjoyable skill to supplement damage.",
+  "s3:27wesp0ibt0": "The most-used skill of Goldenglow. Use it to deal with enemies before they reach your doorstep."
+ },
+ "char_391_rosmon": {
+  "s1:1dpzb7cx06w": "This skill is Rosmontis' AFK that could scale well in special gamemodes. The damage increase is significant enough to consider providing masteries.",
+  "s2:1wtwv4k9983": "Rosmontis Skill 2 allows for occasional stun and allows for decent splash that is good at killing off weaker enemies and giving supportive damage to slightly stronger ones."
+ },
+ "char_400_weedy": {
+  "s1:fy80dkvdyc": "Mastery 1 will allow for a low SP cost skill to push enemies more frequently. Provide if making Weedy your 'main' pusher.",
+  "s2:2gafxsz03k3": "This skill allows for a constant pushing against low-weight and up to average movement speed enemies, good for laneholding. You may find surprising situations where this is nice to use.",
+  "s3:1ic7rg4dbzf": "Giant blast against low-weight enemies will allow you to deal a high amount of true damage, preferably used in wide lanes. Prioritise this skill over Skill 2 if you see yourself using this more."
+ },
+ "char_4009_irene": {
+  "s3:107620y94u": "Irene's skill has no limits on number of targets hit. Being able to ignore DEF due to her talent, this skill is very powerful at wiping enemies, with the downside of it being offensive recovery. Still the main skill to go for masteries."
+ },
+ "char_4010_etlchi": {
+  "s1:73yng88fng": "If you only 'main' 6-stars while refusing lower rarity variants, this skill is a great AFK skill for AOE damage within range with no target cap.",
+  "s2:o1xpp8tncj": "Low SP skill that is easy (and fun) to use. Pair with the right units and you can get nice damage output.",
+  "s3:17kae2q9b6x": "Minimum damage is fantastic against elites and bosses. Prioritise this if you lack units of such roles."
+ },
+ "char_4011_lessng": {
+  "s2:1o17qq0qvm4": "An extreme luxury mastery, to only be considered if using Lessing as a heli-drop.",
+  "s3:qqt44dn4we": "A highly specialised niche where Lessing could be use to hold onto an enemy that constantly inflicts negative statuses. Rarely it occurs, hence seen as a luxury mastery."
+ },
+ "char_4026_vulpis": {
+  "s3:1k7ttpazyfc": "Safest strong skill of Vulpisfoglia. Great at being the stage-opener and even stay in the stage to supplement damage or utility."
+ },
+ "char_4027_heyak": {
+  "s3:wzd2urcywm": "Ho'olheyak's go-to skill which is difficult to look good. The tornadoes are single-target and not very fast or hard-hitting while also not exactly doing perma-levitation or silence. The skill could be used for a bit of the utility given or if not the damage, but it would be seen as a luxury mastery today."
+ },
+ "char_4031_liesel": {
+  "s2:1kxgt6ygdqh": "Ripresa's second skill allows for a well-timed attack that can bombard big damage onto congregation of enemies. It's a fun skill to master well."
+ },
+ "char_4037_demetr": {
+  "s2:uiinmyilww": "Bellone's second skill grants him the highest amount of DEF shred given by a singular unit. Combined with pleasant ASPD and high damage ramp up, he is both a damage dealer and support for the team. Extremely good skill to master.",
+  "s3:1sgl7essc4i": "Bellone's third skill gives him a heat-seeking behaviour, locking on to enemies to kill them before moving on. He has a great ATK upscale making him decent against elites and bosses too. This would be the next skill to go for."
+ },
+ "char_4039_horn": {
+  "s1:wzt4u410u7": "Horn's convenient skill to also do a big splash damage and provide invisibility reveal if needed. Easy to use, just ensure there are blockers in front of her.",
+  "s2:29bngln54xa": "Horn's best skill that survived since her debut. It has big splash damage and also ammunition control to let you do a giant burst of physical damage when desired. Her bullets do not get wasted when doing a melee attack as well.",
+  "s3:14ls0s06nz9": "Horn's previous main skill that has fallen due to its slow and single-target attack nature. With harder enemies to kill further in the game, this skill has struggled but may still find good uses."
+ },
+ "char_4042_lumen": {
+  "s3:te7anjljyh": "This skill is seen as an infinite one if not used to cleanse anyone, meaning that it can be a very high single-target healing. Otherwise, the cleanse may also be beneficial in specific stages. This would be Lumen's best skill to master."
+ },
+ "char_4046_ebnhlz": {
+  "s3:w9lq9g4tkn": "The best skill for Ebenholz. It allows you to one-shot enemies, bypassing any HP-triggered phase changes elites or bosses may have. Buffers and debuffers may be necessary to fulfil his one-shot nature. Caution, you must really know how to use him to make him look good!"
+ },
+ "char_4048_doroth": {
+  "s2:2g7pdnrex11": "This skill is a more utility-driven version of Dorothy. It has an especially long bind time which can be great for stalling strategies. This skill can be mastered after the third or even before if you do not want to use Dorothy for damage but utility instead.",
+  "s3:23y3dpvyni5": "Dorothy's best and also fun skill. Align the mines strategically and you can allow for big burst of damage in its line fashion. May have bad competition with Wang, but doesn't stop you from having fun with Dorothy or even using them together."
+ },
+ "char_4055_bgsnow": {
+  "s3:kqao0p27p1": "The primary skill of Pozemka to reduce the DEF and provide high physical damage onto a single target, especially when combined with her turret. The go-to of Pozemka mains."
+ },
+ "char_4056_titi": {
+  "s2:do0wwa8q94": "This skill is used for unlimited sleep targets. Also allows you to crowd enemies and burst after sleep ends. Prioritise this if it is what you favor.",
+  "s3:innekexr3r": "This skill has less targets put to sleep, but has a longer duration. Also has the ability to 'save' your units. Prioritise this if it is what you favor."
+ },
+ "char_4058_pepe": {
+  "s2:179ia1wk0vc": "This skill is favored if you lack multi-target firepower from similar operators. This skill is rapidly hitting and high physical pierce while also charging fast. Great to have.",
+  "s3:1dyfekxwlpz": "The unique skill of Pepe where the range can grow very large if used correctly. There is difficulty in perfecting this skill, but if there is a constant target provided for Pepe, it's a wide range stun and damage."
+ },
+ "char_4064_mlynar": {
+  "s3:245pjblmp8s": "Mlynar's default skill at destroying enemies on use. Won't go wrong giving masteries for this."
+ },
+ "char_4065_judge": {
+  "s2:vz6wxll3bs": "This skill is prioritized if you want an arts-damage dealing and survivable Penance. The skill allows for AOE damage for all enemies in range while giving her high Sanctuary, fantastic against a large crowd.",
+  "s3:dkcq4bcg5z": "This skill is prioritized if you have powerful enemies that are weaker to reflected damage. It has high physical damage while granting survivability by HP amount rather than Sanctuary. The downside to Skill 2 is that this is defensive recovery, but when used well, the high damage is enjoyed."
+ },
+ "char_4072_ironmn": {
+  "s1:w9k6t3kqyr": "Skill 1 lets Stainless provide on-demand ATK buff to allies taking his device. Since multiple devices could be on one unit, it makes him a great buffer to consider.",
+  "s3:1bh3hrcchbu": "Skill 3 is the fun skill of Stainless. Best used with Damage Over Time units, the turret constantly firing at enemies is good damage to experience."
+ },
+ "char_4080_lin": {
+  "s3:1yyaqvntm6f": "The classic skill of Lin that simply deals high AOE damage to all enemies in her range. The barrier also increases her survivability in the process."
+ },
+ "char_4082_qiubai": {
+  "s1:1fh6m3tt8l0": "This skill is fantastic at 'perma-stalling' a single target, holding them in place while providing additional supportive damage.",
+  "s3:1r89hnychnd": "Qiubai's Skill 3 lets you enjoy fast hitting arts damage to multiple targets, making it an exceptional burst skill to use."
+ },
+ "char_4087_ines": {
+  "s1:j9d1y6xpdf": "An AFK variant of Ines that is to mastered and used by Ines 'mains'. Has few situations where the mastery is appreciated.",
+  "s2:28qs53fxh6t": "The classic skill of Ines that has low charge time, self-invisibility, widened range and respectable damage. Combined with the utility given by her talent, it's a highly desired mastery.",
+  "s3:1ge65z44hxo": "This skill of Ines allows the sentry to be placed somewhere else on the map first to use the talent's utility. Then the skill could be used creatively to provide damage when needed. A less-easy variant of Ines but strong when understood how to use."
+ },
+ "char_4088_hodrer": {
+  "s1:18ow0q95gey": "With a high healing amount, it is a worthy AFK skill to consider. Do not have Hoederer battle against a high ATK enemy and this skill may serve you. Master this only when there isn't anything else on your mind to build.",
+  "s2:tk65frweb2": "There are a small few number of units who have perma-stunning capabilities. Mastering this skill will enhance the damage, but not the stun duration, hence the sub-priority.",
+  "s3:10xuc98en3i": "Exceptionally long skill duration which may even see only one skill use in the entire stage duration. Provides a big amount of damage either as the frontline or backline."
+ },
+ "char_4098_vvana": {
+  "s3:83q5tifu7j": "This skill allows Viviana to ramp up her arts damage (or burn damage with module) especially on the skill's second use. It's the primary skill to master for Viviana 'mains'."
+ },
+ "char_4116_blkkgt": {
+  "s3:1gjpisueoev": "The bread-and-butter of Degenbrecher. Very easy to use especially being auto-skill recovery rather than offensive recovery that her branch-peers have. Frighten is a great utility provided and the damage is enjoyable. Won't go wrong with this mastery."
+ },
+ "char_4117_ray": {
+  "s3:1oncnuyzucz": "The top-notch single-target skill. Extremely high physical damage at taking out elites or bosses while providing bind."
+ },
+ "char_4121_zuole": {
+  "s2:13cw4fdp0sl": "This is the best skill for making Zuo Le a laneholder. The loss of HP will boost his ASPD. Combined with higher ATK, he can fight out countable tanky mobs or a flood of smaller enemies.",
+  "s3:xkd2jbbv2p": "This skill is good for utility and a momentary burst damage, while also creating a tankier Zuo Le. Ideally activate the skill when Zuo Le is at lower HP to maximise the damage of this skill. Else it won't be used at its best."
+ },
+ "char_4123_ela": {
+  "s2:13vlye782ip": "Splash damage that ignores DEF while being able to deploy on ground makes her similar to Reaper branch. The stun is also a nice addition. A worthy M3 for Ela 'mains'.",
+  "s3:1pgnccunqbd": "Ela's main powerful skill. On-demand fragile helps the entire team, together with the slow and her own high damage, it's a destructive skill."
+ },
+ "char_4132_ascln": {
+  "s1:5qmxtlyt8o": "Great AFK skill to operate, supplementing damage and also damage over time. Master this skill if you cherish AFK.",
+  "s2:1wfeyai2nj9": "The best skill of Ascalon due to the biggest movement speed reduction, not just from skill, also not just from talent, but also with module. Enjoyable damage and damage over time, never goes wrong to use this skill.",
+  "s3:5blrlykhu": "Great skill at reducing hit rate from elites and bosses while also have big range for uncapped number of targets to damage. Master this skill only if you understand when this skill may serve you the best."
+ },
+ "char_4133_logos": {
+  "s1:1uxoa43t3de": "Fantastic skill at clearing pesky enemies with low HP but high RES and DEF. Also helps to kill enemies quicker than usual.",
+  "s3:vtuoef8n24": "The powerhouse skill of Logos that clears enemies fast and charges quickly as well. Cannot go wrong mastering this skill."
+ },
+ "char_4138_narant": {
+  "s1:2c085cw9l25": "A luxury mastery to give if wanting an AFK variant of Narantuya that does give good damage.",
+  "s2:2ciyjc2wfwk": "This skill allows for Narantuya to have a true AOE nature, slicing all enemies in her boomerang's way. There are times this skill is preferred over Skill 3, hence making it the second main skill to master.",
+  "s3:epxud6i2tz": "The most-used skill for Narantuya that can deal high damage, the highest when enemies are within her surrounding 8 tiles. With her talent of stealing DEF from enemies, she shreds even up till bosses."
+ },
+ "char_4141_marcil": {
+  "s2:1m9diszpqa3": "Main skill for Marcille, enjoyable AFK with great stun utility"
+ },
+ "char_4145_ulpia": {
+  "s2:1wdd554wd9v": "Build masteries for this skill if you want an AFK version of Ulpianus or when pairing with Abyssal Hunters.",
+  "s3:2f8nwau03u2": "Bread-and-butter skill. Versatile and easy to use."
+ },
+ "char_4146_nymph": {
+  "s2:v7t7ie77h9": "The bread-and-butter skill. Hold the charges and when required use it to cast fear onto a singular enemy, sending them backwards while also receiving damage. Auto-recovery skill points increase is appreciated to make this casting more repeatable.",
+  "s3:o5rhpwwyt8": "This skill should only be considered if you own Virtuosa. When combined together with Virtuosa's Skill 3, it causes a massive amount of elemental damage to wipe most enemies, even elites and bosses."
+ },
+ "char_416_zumama": {
+  "s3:214wrq87s2t": "Eunectes' main skill but is often struggled by many to find use cases for it. Difficult to charge but when activating is good at holding out hard hitting elites or bosses. Takes a while to kill them or might not land the kill at all. You must really be experienced with Eunectes to get value from this mastery."
+ },
+ "char_4179_monstr": {
+  "s2:2cvcijddfmi": "This skill makes it very easy to buff your allies with ATK and ASPD. Extremely worthy as the next-in-line to master.",
+  "s3:1x90fb348xu": "This classic skill of Mon3tr lets you wreck enemies with big AOE true damage. Assists in plenty of stages, first-in-line to master."
+ },
+ "char_4182_oblvns": {
+  "s1:jakaun3mcf": "The last AFK variant of Sakiko which is acceptable if you want her pouring supportive Arts damage every now and then. This is a luxury mastery.",
+  "s2:16g7fughgcx": "A popular AFK skill that lets you cater to the enemy weaknesses whether Physical or Arts. You could also switch the skill mid battle for the different enemies. Excellent choice to master.",
+  "s3:1zqvccab5dl": "A burst version of Sakiko which has both physical and arts damage dealt. Extremely powerful against all enemies and should be prioritised right after Skill 2."
+ },
+ "char_4193_lemuen": {
+  "s2:irgouhliar": "A high-damage single-target skill against all types of enemies. It sees less uses than Skill 3, but has times that it is preferred over Skill 3 due to lower SP cost and ease of locking on to enemies.",
+  "s3:2eshbvji6t6": "An explosive skill that lets you barrage numerous enemies in one go or accumulate it into a singular elite or boss. A highly considered skill in difficult stages."
+ },
+ "char_4194_rmixer": {
+  "s2:13stq4y60q4": "A more defensive skill with decent damage. May be used to prevent him from dying for some time with the help of his ammo. Harder skill to find good use from.",
+  "s3:5n6vdwfpdk": "Big damage onto multiple targets while also being tankier in skill use. If in a Laterano team, will also assist some of them with ammo replenishment."
+ },
+ "char_4195_radian": {
+  "s1:6ki4jjihlx": "Why have a mastery guide, you can use already master all three skills :O"
+ },
+ "char_420_flamtl": {
+  "s3:131pq1eoz0h": "Despite being Flametail's best skill, it has few instances where it will look impressive. Use it as stage-openers or in between to dodge hard-hitting enemies or even attempt to kill them. This skill would have to be mastered only by Flametail 'mains'."
+ },
+ "char_4202_haruka": {
+  "s2:1lk2q7sdhtb": "The best, well-known skill of Haruka that gives big heals, damage and also Sanctuary, lowering the damage received by enemies. Super easy to use and enjoyed by many.",
+  "s3:t5of5wft36": "If there are lots of ranged or even melee enemies, the long duration of this skill providing constant levitation can be used as a stall tactic in stages. Not necessary to rush masteries but a worthy one to consider."
+ },
+ "char_4204_mantra": {
+  "s3:68ktm8nxwp": "The go-to skill of Mantra. When used well, having multiple operators in her range activating their skills can mean long duration of Paralysis onto the enemies, rendering them unable to attack. The damage output is high and enhanced with her ability to reveal invisible enemies. Great skill for masteries."
+ },
+ "char_4212_nasti": {
+  "s3:1dk0anqp77q": "Nasti's primary skill giving you an additional ranged tile to play with anywhere while also buffing the unit sitting on it. Several operators enjoy the benefit of free placement more than others, but most ranged operators are happy to receive this additional damage boost."
+ },
+ "char_4225_tanya": {
+  "s1:1k92fiv09ke": "There's no masteries to consider here... 😞"
+ },
+ "char_4226_veen": {
+  "s2:25dpge0zxzx": "If using Viy as a single-target Elite or Boss killer, whether as a one-shot or supportive damage, you may consider giving masteries for this skill. However, this skill is not as strong as Ebenholz main Skill 3. May be used together if needed.",
+  "s3:p6kvsvibji": "This skill allows Viy to provide arts damage to multiple enemies at a time. Hard hitting but also slow hitting. Easier skill to use than Skill 2 but requires understanding to use well."
+ },
+ "char_4228_closur": {
+  "s2:9pjhav2bpw": "This skill is stellar at providing a lot of DP and lowering deployment cost of units. It bypasses a Tactician's problem that is attacking units outside of Closure's range as long as they are blocked by an ally inside of the range.",
+  "s3:kb6x619xto": "This skill can extend the range of Closure massively to make her a high-damage unit against all types of enemies. The Dull utility lowering the movement and attacking animation of enemies is fantastic to have as well."
+ },
+ "char_423_blemsh": {
+  "s2:d91mrghe2v": "Most-used skill Blemishine, fastest to charge and has a great duration of Sleep. Master this skill if you are game for creative strategies or sleep-based teams.",
+  "s3:1zpbmm76he4": "This skill provides one of the highest amount of healing per heal in the game. It's very niche but not a terrible mastery condition because of this function. This is a luxury mastery, only do it when you want to."
+ },
+ "char_426_billro": {
+  "s2:j95aped9jx": "Due to the third skill not having impressive damage output in modern Arknights, this skill has more viability in the current game state due to still providing an acceptable amount of utility. Consider giving masteries if you want Carnelian in your gameplay.",
+  "s3:14xkfpjkgvc": "This tends to be seen as Carnelian's main skill but has not aged very well even with module. You may still consider giving this masteries if you want to main Carnelian as one of your damage dealers."
+ },
+ "char_427_vigil": {
+  "s3:1ty0pyj5c7w": "This skill allows for a harder-hitting Vigil. The damage may not be impressive compared to more 'meta' units, but Vigil should be more so used as a stage-opener for earlier mobs. Thereafter, his summons could be use for stalling out enemies. To master specifically for Vigil 'mains'."
+ },
+ "char_430_fartth": {
+  "s3:5fvp6bejge": "Fartooth's Skill 3 being able to hit very far tiles can be a very fun niche. But, there isn't as many stages that have allowed this skill to shine. The damage output combined with generally lower ASPD may not impress players. This is still however Fartooth's best skill."
+ },
+ "char_437_mizuki": {
+  "s1:1w54aia6o8j": "An AFK version of Mizuki that provides consistently good damage, would be a community's preferred first choice if to be given masteries but also not necessary.",
+  "s2:1ifyqs07f2r": "This utility-variant of Mizuki lets you bind enemies for long. It's acceptable to be given masteries but not needed.",
+  "s3:3e23qznjas": "This skill is technically the highest damage dealer when used in ideal scenarios, but those are hard to come by. To only be mastered by Mizuki 'mains."
+ },
+ "char_450_necras": {
+  "s3:20ve4ll37dq": "The main damaging skill of Necrass. Her summon can be upgraded several times to be stronger, while her skill can be timed appropriately for big damage to multiple targets."
+ },
+ "char_456_ash": {
+  "s2:1h3it9brmz9": "The best skill of Ash. On-demand stun that can shoot down elite enemies with the bonus damage. However, this skill is single-target and may need buffers to operate better like Exusiai."
+ },
+ "char_472_pasngr": {
+  "s3:1kwd6ty0nsy": "This skill is best used in the side content (Integrated Strategies & Reclamation Algorithm) when collectibles benefit it. In regular content, the lightning casting happens too slowly but in the others, it can be a joy to experience the spam."
+ },
+ "char_474_glady": {
+  "s2:nz2wamhvgd": "A consistent multi-target pulling skill which has situations where it wants to be used. A decent skill to master but not necessary to be rushed. Do so when you are able to.",
+  "s3:17owm5bdsdu": "The main skill of Gladiia that has AOE damage, a big pull strength and repeatable to use due to low SP cost."
+ },
+ "char_479_sleach": {
+  "s1:1xq10z98ht0": "If you need a second or third flag-bearer on the team with fast DP regeneration, this would be the skill to master.",
+  "s3:1byw1likw64": "If you're using Saileach as a support to give on-demand fragile or stun, you may consider mastering this skill."
+ },
+ "char_485_pallas": {
+  "s1:vu01bes4zi": "This skill does not require masteries. But for the biggest Pallas mains, this would usually be the best skill to use for Pallas."
+ }
+}

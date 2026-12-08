@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import CombatText from '@/components/operators/CombatText';
-import { MasteryPriorityGrid, RecommendationBadge } from '@/components/operators/MasteryPriorities';
+import { ENGLISH_GUIDE, MasteryPriorityGrid, RecommendationBadge } from '@/components/operators/MasteryPriorities';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
@@ -29,6 +29,8 @@ import {
   useUnsavedChangesGuard,
 } from './DashboardRequest';
 import styles from './OperatorGuides.module.css';
+import GuideTranslations from './GuideTranslations';
+import type { LanguagesAnswer } from '@/lib/i18n/languageModel';
 
 /** Reader-facing words of this editor, kept together for the planned site-language layer. */
 const TEXT = {
@@ -62,6 +64,9 @@ const TEXT = {
   publish: 'Publish changes',
   restore: 'Restore source version',
   loadFailed: 'Could not load this operator’s guides.',
+  language: 'Guide language',
+  englishGuide: 'English · edit the guide',
+  translate: (name: string) => `${name} · translate`,
   publishFailed: 'Could not confirm publication.',
 } as const;
 
@@ -225,6 +230,8 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
   const [savedKey, setSavedKey] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [languages, setLanguages] = useState<{ code: string; name: string }[]>([]);
+  const [language, setLanguage] = useState('');
   const preferredKeyRef = useRef('');
   const formId = useId();
 
@@ -249,6 +256,27 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
       .catch(() => { /* The search catalogue is the fallback. */ });
     return () => controller.abort();
   }, [request]);
+
+  // The site's languages, for translating a guide. None (or no language tables yet): English only.
+  useEffect(() => {
+    const controller = new AbortController();
+    request('/api/dashboard/languages', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        const answer = await readDashboardJson<LanguagesAnswer>(response);
+        if (response.ok && answer?.available && !controller.signal.aborted) setLanguages(answer.languages.map(row => ({ code: row.code, name: row.name })));
+      })
+      .catch(() => { /* English only. */ });
+    return () => controller.abort();
+  }, [request]);
+
+  async function pickLanguage(next: string) {
+    if (next === language || saving) return;
+    if (dirty && !await askDiscard()) return;
+    setDraft(null);
+    setError('');
+    setMessage('');
+    setLanguage(next);
+  }
 
   const rows = useMemo<PickerRow[]>(() => {
     const pending = new Map(catalogue.map(op => [op.name, op.portraitPending]));
@@ -470,6 +498,8 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
                 </div>
               </div>
               <div className={styles.headerActions}>
+                {languages.length > 0 && <StyledSelect label={TEXT.language} value={language} onChange={value => void pickLanguage(value)}
+                  options={[{ value: '', label: TEXT.englishGuide }, ...languages.map(row => ({ value: row.code, label: TEXT.translate(row.name) }))]} />}
                 <button className="ghost btn-sm" type="button" onClick={() => onManageVideos(name)}>{TEXT.manageVideos}</button>
                 <a className="ghost btn-sm" href={`${publicSiteOrigin(sample)}${operatorHref(name, 'mastery')}`} target="_blank" rel="noopener noreferrer">{TEXT.viewOperator} <ExternalLinkIcon /></a>
               </div>
@@ -479,7 +509,11 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
               {error}{' '}<button type="button" className="ghost btn-sm" onClick={() => open(name, true)}>Retry</button>
             </p> : <div className={styles.skills} role="status" aria-label="Loading guides…">
               {[0, 1, 2].map(i => <Skeleton key={i} height={84} />)}
-            </div>) : !masteryFields.length ? <p className="notice" role="status">{TEXT.noSkills}</p> : <>
+            </div>) : !masteryFields.length ? <p className="notice" role="status">{TEXT.noSkills}</p> : language ? (
+              <GuideTranslations key={`${doc.name}:${language}`} operator={doc.name} language={language}
+                languageName={languages.find(row => row.code === language)?.name ?? language} siteNames={rows.map(row => row.name)}
+                skills={masteryFields.map(row => ({ name: row.skill?.name ?? null, icon: row.icon ?? null, recommendation: row.value.kind === 'mastery' ? row.value.entries : [] }))} />
+            ) : <>
               <div className={styles.skills} role="group" aria-label={TEXT.skillPicker}>
                 {masteryFields.map((row, index) => {
                   const shownValue = row.key === key && value ? value : row.value;
@@ -529,7 +563,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
                   </div>
                   {previewGroups.length ? <>
                     <h3 className="label-tag">{TEXT.previewList}</h3>
-                    <MasteryPriorityGrid groups={previewGroups} skillNames={previewSkills.map(skill => skill.name)} />
+                    <MasteryPriorityGrid groups={previewGroups} skillNames={previewSkills.map(skill => skill.name)} guideText={ENGLISH_GUIDE} />
                   </> : <p className="sub">{TEXT.previewEmpty}</p>}
                 </aside>
               </div>}
