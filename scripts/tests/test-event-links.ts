@@ -67,6 +67,7 @@ test('the event page reads its hash through readEventLink, never decoding it', (
   const page = fs.readFileSync(new URL('../../pages/events/[slug].tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /decodeURI/);
   assert.match(page, /readEventLink\(window\.location\.hash, /);
-  // One tab list: the Tabs take the list the link is read against.
-  assert.match(page, /options=\{rewardTabs\}/);
+  // One tab list: the Tabs take the list the link is read against, its labels in the reader's language.
+  assert.match(page, /shownRewardTabs = rewardTabs\.map\(tab => \(\{ \.\.\.tab, label: /);
+  assert.match(page, /options=\{shownRewardTabs\}/);
 });

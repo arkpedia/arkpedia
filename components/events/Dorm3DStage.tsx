@@ -4,6 +4,8 @@ import { useContentUrl } from '@/lib/content/context';
 import { fetchAsset, loadAssetImage } from '@/lib/assets/assetRetry';
 import dormScenesConfig from '@/config/dorm-scenes.json';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 import {
   chibiActivities,
   chibiIdleAnimation,
@@ -630,12 +632,12 @@ function pickClip(animations: readonly ChibiAnimation[], action: 'sit' | 'sleep'
   return { clip: chibiIdleAnimation(animations) ?? 'Relax', activity: 'idle' };
 }
 
-function actionLabel(action: 'sit' | 'sleep' | 'inspect'): string {
-  return action === 'sit' ? 'Sit' : action === 'sleep' ? 'Sleep' : 'Admire';
-}
+/** A furniture spot's action, as its message names it. */
+const ACTION_KEY = { sit: 'dorm.sit', sleep: 'dorm.sleep', inspect: 'dorm.admire' } as const;
 
 export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailable }: Dorm3DStageProps) {
   const contentUrl = useContentUrl();
+  const text = useSiteText(EVENT_TEXT);
   const onUnavailableRef = useRef(onUnavailable);
   onUnavailableRef.current = onUnavailable;
   const stageRef = useRef<HTMLDivElement>(null);
@@ -781,7 +783,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
     const anims = animationsRef.current[name] ?? [];
     const tap = chooseChibiTap(anims, false, Math.random, true);
     const isTrust = tap ? tap.activity === 'trust-tap' : Math.random() < 0.5;
-    setStatusNote(`${name}: ${isTrust ? 'Trust tap' : 'Tap'}`);
+    setStatusNote(text(isTrust ? 'dorm.trustTap' : 'dorm.tap', { operator: name }));
     setActors((prev) => prev.map((a) => (
       a.name === name
         ? {
@@ -807,7 +809,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
           : a
       )));
     }, holdMs);
-  }, [clearTimer]);
+  }, [clearTimer, text]);
 
   const hitTestChibi = useCallback((clientX: number, clientY: number): Chibi3DActor | null => {
     if (!showChibisRef.current) return null;
@@ -1372,7 +1374,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
       return;
     }
     const spot = hitTestSpot(e.clientX, e.clientY);
-    setHoverLabel(spot ? `${spot.name} (${actionLabel(spot.action)})` : null);
+    setHoverLabel(spot ? text('dorm.spot', { spot: spot.name, action: text(ACTION_KEY[spot.action]) }) : null);
   };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -1391,7 +1393,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
       (a, b) => Math.hypot(a.wx - spot.wx, a.wz - spot.wz) - Math.hypot(b.wx - spot.wx, b.wz - spot.wz),
     )[0];
     if (!nearest) return;
-    setStatusNote(`${nearest.name} → ${spot.name} (${actionLabel(spot.action)})`);
+    setStatusNote(text('dorm.walk', { operator: nearest.name, spot: spot.name, action: text(ACTION_KEY[spot.action]) }));
     commandWalk(nearest.name, spot.wx, spot.wz, spot);
   };
 
@@ -1411,11 +1413,11 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
               aria-pressed={showChibis}
               onClick={() => setShowChibis((v) => !v)}
             >
-              {showChibis ? 'Hide chibis' : 'Show chibis'}
+              {showChibis ? text('dorm.hide') : text('dorm.show')}
             </button>
             {showChibis && (
               <button type="button" className="ghost btn-sm" onClick={handleReset}>
-                Reset
+                {text('dorm.reset')}
               </button>
             )}
           </div>
@@ -1426,7 +1428,7 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
         ref={stageRef}
         className="event-dorm-stage event-dorm-stage-3d"
         role="region"
-        aria-label={`${title} 3D interactive dorm room`}
+        aria-label={text('dorm.room3d', { title })}
       >
         <canvas
           ref={canvasRef}

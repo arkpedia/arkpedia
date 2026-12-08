@@ -207,3 +207,18 @@ test("JP's and KR's board items are in the markup beside Global's, in English, f
   // A JP item whose picture was too large to load is still its notice, without a picture.
   assert.match(html, /<h3>\[Celebration\] Critical Phase Transition<\/h3>/);
 });
+
+test('the reward note is worded from its kind, and an older release\'s English sentence is read back as one', () => {
+  // getStaticProps sends a kind (rewards.note.* in components/events/strings.ts). A release
+  // compiled by the app before it sends the English sentence: the page reads that back to its
+  // kind, so a translated page words it too, and leaves a sentence it does not know as it is.
+  const store = [{ type: 'Event Store', name: 'Store', items: [{ name: 'Device', quantity: 1, price: 10, currency: 'Token', stock: '3', iconPath: null }] }];
+  const note = (rewardNote: PageProps['rewardNote']) => /class="hint event-reward-note">([^<]*)</.exec(column(page({ rewardStores: store, rewardNote })))?.[1];
+  assert.match(note({ kind: 'rerun' }) ?? '', /^First-clear rewards are once per account: a stage cleared in the original run gives none in the rerun\.$/);
+  assert.match(note({ kind: 'cn' }) ?? '', /^Rewards marked CN use CN sources/);
+  assert.match(note({ kind: 'original', event: 'Old Event' }) ?? '', /\(Old Event\) until this rerun/);
+  const legacy = 'Missions, first clears and furniture are the original run\'s (Old Event) until this rerun\'s own are in the game data: a rerun repeats them. Its store is its own. First-clear rewards are once per account: a stage cleared before gives none again.';
+  assert.match(note(legacy) ?? '', /\(Old Event\) until this rerun/);
+  assert.equal(note('CN rewards · Global dates and rewards await confirmation'), 'CN rewards · Global rewards await confirmation');
+  assert.equal(note(null), undefined);
+});

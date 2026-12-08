@@ -15,6 +15,8 @@ const BANNER = '[Celebration] Sealed With Time';
 interface Row { localName?: string; art?: { url: string } }
 const table = JSON.parse(readFileSync('data/regional-schedules.json', 'utf8')) as { servers: Record<string, { events: Record<string, Row>; banners: Record<string, Row> }> };
 const jp = { event: table.servers.jp.events[EVENT], banner: table.servers.jp.banners[BANNER] };
+/** The page's own words in Japanese, from the language's pack (lib/i18n/starter/ja.json). */
+const ja = JSON.parse(readFileSync('lib/i18n/starter/ja.json', 'utf8')) as Record<string, string>;
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
 async function open(page: Page, lang: string) {
@@ -59,11 +61,11 @@ test('the start-times card takes the official name, and its saved image is still
   const modes: Promise<string | undefined>[] = [];
   page.on('request', request => { if (/yo-star\.com\/announce\/images\//.test(request.url())) modes.push(request.allHeaders().then(headers => headers['sec-fetch-mode'])); });
   await open(page, 'ja');
-  await page.getByRole('button', { name: 'Launch Time', exact: true }).click();
+  await page.getByRole('button', { name: ja['events:page.launchTime'], exact: true }).click();
   const dialog = page.locator('.event-start-dialog');
   await expect(dialog).toContainText(jp.event.localName!);
   await expect(dialog.locator('.event-start-picture img')).toBeVisible({ timeout: 20_000 });
-  await expect(dialog.getByRole('button', { name: 'Save image', exact: true })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: ja['schedule:start.save'], exact: true })).toBeEnabled();
   const asked = await Promise.all(modes);
   expect(asked.length, 'the page itself shows the official art').toBeGreaterThan(0);
   expect(asked.filter(mode => mode === 'cors'), 'the export asked to read no official-host picture').toEqual([]);

@@ -1,5 +1,5 @@
 {
-  "total": 4661,
+  "total": 4394,
   "byFolder": {
     "components/account": 277,
     "components/account-import": 77,
@@ -7,7 +7,6 @@
     "components/community": 363,
     "components/dps": 186,
     "components/enemies": 61,
-    "components/events": 110,
     "components/farming": 1,
     "components/friends": 98,
     "components/gacha": 73,
@@ -20,7 +19,6 @@
     "components/privacy": 19,
     "components/pulls": 221,
     "components/recruitment": 58,
-    "components/schedule": 60,
     "components/selectors": 11,
     "components/site-updates": 9,
     "components/skins": 93,
@@ -30,6 +28,6 @@
     "components/techniques": 16,
     "components/trends": 148,
     "components/ui": 30,
-    "pages": 1842
+    "pages": 1745
   }
 }

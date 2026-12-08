@@ -14,6 +14,8 @@ import {
   type ChibiActivity,
   type ChibiAnimation,
 } from '@/lib/operators/chibiRoutine';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 import type { DormSceneData } from './Dorm3DStage';
 
 const ChibiCanvas = dynamic(() => import('@/components/operators/ChibiCanvas'), { ssr: false });
@@ -133,11 +135,8 @@ export function buildDormHotspots(pieces: readonly FurniturePiece[]): DormHotspo
   });
 }
 
-function hotspotActionLabel(action: HotspotAction): string {
-  if (action === 'sit') return 'Sit';
-  if (action === 'sleep') return 'Sleep';
-  return 'Admire';
-}
+/** A furniture spot's action, as its message names it. */
+const ACTION_KEY = { sit: 'dorm.sit', sleep: 'dorm.sleep', inspect: 'dorm.admire' } as const;
 
 function initialActors(chibis: readonly DormOperatorChibi[]): ChibiActorState[] {
   return chibis.slice(0, MAX_DORM_CHIBIS).map((op, i) => {
@@ -183,6 +182,7 @@ export default function EventDormPreview({
   pieces: FurniturePiece[];
   chibis: DormOperatorChibi[];
 }) {
+  const text = useSiteText(EVENT_TEXT);
   const containerRef = useRef<HTMLDivElement>(null);
   const contentUrl = useContentUrl();
   const [inView, setInView] = useState(false);
@@ -354,7 +354,7 @@ export default function EventDormPreview({
     const tap = chooseChibiTap(anims, false, Math.random, true);
     const isTrust = tap ? tap.activity === 'trust-tap' : Math.random() < 0.5;
     const reaction: 'heart' | 'sparkle' = isTrust ? 'heart' : 'sparkle';
-    setActiveNote(`${name}: ${isTrust ? 'Trust tap' : 'Tap'}`);
+    setActiveNote(text(isTrust ? 'dorm.trustTap' : 'dorm.tap', { operator: name }));
     setActors((prev) => prev.map((actor) => {
       if (actor.name !== name) return actor;
       return {
@@ -375,7 +375,7 @@ export default function EventDormPreview({
           : actor
       )));
     }, holdMs);
-  }, [clearActorTimer]);
+  }, [clearActorTimer, text]);
 
   const handleHotspotClick = useCallback((spot: DormHotspot) => {
     if (!showChibis || actors.length === 0) return;
@@ -383,9 +383,9 @@ export default function EventDormPreview({
     const pool = candidates.length > 0 ? candidates : actors;
     const nearest = [...pool].sort((a, b) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(b.x - spot.x, b.y - spot.y))[0];
     if (!nearest) return;
-    setActiveNote(`${nearest.name} → ${spot.name} (${hotspotActionLabel(spot.action)})`);
+    setActiveNote(text('dorm.walk', { operator: nearest.name, spot: spot.name, action: text(ACTION_KEY[spot.action]) }));
     walkActorTo(nearest.name, spot.x, spot.y, spot);
-  }, [actors, showChibis, walkActorTo]);
+  }, [actors, showChibis, text, walkActorTo]);
 
   const handleReset = useCallback(() => {
     for (const id of Object.values(timersRef.current)) window.clearTimeout(id);
@@ -416,8 +416,8 @@ export default function EventDormPreview({
       <div className="event-dorm-toolbar">
         <span className="hint event-dorm-status" aria-live="polite">
           {activeNote ?? (visibleChibis.length > 0
-            ? 'Interactive dorm · Click a chibi to tap/trust-tap, or click a furniture pin.'
-            : 'Dorm room preview')}
+            ? text('dorm.hint')
+            : text('dorm.preview'))}
         </span>
         {visibleChibis.length > 0 && (
           <div className="event-dorm-controls">
@@ -427,23 +427,23 @@ export default function EventDormPreview({
               aria-pressed={showChibis}
               onClick={() => setShowChibis((v) => !v)}
             >
-              {showChibis ? 'Hide chibis' : 'Show chibis'}
+              {showChibis ? text('dorm.hide') : text('dorm.show')}
             </button>
             {showChibis && (
               <button type="button" className="ghost btn-sm" onClick={handleReset}>
-                Reset
+                {text('dorm.reset')}
               </button>
             )}
           </div>
         )}
       </div>
 
-      <div className="event-dorm-stage" role="region" aria-label={`${title} interactive dorm room`}>
+      <div className="event-dorm-stage" role="region" aria-label={text('dorm.room', { title })}>
         {imagePath ? (
           <Image
             className="event-dorm-backdrop"
             src={imagePath}
-            alt={`${title} in-game shop artwork`}
+            alt={text('dorm.shopArt', { title })}
             fill
             sizes="(max-width: 720px) 100vw, 960px"
             style={{ objectFit: 'cover' }}
@@ -463,11 +463,11 @@ export default function EventDormPreview({
               className={`btn-bare event-dorm-hotspot event-dorm-hotspot-${spot.action}${isActive ? ' is-active' : ''}`}
               style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
               onClick={() => handleHotspotClick(spot)}
-              aria-label={`${spot.name}: ${hotspotActionLabel(spot.action)}`}
-              title={`${spot.name} (${hotspotActionLabel(spot.action)})`}
+              aria-label={text('dorm.spotLabel', { spot: spot.name, action: text(ACTION_KEY[spot.action]) })}
+              title={text('dorm.spot', { spot: spot.name, action: text(ACTION_KEY[spot.action]) })}
             >
               <HotspotIcon action={spot.action} />
-              <span className="event-dorm-hotspot-label">{hotspotActionLabel(spot.action)}</span>
+              <span className="event-dorm-hotspot-label">{text(ACTION_KEY[spot.action])}</span>
             </button>
           );
         })}
@@ -500,7 +500,7 @@ export default function EventDormPreview({
                   type="button"
                   className="btn-bare event-dorm-chibi-fallback"
                   onClick={() => handleChibiTap(op.name)}
-                  aria-label={`${op.name} chibi — click to interact`}
+                  aria-label={text('dorm.chibi', { operator: op.name })}
                 >
                   <Image src={op.iconPath} alt="" width={54} height={54} className={`tier-${op.rarity}`} />
                 </button>

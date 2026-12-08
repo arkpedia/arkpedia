@@ -13,7 +13,8 @@ export interface SummaryItem { name: string; count: number; iconPath: string | n
 export interface SummaryRow { label: string; items: SummaryItem[]; total?: { value: number; unit: string } }
 export interface RewardSummary { rows: SummaryRow[]; sources: string[] }
 
-const ROWS = [
+/** The rows, in order. Each has a message on the event page (components/events/useRewardLabel.ts). */
+export const ROWS = [
   'Tier 5 materials', 'Tier 4 materials', 'Tier 3 materials', 'Tier 2 materials', 'Tier 1 materials',
   'Chips', 'Skill summaries', 'Module materials', 'EXP', 'LMD', 'Headhunting', 'Recruitment', 'Sanity',
   'Chip catalysts', 'Vouchers', 'Furniture parts', 'Operators', 'Outfits', 'Furniture', 'Other',

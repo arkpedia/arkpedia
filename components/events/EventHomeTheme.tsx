@@ -3,6 +3,8 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 import ProjectedHomeLayout, { type ProjectedLayout } from './ProjectedHomeLayout';
 import { ContentImg } from '@/components/content/ContentImage';
 import type { HomeMenuItem, HomeTheme, ThemeArt } from '@/lib/home/previews';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 
 function ThemeImage({ art, label = '', className }: { art: ThemeArt; label?: string; className?: string }) {
   return <ContentImg eager src={art.image} width={art.width} height={art.height}
@@ -18,6 +20,7 @@ function MenuArt({ item }: { item: HomeMenuItem }) {
 
 export default function EventHomeTheme({ theme, animationStart }: { theme: HomeTheme; animationStart: number }) {
   const { layout } = theme;
+  const text = useSiteText(EVENT_TEXT);
   const [loaded, setLoaded] = useState<{ source: string; data?: ProjectedLayout }>();
   useEffect(() => {
     if (!layout) return;
@@ -41,17 +44,17 @@ export default function EventHomeTheme({ theme, animationStart }: { theme: HomeT
       theme={theme} animationStart={animationStart} />;
   }
   const { assistant, decoration, profile, recruitment, shortcuts } = theme;
-  return <section className="event-home" aria-label={`${theme.name} home screen`}>
+  return <section className="event-home" aria-label={text('home.screen', { theme: theme.name })}>
     <div className="event-home-status">
       {profile && <div className="event-home-profile">
         <span>{profile.name}</span>
-        <span className="event-home-level">LV {profile.level}</span>
+        <span className="event-home-level">{text('home.level', { level: profile.level })}</span>
       </div>}
       <div className="event-home-terminal">
         <MenuArt item={theme.terminal} />
         {profile && <div className="event-home-sanity">
           <ThemeImage art={profile.sanity.plus} />
-          <ThemeImage art={profile.sanity.title} label="Sanity" />
+          <ThemeImage art={profile.sanity.title} label={text('home.sanity')} />
           <span>{profile.sanity.current}/{profile.sanity.capacity}</span>
         </div>}
       </div>
@@ -67,7 +70,7 @@ export default function EventHomeTheme({ theme, animationStart }: { theme: HomeT
       </>}
     </div>
     <div className="event-home-navigation">
-      <ul className="event-home-main" aria-label="Main menu">
+      <ul className="event-home-main" aria-label={text('home.menu')}>
         {theme.navigation.map(item => <li key={item.label}><MenuArt item={item} /></li>)}
       </ul>
       {(recruitment || shortcuts) && <div className="event-home-secondary">
@@ -77,7 +80,7 @@ export default function EventHomeTheme({ theme, animationStart }: { theme: HomeT
             {recruitment.choices.map(item => <MenuArt item={item} key={item.label} />)}
           </div>
         </div>}
-        {shortcuts && <ul className="event-home-shortcuts" aria-label="Shortcuts">
+        {shortcuts && <ul className="event-home-shortcuts" aria-label={text('home.shortcuts')}>
           {shortcuts.map(item => <li key={item.label}><MenuArt item={item} /></li>)}
         </ul>}
       </div>}
