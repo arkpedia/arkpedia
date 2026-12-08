@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import { SITE_TEXT, siteMessages } from '../../lib/i18n/catalogues';
+import { defineText, formatMessage, messagePlaceholders, parseMessage, sourceHash, translationProblem } from '../../lib/i18n/siteText';
+// @ts-expect-error A plain script: its count is the same one `--write` commits.
+import { countInlineText, COUNT_FILE } from '../audits/count-inline-text.mjs';
+
+test('a message fills its placeholders and picks a plural by the language\'s own rule', () => {
+  assert.equal(formatMessage('Showing {server} times. Click for {next}', { server: 'Global', next: 'JP' }, 'en'), 'Showing Global times. Click for JP');
+  const tiles = '{count, plural, one {# tile} other {# tiles}}';
+  assert.equal(formatMessage(tiles, { count: 1 }, 'en'), '1 tile');
+  assert.equal(formatMessage(tiles, { count: 12 }, 'en'), '12 tiles');
+  // Russian has forms English lacks, and Japanese only one.
+  const russian = '{count, plural, one {# клетка} few {# клетки} many {# клеток} other {# клетки}}';
+  assert.deepEqual([1, 3, 5, 21].map(count => formatMessage(russian, { count }, 'ru')), ['1 клетка', '3 клетки', '5 клеток', '21 клетка']);
+  assert.equal(formatMessage('{count, plural, other {#マス}}', { count: 4 }, 'ja'), '4マス');
+  // A form the message does not carry falls to "other"; a value nobody passed stays visible.
+  assert.equal(formatMessage('{count, plural, other {# tiles}}', { count: 1 }, 'en'), '1 tiles');
+  assert.equal(formatMessage('Hello {name}', undefined, 'en'), 'Hello {name}');
+  // Text around a plural, and a placeholder inside one.
+  assert.equal(formatMessage('{who} has {count, plural, one {# skin} other {# skins}} left', { who: 'Amiya', count: 2 }, 'en'), 'Amiya has 2 skins left');
+  // A language code the runtime does not know is counted as English, never thrown on.
+  assert.equal(formatMessage(tiles, { count: 1 }, 'not a language'), '1 tile');
+});
+
+test('text that is not a message is refused where it is defined', () => {
+  for (const broken of ['Unclosed {name', 'Stray } brace', '{count, plural, one {# tile}}', '{count, select, a {x} other {y}}', '{count, plural, lots {x} other {y}}', '{two words}']) {
+    assert.throws(() => parseMessage(broken), /Not a message/, broken);
+  }
+  assert.throws(() => defineText('Bad Feature', 'x', {}), /feature/);
+  assert.throws(() => defineText('ok', 'x', { 'a key': 'text' }), /key/);
+  assert.throws(() => defineText('ok', 'x', { key: 'Unclosed {' }), /Not a message/);
+});
+
+test('a translation must ask for what its English asks for', () => {
+  const english = '{server} daily reset at {hour}:00 ({count, plural, one {# day} other {# days}})';
+  assert.deepEqual(messagePlaceholders(english), ['count:plural', 'hour', 'server']);
+  assert.equal(translationProblem(english, '{hour}:00 に {server} のリセット（{count, plural, other {#日}}）'), null);
+  assert.equal(translationProblem(english, '{hour}:00 ({count, plural, other {#}})'), 'Missing {server}.');
+  assert.equal(translationProblem(english, '{server} {hour} {count} {extra}'), 'Missing {count}. {count}, {extra} is not in the English.');
+  assert.match(translationProblem('Plain', 'Unclosed {') ?? '', /braces/);
+  assert.equal(translationProblem('Plain', 'Einfach'), null);
+});
+
+test('a source hash follows the English, so a changed sentence is seen as changed', () => {
+  assert.equal(sourceHash('Settings'), sourceHash('Settings'));
+  assert.notEqual(sourceHash('Settings'), sourceHash('Settings.'));
+  assert.match(sourceHash(''), /^[0-9a-z]+$/);
+  const hashes = siteMessages().map(row => `${row.english}\n${row.hash}`);
+  // No two different sentences of the site share a hash.
+  assert.equal(new Set(siteMessages().map(row => row.hash)).size, new Set(siteMessages().map(row => row.english)).size, hashes.join('|'));
+});
+
+test('every catalogue has its own feature name, and every message an address of its own', () => {
+  assert.equal(new Set(SITE_TEXT.map(catalogue => catalogue.feature)).size, SITE_TEXT.length);
+  const messages = siteMessages();
+  assert.equal(new Set(messages.map(row => row.key)).size, messages.length);
+  assert.ok(messages.length > 80, `only ${messages.length} messages are on the layer`);
+  for (const row of messages) assert.ok(row.english.trim(), `${row.key} is empty`);
+  // The menus' labels are keyed by what they name, so a renamed label keeps its address.
+  assert.ok(messages.some(row => row.key === 'nav:item./operators'));
+  assert.ok(messages.some(row => row.key === 'nav:group.database'));
+});
+
+test('a folder moved onto the text layer keeps no inline text, and the committed count is real', () => {
+  /** Folders whose reader-facing text is all on the layer. One that regains an inline string
+   *  would show English inside a translated page. */
+  const MOVED = ['components/layout'];
+  const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
+  for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
+  const committed = JSON.parse(fs.readFileSync(COUNT_FILE, 'utf8')) as typeof fresh;
+  for (const folder of MOVED) assert.equal(committed.byFolder[folder], undefined);
+  // Admin shows this number as what cannot be translated yet. It may lag a feature or two,
+  // not be from another era: rewrite it with --write when this fails.
+  assert.ok(Math.abs(committed.total - fresh.total) <= fresh.total * 0.05, `${COUNT_FILE} says ${committed.total}, the code holds ${fresh.total}`);
+});

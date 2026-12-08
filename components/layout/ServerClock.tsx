@@ -3,6 +3,8 @@ import { formatCountdown } from '@/lib/schedule/opsSchedules';
 import { applySiteServerAttribute, cycleSiteServer, nextServer, useSiteServer } from '@/lib/time/siteServer';
 import { SERVERS } from '@/lib/account-import/yostar';
 import { serverClockAt, serverOffsetLabel, SERVER_TIME } from '@/lib/time/servers.mjs';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { CHROME_TEXT } from './strings';
 
 /**
  * The server's wall clock and the time left until the daily reset.
@@ -57,6 +59,7 @@ interface Display {
 
 export default function ServerClock({ variant }: { variant: ServerClockVariant }) {
   const server = useSiteServer();
+  const t = useSiteText(CHROME_TEXT);
   // The nav is on every page, so it is what keeps the boot script's attribute current.
   useEffect(() => applySiteServerAttribute(server), [server]);
   const [display, setDisplay] = useState<Display | null>(null);
@@ -98,9 +101,9 @@ export default function ServerClock({ variant }: { variant: ServerClockVariant }
        countdown is counting to. */
     <div
       className={`site-nav-clock site-nav-clock-${variant}`}
-      title={`${server.toUpperCase()} daily reset at ${String(SERVER_TIME[server].resetHour).padStart(2, '0')}:00 server time (${serverOffsetLabel(server)})`}
+      title={t('clock.resetTitle', { server: server.toUpperCase(), hour: String(SERVER_TIME[server].resetHour).padStart(2, '0'), offset: serverOffsetLabel(server) })}
     >
-      <span className="site-nav-clock-label">{variant === 'mobile' ? 'SVR' : 'Server Time'}</span>
+      <span className="site-nav-clock-label">{variant === 'mobile' ? t('clock.labelShort') : t('clock.label')}</span>
       <span className="site-nav-clock-time">{clock}</span>
       <span className="site-nav-clock-sep" aria-hidden="true" />
       {/* The button is the label alone, so the strip keeps its measured width; the three server
@@ -109,10 +112,10 @@ export default function ServerClock({ variant }: { variant: ServerClockVariant }
         type="button"
         className="btn-bare site-nav-clock-label site-nav-clock-server"
         onClick={() => cycleSiteServer()}
-        aria-label={`${SERVERS[server].label} server. Switch the site to ${SERVERS[nextServer(server)].label}`}
-        title={`Showing ${SERVERS[server].label} times. Click for ${SERVERS[nextServer(server)].label}`}
+        aria-label={t('clock.switch', { server: SERVERS[server].label, next: SERVERS[nextServer(server)].label })}
+        title={t('clock.switchTitle', { server: SERVERS[server].label, next: SERVERS[nextServer(server)].label })}
       >
-        {server.toUpperCase()} {variant === 'mobile' ? 'RST' : 'Reset'}
+        {t(variant === 'mobile' ? 'clock.resetShort' : 'clock.reset', { server: server.toUpperCase() })}
       </button>
       <span className="site-nav-clock-reset">{reset}</span>
     </div>

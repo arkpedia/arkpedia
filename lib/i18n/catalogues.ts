@@ -1,0 +1,18 @@
+import { CHROME_TEXT } from '@/components/layout/strings';
+import { NAV_TEXT } from '@/lib/nav/strings';
+import { sourceHash, textKey, type TextCatalogue } from './siteText';
+
+/**
+ * Every catalogue on the text layer, in the order Admin lists them. A feature that moves
+ * its text onto the layer adds its catalogue here: this list is what a language is
+ * translated from, and what the translated share is counted against.
+ */
+export const SITE_TEXT: readonly TextCatalogue[] = [CHROME_TEXT, NAV_TEXT];
+
+export interface SiteMessage { key: string; feature: string; english: string; hash: string }
+
+/** The catalogues as one flat list of messages by address. */
+export function siteMessages(catalogues: readonly TextCatalogue[] = SITE_TEXT): SiteMessage[] {
+  return catalogues.flatMap(catalogue => Object.entries(catalogue.messages).map(([key, english]) => (
+    { key: textKey(catalogue.feature, key), feature: catalogue.feature, english, hash: sourceHash(english) })));
+}

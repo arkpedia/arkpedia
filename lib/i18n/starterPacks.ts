@@ -1,0 +1,29 @@
+import type { SiteMessage } from './catalogues';
+import { editProblem, packVersion, type LanguagePack, type TranslationEdit } from './languageModel';
+import { KNOWN_LANGUAGES, STARTER_LANGUAGES } from './languages';
+
+/** The AI translation shipped for a language (lib/i18n/starter), or null where there is none.
+ *  Server only: the packs stay out of every page's own code. */
+async function starterPack(code: string): Promise<Record<string, string> | null> {
+  if (!STARTER_LANGUAGES.includes(code)) return null;
+  return (await import(`./starter/${code}.json`)).default as Record<string, string>;
+}
+
+/** A starter pack as edits a new language is created with: AI text, unchecked. An entry the
+ *  text layer no longer has, or that no longer fits its English, is left out. */
+export async function starterEdits(code: string, messages: readonly SiteMessage[]): Promise<TranslationEdit[]> {
+  const pack = await starterPack(code);
+  if (!pack) return [];
+  const known = new Map(messages.map(message => [message.key, message]));
+  return Object.entries(pack).map(([key, value]): TranslationEdit => ({ key, value, reviewed: false, origin: 'ai' }))
+    .filter(edit => !editProblem(known, edit));
+}
+
+/** A starter pack as a reader's pack, for a copy of the site with no account database (the
+ *  review copy, CI, a developer's machine): a language can still be looked at there. */
+export async function starterLanguagePack(code: string, messages: readonly SiteMessage[]): Promise<LanguagePack | null> {
+  const edits = await starterEdits(code, messages);
+  if (!edits.length) return null;
+  return { lang: code, name: KNOWN_LANGUAGES.find(language => language.code === code)?.nativeName ?? code, version: `starter-${packVersion(0, messages)}`,
+    messages: Object.fromEntries(edits.map(edit => [edit.key, edit.value!])) };
+}

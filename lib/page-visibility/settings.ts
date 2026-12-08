@@ -1,6 +1,7 @@
 import { canonicalPublicHref } from '@/lib/nav/publicRoutes';
 import { pageCatalogue } from '@/lib/routes/catalogue.cjs';
 import type { NavigationLayout } from '@/lib/nav/navigationSettings';
+import type { LiveLanguage } from '@/lib/i18n/languageModel';
 
 export const managedPages = {
   ccb: {
@@ -49,6 +50,8 @@ export interface PublicPageVisibility {
   refreshAfterMs: number;
   unlisted?: string[];
   navigation?: NavigationLayout;
+  /** The languages every reader is offered. Absent while the site is English only. */
+  languages?: LiveLanguage[];
 }
 
 export function isManagedPage(id: unknown): id is ManagedPage {

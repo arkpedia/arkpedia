@@ -8,7 +8,7 @@ export type AdminViewKey =
   | 'queue' | 'announcements' | 'maintenance'
   | 'guides' | 'videos' | 'skin-planner' | 'offline-events'
   | 'polls'
-  | 'menu' | 'unlisted'
+  | 'menu' | 'unlisted' | 'languages'
   | 'campaigns' | 'rotation' | 'recent';
 
 export interface AdminView {
@@ -59,6 +59,9 @@ export const ADMIN_VIEWS: readonly AdminView[] = [
   { key: 'unlisted', group: 'Site', label: 'Unlisted pages', tab: 'navigation', view: 'unlisted', impact: 'instant',
     icon: svg(<><path d="M3 3l18 18" /><path d="M10.600 6.200A9.500 9.500 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-2.800 3.300" /><path d="M6.300 7.800A15 15 0 0 0 3 12s4 6 9 6a8.600 8.600 0 0 0 3.300-.7" /><path d="M9.900 9.900a3 3 0 0 0 4.200 4.200" /></>) },
 
+  { key: 'languages', group: 'Site', label: 'Languages', tab: 'languages', impact: 'instant',
+    icon: svg(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18" /><path d="M12 3a14 14 0 0 0 0 18" /></>) },
+
   { key: 'campaigns', group: 'Sponsors', label: 'Campaigns', tab: 'campaigns', impact: 'minutes',
     icon: svg(<><rect x="3" y="6" width="18" height="12" rx="1.500" /><path d="M3 14l4.500-4 4 3.500 3-2.500L21 15" /></>) },
   { key: 'rotation', group: 'Sponsors', label: 'Rotation', tab: 'rotation', impact: 'minutes',
@@ -91,7 +94,7 @@ export function resolveAdminView(query: Query): AdminViewKey {
     return view === 'announcements' || view === 'skin-planner' || view === 'offline-events' ? view : 'queue';
   }
   if (tab === 'navigation') return view === 'unlisted' ? 'unlisted' : 'menu';
-  if (tab === 'guides' || tab === 'videos' || tab === 'polls' || tab === 'maintenance'
+  if (tab === 'guides' || tab === 'videos' || tab === 'polls' || tab === 'maintenance' || tab === 'languages'
     || tab === 'campaigns' || tab === 'rotation' || tab === 'recent') return tab;
   return one(query.history) ? 'campaigns' : 'overview';
 }

@@ -1,0 +1,295 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+// @ts-expect-error Available in the supported Node runtime.
+import { DatabaseSync } from 'node:sqlite';
+import type { D1Database } from '@cloudflare/workers-types';
+import { siteMessages } from '../../lib/i18n/catalogues';
+import { applyEdits, editProblem, effectiveMessages, languageProgress, languageRows, plannedEdits, plannedImport, readerPack, textState, translatedShare,
+  validLanguage, type StoredTranslation } from '../../lib/i18n/languageModel';
+import { addLanguage, currentMessages, languagesMissing, readAllTranslations, readLanguagePack, readLanguages, readLiveLanguages, readTranslations,
+  removeLanguage, saveTranslations, updateLanguage } from '../../lib/i18n/languageStore';
+import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '../../lib/i18n/languages';
+import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
+import { sourceHash, translationProblem } from '../../lib/i18n/siteText';
+import { defaultNavigation } from '../../lib/nav/navigationSettings';
+
+/** The account database as the store uses it, on the real migrations. */
+function database(migrations = ['0037_navigation_settings', '0043_site_languages']) {
+  const sqlite = new DatabaseSync(':memory:');
+  for (const name of migrations) sqlite.exec(fs.readFileSync(`migrations/accounts/${name}.sql`, 'utf8'));
+  const statement = (sql: string, values: unknown[] = []) => ({
+    bind: (...bound: unknown[]) => statement(sql, bound),
+    all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
+    first: async () => sqlite.prepare(sql).get(...values) ?? null,
+    run: () => sqlite.prepare(sql).all(...values),
+  });
+  const db = {
+    prepare: (sql: string) => statement(sql),
+    // One transaction, as D1 runs a batch: a statement that fails undoes the ones before it.
+    batch: async (statements: ReturnType<typeof statement>[]) => {
+      sqlite.exec('BEGIN');
+      try {
+        const results = statements.map(each => ({ results: each.run() }));
+        sqlite.exec('COMMIT');
+        return results;
+      } catch (error) { sqlite.exec('ROLLBACK'); throw error; }
+    },
+  };
+  return { sqlite, db: db as unknown as D1Database };
+}
+
+const messages = siteMessages();
+const hashes = new Map(messages.map(message => [message.key, message.hash]));
+const japanese = { code: 'ja', name: 'Japanese', nativeName: '日本語' };
+
+test('a message is missing, unchecked, reviewed or outdated, and progress adds up to the whole', () => {
+  const [first, second, third, fourth] = messages;
+  const row = (key: string, hash: string, reviewed: boolean): StoredTranslation => ({ key, value: 'x', sourceHash: hash, origin: 'ai', reviewed, editor: null, updatedAt: '' });
+  const rows = [row(first.key, first.hash, true), row(second.key, second.hash, false), row(third.key, 'an older hash', true)];
+  assert.deepEqual([first, second, third, fourth].map(message => textState(message, rows.find(each => each.key === message.key))), ['reviewed', 'unchecked', 'outdated', 'missing']);
+  const progress = languageProgress(messages, rows);
+  assert.deepEqual({ total: progress.total, reviewed: progress.reviewed, unchecked: progress.unchecked, outdated: progress.outdated, missing: progress.missing },
+    { total: messages.length, reviewed: 1, unchecked: 1, outdated: 1, missing: messages.length - 3 });
+  assert.equal(Object.values(progress.byFeature).reduce((sum, feature) => sum + feature.total, 0), messages.length);
+  assert.equal(translatedShare(progress), 2 / messages.length);
+  // A reader is sent what is current, checked or not, and never the outdated one.
+  assert.deepEqual(Object.keys(readerPack(messages, rows)).sort(), [first.key, second.key].sort());
+});
+
+test('an edit is refused when it cannot stand for its English, and kept text keeps its origin', () => {
+  const known = new Map(messages.map(message => [message.key, message]));
+  const reset = 'chrome:clock.resetTitle';
+  assert.equal(editProblem(known, { key: reset, value: '{server} のリセットは {hour}:00（{offset}）', reviewed: true, origin: 'manual' }), null);
+  assert.equal(editProblem(known, { key: reset, value: 'リセット {hour}:00', reviewed: true, origin: 'manual' }), 'Missing {offset}, {server}.');
+  assert.match(editProblem(known, { key: 'chrome:no.such', value: 'x', reviewed: true, origin: 'manual' }) ?? '', /not on the text layer/);
+  assert.match(editProblem(known, { key: reset, value: '   ', reviewed: true, origin: 'manual' }) ?? '', /empty/);
+  assert.equal(editProblem(known, { key: reset, value: null, reviewed: false, origin: 'manual' }), null);
+
+  const stored: StoredTranslation[] = [{ key: 'chrome:settings.title', value: '設定', sourceHash: hashes.get('chrome:settings.title')!, origin: 'ai', reviewed: false, editor: null, updatedAt: '' }];
+  const planned = plannedEdits(messages, stored, [
+    { key: 'chrome:settings.title', value: '設定', reviewed: true },           // ticked as checked: still AI text
+    { key: 'chrome:settings.audio', value: 'オーディオ', reviewed: true },      // typed: the editor's
+    { key: 'chrome:search.all', value: '全部', reviewed: true },               // drops {count} and {query}
+    { key: 'chrome:skip', value: null, reviewed: false },                      // nothing stored: nothing to remove
+  ]);
+  assert.deepEqual(planned.edits.map(edit => [edit.key, edit.origin, edit.reviewed]), [['chrome:settings.title', 'ai', true], ['chrome:settings.audio', 'manual', true]]);
+  assert.deepEqual(planned.refused, [{ key: 'chrome:search.all', problem: 'Missing {count}, {query}.' }]);
+  const after = applyEdits(stored, planned.edits, hashes, 'editor@example.org', '2026-12-08T00:00:00.000Z');
+  assert.deepEqual(after.map(row => [row.key, row.value, row.origin, row.reviewed]), [['chrome:settings.audio', 'オーディオ', 'manual', true], ['chrome:settings.title', '設定', 'ai', true]]);
+});
+
+test('AI text fills what is missing or outdated and never replaces a translation that stands', () => {
+  const stored: StoredTranslation[] = [
+    { key: 'chrome:settings.title', value: '設定', sourceHash: hashes.get('chrome:settings.title')!, origin: 'manual', reviewed: true, editor: null, updatedAt: '' },
+    { key: 'chrome:settings.audio', value: '音', sourceHash: 'an older hash', origin: 'ai', reviewed: false, editor: null, updatedAt: '' },
+  ];
+  const entries = { 'chrome:settings.title': 'セッティング', 'chrome:settings.audio': 'オーディオ', 'chrome:skip': 'コンテンツへ', 'chrome:search.all': '全部', 'chrome:gone': 'x', 'chrome:new': 7 };
+  const ai = plannedImport(messages, stored, entries, 'ai');
+  assert.deepEqual(ai.edits.map(edit => [edit.key, edit.value, edit.origin, edit.reviewed]), [['chrome:settings.audio', 'オーディオ', 'ai', false], ['chrome:skip', 'コンテンツへ', 'ai', false]]);
+  assert.equal(ai.kept, 1);
+  assert.deepEqual(ai.refused.map(row => row.key), ['chrome:search.all', 'chrome:gone', 'chrome:new']);
+  const reviewed = plannedImport(messages, stored, { 'chrome:settings.title': 'セッティング' }, 'reviewed');
+  assert.deepEqual(reviewed.edits, [{ key: 'chrome:settings.title', value: 'セッティング', reviewed: true, origin: 'manual' }]);
+});
+
+test('the store adds, edits and removes a language, and readers are sent only what they may read', async () => {
+  const { sqlite, db } = database();
+  try {
+    assert.deepEqual(await readLiveLanguages(db), []);
+    const created = await addLanguage(db, japanese, 'first@example.org', [{ key: 'chrome:settings.title', value: '設定', reviewed: false, origin: 'ai' }], hashes);
+    assert.deepEqual([created?.code, created?.status, created?.position, created?.textRevision], ['ja', 'hidden', 1, 1]);
+    assert.equal(await addLanguage(db, japanese, 'second@example.org', [], hashes), null);
+    const korean = await addLanguage(db, { code: 'ko', name: 'Korean', nativeName: '한국어' }, 'first@example.org', [], hashes);
+    assert.deepEqual((await readLanguages(db)).map(language => [language.code, language.position]), [['ja', 1], ['ko', 2]]);
+
+    // Hidden: nobody is sent it. Preview: only with the preview link. Live: everyone.
+    assert.equal(await readLanguagePack(db, 'ja', ['preview', 'live']), null);
+    const preview = await updateLanguage(db, { ...created!, status: 'preview' }, 'first@example.org');
+    assert.equal(preview?.revision, 2);
+    assert.equal(await updateLanguage(db, { ...created!, status: 'live' }, 'second@example.org'), null, 'an older revision does not save');
+    assert.equal(await readLanguagePack(db, 'ja', ['live']), null);
+    assert.deepEqual((await readLanguagePack(db, 'ja', ['preview', 'live']))?.messages, { 'chrome:settings.title': '設定' });
+    assert.deepEqual(await readLiveLanguages(db), []);
+    const live = await updateLanguage(db, { ...preview!, status: 'live' }, 'first@example.org');
+    const [offered] = await readLiveLanguages(db);
+    assert.deepEqual([offered.code, offered.name], ['ja', '日本語']);
+
+    // A save counts, and the version readers compare changes with it.
+    const saved = await saveTranslations(db, 'ja', [{ key: 'chrome:settings.audio', value: 'オーディオ', reviewed: true, origin: 'manual' }, { key: 'chrome:settings.title', value: null, reviewed: false, origin: 'manual' }], hashes, 'second@example.org');
+    assert.equal(saved?.textRevision, 2);
+    assert.notEqual((await readLiveLanguages(db))[0].version, offered.version);
+    assert.deepEqual((await readTranslations(db, 'ja')).map(row => [row.key, row.value, row.reviewed, row.origin, row.editor]), [['chrome:settings.audio', 'オーディオ', true, 'manual', 'second@example.org']]);
+    assert.equal(await saveTranslations(db, 'xx', [], hashes, 'second@example.org'), null);
+    // More than one batch of text: every row lands, and the count is taken once.
+    const many = messages.slice(0, 70).map(message => ({ key: message.key, value: `訳 ${messagePlaceholdersOf(message.english)}`, reviewed: false, origin: 'ai' as const }));
+    assert.equal((await saveTranslations(db, 'ja', many, hashes, 'second@example.org'))?.textRevision, 3);
+    assert.equal((await readTranslations(db, 'ja')).length, new Set([...many.map(edit => edit.key), 'chrome:settings.audio']).size);
+
+    // The owner renames a menu: its translation is outdated until someone looks again.
+    await saveTranslations(db, 'ja', [{ key: 'nav:group.database', value: 'データベース', reviewed: true, origin: 'manual' }], hashes, 'second@example.org');
+    assert.equal((await readLanguagePack(db, 'ja', ['live']))?.messages['nav:group.database'], 'データベース');
+    const renamed = { ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) };
+    sqlite.prepare('UPDATE navigation_settings SET layout = ?, revision = 1 WHERE id = 1').run(JSON.stringify(renamed));
+    const current = await currentMessages(db);
+    assert.equal(current.find(message => message.key === 'nav:group.database')?.english, 'Archive');
+    assert.equal((await readLanguagePack(db, 'ja', ['live']))?.messages['nav:group.database'], undefined);
+    assert.equal(languageRows(current, await readTranslations(db, 'ja')).find(row => row.key === 'nav:group.database')?.state, 'outdated');
+
+    // Removing a language takes its text with it, and an older revision removes nothing.
+    assert.equal(await removeLanguage(db, 'ja', 1), false);
+    assert.equal((await readTranslations(db, 'ja')).length > 0, true);
+    assert.equal(await removeLanguage(db, 'ja', live!.revision), true);
+    assert.deepEqual([...await readAllTranslations(db)], []);
+    assert.deepEqual((await readLanguages(db)).map(language => language.code), [korean!.code]);
+  } finally { sqlite.close(); }
+});
+
+/** A stand-in translation that asks for exactly what its English asks for. */
+function messagePlaceholdersOf(english: string): string {
+  return (english.match(/\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g) ?? []).join(' ');
+}
+
+test('before the migration nothing is offered and nothing throws', async () => {
+  const { sqlite, db } = database(['0037_navigation_settings']);
+  try {
+    assert.deepEqual(await readLiveLanguages(db), []);
+    assert.equal(await readLanguagePack(db, 'ja', ['live']), null);
+    // A preview link finds nothing either: with a database, the shipped AI text is never the answer.
+    assert.equal(await readLanguagePack(db, 'ja', ['preview', 'live']), null);
+    assert.deepEqual(await readLiveLanguages(null), []);
+    await assert.rejects(readLanguages(db), error => languagesMissing(error));
+    assert.equal(languagesMissing(new Error('D1_ERROR: no such table: site_translations: SQLITE_ERROR')), true);
+    assert.equal(languagesMissing(new Error('database is locked')), false);
+  } finally { sqlite.close(); }
+});
+
+test('a language needs a real code and two names, and the list Admin offers is sound', () => {
+  assert.equal(validLanguage(japanese), true);
+  for (const bad of [{ ...japanese, code: 'en' }, { ...japanese, code: 'Japanese' }, { ...japanese, code: 'ja_JP' }, { ...japanese, name: '' }, { ...japanese, nativeName: ' 日本語' }, null]) {
+    assert.equal(validLanguage(bad), false, JSON.stringify(bad));
+  }
+  for (const code of ['ja', 'zh-CN', 'zh-Hant', 'zh-Hant-TW', 'pt-BR', 'es-419', 'fil']) assert.match(code, LANGUAGE_CODE);
+  assert.equal(new Set(KNOWN_LANGUAGES.map(language => language.code)).size, KNOWN_LANGUAGES.length);
+  for (const language of KNOWN_LANGUAGES) assert.equal(validLanguage(language), true, language.code);
+  for (const code of STARTER_LANGUAGES) assert.ok(KNOWN_LANGUAGES.some(language => language.code === code), code);
+});
+
+test('every shipped AI translation covers the text layer and fits its English', async () => {
+  for (const code of STARTER_LANGUAGES) {
+    const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
+    const unknown = Object.keys(pack).filter(key => !hashes.has(key));
+    assert.deepEqual(unknown, [], `${code}: entries for messages the layer does not have`);
+    const missing = messages.filter(message => !(message.key in pack)).map(message => message.key);
+    assert.deepEqual(missing, [], `${code}: messages with no translation`);
+    for (const message of messages) assert.equal(translationProblem(message.english, pack[message.key]), null, `${code} ${message.key}`);
+    assert.equal((await starterEdits(code, messages)).length, messages.length);
+    assert.equal(Object.keys((await starterLanguagePack(code, messages))!.messages).length, messages.length);
+  }
+  assert.deepEqual(await starterEdits('xx', messages), []);
+  assert.equal(await starterLanguagePack('de', messages), null);
+  // A renamed menu is English the shipped text was not made from: it is left for a person.
+  const renamed = effectiveMessages({ ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) });
+  assert.equal(renamed.find(message => message.key === 'nav:group.database')?.hash, sourceHash('Archive'));
+});
+
+/*
+ * The two endpoints themselves, as a signed-in editor's and a reader's browser call them, over
+ * the same database. The editor is recognised the way production does it: a Cloudflare Access
+ * token, here signed by a key made for the test and served as the issuer's key set.
+ */
+test('the endpoints add a language from the AI text, save, publish and remove it, and refuse a stranger', async () => {
+  const { exportJWK, generateKeyPair, SignJWT } = await import('jose');
+  const { default: languages } = await import('../../pages/api/dashboard/languages');
+  const { default: siteText } = await import('../../pages/api/site-text');
+  const { sqlite, db } = database();
+  const origin = 'https://admin.test', issuer = 'https://arkpedia-test.cloudflareaccess.com', audience = 'test-audience';
+  const context = Symbol.for('__cloudflare-context__');
+  const scope = globalThis as unknown as Record<symbol, unknown>;
+  const before = { context: scope[context], fetch: globalThis.fetch };
+  const { publicKey, privateKey } = await generateKeyPair('RS256');
+  const jwk = { ...await exportJWK(publicKey), kid: 'test', alg: 'RS256', use: 'sig' };
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0]) => {
+    assert.equal(String(input instanceof Request ? input.url : input), `${issuer}/cdn-cgi/access/certs`, 'nothing but the key set is fetched');
+    return Response.json({ keys: [jwk] });
+  }) as typeof fetch;
+  scope[context] = { env: { ARKPEDIA_DASHBOARD_ORIGIN: origin, ARKPEDIA_DASHBOARD_ACCESS_ISSUER: issuer, ARKPEDIA_DASHBOARD_ACCESS_AUD: audience, ARKPEDIA_ACCOUNTS_DB: db }, ctx: {}, cf: {} };
+  const token = await new SignJWT({ email: 'editor@example.org' }).setProtectedHeader({ alg: 'RS256', kid: 'test' })
+    .setIssuer(issuer).setAudience(audience).setSubject('editor').setIssuedAt().setExpirationTime('5m').sign(privateKey);
+
+  type Handler = (req: never, res: never) => unknown;
+  const call = async (handler: Handler, method: string, query: Record<string, string>, body?: unknown, headers: Record<string, string> = {}) => {
+    const answer = { status: 200, body: undefined as unknown };
+    const res = { setHeader() { return res; }, status(code: number) { answer.status = code; return res; }, json(value: unknown) { answer.body = value; return res; }, end() { return res; } };
+    await handler({ method, query, body, headers: { host: 'admin.test', ...headers } } as never, res as never);
+    return answer as { status: number; body: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  };
+  const signed = { 'cf-access-jwt-assertion': token };
+  const write = { ...signed, origin, 'content-type': 'application/json' };
+  const post = (body: unknown, headers: Record<string, string> = write) => call(languages as Handler, 'POST', {}, body, headers);
+
+  try {
+    // Nobody without Access reads or writes, and a write from another origin is refused.
+    assert.equal((await call(languages as Handler, 'GET', {})).status, 403);
+    assert.equal((await post({ action: 'add', ...japanese }, { origin, 'content-type': 'application/json' })).status, 403);
+    assert.equal((await post({ action: 'add', ...japanese }, { ...signed, origin: 'https://elsewhere.test', 'content-type': 'application/json' })).status, 403);
+    assert.equal((await post({ action: 'add', ...japanese }, { ...signed, origin })).status, 415);
+
+    const empty = await call(languages as Handler, 'GET', {}, undefined, signed);
+    assert.deepEqual([empty.status, empty.body.available, empty.body.languages, empty.body.messages], [200, true, [], messages.length]);
+
+    const added = await post({ action: 'add', ...japanese, starter: true });
+    assert.equal(added.status, 201);
+    assert.deepEqual([added.body.language.status, added.body.language.progress.unchecked, added.body.language.progress.reviewed], ['hidden', messages.length, 0]);
+    assert.equal(added.body.language.editor, 'editor@example.org');
+    assert.equal((await post({ action: 'add', ...japanese })).status, 409);
+    assert.equal((await post({ action: 'add', ...japanese, code: 'en' })).status, 400);
+
+    // A hidden language is sent to nobody, a preview only to the preview link.
+    assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' })).status, 404);
+    const key = messages[0].key;
+    const refused = await post({ action: 'save', code: 'ja', edits: [{ key: messages.find(message => message.english.includes('{'))!.key, value: 'no placeholder', reviewed: true }] });
+    assert.equal(refused.status, 400);
+    assert.equal(refused.body.refused.length, 1);
+    const saved = await post({ action: 'save', code: 'ja', edits: [{ key, value: '手で直した', reviewed: true }] });
+    assert.deepEqual([saved.status, saved.body.stored, saved.body.language.progress.reviewed], [200, 1, 1]);
+    assert.deepEqual(saved.body.rows.find((row: { key: string }) => row.key === key).state, 'reviewed');
+
+    const preview = await post({ action: 'update', language: { ...saved.body.language, status: 'preview' } });
+    assert.equal(preview.status, 200);
+    assert.equal((await post({ action: 'update', language: { ...saved.body.language, status: 'live' } })).status, 409, 'a stale revision is refused');
+    assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja' })).status, 404);
+    assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' })).body.messages[key], '手で直した');
+    const live = await post({ action: 'update', language: { ...preview.body.language, status: 'live' } });
+    const pack = await call(siteText as Handler, 'GET', { lang: 'ja' });
+    assert.deepEqual([live.status, pack.status, pack.body.lang, pack.body.name, Object.keys(pack.body.messages).length], [200, 200, 'ja', '日本語', messages.length]);
+    assert.deepEqual((await readLiveLanguages(db)).map(language => language.code), ['ja']);
+
+    const imported = await post({ action: 'import', code: 'ja', as: 'reviewed', entries: { [messages[1].key]: '取り込み', 'no:such.key': 'x' } });
+    assert.deepEqual([imported.status, imported.body.stored, imported.body.refused.length], [200, 1, 1]);
+    const one = await call(languages as Handler, 'GET', { language: 'ja' }, undefined, signed);
+    assert.equal(one.body.language.progress.reviewed, 2);
+    assert.equal((await call(languages as Handler, 'GET', { language: 'ko' }, undefined, signed)).status, 404);
+    assert.equal((await call(languages as Handler, 'PUT', {}, {}, write)).status, 405);
+    assert.equal((await post({ action: 'rename' })).status, 400);
+
+    assert.equal((await post({ action: 'remove', code: 'ja', revision: live.body.language.revision - 1 })).status, 409);
+    assert.deepEqual((await post({ action: 'remove', code: 'ja', revision: live.body.language.revision })).body, { removed: 'ja' });
+    assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja' })).status, 404);
+    assert.equal((sqlite.prepare('SELECT COUNT(*) AS rows FROM site_translations').get() as { rows: number }).rows, 0);
+
+    // Before the migration the view is told so and a save is refused, neither with a crash.
+    const bare = database(['0037_navigation_settings']);
+    try {
+      (scope[context] as { env: Record<string, unknown> }).env.ARKPEDIA_ACCOUNTS_DB = bare.db;
+      const told = await call(languages as Handler, 'GET', {}, undefined, signed);
+      assert.deepEqual([told.status, told.body.available, told.body.languages], [200, false, []]);
+      assert.equal((await post({ action: 'add', ...japanese })).status, 503);
+      assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' })).status, 404);
+    } finally { bare.sqlite.close(); }
+  } finally {
+    scope[context] = before.context;
+    globalThis.fetch = before.fetch;
+    sqlite.close();
+  }
+});

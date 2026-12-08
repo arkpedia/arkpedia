@@ -1,3 +1,5 @@
+import { LANGUAGE_CODE } from '@/lib/i18n/languages';
+
 /**
  * The site's preferences, in one place: what each one is, its type and its default, kept in
  * this browser under one versioned key. Code reads and writes through
@@ -24,6 +26,9 @@ export interface SiteSettings {
   /** Original event entrance effects and lobby themes. */
   eventMusic: boolean;
   musicVisualizer: 'spectrum' | 'waves';
+  /** The language the site's own text is read in: `en`, or the code of a language the site
+   *  offers (lib/i18n). One the site no longer offers reads as English. */
+  language: string;
 }
 
 export type SettingKey = keyof SiteSettings;
@@ -32,6 +37,7 @@ export const SETTINGS_DEFAULTS: Readonly<SiteSettings> = Object.freeze({
   techniqueDetail: false,
   eventMusic: false,
   musicVisualizer: 'spectrum',
+  language: 'en',
 });
 
 /** Checks each stored value is the right type before a page sees it. */
@@ -39,6 +45,7 @@ const VALID: { [K in SettingKey]: (value: unknown) => value is SiteSettings[K] }
   techniqueDetail: (value): value is boolean => typeof value === 'boolean',
   eventMusic: (value): value is boolean => typeof value === 'boolean',
   musicVisualizer: (value): value is SiteSettings['musicVisualizer'] => value === 'spectrum' || value === 'waves',
+  language: (value): value is string => typeof value === 'string' && LANGUAGE_CODE.test(value),
 };
 
 export const SETTINGS_KEY = 'arkpedia:settings';
