@@ -65,7 +65,7 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
     create('fr', 'French', 'Français', 'hidden');
     const french = await starter('fr');
     store('fr', french.filter((_, index) => index % 6 !== 5).map((edit, index) => ({ ...edit, reviewed: index % 4 === 0 })));
-    text.set('fr', (text.get('fr') ?? []).map((row, index) => (index === 3 || index === 20 ? { ...row, sourceHash: 'earlier' } : row)));
+    text.set('fr', (text.get('fr') ?? []).map(row => (row.key === 'chrome:home' || row.key === 'chrome:account.mine' ? { ...row, sourceHash: 'earlier' } : row)));
   })();
 
   const refuse = (error: string, status: number) => Response.json({ error }, { status });

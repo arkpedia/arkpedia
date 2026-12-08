@@ -7,7 +7,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import StageDeployBar, { DeployData, DeployOperator, phaseAt, type TeamDeployOverride } from '@/components/stages/StageDeployBar';
 import StagePlaybackBar, { type TimelineMarker } from '@/components/stages/StagePlaybackBar';
 import { dpAt, type DpEvent } from '@/lib/stages/deployDp';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buildSchedule, stateAt, PlaybackPath } from '@/lib/stages/stagePlayback';
 import { Stage, StageDevice, StageDrop, StageGeometry, StageEnemyDetail, StageEnemyEntry, StageSummary, TileLegend, TYPE_LABELS, RARITY_ORDER, UNRANKED, baseFormLabel, rosterRank, variantLabel } from '@/lib/stages/stageTypes';
@@ -502,6 +502,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   const [briefingOpen, setBriefingOpen] = useState(false);
   /** The legend, over the map rather than under it. */
   const [legendOpen, setLegendOpen] = useState(false);
+  const legendId = useId();
   /** The tile whose description is open, in [col, row]. */
   const [openTile, setOpenTile] = useState<[number, number] | null>(null);
   const tilePopRef = useRef<HTMLDivElement>(null);
@@ -1062,6 +1063,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   // which is what those 231 pages used to be.
   const hasBriefing = Boolean(shownPreview) || description.length > 0 || drops.length > 0;
   const showingBriefing = hasBriefing && (briefingOpen || !hasSchematic);
+  const legendVisible = hasSchematic && legendOpen && !showingBriefing;
 
   /*
    * The detail column's tallest seen height, held as a floor.
@@ -1135,6 +1137,13 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
       document.removeEventListener('keydown', onKey);
     };
   }, [openTile]);
+
+  useEffect(() => {
+    if (!legendVisible) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLegendOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [legendVisible]);
 
   const openTileInfo = useMemo(() => {
     if (!openTile || !geometry) return null;
@@ -1297,7 +1306,9 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   <button
                     type="button"
                     className="filter-chip"
-                    aria-pressed={legendOpen && !showingBriefing}
+                    aria-pressed={legendVisible}
+                    aria-expanded={legendVisible}
+                    aria-controls={legendId}
                     onClick={() => {
                       setBriefingOpen(false);
                       setLegendOpen((v) => (showingBriefing ? true : !v));
@@ -1936,16 +1947,20 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
               {/* The legend over the map, where what it explains actually is.
                   Closing on a click anywhere in it -- including the map showing
                   through -- means the same press that opened it can dismiss it,
-                  and it stays out of the way while the map is playing. */}
+                  and the reader can expand or collapse it anytime, including while playing. */}
               {hasSchematic && (
                 <div
-                  className={`stage-legend-overlay${legendOpen && !playing ? ' open' : ''}`}
+                  id={legendId}
+                  className={`stage-legend-overlay${legendOpen ? ' open' : ''}`}
                   role="button"
-                  tabIndex={legendOpen && !playing ? 0 : -1}
-                  aria-hidden={!(legendOpen && !playing)}
+                  tabIndex={legendOpen ? 0 : -1}
+                  aria-hidden={!legendOpen}
                   onClick={() => setLegendOpen(false)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') setLegendOpen(false);
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+                      if (e.key === ' ') e.preventDefault();
+                      setLegendOpen(false);
+                    }
                   }}
                 >
                   <div className="stage-legend-overlay-inner" onClick={() => setLegendOpen(false)}>

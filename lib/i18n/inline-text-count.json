@@ -1,10 +1,9 @@
 {
-  "total": 5166,
+  "total": 5019,
   "byFolder": {
     "components/account": 277,
     "components/account-import": 77,
     "components/base": 130,
-    "components/ccb": 147,
     "components/community": 363,
     "components/dps": 186,
     "components/enemies": 61,

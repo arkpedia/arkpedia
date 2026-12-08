@@ -58,7 +58,7 @@ test('a language shows how far it is, by state and by part of the site', async (
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText('The English changed after this was translated');
   await chip(page, 'missing').click();
-  await expect(rows(page)).toHaveCount(fr.missing);
+  await expect(rows(page)).toHaveCount(Math.min(fr.missing, 40));
   await french.getByRole('searchbox', { name: 'Search the text' }).fill('chrome:account');
   await expect(rows(page).first()).toContainText('chrome:account');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
