@@ -69,8 +69,8 @@ test('in Japanese an outfit card and its dialog read the official names', async 
   await card.click();
   const dialog = page.locator('dialog.skin-modal');
   await expect(dialog.locator('h2 [lang="ja"]')).toHaveText(NAMES.ja.outfit);
-  // The address still names the outfit in English.
-  expect(new URL(page.url()).searchParams.get('skin')).toBe(OUTFIT);
+  // The address still names the outfit in English (written after a short batch, useSkinGalleryState).
+  await expect.poll(() => new URL(page.url()).searchParams.get('skin')).toBe(OUTFIT);
 });
 
 test('English and a language with no official client fetch no names and keep English', async ({ page }) => {
