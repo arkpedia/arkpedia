@@ -152,7 +152,7 @@ function MasteryFields({ entries, change }: { entries: SkillRecommendationEntry[
                   {masteries.map(level => (
                     <button key={level} type="button" className={`filter-chip ${styles.masteryChip}`} aria-pressed={entry.mastery === level}
                       aria-label={level.toUpperCase()} onClick={() => update(i, { mastery: entry.mastery === level ? null : level })}>
-                      <span aria-hidden="true"><OperatorGameIcon label={level.toUpperCase()} color size={26} /></span>
+                      <span aria-hidden="true"><OperatorGameIcon essential={level.toUpperCase()} label={level.toUpperCase()} color size={26} /></span>
                       <span aria-hidden="true">{level.toUpperCase()}</span>
                     </button>
                   ))}
@@ -453,7 +453,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
 
       <div className={styles.workspace}>
         {!name ? <div className="panel"><EmptyState title={TEXT.emptyTitle}
-          art={<><OperatorGameIcon label="M1" color size={34} /><OperatorGameIcon label="M2" color size={34} /><OperatorGameIcon label="M3" color size={34} /></>}>{TEXT.emptyBody}</EmptyState></div>
+          art={<><OperatorGameIcon essential="M1" label="M1" color size={34} /><OperatorGameIcon essential="M2" label="M2" color size={34} /><OperatorGameIcon essential="M3" label="M3" color size={34} /></>}>{TEXT.emptyBody}</EmptyState></div>
           : <>
             <header className={`panel ${styles.header}`} data-admin-reveal data-rarity={operatorRarity ?? undefined}>
               {factionIcon && <span className={styles.faction} aria-hidden="true"><OperatorGameIcon src={factionIcon} label={operator?.faction ?? ''} size={150} /></span>}

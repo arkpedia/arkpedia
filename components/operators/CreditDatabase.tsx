@@ -17,11 +17,14 @@ import { sortClasses } from '@/lib/operators/classOrder';
 import { operatorBelongsToFaction } from '@/lib/operators/factionAliases';
 import { isReleasedAt } from '@/lib/operators/operatorAvailability';
 import type { CreditDatabaseData, CreditEntry, CreditKind, CreditOperator } from '@/lib/operators/creditDatabase';
-import { artCreditKind, letterGroup, letterGroupLabel, letterGroupRank, shortArtCredit, type ArtCreditKind } from '@/lib/operators/creditNames';
+import { artCreditKind, letterGroup, letterGroupRank, shortArtCredit, type ArtCreditKind, type LetterGroup } from '@/lib/operators/creditNames';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from './strings';
+import { useVoiceLanguageName } from './useVoiceLanguageName';
 
 /** The page's data, as getStaticProps hands it over: the credits, and the request's clock. */
 export type CreditPageProps = CreditDatabaseData & { now: number };
@@ -36,21 +39,25 @@ type Query = Record<keyof typeof QUERY, string>;
 
 const PAGE_SIZE = 40;
 const RARITIES = [6, 5, 4, 3, 2, 1];
-/** The groups the count order is shown in, largest first: [least operators, heading, key]. */
-const COUNT_BANDS = [[20, '20 or more operators', '20'], [10, '10 to 19 operators', '10'], [5, '5 to 9 operators', '5'], [2, '2 to 4 operators', '2'], [1, '1 operator', '1']] as const;
-const ART_CREDITS: { value: 'all' | ArtCreditKind; label: string }[] = [
-  { value: 'all', label: 'Any credit' }, { value: 'art', label: 'Operator art' }, { value: 'outfit', label: 'Outfits' }, { value: 'design', label: 'Original design' },
-];
+/** The groups the count order is shown in, largest first: the least operators in each, which is also its key. */
+const COUNT_BANDS = [20, 10, 5, 2, 1] as const;
+const ART_CREDITS: ('all' | ArtCreditKind)[] = ['all', 'art', 'outfit', 'design'];
+/** The short names shortArtCredit gives the base art and its promotions; outfits keep their own names. */
+const SHORT_CREDITS = new Set(['Base', 'E1', 'E2', 'Design']);
 
 interface Shown { name: string; entries: CreditEntry[]; total: number }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 export default function CreditDatabase({ people, uncredited, operators, now, kind }: CreditPageProps & { kind: CreditKind }) {
   const officialNames = useOfficialRecordNames();
+  const text = useSiteText(OPERATOR_TEXT);
+  const languageName = useVoiceLanguageName();
   const voices = kind === 'voice-actors';
-  const title = voices ? 'Voice actors' : 'Artists';
-  const noun = voices ? 'voice actor' : 'artist';
+  const title = voices ? text('credits.voiceActors') : text('credits.artists');
+  const role = voices ? 'voice' : 'art';
+  const people$ = (count: number) => text(`credits.people.${role}`, { count });
+  const operators$ = (count: number) => text('credits.operators', { count });
+  const groupLabel = (group: LetterGroup) => group === 'kana' || group === 'han' || group === 'hangul' ? text(`credits.letter.${group}`) : group;
+  const creditLabel = (value: 'all' | ArtCreditKind) => text(`credits.kind.${value}`);
   const [query, setQuery] = useQueryRecord<keyof typeof QUERY>(QUERY);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const clock = useReaderClock(now);
@@ -71,7 +78,7 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
   }, [people, voices]);
 
   const lang = voices && languages.some(([l]) => l === query.lang) ? query.lang : 'all';
-  const credit = !voices && ART_CREDITS.some(c => c.value === query.credit) ? query.credit as ArtCreditKind | 'all' : 'all';
+  const credit = !voices && ART_CREDITS.some(c => c === query.credit) ? query.credit as ArtCreditKind | 'all' : 'all';
   const sort = query.sort === 'count' ? 'count' : 'name';
 
   /** The operators a filter keeps, with only the credits it asked about. */
@@ -111,28 +118,27 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
 
   const list = useMemo(() => {
     const rows = letter === 'all' ? matched : matched.filter(p => p.group === letter);
-    const band = (n: number) => COUNT_BANDS.find(([least]) => n >= least)!;
-    const keyed = rows.map(p => ({ ...p, key: sort === 'count' ? band(p.entries.length)[2] : p.group }));
+    const band = (n: number) => COUNT_BANDS.find(least => n >= least)!;
+    const keyed = rows.map(p => ({ ...p, key: sort === 'count' ? String(band(p.entries.length)) : p.group }));
     return keyed.sort(sort === 'count'
       ? (a, b) => b.entries.length - a.entries.length || a.name.localeCompare(b.name)
       : (a, b) => letterGroupRank(a.group) - letterGroupRank(b.group) || a.name.localeCompare(b.name));
   }, [matched, letter, sort]);
 
   const groups = useMemo(() => {
-    const out: { key: string; heading: string; people: typeof list; size: number }[] = [];
+    const out: { key: string; people: typeof list; size: number }[] = [];
     const sizes = new Map<string, number>();
     for (const p of list) sizes.set(p.key, (sizes.get(p.key) ?? 0) + 1);
     for (const p of list.slice(0, limit)) {
       let group = out[out.length - 1];
       if (!group || group.key !== p.key) {
-        const heading = sort === 'count' ? COUNT_BANDS.find(b => b[2] === p.key)![1] : letterGroupLabel(p.key);
-        group = { key: p.key, heading, people: [], size: sizes.get(p.key) ?? 0 };
+        group = { key: p.key, people: [], size: sizes.get(p.key) ?? 0 };
         out.push(group);
       }
       group.people.push(p);
     }
     return out;
-  }, [list, limit, sort]);
+  }, [list, limit]);
 
   const unnamed = useMemo(() => {
     if (letter !== 'all') return [];
@@ -149,30 +155,34 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
   // The search keeps its own ×, and the order is not a filter.
   const activeFilters: ActiveFilter[] = [
     ...(lang !== 'all' ? [{ key: 'lang', label: lang, remove: () => change({ lang: 'all' }) }] : []),
-    ...(credit !== 'all' ? [{ key: 'credit', label: ART_CREDITS.find(c => c.value === credit)!.label, remove: () => change({ credit: 'all' }) }] : []),
+    ...(credit !== 'all' ? [{ key: 'credit', label: creditLabel(credit), remove: () => change({ credit: 'all' }) }] : []),
     ...(query.faction !== 'all' ? [{ key: 'faction', label: query.faction, remove: () => change({ faction: 'all' }) }] : []),
     ...(query.rarity !== 'all' ? [{ key: 'rarity', label: `${query.rarity}★`, remove: () => change({ rarity: 'all' }) }] : []),
     ...(query.class !== 'all' ? [{ key: 'class', label: query.class, remove: () => change({ class: 'all' }) }] : []),
-    ...(query.server === 'global' || query.server === 'cn' ? [{ key: 'server', label: query.server === 'cn' ? 'CN only' : 'On Global', remove: () => change({ server: 'all' }) }] : []),
-    ...(letter !== 'all' ? [{ key: 'letter', label: `Letter ${letterGroupLabel(letters.find(l => l.group === letter)!.group)}`, remove: () => change({ letter: 'all' }) }] : []),
+    ...(query.server === 'global' || query.server === 'cn' ? [{ key: 'server', label: query.server === 'cn' ? text('credits.server.cn') : text('credits.server.global'), remove: () => change({ server: 'all' }) }] : []),
+    ...(letter !== 'all' ? [{ key: 'letter', label: text('credits.letterChip', { letter: groupLabel(letter) }), remove: () => change({ letter: 'all' }) }] : []),
   ];
   /** The sheet's Reset: every filter a chip shows, in one write. */
   const resetSheet = () => change({ lang: 'all', credit: 'all', rarity: 'all', class: 'all', faction: 'all', server: 'all', letter: 'all' });
 
+  const shortCredit = (credit: string) => {
+    const short = shortArtCredit(credit);
+    return SHORT_CREDITS.has(short) ? text(`credits.short.${short as 'Base' | 'E1' | 'E2' | 'Design'}`) : short;
+  };
   const tile = (entry: CreditEntry) => {
     const op = byName.get(entry.name);
     const tier = op?.rarity ? ` tier-${rarityLevel(op.rarity)}` : '';
     const cnOnly = op && !isReleasedAt(op, clock);
-    const label = voices ? entry.credits.join(' · ') : entry.credits.map(credit => officialNames.outfitByName(entry.name, credit) ?? shortArtCredit(credit)).join(' · ');
+    const label = voices ? entry.credits.map(languageName).join(' · ') : entry.credits.map(credit => officialNames.outfitByName(entry.name, credit) ?? shortCredit(credit)).join(' · ');
     return (
       <li key={entry.name}>
-        <Link prefetch={false} className="credit-op" href={operatorHref(entry.name, voices ? 'voiceLines' : 'artwork')} title={`${officialNames.operatorName(entry.name)}: ${entry.credits.join(', ')}`}>
+        <Link prefetch={false} className="credit-op" href={operatorHref(entry.name, voices ? 'voiceLines' : 'artwork')} title={`${officialNames.operatorName(entry.name)}: ${(voices ? entry.credits.map(languageName) : entry.credits).join(', ')}`}>
           <span className={`credit-op-art${tier}`}>
-            {op?.icon ? <ContentImg src={op.icon} alt="" width={48} height={48} /> : <span className="art-placeholder">No art yet</span>}
+            {op?.icon ? <ContentImg src={op.icon} alt="" width={48} height={48} /> : <span className="art-placeholder">{text('credits.noArt')}</span>}
           </span>
           <span className="credit-op-text">
             <span className="credit-op-name">{officialNames.operatorName(entry.name)}</span>
-            <span className="credit-op-credit">{label}{cnOnly ? <span className="credit-op-cn"> · CN only</span> : null}</span>
+            <span className="credit-op-credit">{label}{cnOnly ? <span className="credit-op-cn"> · {text('credits.server.cn')}</span> : null}</span>
           </span>
         </Link>
       </li>
@@ -181,28 +191,28 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
 
   return (
     <>
-      <Head><title>{`${title} — Arkpedia`}</title></Head>
+      <Head><title>{text('credits.tabTitle', { title })}</title></Head>
       <PageHeader stickyActions
-        eyebrow={voices ? 'Rhodes Island // Voice credits' : 'Rhodes Island // Art credits'}
+        eyebrow={text(`credits.eyebrow.${role}`)}
         title={title}
-        sub={voices ? 'Everyone credited with an operator’s voice, in every language the game ships.' : 'Everyone credited with an operator’s artwork, its promotions and its outfits.'}
+        sub={text(`credits.sub.${role}`)}
         actions={<div className="roster-controls credit-controls">
-          <nav className="tabs credit-switch" aria-label="Credits">
-            <Link prefetch={false} className="tab" href="/artists" aria-current={voices ? undefined : 'page'}>Artists</Link>
-            <Link prefetch={false} className="tab" href="/voice-actors" aria-current={voices ? 'page' : undefined}>Voice actors</Link>
+          <nav className="tabs credit-switch" aria-label={text('credits.switch')}>
+            <Link prefetch={false} className="tab" href="/artists" aria-current={voices ? undefined : 'page'}>{text('credits.artists')}</Link>
+            <Link prefetch={false} className="tab" href="/voice-actors" aria-current={voices ? 'page' : undefined}>{text('credits.voiceActors')}</Link>
           </nav>
-          <SearchInput className="roster-search" label={`Search ${title.toLowerCase()}`} placeholder={`${voices ? 'Actor' : 'Artist'} or operator`} value={query.q} onChange={q => change({ q })} />
+          <SearchInput className="roster-search" label={text(`credits.search.${role}`)} placeholder={text(`credits.placeholder.${role}`)} value={query.q} onChange={q => change({ q })} />
           {/* On a phone everything but the page switch and the search folds into the sheet. */}
           <FilterSheet controlsClassName="roster-controls credit-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
           <div className="roster-rarity-class-row">
             {/* Independent filter chips: pressing the lit one clears it, as on /operators. */}
-            <div className="roster-button-group" role="group" aria-label="Rarity">
+            <div className="roster-button-group" role="group" aria-label={text('roster.rarity')}>
               {RARITIES.map(r => (
-                <button type="button" key={r} className="filter-chip" aria-label={`${r}-star`} aria-pressed={query.rarity === String(r)}
+                <button type="button" key={r} className="filter-chip" aria-label={text('roster.stars', { count: r })} aria-pressed={query.rarity === String(r)}
                   onClick={() => change({ rarity: query.rarity === String(r) ? 'all' : String(r) })}>{r}★</button>
               ))}
             </div>
-            <div className="roster-button-group" role="group" aria-label="Class">
+            <div className="roster-button-group" role="group" aria-label={text('roster.class')}>
               {classes.map(c => (
                 <button type="button" key={c} className="filter-chip roster-icon-chip" aria-label={c} aria-pressed={query.class === c}
                   onClick={() => change({ class: query.class === c ? 'all' : c })}>
@@ -213,26 +223,27 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
           </div>
           <div className="roster-filter-row">
             {voices
-              ? <StyledSelect className="roster-branch" menuMinWidth={200} menuMaxHeight={280} label="Filter by language" value={lang} onChange={value => change({ lang: value })}
-                  options={[{ value: 'all', label: 'All languages' }, ...languages.map(([value, n]) => ({ value, label: `${value} (${n})` }))]} />
-              : <StyledSelect className="roster-branch" menuMinWidth={200} menuMaxHeight={280} label="Filter by credit" value={credit} onChange={value => change({ credit: value })} options={ART_CREDITS} />}
-            <StyledSelect className="roster-faction" menuMinWidth={200} menuMaxHeight={280} label="Filter by faction" value={query.faction} onChange={value => change({ faction: value })}
-              options={[{ value: 'all', label: 'All factions' }, ...factions.map(f => ({ value: f, label: f }))]} />
-            <SegmentedControl label="Server" value={query.server === 'global' || query.server === 'cn' ? query.server : 'all'} onChange={server => change({ server })}
-              options={[{ value: 'all', label: 'All' }, { value: 'global', label: 'On Global' }, { value: 'cn', label: 'CN only' }]} />
+              ? <StyledSelect className="roster-branch" menuMinWidth={200} menuMaxHeight={280} label={text('credits.language')} value={lang} onChange={value => change({ lang: value })}
+                  options={[{ value: 'all', label: text('credits.allLanguages') }, ...languages.map(([value, n]) => ({ value, label: `${languageName(value)} (${n})` }))]} />
+              : <StyledSelect className="roster-branch" menuMinWidth={200} menuMaxHeight={280} label={text('credits.credit')} value={credit} onChange={value => change({ credit: value })}
+                  options={ART_CREDITS.map(value => ({ value, label: creditLabel(value) }))} />}
+            <StyledSelect className="roster-faction" menuMinWidth={200} menuMaxHeight={280} label={text('roster.faction')} value={query.faction} onChange={value => change({ faction: value })}
+              options={[{ value: 'all', label: text('roster.allFactions') }, ...factions.map(f => ({ value: f, label: f }))]} />
+            <SegmentedControl label={text('credits.server')} value={query.server === 'global' || query.server === 'cn' ? query.server : 'all'} onChange={server => change({ server })}
+              options={[{ value: 'all', label: text('credits.server.all') }, { value: 'global', label: text('credits.server.global') }, { value: 'cn', label: text('credits.server.cn') }]} />
           </div>
           <div className="roster-filter-row credit-index-row">
             <div className="credit-letters sidescroll">
-              <SegmentedControl className="credit-letter-row" label="First letter" value={letter} onChange={value => change({ letter: value })}
-                options={[{ value: 'all', label: 'All' }, ...letters.map(({ group, n }) => ({
-                  value: group, label: letterGroupLabel(group), disabled: !n && group !== letter,
-                  title: n ? `${plural(n, noun)} under ${letterGroupLabel(group)}` : `No ${noun}s under ${letterGroupLabel(group)} with these filters`,
+              <SegmentedControl className="credit-letter-row" label={text('credits.letter')} value={letter} onChange={value => change({ letter: value })}
+                options={[{ value: 'all', label: text('credits.letter.all') }, ...letters.map(({ group, n }) => ({
+                  value: group, label: groupLabel(group), disabled: !n && group !== letter,
+                  title: n ? text('credits.letterCount', { people: people$(n), letter: groupLabel(group) }) : text(`credits.letterNone.${role}`, { letter: groupLabel(group) }),
                 }))]} />
             </div>
             <div className="roster-button-group">
-              <SegmentedControl label="Sort by" value={sort} onChange={value => change({ sort: value })}
-                options={[{ value: 'name', label: 'Name' }, { value: 'count', label: 'Most operators' }]} />
-              <button type="button" className={`ghost ${INLINE_RESET}`} onClick={reset} disabled={!filtered} title={filtered ? undefined : 'No filter to reset'}>Reset</button>
+              <SegmentedControl label={text('roster.sortBy')} value={sort} onChange={value => change({ sort: value })}
+                options={[{ value: 'name', label: text('credits.sort.name') }, { value: 'count', label: text('credits.sort.count') }]} />
+              <button type="button" className={`ghost ${INLINE_RESET}`} onClick={reset} disabled={!filtered} title={filtered ? undefined : text('credits.noFilter')}>{text('roster.reset')}</button>
             </div>
           </div>
           </>} />
@@ -242,14 +253,14 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
         <div ref={hold.ref} style={hold.style}>
           <p className="hint credit-summary" aria-live="polite">
             {list.length
-              ? `${plural(list.length, noun)} · ${plural(credited, 'operator credit')}${filtered ? ' match' : ''}`
-              : `No ${noun}s match${unnamed.length ? '' : ' these filters'}.`}
+              ? text(filtered ? 'credits.summaryMatch' : 'credits.summary', { people: people$(list.length), credits: text('credits.operatorCredits', { count: credited }) })
+              : text(unnamed.length ? `credits.noneMatch.${role}` : `credits.noneMatchFilters.${role}`)}
           </p>
           {groups.map(group => (
             <section key={group.key} className="op-section credit-group" id={`credits-${group.key}`} aria-labelledby={`credits-${group.key}-h`}>
               <div className="credit-group-head">
-                <h2 id={`credits-${group.key}-h`}>{group.heading}</h2>
-                <span className="hint">{plural(group.size, noun)}</span>
+                <h2 id={`credits-${group.key}-h`}>{sort === 'count' ? text(`credits.band.${group.key as '20' | '10' | '5' | '2' | '1'}`) : groupLabel(group.key)}</h2>
+                <span className="hint">{people$(group.size)}</span>
               </div>
               <ul className="directory-grid credit-people">
                 {group.people.map(person => (
@@ -257,8 +268,8 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
                     <div className="credit-person-head">
                       <h3 className="entity-title entity-title-sm entity-title-name">{person.name}</h3>
                       <p className="hint credit-person-meta">
-                        {person.entries.length === person.total ? plural(person.total, 'operator') : `${person.entries.length} of ${plural(person.total, 'operator')}`}
-                        {voices ? ` · ${[...new Set(person.entries.flatMap(e => e.credits))].join(', ')}` : ''}
+                        {person.entries.length === person.total ? operators$(person.total) : text('credits.someOf', { shown: person.entries.length, total: operators$(person.total) })}
+                        {voices ? ` · ${[...new Set(person.entries.flatMap(e => e.credits))].map(languageName).join(', ')}` : ''}
                       </p>
                     </div>
                     <ul className="credit-ops">{person.entries.map(tile)}</ul>
@@ -271,10 +282,10 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
           {allShown && unnamed.length > 0 && (
             <section className="op-section credit-group credit-uncredited" id="credits-uncredited" aria-labelledby="credits-uncredited-h">
               <div className="credit-group-head">
-                <h2 id="credits-uncredited-h">Uncredited</h2>
-                <span className="hint">{plural(unnamed.length, 'operator')}</span>
+                <h2 id="credits-uncredited-h">{text('credits.uncredited')}</h2>
+                <span className="hint">{operators$(unnamed.length)}</span>
               </div>
-              <p className="hint credit-uncredited-note">The game’s files name no {noun} for these{voices ? ' recordings' : ''}.</p>
+              <p className="hint credit-uncredited-note">{text(`credits.uncreditedNote.${role}`)}</p>
               <ul className="credit-ops">{unnamed.map(tile)}</ul>
             </section>
           )}

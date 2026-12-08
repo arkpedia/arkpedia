@@ -6,6 +6,8 @@ import { MeleeRedeploymentArea } from './OperatorRangeComparison';
 import CombatText from './CombatText';
 import { highlightStats } from '../ui/HighlightedText';
 import styles from './OperatorPage.module.css';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from './strings';
 
 const eliteOf = (row: TalentRow) => Number(row.stage?.match(/\d+/)?.[0] ?? 0);
 const potentialOf = (row: TalentRow) => Number(row.potential?.match(/\d+/)?.[0] ?? 1);
@@ -16,6 +18,7 @@ export default function OperatorTalents({ talents, elites, renderDetails, note }
   elites: number[];
   renderDetails: (talent: Talent, unlocked: boolean) => ReactNode;
 }) {
+  const text = useSiteText(OPERATOR_TEXT);
   const hasBaseTalent = talents.some(talent => talent.rows.some(row => eliteOf(row) === 0));
   const promotions = [...new Set(elites.length ? elites : [0, ...talents.flatMap(t => t.rows.map(eliteOf))])]
     .filter(level => level !== 0 || hasBaseTalent)
@@ -26,17 +29,17 @@ export default function OperatorTalents({ talents, elites, renderDetails, note }
 
   return <>
     <div className={styles.talentControls}>
-      <h2>Talents</h2>
+      <h2>{text('section.talents')}</h2>
       <div className={styles.talentSelectors}>
-        <div className={styles.talentOptions} role="group" aria-label="Talent promotion">
-          {promotions.map(level => <button type="button" className="filter-chip" key={level} title={`Elite ${level}`} aria-label={`Elite ${level}`} aria-pressed={elite === level} onClick={() => setElite(level)}>
-            <OperatorGameIcon label={`Elite ${level}`} size={28} />
+        <div className={styles.talentOptions} role="group" aria-label={text('talents.promotion')}>
+          {promotions.map(level => <button type="button" className="filter-chip" key={level} title={text('statsPanel.elite', { elite: level })} aria-label={text('statsPanel.elite', { elite: level })} aria-pressed={elite === level} onClick={() => setElite(level)}>
+            <OperatorGameIcon essential={`Elite ${level}`} label={text('statsPanel.elite', { elite: level })} size={28} />
           </button>)}
         </div>
-        <div className={styles.talentOptions} role="group" aria-label="Talent potential"
+        <div className={styles.talentOptions} role="group" aria-label={text('talents.potential')}
           style={potentials.length > 3 ? { display: 'grid', gridTemplateColumns: `repeat(${Math.ceil(potentials.length / 2)}, 44px)` } : undefined}>
-          {potentials.map(rank => <button type="button" className="filter-chip" key={rank} title={`Potential ${rank}`} aria-label={`Potential ${rank}`} aria-pressed={potential === rank} onClick={() => setPotential(rank)}>
-            <OperatorGameIcon label={`Potential ${rank}`} size={32} color />
+          {potentials.map(rank => <button type="button" className="filter-chip" key={rank} title={text('potential.level', { level: rank })} aria-label={text('potential.level', { level: rank })} aria-pressed={potential === rank} onClick={() => setPotential(rank)}>
+            <OperatorGameIcon essential={`Potential ${rank}`} label={text('potential.level', { level: rank })} size={32} color />
           </button>)}
         </div>
       </div>
@@ -49,18 +52,18 @@ export default function OperatorTalents({ talents, elites, renderDetails, note }
       const unlock = Math.min(...talent.rows.map(eliteOf));
       return <article key={index} className={styles.talentCard}>
         <div className={styles.talentHeading}>
-          <h3>{talentDisplayName(selected?.name ?? talent.name) || `Talent ${index + 1}`}</h3>
+          <h3>{talentDisplayName(selected?.name ?? talent.name) || text('talents.fallback', { number: index + 1 })}</h3>
           <span className={styles.talentBadges}>
-            <OperatorGameIcon label={`Elite ${selected ? eliteOf(selected) : unlock}`} size={25} />
+            <OperatorGameIcon essential={`Elite ${selected ? eliteOf(selected) : unlock}`} label={text('statsPanel.elite', { elite: selected ? eliteOf(selected) : unlock })} size={25} />
             <span className={styles.talentPotentialBadge}>
-              {selected?.potential && <OperatorGameIcon label={selected.potential} size={25} color />}
+              {selected?.potential && <OperatorGameIcon essential={selected.potential} label={selected.potential} size={25} color />}
             </span>
           </span>
         </div>
         <div className={styles.talentDescriptions}>
           {talent.rows.map((row, rowIndex) => <p key={rowIndex} aria-hidden={row !== selected}
             style={{ visibility: row === selected ? 'visible' : 'hidden' }}>{row === selected ? <CombatText text={row.description} /> : highlightStats(row.description)}</p>)}
-          {!selected && <p>Unlocks at Elite {unlock}.</p>}
+          {!selected && <p>{text('talents.unlocks', { elite: unlock })}</p>}
         </div>
         {selected?.redeploymentRange && <MeleeRedeploymentArea range={selected.redeploymentRange} />}
         {renderDetails(talent, Boolean(selected))}

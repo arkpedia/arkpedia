@@ -12,6 +12,9 @@ import { renderGameText } from '../ui/HighlightedText';
 import type { OperatorVoiceData, OperatorVoiceLine, OperatorVoicePack, OperatorVoiceSet } from '@/lib/operators/operatorVoices';
 import { clipUrl, hasRecording, preferredRecordingPack } from '@/lib/operators/voiceRecording.mjs';
 import styles from './OperatorVoiceLines.module.css';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from './strings';
+import { useVoiceLanguageName } from './useVoiceLanguageName';
 
 
 function PlayIcon({ paused }: { paused: boolean }) {
@@ -127,7 +130,10 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
   const [volume, setVolume] = useState(1);
   const volumeFeedback = useVolumeFeedback(Math.round(volume * 100));
   const [volumeLoaded, setVolumeLoaded] = useState(false);
-  const [audioError, setAudioError] = useState('');
+  const text = useSiteText(OPERATOR_TEXT);
+  const languageName = useVoiceLanguageName();
+  /** Why the selected recording is not playing, if it failed: the message is chosen at render. */
+  const [audioError, setAudioError] = useState<'' | 'missing' | 'retry' | 'failed'>('');
   const audioRef = useRef<HTMLAudioElement>(null);
   /* Which play request is the live one. A request the reader has since replaced -- another
      line, another pack or voice set, which pause and reload the element -- rejects its
@@ -186,13 +192,8 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
   const selected = voice.lines.find(line => line.id === selectedId) ?? voice.lines[0];
   const selectedHasRecording = hasRecording(selected, pack);
   const hasUnused = voice.lines.some(line => line.status === 'unused');
-  const categories = [
-    { value: 'all', label: 'All' },
-    { value: 'profile', label: 'Profile' },
-    { value: 'combat', label: 'Combat' },
-    { value: 'special', label: 'Special' },
-    ...(hasUnused ? [{ value: 'unused', label: 'Unused' }] : []),
-  ];
+  const categories = (['all', 'profile', 'combat', 'special', ...(hasUnused ? ['unused'] as const : [])] as const)
+    .map(value => ({ value, label: text(`voice.category.${value}`) }));
   const filtered = useMemo(() => visibleLines(voice.lines, category, query), [category, voice.lines, query]);
 
   function setReserve(px: number, scroller: HTMLElement | null) {
@@ -362,7 +363,7 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
     setDuration(0);
     if (!source) {
       setPlaying(false);
-      setAudioError('Audio is not available for this recording.');
+      setAudioError('missing');
       return;
     }
     audio.pause();
@@ -385,9 +386,7 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
       setPlaying(false);
       // GitHub sometimes refuses a file it has. The next press asks at another encoding; a
       // retry from here would be outside the press, which a phone refuses.
-      setAudioError(audio.error && retryAssetAudioOnNextPress(own, address)
-        ? 'This recording did not load. Press play to try again.'
-        : 'Audio could not be loaded for this recording.');
+      setAudioError(audio.error && retryAssetAudioOnNextPress(own, address) ? 'retry' : 'failed');
     }
   }
 
@@ -420,57 +419,58 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
     setCurrentTime(value);
   }
 
-  const playerMessage = selected && !selectedHasRecording ? `No ${pack?.label ?? 'selected'} recording for this line.` : audioError;
+  const language = pack ? languageName(pack.label) : text('voice.selectedLanguage');
+  const playerMessage = selected && !selectedHasRecording ? text('voice.noRecordingLine', { language }) : audioError ? text(`voice.error.${audioError}`) : '';
   const packOptions = voice.packs.map(item => ({ value: activeSet ? `${activeSet.id}${SET_SEPARATOR}${item.id}` : item.id, label: packOptionLabel(item) }));
   const packValue = activeSet && pack ? `${activeSet.id}${SET_SEPARATOR}${pack.id}` : pack?.id ?? '';
 
   return (
     <section className={styles.root} aria-labelledby="voice-lines-heading">
       <div className={styles.heading}>
-        <h2 id="voice-lines-heading">Voice lines</h2>
-        {voice.textLocale !== 'en' && <span className={styles.localeBadge}>Chinese game text</span>}
+        <h2 id="voice-lines-heading">{text('section.voiceLines')}</h2>
+        {voice.textLocale !== 'en' && <span className={styles.localeBadge}>{text('voice.chineseText')}</span>}
       </div>
 
       <div ref={playerAnchorRef} className={styles.playerAnchor} aria-hidden="true" />
-      <div ref={playerRef} className={styles.player} data-stuck={playerStuck || undefined} aria-label="Voice line player">
+      <div ref={playerRef} className={styles.player} data-stuck={playerStuck || undefined} aria-label={text('voice.player')}>
         <div className={`${styles.packRow} ${skinVoices.length ? styles.withOutfit : ''}`}>
-          {skinVoices.length > 0 && <StyledSelect label="Voice outfit" className={styles.outfitSelect} value={setId ?? ''} options={[{ value: '', label: 'Default outfit' }, ...skinVoices.map(set => ({ value: set.id, label: set.label }))]} onChange={id => {
+          {skinVoices.length > 0 && <StyledSelect label={text('voice.outfit')} className={styles.outfitSelect} value={setId ?? ''} options={[{ value: '', label: text('voice.defaultOutfit') }, ...skinVoices.map(set => ({ value: set.id, label: set.label }))]} onChange={id => {
             const next = skinVoices.find(set => set.id === id);
             const nextPack = (next ?? data).packs.find(item => item.id === packId) ?? preferredPackOf(next ?? data);
             if (nextPack) chooseVoice(next ? `${next.id}${SET_SEPARATOR}${nextPack.id}` : nextPack.id);
           }} />}
-          <StyledSelect label="Voice language" align="end" value={packValue} className={styles.packSelect}
+          <StyledSelect label={text('voice.language')} align="end" value={packValue} className={styles.packSelect}
             options={packOptions}
             renderValue={option => activeSet
-              ? <>{option.label}<span className="visually-hidden">, {activeSet.label} outfit voice</span></>
+              ? <>{option.label}<span className="visually-hidden">, {text('voice.outfitVoice', { outfit: activeSet.label })}</span></>
               : option.label}
             onChange={chooseVoice} />
           <div className={styles.actor}>
-            <span>{pack?.status === 'legacy' ? 'Previous voice actor' : 'Voice actor'}</span>
-            <strong title={pack?.actors.join(', ') || 'Unknown'}>{pack?.actors.join(', ') || 'Unknown'}</strong>
+            <span>{pack?.status === 'legacy' ? text('voice.previousActor') : text('voice.actor')}</span>
+            <strong title={pack?.actors.join(', ') || text('voice.unknown')}>{pack?.actors.join(', ') || text('voice.unknown')}</strong>
           </div>
         </div>
         <button type="button" className={styles.mainPlay} onClick={() => void toggleSelected()}
-          aria-label={`${playing ? 'Pause' : 'Play'} ${selected?.title ?? 'voice line'}`} disabled={!selectedHasRecording}>
+          aria-label={text(playing ? 'voice.pause' : 'voice.play', { line: selected?.title ?? text('voice.aLine') })} disabled={!selectedHasRecording}>
           <PlayIcon paused={!playing} />
         </button>
         <div className={styles.nowPlaying}>
-          <strong>{selected?.title ?? 'Select a voice line'}</strong>
+          <strong>{selected?.title ?? text('voice.select')}</strong>
           <span className={styles.playerStatus} data-error={!!playerMessage || undefined} aria-live="polite" title={playerMessage || undefined}>
-            {playerMessage || (pack && activeSet ? `${pack.label} · ${activeSet.label}` : pack?.label) || 'No recording selected'}
+            {playerMessage || (pack && activeSet ? `${language} · ${activeSet.label}` : pack && language) || text('voice.noneSelected')}
           </span>
         </div>
-        <label className={styles.volume} title={`Volume ${Math.round(volume * 100)}%`}>
-          <span className="visually-hidden">Volume</span>
+        <label className={styles.volume} title={text('voice.volumePercent', { percent: Math.round(volume * 100) })}>
+          <span className="visually-hidden">{text('voice.volume')}</span>
           <VolumeIcon />
           <input type="range" min="0" max="1" step="0.05" value={volume}
             {...volumeFeedback.events} onChange={event => { setVolume(Number(event.target.value)); volumeFeedback.show(); }}
-            aria-label="Voice volume" aria-valuetext={`${Math.round(volume * 100)}%`} />
+            aria-label={text('voice.volumeSlider')} aria-valuetext={`${Math.round(volume * 100)}%`} />
           {volumeFeedback.output}
         </label>
         <input className={styles.seek} type="range" min="0" max={duration || 0} step="0.01"
           value={Math.min(currentTime, duration || 0)} onChange={event => seek(Number(event.target.value))}
-          aria-label="Audio position" disabled={!duration} />
+          aria-label={text('voice.position')} disabled={!duration} />
         <span className={styles.time}>{formatSeconds(currentTime)} / {formatSeconds(duration)}</span>
         <audio ref={audioRef} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
           onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
@@ -483,17 +483,17 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
             const press = pressRef.current;
             if (press && !press.playing && event.currentTarget.getAttribute('src') === press.address) return;
             setPlaying(false);
-            setAudioError('Audio could not be loaded for this recording.');
+            setAudioError('failed');
           }} />
       </div>
 
       <div className={styles.filters}>
-        <SearchInput className={styles.search} label="Search voice lines" value={query} onChange={search} placeholder="Search voice lines" />
-        <SegmentedControl className={styles.categoryTabs} label="Voice line category" value={category} onChange={narrowCategory}
+        <SearchInput className={styles.search} label={text('voice.search')} value={query} onChange={search} placeholder={text('voice.search')} />
+        <SegmentedControl className={styles.categoryTabs} label={text('voice.category')} value={category} onChange={narrowCategory}
           options={categories.map(item => ({ value: item.value, label: item.label }))} />
       </div>
 
-      <span className="visually-hidden" aria-live="polite">{filtered.length} {filtered.length === 1 ? 'line' : 'lines'} shown</span>
+      <span className="visually-hidden" aria-live="polite">{text('voice.shown', { count: filtered.length })}</span>
       <div ref={listRef}>
         <ol className={styles.lines}>
           {filtered.map(line => {
@@ -502,24 +502,24 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
             return (
               <li key={line.id} className={styles.line} data-line-id={line.id} data-selected={isSelected || undefined}>
                 <button type="button" className={styles.linePlay} onClick={() => void playLine(line)}
-                  aria-label={canPlay ? `${isSelected && playing ? 'Pause' : 'Play'} ${line.title}` : `No ${pack?.label ?? 'selected'} recording for ${line.title}`}
-                  title={canPlay ? undefined : `No ${pack?.label ?? 'selected'} recording`}
+                  aria-label={canPlay ? text(isSelected && playing ? 'voice.pause' : 'voice.play', { line: line.title }) : text('voice.noRecordingFor', { language, line: line.title })}
+                  title={canPlay ? undefined : text('voice.noRecording', { language })}
                   disabled={!canPlay}>
                   <PlayIcon paused={!(isSelected && playing)} />
                 </button>
                 <div className={styles.lineCopy}>
                   <div className={styles.lineTitle}>
                     <strong>{line.title}</strong>
-                    {line.status === 'unused' && <span className={styles.unused}>Unused</span>}
+                    {line.status === 'unused' && <span className={styles.unused}>{text('voice.unused')}</span>}
                     {line.unlock && <span className={styles.unlock}>{line.unlock}</span>}
                   </div>
-                  <p lang={voice.textLocale}>{line.text ? renderGameText(line.text) : 'Transcript not present in current game data.'}</p>
+                  <p lang={voice.textLocale}>{line.text ? renderGameText(line.text) : text('voice.noTranscript')}</p>
                 </div>
               </li>
             );
           })}
         </ol>
-        {filtered.length === 0 && <p className={styles.empty}>No voice lines match.</p>}
+        {filtered.length === 0 && <p className={styles.empty}>{text('voice.noMatch')}</p>}
         {/* What a voice-set switch reserves for the reader's position (holdPlace); its
             height is set directly, and is nothing at all most of the time. */}
         <div ref={reserveRef} aria-hidden="true" />

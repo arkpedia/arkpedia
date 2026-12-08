@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Appearance } from '@/lib/operators/operatorAppearances';
 import styles from './OperatorPage.module.css';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useAppearanceName } from './useAppearanceName';
 
 /** Reserve the tallest caption so long outfit names never resize the artwork. */
 export default function OperatorArtworkCaption({ operator, appearances, activeIndex, prices }: {
@@ -11,7 +11,7 @@ export default function OperatorArtworkCaption({ operator, appearances, activeIn
   activeIndex: number;
   prices: Record<string, string>;
 }) {
-  const officialNames = useOfficialRecordNames();
+  const appearanceName = useAppearanceName();
   const label = appearances[activeIndex]?.label ?? null;
   const [motion, setMotion] = useState({ label, previous: null as string | null, revision: 0 });
   // Keep the departing caption for the handoff, including rapid successive picks.
@@ -25,7 +25,7 @@ export default function OperatorArtworkCaption({ operator, appearances, activeIn
     {appearances.map((appearance, index) => <div key={`${appearance.label}:${motion.revision}`} className={styles.artworkCaptionVariant}
       aria-hidden={index !== activeIndex} data-current={index === activeIndex}
       data-artwork-caption={index === activeIndex && motion.revision > 0 ? 'enter' : appearance.label === motion.previous ? 'exit' : undefined}>
-      <span className={styles.artworkName} data-caption-name>{officialNames.outfitName({ name: appearance.label, model: operator })}</span>
+      <span className={styles.artworkName} data-caption-name>{appearanceName(appearance.label, operator)}</span>
       {prices[appearance.label] && <span className={styles.artworkPrice} data-caption-price>{prices[appearance.label]}</span>}
     </div>)}
   </div>;

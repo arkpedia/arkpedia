@@ -239,7 +239,7 @@ export function OperatorStateForm({
                       disabled={!masteryOpen || m < floor}
                       onClick={() => onMastery(i, current === m ? floor : m)}
                     >
-                      <OperatorGameIcon label={`M${m}`} size={24} color />
+                      <OperatorGameIcon essential={`M${m}`} label={`M${m}`} size={24} color />
                     </button>
                   ))}
                 </span>

@@ -120,9 +120,9 @@ export function shortArtCredit(credit: string): string {
  */
 export type LetterGroup = string;
 export const SCRIPT_GROUPS = [
-  { key: 'kana', label: 'Kana', test: /^[぀-ヿㇰ-ㇿｦ-ﾟ]/ },
-  { key: 'han', label: 'Han', test: /^[㐀-䶿一-鿿豈-﫿々〇]/ },
-  { key: 'hangul', label: 'Hangul', test: /^[ᄀ-ᇿ㄰-㆏가-힯]/ },
+  { key: 'kana', test: /^[぀-ヿㇰ-ㇿｦ-ﾟ]/ },
+  { key: 'han', test: /^[㐀-䶿一-鿿豈-﫿々〇]/ },
+  { key: 'hangul', test: /^[ᄀ-ᇿ㄰-㆏가-힯]/ },
 ] as const;
 
 export function letterGroup(name: string): LetterGroup {
@@ -132,7 +132,7 @@ export function letterGroup(name: string): LetterGroup {
   return '#';
 }
 
-/** The order the groups are shown in, and their headings. */
+/** The order the groups are shown in. Their headings are text-layer messages (credits.letter.*). */
 export function letterGroupRank(group: LetterGroup): number {
   if (group.length === 1 && group >= 'A' && group <= 'Z') return group.charCodeAt(0) - 65;
   if (group === '#') return 26;
@@ -140,6 +140,3 @@ export function letterGroupRank(group: LetterGroup): number {
   return i < 0 ? 40 : 27 + i;
 }
 
-export function letterGroupLabel(group: LetterGroup): string {
-  return SCRIPT_GROUPS.find(g => g.key === group)?.label ?? group;
-}

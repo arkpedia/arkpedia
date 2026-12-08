@@ -66,7 +66,7 @@ test('every catalogue has its own feature name, and every message an address of 
 test('a folder moved onto the text layer keeps no inline text, and the committed count is real', () => {
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
-  const MOVED = ['components/layout', 'components/home', 'components/ccb'];
+  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison'];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
   for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
   const committed = JSON.parse(fs.readFileSync(COUNT_FILE, 'utf8')) as typeof fresh;
@@ -74,4 +74,19 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
   // Admin shows this number as what cannot be translated yet. It may lag a feature or two,
   // not be from another era: rewrite it with --write when this fails.
   assert.ok(Math.abs(committed.total - fresh.total) <= fresh.total * 0.05, `${COUNT_FILE} says ${committed.total}, the code holds ${fresh.total}`);
+});
+
+test('an icon never takes its picture from translated text', () => {
+  // OperatorGameIcon draws `essential` by its English file name ("Elite 2", "Potential 3"): a
+  // label through the text layer there would be a missing picture in every other language.
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const at = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(at);
+      else if (/\.tsx$/.test(entry.name) && /essential=\{\s*(?:text|say)\(/.test(fs.readFileSync(at, 'utf8'))) offenders.push(at);
+    }
+  };
+  for (const root of ['components', 'pages']) walk(root);
+  assert.deepEqual(offenders, []);
 });
