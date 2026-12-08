@@ -41,6 +41,7 @@
     "audit:import": "npx tsx scripts/audits/audit-import-formats.ts",
     "audit:styles": "node scripts/audits/audit-styles.mjs",
     "audit:build": "npx tsx scripts/audits/audit-build.ts",
+    "audit:game-terms": "npx tsx scripts/audits/audit-game-terms.ts",
     "audit:official-names": "npx tsx scripts/audits/audit-official-names.ts",
     "stages:refresh": "bash scripts/sync/refresh-stage-data.sh",
     "prebuild": "node scripts/content/pull-data.mjs --if-missing && node scripts/build/write-build-info.mjs && node scripts/build/adopt-release-asset-pins.mjs && node scripts/build/seed-native-story.mjs && node scripts/content/pull-operator-text.mjs && node scripts/build/load-media-delivery.mjs && node scripts/audits/check-skin-catalogue.mjs && NODE_ENV=production npm run generate:public",
