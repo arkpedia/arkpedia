@@ -15,6 +15,7 @@ import type { GameServer } from '@/lib/time/servers.mjs';
 import EventStartTimesDialog from './EventStartTimesDialog';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from '@/components/home/strings';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
 const SLIDE_INTERVAL_MS = 8000;
 const PAUSE_AFTER_CLICK_MS = 30000;
@@ -35,6 +36,10 @@ interface Props {
 
 export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents }: Props) {
   const t = useSiteText(HOME_TEXT);
+  // An event's official name and key art in the reader's language, where the game has them
+  // (lib/i18n/officialMaterial.ts). The link and the slide's key stay the English name.
+  const official = useOfficialMaterial();
+  const shownName = (event: GameEvent) => official.event(event.name)?.name ?? event.name;
   // Keep the first paint on the request clock. After mount, retire the start-time
   // button at the scheduled second, including for a livestream.
   const clock = useReaderClock(now, { tickMs: 1000, precision: 'second', onFocus: true });
@@ -88,16 +93,21 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
           const current = index === activeIndex;
           const shopEnd = slide.event ? eventShopEnd(slide.event) : null;
           const shopOnly = !!shopEnd && slide.event && clock >= slide.event.end.getTime();
-          const card = slide.broadcast ? broadcastStartCard(slide.broadcast.primary)
+          const own = slide.event ? official.event(slide.event.name) : null;
+          const poster = own?.art ?? slide.event?.poster;
+          const globalCard = slide.broadcast ? broadcastStartCard(slide.broadcast.primary)
             : gameEventStartCard(slide.event, server, regionalEvents?.[slide.event.name]);
+          // The card takes the official name and keeps Global's art: its picture is drawn on a canvas
+          // for "Save image", and the official hosts let no other site read their pictures.
+          const card = own?.name ? { ...globalCard, title: own.name } : globalCard;
           const showStartTimes = clock < card.instant && (!slide.broadcast || slide.broadcast.primary.status === 'upcoming');
           return <div key={slide.key} className="front-events-slide" data-current={current ? '' : undefined} inert={!current}>
             {slide.broadcast ? <BroadcastSlide group={slide.broadcast} now={clock} showArtwork={current} /> : <Link prefetch={false} href={`/events/${encodeURIComponent(slide.event.name)}`} className="front-events-main">
               <div className="front-events-poster-wrap">
-                {current && slide.event.poster && <Image src={slide.event.poster} alt={slide.event.name} fill sizes="600px" style={{ objectFit: 'contain' }} priority={index === 0} />}
+                {current && poster && <Image src={poster} alt={shownName(slide.event)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={index === 0} />}
               </div>
               <div className="front-events-info">
-                <span className="front-events-name">{slide.event.name}</span>
+                <span className="front-events-name" lang={own?.name ? official.lang : undefined}>{shownName(slide.event)}</span>
                 {shopOnly
                   ? <CountdownTimer target={shopEnd!} label={t('events.shopOnly')} closed />
                   : <CountdownTimer start={slide.event.start} target={slide.event.end} />}
@@ -124,8 +134,8 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
               className={`front-events-dot${i === activeIndex ? ' active' : ''}`}
               onClick={() => selectSlide(i)}
               /* Stage availability remains in the name; colour marks only the selected slide. */
-              title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: s.event.name })}
-              aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: s.event.name })}
+              title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: shownName(s.event) })}
+              aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: shownName(s.event) })}
               aria-current={i === activeIndex}
             />
           ))}

@@ -14,6 +14,7 @@ import { permanentEventListing, modeDetails, type ModeDetails } from '@/lib/even
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { eventReleaseTiming, sourcedTiming, timingQualifier, type ReleaseTiming } from '@/lib/time/releaseTiming';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { regionalArt, regionalSkinCollections, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
@@ -267,6 +268,11 @@ export default function EventDetailPage({
   const pageMusic = useReleaseTable<PageMusicTable>('page-music');
   const { server, schedule, globalSchedule } = useRegionalTime();
   const regionalWindow = schedule?.events?.[name];
+  // The event's and its banner's official name and key art in the reader's LANGUAGE, where the
+  // game has them (lib/i18n/officialMaterial.ts). The server above moves the dates only. Links,
+  // keys and saved data keep the English name.
+  const official = useOfficialMaterial();
+  const ownEvent = official.event(name), ownBanner = bannerName ? official.banner(bannerName) : null;
   /* The server's own window where it has one, else Global's date or prediction marked
      predicted, as every list has it (lib/time/regional.ts). */
   const preferPublishedGlobal = server === 'en' && globalTiming === 'confirmed' && sourcedStartAt
@@ -276,10 +282,14 @@ export default function EventDetailPage({
   const releaseTiming = ownWindow ? sourcedTiming(ownWindow) : globalPredicted ? globalTiming ?? 'estimated'
     : server !== 'en' && globalDateRange ? 'global-fallback' : globalTiming ?? 'confirmed';
   const launchWindow = ownWindow ?? (server !== 'en' && !sourcedStartAt ? globalSchedule?.events?.[name] : undefined);
-  const launchCard = archiveEventStartCard({
+  const globalLaunchCard = archiveEventStartCard({
     name, poster: regionalArt(ownWindow, poster, server), dateRange: globalDateRange,
     startAt: sourcedStartAt, releaseTiming: globalTiming ?? (globalPredicted ? 'estimated' : 'confirmed'),
   }, ownWindow ? server : 'en', launchWindow);
+  // The card takes the official name and keeps Global's poster: its picture is drawn on a canvas
+  // for "Save image", and the official hosts let no other site read their pictures, so the saved
+  // image would have had no art at all.
+  const launchCard = globalLaunchCard && ownEvent?.name ? { ...globalLaunchCard, title: ownEvent.name } : globalLaunchCard;
   const [openLaunchCard, setOpenLaunchCard] = useState<EventStartCard | null>(null);
   const isObliteration = name === 'Contingency Contract Obliteration';
   const launchAction = launchCard && <button type="button" className="btn-sm event-launch-time" aria-haspopup="dialog"
@@ -292,9 +302,14 @@ export default function EventDetailPage({
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
   const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
   const menuArt = menuUrl !== failedMenu ? menuUrl : null;
-  const regionalImages = artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
+  const globalImages = artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
+  const regionalImages = artAspect === POSTER_ASPECT && ownEvent?.art ? [ownEvent.art] : globalImages;
   const shownImages = menuArt ? [menuArt, ...(artAspect === CG_ASPECT ? regionalImages : [])] : regionalImages;
-  const shownBannerImage = bannerName ? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
+  const globalBannerImage = bannerName ? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
+  const shownBannerImage = ownBanner?.art ?? globalBannerImage;
+  // The reward image is drawn on a canvas, which can only take pictures their host lets other
+  // sites read. The official hosts do not, so the image keeps Global's art in every language.
+  const rewardImageArt = (menuArt ?? globalImages[0]) ?? regionalArt(regionalWindow, poster, server) ?? globalBannerImage;
   const cosmeticPreview = extras.cosmeticPreview ?? standaloneBackgroundPreview(name);
   const hasPacks = extras.packs.length > 0 || !!cosmeticPreview;
   // A page compiled by a release from before the News tab has no `news` at all.
@@ -393,7 +408,7 @@ export default function EventDetailPage({
   }, [clearJumpLock]);
 
   const activeImage = shownImages[0];
-  const displayTitle = eventTitle(name).replace(/\s+Rerun$/i, '');
+  const displayTitle = ownEvent?.name ?? eventTitle(name).replace(/\s+Rerun$/i, '');
   const eventKind = /^\[([^\]]+)\]/.exec(name)?.[1];
 
   const rewardTypes = Array.from(new Set(rewardStores.map((s) => s.type)));
@@ -743,7 +758,7 @@ export default function EventDetailPage({
       <PageHeader slim={!!activeImage} inlineTrail={!!activeImage} className={activeImage ? 'artwork-heading' : undefined}
         back={{ href: '/schedule', label: 'Events' }}
         eyebrow={<><Link prefetch={false} href="/schedule">Events</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
-        title={activeImage ? displayTitle : name}
+        title={activeImage ? displayTitle : ownEvent?.name ?? name}
         sub={[`${mode ? 'Launch: ' : 'Release: '}${dateRange}`, timingQualifier(releaseTiming), mode ? 'Permanent mode' : null].filter(Boolean).join(' · ')}
       />
 
@@ -791,7 +806,7 @@ export default function EventDetailPage({
               <div className="panel event-section-card artwork-glass event-banner-card">
                 {bannerName ? <>
                   <div className="event-section-head">
-                    <h3 className="entity-title entity-title-name">{bannerTitle.title}</h3>
+                    <h3 className="entity-title entity-title-name" lang={ownBanner?.name ? official.lang : undefined}>{ownBanner?.name ?? bannerTitle.title}</h3>
                     <div className="event-banner-actions">
                       <a
                         className="ghost btn-sm"
@@ -812,7 +827,7 @@ export default function EventDetailPage({
                         {shownBannerImage && (
                           <Image
                             src={shownBannerImage}
-                            alt={bannerName}
+                            alt={ownBanner?.name ?? bannerName}
                             width={1560}
                             height={500}
                             sizes={usePanoramicLayout ? '(max-width: 1200px) 100vw, 1152px' : '(max-width: 960px) 100vw, 680px'}
@@ -901,7 +916,7 @@ export default function EventDetailPage({
                 />
                 <div {...tabPanelProps('event-store', activeRewardTab)}>
                   {activeRewardTab === ALL_TAB ? (
-                    summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={shownImages[0] ?? regionalArt(regionalWindow, poster, server) ?? shownBannerImage} rewardNote={rewardNote?.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation')} /> : <RewardTotalsRow totals={rewardTotals} />
+                    summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={rewardImageArt} rewardNote={rewardNote?.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation')} /> : <RewardTotalsRow totals={rewardTotals} />
                   ) : activeRewardTab === EXTRA_TABS.notices ? (
                     <EventNotices notices={extras.notices} />
                   ) : activeRewardTab === TABLE_REWARD_LABEL.mail ? (

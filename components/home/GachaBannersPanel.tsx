@@ -9,6 +9,7 @@ import { formatCountdown } from '@/lib/maps/mapProjection';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
 interface Props {
   banners: GachaBannerWithWindow[];
@@ -54,6 +55,12 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
   // as /gacha reads it for its LIVE NOW.
   const clock = useReaderClock(now, { tickMs: 60_000, onFocus: true });
   const t = useSiteText(HOME_TEXT);
+  // A banner's official name and art in the reader's language, for a banner that is the same on
+  // every server (lib/i18n/officialMaterial.ts): a Standard, Kernel or Joint Operation pool keeps
+  // Global's. The link and the key stay the English name.
+  const official = useOfficialMaterial();
+  const shownName = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.name ?? bannerDisplayName(banner.name);
+  const shownArt = (banner: GachaBannerWithWindow) => official.banner(banner.name)?.art ?? banner.banner_image;
 
   if (banners.length === 0) {
     return (
@@ -74,13 +81,13 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
           {/* The home page's hero on a phone (its LCP at 390): the first banner is fetched
               at once and first, and a banner picked later comes in on screen. Without art
               yet (null until the image repository publishes it), /gacha's placeholder. */}
-          {active.banner_image
-            ? <Image src={active.banner_image} alt={bannerDisplayName(active.name)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} />
+          {shownArt(active)
+            ? <Image src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} />
             : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
           <StateBadge state={bannerState(active, clock)} />
         </Link>
         <div className="front-gacha-info">
-          <span className="front-gacha-name">{bannerDisplayName(active.name)}</span>
+          <span className="front-gacha-name" lang={official.banner(active.name)?.name ? official.lang : undefined}>{shownName(active)}</span>
           <CountdownTimer start={active.start} target={active.end} />
         </div>
       </div>
@@ -95,13 +102,13 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
                 key={b.name}
                 className={`front-gacha-thumb${i === activeIndex ? ' active' : ''}`}
                 onClick={() => onSelect(i)}
-                title={thumbLabel(bannerDisplayName(b.name), state, t)}
-                aria-label={thumbLabel(bannerDisplayName(b.name), state, t)}
+                title={thumbLabel(shownName(b), state, t)}
+                aria-label={thumbLabel(shownName(b), state, t)}
               >
-                {b.banner_image ? (
+                {shownArt(b) ? (
                   /* Request enough source width for the landscape preview's cover
                      crop; a tiny rendition becomes blurry when scaled to its height. */
-                  <Image src={b.banner_image} alt="" width={192} height={61} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <Image src={shownArt(b)!} alt="" width={192} height={61} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
                   <span className="art-placeholder" aria-hidden="true">{t('banners.noArt')}</span>
                 )}
