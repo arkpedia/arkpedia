@@ -3,24 +3,31 @@ import { guideDocument, type GuideLine } from './guideText';
 import type { GuideDraftFile } from './guideDrafts';
 import type { ContentEdit } from './guideTextStore';
 import { STARTER_LANGUAGES } from './languages';
+import { readShippedFile } from '../content/shippedTable';
 
 /*
- * The AI drafts of the guides shipped with the app (lib/i18n/guide-drafts). Server only: the
- * files stay out of every page's own code. scripts/tests/test-guide-text.ts holds every draft
+ * The AI drafts of the guides shipped with the app (lib/i18n/guide-drafts). Read from disk, or
+ * on the Worker from its static files (public/_guide-drafts, copied by scripts/build/ship-tables.mjs):
+ * never imported, so they stay out of handler.mjs and out of every page's own code. scripts/tests/test-guide-text.ts holds every draft
  * to the English it was made from (numbers kept, operators named), so a draft here fits.
  */
 
-export async function guideDrafts(lang: string): Promise<GuideDraftFile | null> {
+type ReadOptions = Parameters<typeof readShippedFile>[2];
+
+const draftFile = (name: string, options?: ReadOptions) =>
+  readShippedFile<GuideDraftFile>(`lib/i18n/guide-drafts/${name}`, `_guide-drafts/${name}`, options);
+
+export async function guideDrafts(lang: string, options?: ReadOptions): Promise<GuideDraftFile | null> {
   if (!STARTER_LANGUAGES.includes(lang)) return null;
   try {
-    return (await import(`./guide-drafts/${lang}.json`)).default as GuideDraftFile;
+    return await draftFile(`${lang}.json`, options);
   } catch {
     return null;
   }
 }
 
-export async function guideSources(): Promise<GuideDraftFile> {
-  return (await import('./guide-drafts/sources.json')).default as GuideDraftFile;
+export async function guideSources(options?: ReadOptions): Promise<GuideDraftFile> {
+  return draftFile('sources.json', options);
 }
 
 /** One operator's drafts for the lines it shows now: a draft of English it no longer shows is left out. */
