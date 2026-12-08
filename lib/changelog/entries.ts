@@ -34,6 +34,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-08T07:00:00Z',
+    fixed: [{
+      title: 'Event entrance art holds still',
+      detail: 'Where the page scrollbar takes room, the artwork no longer shifts as it settles into the event page.',
+    }, {
+      title: 'Entrances play on a busy page too',
+      detail: 'An event entrance was skipped when the page took over half a second to answer the press.',
+    }],
+  },
+  {
     at: '2026-12-07T00:02:00Z',
     fixed: [{
       title: 'New operator records and module stories',

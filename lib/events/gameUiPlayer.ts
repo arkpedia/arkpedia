@@ -172,6 +172,10 @@ void main() { result=texture(_MainTex,uv)*color; if(result.a<0.001)discard; }`;
 type Program = { handle: WebGLProgram; attributes: number[]; uniforms: { name: string; type: number; size: number; location: WebGLUniformLocation }[] };
 
 export class GameUiPlayer {
+  /** The share of the canvas width that is the frame the scene covers, centred. A canvas wider
+   *  than its frame (the entrance beside a page scrollbar) draws the same artwork at the same
+   *  size and place as the frame alone would, and continues it over the extra width. */
+  frameShare = 1;
   private gl: WebGL2RenderingContext;
   private programs: Program[] = [];
   private textures: WebGLTexture[] = [];
@@ -296,7 +300,8 @@ ${output}.a*=coverage; ${output}.rgb*=mix(1.0,coverage,arkPremultiplied); }`;
     for (const c of this.assignments) c.target[c.key] = curveValue(c.keys, c.duration ? time % c.duration : Math.min(scene.duration, time));
     // Full-bleed artwork: crop the native scene at unusual viewport aspects,
     // never stretch the character art. Docking naturally reveals the full 16:9 frame.
-    const fit = Math.max(width / scene.width, height / scene.height);
+    // `frameShare` is the part of the canvas width the scene is fitted to; the rest is spill.
+    const fit = Math.max(width * this.frameShare / scene.width, height / scene.height);
     const vp = [2 * fit / width, 0, 0, 0, 0, 2 * fit / height, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1];
     const poses: { world: Vec; size: Vec; pivot: Vec; alpha: number; active: boolean; clip: Vec | null; masks: { rect: Vec; widths: Vec }[] }[] = [];
     for (const [index, node] of nodes.entries()) {
