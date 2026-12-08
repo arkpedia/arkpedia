@@ -411,6 +411,50 @@ test('buildBattleplanCatalogues splits CCB and HCM stages while sharing operator
   assert.equal(ccbContractSummary(excludeContract, {}, 'zh-CN'), '禁止使用近卫和狙击干员');
 });
 
+test('English CCB output contains zero CJK characters across all seasons, maps, groups, contracts, and enemies', () => {
+  const { ccb } = buildBattleplanCatalogues();
+  const CJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
+
+  for (const season of ccb.seasons) {
+    assert.ok(!CJK.test(ccbSeasonName(season, 'en')), `season ${season.id} leaked CJK`);
+    assert.ok(!CJK.test(ccbSeasonShortName(season, 'en')), `season short ${season.id} leaked CJK`);
+    for (const map of season.maps) {
+      assert.ok(!CJK.test(ccbMapName(map, 'en')), `map ${map.id} leaked CJK`);
+      assert.ok(!CJK.test(ccbAreaName(map, 'en')), `area ${map.id} leaked CJK`);
+      const enemies = [...(map.details?.enemies ?? []), ...(map.details?.variants ?? [])];
+      const names = Object.fromEntries(enemies.map(enemy => [enemy.id, ccbEnemyName(enemy, 'en')]));
+      for (const enemy of enemies) {
+        assert.ok(!CJK.test(ccbEnemyName(enemy, 'en')), `enemy ${map.id}/${enemy.id} leaked CJK`);
+      }
+      for (const group of map.groups) {
+        assert.ok(!CJK.test(ccbGroupName(group, 'en')), `group ${map.id}/${group.id} leaked CJK`);
+        for (const contract of group.contracts) {
+          const enText = ccbContractSummary(contract, names, 'en');
+          assert.ok(enText.length > 0, `empty EN summary for ${map.id}/${contract.runeId}`);
+          assert.ok(!CJK.test(enText), `contract ${map.id}/${contract.runeId} leaked CJK: ${enText}`);
+          const zhText = ccbContractSummary(contract, names, 'zh-CN');
+          assert.equal(zhText, resolvedDescription(contract), `zh-CN should preserve official CN description for ${map.id}/${contract.runeId}`);
+        }
+        for (const item of ccbActiveModifierSummaries(group.contracts, names, 'en')) {
+          assert.ok(!CJK.test(item.text), `active modifier ${map.id}/${item.id} leaked CJK: ${item.text}`);
+        }
+      }
+    }
+  }
+
+  // Spot-check Season 5 Deprivation (global_deploy_cost_post_delta) and Elemental Resistance contracts.
+  const inkwash = ccb.seasons.find(season => season.id === 'crisis_v2_season_5_1')!;
+  const s5Main = inkwash.maps.find(map => map.main)!;
+  const s5Contracts = s5Main.groups.flatMap(group => group.contracts);
+  const extraCost1 = s5Contracts.find(contract => contract.runeId === 'extra_cost_1')!;
+  const extraCost2 = s5Contracts.find(contract => contract.runeId === 'extra_cost_2')!;
+  const elemRes = s5Contracts.find(contract => contract.runeId === 'enemy_element_res_1')!;
+  assert.equal(ccbContractSummary(extraCost1, {}, 'en'), 'On deployment: lose up to 5 additional DP');
+  assert.equal(ccbContractSummary(extraCost2, {}, 'en'), 'On deployment: lose up to 10 additional DP');
+  assert.equal(ccbContractSummary(extraCost1, {}, 'zh-CN'), '我方单位在部署时将额外扣除5点部署费用，不足时扣除所有剩余费用');
+  assert.equal(ccbContractSummary(elemRes, {}, 'en'), 'All enemies: Elemental Damage Resistance +30, Elemental Resistance +30');
+});
+
 test('every starter language pack translates every CCB_TEXT message with valid placeholders', async () => {
   const entries = Object.entries(CCB_TEXT.messages);
   assert.ok(entries.length >= 100);
