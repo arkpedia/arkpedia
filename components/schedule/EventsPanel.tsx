@@ -97,7 +97,9 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
           const poster = own?.art ?? slide.event?.poster;
           const globalCard = slide.broadcast ? broadcastStartCard(slide.broadcast.primary)
             : gameEventStartCard(slide.event, server, regionalEvents?.[slide.event.name]);
-          const card = own ? { ...globalCard, title: own.name ?? globalCard.title, artwork: own.art ?? globalCard.artwork } : globalCard;
+          // The card takes the official name and keeps Global's art: its picture is drawn on a canvas
+          // for "Save image", and the official hosts let no other site read their pictures.
+          const card = own?.name ? { ...globalCard, title: own.name } : globalCard;
           const showStartTimes = clock < card.instant && (!slide.broadcast || slide.broadcast.primary.status === 'upcoming');
           return <div key={slide.key} className="front-events-slide" data-current={current ? '' : undefined} inert={!current}>
             {slide.broadcast ? <BroadcastSlide group={slide.broadcast} now={clock} showArtwork={current} /> : <Link prefetch={false} href={`/events/${encodeURIComponent(slide.event.name)}`} className="front-events-main">

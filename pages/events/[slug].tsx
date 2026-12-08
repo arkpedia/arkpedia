@@ -283,9 +283,12 @@ export default function EventDetailPage({
     : server !== 'en' && globalDateRange ? 'global-fallback' : globalTiming ?? 'confirmed';
   const launchWindow = ownWindow ?? (server !== 'en' && !sourcedStartAt ? globalSchedule?.events?.[name] : undefined);
   const globalLaunchCard = archiveEventStartCard({
-    name, poster: ownEvent?.art ?? regionalArt(ownWindow, poster, server), dateRange: globalDateRange,
+    name, poster: regionalArt(ownWindow, poster, server), dateRange: globalDateRange,
     startAt: sourcedStartAt, releaseTiming: globalTiming ?? (globalPredicted ? 'estimated' : 'confirmed'),
   }, ownWindow ? server : 'en', launchWindow);
+  // The card takes the official name and keeps Global's poster: its picture is drawn on a canvas
+  // for "Save image", and the official hosts let no other site read their pictures, so the saved
+  // image would have had no art at all.
   const launchCard = globalLaunchCard && ownEvent?.name ? { ...globalLaunchCard, title: ownEvent.name } : globalLaunchCard;
   const [openLaunchCard, setOpenLaunchCard] = useState<EventStartCard | null>(null);
   const isObliteration = name === 'Contingency Contract Obliteration';
@@ -299,9 +302,14 @@ export default function EventDetailPage({
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
   const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
   const menuArt = menuUrl !== failedMenu ? menuUrl : null;
-  const regionalImages = artAspect === POSTER_ASPECT && ownEvent?.art ? [ownEvent.art] : artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
+  const globalImages = artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
+  const regionalImages = artAspect === POSTER_ASPECT && ownEvent?.art ? [ownEvent.art] : globalImages;
   const shownImages = menuArt ? [menuArt, ...(artAspect === CG_ASPECT ? regionalImages : [])] : regionalImages;
-  const shownBannerImage = bannerName ? ownBanner?.art ?? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
+  const globalBannerImage = bannerName ? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
+  const shownBannerImage = ownBanner?.art ?? globalBannerImage;
+  // The reward image is drawn on a canvas, which can only take pictures their host lets other
+  // sites read. The official hosts do not, so the image keeps Global's art in every language.
+  const rewardImageArt = (menuArt ?? globalImages[0]) ?? regionalArt(regionalWindow, poster, server) ?? globalBannerImage;
   const cosmeticPreview = extras.cosmeticPreview ?? standaloneBackgroundPreview(name);
   const hasPacks = extras.packs.length > 0 || !!cosmeticPreview;
   // A page compiled by a release from before the News tab has no `news` at all.
@@ -908,7 +916,7 @@ export default function EventDetailPage({
                 />
                 <div {...tabPanelProps('event-store', activeRewardTab)}>
                   {activeRewardTab === ALL_TAB ? (
-                    summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={shownImages[0] ?? regionalArt(regionalWindow, poster, server) ?? shownBannerImage} rewardNote={rewardNote?.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation')} /> : <RewardTotalsRow totals={rewardTotals} />
+                    summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={rewardImageArt} rewardNote={rewardNote?.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation')} /> : <RewardTotalsRow totals={rewardTotals} />
                   ) : activeRewardTab === EXTRA_TABS.notices ? (
                     <EventNotices notices={extras.notices} />
                   ) : activeRewardTab === TABLE_REWARD_LABEL.mail ? (

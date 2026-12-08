@@ -50,6 +50,25 @@ test('in Japanese an event page reads its official name, its banner\'s, and JP\'
   expect(decodeURIComponent(new URL(page.url()).pathname)).toBe(`/events/${EVENT}`);
 });
 
+test('the start-times card takes the official name, and its saved image is still drawn', async ({ page }) => {
+  // The card's picture is drawn on a canvas, which takes only pictures their host lets other
+  // sites read. The official hosts do not (the stub answers as they do, with no such header), so
+  // the card keeps Global's art; with the official art it would be saved with none.
+  // A picture asked for to be read (drawn on a canvas) goes out in "cors" mode; the page's own
+  // <img> of the official art does not.
+  const modes: Promise<string | undefined>[] = [];
+  page.on('request', request => { if (/yo-star\.com\/announce\/images\//.test(request.url())) modes.push(request.allHeaders().then(headers => headers['sec-fetch-mode'])); });
+  await open(page, 'ja');
+  await page.getByRole('button', { name: 'Launch Time', exact: true }).click();
+  const dialog = page.locator('.event-start-dialog');
+  await expect(dialog).toContainText(jp.event.localName!);
+  await expect(dialog.locator('.event-start-picture img')).toBeVisible({ timeout: 20_000 });
+  await expect(dialog.getByRole('button', { name: 'Save image', exact: true })).toBeEnabled();
+  const asked = await Promise.all(modes);
+  expect(asked.length, 'the page itself shows the official art').toBeGreaterThan(0);
+  expect(asked.filter(mode => mode === 'cors'), 'the export asked to read no official-host picture').toEqual([]);
+});
+
 test('in English, and in a language with no server of its own, the page keeps Global\'s', async ({ page }) => {
   for (const lang of ['en', 'fr']) {
     await open(page, lang);
