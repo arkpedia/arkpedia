@@ -58,8 +58,8 @@ export default function GuideTranslations({ operator, language, languageName, si
   languageName: string;
   /** Every site operator's English name: what the names check reads the English for. */
   siteNames: readonly string[];
-  /** The guide's skills in force, for the preview. */
-  skills: readonly { name: string | null; icon: string | null; recommendation: readonly SkillRecommendationEntry[] }[];
+  /** The guide's skill fields in force (s1, s2 …), for the preview. */
+  skills: readonly { key: string; name: string | null; icon: string | null; recommendation: readonly SkillRecommendationEntry[] }[];
 }) {
   const request = useDashboardRequest();
   const notify = useAdminNotify();
@@ -113,7 +113,13 @@ export default function GuideTranslations({ operator, language, languageName, si
     const value = line && shown(line).value.trim();
     return value ? { text: value, lang: language } : ENGLISH_GUIDE(field, english);
   };
-  const previewGroups = masteryPriorityGroups(skills, index => skills[index].icon);
+  // Each skill at its own place, so a line's field (s3) is the skill the page shows it under.
+  const placed = useMemo(() => {
+    const list: { name: string | null; icon: string | null; recommendation: readonly SkillRecommendationEntry[] }[] = [];
+    for (const skill of skills) list[Number(skill.key.slice(1)) - 1] = skill;
+    return Array.from(list, skill => skill ?? { name: null, icon: null, recommendation: [] });
+  }, [skills]);
+  const previewGroups = masteryPriorityGroups(placed, index => placed[index].icon);
 
   async function send(body: Record<string, unknown>): Promise<(GuideTranslationDocument & { stored?: number }) | null> {
     setBusy(true); setError(''); setRefused({}); setSaved(false);
@@ -236,7 +242,7 @@ export default function GuideTranslations({ operator, language, languageName, si
           <span className="label-tag">{TEXT.previewTitle}</span>
           {dirty && <StatusPill tone="waiting">Unsaved</StatusPill>}
         </div>
-        <MasteryPriorityGrid groups={previewGroups} skillNames={skills.map(skill => skill.name)} guideText={previewText} />
+        <MasteryPriorityGrid groups={previewGroups} skillNames={placed.map(skill => skill.name)} guideText={previewText} />
       </aside>
     </div>
   );

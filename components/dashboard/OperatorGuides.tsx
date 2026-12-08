@@ -512,7 +512,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
             </div>) : !masteryFields.length ? <p className="notice" role="status">{TEXT.noSkills}</p> : language ? (
               <GuideTranslations key={`${doc.name}:${language}`} operator={doc.name} language={language}
                 languageName={languages.find(row => row.code === language)?.name ?? language} siteNames={rows.map(row => row.name)}
-                skills={masteryFields.map(row => ({ name: row.skill?.name ?? null, icon: row.icon ?? null, recommendation: row.value.kind === 'mastery' ? row.value.entries : [] }))} />
+                skills={masteryFields.map(row => ({ key: row.key, name: row.skill?.name ?? null, icon: row.icon ?? null, recommendation: row.value.kind === 'mastery' ? row.value.entries : [] }))} />
             ) : <>
               <div className={styles.skills} role="group" aria-label={TEXT.skillPicker}>
                 {masteryFields.map((row, index) => {
