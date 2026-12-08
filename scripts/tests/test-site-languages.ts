@@ -198,7 +198,7 @@ test('every shipped AI translation covers the text layer and fits its English', 
  * the same database. The editor is recognised the way production does it: a Cloudflare Access
  * token, here signed by a key made for the test and served as the issuer's key set.
  */
-test('the endpoints add a language from the AI text, save, publish and remove it, and refuse a stranger', async () => {
+test('the endpoints add a language from the AI text, save, publish, fill and remove it, and refuse a stranger', async () => {
   const { exportJWK, generateKeyPair, SignJWT } = await import('jose');
   const { default: languages } = await import('../../pages/api/dashboard/languages');
   const { default: siteText } = await import('../../pages/api/site-text');
@@ -277,6 +277,22 @@ test('the endpoints add a language from the AI text, save, publish and remove it
     assert.deepEqual((await post({ action: 'remove', code: 'ja', revision: live.body.language.revision })).body, { removed: 'ja' });
     assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja' })).status, 404);
     assert.equal((sqlite.prepare('SELECT COUNT(*) AS rows FROM site_translations').get() as { rows: number }).rows, 0);
+
+    // Text added to the layer after a language was made: one action lays the shipped AI
+    // translation under what is missing, and leaves a translation that stands alone.
+    const korean = await post({ action: 'add', code: 'ko', name: 'Korean', nativeName: '한국어' });
+    assert.deepEqual([korean.status, korean.body.language.progress.missing], [201, messages.length]);
+    await post({ action: 'save', code: 'ko', edits: [{ key, value: '손으로 쓴 번역', reviewed: true }] });
+    const filled = await post({ action: 'fill', code: 'ko' });
+    assert.deepEqual([filled.status, filled.body.stored, filled.body.kept, filled.body.refused.length], [200, messages.length - 1, 1, 0]);
+    assert.deepEqual([filled.body.language.progress.missing, filled.body.language.progress.reviewed, filled.body.language.progress.unchecked], [0, 1, messages.length - 1]);
+    assert.equal(filled.body.rows.find((row: { key: string }) => row.key === key).value, '손으로 쓴 번역');
+    const again = await post({ action: 'fill', code: 'ko' });
+    assert.deepEqual([again.status, again.body.stored, again.body.kept], [200, 0, messages.length]);
+    const german = await post({ action: 'add', code: 'de', name: 'German', nativeName: 'Deutsch' });
+    assert.equal((await post({ action: 'fill', code: 'de' })).status, 400, 'no AI translation is shipped for German');
+    assert.equal((await post({ action: 'fill', code: 'xx' })).status, 400);
+    for (const language of [again.body.language, german.body.language]) assert.equal((await post({ action: 'remove', code: language.code, revision: language.revision })).status, 200);
 
     // Before the migration the view is told so and a save is refused, neither with a crash.
     const bare = database(['0037_navigation_settings']);

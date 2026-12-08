@@ -100,6 +100,15 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
       text.delete(String(body.code));
       return Response.json({ removed: body.code });
     }
+    if (body.action === 'fill') {
+      const code = String(body.code);
+      if (!languages.some(language => language.code === code)) return refuse('That language is not in the list any more.', 404);
+      if (!STARTER_LANGUAGES.includes(code)) return refuse('No AI translation is shipped for this language.', 400);
+      const entries = Object.fromEntries((await starter(code)).map(edit => [edit.key, edit.value!]));
+      const planned = plannedImport(messages, text.get(code) ?? [], entries, 'ai');
+      store(code, planned.edits);
+      return Response.json({ ...detail(code), stored: planned.edits.length, refused: planned.refused, kept: planned.kept });
+    }
     if (body.action === 'save' || body.action === 'import') {
       const code = String(body.code);
       if (!languages.some(language => language.code === code)) return refuse('That language is not in the list any more.', 404);

@@ -19,6 +19,13 @@ export async function starterEdits(code: string, messages: readonly SiteMessage[
     .filter(edit => !editProblem(known, edit));
 }
 
+/** A starter pack as an import: what "fill what is missing" lays under a language that already
+ *  exists. Null where no AI translation is shipped for the language. */
+export async function starterEntries(code: string, messages: readonly SiteMessage[]): Promise<Record<string, string> | null> {
+  if (!STARTER_LANGUAGES.includes(code)) return null;
+  return Object.fromEntries((await starterEdits(code, messages)).map(edit => [edit.key, edit.value!]));
+}
+
 /** A starter pack as a reader's pack, for a copy of the site with no account database (the
  *  review copy, CI, a developer's machine): a language can still be looked at there. */
 export async function starterLanguagePack(code: string, messages: readonly SiteMessage[]): Promise<LanguagePack | null> {

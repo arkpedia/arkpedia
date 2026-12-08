@@ -77,6 +77,13 @@ const TEXT = {
   exportAll: 'Export translations',
   exportAllTip: 'A file of every translation stored now.',
   importOpen: 'Import…',
+  fill: 'Fill from the AI translation',
+  fillTip: 'Adds the AI translation shipped with the app for every string that is missing or outdated, unchecked. Translations that stand are left as they are.',
+  filling: 'Filling…',
+  filled: (count: number, name: string) => `${plural(count, 'translation', 'translations')} added from the AI translation · ${name}`,
+  filledNone: (name: string) => `The AI translation has nothing new for ${name}`,
+  filledDetail: 'Each one is waiting to be checked.',
+  fillFailed: 'Not filled',
   checkShown: (count: number) => `Tick all shown as checked (${count})`,
   listChanged: 'Some rows changed state since the list was drawn.',
   refreshList: 'Update the list',
@@ -193,7 +200,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
    *  in a "To check" list until the editor asks for the list again, so nothing slides away
    *  under the cursor and the page keeps its length. */
   const [basis, setBasis] = useState<Record<string, TextState>>({});
-  const [busy, setBusy] = useState<'load' | 'save' | 'language' | null>(null);
+  const [busy, setBusy] = useState<'load' | 'save' | 'language' | 'fill' | null>(null);
   const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState('');
   const [refused, setRefused] = useState<Refusal[]>([]);
@@ -347,6 +354,24 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
     return true;
   }
 
+  /** Lays the shipped AI translation under what this language still lacks, in one action:
+   *  what an editor does after the site's text grew, instead of an export and an import. */
+  async function fill() {
+    if (!language || busy) return;
+    setBusy('fill');
+    setMessage('');
+    try {
+      const result = await post<DetailAnswer>({ action: 'fill', code: language.code });
+      if (!result.ok || !result.data?.rows) { notify({ tone: 'error', title: TEXT.fillFailed, detail: result.error }); setMessage(result.error); return; }
+      const stored = result.data.stored ?? 0;
+      // Filled rows are text the list did not have: keep the editor's unsaved typing elsewhere.
+      adopt(result.data, true);
+      setRefused(result.data.refused ?? []);
+      notify(stored ? { tone: 'success', title: TEXT.filled(stored, language.name), detail: TEXT.filledDetail }
+        : { tone: 'info', title: TEXT.filledNone(language.name) });
+    } finally { setBusy(null); }
+  }
+
   async function setStatus(status: LanguageStatus) {
     if (!language || language.status === status || busy) return;
     if (status === 'live' && !await confirm({ title: TEXT.goLiveTitle(language.name), body: <p>{TEXT.goLiveBody(language.progress)}</p>, confirmLabel: TEXT.goLiveConfirm })) return;
@@ -402,6 +427,8 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
   </section>;
 
   const untranslated = rows.filter(row => row.state === 'missing' || row.state === 'outdated').length;
+  // Offered while something is missing or outdated and an AI translation is shipped for it.
+  const fillable = untranslated > 0 && !!language && STARTER_LANGUAGES.includes(language.code);
   const coverage = answer ? answer.messages / Math.max(1, answer.messages + answer.inline) : 0;
 
   return <section className={styles.root} aria-label={TEXT.heading} data-active={active || undefined}>
@@ -505,6 +532,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
           <span className={styles.spacer} />
           <button type="button" className="ghost btn-sm" title={TEXT.exportMissingTip} disabled={!untranslated} onClick={() => exportFile('missing')}>{TEXT.exportMissing(untranslated)}</button>
           <button type="button" className="ghost btn-sm" title={TEXT.exportAllTip} disabled={untranslated === rows.length} onClick={() => exportFile('all')}>{TEXT.exportAll}</button>
+          {fillable && <button type="button" className="btn btn-sm" title={TEXT.fillTip} disabled={!!busy || !detail} onClick={fill}>{busy === 'fill' ? TEXT.filling : TEXT.fill}</button>}
           <button type="button" className="btn btn-sm" disabled={!!busy || !detail} onClick={() => setDialog('import')}>{TEXT.importOpen}</button>
         </div>
         {refused.length > 0 && <div className={styles.refused} role="alert">

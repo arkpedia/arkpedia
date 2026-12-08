@@ -6,7 +6,7 @@ import { LANGUAGE_STATUSES, languageRows, languageSummary, plannedEdits, planned
   type IncomingEdit, type LanguageDetail, type LanguagesAnswer, type SiteLanguage } from '@/lib/i18n/languageModel';
 import { addLanguage, currentMessages, languagesMissing, readAllTranslations, readLanguage, readLanguages, readTranslations,
   removeLanguage, saveTranslations, updateLanguage } from '@/lib/i18n/languageStore';
-import { starterEdits } from '@/lib/i18n/starterPacks';
+import { starterEdits, starterEntries } from '@/lib/i18n/starterPacks';
 import type { D1Database } from '@cloudflare/workers-types';
 
 const areas = Object.entries(inlineText.byFolder as Record<string, number>).map(([area, count]) => ({ area, count })).sort((a, b) => b.count - a.count);
@@ -72,7 +72,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return await removeLanguage(db, body.code, body.revision as number) ? res.json({ removed: body.code })
         : res.status(409).json({ error: 'Another editor changed this language. Reload before trying again.' });
     }
-    if (body.action === 'save' || body.action === 'import') {
+    if (body.action === 'save' || body.action === 'import' || body.action === 'fill') {
       if (!text(body.code)) return res.status(400).json({ error: 'Name the language.' });
       const stored = await readTranslations(db, body.code);
       let planned: { edits: Parameters<typeof saveTranslations>[2]; refused: { key: string; problem: string }[]; kept?: number };
@@ -84,6 +84,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         planned = plannedEdits(messages, stored, incoming);
         // A save is what the editor sees on screen: one bad line stops it, and names the line.
         if (planned.refused.length) return res.status(400).json({ error: 'Some translations do not fit their English.', refused: planned.refused });
+      } else if (body.action === 'fill') {
+        // The AI translation shipped with the app, for what this language still lacks: text
+        // added to the layer after the language was made. A translation that stands is kept.
+        const entries = await starterEntries(body.code, messages);
+        if (!entries) return res.status(400).json({ error: 'No AI translation is shipped for this language.' });
+        planned = plannedImport(messages, stored, entries, 'ai');
       } else {
         const entries = body.entries as Record<string, unknown> | undefined;
         if (!entries || typeof entries !== 'object' || Array.isArray(entries) || Object.keys(entries).length > MAX_IMPORT || (body.as !== 'ai' && body.as !== 'reviewed')) {
