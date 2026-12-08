@@ -179,7 +179,24 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
     let disposed = false, raf = 0, player: GameUiPlayer | null = null, docked = false;
     let timer: ReturnType<typeof setTimeout> | undefined, watchdog: ReturnType<typeof setTimeout> | undefined;
     const overflow = document.documentElement.style.overflow, gutter = document.documentElement.style.scrollbarGutter, entered = performance.now();
-    box.showModal(); box.querySelector('button')?.focus({ preventScroll: true }); document.documentElement.style.overflow = 'hidden';
+    box.showModal(); box.querySelector('button')?.focus({ preventScroll: true });
+    // Where the page scrollbar takes room, the event page stops that far short of the window's
+    // edge. The entrance has the whole window, but its artwork is laid out on the page's frame
+    // from the first frame and only spills over the scrollbar's strip. Handing it to the page
+    // then moves nothing: fitted to the window instead, it had to shrink by the bar's width.
+    const stage = element.parentElement!, probe = document.createElement('i');
+    Object.assign(probe.style, { position: 'fixed', inset: '0', visibility: 'hidden', pointerEvents: 'none' });
+    box.append(probe);
+    const bar = Math.max(0, innerWidth - probe.getBoundingClientRect().width);
+    probe.remove();
+    // Written to the element, not through state: the size has to be in place in the same frame
+    // as the scrollbar's room comes back, and must not follow `vw`, which changes with it.
+    const frame = () => {
+      if (bar) { box.style.setProperty('--entrance-frame', `${innerWidth - bar}px`); box.style.setProperty('--entrance-bar', `${bar}px`); }
+      if (player) player.frameShare = element.offsetWidth ? Math.min(1, stage.offsetWidth / element.offsetWidth) : 1;
+    };
+    frame();
+    document.documentElement.style.overflow = 'hidden';
     document.documentElement.style.scrollbarGutter = 'auto';
     control.current = { stop: () => { disposed = true; abort.abort(); cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(watchdog); } };
     const updateTarget = () => {
@@ -191,11 +208,11 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       if (!rect || rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= innerHeight) return false;
       setTarget({
         '--entrance-x': `${rect.left}px`, '--entrance-y': `${rect.top}px`,
-        '--entrance-scale-x': rect.width / innerWidth, '--entrance-scale-y': rect.height / innerHeight,
+        '--entrance-scale-x': rect.width / stage.offsetWidth, '--entrance-scale-y': rect.height / stage.offsetHeight,
       } as CSSProperties);
       return true;
     };
-    const resize = () => { if (docked) updateTarget(); };
+    const resize = () => { frame(); if (docked) updateTarget(); };
     window.addEventListener('resize', resize);
     const contextLost = () => finish();
     element.addEventListener('webglcontextlost', contextLost);
@@ -207,6 +224,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
         element.style.setProperty('--entrance-aspect', String(prepared.scene.width / prepared.scene.height));
       }
       player = new module.GameUiPlayer(element, prepared.scene);
+      frame();
       await player.load(new URL('.', prepared.url), abort.signal, prepared.textures, prepared.spine);
       let buffers: AudioBuffer[] | null = null;
       const audio = sound.current;
@@ -266,6 +284,7 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       disposed = true; abort.abort(); cancelAnimationFrame(raf); clearTimeout(timer); clearTimeout(watchdog);
       player?.dispose(); window.removeEventListener('resize', resize); element.removeEventListener('webglcontextlost', contextLost);
       delete element.dataset.portraitFit; element.style.removeProperty('--entrance-aspect');
+      box.style.removeProperty('--entrance-frame'); box.style.removeProperty('--entrance-bar');
       box.close(); document.documentElement.style.overflow = overflow; document.documentElement.style.scrollbarGutter = gutter;
       document.getElementById('page-content')?.focus({ preventScroll: true });
     };
