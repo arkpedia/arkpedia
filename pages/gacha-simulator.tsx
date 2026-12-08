@@ -1,5 +1,6 @@
 import PageMeta from '@/components/layout/PageMeta';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
 import { isLineupPending, lineupPendingNote, RETURNING_LIMITED_NOTE } from '@/lib/gacha/bannerLineup';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
@@ -231,6 +232,11 @@ function selectionStatus(banner: BannerConfig, state: GachaState) {
 
 export default function GachaSimulator({ pools, banners: globalBanners, fallbackArtwork = {}, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap, now }: Props) {
   const { server, schedule } = useRegionalTime();
+  // A banner's official name and key art in the reader's LANGUAGE, for a banner that is the same
+  // on every server (lib/i18n/officialMaterial.ts): never a Standard, Kernel or Joint Operation
+  // pool. The lineup pulled from, the keys and the links stay Global's.
+  const official = useOfficialMaterial();
+  const shownBannerName = (name: string) => official.banner(name)?.name ?? bannerDisplayName(name);
   const banners = useMemo(() => regionalBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
   const router = useRouter();
   const contentUrl = useContentUrl();
@@ -251,12 +257,12 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const [guidePhase, setGuidePhase] = useState<'question' | 'basics' | 'banner'>('question');
   const [guidePageIndex, setGuidePageIndex] = useState(0);
   const selectedBanner = categoryBanners.find((b) => b.name === selectedBannerName) || categoryBanners[0];
-  const selectedArt = selectedBanner?.banner_image;
+  const selectedArt = selectedBanner && (official.banner(selectedBanner.name)?.art ?? selectedBanner.banner_image);
   const selectedFallback = selectedBanner && !selectedBanner.globalLineupPending && fallbackArtwork[selectedBanner.name];
   const bannerArtworkView = !selectedBanner ? null : selectedArt ? (
     <a className="gacha-banner-art-link lift" href={contentUrl(selectedArt)} target="_blank" rel="noreferrer"
-      aria-label={`Open full-size banner artwork for ${bannerDisplayName(selectedBanner.name)} (opens in a new tab)`}>
-      <Image src={selectedArt} alt={bannerDisplayName(selectedBanner.name)} width={1600} height={900}
+      aria-label={`Open full-size banner artwork for ${shownBannerName(selectedBanner.name)} (opens in a new tab)`}>
+      <Image src={selectedArt} alt={shownBannerName(selectedBanner.name)} width={1600} height={900}
         className="gacha-banner-main-image" priority />
     </a>
   ) : selectedFallback ? (
@@ -588,7 +594,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 <div className="gacha-banner-sidebar-spacer" style={{ height: bannerWindow.before }} aria-hidden="true" />
                 {visibleBanners.map((b) => {
                   const isCurrentlyActive = category === 'upcoming' && isBannerLive(b, clock);
-                  const art = b.banner_image;
+                  const art = official.banner(b.name)?.art ?? b.banner_image;
                   const fallback = !b.globalLineupPending && fallbackArtwork[b.name];
                   return (
                     <button
@@ -597,14 +603,14 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       className={`gacha-banner-sidebar-item${b.name === selectedBanner?.name ? ' active' : ''}`}
                       onClick={() => changeBanner(b.name)}
                       aria-pressed={b.name === selectedBanner?.name}
-                      title={bannerDisplayName(b.name)}
+                      title={shownBannerName(b.name)}
                     >
                       {art
                         ? <Image src={art} alt="" fill sizes="260px" className="gacha-banner-sidebar-bg" />
                         : fallback && <BannerArtworkThumbnail operators={fallback} />}
                       {isCurrentlyActive && <span className="badge-live gacha-banner-sidebar-live-badge">LIVE NOW</span>}
                       <span className="gacha-banner-sidebar-text">
-                        <span className="gacha-banner-sidebar-name">{getDisplayFeaturedSixStarsWithRerunLabel(b, releaseLookup).join(' / ') || bannerDisplayName(b.name)}</span>
+                        <span className="gacha-banner-sidebar-name">{getDisplayFeaturedSixStarsWithRerunLabel(b, releaseLookup).join(' / ') || shownBannerName(b.name)}</span>
                         <span className="gacha-banner-sidebar-date">{bannerDateLabel(b)}</span>
                       </span>
                     </button>
@@ -618,7 +624,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
           <div className="gacha-main-col">
             {category === 'other' && selectedBanner ? (
               <section className="op-section">
-                <h2>{bannerDisplayName(selectedBanner.name)}</h2>
+                <h2 lang={official.banner(selectedBanner.name)?.name ? official.lang : undefined}>{shownBannerName(selectedBanner.name)}</h2>
                 {bannerArtworkView}
                 <p className="hint">
                   This banner&apos;s type couldn&apos;t be confidently determined from the scraped data, so no
@@ -645,7 +651,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 {!((isOrienteering && !orienteeringConfirmed) || (isKernelLocating && !kernelLocatingConfirmed)) && (
                   <section className="op-section gacha-featured-section">
                     <h2>
-                      {banner.label} <span className="gacha-banner-date">({bannerDateLabel(selectedBanner)})</span>
+                      {(selectedBanner && official.banner(selectedBanner.name)?.name) ?? banner.label} <span className="gacha-banner-date">({bannerDateLabel(selectedBanner)})</span>
                     </h2>
                     {!selectedBanner?.global_date && <p className="hint">Global release date unannounced.</p>}
                     {bannerArtworkView ?? (

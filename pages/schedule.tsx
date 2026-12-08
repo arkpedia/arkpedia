@@ -1,6 +1,7 @@
 import dynamic from 'next/dynamic';
 import { externalGameScheduleEvents } from '@/lib/schedule/externalGameCollabs';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import PageMeta from '@/components/layout/PageMeta';
 import { regionalEvents, regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
 import { eventReleaseTiming, isReleaseEstimate, timingQualifier } from '@/lib/time/releaseTiming';
@@ -123,6 +124,11 @@ export default function SchedulePage({ events: globalEvents, operators: exported
      bundled copies behind them are gone: a page rendered from a newer release read them
      whenever a table was missing, and the banner list alone was 223 KB of the chunk. */
   const { server, schedule } = useRegionalTime();
+  // A row's official name and key art in the reader's LANGUAGE, where the game has them
+  // (lib/i18n/officialMaterial.ts): a banner's row by its banner, any other by its event. The
+  // server above moves the dates only; keys and links keep the English name.
+  const official = useOfficialMaterial();
+  const ownRow = (row: { name: string; bannerName?: string | null }) => row.bannerName ? official.banner(row.bannerName) : official.event(row.name);
   const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
   /* Global's list first, its passed estimates withdrawn, then the server's dates over it
      (lib/time/regional.ts): JP and KR list Global's items in Global's order. Withdrawing after
@@ -287,6 +293,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const panelRef = useRef<HTMLDivElement>(null);
   const selectedName = selectedEvent?.name;
   const eventKind = /^\[([^\]]+)\]/.exec(displayEvent?.name ?? '')?.[1];
+  const ownDisplay = displayEvent ? ownRow(displayEvent) : null;
 
   function openEvent(e: ScheduleEvent, trigger?: HTMLElement) {
     if (trigger) openerRef.current = trigger;
@@ -395,12 +402,12 @@ export default function SchedulePage({ events: globalEvents, operators: exported
           {showPast ? <>
             {pastEvents.length ? <>
               <div className="events-list">
-                {pastEvents.slice(0, pastVisible).map(event => <div className="events-row" key={event.name}>
+                {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
                   <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
-                    <div className="events-row-poster-wrap">{event.poster && <Image src={event.poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</div>
-                    <div className="events-row-info"><span className="events-row-name">{event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{event.dateRange}</time></div>
+                    <div className="events-row-poster-wrap">{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</div>
+                    <div className="events-row-info"><span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{event.dateRange}</time></div>
                   </Link>
-                </div>)}
+                </div>; })}
               </div>
               <LoadOnScroll shown={Math.min(pastVisible, pastEvents.length)} total={pastEvents.length} onMore={() => setPastVisible(count => count + 24)} />
             </> : <p className="hint">No past events with confirmed dates are available for this server.</p>}
@@ -414,17 +421,17 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                two thirds of the way across, with the plan link on a line of its own
                under it. Two columns where the frame is wide enough. */
             <div className="events-list">
-              {eventRows.map((e) => (
+              {eventRows.map((e) => { const own = ownRow(e), poster = own?.art ?? e.poster; return (
                 <div key={e.name} className="events-row">
                   <ScheduleRowLink name={e.name} modeId={e.modeId} bannerName={e.bannerName} onOpen={() => { const event = eventByName.get(e.name); if (event) openEvent(event); }}>
                     <div className="events-row-poster-wrap">
-                      {e.poster
-                        ? <Image src={e.poster} alt="" fill sizes="200px" style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
+                      {poster
+                        ? <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
                         : <span className="art-placeholder" aria-hidden="true">No art</span>}
                       {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? 'LAUNCH' : 'LIVE'}</span>}
                     </div>
                     <div className="events-row-info">
-                      <span className="events-row-name">{e.bannerName ? bannerDisplayName(e.name) : e.name}</span>
+                      <span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
                       <span className="events-row-date">
                         {[`${e.modeId ? 'Launch: ' : ''}${e.dateRange}`, timingQualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? 'Permanent' : null].filter(Boolean).join(' · ')}
                       </span>
@@ -451,7 +458,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     </Link>
                   )}
                 </div>
-              ))}
+              ); })}
             </div>
           )}
           </section>
@@ -660,7 +667,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                             }}
                             onClick={event => openEvent(eventByName.get(bar.key)!, event.currentTarget)}
                           >
-                            {[`${eventByName.get(bar.key)?.externalGame ? '[Collab] ' : ''}${bar.name}`, scheduleTimingLabel(eventByName.get(bar.key))].filter(Boolean).join(' · ')}
+                            {[`${eventByName.get(bar.key)?.externalGame ? '[Collab] ' : ''}${(eventByName.get(bar.key) && ownRow(eventByName.get(bar.key)!)?.name) ?? bar.name}`, scheduleTimingLabel(eventByName.get(bar.key))].filter(Boolean).join(' · ')}
                           </button>
                         );
                       })}
@@ -681,7 +688,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               drawer can animate both ways; closed, it is visibility: hidden, which takes it
               out of the tab order and the accessibility tree. */}
           {selectedEvent && <div className="schedule-panel-scrim" aria-hidden="true" />}
-          <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? displayEvent.name : 'Event'}>
+          <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? ownDisplay?.name ?? displayEvent.name : 'Event'}>
             {displayEvent && (
               <div>
                 <div className="schedule-panel-artwork" key={displayEvent.name}>
@@ -691,15 +698,15 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                       <Image src={displayEvent.poster} alt="" width={1600} height={900} className="schedule-panel-poster" />
                     </button>
                   ) : displayEvent.modeId && displayEvent.poster ? (
-                    <Image src={displayEvent.poster} alt="" width={1600} height={900} className="schedule-panel-poster schedule-panel-mode-poster" />
+                    <Image src={ownDisplay?.art ?? displayEvent.poster} alt="" width={1600} height={900} className="schedule-panel-poster schedule-panel-mode-poster" />
                   ) : (
-                    <CalendarEventArt poster={displayEvent.poster} scenes={eventScenes?.[displayEvent.name] ?? []} active={!!selectedEvent} />
+                    <CalendarEventArt poster={ownDisplay?.art ?? displayEvent.poster} scenes={eventScenes?.[displayEvent.name] ?? []} active={!!selectedEvent} />
                   )}
                 </div>
                 <div className="schedule-panel-content">
                   <div className="schedule-panel-intro">
                     {eventKind && <p className="hint">{eventKind}</p>}
-                    <h2 className="entity-title schedule-panel-title">{eventTitle(displayEvent.name)}</h2>
+                    <h2 className="entity-title schedule-panel-title" lang={ownDisplay?.name ? official.lang : undefined}>{ownDisplay?.name ?? eventTitle(displayEvent.name)}</h2>
                     {displayEvent.externalGame ? <>
                       <p className="hint">[Confirmed] · External game collaboration · {displayEvent.externalGame.region}</p>
                       <p>{displayEvent.externalGame.launchOnly ? displayEvent.global.dateRange?.split('–')[0] : displayEvent.global.dateRange}{displayEvent.externalGame.launchOnly ? ' · Release day' : ' · Availability period'}</p>
@@ -792,7 +799,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
           <button type="button" className="back-btn" onClick={() => setShowAllSkins(false)}>
             ‹ Back
           </button>
-          <h2 style={{ marginBottom: 12 }}>{displayEvent?.name} — All Skins</h2>
+          <h2 style={{ marginBottom: 12 }}>{ownDisplay?.name ?? displayEvent?.name} — All Skins</h2>
           <div className="schedule-show-all-grid">
             {panelSkins.slice(0, showAllVisibleCount).map((s) => {
               const prices = parsePrices(s.howToObtain);
