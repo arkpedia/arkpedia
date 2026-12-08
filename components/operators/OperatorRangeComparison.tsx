@@ -1,4 +1,6 @@
 import type { CroppedRange } from '@/lib/operators/operatorAttackRanges';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from './strings';
 
 function RangeGridBox({ range, label }: { range: CroppedRange; label: string }) {
   const CELL_PX = 16;
@@ -30,13 +32,14 @@ export default function RangeComparison({ label, before, after, afterLabel, note
   afterLabel: string;
   note?: string;
 }) {
+  const text = useSiteText(OPERATOR_TEXT);
   return (
     <div className="op-skill-range">
       <span className="op-skill-range-label">{label}</span>
       <div className="op-skill-range-pair">
         {before && (
           <>
-            <RangeGridBox range={before} label="Normal attack range" />
+            <RangeGridBox range={before} label={text('range.normal')} />
             <span className="op-skill-range-arrow" aria-hidden="true">→</span>
           </>
         )}

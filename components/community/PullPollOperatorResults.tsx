@@ -21,7 +21,7 @@ export default function PullPollOperatorResults({row,portrait,onClose}:{row:Poll
           const path=`M 120 120 L ${120+100*Math.cos(start)} ${120+100*Math.sin(start)} A 100 100 0 ${end-start>Math.PI?1:0} 1 ${120+100*Math.cos(end)} ${120+100*Math.sin(end)} Z`;
           return slice.count===total?<circle key={slice.label} cx="120" cy="120" r="100" fill={slice.color}><title>{slice.label}: {slice.count} (100%)</title></circle>:<path key={slice.label} d={path} fill={slice.color} stroke="var(--panel)" strokeWidth="1"><title>{slice.label}: {slice.count} ({Math.round(slice.count/total*100)}%)</title></path>;
         })}</svg>}
-        <dl className={styles.chartLegend}>{slices.map(slice=><div key={slice.label}><dt><i style={{background:slice.color}}/>{/^P\d$/.test(slice.label)&&<OperatorGameIcon label={`Potential ${slice.label.slice(1)}`} size={18}/>} {slice.label}</dt><dd>{slice.count} · {total?Math.round(slice.count/total*100):0}%</dd></div>)}</dl>
+        <dl className={styles.chartLegend}>{slices.map(slice=><div key={slice.label}><dt><i style={{background:slice.color}}/>{/^P\d$/.test(slice.label)&&<OperatorGameIcon essential={`Potential ${slice.label.slice(1)}`} label={`Potential ${slice.label.slice(1)}`} size={18}/>} {slice.label}</dt><dd>{slice.count} · {total?Math.round(slice.count/total*100):0}%</dd></div>)}</dl>
         {!row.potentials&&<p className="hint">Potential details are temporarily unavailable. Refresh results to retry.</p>}
       </div>
     </div>

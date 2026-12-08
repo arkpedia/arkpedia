@@ -31,6 +31,10 @@ import OperatorSearch from '@/components/operators/OperatorSearch';
 import CommunityStats from '@/components/community/CommunityStats';
 import { operatorHref, isOperatorSection, OperatorSection } from '@/lib/operators/operatorHref';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from '@/components/operators/strings';
+import { useAppearanceName } from '@/components/operators/useAppearanceName';
+import { moduleEffectKind, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -185,9 +189,9 @@ interface SkillRangeChange {
 /** "M1", or "Level 7 and M2" -- the levels a skill's range changes at. Every skill that
  *  changes today changes exactly once, so the plural branch is for a gamedata that
  *  stops being that tidy rather than for anything on the site now. */
-function formatLevelList(labels: string[]): string {
+function formatLevelList(labels: string[], join: (levels: string, last: string) => string): string {
   if (labels.length <= 1) return labels[0] ?? '';
-  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
+  return join(labels.slice(0, -1).join(', '), labels[labels.length - 1]);
 }
 
 /** The artwork's `sizes`: the shown outfit, the one going out and the one fetched ahead
@@ -224,7 +228,8 @@ function sumCostGroups(groups: (CostGroup | null | undefined)[]): CostGroup {
 }
 
 function CostRow({ cost, order, promotion = false }: { cost: CostGroup | null | undefined; order: readonly string[]; promotion?: boolean }) {
-  if (!cost || cost.length === 0) return <p className="hint">No cost data.</p>;
+  const text = useSiteText(OPERATOR_TEXT);
+  if (!cost || cost.length === 0) return <p className="hint">{text('costs.none')}</p>;
   const sorted = sortMaterials(cost, order);
   const renderItem = (item: CostGroup[number], index: number) => {
     const iconPath = getMaterialIconPath(item.name);
@@ -264,7 +269,7 @@ function getUmbrellaDefinitions(techName: string | null): string[] {
 }
 
 function TechniqueList({
-  summary = "Mechanics & interactions",
+  summary,
   section,
   techniques,
   techniqueUnitIcons,
@@ -283,9 +288,10 @@ function TechniqueList({
   techniqueRelatedOperators: Record<string, { entries: SearchableOperator[]; totalCount: number }>;
 }) {
   const [expandedTechniqueIndex, setExpandedTechniqueIndex] = useState<number | null>(null);
+  const text = useSiteText(OPERATOR_TEXT);
   return (
     <details className={pageStyles.mechanics}>
-      <summary>{summary}</summary>
+      <summary>{summary ?? text('mechanics.title')}</summary>
       <div className="op-skill-techniques">
       {techniques.map((t, ti) => {
         const unitData = t.unit ? techniqueUnitIcons[t.unit] : null;
@@ -390,10 +396,10 @@ function TechniqueList({
                 <Link prefetch={false}
                   href={`/techniques?q=${encodeURIComponent(t.name || '')}`}
                   className="op-skill-technique-related-more"
-                  aria-label={`See all ${related.totalCount} operators with ${t.name}`}
+                  aria-label={text('mechanics.seeAll', { count: related.totalCount, technique: t.name || '' })}
                 >
                   +{related.totalCount - related.entries.length > 0 ? related.totalCount - related.entries.length : ''}
-                  <span>See more</span>
+                  <span>{text('mechanics.seeMore')}</span>
                 </Link>
               </div>
             )}
@@ -406,6 +412,7 @@ function TechniqueList({
 }
 
 function GuideVideoCard({ guide, operatorName }: { guide: EditorialGuideEntry; operatorName: string }) {
+  const text = useSiteText(OPERATOR_TEXT);
   const [info, setInfo] = useState<{ title: string; author: string } | null>(null);
 
   useEffect(() => {
@@ -456,7 +463,7 @@ function GuideVideoCard({ guide, operatorName }: { guide: EditorialGuideEntry; o
       <div className="video-card-copy">
         <p className="video-card-title">{displayTitle}</p>
         {creator && <p className="video-card-meta">{creator}</p>}
-        {!!guide.startSeconds && <p className="video-card-meta">Starts at {formatChapterTime(guide.startSeconds)}</p>}
+        {!!guide.startSeconds && <p className="video-card-meta">{text('guides.startsAt', { time: formatChapterTime(guide.startSeconds) })}</p>}
       </div>
     </a>
   );
@@ -468,6 +475,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   // The game's own names in the reader's language, for the heading and the branch label only:
   // the page's title, address, links and search keep the English name.
   const official = useOfficialRecordNames();
+  const appearanceName = useAppearanceName();
+  // The record's text in the reader's language where the game's own client prints it; English otherwise.
+  const recordText = useOperatorRecordText(operator.internalName);
+  const text = useSiteText(OPERATOR_TEXT);
   const ownName = official.operator(operator.name);
   const ownBranch = official.branch(operator.branch);
   // The faction emblem is a CSS mask, which has no error event (lib/assets/assetRetry.ts).
@@ -612,23 +623,23 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const priorityGuideGroups = useMemo(() => masteryPriorityGroups(skillList,
     index => skillList[index].icon || getSkillIconPath(operator.name, skillList[index].name)), [skillList, operator.name]);
 
-  if (operator.stats?.phases.length) availableSections.push({ key: 'stats', label: 'Stats' });
-  if (skillList.length > 0) availableSections.push({ key: 'skills', label: 'Skills' });
-  if (operator.talents && operator.talents.length > 0) availableSections.push({ key: 'talents', label: 'Talents' });
-  availableSections.push({ key: 'community', label: 'Community stats' });
-  if (operator.modules?.some(module => module.type !== 'Original')) availableSections.push({ key: 'modules', label: 'Modules' });
-  if (operator.synergies && operator.synergies.length > 0) availableSections.push({ key: 'synergy', label: 'Synergy' });
-  else if (autoSynergyGroups && autoSynergyGroups.length > 0) availableSections.push({ key: 'synergy', label: 'Synergy' });
-  if (operator.potential?.levels?.length > 0) availableSections.push({ key: 'potential', label: 'Potential' });
-  if (operator.baseSkills && operator.baseSkills.length > 0) availableSections.push({ key: 'baseSkills', label: 'Base skills' });
+  if (operator.stats?.phases.length) availableSections.push({ key: 'stats', label: text('section.stats') });
+  if (skillList.length > 0) availableSections.push({ key: 'skills', label: text('section.skills') });
+  if (operator.talents && operator.talents.length > 0) availableSections.push({ key: 'talents', label: text('section.talents') });
+  availableSections.push({ key: 'community', label: text('section.community') });
+  if (operator.modules?.some(module => module.type !== 'Original')) availableSections.push({ key: 'modules', label: text('section.modules') });
+  if (operator.synergies && operator.synergies.length > 0) availableSections.push({ key: 'synergy', label: text('section.synergy') });
+  else if (autoSynergyGroups && autoSynergyGroups.length > 0) availableSections.push({ key: 'synergy', label: text('section.synergy') });
+  if (operator.potential?.levels?.length > 0) availableSections.push({ key: 'potential', label: text('section.potential') });
+  if (operator.baseSkills && operator.baseSkills.length > 0) availableSections.push({ key: 'baseSkills', label: text('section.baseSkills') });
   if (operator.characterInfo || operator.basicInfo || operator.physicalExam || operator.review?.official) {
-    availableSections.push({ key: 'characterInfo', label: 'Profile' });
+    availableSections.push({ key: 'characterInfo', label: text('section.profile') });
   }
-  if (operator.files?.length) availableSections.push({ key: 'files', label: 'Files' });
-  if (voiceData?.lines.length) availableSections.push({ key: 'voiceLines', label: 'Voice lines' });
-  if (operator.guides?.length) availableSections.push({ key: 'guides', label: 'Guides' });
-  if (priorityGuideGroups.length) availableSections.push({ key: 'mastery', label: 'Mastery' });
-  if (operator.promotion?.length) availableSections.push({ key: 'promotion', label: 'Promotion' });
+  if (operator.files?.length) availableSections.push({ key: 'files', label: text('section.files') });
+  if (voiceData?.lines.length) availableSections.push({ key: 'voiceLines', label: text('section.voiceLines') });
+  if (operator.guides?.length) availableSections.push({ key: 'guides', label: text('section.guides') });
+  if (priorityGuideGroups.length) availableSections.push({ key: 'mastery', label: text('section.mastery') });
+  if (operator.promotion?.length) availableSections.push({ key: 'promotion', label: text('section.promotion') });
   const sectionOrder: SectionKey[] = ['skills', 'stats', 'talents', 'community', 'mastery', 'modules', 'promotion', 'potential', 'baseSkills', 'synergy', 'characterInfo', 'files', 'voiceLines', 'guides'];
   availableSections.sort((a, b) => sectionOrder.indexOf(a.key) - sectionOrder.indexOf(b.key));
   const [activeSection, setActiveSection] = useState<OperatorSection>('overview');
@@ -676,9 +687,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   }
 
   const sectionGroups = [
-    { label: 'Overview and abilities', keys: ['overview', 'skills', 'stats', 'talents', 'community'] },
-    { label: 'Upgrades', keys: ['mastery', 'modules', 'promotion', 'potential'] },
-    { label: 'More operator information', keys: ['baseSkills', 'synergy', 'characterInfo', 'files', 'voiceLines', 'guides'] },
+    { label: text('group.abilities'), keys: ['overview', 'skills', 'stats', 'talents', 'community'] },
+    { label: text('group.upgrades'), keys: ['mastery', 'modules', 'promotion', 'potential'] },
+    { label: text('group.more'), keys: ['baseSkills', 'synergy', 'characterInfo', 'files', 'voiceLines', 'guides'] },
   ] as const;
 
   useEffect(() => {
@@ -783,7 +794,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
   /* What the slider is currently on, for the grid's tooltip: "M1", or "Level 3". */
   const activeStepLabel = activeStep
-    ? (activeStep.mastery != null ? `M${activeStep.mastery}` : `Level ${activeStep.level}`)
+    ? (activeStep.mastery != null ? text('skills.mastery', { mastery: activeStep.mastery }) : text('skills.levelName', { level: activeStep.level ?? '—' }))
     : null;
 
   /**
@@ -862,16 +873,22 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
     setShowMission(false);
   }
 
-  const activeModule = activeModuleIndex != null ? modules[activeModuleIndex] : null;
+  const activeModule = activeModuleIndex != null ? recordText.module(modules[activeModuleIndex]) : null;
   const activeStage = activeModule?.stages[activeModuleStage];
+  /* A module line's label in the reader's words. The record's English label stays the key the
+     stages merge by (getModuleStageEffects); its talent name is the client's where paired. */
+  const moduleEffectLabel = (label: string) => {
+    const effect = moduleEffectKind(label);
+    return effect ? text(`modules.effect.${effect.kind}`, { name: effect.name ? recordText.moduleTalentName(effect.name) : '' }) : label;
+  };
   const baseModuleRange = overviewRanges.at(-1)?.range;
   const moduleRangeChange = activeStage?.attackRange;
   const activeModuleRange = baseModuleRange && moduleRangeChange
     ? applyModuleAttackRange(baseModuleRange, moduleRangeChange)
     : null;
   const moduleRangeLabel = moduleRangeChange && 'grid' in moduleRangeChange && moduleRangeChange.whileSkillActive
-    ? 'Range with module while skill is active'
-    : 'Range with module';
+    ? text('modules.rangeActive')
+    : text('modules.range');
 
   function costForModuleStage(): CostGroup | null {
     if (!activeStage) return null;
@@ -892,11 +909,11 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
       : operator.howToObtain
       ? Object.entries(operator.howToObtain)
           .filter(([k, v]) => v === 'Yes' || (k === 'Welfare' && typeof v === 'object' && v !== null))
-          .map(([k]) => (k === 'Welfare' && welfareInfo ? `Welfare (${welfareInfo['Unlock Type']} — ${welfareInfo['Unlock Location']})` : k))
-          .join(', ') || 'Unknown'
-      : 'Unknown';
+          .map(([k]) => (k === 'Welfare' && welfareInfo ? text('page.welfare', { unlock: welfareInfo['Unlock Type'], location: welfareInfo['Unlock Location'] }) : k))
+          .join(', ') || null
+      : null;
   // Every promotion's trait where it changes (Pudding jumps to 3 enemies, 4 from Elite 2).
-  const traitLines = traitPhases(operator.trait);
+  const traitLines = traitPhases(recordText.trait(operator.trait));
 
 
   /* What a tab, a search result and a share card say about this operator. The picture is the
@@ -913,7 +930,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
           (artwork | information) filling what is left, so on a desktop the page itself
           never scrolls and the information panel scrolls inside it. */}
       <div className={`${pageStyles.frame}${infoExpanded ? ` ${pageStyles.infoExpanded}` : ''}`} ref={frameRef}>
-      <PageHeader slim eyebrow={<>Rhodes Island // <Link prefetch={false} href="/operators">Operator roster</Link></>}
+      <PageHeader slim eyebrow={<>{text('page.eyebrow')} <Link prefetch={false} href="/operators">{text('page.roster')}</Link></>}
         title={ownName ? <span lang={official.lang}>{ownName}</span> : operator.name} actions={<OperatorSearch section={activeSection} />} />
 
       <main className={pageStyles.page} onClick={(event) => {
@@ -922,7 +939,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
         event.preventDefault();
         selectView(link.getAttribute('href')!.slice(1), true);
       }}>
-          <section id="operator-artwork" tabIndex={-1} aria-label="Operator artwork" className={pageStyles.gallery}>
+          <section id="operator-artwork" tabIndex={-1} aria-label={text('page.artwork')} className={pageStyles.gallery}>
             <div className="op-carousel-main">
               {factionEmblem && <span ref={emblemRef} aria-hidden="true" className={pageStyles.artworkEmblem} style={{ maskImage: cssUrl(emblem), WebkitMaskImage: cssUrl(emblem) }} />}
               {warmAppearance?.fullPath && (
@@ -940,7 +957,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 <button
                   type="button"
                   className="op-carousel-main-btn"
-                  aria-label={`Enlarge ${ownName ?? operator.name} artwork: ${shownAppearance ? official.outfitName({ name: shownAppearance.label, model: operator.name }) : ''}`}
+                  aria-label={text('page.enlarge', { operator: ownName ?? operator.name, outfit: shownAppearance ? appearanceName(shownAppearance.label, operator.name) : '' })}
                   onClick={() => {
                     setRotating(false);
                     setZooming(true);
@@ -948,18 +965,18 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 >
                   <div key={`current-img-${shownAppearance.label}`} className="op-carousel-main-img op-carousel-img-enter">
                     {/* The page's hero (its LCP): fetched at once and first. */}
-                    <ResponsiveSkinArtwork src={shownAppearance.fullPath} alt={official.outfitName({ name: shownAppearance.label, model: operator.name })} fill priority sizes={ARTWORK_SIZES} />
+                    <ResponsiveSkinArtwork src={shownAppearance.fullPath} alt={appearanceName(shownAppearance.label, operator.name)} fill priority sizes={ARTWORK_SIZES} />
                   </div>
                 </button>
               ) : (
-                <div className="op-carousel-main-empty">No large image available</div>
+                <div className="op-carousel-main-empty">{text('page.noImage')}</div>
               )}
             </div>
 
             <OperatorChibi key={operator.name} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
             <div className={pageStyles.artworkCaptionRow}>
               <OperatorArtworkCaption operator={operator.name} appearances={appearances} activeIndex={shownIndex} prices={skinObtainByLabel} />
-              {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && epTrack.copyright} onClick={() => music.playFirst(epTrack.id)}>Play EP</button>}
+              {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && epTrack.copyright} onClick={() => music.playFirst(epTrack.id)}>{text('page.playEp')}</button>}
             </div>
             <OperatorAppearancePicker key={operator.name} operator={operator.name} appearances={appearances} activeIndex={activeIndex}
               onSelect={selectAppearance} onWarm={setWarmIndex} rotating={rotating} onRotationChange={setRotating} />
@@ -969,8 +986,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
           <div className={pageStyles.splitRail}>
             <button type="button" aria-pressed={infoExpanded}
-              aria-label={infoExpanded ? 'Restore artwork and information balance' : 'Widen operator information'}
-              title={infoExpanded ? 'Restore panel width' : 'Widen information panel'}
+              aria-label={infoExpanded ? text('page.restoreBalance') : text('page.widenInfo')}
+              title={infoExpanded ? text('page.restoreWidth') : text('page.widenPanel')}
               onClick={() => setInfoExpanded(value => !value)}>
               <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                 <path d={infoExpanded ? 'M7 4l6 6-6 6' : 'M13 4l-6 6 6 6'} />
@@ -988,20 +1005,20 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   <div className="op-sticky-meta">
                     {operator.rarity ? <Rarity n={rarityLevel(operator.rarity)} format="stars" /> : null}
                     {getClassIconPath(operator.class) && (
-                      <span className={pageStyles.classLabel}><OperatorGameIcon src={getClassIconPath(operator.class)!} label={operator.class || 'Class'} size={20} /><span>{operator.class}</span></span>
+                      <span className={pageStyles.classLabel}><OperatorGameIcon src={getClassIconPath(operator.class)!} label={operator.class || text('page.class')} size={20} /><span>{operator.class}</span></span>
                     )}
                     {getBranchIconPath(operator.branch) && (
-                      <OperatorRelationPopover label={operator.branch || 'Branch'} title={`Other ${operator.branch} operators`} operators={branchRelatedOperators} section={activeSection}>
-                        <span className={pageStyles.classLabel}><OperatorGameIcon src={getBranchIconPath(operator.branch)!} label={operator.branch || 'Branch'} size={20} /><span lang={ownBranch ? official.lang : undefined}>{ownBranch ?? operator.branch}</span></span>
+                      <OperatorRelationPopover label={operator.branch || text('page.branch')} title={text('page.branchOthers', { branch: ownBranch ?? operator.branch ?? '' })} operators={branchRelatedOperators} section={activeSection}>
+                        <span className={pageStyles.classLabel}><OperatorGameIcon src={getBranchIconPath(operator.branch)!} label={operator.branch || text('page.branch')} size={20} /><span lang={ownBranch ? official.lang : undefined}>{ownBranch ?? operator.branch}</span></span>
                       </OperatorRelationPopover>
                     )}
                   </div>
-                  <nav className={pageStyles.sectionMenu} aria-label="Operator sections">
-                    <StyledSelect label="Jump to section" align="end" value={activeSection}
+                  <nav className={pageStyles.sectionMenu} aria-label={text('page.sections')}>
+                    <StyledSelect label={text('page.jumpTo')} align="end" value={activeSection}
                       options={[
-                        { value: 'artwork', label: 'Artwork' },
+                        { value: 'artwork', label: text('section.artwork') },
                         ...sectionGroups.flatMap(group => group.keys.flatMap(key => {
-                          const section = key === 'overview' ? { key, label: 'Overview' } : availableSections.find(item => item.key === key);
+                          const section = key === 'overview' ? { key, label: text('section.overview') } : availableSections.find(item => item.key === key);
                           return section ? [{ value: section.key, label: section.label, group: group.label }] : [];
                         })),
                       ]}
@@ -1014,8 +1031,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     reader can link someone straight to the Guard. Every form is a link,
                     the current one too, marked by aria-current (below). */}
                 {forms && forms.length > 1 && (
-                  <nav className="tabs op-form-switch" aria-label={`${operator.name.replace(/ \(.*\)$/, '')} class forms`}>
-                    <span className="visually-hidden">Class</span>
+                  <nav className="tabs op-form-switch" aria-label={text('page.classForms', { operator: operator.name.replace(/ \(.*\)$/, '') })}>
+                    <span className="visually-hidden">{text('page.class')}</span>
                     {forms.map((f) => {
                       const isCurrent = f.name === operator.name;
                       const icon = getClassIconPath(FORM_CLASS[f.label] ?? f.label);
@@ -1055,8 +1072,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
           <div id="operator-detail-panel" ref={areaRef} className={pageStyles.area}>
             <div className={pageStyles.content}>
             {(
-              <section id="operator-overview" data-operator-section="overview" tabIndex={-1} className={`op-section ${pageStyles.overview}`} aria-label="Overview">
-                <h2>Overview</h2>
+              <section id="operator-overview" data-operator-section="overview" tabIndex={-1} className={`op-section ${pageStyles.overview}`} aria-label={text('section.overview')}>
+                <h2>{text('section.overview')}</h2>
                 <TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.review ?? operator.translationCredits?.trait} text={[operator.review?.official, operator.trait]} />
                 <div>
                   {operator.review?.official && <p className={pageStyles.review}>{highlightStats(operator.review.official)}</p>}
@@ -1066,7 +1083,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     {operator.position && <span className="op-tag-pill op-tag-pill-position">{operator.position}</span>}
                     {operator.tags?.map(tag => <span className="op-tag-pill" key={tag}>{tag}</span>)}
                   </div>
-                  {howToObtainDisplay !== 'Unknown' && <p className={pageStyles.obtain}>{howToObtainDisplay}</p>}
+                  {howToObtainDisplay && <p className={pageStyles.obtain}>{howToObtainDisplay}</p>}
                   <OperatorCredits
                     artwork={artworkCredits[shownAppearance?.label ?? 'Base'] ?? artworkCredits.Base}
                     variants={Object.values(artworkCredits)}
@@ -1081,10 +1098,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {sectionVisible('skills') && (
               <section id="operator-skills" data-operator-section="skills" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <div className={pageStyles.skillHeading}>
-                  <h2>Skills</h2>
+                  <h2>{text('section.skills')}</h2>
                   {priorityGuideGroups.length > 0 && (
-                    <a className="ghost btn-sm" href="#mastery" aria-label="Mastery priority guide">
-                      <span><span className={pageStyles.masteryGuidePrefix}>Mastery </span>priority guide ↓</span>
+                    <a className="ghost btn-sm" href="#mastery" aria-label={text('skills.priorityGuide')}>
+                      <span><span className={pageStyles.masteryGuidePrefix}>{text('section.mastery')} </span>{text('skills.priorityGuideShort')}</span>
                     </a>
                   )}
                 </div>
@@ -1092,7 +1109,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 {/* The site's tabs, each with the skill's icon: they were 56x62 icon
                     tiles in a column beside the title, a fourth tab look. */}
                 <Tabs
-                  label="Skill"
+                  label={text('skills.tabs')}
                   id="operator-skill"
                   className={`op-skill-tabs ${pageStyles.skillTabs}`}
                   value={activeSkillIndex}
@@ -1102,12 +1119,12 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     return {
                       value: i,
                       label: <span className={pageStyles.skillTabLabel}>
-                        <span className={pageStyles.skillTabLong}>Skill {i + 1}</span>
-                        <span className={pageStyles.skillTabShort} aria-hidden="true">S{i + 1}</span>
+                        <span className={pageStyles.skillTabLong}>{text('skills.tab', { number: i + 1 })}</span>
+                        <span className={pageStyles.skillTabShort} aria-hidden="true">{text('skills.tabShort', { number: i + 1 })}</span>
                         {showRecommendations && <RecommendationBadge entries={s.recommendation} />}
                       </span>,
-                      ariaLabel: `Skill ${i + 1}: ${s.name || `Skill ${i + 1}`}${showRecommendations ? (s.recommendation ?? []).filter(hasMasteryPriority).map(e => `, ${[e.mastery?.toUpperCase(), e.order].filter(Boolean).join(' · ')}`).join('') : ''}`,
-                      title: s.name || `Skill ${i + 1}`,
+                      ariaLabel: `${text('skills.tab', { number: i + 1 })}: ${s.name || text('skills.tab', { number: i + 1 })}${showRecommendations ? (s.recommendation ?? []).filter(hasMasteryPriority).map(e => `, ${[e.mastery?.toUpperCase(), e.order].filter(Boolean).join(' · ')}`).join('') : ''}`,
+                      title: s.name || text('skills.tab', { number: i + 1 }),
                       icon: iconPath ? <Image src={iconPath} alt="" width={40} height={40} /> : undefined,
                     };
                   })}
@@ -1122,17 +1139,17 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                         <span key={index} className={pageStyles.skillTitleVariant}
                           aria-hidden={index !== activeSkillIndex}
                           style={{ visibility: index === activeSkillIndex ? 'visible' : 'hidden' }}>
-                          <span>{skill.name || `Skill ${index + 1}`}</span>
+                          <span>{recordText.skillName(index, skill.name) || text('skills.tab', { number: index + 1 })}</span>
                         </span>
                       ))}
                     </h3>
 
 
                     <div className={pageStyles.skillLevelControl}>
-                      <label htmlFor="operator-skill-level">Skill level</label>
+                      <label htmlFor="operator-skill-level">{text('skills.level')}</label>
                       <span className={pageStyles.skillLevelValue} aria-hidden="true">
-                        {activeStep?.mastery != null && <OperatorGameIcon label={`M${activeStep.mastery}`} size={24} color />}
-                        <span>{activeStep?.mastery != null ? `M${activeStep.mastery}` : `Lv${activeStep?.level ?? '—'}`}</span>
+                        {activeStep?.mastery != null && <OperatorGameIcon essential={`M${activeStep.mastery}`} label={text('skills.mastery', { mastery: activeStep.mastery })} size={24} color />}
+                        <span>{activeStep?.mastery != null ? text('skills.mastery', { mastery: activeStep.mastery }) : text('skills.levelValue', { level: activeStep?.level ?? '—' })}</span>
                       </span>
                       <input id="operator-skill-level" type="range" min={0} max={Math.max(0, skillSteps.length - 1)} step={1}
                         value={activeStepIndex} aria-valuetext={activeStepLabel ?? undefined}
@@ -1142,29 +1159,29 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     {activeStep && (
                       <div className="op-skill-step-detail">
                         <dl className={pageStyles.skillMetrics}>
-                          <div className={/^auto\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAuto : /^(?:offensive|defensive)\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAmber : undefined}><dt>SP recovery</dt><dd>{activeSkill.recoveryType?.replace(/ Recovery$/i, '') || '—'}</dd></div>
-                          <div className={/^auto\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAuto : /^manual\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAmber : undefined}><dt>Activation</dt><dd>{activeSkill.activationType || '—'}</dd></div>
-                          <div className={pageStyles.skillMetricSp}><dt>Initial SP</dt><dd>{activeStep.initialSp ?? '—'}</dd></div>
-                          <div className={pageStyles.skillMetricSp}><dt>SP cost</dt><dd>{activeStep.spCost ?? '—'}</dd></div>
-                          <div><dt>{skillTiming.label}</dt><dd>{skillTiming.value}</dd></div>
+                          <div className={/^auto\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAuto : /^(?:offensive|defensive)\b/i.test(activeSkill.recoveryType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.spRecovery')}</dt><dd>{activeSkill.recoveryType?.replace(/ Recovery$/i, '') || '—'}</dd></div>
+                          <div className={/^auto\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAuto : /^manual\b/i.test(activeSkill.activationType || '') ? pageStyles.skillMetricAmber : undefined}><dt>{text('skills.activation')}</dt><dd>{activeSkill.activationType || '—'}</dd></div>
+                          <div className={pageStyles.skillMetricSp}><dt>{text('skills.initialSp')}</dt><dd>{activeStep.initialSp ?? '—'}</dd></div>
+                          <div className={pageStyles.skillMetricSp}><dt>{text('skills.spCost')}</dt><dd>{activeStep.spCost ?? '—'}</dd></div>
+                          <div><dt>{text(`skills.timing.${skillTiming.label}`)}</dt><dd>{'seconds' in skillTiming.value ? text('skills.timing.seconds', { seconds: skillTiming.value.seconds }) : 'word' in skillTiming.value ? text(`skills.timing.${skillTiming.value.word}`) : skillTiming.value.shown}</dd></div>
                         </dl>
-                        <p><CombatText text={activeStep.description} /></p>
+                        <p lang={recordText.lang ?? undefined}><CombatText text={recordText.skillLevel(activeSkillIndex, activeSkill.levels.indexOf(activeStep), activeStep.description)} /></p>
                         {skillRange && activeSkillRange && (
                           <RangeComparison
-                            label="Range while active"
+                            label={text('skills.rangeActive')}
                             before={skillRange.baseRange}
                             after={activeSkillRange}
-                            afterLabel={`Attack range while this skill is active${activeStepLabel ? ` at ${activeStepLabel}` : ''}`}
-                            note={skillRange.changesAt.length > 0 ? `Changes at ${formatLevelList(skillRange.changesAt)}` : undefined}
+                            afterLabel={activeStepLabel ? text('skills.rangeActiveAt', { level: activeStepLabel }) : text('skills.rangeActiveNow')}
+                            note={skillRange.changesAt.length > 0 ? text('skills.changesAt', { levels: formatLevelList(skillRange.changesAt, (levels, last) => text('skills.levelList', { levels, last })) }) : undefined}
                           />
                         )}
 
                         {(
                           <div className={pageStyles.costs}>
-                            <label htmlFor="skill-cost-scope">Material costs</label>
-                            <StyledSelect id="skill-cost-scope" align="end" label="Skill material costs" className={pageStyles.costSelect}
+                            <label htmlFor="skill-cost-scope">{text('costs.label')}</label>
+                            <StyledSelect id="skill-cost-scope" align="end" label={text('costs.skill')} className={pageStyles.costSelect}
                               value={showTotal ? 'total' : 'step'} onChange={value => setShowTotal(value === 'total')}
-                              options={[{ value: 'step', label: 'Selected upgrade only' }, { value: 'total', label: `All skill levels up to ${activeStepLabel}` }]} />
+                              options={[{ value: 'step', label: text('costs.selectedUpgrade') }, { value: 'total', label: text('costs.allSkillLevels', { level: activeStepLabel ?? '' }) }]} />
                             <CostRow cost={costForStep()} order={materialOrder} />
                           </div>
                         )}
@@ -1199,9 +1216,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 {summons.length > 0 && (
                   /* Folded by default: the operator's own numbers are what the tab opens on; the
                      summon's wait a click away, in the same stat block (OperatorSummons). */
-                  <section className="op-section" aria-label="Summon stats">
+                  <section className="op-section" aria-label={text('summons.title')}>
                     <details className={pageStyles.mechanics}>
-                      <summary>Summon stats</summary>
+                      <summary>{text('summons.title')}</summary>
                       <OperatorSummons key={operator.name} summons={summons} />
                     </details>
                   </section>
@@ -1211,34 +1228,34 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
             {sectionVisible('talents') && operator.talents && (
               <section id="operator-talents" data-operator-section="talents" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <OperatorTalents key={operator.name} talents={operator.talents}
+                <OperatorTalents key={operator.name} talents={recordText.talents(operator.talents)}
                   note={<TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.talents} text={operator.talents} />}
                   elites={operator.stats?.phases.map(phase => phase.elite) ?? []}
                   renderDetails={(talent, unlocked) => {
                     if (operator.internalName === 'char_1039_thorn2' && talent.name === 'El Alcance de la Visión') return <LodestarTalentDemo unlocked={unlocked} />;
                     // The record's own techniques and the rules its text matches, each once.
                     const allTechs = talentTechniques(operator, talent);
-                    return allTechs.length > 0 ? <TechniqueList summary="Talent details" section="talents" techniques={allTechs} techniqueUnitIcons={techniqueUnitIcons} techniqueBranchOperators={techniqueBranchOperators} techniqueGroupOperators={techniqueGroupOperators} techniqueRelatedOperators={techniqueRelatedOperators} /> : null;
+                    return allTechs.length > 0 ? <TechniqueList summary={text('mechanics.talent')} section="talents" techniques={allTechs} techniqueUnitIcons={techniqueUnitIcons} techniqueBranchOperators={techniqueBranchOperators} techniqueGroupOperators={techniqueGroupOperators} techniqueRelatedOperators={techniqueRelatedOperators} /> : null;
                   }} />
               </section>
             )}
 
             <section id="operator-community" data-operator-section="community" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-              <CommunityStats maxElite={operator.stats?.phases.length?Math.max(...operator.stats.phases.map(phase=>phase.elite)):(operator.rarity??0)<=2?0:operator.rarity===3?1:2} operator={operator.name} rarity={operator.rarity??0} skills={skillList.length} skillNames={skillList.map(skill=>skill.name)} skillIcons={skillList.map(skill=>skill.icon)} modules={modules.map((m,index)=>({index,label:m.badgeText||m.name?.split(':')[0]||`Module ${index+1}`}))} />
+              <CommunityStats maxElite={operator.stats?.phases.length?Math.max(...operator.stats.phases.map(phase=>phase.elite)):(operator.rarity??0)<=2?0:operator.rarity===3?1:2} operator={operator.name} rarity={operator.rarity??0} skills={skillList.length} skillNames={skillList.map(skill=>skill.name)} skillIcons={skillList.map(skill=>skill.icon)} modules={modules.map((m,index)=>({index,label:m.badgeText||m.name?.split(':')[0]||text('modules.fallback', { number: index+1 })}))} />
             </section>
 
             {priorityGuideGroups.length > 0 && (
               <section id="operator-mastery" data-operator-section="mastery" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <h2>Mastery priorities</h2>
-                <MasteryPriorityGrid groups={priorityGuideGroups} skillNames={skillList.map(skill => skill.name)} onPickSkill={setActiveSkillIndex} />
+                <h2>{text('section.masteryPriorities')}</h2>
+                <MasteryPriorityGrid groups={priorityGuideGroups} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} onPickSkill={setActiveSkillIndex} />
               </section>
             )}
 
             {/* ---- Modules ---- */}
             {sectionVisible('modules') && (
               <section id="operator-modules" data-operator-section="modules" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <h2>Modules</h2>
-                <div className="op-module-list" role="group" aria-label="Modules">
+                <h2>{text('section.modules')}</h2>
+                <div className="op-module-list" role="group" aria-label={text('section.modules')}>
                   {modules.map((m, i) => {
                     const isActive = i === activeModuleIndex;
                     const shortName = m.name?.includes(':') ? m.name.split(':')[0].trim() : m.name;
@@ -1263,7 +1280,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     {activeModule.mission && (
                       <div className="op-module-mission">
                         <button type="button" className="ghost" aria-expanded={showMission} onClick={() => setShowMission((s) => !s)}>
-                          Unlock requirements
+                          {text('modules.unlock')}
                         </button>
                         {showMission &&
                           Object.values(activeModule.mission)
@@ -1278,9 +1295,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
                     {activeModule.stages.length > 0 && (
                       <>
-                        <SegmentedControl label="Module stage" className="op-module-stage-buttons"
+                        <SegmentedControl label={text('modules.stage')} className="op-module-stage-buttons"
                           value={activeModuleStage} onChange={setActiveModuleStage}
-                          options={activeModule.stages.map((_, i) => ({ value: i, label: i + 1, ariaLabel: `Module stage ${i + 1}` }))} />
+                          options={activeModule.stages.map((_, i) => ({ value: i, label: i + 1, ariaLabel: text('modules.stageNumber', { stage: i + 1 }) }))} />
 
                         {activeStage && (
                           <div className="op-module-stage-detail">
@@ -1289,7 +1306,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             </p>
                             {getModuleStageEffects(activeModule, activeModuleStage).map(effect => (
                               <p key={effect.label}>
-                                <b>{effect.label}:</b> <CombatText text={effect.text} />
+                                <b>{moduleEffectLabel(effect.label)}:</b> <CombatText text={effect.text} />
                               </p>
                             ))}
                             {baseModuleRange && activeModuleRange && (
@@ -1302,14 +1319,14 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             )}
                             {activeStage.tileMechanics?.map(mechanic => {
                               if (mechanic.kind === 'redeployment') return <MeleeRedeploymentArea key="redeployment" range={mechanic.grid} />;
-                              const label = `${mechanic.name} area`;
+                              const label = text('modules.area', { mechanic: mechanic.name });
                               return <RangeComparison key={mechanic.name} label={label} after={mechanic.grid} afterLabel={label} />;
                             })}
                             <div className={pageStyles.costs}>
-                              <label htmlFor="module-cost-scope">Material costs</label>
-                              <StyledSelect id="module-cost-scope" align="end" label="Module material costs" className={pageStyles.costSelect}
+                              <label htmlFor="module-cost-scope">{text('costs.label')}</label>
+                              <StyledSelect id="module-cost-scope" align="end" label={text('costs.module')} className={pageStyles.costSelect}
                                 value={showModuleTotal ? 'total' : 'step'} onChange={value => setShowModuleTotal(value === 'total')}
-                                options={[{ value: 'step', label: 'Selected stage only' }, { value: 'total', label: `All stages up to stage ${activeModuleStage + 1}` }]} />
+                                options={[{ value: 'step', label: text('costs.selectedStage') }, { value: 'total', label: text('costs.allStages', { stage: activeModuleStage + 1 }) }]} />
                               <CostRow cost={costForModuleStage()} order={materialOrder} />
                             </div>
                           </div>
@@ -1323,10 +1340,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
             {sectionVisible('promotion') && (
               <section id="operator-promotion" data-operator-section="promotion" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <h2>Promotion</h2>
+                <h2>{text('section.promotion')}</h2>
                 {operator.promotion.map((tier, index) => (
                   <div key={index} className={pageStyles.promotionTier}>
-                    <h3><OperatorGameIcon label={tier.tier} size={36} /></h3>
+                    <h3><OperatorGameIcon essential={tier.tier} label={tier.tier} size={36} /></h3>
                     {tier.prerequisite && <p><OperatorStatModifiers text={tier.prerequisite} /></p>}
                     {tier.upgrades.length > 0 && <ul>{tier.upgrades.map((upgrade, index) => <li key={index}>{upgrade}</li>)}</ul>}
                     <CostRow cost={tier.cost} order={materialOrder} promotion />
@@ -1338,18 +1355,18 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {/* ---- Potential ---- */}
             {sectionVisible('potential') && (
               <section id="operator-potential" data-operator-section="potential" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <h2>Potential</h2>
+                <h2>{text('section.potential')}</h2>
                 <TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.potential} text={operator.potential} />
                 {operator.potential.levels.map((p, i) => {
                   const iconPath = p.level >= 2 && p.level <= 6 ? getEssentialIconPath(`Potential ${p.level}`) : null;
                   return (
                     <p key={i} className="op-potential-row">
                       {iconPath ? (
-                        <OperatorGameIcon label={`Potential ${p.level}`} size={36} color />
+                        <OperatorGameIcon essential={`Potential ${p.level}`} label={text('potential.level', { level: p.level })} size={36} color />
                       ) : (
-                        <b>Potential {p.level}:</b>
+                        <b>{text('potential.row', { level: p.level })}</b>
                       )}
-                      <span><CombatText text={p.benefit} /></span>
+                      <span><CombatText text={recordText.potential(i, p.benefit)} /></span>
                     </p>
                   );
                 })}
@@ -1359,26 +1376,27 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {/* ---- Base Skills ---- */}
             {sectionVisible('baseSkills') && operator.baseSkills && (
               <section id="operator-baseSkills" data-operator-section="baseSkills" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <h2>Base skills</h2>
+                <h2>{text('section.baseSkills')}</h2>
                 <TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.baseSkills} text={operator.baseSkills} />
                 <div className="op-base-skill-list">
                   {operator.baseSkills.map((bs, i) => {
                     const iconPath = getBaseSkillIconPath(operator.name, bs);
+                    const shown = recordText.baseSkill(bs.buffId, { name: baseSkillDisplayName(bs), description: bs.description });
                     return (
                       <div key={i} className="op-base-skill-card">
                         <div className="op-base-skill-header">
                           {iconPath && <Image src={iconPath} alt="" width={32} height={32} />}
                           <div>
-                            <b>{baseSkillDisplayName(bs)}</b>
+                            <b>{shown.name}</b>
                             <p className="hint op-base-skill-meta">
                               {bs.facility}
                               {bs.eliteLevel && (
-<OperatorGameIcon label={bs.eliteLevel} size={24} />
+<OperatorGameIcon essential={bs.eliteLevel} label={bs.eliteLevel} size={24} />
                               )}
                             </p>
                           </div>
                         </div>
-                        <p><BaseSkillText text={bs.description} keywords={bs.keywords} /></p>
+                        <p>{shown.description === bs.description ? <BaseSkillText text={bs.description} keywords={bs.keywords} /> : shown.description}</p>
                       </div>
                     );
                   })}
@@ -1389,7 +1407,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {/* ---- Synergy ---- */}
             {sectionVisible('synergy') && (
               <section id="operator-synergy" data-operator-section="synergy" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <h2>Synergy</h2>
+                <h2>{text('section.synergy')}</h2>
                 {operator.synergies && (
                 <div className="op-synergy-list">
                   {operator.synergies.map((entry, i) => {
@@ -1400,7 +1418,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             <span className="op-synergy-value">{entry.values.join(', ')}</span>
                           </div>
                           {entry.description && <p className="op-synergy-description">{entry.description}</p>}
-                          <p className="hint">Category-based matching isn&apos;t implemented yet.</p>
+                          <p className="hint">{text('synergy.categoryPending')}</p>
                         </div>
                       );
                     }
@@ -1511,29 +1529,29 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {/* ---- Character Info ---- */}
             {sectionVisible('characterInfo') && (
               <section id="operator-characterInfo" data-operator-section="characterInfo" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <h2>Profile</h2>
+                <h2>{text('section.profile')}</h2>
                   <div className={pageStyles.facts}>
                     <div className="op-sticky-meta op-sticky-meta-factions">
                       {operator.faction && (
                         <span>
-                          <b>Main Faction:</b> {operator.faction}
+                          <b>{text('profile.mainFaction')}</b> {operator.faction}
                         </span>
                       )}
                       {operator.umbrellaFactions && operator.umbrellaFactions.length > 0 && (
                         <span>
-                          <b>Umbrella Faction:</b> {operator.umbrellaFactions.join(', ')}
+                          <b>{text('profile.umbrellaFaction')}</b> {operator.umbrellaFactions.join(', ')}
                         </span>
                       )}
                       {operator.connectedFactions && operator.connectedFactions.length > 0 && (
                         <span>
-                          <b>Connected Faction:</b> {operator.connectedFactions.join(', ')}
+                          <b>{text('profile.connectedFaction')}</b> {operator.connectedFactions.join(', ')}
                         </span>
                       )}
                       {!operator.faction &&
                         (!operator.umbrellaFactions || operator.umbrellaFactions.length === 0) &&
                         (!operator.connectedFactions || operator.connectedFactions.length === 0) && (
                           <span>
-                            <b>Faction:</b> —
+                            <b>{text('profile.faction')}</b> —
                           </span>
                         )}
                     </div>
@@ -1548,11 +1566,11 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     <div className="op-sticky-meta">
                       {/* A trait that changes starts each promotion on its own line under "Trait:". */}
                       <span>
-                        Trait: {traitLines[0]?.stage && <br />}
+                        {text('profile.trait')} {traitLines[0]?.stage && <br />}
                         {traitLines.length ? <OperatorTraitLines lines={traitLines} highlight={false} /> : '—'}
                       </span>
                       <span>
-                        How to obtain: {howToObtainDisplay}
+                        {text('profile.obtain')} {howToObtainDisplay ?? text('page.unknown')}
                         {releaseLabel && (
                           <span className="op-release-countdown"> ({releaseLabel})</span>
                         )}
@@ -1560,10 +1578,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     </div>
                   </div>
 
-                {([['Record', operator.characterInfo], ['Basic information', operator.basicInfo], ['Physical examination', operator.physicalExam]] as const)
+                {([['record', operator.characterInfo], ['basicInfo', operator.basicInfo], ['physical', operator.physicalExam]] as const)
                   .map(([label, block]) => block && (
                     <div key={label} className="op-char-info-block">
-                      <h3>{label}</h3>
+                      <h3>{text(`profile.${label}`)}</h3>
                       {Object.entries(block).map(([k, v]) => (
                         <p key={k} className={k === 'Auto Recovery' ? 'op-char-info-highlight' : undefined}>
                           <b>{k}:</b> {v}
@@ -1588,7 +1606,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
             {sectionVisible('guides') && (
               <section id="operator-guides" data-operator-section="guides" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <h2>Guides</h2>
+                <h2>{text('section.guides')}</h2>
                 {operator.guides && operator.guides.length > 0 ? (
                   <div className="video-scroller">
                     {operator.guides.map((g: GuideEntry, i: number) => (
@@ -1596,7 +1614,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     ))}
                   </div>
                 ) : (
-                  <p className="hint">No guides yet!</p>
+                  <p className="hint">{text('guides.none')}</p>
                 )}
               </section>
             )}

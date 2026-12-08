@@ -6,7 +6,9 @@ import type { Appearance } from '@/lib/operators/operatorAppearances';
 import { getSkinArtworkSources } from '@/lib/assets/skinArtwork';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import styles from './OperatorAppearancePicker.module.css';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useAppearanceName } from './useAppearanceName';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from './strings';
 
 const GAP = 6;
 const DESKTOP_CARD_WIDTH = 116;
@@ -39,13 +41,13 @@ function Thumbnail({ appearance }: { appearance: Appearance }) {
 }
 
 export default function OperatorAppearancePicker({ operator, appearances, activeIndex, onSelect, onWarm, rotating, onRotationChange }: Props) {
-  const officialNames = useOfficialRecordNames();
-  /* An outfit's official name in the reader's language; "Base" and "Elite 2" stay as they are. */
-  const shownName = (appearance: Appearance) => officialNames.outfitName({ name: appearance.label, model: operator });
+  const appearanceName = useAppearanceName();
+  const shownName = (appearance: Appearance) => appearanceName(appearance.label, operator);
   const trackRef = useRef<HTMLDivElement>(null);
   const dotsRef = useRef<HTMLDivElement>(null);
   const trackId = useId();
   const [layout, setLayout] = useState<{ desktop: boolean; columns: number; width: number } | null>(null);
+  const text = useSiteText(OPERATOR_TEXT);
   const columns = layout?.columns ?? 1;
   const desktop = layout?.desktop ?? false;
   const positionedRef = useRef(false);
@@ -182,7 +184,7 @@ export default function OperatorAppearancePicker({ operator, appearances, active
 
   if (!count) return null;
 
-  return <div className={`${styles.picker}${multiple ? '' : ` ${styles.single}`}`} role="group" aria-label="Operator outfits">
+  return <div className={`${styles.picker}${multiple ? '' : ` ${styles.single}`}`} role="group" aria-label={text('outfits.group')}>
     <div id={trackId} ref={trackRef} className={styles.track} onScroll={handleScroll}
       data-looping={looping || undefined} data-scrollable={scrollable || undefined}
       onWheel={() => onRotationChange(false)}
@@ -211,25 +213,25 @@ export default function OperatorAppearancePicker({ operator, appearances, active
     </div>
     {multiple && <div className={`${styles.controls}${showArrows ? ` ${styles.withArrows}` : ''}`}>
       {showArrows && <button type="button" className={`${styles.arrow} ${styles.previous}`}
-        aria-label="Show previous outfit" title="Show previous outfit" aria-controls="operator-artwork"
+        aria-label={text('outfits.previous')} title={text('outfits.previous')} aria-controls="operator-artwork"
         {...warmOn(neighbour(-1))} onClick={() => cycle(-1)}>
         <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m10 3-5 5 5 5" /></svg>
       </button>}
-      <div ref={dotsRef} className={styles.dots} role="group" aria-label="Choose outfit">
+      <div ref={dotsRef} className={styles.dots} role="group" aria-label={text('outfits.choose')}>
         {appearances.map((appearance, index) => <button key={appearance.label} type="button"
           className={`front-events-dot${index === activeIndex ? ' active' : ''}`} aria-controls={trackId}
-          aria-label={`${shownName(appearance)}, ${index + 1} of ${count}`} title={shownName(appearance)}
+          aria-label={text('outfits.dot', { outfit: shownName(appearance), index: index + 1, count })} title={shownName(appearance)}
           aria-current={index === activeIndex ? 'true' : undefined} tabIndex={index === activeIndex ? 0 : -1}
           {...warmOn(index)} onClick={() => choose(index)} onKeyDown={event => handleKey(event, index, true)} />)}
       </div>
       {showArrows && <button type="button" className={`${styles.arrow} ${styles.next}`}
-        aria-label="Show next outfit" title="Show next outfit" aria-controls="operator-artwork"
+        aria-label={text('outfits.next')} title={text('outfits.next')} aria-controls="operator-artwork"
         {...warmOn(neighbour(1))} onClick={() => cycle(1)}>
         <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 3 5 5-5 5" /></svg>
       </button>}
       <button type="button" className={styles.play} aria-controls={trackId}
-        title={rotating ? 'Pause outfit autoplay' : 'Start outfit autoplay'}
-        aria-label={rotating ? 'Pause outfit autoplay' : 'Start outfit autoplay'}
+        title={rotating ? text('outfits.pause') : text('outfits.start')}
+        aria-label={rotating ? text('outfits.pause') : text('outfits.start')}
         onClick={() => onRotationChange(!rotating)}>
         <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
           {rotating ? <path d="M3 2h4v12H3zm6 0h4v12H9z" /> : <path d="m4 2 10 6-10 6z" />}

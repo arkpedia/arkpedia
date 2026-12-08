@@ -103,11 +103,13 @@ export function nextRosterBirthday(birthday: Birthday | undefined, today: number
   return undefined;
 }
 
-const birthdayFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', day: 'numeric' });
-export function rosterBirthdayLabel(date: number | undefined, today: number): string {
-  if (date === undefined) return 'Birthday unknown';
-  const days = (date - today) / DAY_MS;
-  return `${birthdayFormat.format(date)} · ${days === 0 ? 'Today' : days === 1 ? 'In 1 day' : `In ${days} days`}`;
+/** The words of a birthday label, in the reader's language (components/operators/strings.ts). */
+export interface BirthdayWords { unknown: () => string; today: (date: string) => string; inDays: (date: string, count: number) => string }
+export function rosterBirthdayLabel(date: number | undefined, today: number, words: BirthdayWords, locale: string): string {
+  if (date === undefined) return words.unknown();
+  const days = Math.round((date - today) / DAY_MS);
+  const day = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(date);
+  return days === 0 ? words.today(day) : words.inDays(day, days);
 }
 
 export function rosterCommunityValue(field: CommunitySort, operator: { isFuture?: boolean; hasUpgradeModule?: boolean }, row: RosterRanking | undefined, contributors: number): number | undefined {

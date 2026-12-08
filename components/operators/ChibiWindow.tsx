@@ -1,4 +1,7 @@
 import { useChibiVoice } from './useChibiVoice';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from './strings';
+import { useVoiceLanguageName } from './useVoiceLanguageName';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resizeChibiWindow, type ChibiWindowEdge, type ChibiWindowRect } from '@/lib/operators/chibiWindowSize';
 import { createPortal } from 'react-dom';
@@ -18,10 +21,11 @@ const ignoreAnimation = () => {};
 const EMPTY: ChibiAnimation[] = [];
 type Point = { x: number; y: number };
 const RESIZE_EDGES: ChibiWindowEdge[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
-const EDGE_LABELS = { n: 'top', ne: 'top right', e: 'right', se: 'bottom right', s: 'bottom', sw: 'bottom left', w: 'left', nw: 'top left' };
 
 /** An app-owned, non-modal viewer; closing it leaves the roaming canvas alive. */
 export default function ChibiWindow({ config, open }: { config: ChibiViewerConfig; open: boolean }) {
+  const text = useSiteText(OPERATOR_TEXT);
+  const languageName = useVoiceLanguageName();
   const chibi = useRoamingChibi();
   const roaming = chibi.pet?.label === config.label;
   const [facing, setFacing] = useState<'front' | 'back'>('front');
@@ -72,7 +76,7 @@ export default function ChibiWindow({ config, open }: { config: ChibiViewerConfi
     Promise.all(Object.entries(config.models).map(async ([key, model]) => {
       const animations = await loadChibiAnimations(model);
       if (active) setCatalogue(value => ({ ...value, [key]: animations }));
-    })).catch(() => { if (active) setError('Some animations could not load. Reopen the viewer to retry.'); });
+    })).catch(() => { if (active) setError('animations'); });
     return () => { active = false; };
   }, [config.models, config.label, open]);
   useEffect(() => {
@@ -140,12 +144,12 @@ export default function ChibiWindow({ config, open }: { config: ChibiViewerConfi
   };
   const furnitureActivity = playing.base && /^(sit|sleep)(?:[_\d].*)?$/i.test(playing.clip) ? /^sit/i.test(playing.clip) ? 'sit' : 'sleep' : undefined;
   if (!open) return null;
-  return createPortal(<div ref={windowRef} className="chibi-window" role="dialog" aria-label={`Chibi viewer — ${config.label}`} tabIndex={-1}
+  return createPortal(<div ref={windowRef} className="chibi-window" role="dialog" aria-label={text('chibi.viewerOf', { label: config.label })} tabIndex={-1}
     style={{ left: position.current.x, top: position.current.y, width: dimensions ? `min(${dimensions.width}px, calc(100vw - 16px))` : undefined, height: dimensions ? `min(${dimensions.height}px, calc(100dvh - 16px))` : undefined }} onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); chibi.closeViewer(); }
     }}>
     <div className="chibi-window-header">
-      <button type="button" className="btn-bare chibi-window-drag" aria-label="Move chibi viewer" title="Drag to move · Arrow keys to move"
+      <button type="button" className="btn-bare chibi-window-drag" aria-label={text('chibi.move')} title={text('chibi.moveHint')}
         onPointerDown={event => {
           if (event.button !== 0 || !event.isPrimary) return;
           event.preventDefault(); event.currentTarget.focus({ preventScroll: true });
@@ -156,19 +160,19 @@ export default function ChibiWindow({ config, open }: { config: ChibiViewerConfi
           event.preventDefault();
           place({ x: position.current.x + (event.key === 'ArrowLeft' ? -20 : event.key === 'ArrowRight' ? 20 : 0),
             y: position.current.y + (event.key === 'ArrowUp' ? -20 : event.key === 'ArrowDown' ? 20 : 0) });
-        }}><strong>Chibi</strong><span>{config.label}</span></button>
-      {!!battleModel && <SegmentedControl label="Chibi facing" value={shown} options={(['front', 'back'] as const).filter(key => config.models[key]).map(value => ({ value, label: value === 'front' ? 'Front' : 'Back' }))}
+        }}><strong>{text('chibi.button')}</strong><span>{config.label}</span></button>
+      {!!battleModel && <SegmentedControl label={text('chibi.facing')} value={shown} options={(['front', 'back'] as const).filter(key => config.models[key]).map(value => ({ value, label: value === 'front' ? text('chibi.front') : text('chibi.back') }))}
         onChange={value => { setFacing(value); if (selected.base) setSelected({ base: false, clip: 'Idle' }); }} />}
-      <XButton label="Close chibi viewer" onClick={chibi.closeViewer} />
+      <XButton label={text('chibi.close')} onClick={chibi.closeViewer} />
     </div>
     {model ? <ChibiCanvas model={model} label={config.label} animation={playing.clip} onAnimationChange={ignoreAnimation}
       onAnimationsChange={onAnimationsChange} onAnimationComplete={onAnimationComplete} animationSequence={sequence} paused={paused} moving={false} flipped={false} activity={reaction?.activity ?? furnitureActivity} playWhilePaused={Boolean(reaction)} onTap={tap}
       roaming={false} onPointerDown={event => { const next = nextPet(); if (next) chibi.startDrag(event, next); }} />
-      : <p className="hint" role="status">Chibi artwork for this outfit is not in the current asset catalogue.</p>}
+      : <p className="hint" role="status">{text('chibi.missing')}</p>}
     {model && <div className="chibi-controls">
-      <StyledSelect className="chibi-animation" label="Chibi animation" value={`${selected.base ? 'base' : 'battle'}:${selected.clip}`} options={choices}
+      <StyledSelect className="chibi-animation" label={text('chibi.animation')} value={`${selected.base ? 'base' : 'battle'}:${selected.clip}`} options={choices}
         onChange={value => { const choice = choices.find(choice => choice.value === value); if (choice) setSelected({ base: choice.base, clip: choice.pose.name }); }} />
-      <button className="ghost btn-icon" type="button" aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play selected animation' : 'Pause'} disabled={!selectedPose}
+      <button className="ghost btn-icon" type="button" aria-label={paused ? text('chibi.play') : text('chibi.pause')} title={paused ? text('chibi.playSelected') : text('chibi.pause')} disabled={!selectedPose}
         onClick={() => paused ? play() : setPreviewPaused(true)}>
         <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path d={paused ? 'M6.5 4.2 16 10l-9.5 5.8z' : 'M5 4h3.5v12H5zm6.5 0H15v12h-3.5z'} />
@@ -180,22 +184,22 @@ export default function ChibiWindow({ config, open }: { config: ChibiViewerConfi
           : window.innerHeight - bounds.bottom >= 188 ? { x: 8, y: bounds.bottom + 8 }
           : bounds.top >= 188 ? { x: 8, y: bounds.top - 188 } : { x: 8, y: window.innerHeight - 180 };
         chibi.walkOnPage(next, point); } }
-    }}>{roaming ? 'Return to viewer' : 'Walk on page'}</button>{roaming && <button type="button" className="ghost" onClick={() => { const next = nextPet(); if (next) chibi.walkOnPage(next, { x: 8, y: window.innerHeight - 200 }); }}>Add another</button>}
+    }}>{roaming ? text('chibi.returnToViewer') : text('chibi.walkOnPage')}</button>{roaming && <button type="button" className="ghost" onClick={() => { const next = nextPet(); if (next) chibi.walkOnPage(next, { x: 8, y: window.innerHeight - 200 }); }}>{text('chibi.addAnother')}</button>}
       <div className="chibi-audio-controls">
-        {!!config.voices?.languages?.length && <StyledSelect className="chibi-language" label="Tap voice language" menuMinWidth={160} align="end"
+        {!!config.voices?.languages?.length && <StyledSelect className="chibi-language" label={text('chibi.voiceLanguage')} menuMinWidth={160} align="end"
           value={config.voices.languages.some(pack => pack.id === chibi.language) ? chibi.language : config.voices.languages.find(pack => pack.tap?.url === config.voices?.tap?.url)?.id ?? config.voices.languages[0].id}
-          options={config.voices.languages.map(pack => ({ value: pack.id, label: pack.label }))} onChange={chibi.setLanguage} />}
-        <label className="chibi-volume"><span className="visually-hidden">Chibi volume</span>
+          options={config.voices.languages.map(pack => ({ value: pack.id, label: languageName(pack.label) }))} onChange={chibi.setLanguage} />}
+        <label className="chibi-volume"><span className="visually-hidden">{text('chibi.volume')}</span>
           <VolumeIcon muted={chibi.volume === 0} size={16} />
-          <input type="range" min="0" max="100" step="1" value={Math.round(chibi.volume * 100)} aria-label="Chibi volume" aria-valuetext={`${Math.round(chibi.volume * 100)}%`}
+          <input type="range" min="0" max="100" step="1" value={Math.round(chibi.volume * 100)} aria-label={text('chibi.volume')} aria-valuetext={`${Math.round(chibi.volume * 100)}%`}
             {...volumeFeedback.events} onChange={event => { chibi.setVolume(Number(event.target.value) / 100); volumeFeedback.show(); }} />
         </label>
       </div>
     </div>}
     {volumeFeedback.output}
-    {error && <p className="hint" role="status">{error}</p>}
+    {error && <p className="hint" role="status">{text('chibi.animationsFailed')}</p>}
     {RESIZE_EDGES.map(edge => <button key={edge} type="button" className={`chibi-window-resize chibi-window-resize-${edge}`} tabIndex={edge === 'se' ? 0 : -1}
-      aria-label={`Resize chibi viewer from ${EDGE_LABELS[edge]}`} title="Drag to resize · Arrow keys to resize"
+      aria-label={text('chibi.resizeFrom', { edge: text(`chibi.edge.${edge}`) })} title={text('chibi.resizeHint')}
       onPointerDown={event => {
         if (event.button !== 0 || !event.isPrimary || !windowRef.current) return;
         event.preventDefault(); event.stopPropagation();

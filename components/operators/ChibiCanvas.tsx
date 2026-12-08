@@ -1,4 +1,6 @@
 import { chibiBodyBounds } from '@/lib/operators/chibiFrame';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from './strings';
 import { useEffect, useRef, useState } from 'react';
 import { premultipliedTexture } from '@/lib/spine/premultipliedTexture';
 import { acquireChibiGL } from '@/lib/spine/sharedChibiGL';
@@ -19,6 +21,7 @@ interface ChibiCanvasProps {
   animationSequence?: number; once?: boolean; playWhilePaused?: boolean;
 }
 export default function ChibiCanvas({ model, label, animation, onAnimationChange, onAnimationsChange, paused, moving, flipped, onPointerDown, onTap, roaming, activity, animationSequence = 0, once = false, playWhilePaused = false, onAnimationComplete, onLoadError }: ChibiCanvasProps) {
+  const text = useSiteText(OPERATOR_TEXT);
   const gesture = useRef<{ x: number; y: number; pointer: number } | null>(null);
   const resolveUrl = useContentUrl();
   // A new page context must not restart a roaming animation when its resources
@@ -168,17 +171,17 @@ export default function ChibiCanvas({ model, label, animation, onAnimationChange
         frame = requestAnimationFrame(render);
       };
       frame = requestAnimationFrame(render);
-    })().catch(() => { cleanup?.(); cleanup = undefined; if (!stopped) { setError('This chibi could not load. Try another facing or reopen the viewer.'); control.current.onLoadError?.(); } });
+    })().catch(() => { cleanup?.(); cleanup = undefined; if (!stopped) { setError('load'); control.current.onLoadError?.(); } });
     return () => { stopped = true; abort.abort(); cancelAnimationFrame(frame); cleanup?.(); };
   }, [skeletonUrl, atlasUrl, textureUrls]);
   return <div className={`chibi-viewer${roaming ? ' is-roaming' : ''}`}>
-    <canvas ref={canvasRef} aria-label={`${label} chibi`} title={roaming || onTap ? 'Tap to interact · Drag to move' : 'Drag chibi onto the page'}
+    <canvas ref={canvasRef} aria-label={text('chibi.canvas', { label })} title={roaming || onTap ? text('chibi.tapHint') : text('chibi.dragHint')}
       role={onTap ? 'button' : undefined} tabIndex={onTap ? 0 : undefined}
       onKeyDown={event => { if (onTap && !event.repeat && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onTap(); } }}
       onClick={event => { if (event.detail === 0) onTap?.(); }}
       onPointerDown={event => { gesture.current = event.button === 0 && event.isPrimary ? { x: event.clientX, y: event.clientY, pointer: event.pointerId } : null; onPointerDown(event); }}
       onPointerUp={event => { const start = gesture.current; gesture.current = null; if (start?.pointer === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= 6) onTap?.(); }}
       onPointerCancel={() => { gesture.current = null; }} style={flipped ? { transform: 'scaleX(-1)' } : undefined} />
-    {error ? <p role="status">{error}</p> : loading ? <p role="status">Loading chibi…</p> : null}
+    {error ? <p role="status">{text('chibi.loadFailed')}</p> : loading ? <p role="status">{text('chibi.loading')}</p> : null}
   </div>;
 }

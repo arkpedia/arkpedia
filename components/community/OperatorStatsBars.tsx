@@ -55,8 +55,8 @@ export default function OperatorStatsBars({data,operator,skillNames,skillIcons,s
     </div>
     <section className={styles.chartSection} aria-label="Promotion distribution">
       <div className={styles.chartHeading}><h3 className="entity-title entity-title-sm">Promotion</h3><span>Of {data.builds??0} owners with known builds</span></div>
-      <Distribution label="Highest reached" name="Promotion" segments={promotion.slice(0,maxElite+1).map((count,i)=>({label:`E${i}`,count,icon:<OperatorGameIcon label={`Elite ${i}`} size={24}/>}))} total={data.builds} summary={promotion[maxElite]??0} summaryLabel={`E${maxElite}`}/>
-      <Legend items={Array.from({length:maxElite+1},(_,i)=>i).map(i=>({label:`Elite ${i}`,icon:<OperatorGameIcon label={`Elite ${i}`} size={24}/>}))}/>
+      <Distribution label="Highest reached" name="Promotion" segments={promotion.slice(0,maxElite+1).map((count,i)=>({label:`E${i}`,count,icon:<OperatorGameIcon essential={`Elite ${i}`} label={`Elite ${i}`} size={24}/>}))} total={data.builds} summary={promotion[maxElite]??0} summaryLabel={`E${maxElite}`}/>
+      <Legend items={Array.from({length:maxElite+1},(_,i)=>i).map(i=>({label:`Elite ${i}`,icon:<OperatorGameIcon essential={`Elite ${i}`} label={`Elite ${i}`} size={24}/>}))}/>
     </section>
     {maxElite>=2&&skills>0&&<section className={styles.chartSection} aria-label="Skill mastery distribution">
       <div className={styles.chartHeading}><h3 className="entity-title entity-title-sm">Skill mastery</h3><span>Of {data.masteryOwners??0} E2 owners</span></div>
@@ -64,9 +64,9 @@ export default function OperatorStatsBars({data,operator,skillNames,skillIcons,s
         const path=skillIcons?.[i] || getSkillIconPath(operator,skillNames[i]);
         const ranks=data.skillRanks?.[i];
         const counts=ranks?.slice(1,4)??[undefined,undefined,data.skills?.[i]];
-        return <Distribution key={i} name={`Skill ${i+1}`} label={<><span title={skillNames[i]??`Skill ${i+1}`}>{path&&<Image src={path} alt={skillNames[i]??`Skill ${i+1}`} width={36} height={36}/>}</span><span>Skill {i+1}</span></>} segments={[...counts.map((count,rank)=>({label:`Skill ${i+1} M${rank+1}`,count,color:colors[rank+1],icon:<OperatorGameIcon label={`M${rank+1}`} color size={24}/> })),{label:`Skill ${i+1} No masteries`,count:remainder(data.masteryOwners,counts),color:emptyColor,icon:<span>No masteries</span>}]} total={data.masteryOwners} summary={counts[2]} summaryLabel="M3"/>;
+        return <Distribution key={i} name={`Skill ${i+1}`} label={<><span title={skillNames[i]??`Skill ${i+1}`}>{path&&<Image src={path} alt={skillNames[i]??`Skill ${i+1}`} width={36} height={36}/>}</span><span>Skill {i+1}</span></>} segments={[...counts.map((count,rank)=>({label:`Skill ${i+1} M${rank+1}`,count,color:colors[rank+1],icon:<OperatorGameIcon essential={`M${rank+1}`} label={`M${rank+1}`} color size={24}/> })),{label:`Skill ${i+1} No masteries`,count:remainder(data.masteryOwners,counts),color:emptyColor,icon:<span>No masteries</span>}]} total={data.masteryOwners} summary={counts[2]} summaryLabel="M3"/>;
       })}
-      <Legend items={[...[1,2,3].map(rank=>({label:`M${rank}`,color:colors[rank],icon:<OperatorGameIcon label={`M${rank}`} color size={24}/> })),{label:'No masteries',color:emptyColor,icon:<span>No masteries</span>}]}/>
+      <Legend items={[...[1,2,3].map(rank=>({label:`M${rank}`,color:colors[rank],icon:<OperatorGameIcon essential={`M${rank}`} label={`M${rank}`} color size={24}/> })),{label:'No masteries',color:emptyColor,icon:<span>No masteries</span>}]}/>
     </section>}
     {modules.length>0&&<section className={styles.chartSection} aria-label="Module distribution">
       <div className={styles.chartHeading}><h3 className="entity-title entity-title-sm">Modules</h3><span>Of {data.moduleOwners??0} E2 owners</span></div>

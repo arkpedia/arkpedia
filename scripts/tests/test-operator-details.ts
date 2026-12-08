@@ -21,14 +21,24 @@ import { traitPhases } from '../../lib/operators/operatorTrait';
 import { buildGachaOperatorPreview, operatorPreviewSource } from '../../lib/gacha/operatorPreviewData';
 import { compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBio, rosterBirthdayLabel, rosterMetadata, rosterStats, rosterStatValue } from '../../lib/operators/rosterSort';
 import { DAY_MS, serverCalendarTime } from '../../lib/time/servers.mjs';
+import { OPERATOR_TEXT } from '../../components/operators/strings';
+import { formatMessage } from '../../lib/i18n/siteText';
+
+/** The roster's birthday words as the English catalogue says them. */
+const say = (key: keyof typeof OPERATOR_TEXT.messages, params?: Record<string, string | number>) => formatMessage(OPERATOR_TEXT.messages[key], params, 'en');
+const ENGLISH_BIRTHDAY = {
+  unknown: () => say('roster.birthdayUnknown'),
+  today: (date: string) => say('roster.birthdayToday', { date }),
+  inDays: (date: string, count: number) => say('roster.birthdayIn', { date, count }),
+};
 
 test('roster birthdays follow the server day and wrap to the next occurrence', () => {
   const birthday = rosterBio({ 'Date of Birth': 'November 20th' }).birthday;
   const instant = new Date('2026-11-20T06:59:00Z');
   const en = Math.floor(+serverCalendarTime(instant, 'en') / DAY_MS) * DAY_MS;
   const jp = Math.floor(+serverCalendarTime(instant, 'jp') / DAY_MS) * DAY_MS;
-  assert.equal(rosterBirthdayLabel(nextRosterBirthday(birthday, en), en), '20 Nov · In 1 day');
-  assert.equal(rosterBirthdayLabel(nextRosterBirthday(birthday, jp), jp), '20 Nov · Today');
+  assert.equal(rosterBirthdayLabel(nextRosterBirthday(birthday, en), en, ENGLISH_BIRTHDAY, 'en-GB'), '20 Nov · In 1 day');
+  assert.equal(rosterBirthdayLabel(nextRosterBirthday(birthday, jp), jp, ENGLISH_BIRTHDAY, 'en-GB'), '20 Nov · Today');
   assert.equal(nextRosterBirthday(birthday, jp + DAY_MS), Date.UTC(2027, 10, 20));
   assert.equal(nextRosterBirthday(rosterBio({ 'Date of Birth': 'February 29th' }).birthday, Date.UTC(2096, 2, 1)), Date.UTC(2104, 1, 29));
   assert.equal(rosterBio({ 'Date of Birth': 'February 30th' }).birthday, undefined);
@@ -640,7 +650,7 @@ test('Thorns the Lodestar displays level-specific target-effect durations', () =
   const expected = [[5, 8], [10, 15], [18, 23]];
   getSkillList(operator).forEach((skill, index) => {
     for (const [levelIndex, seconds] of [[0, expected[index][0]], [9, expected[index][1]]]) {
-      assert.deepEqual(getSkillTiming(skill.levels[levelIndex], skill, timing[index][levelIndex]), { label: 'Target effect', value: `${seconds}s` });
+      assert.deepEqual(getSkillTiming(skill.levels[levelIndex], skill, timing[index][levelIndex]), { label: 'targetEffect', value: { seconds } });
     }
   });
 });
@@ -648,10 +658,10 @@ test('Thorns the Lodestar displays level-specific target-effect durations', () =
 test('skill timings preserve finite and infinite durations without inventing missing data', () => {
   const skill = getSkillList(op('Thorns'))[2];
   const level = { ...skill.levels[9], description: null };
-  assert.deepEqual(getSkillTiming({ ...level, duration: '∞' }, skill, { kind: 'instant' }), { label: 'Duration', value: '∞' });
-  assert.deepEqual(getSkillTiming({ ...level, duration: 30 }, skill, { kind: 'effect', seconds: 5 }), { label: 'Duration', value: '30s' });
-  assert.deepEqual(getSkillTiming({ ...level, duration: '–' }, skill, { kind: 'ammo' }), { label: 'Duration', value: 'Ammo-based' });
-  assert.deepEqual(getSkillTiming({ ...level, duration: '–' }, skill, null), { label: 'Duration', value: '—' });
+  assert.deepEqual(getSkillTiming({ ...level, duration: '∞' }, skill, { kind: 'instant' }), { label: 'duration', value: { shown: '∞' } });
+  assert.deepEqual(getSkillTiming({ ...level, duration: 30 }, skill, { kind: 'effect', seconds: 5 }), { label: 'duration', value: { seconds: 30 } });
+  assert.deepEqual(getSkillTiming({ ...level, duration: '–' }, skill, { kind: 'ammo' }), { label: 'duration', value: { word: 'ammo' } });
+  assert.deepEqual(getSkillTiming({ ...level, duration: '–' }, skill, null), { label: 'duration', value: { shown: '—' } });
 });
 
 test('supplemental timings match the operator skill slots and level counts', () => {
@@ -673,7 +683,7 @@ test('indefinite skills do not become instant when the scraped duration is empty
   for (const name of ['Fiammetta', 'Vina Victoria', 'Marcille']) {
     const skill = getSkillList(op(name)).find(skill => skill.levels.some(level => /Unlimited duration/i.test(level.description ?? '')))!;
     assert(skill, name);
-    assert.deepEqual(getSkillTiming(skill.levels[0], skill, { kind: 'instant' }), { label: 'Duration', value: '∞' });
+    assert.deepEqual(getSkillTiming(skill.levels[0], skill, { kind: 'instant' }), { label: 'duration', value: { shown: '∞' } });
   }
 });
 
