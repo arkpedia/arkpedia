@@ -9,7 +9,9 @@ import { CommunityEvent } from '@/lib/schedule/eventTypes';
 import { useLiveTwitchStreams } from '@/lib/community/useLiveTwitchStreams';
 import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import { featuredChannelVideos, videoDate } from '@/lib/music/youtubeDiscovery';
-import { currentVideoRelevance, type VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
+import { currentVideoRelevance, type VideoDiscoveryContext, type VideoRelevance } from '@/lib/music/youtubeRelevance';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 type Slide =
   | { kind: 'stream'; data: TwitchStream }
@@ -65,6 +67,17 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
   // One YouTube slot; each completed carousel round chooses the next creator.
   const t = useSiteText(HOME_TEXT);
   const locale = useSiteLocale();
+  // Why a video is current names an event, an operator or an outfit: in the game's own name for
+  // the reader's language, looked up by the record (never by the shortened English label).
+  const material = useOfficialMaterial();
+  const names = useOfficialRecordNames();
+  const officialRelevantName = (say: NonNullable<VideoRelevance['say']>) => {
+    if (say.kind === 'event') return (say.key && material.event(say.key)?.name) || say.name;
+    if (say.kind === 'operator') return names.operator(say.name) ?? say.name;
+    const outfit = say.model && say.name.startsWith(`${say.model} · `) ? say.name.slice(say.model.length + 3) : null;
+    if (!say.model || outfit === null) return say.name;
+    return `${names.operator(say.model) ?? say.model} · ${names.outfit(say.key) ?? outfit}`;
+  };
   const [position, setPosition] = useState(0);
   const index = slides.length ? ((position % slides.length) + slides.length) % slides.length : 0;
   const videoIndex = featuredVideos.length ? ((Math.floor(position / slides.length) % featuredVideos.length) + featuredVideos.length) % featuredVideos.length : 0;
@@ -119,6 +132,7 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
   const current = index % slides.length;
   const slide = (active: Slide) => {
     const relevant = active.kind === 'video' && context ? currentVideoRelevance(active.data, context, now).say : undefined;
+    const relevantName = relevant ? officialRelevantName(relevant) : '';
     if (active.kind === 'stream') return (
       <>
         <a className="front-community-item" href={active.data.url} target="_blank" rel="noreferrer">
@@ -140,7 +154,7 @@ export default function CommunityFader({ videos, now, context, event }: Props) {
           </div>
           <p className="front-community-title">{active.data.title}</p>
           <p className="hint">{t('community.onYouTube', { channel: active.data.channelLabel })}{videoDate(active.data.publishedAt, locale) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt, locale)}</time></> : active.data.archived ? ` · ${t('community.archive')}` : ''}{active.data.startSeconds ? ` · ${t('community.startsAt', { time: formatChapterTime(active.data.startSeconds) })}` : ''}</p>
-          {relevant && <p className="hint">{t(`community.relevant.${relevant.kind}`, { name: relevant.name })}</p>}
+          {relevant && <p className="hint">{t(`community.relevant.${relevant.kind}`, { name: relevantName })}</p>}
         </a>
         <WorldMore href="/world?section=youtube">{t('community.moreVideos')}</WorldMore>
       </>

@@ -644,7 +644,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                           {op.branch && getBranchIconPath(op.branch) && (
                             <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={op.branch} size={16} />
                           )}
-                          {op.branch}
+                          {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
                         </p>
                         {factionFilter !== 'all' && (
                           <p className="hint roster-faction-match-tag">

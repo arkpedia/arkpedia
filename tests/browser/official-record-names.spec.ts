@@ -47,6 +47,7 @@ test('in Japanese the roster card reads the official name, and search and the li
   const card = page.locator('.roster-card').filter({ has: page.locator('.op-name', { hasText: NAMES.ja.operator }) });
   await expect(card).toHaveCount(1);
   await expect(card.locator('.op-name')).toHaveAttribute('lang', 'ja');
+  await expect(card.locator(`[lang="ja"]`, { hasText: NAMES.ja.branch })).toHaveCount(1);
   await expect(card).toHaveAttribute('href', `/operators/${OPERATOR}`);
   expect([...new Set(asked)]).toEqual(['ja']);
 });
