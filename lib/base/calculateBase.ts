@@ -747,7 +747,7 @@ export function calculateBase(input: BaseCalculationInput) {
       return !skillsFor(filled.find(s => s.operatorName === value.operatorName)!, f.label).some(sk => keyOf(value.operatorName, sk) in map && sk.description === value.description);
     });
     ccMoraleRelief = ccBaseMoraleRelief + crossFacilityMoraleRelief(f.kind, bannerOfBabelBonus, chongyueSolitaryLightBonus, mlynarActive, ccActiveSkillNames);
-    const morale = calcMorale(filled.length, genericSkillsForMorale);
+    const morale = calcMorale(filled.length, genericSkillsForMorale, f.kind !== 'controlCenter');
     const productivity = PRODUCTIVITY_KINDS.has(f.kind)
       ? calcProductivity(f.kind as 'factory' | 'tradingPost', descriptions, workingCount(filled), factoryProducts[f.id] || null)
       : null;
