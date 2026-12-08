@@ -68,35 +68,49 @@ async function unlocked(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollbarGutter)).toBe('');
 }
 type EntranceFrame = { phase: string; stage: number[]; canvas: number[]; art: number[] | null; mark: number[] | null };
-type EntranceLog = { phases: string[]; opened: number[]; frames: EntranceFrame[]; clicks: number[]; routeStarts: number[]; contextLost: number[] };
+type EntranceLog = { phases: string[]; times: number[]; opened: number[]; frames: EntranceFrame[]; clicks: number[]; routeStarts: number[]; routeErrors: number[]; contextLost: number[]; before?: unknown };
 // What the entrance did, written down in the page as it happens. A test reads the list afterwards
 // instead of racing a phase that lasts half a second. `frames` also measures every drawn frame:
 // the entrance frame, the landing art, and where a red marker in the scene sits on the screen.
+const recorded = new WeakSet<Page>();
 async function record(page: Page, frames = false) {
+  if (recorded.has(page)) return;
+  recorded.add(page);
   await page.addInitScript(frames => {
-    const log: EntranceLog = { phases: [], opened: [], frames: [], clicks: [], routeStarts: [], contextLost: [] };
+    const log: EntranceLog = { phases: [], times: [], opened: [], frames: [], clicks: [], routeStarts: [], routeErrors: [], contextLost: [] };
     Object.assign(window, { __entrance: log });
+    const note = (phase: string) => { log.phases.push(phase); log.times.push(Math.round(performance.now())); };
+    // A press that ends in a new document takes this record with it: keep what the last
+    // document saw, so a failure can tell a link pressed before the page woke from the rest.
+    try {
+      const before = sessionStorage.getItem('__entrance');
+      if (before) log.before = JSON.parse(before);
+      addEventListener('pagehide', () => sessionStorage.setItem('__entrance', JSON.stringify({ ...log, frames: log.frames.length, before: undefined, left: Math.round(performance.now()) })));
+    } catch { /* No storage: the record covers this document only. */ }
     // The provider gives up without a word when a route starts more than 500 ms after its
     // click, when loading passes 1.8 s, or when the GPU context is lost. These times say which.
     document.addEventListener('click', () => log.clicks.push(performance.now()), true);
     document.addEventListener('webglcontextlost', () => log.contextLost.push(performance.now()), true);
     const router = () => {
       const events = (window as unknown as { next?: { router?: { events?: { on: (name: string, handler: () => void) => void } } } }).next?.router?.events;
-      if (events) events.on('routeChangeStart', () => log.routeStarts.push(performance.now()));
+      if (events) {
+        events.on('routeChangeStart', () => log.routeStarts.push(performance.now()));
+        events.on('routeChangeError', () => log.routeErrors.push(performance.now()));
+      }
       else setTimeout(router, 20);
     };
     router();
     const showModal = HTMLDialogElement.prototype.showModal;
     HTMLDialogElement.prototype.showModal = function() {
-      if (this.matches('.event-entrance')) { log.opened.push(performance.now()); log.phases.push('open'); }
+      if (this.matches('.event-entrance')) { log.opened.push(performance.now()); note('open'); }
       return showModal.call(this);
     };
     new MutationObserver(records => {
       for (const record of records) {
         const box = record.target;
         if (!(box instanceof HTMLDialogElement) || !box.matches('.event-entrance')) continue;
-        if (record.attributeName === 'open') { if (!box.open) log.phases.push('closed'); }
-        else if (box.open && box.dataset.phase !== 'black' && log.phases.at(-1) !== box.dataset.phase) log.phases.push(box.dataset.phase!);
+        if (record.attributeName === 'open') { if (!box.open) note('closed'); }
+        else if (box.open && box.dataset.phase !== 'black' && log.phases.at(-1) !== box.dataset.phase) note(box.dataset.phase!);
       }
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-phase', 'open'] });
     if (!frames) return;
@@ -129,11 +143,12 @@ const entranceLog = (page: Page) => page.evaluate(() => (window as unknown as { 
 const DOCKED = ['open', 'playing', 'docking', 'fading', 'closed'];
 // A failed test that recorded its entrance says what the entrance did, in the job's log and
 // beside the screenshot.
+test.beforeEach(({ page }) => record(page));
 test.afterEach(async ({ page }, info) => {
   if (info.status === info.expectedStatus) return;
   const log = await page.evaluate(() => (window as unknown as { __entrance?: EntranceLog }).__entrance ?? null).catch(() => null);
   if (!log) return;
-  const body = JSON.stringify({ ...log, frames: log.frames.length, now: await page.evaluate(() => performance.now()).catch(() => null) });
+  const body = JSON.stringify({ ...log, frames: log.frames.length, now: await page.evaluate(() => Math.round(performance.now())).catch(() => null), url: page.url() });
   console.log(`entrance record for "${info.title}": ${body}`);
   await info.attach('entrance-record.json', { body, contentType: 'application/json' });
 });
@@ -252,6 +267,21 @@ out highp vec4 result; void main(){result=vec4(1.0,0.0,0.0,1.0);}`;
     } finally { await browser.close(); }
   });
 }
+// The provider ties a route to the press that asked for it. It allowed half a second between
+// the two, which a busy page overruns: the reader then got the event with no entrance.
+test('a route that starts late after its press still opens the entrance', async ({ page }) => {
+  await media(page);
+  const link = await open(page);
+  // A busy page: the thread is held between the press and the route starting. This listener
+  // runs after the provider has seen the press and before the link acts on it.
+  await link.evaluate(anchor => anchor.addEventListener('click', () => { const until = performance.now() + 700; while (performance.now() < until); }, { once: true }));
+  await link.click();
+  await expect(page).toHaveURL(/\/events\//);
+  await unlocked(page);
+  const { clicks, routeStarts, phases } = await entranceLog(page);
+  expect(routeStarts[0] - clicks[0], 'the route started late').toBeGreaterThan(600);
+  expect(phases).toEqual(DOCKED);
+});
 for (const key of ['Escape', 'Enter', 'Space']) test(`${key} releases the modal, focus and scroll lock`, async ({ page }) => {
   await media(page); await record(page);
   let link = await open(page); await link.focus(); await page.keyboard.press('Enter');
