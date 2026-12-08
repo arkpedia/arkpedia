@@ -101,6 +101,7 @@ test('every shipped guide draft fits its English', () => {
   const names = fs.existsSync('data/official-names.json') ? JSON.parse(fs.readFileSync('data/official-names.json', 'utf8')) as OfficialNamesSource : null;
   const sites = getAllOperators().map(op => op.name);
   const drafted = STARTER_LANGUAGES.filter(lang => fs.existsSync(path.join(dir, `${lang}.json`)));
+  assert.deepEqual(drafted, [...STARTER_LANGUAGES], 'every starter language ships drafts: guideDraftPacks.ts fails loudly when it cannot read them');
   for (const lang of drafted) {
     const drafts = JSON.parse(fs.readFileSync(path.join(dir, `${lang}.json`), 'utf8')) as GuideDraftFile;
     assert.deepEqual(guideDraftProblems(sources, drafts, names ? guideRoster(sites, sourceOfficialName(names, lang)) : null), [], `${lang}: run scripts/i18n/check-guide-drafts.ts ${lang}`);

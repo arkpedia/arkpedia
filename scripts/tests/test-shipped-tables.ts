@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -57,10 +58,13 @@ test("the guides' AI drafts are read from disk where they are, from the static f
   assert.deepEqual(await guideSources({ root: worker, assets }), { from: 'assets' });
   assert.deepEqual(asked, ['/_guide-drafts/ja.json', '/_guide-drafts/sources.json']);
   assert.equal(await guideDrafts('xx', { root: worker, assets }), null, 'a language with no drafts asks nothing');
-  assert.equal(await guideDrafts('ko', { root: worker, assets: { fetch: async () => new Response('', { status: 404 }) } }), null);
+  await assert.rejects(guideDrafts('ko', { root: worker, assets: { fetch: async () => new Response('', { status: 404 }) } }), /HTTP 404/, 'a draft the Worker cannot read is an error, not an empty guide');
   const result = await build({ entryPoints: ['lib/i18n/guideDraftPacks.ts', 'lib/i18n/guideReader.ts'], bundle: true, write: false,
     outdir: '.cache/shipped-table-test', platform: 'node', format: 'esm', packages: 'external', metafile: true });
   assert.ok(!Object.keys(result.metafile!.inputs).some(file => file.includes('guide-drafts/')), 'the drafts stay out of handler.mjs');
+  // A page's own modules are compiled for the server too (pages router), so no code may import them.
+  const importers = spawnSync('git', ['grep', '-lE', String.raw`(import\(|from ).*guide-drafts/`, '--', 'components', 'lib', 'pages'], { encoding: 'utf8' }).stdout.trim();
+  assert.equal(importers, '', `read the drafts through guideDraftPacks.ts or /_guide-drafts/, never import them: ${importers}`);
 });
 
 test("the Worker's build leaves the regional table out of the server code", () => {

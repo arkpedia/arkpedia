@@ -5,11 +5,17 @@ import { STARTER_LANGUAGES } from '@/lib/i18n/languages';
 
 const ACTOR = 'sample-editor';
 
-/** The shipped AI drafts, loaded only when a guide is opened in a language in Admin Preview. */
-const bundled = async (code: string): Promise<GuideDraftFile | null> => {
-  if (!STARTER_LANGUAGES.includes(code)) return null;
-  try { return (await import(`@/lib/i18n/guide-drafts/${code}.json`)).default as GuideDraftFile; } catch { return null; }
-};
+/** A file of the shipped AI drafts, fetched from the site's static files (public/_guide-drafts,
+ *  scripts/build/ship-tables.mjs): never imported, which would compile them into the server too. */
+async function shipped<T>(file: string): Promise<T> {
+  const response = await fetch(`/_guide-drafts/${file}`);
+  if (!response.ok) throw new Error(`/_guide-drafts/${file}: HTTP ${response.status}`);
+  return await response.json() as T;
+}
+
+/** A language's drafts, loaded only when a guide is opened in a language in Admin Preview. */
+const bundled = async (code: string): Promise<GuideDraftFile | null> =>
+  STARTER_LANGUAGES.includes(code) ? shipped<GuideDraftFile>(`${code}.json`) : null;
 
 /**
  * Admin Preview's guide translations, kept in the tab and run on the server's rules
@@ -23,10 +29,7 @@ export function createGuideTextDemo(guide: (name: string) => Promise<{ id: strin
   const now = () => new Date().toISOString();
 
   async function overview(language: string): Promise<GuideOverview> {
-    const [sources, names] = await Promise.all([
-      import('@/lib/i18n/guide-drafts/sources.json').then(module => module.default as GuideDraftFile),
-      import('@/lib/i18n/guide-drafts/operators.json').then(module => module.default as Record<string, string>),
-    ]);
+    const [sources, names] = await Promise.all([shipped<GuideDraftFile>('sources.json'), shipped<Record<string, string>>('operators.json')]);
     const rows = [...stored].filter(([key]) => key.startsWith(`${language}:`)).flatMap(([key, lines]) =>
       lines.map(line => ({ document: `guide:${key.slice(language.length + 1)}`, key: line.key, origin: line.origin, reviewed: line.reviewed })));
     const states = guideTranslationStates(guideKeysInForce(sources, new Map(), known), rows);
@@ -54,8 +57,8 @@ export function createGuideTextDemo(guide: (name: string) => Promise<{ id: strin
     if (init?.method !== 'POST' && body.view === 'overview') return Response.json(await overview(language));
     if (init?.method === 'POST' && body.action === 'fill' && body.operator === undefined) {
       // Every guide's drafts where nothing is stored, for the record's English (and the open guides' own).
-      const [drafts, sources, names] = await Promise.all([load(language), import('@/lib/i18n/guide-drafts/sources.json').then(module => module.default as GuideDraftFile),
-        import('@/lib/i18n/guide-drafts/operators.json').then(module => module.default as Record<string, string>)]);
+      const [drafts, sources, names] = await Promise.all([load(language), shipped<GuideDraftFile>('sources.json'),
+        shipped<Record<string, string>>('operators.json')]);
       let written = 0;
       for (const [id, keys] of guideKeysInForce(sources, new Map(), known)) {
         const rows = [...stored.get(`${language}:${id}`) ?? []];

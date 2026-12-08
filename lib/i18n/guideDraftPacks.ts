@@ -17,13 +17,11 @@ type ReadOptions = Parameters<typeof readShippedFile>[2];
 const draftFile = (name: string, options?: ReadOptions) =>
   readShippedFile<GuideDraftFile>(`lib/i18n/guide-drafts/${name}`, `_guide-drafts/${name}`, options);
 
+/** A starter language's drafts (every one ships them: test-guide-text.ts), or null for any other
+ *  language. Throws when they cannot be read, so Admin says so rather than showing no drafts. */
 export async function guideDrafts(lang: string, options?: ReadOptions): Promise<GuideDraftFile | null> {
   if (!STARTER_LANGUAGES.includes(lang)) return null;
-  try {
-    return await draftFile(`${lang}.json`, options);
-  } catch {
-    return null;
-  }
+  return draftFile(`${lang}.json`, options);
 }
 
 export async function guideSources(options?: ReadOptions): Promise<GuideDraftFile> {

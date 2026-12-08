@@ -120,6 +120,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (contentTranslationsMissing(error)) {
       return req.method === 'GET' ? res.json({ available: false } satisfies Partial<GuideTranslationDocument | GuideOverview>) : res.status(503).json({ error: 'The guide translation table is not in this database yet.' });
     }
+    // The drafts come from the Worker's static files (guideDraftPacks.ts): say which part failed.
+    if (error instanceof Error && error.message.includes('_guide-drafts/')) return res.status(503).json({ error: `The AI drafts could not be read (${error.message}).` });
     return res.status(503).json({ error: 'Guide storage is unavailable.' });
   }
 }
