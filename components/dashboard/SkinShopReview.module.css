@@ -12,17 +12,24 @@
 .panel h3 { padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
 .panel p { margin-top: 8px; }
 .prices, .rotations, .batches { margin: 0; padding: 0; list-style: none; }
-.prices > li { grid-template-columns: auto minmax(0, 1fr) auto; }
-.rotations > li { grid-template-columns: minmax(0, 1fr) auto; }
-.prices > li, .rotations > li {
+/* Prices are picture cards, framed as the reader's Skin planner frames an outfit: the whole
+   illustration at 4:5. A price with no art holds its owner's face in the same frame. */
+.prices { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 16px 12px; padding-block-start: 12px; }
+.prices > li { display: grid; grid-template-rows: auto 1fr auto; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.outfit { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-control); background: var(--well); line-height: 0; }
+.outfit > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.priceText { display: grid; align-content: start; gap: 2px; font-size: 0.8rem; color: var(--text-dim); }
+.priceText strong { font-size: 0.95rem; font-weight: 600; color: var(--text-bright); }
+.priceLink { justify-self: start; gap: 6px; }
+.rotations > li {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding: 4px 0;
   overflow-wrap: anywhere;
 }
-.prices > li + li, .rotations > li + li { border-top: 1px solid var(--line-soft); }
-.prices a { gap: 6px; }
+.rotations > li + li { border-top: 1px solid var(--line-soft); }
 .rotations > li { align-items: start; }
 .rotations details { grid-area: 1 / 1 / 2 / -1; }
 .rotations > li > a { grid-area: 1 / 2 / 2 / 3; }

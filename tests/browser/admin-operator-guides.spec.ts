@@ -4,7 +4,7 @@ import { expectAdminView, openAdmin } from './admin-shell';
 
 const roster: GuideRosterRow[] = [
   { name: 'Surtr', rarity: 6, class: 'Guard' },
-  { name: 'Amiya', rarity: 5, class: 'Caster' },
+  { name: 'Amiya', rarity: 5, class: 'Caster', edited: 2 },
   { name: 'Kroos', rarity: 3, class: 'Sniper' },
 ];
 const skill = (index: number, name: string, text: string): GuideField => ({
@@ -46,6 +46,13 @@ for (const theme of ['dark', 'light']) {
     await view.getByRole('group', { name: 'Class' }).getByRole('button', { name: 'Caster' }).click();
     await expect(faces).toHaveText(['Amiya']);
     await view.getByRole('group', { name: 'Class' }).getByRole('button', { name: 'Caster' }).click();
+    // An operator whose skills carry an edit is marked, for every editor, and can be listed alone.
+    await expect(faces.filter({ hasText: 'Amiya' })).toHaveAccessibleDescription('2 edited skills');
+    await expect(faces.filter({ hasText: 'Surtr' })).toHaveAccessibleDescription('');
+    const editedOnly = view.getByRole('checkbox', { name: 'Edited only (1)' });
+    await editedOnly.check();
+    await expect(faces).toHaveText(['Amiya']);
+    await editedOnly.uncheck();
     await view.getByRole('searchbox', { name: 'Search operators' }).fill('sur');
     await expect(faces).toHaveText(['Surtr']);
     await faces.first().click();
@@ -109,6 +116,12 @@ for (const theme of ['dark', 'light']) {
     expect(await washes()).toBe(1);
     await expect(toast.getByRole('link', { name: 'View live' })).toHaveAttribute('href', /\/operators\/Surtr/);
     await expect(first.getByText('Edited')).toBeVisible();
+    // The picker's mark follows the server's answer.
+    await expect(faces.filter({ hasText: 'Surtr' })).toHaveAccessibleDescription('1 edited skill');
+    await expect(view.getByRole('checkbox', { name: 'Edited only (2)' })).toBeEnabled();
+    // The recents row marks it too: in an unfiltered picker that row may be all that shows of it.
+    await view.getByRole('searchbox', { name: 'Search operators' }).fill('');
+    await expect(view.getByRole('button', { name: 'Surtr, recently opened' })).toHaveAccessibleDescription('1 edited skill');
     // A second publish is marked like the first.
     await explanation.fill('Her burst for bosses and elites.');
     await publish.click();

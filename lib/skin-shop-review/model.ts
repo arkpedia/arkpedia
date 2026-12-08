@@ -17,8 +17,11 @@ export interface ShopReviewCandidate {
   collections: SkinCollection[];
 }
 
+/** A price as the review lists it, with the outfit's art where the release has it. */
+export type ShopReviewPrice = ShopReviewCandidate['prices'][number] & { image?: string | null };
+
 export interface ShopReviewStatus {
-  candidate: Omit<ShopReviewCandidate, 'catalogue' | 'collections'> | null;
+  candidate: (Omit<ShopReviewCandidate, 'catalogue' | 'collections' | 'prices'> & { prices: ShopReviewPrice[] }) | null;
   liveId: string | null;
   publishAt: number | null;
   held: boolean;
@@ -41,9 +44,16 @@ export function nextZurichNoon(at: number): number {
   return localNoon - (offset[1] === '+' ? 1 : -1) * (+offset[2] * 60 + +offset[3]) * 60_000;
 }
 
+/**
+ * What Admin's review is sent: the candidate without its catalogue, which is every priced
+ * outfit's full record. Each price keeps the one thing the review draws from that record,
+ * the outfit's art, matched by operator and outfit name as the prices were made.
+ */
 export function reviewStatus(candidate: ShopReviewCandidate | null, liveId: string | null, publishAt: number | null, held: boolean): ShopReviewStatus {
+  const art = new Map(candidate?.catalogue.map(skin => [`${skin.operator}\n${skin.name}`, skin.image]));
   return {
-    candidate: candidate && { id: candidate.id, preparedAt: candidate.preparedAt, prices: candidate.prices, entries: candidate.entries },
+    candidate: candidate && { id: candidate.id, preparedAt: candidate.preparedAt, entries: candidate.entries,
+      prices: candidate.prices.map(price => ({ ...price, image: art.get(`${price.operator}\n${price.name}`) ?? null })) },
     liveId, publishAt, held,
   };
 }

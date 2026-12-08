@@ -49,6 +49,10 @@ async function screenshot(dialog: Locator, info: TestInfo, id: string) {
 
 for (const { id, background, theme, room, assistant } of references) {
   test(`${id} home preview keeps its room, HUD and artwork`, async ({ page }, info) => {
+    // A whole home screen on a software GPU: the scene alone is allowed 20 s below, and a
+    // passing run on a shared CI runner has taken 19 s. The default 30 s left no room for
+    // the rest, so a slow machine failed a preview that had drawn correctly.
+    test.setTimeout(90_000);
     const failures: string[] = [];
     page.on('response', response => {
       if (response.status() >= 400 && new URL(response.url()).pathname.startsWith('/event-preview/')) failures.push(response.url());

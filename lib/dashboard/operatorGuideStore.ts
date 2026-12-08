@@ -13,6 +13,15 @@ export async function readGuideEdits(db: D1Database, id: string): Promise<GuideE
 
 export interface GuideChange { operatorId: string; field: string; customized: boolean; actor: string; updatedAt: string }
 
+/** How many skills each operator has a mastery edit in force for, by operator id. A field
+ *  restored to its source keeps its row with no value, and is not counted; neither is a
+ *  guide video's caption (`video:…`), which the Videos view edits. */
+export async function editedGuideCounts(db: D1Database): Promise<Map<string, number>> {
+  const { results } = await db.prepare(`SELECT operator_id AS id, COUNT(*) AS fields FROM operator_guide_edits
+    WHERE value_json IS NOT NULL AND field NOT LIKE 'video:%' GROUP BY operator_id`).all<{ id: string; fields: number }>();
+  return new Map(results.map(row => [row.id, row.fields]));
+}
+
 /** The guide fields last published or restored, newest first: Admin's overview feed. */
 export async function recentGuideChanges(db: D1Database, limit: number): Promise<GuideChange[]> {
   const { results } = await db.prepare(`SELECT operator_id AS operatorId, field, value_json IS NOT NULL AS customized,

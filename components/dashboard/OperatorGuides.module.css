@@ -18,6 +18,10 @@
 .face { display: grid; justify-items: center; gap: 4px; width: 100%; padding: 0; cursor: pointer; color: var(--text-dim); }
 .faceArt { display: block; overflow: hidden; border-radius: var(--radius-control); background: var(--well); line-height: 0; outline: 2px solid transparent; outline-offset: 1px; }
 .faceArt img { display: block; width: 100%; height: auto; }
+/* How many of the operator's skills carry an edit, on the face's corner. */
+/* A face and its mark. In the recents row the box is the face's own size. */
+.faceItem { position: relative; display: block; }
+.faceEdited { position: absolute; top: -3px; inset-inline-end: -1px; display: grid; place-items: center; box-sizing: border-box; min-width: 18px; height: 18px; padding-inline: 4px; border: 1px solid var(--teal); border-radius: var(--radius-control); background: var(--panel); font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600; line-height: 1; color: var(--teal); pointer-events: none; }
 .faceName { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; max-width: 100%; font-size: 0.68rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .face:hover { color: var(--text-bright); }
 .face:hover .faceArt, .recentFace:hover { outline: 2px solid color-mix(in srgb, var(--teal) 55%, transparent); outline-offset: 1px; }

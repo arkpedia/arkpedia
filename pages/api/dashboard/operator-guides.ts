@@ -5,9 +5,31 @@ import { operatorHref } from '@/lib/operators/operatorHref';
 import type { Operator } from '@/lib/operators/operatorTypes';
 import { publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
 import { guideFields, guideOperator, guideRoster, validGuideValue } from '@/lib/dashboard/operatorGuide';
-import { readGuideEdits, saveGuideEdit } from '@/lib/dashboard/operatorGuideStore';
+import { editedGuideCounts, readGuideEdits, saveGuideEdit } from '@/lib/dashboard/operatorGuideStore';
+import { communityOperators } from '@/lib/community/catalogues';
+import type { D1Database } from '@cloudflare/workers-types';
 
 export const config = { api: { bodyParser: { sizeLimit: '192kb' } } };
+
+/**
+ * Edited field counts by operator name, for the picker's marks. The table names an operator
+ * by id, so the published catalogue supplies the name. Either read failing costs the marks
+ * and not the picker.
+ */
+async function editedByName(db: D1Database): Promise<Map<string, number>> {
+  try {
+    const counts = await editedGuideCounts(db);
+    if (!counts.size) return new Map();
+    const names = new Map<string, number>();
+    for (const op of await communityOperators()) {
+      const fields = op.charIds.reduce((sum, id) => sum + (counts.get(id) ?? 0), 0);
+      if (fields) names.set(op.name, fields);
+    }
+    return names;
+  } catch {
+    return new Map();
+  }
+}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const session = await dashboardRequest(req, res);
@@ -22,7 +44,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       const list = await readPublishedContentPageProps<{ operators: Parameters<typeof guideRoster>[0] }>('/operators');
       if (!Array.isArray(list?.operators)) return res.status(503).json({ error: 'The operator list is unavailable.' });
-      return res.json(guideRoster(list.operators));
+      return res.json(guideRoster(list.operators, await editedByName(db)));
     } catch {
       return res.status(503).json({ error: 'The operator list is unavailable.' });
     }

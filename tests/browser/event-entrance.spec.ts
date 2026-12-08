@@ -311,12 +311,17 @@ void main(){gl_Position=mat4(hlslcc_mtx4x4unity_MatrixVP[0],hlslcc_mtx4x4unity_M
   const fragment = `#version 300 es
 uniform vec4 _Tint; uniform vec2 _Offset; out vec4 result;
 void main(){result=vec4(_Tint.r,_Offset.x,0.0,1.0);}`;
-  await page.route('**/event-transitions/**/scene.json', route => route.fulfill({ json: { ...scene, nodes: [
+  // The red channel is the animated `_Tint`: the node sets it to 0 and the shared material to
+  // 1, so a value between the two proves the curve drives it. The curve stays inside that band
+  // for the whole scene (0.25 rising to 0.5) and the scene outlasts the test, so the reading
+  // does not depend on how long a busy machine took to reach it. Keyed 0 to 1 over 4 s, the
+  // upper bound was a three-second deadline in disguise.
+  await page.route('**/event-transitions/**/scene.json', route => route.fulfill({ json: { ...scene, duration: 30, nodes: [
     { ...transform, rectMask: true, maskSoftness: [80, 80] },
     { ...transform, name: 'art', parent: 0, size: [800, 800], localPosition: [0, 0, 0],
       uniforms: { _Tint: [0, 0, 0, 1], _Offset: [.75, 0, 0, 0] },
       image: { texture: null, rect: { x: 0, y: 0, width: 1, height: 1 }, offset: { x: 0, y: 0 }, spriteSize: [1, 1], border: [0, 0, 0, 0], color: [1, 1, 1, 1], material: 0, type: 0, preserveAspect: false, fill: 1, fillMethod: 0, clockwise: true, origin: 0 } },
-  ], curves: [{ node: 1, property: 'uniforms._Tint.0', keys: [[0, 0, .25, .25, 0, 1/3, 1/3], [4, 1, .25, .25, 0, 1/3, 1/3]] }],
+  ], curves: [{ node: 1, property: 'uniforms._Tint.0', keys: [[0, .25, .25/30, .25/30, 0, 1/3, 1/3], [30, .5, .25/30, .25/30, 0, 1/3, 1/3]] }],
   shaders: [{ name: 'native buffer/mask fixture', vertex, fragment, defaults: {}, samplers: {}, blend: [{ name: '<noninit>', val: 5 }, { name: '<noninit>', val: 10 }] }],
   materials: [{ name: 'shared material', shader: 0, values: { _Tint: [1, 0, 0, 1] }, textures: {} }],
   } }));
@@ -332,7 +337,7 @@ void main(){result=vec4(_Tint.r,_Offset.x,0.0,1.0);}`;
     });
   }));
   expect(pixels.error).toBe(0);
-  expect(pixels.center[0]).toBeGreaterThan(20); expect(pixels.center[0]).toBeLessThan(200);
+  expect(pixels.center[0]).toBeGreaterThan(50); expect(pixels.center[0]).toBeLessThan(140);
   expect(pixels.center[1]).toBeCloseTo(191, -1);
   expect(pixels.edge[1]).toBeGreaterThan(20); expect(pixels.edge[1]).toBeLessThan(pixels.center[1] - 30);
   expect(pixels.outside.slice(0, 3)).toEqual([0, 0, 0]);

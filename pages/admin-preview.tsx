@@ -305,7 +305,10 @@ function createSampleRequest(): typeof fetch {
           const list = await publicPageProps<{ operators?: Parameters<typeof guideRoster>[0] }>('/operators');
           roster = Array.isArray(list?.operators) ? guideRoster(list.operators) : null;
         }
-        return roster ? Response.json(roster) : Response.json({ error: 'The operator list is unavailable.' }, { status: 503 });
+        if (!roster) return Response.json({ error: 'The operator list is unavailable.' }, { status: 503 });
+        // The marks come from what was edited in this tab.
+        const edited = new Map([...guides].map(([name, guide]) => [name, guide.fields.filter(field => field.customized && field.source.kind === 'mastery').length]));
+        return Response.json(roster.map(row => (edited.get(row.name) ? { ...row, edited: edited.get(row.name) } : row)));
       }
       const name = url.searchParams.get('operator') ?? '';
       if (!name) return Response.json({ error: 'Operator name is required.' }, { status: 400 });

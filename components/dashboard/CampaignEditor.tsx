@@ -61,6 +61,25 @@ const TEXT = {
 
 const PLACEMENT_LABEL = { header: 'Page and mobile menu', home: 'Homepage', support: 'Support page (Page artwork)' } as const;
 
+/** Where a campaign's group sits in the rail. A group this list does not name (a newer
+ *  server's) goes before the ended ones, never after them. */
+const GROUP_ORDER = ['Live now', 'Up next', 'Waiting for Global dates', 'Drafts', 'Paused'];
+function groupRank(group?: string): number {
+  if (group === 'Ended') return GROUP_ORDER.length + 1;
+  const at = GROUP_ORDER.indexOf(group ?? '');
+  return at < 0 ? GROUP_ORDER.length : at;
+}
+
+const campaignIds = (catalog: Catalog) => [...new Set([...catalog.base.map(c => c.id), ...catalog.edits.filter(e => e.campaign).map(e => e.id)])];
+/** The rail's campaigns in the order an editor works: what runs now, what comes, what is
+ *  being written, and last what is over. */
+function railRecords(catalog: Catalog): SponsorCampaign[] {
+  return campaignIds(catalog).map(id => catalog.edits.find(e => e.id === id)?.campaign ?? catalog.base.find(c => c.id === id)!)
+    .map((campaign, index) => ({ campaign, index }))
+    .sort((a, b) => groupRank(catalog.groups[a.campaign.id]) - groupRank(catalog.groups[b.campaign.id]) || a.index - b.index)
+    .map(row => row.campaign);
+}
+
 function groupTone(group?: string): PillTone {
   const lower = group?.toLowerCase() ?? '';
   if (lower.includes('live')) return 'live';
@@ -135,14 +154,14 @@ export default function CampaignEditor({ initial, historyId, historyTarget }: {
   const [catalog, setCatalog] = useState(initial);
   // The campaign whose save the server last accepted: its bar says Saved until the next edit.
   const [landed, setLanded] = useState('');
-  const [selected, select] = useState(historyTarget?.id ?? historyId ?? initial.base[0]?.id ?? '');
+  const [selected, select] = useState(() => historyTarget?.id ?? historyId ?? railRecords(initial)[0]?.id ?? '');
   const [draft, setDraft] = useState<SponsorCampaign>(blank);
   const [draftKey, setDraftKey] = useState(0);
   const [formDirty, setFormDirty] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState('');
-  const ids = [...new Set([...catalog.base.map(c => c.id), ...catalog.edits.filter(e => e.campaign).map(e => e.id)])];
-  const records = ids.map(id => catalog.edits.find(e => e.id === id)?.campaign ?? catalog.base.find(c => c.id === id)!);
+  const ids = campaignIds(catalog);
+  const records = railRecords(catalog);
   const source = catalog.base.find(c => c.id === selected);
   const edit = catalog.edits.find(e => e.id === selected);
   const [message, setMessage] = useState('');

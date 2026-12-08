@@ -28,7 +28,14 @@ test('review nightly CN prices, hold, resume and publish a candidate', async ({ 
   await expect(heading).toBeVisible();
   await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
   const review = page.getByRole('region', { name: 'Skin Planner release' });
-  await expect(review.getByText('Tragodia · 真我自扼')).toBeVisible();
+  // A price is a picture card: the outfit's own art where the release has it, its owner's
+  // face where it has none.
+  const prices = review.getByRole('region', { name: /CN outfit prices/ }).getByRole('listitem');
+  const withArt = prices.filter({ has: page.getByRole('link', { name: 'Tragodia · 真我自扼, 21 OP. Open price source' }) });
+  await expect(withArt).toContainText('Tragodia');
+  await expect(withArt.locator('img').first()).toHaveAttribute('src', /six-star-skins\/Tragodia/);
+  const withFace = prices.filter({ has: page.getByRole('link', { name: /^Horn · / }) });
+  await expect(withFace.locator('img').first()).toHaveAttribute('src', /star-icons\/Horn/);
   await expect(review.getByText('Scheduled', { exact: true })).toBeVisible();
   await expect(review.locator('time')).toContainText('12:00 Zurich time');
   await review.getByText('Yet Another Wave · 2 batches').click();

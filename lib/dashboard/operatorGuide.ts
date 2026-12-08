@@ -1,3 +1,4 @@
+import { operatorRelease, type ReleaseOperator } from '../operators/operatorAvailability';
 import { getSkillIconPath } from '../operators/operatorIconPaths';
 import { getSkillList, type GuideEntry, type Operator, type Skill, type SkillRecommendationEntry } from '../operators/operatorTypes';
 
@@ -21,7 +22,15 @@ export interface GuideSkillContext {
 /** The operator a guide document belongs to, for the editor's header art. */
 export interface GuideOperator { rarity: number | null; class: string | null; branch: string | null; faction: string | null }
 /** One row of the editor's operator picker. */
-export interface GuideRosterRow { name: string; rarity: number | null; class: string | null }
+export interface GuideRosterRow {
+  name: string; rarity: number | null; class: string | null;
+  /** How many of the operator's skills carry a mastery edit. Absent where none does, and
+   *  from a roster an older deployment answered with. */
+  edited?: number;
+  /** When the operator was or will be released, in ms: the picker's order, newest first.
+   *  Absent for a record with no release date. */
+  released?: number;
+}
 export interface GuideField {
   key: string;
   title: string;
@@ -48,8 +57,12 @@ export const guideOperator = (op: Pick<Operator, 'rarity' | 'class' | 'branch' |
   ({ rarity: op.rarity, class: op.class, branch: op.branch, faction: op.faction });
 
 /** The picker's rows from the published operator list, which carries each operator's class. */
-export function guideRoster(operators: readonly { name: string; rarity: number | null; class: string | null }[]): GuideRosterRow[] {
-  return operators.map(op => ({ name: op.name, rarity: op.rarity, class: op.class }));
+export function guideRoster(operators: readonly ({ name: string; rarity: number | null; class: string | null } & ReleaseOperator)[], edited?: ReadonlyMap<string, number>): GuideRosterRow[] {
+  return operators.map(op => {
+    const fields = edited?.get(op.name);
+    const released = operatorRelease(op)?.at;
+    return { name: op.name, rarity: op.rarity, class: op.class, ...(released !== undefined && { released }), ...(fields && { edited: fields }) };
+  });
 }
 
 export function guideFields(op: Operator, edits: GuideEdit[]): GuideField[] {

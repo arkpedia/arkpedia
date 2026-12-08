@@ -5,19 +5,22 @@
       "operator": "Swire the Elegant Wit",
       "name": "盛世之象",
       "op": 18,
-      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E5%90%88%E4%BD%9C%E6%AC%BE#%E7%9B%9B%E4%B8%96%E4%B9%8B%E8%B1%A1"
+      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E5%90%88%E4%BD%9C%E6%AC%BE#%E7%9B%9B%E4%B8%96%E4%B9%8B%E8%B1%A1",
+      "image": "/six-star-skins/Swire%20the%20Elegant%20Wit%20-%20%E7%9B%9B%E4%B8%96%E4%B9%8B%E8%B1%A1.webp"
     },
     {
       "operator": "Blaze the Igniting Spark",
       "name": "夜行烛火",
       "op": 18,
-      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E5%90%88%E4%BD%9C%E6%AC%BE#%E5%A4%9C%E8%A1%8C%E7%83%9B%E7%81%AB"
+      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E5%90%88%E4%BD%9C%E6%AC%BE#%E5%A4%9C%E8%A1%8C%E7%83%9B%E7%81%AB",
+      "image": "/six-star-skins/Blaze%20the%20Igniting%20Spark%20-%20%E5%A4%9C%E8%A1%8C%E7%83%9B%E7%81%AB.webp"
     },
     {
       "operator": "Tragodia",
       "name": "真我自扼",
       "op": 21,
-      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E9%94%99%E4%BD%8D%E5%B7%A1%E7%A4%BC#%E7%9C%9F%E6%88%91%E8%87%AA%E6%89%BC"
+      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E9%94%99%E4%BD%8D%E5%B7%A1%E7%A4%BC#%E7%9C%9F%E6%88%91%E8%87%AA%E6%89%BC",
+      "image": "/six-star-skins/Tragodia%20-%20%E7%9C%9F%E6%88%91%E8%87%AA%E6%89%BC.webp"
     },
     {
       "operator": "SilverAsh the Reignfrost",
@@ -35,13 +38,15 @@
       "operator": "Leto",
       "name": "来日欢歌",
       "op": 18,
-      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E9%94%99%E4%BD%8D%E5%B7%A1%E7%A4%BC#%E6%9D%A5%E6%97%A5%E6%AC%A2%E6%AD%8C"
+      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E9%94%99%E4%BD%8D%E5%B7%A1%E7%A4%BC#%E6%9D%A5%E6%97%A5%E6%AC%A2%E6%AD%8C",
+      "image": "/five-star-skins/Leto%20-%20%E6%9D%A5%E6%97%A5%E6%AC%A2%E6%AD%8C.webp"
     },
     {
       "operator": "Shu",
       "name": "源远流长",
       "op": 21,
-      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E5%90%88%E4%BD%9C%E6%AC%BE#%E6%BA%90%E8%BF%9C%E6%B5%81%E9%95%BF"
+      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E5%90%88%E4%BD%9C%E6%AC%BE#%E6%BA%90%E8%BF%9C%E6%B5%81%E9%95%BF",
+      "image": "/six-star-skins/Shu%20-%20%E6%BA%90%E8%BF%9C%E6%B5%81%E9%95%BF.webp"
     },
     {
       "operator": "Horn",
@@ -65,13 +70,15 @@
       "operator": "Record Keeper",
       "name": "The Lands Illuminated",
       "op": 18,
-      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/0011-%E9%9F%B5%E7%B3%BB%E5%88%97#%E7%85%A7%E5%AF%B0%E7%80%9B"
+      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/0011-%E9%9F%B5%E7%B3%BB%E5%88%97#%E7%85%A7%E5%AF%B0%E7%80%9B",
+      "image": "https://raw.githubusercontent.com/arkpedia/arkpedia-skin-assets/a3be6fb9c2c1254eae9f1952ff606fa9bcb24584/five-star-skins/Record%20Keeper%20-%20The%20Lands%20Illuminated.webp"
     },
     {
       "operator": "Mantra",
       "name": "万籁俱寂",
       "op": 18,
-      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E9%94%99%E4%BD%8D%E5%B7%A1%E7%A4%BC#%E4%B8%87%E7%B1%81%E4%BF%B1%E5%AF%82"
+      "source": "https://prts.wiki/w/%E6%97%B6%E8%A3%85%E5%9B%9E%E5%BB%8A/%E9%94%99%E4%BD%8D%E5%B7%A1%E7%A4%BC#%E4%B8%87%E7%B1%81%E4%BF%B1%E5%AF%82",
+      "image": "/six-star-skins/Mantra%20-%20%E4%B8%87%E7%B1%81%E4%BF%B1%E5%AF%82.webp"
     }
   ],
   "entries": [
