@@ -518,7 +518,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
           <div className="roster-filter-row">
           <StyledSelect multiple className="roster-branch" label="Filter by subclass" value={branchValues}
             onChange={values => setBranchFilter(values.join(',') || 'all')} placeholder="All subclasses"
-            options={branches.map(branch => ({ value: branch, label: branch, group: operators.find(op => op.branch === branch)?.class ?? '' }))
+            options={branches.map(branch => ({ value: branch, label: official.branchName(branch), group: operators.find(op => op.branch === branch)?.class ?? '' }))
               .sort((a, b) => classes.indexOf(a.group) - classes.indexOf(b.group) || a.label.localeCompare(b.label))}
             renderOption={option => <>{getBranchIconPath(option.value) && <span aria-hidden="true"><OperatorGameIcon src={getBranchIconPath(option.value)!} label={option.label} size={20} /></span>}<span>{option.label}</span></>} />
 
@@ -642,7 +642,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                             <OperatorGameIcon src={getClassIconPath(op.class)!} label={op.class} size={16} />
                           )}
                           {op.branch && getBranchIconPath(op.branch) && (
-                            <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={op.branch} size={16} />
+                            <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} />
                           )}
                           {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
                         </p>

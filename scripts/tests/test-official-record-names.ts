@@ -23,28 +23,33 @@ const SOURCE: OfficialNamesSource = {
   outfits: { 'char_002_amiya@winter#1': { name: 'Winter Holiday', model: 'Amiya', ja: '冬の休日', ko: '겨울 휴가', 'zh-CN': '寒假' } },
   branches: { Marksman: { id: 'fastshot', ja: '速射手', ko: '명사수', 'zh-CN': '速射手' } },
 };
+/* The site's own outfit records (data/skins.json): its English name for an outfit can differ from the client's. */
+const SITE_OUTFITS = [{ name: 'Winter Holiday Nya', model: 'Amiya', skinId: 'char_002_amiya@winter#1' }, { name: 'No Id', model: 'Amiya' }];
 
 test('only the languages with an official client have names, and each reads its own', () => {
   assert.deepEqual(OFFICIAL_NAME_LANGUAGES, ['ja', 'ko', 'zh-CN']);
   assert.deepEqual(['ja', 'ko', 'zh-CN', 'zh-TW', 'en', 'fr', 'toString'].map(officialNameLanguage), ['ja', 'ko', 'zh-CN', null, null, null, null]);
-  const ja = officialNameSlice(SOURCE, 'ja');
+  const ja = officialNameSlice(SOURCE, 'ja', SITE_OUTFITS);
   assert.deepEqual(ja, {
     version: 1, lang: 'ja',
     operators: { Amiya: 'アーミヤ', Blitz: 'Blitz' },
     outfits: { 'char_002_amiya@winter#1': '冬の休日' },
+    // The same outfit by the site's own key and English name (not the client's), for records
+    // that carry no skin id.
+    outfitNames: { 'Amiya / Winter Holiday Nya': '冬の休日' },
     branches: { Marksman: '速射手' },
   }, 'an operator the JP client lacks is left out, so the site prints English');
-  assert.equal(officialNameSlice(SOURCE, 'zh-CN').operators['Only On CN'], '仅国服', 'trimmed');
+  assert.equal(officialNameSlice(SOURCE, 'zh-CN', SITE_OUTFITS).operators['Only On CN'], '仅国服', 'trimmed');
   // Outfits are keyed by their skin id, which the site's outfit records carry; an operator's and
   // a branch's game id stays in the data.
-  const ko = JSON.stringify(officialNameSlice(SOURCE, 'ko'));
+  const ko = JSON.stringify(officialNameSlice(SOURCE, 'ko', SITE_OUTFITS));
   for (const id of ['char_457_blitz', 'fastshot']) assert.ok(!ko.includes(id), id);
 });
 
 test('no names file is empty slices, and a file of another shape fails the build', () => {
-  assert.deepEqual(officialNameSlice(null, 'ko'), { version: 1, lang: 'ko', operators: {}, outfits: {}, branches: {} });
+  assert.deepEqual(officialNameSlice(null, 'ko', SITE_OUTFITS), { version: 1, lang: 'ko', operators: {}, outfits: {}, outfitNames: {}, branches: {} });
   for (const broken of [{}, { version: 2, operators: {}, outfits: {}, branches: {} }, { version: 1, operators: [], outfits: {}, branches: {} }]) {
-    assert.throws(() => officialNameSlice(broken as unknown as OfficialNamesSource, 'ja'), /official-names\.json is not/);
+    assert.throws(() => officialNameSlice(broken as unknown as OfficialNamesSource, 'ja', SITE_OUTFITS), /official-names\.json is not/);
   }
 });
 
@@ -59,8 +64,10 @@ test('the builder writes one file per language, empty while the data has no name
     assert.match(run(), /not in this data yet/);
     assert.deepEqual(read('ja').operators, {});
     fs.writeFileSync(path.join(root, 'data/official-names.json'), JSON.stringify(SOURCE));
+    assert.throws(run, 'names without the site\'s outfit records fail the build');
+    fs.writeFileSync(path.join(root, 'data/skins.json'), JSON.stringify(SITE_OUTFITS));
     run();
-    for (const lang of OFFICIAL_NAME_LANGUAGES) assert.deepEqual(read(lang), officialNameSlice(SOURCE, lang));
+    for (const lang of OFFICIAL_NAME_LANGUAGES) assert.deepEqual(read(lang), officialNameSlice(SOURCE, lang, SITE_OUTFITS));
     assert.ok(!fs.existsSync(path.join(root, 'public/official-names-zh-TW.json')), 'no client, no file');
     fs.writeFileSync(path.join(root, 'data/official-names.json'), JSON.stringify({ version: 1 }));
     assert.throws(run);
@@ -72,7 +79,7 @@ test('the browser reads the release\'s file, then the deployment\'s, then keeps 
   assert.equal(contentUrl(officialNamesPath('ja'), release), releaseUrl);
   assert.equal(contentUrl(officialNamesPath('zh-CN'), release), `${release.baseUrl}/public/official-names-zh-CN.json`);
   assert.equal(contentUrl('/official-names-zh-TW.json', release), '/official-names-zh-TW.json', 'no such file is published');
-  const slice = officialNameSlice(SOURCE, 'ja');
+  const slice = officialNameSlice(SOURCE, 'ja', SITE_OUTFITS);
   const answer = (url: string, from: Record<string, unknown>) => {
     const body = from[url];
     if (body === undefined) return { ok: false, status: 404, json: async () => ({}) };
@@ -91,7 +98,7 @@ test('the browser reads the release\'s file, then the deployment\'s, then keeps 
   assert.deepEqual((await loads({ [releaseUrl]: 'html', '/official-names-ja.json': slice })).found, slice);
   // Nothing anywhere, or another language's file: English, one request each, no retry.
   assert.deepEqual(await loads({}), { found: null, requests: [releaseUrl, '/official-names-ja.json'] });
-  assert.equal((await loads({ [releaseUrl]: officialNameSlice(SOURCE, 'ko'), '/official-names-ja.json': 'html' })).found, null);
+  assert.equal((await loads({ [releaseUrl]: officialNameSlice(SOURCE, 'ko', SITE_OUTFITS), '/official-names-ja.json': 'html' })).found, null);
   assert.deepEqual((await loads({}, '/official-names-ja.json')).requests, ['/official-names-ja.json'], 'no release: one request');
 });
 

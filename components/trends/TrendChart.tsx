@@ -4,6 +4,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { placePortraits } from '@/lib/trends/chartLayout';
 import { logScale, logTicks, type PlotAxis, type PlotNoun, type PlotPoint } from '@/lib/trends/plot';
 import css from './Trends.module.css';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const position = (value: number, min: number, max: number) => (value - min) / (max - min);
 const percent = (fraction: number) => `${fraction * 100}%`;
@@ -121,6 +122,7 @@ const allowsMotion = () => typeof window !== 'undefined' && !window.matchMedia('
 const initialPlot = { width: 606, height: 310 };
 
 export default function TrendChart({ points, x, y, noun, selected, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey }: Props) {
+  const officialNames = useOfficialRecordNames();
   const sorted = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y ||
     a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), [points]);
   const groups = useMemo(() => {
@@ -404,7 +406,8 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
         </span>)}
         {markerOrder.map(({ point, members, pinned, name: key, id: stable, x: horizontal, y: vertical }) => {
           const grouped = members.length > 1;
-          const { id, name, icon } = point;
+          const { id, icon } = point;
+          const name = officialNames.operatorName(point.name);
           const label = model.labels.get(key);
           const isSelected = selected === id;
           const reserved = model.labels.has(key);

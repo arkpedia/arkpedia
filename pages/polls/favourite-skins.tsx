@@ -22,6 +22,7 @@ import {withContentPage} from '@/lib/content/server';
 import type {PollSkin} from '@/lib/polls/skin-poll';
 import {useSkinRatingResults,useSkinRatings} from '@/lib/polls/useSkinRatings';
 import styles from '@/components/community/SkinRatings.module.css';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {skins:PollSkin[]}
 const defaults={q:'',view:'vote',rated:'all',ratedOrder:'desc',tierSize:'full',skin:'',group:'skins',display:'podium',resultsQ:'',sort:'score',order:'desc',weighted:'on',detail:''};
@@ -31,6 +32,7 @@ export default function FavouriteSkins(props:Props){
   return <PollGate id="favourite-skins">{policy => <SkinRatings policy={policy} key={remote?.user.id??'guest'} {...props} owner={remote?.user.id??null} accountLoading={status==='loading'}/>}</PollGate>;
 }
 function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPoll;owner:string|null;accountLoading:boolean}){
+  const officialNames = useOfficialRecordNames();
   const toolbar=useRef<HTMLDivElement>(null);
   const tiers=useRef<HTMLDivElement>(null);
   const tierOpener=useRef<{id:string;button:HTMLButtonElement}|null>(null);
@@ -94,9 +96,9 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
       data-skin-id={tierList?skin.id:undefined} onClick={event=>{
         tierOpener.current=tierList?{id:skin.id,button:event.currentTarget}:null;
         set({skin:skin.id});
-      }} aria-haspopup="dialog" aria-label={`Rate ${skin.name} by ${skin.operator}`}>
+      }} aria-haspopup="dialog" aria-label={`Rate ${officialNames.outfitName({ name: skin.name, model: skin.operator })} by ${officialNames.operatorName(skin.operator)}`}>
       <div className={styles.art}>{skin.image?<ResponsiveSkinArtwork src={skin.image} alt="" width={220} height={220} sizes={imageSizes}/>:<span className={`art-placeholder ${styles.missing}`}>Artwork unavailable</span>}</div>
-      <span className={styles.skinCopy}><strong>{skin.name}</strong><small>{skin.operator}</small>{status&&<span className={styles.ownRating}>{status}</span>}</span>
+      <span className={styles.skinCopy}><strong>{officialNames.outfitName({ name: skin.name, model: skin.operator })}</strong><small>{officialNames.operatorName(skin.operator)}</small>{status&&<span className={styles.ownRating}>{status}</span>}</span>
     </button>;
   };
   return <>
@@ -140,9 +142,9 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
           {results&&<SkinRatingResults ownRatings={owner&&ready?saved:null} skins={skins} result={ranking.result} error={ranking.error} onRetry={ranking.retry} filters={filters} onChange={patch=>{hold.capture();set(patch);}}/>}
         </section>
       </div>
-      {!results&&selected&&<ImportDialog title={selected.name} className={styles.ratingDialog} dismissible={!zooming} onClose={closeSkin} actions={!zooming&&<button className="ghost btn-sm" onClick={closeSkin}>Back to skins</button>}>
+      {!results&&selected&&<ImportDialog title={officialNames.outfitName({ name: selected.name, model: selected.operator })} className={styles.ratingDialog} dismissible={!zooming} onClose={closeSkin} actions={!zooming&&<button className="ghost btn-sm" onClick={closeSkin}>Back to skins</button>}>
         <div className={styles.ratingLayout} inert={zooming}><div className={styles.selectedArt}>{selected.image&&<button type="button" className="btn-bare skin-detail-art-button" aria-label={`View full artwork of ${selected.name}`} onClick={()=>setZooming(true)}><ResponsiveSkinArtwork src={selected.image} alt={selected.name} width={400} height={400} sizes="(max-width: 720px) 80vw, 440px"/><span className="skin-detail-expand" aria-hidden="true">View full artwork ↗</span></button>}{!selected.image&&<span className={`art-placeholder ${styles.missing}`}>Artwork unavailable</span>}</div>
-          <div className={styles.ratingEditor}><p className="entity-title entity-title-sm entity-title-name">{selected.operator}</p><div className={styles.ratingHeading}><p className={styles.ratingPrompt}>Your rating <strong>{displayRating(selected.id)===null?'—':`${displayRating(selected.id)}/10`}</strong></p>{owner&&<button className="ghost btn-sm" aria-label="Clear my rating" disabled={!ready||displayRating(selected.id)===null||pending.has(selected.id)||!!failures[selected.id]?.current} onClick={()=>vote(selected.id,null)}>Clear</button>}</div>
+          <div className={styles.ratingEditor}><p className="entity-title entity-title-sm entity-title-name">{officialNames.operatorName(selected.operator)}</p><div className={styles.ratingHeading}><p className={styles.ratingPrompt}>Your rating <strong>{displayRating(selected.id)===null?'—':`${displayRating(selected.id)}/10`}</strong></p>{owner&&<button className="ghost btn-sm" aria-label="Clear my rating" disabled={!ready||displayRating(selected.id)===null||pending.has(selected.id)||!!failures[selected.id]?.current} onClick={()=>vote(selected.id,null)}>Clear</button>}</div>
             {owner?<><SegmentedControl label="Rate this skin from 1 to 10" className={styles.ratingChoices} value={displayRating(selected.id)??0} onChange={rating=>vote(selected.id,rating)} options={options.map(option=>({...option,disabled:!ready||pending.has(selected.id)}))}/>
               <p className={`hint ${styles.ratingStatus}`} role="status">{pending.has(selected.id)?'Saving your rating…':!ready?'Loading saved rating…':failures[selected.id]?'Not saved':saved.has(selected.id)?saved.get(selected.id)!.rating===null?'Rating cleared.':'Saved to your account.':'Choose a rating.'}</p>
               {failures[selected.id]&&<div className="notice notice-danger" role="status"><p>{failures[selected.id].message}</p>{failures[selected.id].profile&&<Link className="ghost btn-sm" href="?settings=profile">Complete your profile</Link>}{failures[selected.id].current?<button className="ghost btn-sm" onClick={()=>reloadSaved(selected.id)}>Reload saved rating</button>:<button className="ghost btn-sm" onClick={()=>vote(selected.id,displayRating(selected.id))}>Retry saving</button>}</div>}

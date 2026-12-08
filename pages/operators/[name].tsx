@@ -940,7 +940,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 <button
                   type="button"
                   className="op-carousel-main-btn"
-                  aria-label={`Enlarge ${operator.name} artwork: ${shownAppearance?.label}`}
+                  aria-label={`Enlarge ${ownName ?? operator.name} artwork: ${shownAppearance ? official.outfitName({ name: shownAppearance.label, model: operator.name }) : ''}`}
                   onClick={() => {
                     setRotating(false);
                     setZooming(true);
@@ -948,7 +948,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 >
                   <div key={`current-img-${shownAppearance.label}`} className="op-carousel-main-img op-carousel-img-enter">
                     {/* The page's hero (its LCP): fetched at once and first. */}
-                    <ResponsiveSkinArtwork src={shownAppearance.fullPath} alt={shownAppearance.label} fill priority sizes={ARTWORK_SIZES} />
+                    <ResponsiveSkinArtwork src={shownAppearance.fullPath} alt={official.outfitName({ name: shownAppearance.label, model: operator.name })} fill priority sizes={ARTWORK_SIZES} />
                   </div>
                 </button>
               ) : (
@@ -958,10 +958,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
             <OperatorChibi key={operator.name} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
             <div className={pageStyles.artworkCaptionRow}>
-              <OperatorArtworkCaption appearances={appearances} activeIndex={shownIndex} prices={skinObtainByLabel} />
+              <OperatorArtworkCaption operator={operator.name} appearances={appearances} activeIndex={shownIndex} prices={skinObtainByLabel} />
               {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && epTrack.copyright} onClick={() => music.playFirst(epTrack.id)}>Play EP</button>}
             </div>
-            <OperatorAppearancePicker key={operator.name} appearances={appearances} activeIndex={activeIndex}
+            <OperatorAppearancePicker key={operator.name} operator={operator.name} appearances={appearances} activeIndex={activeIndex}
               onSelect={selectAppearance} onWarm={setWarmIndex} rotating={rotating} onRotationChange={setRotating} />
 
 
@@ -1427,9 +1427,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                                 key={m.name}
                                 href={operatorHref(m.name, 'synergy')}
                                 className="op-synergy-operator"
-                                aria-label={m.name}
+                                aria-label={official.operatorName(m.name)}
                               >
-                                <Image src={getOperatorIconPath(m as Operator)} alt={m.name} width={40} height={40} />
+                                <Image src={getOperatorIconPath(m as Operator)} alt={official.operatorName(m.name)} width={40} height={40} />
                               </Link>
                             ))}
                           </div>
@@ -1464,10 +1464,10 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                               key={e.operatorName}
                               href={operatorHref(e.operatorName, 'synergy')}
                               className="op-synergy-operator"
-                              aria-label={e.isContributor ? `${e.operatorName} — ${e.badges.map((b) => b.label).join(', ')}` : e.operatorName}
+                              aria-label={e.isContributor ? `${official.operatorName(e.operatorName)} — ${e.badges.map((b) => b.label).join(', ')}` : official.operatorName(e.operatorName)}
                             >
                               <div className="op-synergy-icons">
-                                <Image src={e.operatorIconPath} alt={e.operatorName} width={40} height={40} />
+                                <Image src={e.operatorIconPath} alt={official.operatorName(e.operatorName)} width={40} height={40} />
                                 {e.badges.length > 0 && (
                                   <div className="technique-entry-badge-row">
                                     {e.badges.slice(0, 3).map((b, bi) =>
@@ -1493,7 +1493,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                                 e.badges.map((b, bi) => (
                                   <p key={`${e.operatorName}-${bi}`} className="op-synergy-source-row">
                                     <Link prefetch={false} href={operatorHref(e.operatorName, 'synergy')} className="op-synergy-source-name">
-                                      {e.operatorName}
+                                      {official.operatorName(e.operatorName)}
                                     </Link>
                                     <span className="hint"> ({b.label})</span>: {b.sourceText}
                                   </p>

@@ -75,6 +75,15 @@ test('in Japanese an outfit card and its dialog read the official names', async 
   await expect.poll(() => new URL(page.url()).searchParams.get('skin')).toBe(OUTFIT);
 });
 
+test('in Japanese a tier list tile reads the official name, and keeps its English id', async ({ page }) => {
+  // One of the many picture tiles the names census found in English (makerParts.tsx).
+  await open(page, '/polls/tier-list', 'ja');
+  const tile = page.locator(`[data-kind="icons"][role="img"][aria-label="${NAMES.ja.operator}"]`);
+  await expect(tile).toHaveCount(1);
+  await expect(tile).toHaveAttribute('title', NAMES.ja.operator);
+  await expect(page.locator(`[data-kind="icons"][role="img"][aria-label="${OPERATOR}"]`)).toHaveCount(0);
+});
+
 test('English and a language with no official client fetch no names and keep English', async ({ page }) => {
   for (const lang of ['en', 'zh-TW', 'fr']) {
     const asked = await open(page, `/operators/${OPERATOR}`, lang);

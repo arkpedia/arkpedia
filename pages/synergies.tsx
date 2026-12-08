@@ -15,6 +15,7 @@ import { useQueryState } from '@/lib/hooks/useQueryState';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import { buildSynergyGroups, type SynergyGroup } from '@/lib/techniques/buildSynergyGroups';
 import { SYNERGY_BUFFS, synergyBuffs, type SynergyBuff } from '@/lib/techniques/synergyBuffs';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {
   groups: SynergyGroup[];
@@ -35,6 +36,7 @@ function giverBuffs(group: SynergyGroup): Map<string, Set<SynergyBuff>> {
 }
 
 export default function SynergiesPage({ groups, emblems }: Props) {
+  const officialNames = useOfficialRecordNames();
   const [search, setSearch] = useQueryState('q');
   const [typeRaw, setType] = useQueryState('type', 'all');
   const [buffRaw, setBuff] = useQueryState('buff', 'all');
@@ -139,7 +141,7 @@ export default function SynergiesPage({ groups, emblems }: Props) {
                         {tags.map((t) => <span key={t} className="synergy-buff">{t}</span>)}
                       </span>
                       <span className="technique-card-definition">
-                        Granted by {givers.map((e) => e.operatorName).join(', ')}
+                        Granted by {givers.map((e) => officialNames.operatorName(e.operatorName)).join(', ')}
                       </span>
                       <OperatorFaces faces={givers} max={7} />
                       <span className="synergy-card-reach">

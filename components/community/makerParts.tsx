@@ -6,6 +6,7 @@ import { OPERATOR_KINDS, TIER_KINDS, TIER_RARITIES, type TierItem, type TierKind
 import { ZOOM } from '@/lib/tier-list/state';
 import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
 import { tileImage } from './tierTile';
+import { useOfficialRecordNames, type OfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import styles from './TierList.module.css';
 
 /*
@@ -18,7 +19,23 @@ const TIER_VERDICTS = { right: T.quizRight, wrong: T.quizWrong };
 /** A tile is dragged, never pressed: it is a picture with a name, not a button. The plate
  *  names whose it is and, for a skill, an outfit or a promotion, which of theirs. `style`
  *  places a tile that is not in a row's flow (a point on a chart's plane). */
-export const Tile = memo(function Tile({ item, mark, style, verdicts = TIER_VERDICTS }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
+/** A tile's words in the reader's language: an operator's kinds name the operator officially, an
+ *  outfit tile its outfit too. Enemies, factions, stories, skills and base skills keep English
+ *  (no official names for them yet). */
+/** A tile's name, plate and sub-line in the reader's language (display only; the id stays). The
+ *  page's tile and the saved image (TierListShareImage) both draw from it. */
+export function officialTileText(item: TierItem, names: OfficialRecordNames): Pick<TierItem, 'name' | 'label' | 'sub'> {
+  if (!OPERATOR_KINDS.has(item.kind)) return item;
+  const operator = names.operatorName(item.operator);
+  const sub = item.kind === 'skins' && item.sub ? names.outfitByName(item.operator, item.sub) ?? item.sub : item.sub;
+  const rest = item.name.startsWith(`${item.operator} - `) ? item.name.slice(item.operator.length + 3) : null;
+  const name = rest === null ? names.operatorName(item.name) : `${operator} - ${item.kind === 'skins' ? sub : rest}`;
+  return { name, label: item.label === item.operator ? operator : item.label, sub };
+}
+
+export const Tile = memo(function Tile({ item: record, mark, style, verdicts = TIER_VERDICTS }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
+  const names = useOfficialRecordNames();
+  const item = { ...record, ...officialTileText(record, names) };
   const name = mark ? `${item.name} (${verdicts[mark]})` : item.name;
   return (
     <div className={styles.tile} data-item={item.id} data-kind={item.kind} data-mark={mark} role="img" aria-label={name} title={item.name} style={style}>

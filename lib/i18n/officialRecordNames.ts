@@ -30,6 +30,11 @@ export interface OfficialNameSlice {
   lang: OfficialNameLanguage;
   operators: Record<string, string>;
   outfits: Record<string, string>;
+  /** The same outfits by the site's own key for one, "Model / Outfit" (lib/skins/skinAvailability.ts
+   *  skinKey), for the many records that carry no skin id. Keyed on the SITE's outfit records, whose
+   *  English name can differ from the client's ("Camping Time Nya", not "Camping Time!"). Absent in
+   *  a file from before it. */
+  outfitNames?: Record<string, string>;
   branches: Record<string, string>;
 }
 
@@ -43,10 +48,14 @@ export interface OfficialNamesSource {
 
 const plain = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
+/** An outfit record as the site has it (data/skins.json). */
+export interface SiteOutfit { name: string; model: string; skinId?: string }
+
 /** One language's slice of the stage's file. A file of another shape throws: the build must not
- *  publish names it cannot vouch for. */
-export function officialNameSlice(source: OfficialNamesSource | null, lang: OfficialNameLanguage): OfficialNameSlice {
-  const slice: OfficialNameSlice = { version: 1, lang, operators: {}, outfits: {}, branches: {} };
+ *  publish names it cannot vouch for. `siteOutfits` are the site's outfit records, which give the
+ *  outfit names their site keys. */
+export function officialNameSlice(source: OfficialNamesSource | null, lang: OfficialNameLanguage, siteOutfits: readonly SiteOutfit[]): OfficialNameSlice {
+  const slice: OfficialNameSlice = { version: 1, lang, operators: {}, outfits: {}, outfitNames: {}, branches: {} };
   if (source === null) return slice;
   if (!plain(source) || source.version !== 1 || !plain(source.operators) || !plain(source.outfits) || !plain(source.branches)) {
     throw new Error('data/official-names.json is not {"version":1,"operators":{...},"outfits":{...},"branches":{...}}');
@@ -57,13 +66,18 @@ export function officialNameSlice(source: OfficialNamesSource | null, lang: Offi
       if (typeof name === 'string' && name.trim()) slice[kind][key] = name.trim();
     }
   }
+  for (const outfit of siteOutfits) {
+    const official = outfit.skinId && Object.hasOwn(slice.outfits, outfit.skinId) ? slice.outfits[outfit.skinId] : null;
+    if (official) slice.outfitNames![`${outfit.model} / ${outfit.name}`] = official;
+  }
   return slice;
 }
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
 function isSlice(value: unknown, lang: OfficialNameLanguage): value is OfficialNameSlice {
-  return plain(value) && value.version === 1 && value.lang === lang && plain(value.operators) && plain(value.outfits) && plain(value.branches);
+  return plain(value) && value.version === 1 && value.lang === lang && plain(value.operators) && plain(value.outfits) && plain(value.branches)
+    && (value.outfitNames === undefined || plain(value.outfitNames));
 }
 
 async function fetchSlice(url: string, lang: OfficialNameLanguage, fetcher: Fetcher): Promise<OfficialNameSlice> {

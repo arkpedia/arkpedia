@@ -11,6 +11,7 @@ import type { SkinCollection } from '@/lib/pulls/skinCollections';
 import { sourcedTiming, timingQualifier } from '@/lib/time/releaseTiming';
 import { openSkinCollections } from '@/lib/pulls/currentPlan';
 import { matchesSearch } from '@/lib/search/searchNormalize';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 function collectionTimingLabel(collection: SkinCollection): string {
   const label = timingQualifier(collection.estimated ? collection.sourceRegion === 'cn' ? 'cn-estimate' : 'estimated'
@@ -69,6 +70,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   owned: Set<string> | null;
   budget?: SkinBudget;
 }) {
+  const officialNames = useOfficialRecordNames();
   const [viewing, setViewing] = useState<PlannedSkin | null>(null);
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<ShopOrder>('closing');
@@ -156,17 +158,17 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
     const isPlanned = planned.has(skin.id), has = isOwned(skin);
     return (
       <article key={skin.id} className={`pick-card pick-card-picture skin-plan-card${has ? ' skin-plan-owned' : ''}`}>
-        <button type="button" className="btn-bare skin-plan-view" aria-label={`View ${skin.operator} — ${skin.name} artwork`}
+        <button type="button" className="btn-bare skin-plan-view" aria-label={`View ${officialNames.operatorName(skin.operator)} — ${officialNames.outfitName({ name: skin.name, model: skin.operator })} artwork`}
           disabled={!skin.image} onClick={() => setViewing(skin)}>
           <SkinPlannerArt image={skin.image} />
           <span className="skin-plan-card-text">
-            <span className="skin-plan-card-operator">{skin.operator}</span>
-            <b>{skin.name}</b>
+            <span className="skin-plan-card-operator">{officialNames.operatorName(skin.operator)}</span>
+            <b>{officialNames.outfitName({ name: skin.name, model: skin.operator })}</b>
           </span>
         </button>
         <button type="button" className="btn-bare skin-plan-card-foot" aria-pressed={isPlanned}
           disabled={has}
-          aria-label={`${skin.operator} — ${skin.name}, ${skin.op} OP${has ? ', owned' : ''}`}
+          aria-label={`${officialNames.operatorName(skin.operator)} — ${officialNames.outfitName({ name: skin.name, model: skin.operator })}, ${skin.op} OP${has ? ', owned' : ''}`}
           onClick={() => toggle(skin.id)}>
           <span>{skin.op} OP</span><strong>{has ? 'Owned' : isPlanned ? '✓ Planned' : '+ Plan'}</strong>
         </button>

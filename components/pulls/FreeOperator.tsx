@@ -4,6 +4,7 @@ import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview
 import { freeRewardLabel, LOCKED_LABEL, welfareCardFacts, type FreeReward, type LockedReason } from '@/lib/pulls/freeRewards';
 import { regionalDate } from '@/lib/time/regional';
 import type { GameServer } from '@/lib/time/servers.mjs';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /* The site's operator quick preview, as recruitment opens it: loaded when first opened. */
 export { LazyOperatorPreview as FreeOperatorPreview } from '@/components/operators/LazyOperatorPreview';
@@ -36,17 +37,18 @@ export function WelfareCard({ reward, operator, icon, server, now, onPreview, cl
   server: GameServer; now: number; onPreview: (item: OperatorPreviewItem) => void;
   claim?: { checked: boolean; lock: LockedReason | undefined; onChange: (claimed: boolean) => void };
 }) {
+  const officialNames = useOfficialRecordNames();
   const preview = freeOperatorPreview(operator, icon);
   const { task, source, status } = welfareCardFacts(reward, now);
   const date = (at: number) => regionalDate(new Date(at).toISOString(), server);
   const lock = claim?.lock;
   return <li className={`free-op-welfare-card lift${claim ? ' has-claim' : ''}${claim?.checked ? ' is-claimed' : ''}`}>
-    <button type="button" className="btn-bare free-op-welfare-open" aria-haspopup="dialog" aria-label={`${operator.name}: operator preview`} onClick={() => onPreview(preview)}>
+    <button type="button" className="btn-bare free-op-welfare-open" aria-haspopup="dialog" aria-label={`${officialNames.operatorName(operator.name)}: operator preview`} onClick={() => onPreview(preview)}>
       <span className="selector-portrait free-op-welfare-portrait">
         {icon ? <Image src={icon} width={64} height={64} alt="" className="rarity-frame" data-rarity={preview.rarity} /> : <span className="free-op-welfare-blank rarity-frame" data-rarity={preview.rarity} />}
         {priority && <span className={`selector-score ${priority === 1 ? 'selector-score-great' : 'selector-score-middle'}`} aria-label={`kukkikaze recommendation +${4 - priority}`}>+{4 - priority}</span>}
       </span>
-      <span className="free-op-welfare-name">{operator.name}</span>
+      <span className="free-op-welfare-name">{officialNames.operatorName(operator.name)}</span>
       {task && <span className="free-op-welfare-task">{task}</span>}
       <span className="free-op-welfare-source">{source}
         {status.kind === 'until' && <> · <span className="free-op-welfare-until">until {date(status.at)}</span></>}

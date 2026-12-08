@@ -8,6 +8,7 @@ import type { RewardSummary as Summary, SummaryItem } from '@/lib/events/rewardS
 import { withRewardRowTotal } from '@/lib/events/rewardRowTotals';
 import { WISHING_WALL_ORUNDUM } from '@/lib/events/tableRewards';
 import RewardImageDialog from './RewardImageDialog';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const EMPTY_SKINS: Skin[] = [];
 const EMPTY_WELFARE: EventWelfareOperator[] = [];
@@ -23,6 +24,8 @@ function packed<T extends { items: unknown[] }>(rows: T[]): T[] {
 function Tile({ item }: { item: SummaryItem }) {
   const isDailyRoll = item.name === DAILY_FREE_ROLL;
   const isWishingAvg = item.name === WISHING_WALL_ORUNDUM;
+  const officialNames = useOfficialRecordNames();
+  const shown = officialNames.operatorName(item.name);
   return (
     <RewardClick name={item.name} className="reward-summary-tile">
       {item.iconPath ? (
@@ -34,10 +37,10 @@ function Tile({ item }: { item: SummaryItem }) {
           {isWishingAvg && (
             <span className="reward-summary-tile-avg" aria-hidden="true">avg</span>
           )}
-          <span className="visually-hidden">{item.name}</span>
+          <span className="visually-hidden">{shown}</span>
         </span>
       ) : (
-        <span className="reward-summary-tile-name"><span>{item.name}</span></span>
+        <span className="reward-summary-tile-name"><span lang={shown !== item.name ? officialNames.lang : undefined}>{shown}</span></span>
       )}
       <b>{isWishingAvg ? `~${fmt(item.count)}` : `×${fmt(item.count)}`}</b>
     </RewardClick>

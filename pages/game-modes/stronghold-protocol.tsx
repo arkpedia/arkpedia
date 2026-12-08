@@ -23,6 +23,7 @@ import StrongholdCompanion from '@/components/gamemodes/StrongholdCompanion';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
 import RecordDialog from '@/components/ui/RecordDialog';
 import XButton from '@/components/ui/XButton';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 type Picker = ReturnType<typeof alliancesForPicker>;
 
@@ -221,6 +222,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
      nation and the trait alliance are split because they were always read as two
      questions -- which Core am I building, which add-on am I feeding -- and one
      combined list of 23 made you find the divider yourself. */
+  const officialNames = useOfficialRecordNames();
   const [nation, setNation] = useState<string | null>(null);
   const [trait, setTrait] = useState<string | null>(null);
   const [tier, setTier] = useState<string | null>(null);
@@ -829,7 +831,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                   <span className="gm-opwho">
                     <Badge name={op.operator} icon={op.icon} />
                     <span className="gm-opname">
-                      <b>{op.operator}</b>
+                      <b lang={officialNames.operator(op.operator) ? officialNames.lang : undefined}>{officialNames.operatorName(op.operator)}</b>
                       {/* The game's own class first, then what it is editorially FOR.
                           Both, because "Prep" and "Refund" answer different questions. */}
                       <span className="gm-oproles">
@@ -954,9 +956,9 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
               <span className="gm-opwho">
                 <Badge name={s.leader} icon={s.icon} />
                 <span className="gm-opname">
-                  <b>{s.leader}</b>
+                  <b lang={officialNames.operator(s.leader) ? officialNames.lang : undefined}>{officialNames.operatorName(s.leader)}</b>
                   {s.initiator && s.initiator !== s.leader && (
-                    <span className="gm-oproles">{s.initiator}</span>
+                    <span className="gm-oproles">{officialNames.operatorName(s.initiator)}</span>
                   )}
                 </span>
               </span>

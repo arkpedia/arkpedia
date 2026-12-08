@@ -9,6 +9,7 @@ import type { RewardSummary } from '@/lib/events/rewardSummary';
 import type { Skin } from '@/lib/skins/skinTypes';
 import { downloadBlob } from '@/lib/ui/downloadBlob';
 import { useImageViewport } from '@/lib/ui/useImageViewport';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 export default function RewardImageDialog({ title, summary, artwork, rewardNote, skins, welfare, onClose }: {
   title: string; summary: RewardSummary; artwork?: string | null; rewardNote?: string | null;
@@ -19,6 +20,7 @@ export default function RewardImageDialog({ title, summary, artwork, rewardNote,
   const { viewport, view, zoom, reset, handlers } = useImageViewport(image?.width ?? 1, image?.height ?? 1);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const officialNames = useOfficialRecordNames();
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +36,7 @@ export default function RewardImageDialog({ title, summary, artwork, rewardNote,
         }) }) };
         const { blob, width, height } = await drawRewardSummary({ title, summary: enriched, welfare: welfare.map(op => {
           const iconPath = getOperatorIconPath(op);
-          return { name: op.name, iconPath, artwork: iconPath.replace('-star-icons/', '-star-skins/') };
+          return { name: officialNames.operatorName(op.name), iconPath, artwork: iconPath.replace('-star-icons/', '-star-skins/') };
         }), artwork: artwork ? resolve(artwork) : null, rewardNote, resolve });
         if (cancelled) return;
         src = URL.createObjectURL(blob);
@@ -42,7 +44,7 @@ export default function RewardImageDialog({ title, summary, artwork, rewardNote,
       } catch { if (!cancelled) setFailed(true); }
     })();
     return () => { cancelled = true; if (src) URL.revokeObjectURL(src); };
-  }, [title, summary, artwork, rewardNote, skins, welfare, resolve, attempt]);
+  }, [title, summary, artwork, rewardNote, skins, welfare, resolve, attempt, officialNames]);
 
   async function copyLink() {
     const link = new URL(window.location.href);

@@ -38,6 +38,7 @@ import { discoverShown } from '@/lib/music/discoverFilter';
 import MusicGameSetting from '@/components/music/MusicGameSetting';
 import HiddenEndfieldHint from '@/components/music/HiddenEndfieldHint';
 import { gameSearchNames } from '@/lib/music/songFilter';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {
   lyricIds?: string[];
@@ -130,6 +131,7 @@ function AlbumTile({ album, id, withCount, onOpen }: { id: string; album: Pick<D
 
 export default function DiscoverPage({ songs: releaseSongs, characters, origins, artists: releaseArtists, recentAlbums: releaseRecentAlbums, albums: releaseAlbums, pendingSongs, lyricIds }: Props) {
   const { playPlaylist, queueSong, videoId: playingId, queued, favorites, toggleFavorite, noAutoplay, toggleNoAutoplay, libraryTracks, includeEndfield } = useMusicPlayer();
+  const officialNames = useOfficialRecordNames();
   // What the reader's settings let in (lib/music/discoverFilter.ts): Endfield's songs and albums
   // only once Endfield music is on, as in the queue and the Library.
   const { songs, recentAlbums, albums, artists } = useMemo(() => discoverShown(
@@ -561,7 +563,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                       onClick={() => openFacet('character', name)}
                     >
                       <CharacterPortrait name={name} artPath={artByName.get(name)} />
-                      <span className="music-discover-character-name">{name}</span>
+                      <span className="music-discover-character-name" lang={officialNames.operator(name) ? officialNames.lang : undefined}>{officialNames.operatorName(name)}</span>
                     </button>
                   ))}
                 </ScrollRow>
@@ -660,7 +662,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                     title={songCount(c.count)}
                   >
                     <CharacterPortrait name={c.name} artPath={c.artPath} />
-                    <span className="music-discover-character-name">{c.name}</span>
+                    <span className="music-discover-character-name" lang={officialNames.operator(c.name) ? officialNames.lang : undefined}>{officialNames.operatorName(c.name)}</span>
                   </button>
                 ))}
               </Collection>

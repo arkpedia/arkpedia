@@ -7,6 +7,7 @@ import { GachaBannerWithWindow } from '@/lib/home/frontPageContent';
 import Rarity from '@/components/ui/Rarity';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const OperatorPreviewModal = dynamic(() => import('@/components/operators/OperatorPreviewModal'), { ssr: false });
 
@@ -20,12 +21,13 @@ function iconPathFor(name: string, rarity: 6 | 5 | 4): string {
 }
 
 function OperatorRow({ operators, onSelect }: { operators: BannerOperator[]; onSelect: (operator: BannerOperator) => void }) {
+  const officialNames = useOfficialRecordNames();
   const t = useSiteText(HOME_TEXT);
   return <div className="front-featured-ops-row">
-    {operators.map(op => <button type="button" key={`${op.rarity}-${op.name}`} onClick={() => onSelect(op)} className="front-featured-op btn-bare" title={op.name} aria-label={t('featured.view', { operator: op.name })} aria-haspopup="dialog">
+    {operators.map(op => <button type="button" key={`${op.rarity}-${op.name}`} onClick={() => onSelect(op)} className="front-featured-op btn-bare" title={officialNames.operatorName(op.name)} aria-label={t('featured.view', { operator: officialNames.operatorName(op.name) })} aria-haspopup="dialog">
 
       <Image src={iconPathFor(op.name, op.rarity)} alt="" width={52} height={52} className={`tier-${op.rarity}`} />
-      <span className="front-featured-op-name">{op.name}</span>
+      <span className="front-featured-op-name">{officialNames.operatorName(op.name)}</span>
       <Rarity n={op.rarity} className="front-featured-op-rarity" />
     </button>)}
   </div>;

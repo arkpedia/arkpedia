@@ -17,6 +17,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { operatorHref } from '@/lib/operators/operatorHref';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {
   operators: RosterOperator[];
@@ -38,15 +39,16 @@ const MAIN_SECTIONS: { key: MainSection; label: string }[] = [
 ];
 
 function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }) {
+  const officialNames = useOfficialRecordNames();
   return (
     <Link prefetch={false}
       href={operatorHref(op.name, null)}
       className="card roster-card rise-in"
     >
       <div className="avatar">
-        <Image src={getOperatorIconPath(op)} alt={op.name} fill sizes="160px" />
+        <Image src={getOperatorIconPath(op)} alt={officialNames.operatorName(op.name)} fill sizes="160px" />
       </div>
-      <p className="op-name">{op.name}</p>
+      <p className="op-name">{officialNames.operatorName(op.name)}</p>
       {/* One flex item, not two: .roster-class-branch is a wrapping flex row, and with
           the rarity and the note as siblings the note wrapped onto a line of its own
           that began with the dash. Each dash is glued to the word before it with a

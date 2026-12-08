@@ -9,10 +9,16 @@ export interface OfficialRecordNames {
   lang: string;
   /** An operator's official name in the reader's language, by the site's name, or null to keep English. */
   operator: (name: string | null | undefined) => string | null;
-  /** An outfit's, by its skin id. An outfit with no skin id keeps English. */
+  /** An outfit's, by its skin id. */
   outfit: (skinId: string | null | undefined) => string | null;
+  /** An outfit's, by its operator and English name, for a record with no skin id. */
+  outfitByName: (model: string | null | undefined, name: string | null | undefined) => string | null;
   /** A branch's, by the site's branch name. */
   branch: (name: string | null | undefined) => string | null;
+  /* The name to print: the official one, else the English one given. */
+  operatorName: (name: string) => string;
+  outfitName: (outfit: { name: string; model?: string | null; skinId?: string | null }) => string;
+  branchName: (name: string) => string;
 }
 
 /* One download per file for the whole visit. */
@@ -21,11 +27,15 @@ const loads = new Map<string, Promise<OfficialNameSlice | null>>();
 const own = (names: Record<string, string> | undefined, key: string | null | undefined) => (names && key && Object.hasOwn(names, key) ? names[key] : null);
 
 function lookups(lang: string, names: OfficialNameSlice | null): OfficialRecordNames {
+  const operator = (name: string | null | undefined) => own(names?.operators, name);
+  const outfit = (skinId: string | null | undefined) => own(names?.outfits, skinId);
+  const outfitByName = (model: string | null | undefined, name: string | null | undefined) => (model && name ? own(names?.outfitNames, `${model} / ${name}`) : null);
+  const branch = (name: string | null | undefined) => own(names?.branches, name);
   return {
-    lang,
-    operator: name => own(names?.operators, name),
-    outfit: skinId => own(names?.outfits, skinId),
-    branch: name => own(names?.branches, name),
+    lang, operator, outfit, outfitByName, branch,
+    operatorName: name => operator(name) ?? name,
+    outfitName: ({ name, model, skinId }) => outfit(skinId) ?? outfitByName(model, name) ?? name,
+    branchName: name => branch(name) ?? name,
   };
 }
 

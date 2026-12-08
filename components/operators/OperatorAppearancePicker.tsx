@@ -6,11 +6,14 @@ import type { Appearance } from '@/lib/operators/operatorAppearances';
 import { getSkinArtworkSources } from '@/lib/assets/skinArtwork';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import styles from './OperatorAppearancePicker.module.css';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const GAP = 6;
 const DESKTOP_CARD_WIDTH = 116;
 
 interface Props {
+  /** Whose outfits these are, for their official names in the reader's language. */
+  operator: string;
   appearances: Appearance[];
   activeIndex: number;
   onSelect: (index: number) => void;
@@ -35,7 +38,10 @@ function Thumbnail({ appearance }: { appearance: Appearance }) {
   return src ? <Image src={src} alt="" width={68} height={50} draggable={false} /> : <span className={styles.fallback}>{appearance.label[0]}</span>;
 }
 
-export default function OperatorAppearancePicker({ appearances, activeIndex, onSelect, onWarm, rotating, onRotationChange }: Props) {
+export default function OperatorAppearancePicker({ operator, appearances, activeIndex, onSelect, onWarm, rotating, onRotationChange }: Props) {
+  const officialNames = useOfficialRecordNames();
+  /* An outfit's official name in the reader's language; "Base" and "Elite 2" stay as they are. */
+  const shownName = (appearance: Appearance) => officialNames.outfitName({ name: appearance.label, model: operator });
   const trackRef = useRef<HTMLDivElement>(null);
   const dotsRef = useRef<HTMLDivElement>(null);
   const trackId = useId();
@@ -194,13 +200,13 @@ export default function OperatorAppearancePicker({ appearances, activeIndex, onS
       }}>
       {(looping ? [0, 1, 2] : [1]).flatMap(copy => appearances.map((appearance, index) => <button
         key={`${copy}-${appearance.label}`} type="button" className={`btn-bare pick-card ${styles.thumbnail}`}
-        aria-label={appearance.label} title={appearance.label} aria-pressed={index === activeIndex}
+        aria-label={shownName(appearance)} title={shownName(appearance)} aria-pressed={index === activeIndex}
         aria-hidden={copy !== 1 || undefined} tabIndex={copy === 1 && index === activeIndex ? 0 : -1}
         onMouseDown={event => { if (copy !== 1) event.preventDefault(); }}
         {...warmOn(index)}
         onClick={() => choose(index)} onKeyDown={event => handleKey(event, index, false)}>
         <Thumbnail appearance={appearance} />
-        <span className={styles.name}>{appearance.label}</span>
+        <span className={styles.name}>{shownName(appearance)}</span>
       </button>))}
     </div>
     {multiple && <div className={`${styles.controls}${showArrows ? ` ${styles.withArrows}` : ''}`}>
@@ -212,7 +218,7 @@ export default function OperatorAppearancePicker({ appearances, activeIndex, onS
       <div ref={dotsRef} className={styles.dots} role="group" aria-label="Choose outfit">
         {appearances.map((appearance, index) => <button key={appearance.label} type="button"
           className={`front-events-dot${index === activeIndex ? ' active' : ''}`} aria-controls={trackId}
-          aria-label={`${appearance.label}, ${index + 1} of ${count}`} title={appearance.label}
+          aria-label={`${shownName(appearance)}, ${index + 1} of ${count}`} title={shownName(appearance)}
           aria-current={index === activeIndex ? 'true' : undefined} tabIndex={index === activeIndex ? 0 : -1}
           {...warmOn(index)} onClick={() => choose(index)} onKeyDown={event => handleKey(event, index, true)} />)}
       </div>
