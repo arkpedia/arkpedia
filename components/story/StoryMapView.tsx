@@ -5,6 +5,7 @@ import { lineDrawing, withManga, type StoryElement, type StoryMap, type StoryTex
 import dynamic from 'next/dynamic';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /*
  * The Arknights Story Map as its author laid it out (lib/story/storyMap.ts): the board is drawn
@@ -121,7 +122,9 @@ function storyLinkProps(link: { url: string | null; story?: string }, chapters: 
 }
 
 function Picture({ element, chapters, scale }: { element: Extract<StoryElement, { type: 'picture' }>; chapters: ChapterOpener; scale: number }) {
-  const title = element.link?.title ?? 'A story on the map';
+  const officialNames = useOfficialRecordNames();
+  // An event's story by the game's own name in the reader's language.
+  const title = element.link?.title ? officialNames.eventName(element.link.title) : 'A story on the map';
   const style = { left: element.x * scale, top: element.y * scale, width: element.width * scale, height: element.height * scale,
     outlineWidth: 12 * scale, outlineOffset: 6 * scale };
   const art = element.image

@@ -13,9 +13,10 @@ const OPERATOR = 'Amiya';
 const OUTFIT = 'Newsgirl';
 const SKIN_ID = 'char_002_amiya@winter#1';
 const BRANCH = 'Core Caster';
+const EVENT = "[Side Story] Grani and the Knights' Treasure";
 const NAMES = {
-  ja: { operator: 'アーミヤ', outfit: '冬の朝の報せ', branch: '中堅術師' },
-  ko: { operator: '아미야', outfit: '겨울 아침 소식', branch: '코어 캐스터' },
+  ja: { operator: 'アーミヤ', outfit: '冬の朝の報せ', branch: '中堅術師', event: '騎兵と狩人' },
+  ko: { operator: '아미야', outfit: '겨울 아침 소식', branch: '코어 캐스터', event: '기병과 사냥꾼' },
 } as const;
 
 const FILE = /\/official-names-([A-Za-z-]+)\.json(?:\?|$)/;
@@ -35,6 +36,8 @@ async function open(page: Page, path: string, lang: string) {
       operators: names ? { [OPERATOR]: names.operator } : {},
       outfits: names ? { [SKIN_ID]: names.outfit } : {},
       branches: names ? { [BRANCH]: names.branch } : {},
+      events: names ? { [EVENT]: names.event } : {},
+      banners: {},
     }) });
   });
   await page.goto(`${path}${path.includes('?') ? '&' : '?'}lang=${lang}`);
@@ -51,6 +54,15 @@ test('in Japanese the roster card reads the official name, and search and the li
   await expect(card.locator(`[lang="ja"]`, { hasText: NAMES.ja.branch })).toHaveCount(1);
   await expect(card).toHaveAttribute('href', `/operators/${OPERATOR}`);
   expect([...new Set(asked)]).toEqual(['ja']);
+});
+
+test('a page without the regional table names an event by the language\'s file, by the short form it prints', async ({ page }) => {
+  // The story list prints "Grani and the Knights' Treasure"; the file keys the event's full name.
+  await open(page, '/story?view=list&q=Grani', 'ja');
+  const title = page.locator('.story-list-title', { hasText: NAMES.ja.event });
+  await expect(title).toHaveCount(1);
+  await expect(page.locator('.story-list-title', { hasText: 'Grani and the Knights' })).toHaveCount(0);
+  await expect(page).toHaveURL(/q=Grani/);
 });
 
 test('in Korean the operator page reads its official name and branch, and keeps its English title', async ({ page }) => {

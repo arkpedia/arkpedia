@@ -8,6 +8,7 @@ import { useQueryState } from '@/lib/hooks/useQueryState';
 import { STORY_CATEGORIES, type StoryLibraryEntry } from '@/lib/story/storyLibrary';
 import type { StoryMap } from '@/lib/story/storyMap';
 import type { ChapterOpener } from './StoryMapView';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 export default function StoryLibrary({ entries, map, chapters }: { entries: StoryLibraryEntry[]; map: StoryMap; chapters: ChapterOpener }) {
   const [query, setQuery] = useQueryState('q');
@@ -37,6 +38,7 @@ type Group = { id: string; title: string; entries: StoryLibraryEntry[] };
 function StoryResults({ groups: source, count, images, chapters }: {
   groups: Group[]; count: number; images: Map<string, string>; chapters: ChapterOpener;
 }) {
+  const officialNames = useOfficialRecordNames();
   const [visible, setVisible] = useState(BATCH);
   let offset = 0;
   const groups = source.map(group => {
@@ -61,7 +63,7 @@ function StoryResults({ groups: source, count, images, chapters }: {
                 event.preventDefault(); chapters.open(entry.id);
               }}>
               {image && <ContentImg src={image} alt="" width={44} height={54} />}
-              <span className="story-list-title">{entry.title}{!popup && <span aria-label="opens in a new tab">↗</span>}</span>
+              <span className="story-list-title">{entry.category === 'manga' ? entry.title : officialNames.eventName(entry.title)}{!popup && <span aria-label="opens in a new tab">↗</span>}</span>
               {popup && <span className="story-list-progress">{progress}</span>}
             </a></li>;
           })}

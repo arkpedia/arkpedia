@@ -9,6 +9,7 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getModeCardsOfKind } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * Long-Term Exploration: the two modes that never close.
@@ -47,6 +48,7 @@ export default function ExplorationPage({ is, ra }: Props) {
 }
 
 function Mode({ label, cards }: { label: string; cards: StageModeCard[] }) {
+  const officialNames = useOfficialRecordNames();
   if (!cards.length) return null;
   const [latest, ...rest] = cards;
   return (
@@ -63,7 +65,7 @@ function Mode({ label, cards }: { label: string; cards: StageModeCard[] }) {
         </span>
         <span className="explore-hero-text">
           <span className="explore-hero-kind">{latest.label || 'Current'}</span>
-          <span className="explore-hero-name">{latest.name}</span>
+          <span className="explore-hero-name">{officialNames.eventName(latest.name)}</span>
           <span className="explore-hero-meta">{latest.count} stages</span>
         </span>
       </Link>
@@ -80,7 +82,7 @@ function Mode({ label, cards }: { label: string; cards: StageModeCard[] }) {
               </span>
               <span className="score-node-foot">
                 {card.label && <span className="score-node-code">{card.label}</span>}
-                <span className="score-node-name">{card.name}</span>
+                <span className="score-node-name">{officialNames.eventName(card.name)}</span>
               </span>
               <span className="score-node-meta">{card.count} stages</span>
             </Link>
