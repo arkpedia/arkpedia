@@ -94,6 +94,40 @@ export interface TierCatalogue {
   efMaps?: [string, string, string?][];
 }
 
+export type OptionalTierCatalogueKey = Exclude<keyof TierCatalogue, 'operators'>;
+
+const OPTIONAL_TIER_CATALOGUE_KEY_MAP: Record<OptionalTierCatalogueKey, true> = {
+  enemies: true, factions: true, stories: true,
+  archetypes: true, npcs: true, gamemodes: true, events: true,
+  efOperators: true, efBosses: true, efMusic: true, efPatches: true,
+  efStories: true, efCharStories: true, efGamemodes: true, efMaps: true,
+};
+
+export const OPTIONAL_TIER_CATALOGUE_KEYS = Object.keys(OPTIONAL_TIER_CATALOGUE_KEY_MAP) as OptionalTierCatalogueKey[];
+
+export function missingTierCatalogueKeys(catalogue: TierCatalogue): OptionalTierCatalogueKey[] {
+  return OPTIONAL_TIER_CATALOGUE_KEYS.filter((key) => !catalogue[key]?.length);
+}
+
+function copyCatalogueKey<K extends OptionalTierCatalogueKey>(target: TierCatalogue, source: TierCatalogue, key: K): void {
+  const value = source[key];
+  if (value?.length) target[key] = value;
+}
+
+/** Fill any optional TierCatalogue keys that an older live content release omitted (or left
+ *  empty) from the deployment's bundled catalogue, preserving every non-empty live key. */
+export function mergeTierCatalogue(live: TierCatalogue, bundled: TierCatalogue): TierCatalogue {
+  const missing = missingTierCatalogueKeys(live);
+  const needsOperators = !live.operators?.length && Boolean(bundled.operators?.length);
+  if (!needsOperators && !missing.length) return live;
+  const merged: TierCatalogue = {
+    ...live,
+    ...(needsOperators ? { operators: bundled.operators } : {}),
+  };
+  for (const key of missing) copyCatalogueKey(merged, bundled, key);
+  return merged;
+}
+
 export interface TierItem {
   id: string;
   kind: TierKind;
