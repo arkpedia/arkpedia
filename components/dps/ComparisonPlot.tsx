@@ -15,7 +15,7 @@ import {
   type Build,
   type Target,
 } from '@/lib/dps/calculator';
-import { say } from '@/lib/dps/strings';
+import { inEnglish, say } from '@/lib/dps/strings';
 import { firstBurst } from '@/lib/dps/breakpoints';
 import { chartControls, isHealingMetric, type ChartMetric as Metric, type DefenseAxis } from '@/lib/dps/controls';
 import { healingMeasures, maxHealingAllies } from '@/lib/dps/healing';
@@ -599,7 +599,7 @@ export default function ComparisonPlot({
             </strong>
             {series.length > 1 && i === baseline && <small>{t('compare.baseline')}</small>}
             {i !== baseline && targetValues[i] !== null && targetValues[baseline] !== null
-              && (!isPerSource(targetMetric) || word(damageBasis(result)) === word(damageBasis(results[baseline]))) && (
+              && (!isPerSource(targetMetric) || inEnglish(damageBasis(result)) === inEnglish(damageBasis(results[baseline]))) && (
               <small>{targetDelta(words, targetValues[i], targetValues[baseline], targetMetric, baseline + 1)}</small>
             )}
           </div>
