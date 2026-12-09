@@ -7,7 +7,7 @@ import TransportIcon from './TransportIcons';
 import XButton from '@/components/ui/XButton';
 import { songTitle } from '@/lib/music/musicPolish';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 /**
  * Every song list's row: Discover's results, the Library (all songs and favourites), the Queue
@@ -83,7 +83,7 @@ function ActionButton({ label, tip, icon, onClick, pressed, toggleClass = 'music
 }
 
 export default function SongRow({ song, marker, active = false, current = false, queued = false, disabled = false, onPlay, actions = {}, drag, data, detail }: SongRowProps) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const title = songTitle(song.title, song.altTitle);
   // The second line: artist · album. On a wide screen the album has its own column instead, so
   // the line keeps only what remains.

@@ -2,7 +2,8 @@ import { calculateBase } from './calculateBase';
 import { activeBaseSkills, cleanSkillName } from './activeBaseSkills';
 import { simulateBase, type DailyOutput, type SimulationBase, type SimulationResult, type SimulationShift } from './baseSimulation';
 import type { BaseAssignments, FacilityDef, FacilityKind, FactoryProducts, SlotAssignment } from './baseTypes';
-import { said, BaseNoteError, type BaseNote } from './note';
+import { said, type BaseNote } from './note';
+import { BaseNoteError } from './noteEnglish';
 
 /**
  * Proposes base staffing and a rotation for an imported roster.

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import XButton from '@/components/ui/XButton';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { ACCOUNT_TEXT } from './strings';
+import { ACCOUNT_SHARED_TEXT } from './sharedStrings';
 
 /*
  * The account page's Import popup: a modal <dialog> with the explanation and the sign-in
@@ -11,7 +11,7 @@ import { ACCOUNT_TEXT } from './strings';
  */
 export default function ImportDialog({ title, titleLang, children, onClose, className, dismissible = true, titleSuffix, actions }: { title: string; /** The title's language, when it is not the page's (an official name). */ titleLang?: string; titleSuffix?: ReactNode; actions?: ReactNode; children: ReactNode; onClose: () => void; className?: string; dismissible?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId(), text = useSiteText(ACCOUNT_TEXT);
+  const titleId = useId(), text = useSiteText(ACCOUNT_SHARED_TEXT);
   /* The Close button calls onClose with nothing: a caller's onClose may take arguments of its
      own (AccountActions' close takes extra query keys), and the click event is not one. */
   const close = () => onClose();

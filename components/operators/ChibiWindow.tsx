@@ -1,6 +1,6 @@
 import { useChibiVoice } from './useChibiVoice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { OPERATOR_TEXT } from './strings';
+import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
 import { useVoiceLanguageName } from './useVoiceLanguageName';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resizeChibiWindow, type ChibiWindowEdge, type ChibiWindowRect } from '@/lib/operators/chibiWindowSize';
@@ -24,7 +24,7 @@ const RESIZE_EDGES: ChibiWindowEdge[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', '
 
 /** An app-owned, non-modal viewer; closing it leaves the roaming canvas alive. */
 export default function ChibiWindow({ config, open }: { config: ChibiViewerConfig; open: boolean }) {
-  const text = useSiteText(OPERATOR_TEXT);
+  const text = useSiteText(OPERATOR_CHIBI_TEXT);
   const languageName = useVoiceLanguageName();
   const chibi = useRoamingChibi();
   const roaming = chibi.pet?.label === config.label;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import RecordDialog from '@/components/ui/RecordDialog';
 import { setEndfieldNoticeDismissed } from '@/lib/music/endfieldNotice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 function localStore(): Storage | null {
   try { return window.localStorage; } catch { return null; }
@@ -16,7 +16,7 @@ function localStore(): Storage | null {
  * ticked (lib/music/endfieldNotice.ts), so it holds however the pop-up is then closed.
  */
 export default function EndfieldNoticeDialog({ onClose }: { onClose: () => void }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const [hide, setHide] = useState(false);
   return (
     <RecordDialog label={text('endfieldNotice.title')} onClose={onClose} className="music-endfield-dialog">

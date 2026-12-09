@@ -1,4 +1,5 @@
-import { defineText } from '@/lib/i18n/siteText';
+import { defineText, joinText } from '@/lib/i18n/siteText';
+import { ACCOUNT_SHARED_TEXT } from './sharedStrings';
 
 /**
  * My Account: the page and its tabs, the profile card, the medal collection, the pull history,
@@ -10,9 +11,7 @@ import { defineText } from '@/lib/i18n/siteText';
  * come from lib/cloud-account and lib/account as kinds (components/account/accountNotice.ts
  * says which message each is); what a server says is shown as it came.
  */
-export const ACCOUNT_TEXT = defineText('account', 'My Account', {
-  // The Close button on every account-style dialog (ImportDialog).
-  'dialog.close': 'Close',
+export const ACCOUNT_TEXT = joinText(ACCOUNT_SHARED_TEXT, defineText('account', 'My Account', {
   // A player with no Doctor name on record.
   'doctor': 'Doctor',
 
@@ -50,8 +49,6 @@ export const ACCOUNT_TEXT = defineText('account', 'My Account', {
   'owned.all': 'All',
   'owned.owned': 'Owned',
   'owned.missing': 'Not owned',
-  // The button that opens Import / export (DataLink).
-  'data.open': 'Import / export',
 
   // The profile card (ProfileCard), in the game's own words where the game's card has them.
   'card.supportsTiles': 'Show the support units as tiles',
@@ -267,12 +264,6 @@ export const ACCOUNT_TEXT = defineText('account', 'My Account', {
   'refused.planUnreadable': 'That pull plan could not be read.',
   'refused.unknown': 'That is not a file this can read: nothing was changed.',
   // Why an export archive could not be written or read (lib/account/exportFiles.ts).
-  'archive.fileTooLarge': 'One of your data files is too large to export.',
-  'archive.tooLarge': 'This archive is too large.',
-  'archive.wrongFiles': 'Choose an Arkpedia export containing the three JSON data files.',
-  'archive.missingFiles': 'The archive must contain player, music and story data.',
-  'archive.playerDamaged': 'The player data file is damaged or unsupported.',
-  'archive.wrongPlayer': 'The player file contains data belonging to another file.',
   // Each store a backup holds, by its storage key (lib/account/backup.ts BACKUP_STORES, the same English).
   'store.arkpediaPullArchives': 'pull history archive',
   'store.arkpediaAccount': 'your account',
@@ -300,55 +291,6 @@ export const ACCOUNT_TEXT = defineText('account', 'My Account', {
   'store.musicFavorites': 'music favourites',
   'store.arkpedia.story-progress.v1': 'story progress',
   'store.join': ', ',
-
-  // The Import / export and settings overlays (AccountActions).
-  'actions.loadFailed': 'Import tools could not load. Please try again.',
-  'actions.loading': 'Loading import tools…',
-  'actions.retry': 'Retry',
-  'actions.settings': 'Account settings',
-  'actions.picture': 'Profile picture',
-
-  // The profile picture (AvatarPicker).
-  // The icon categories, by id (components/account/AvatarPicker GROUPS).
-  'avatar.category.operators': 'Operators',
-  'avatar.category.enemies': 'Enemies',
-  'avatar.category.factions': 'Factions',
-  'avatar.category.baseSkill': 'Base Skill',
-  'avatar.category.items': 'Items',
-  'avatar.category.others': 'Others',
-  'avatar.category.all': 'All icons',
-  // The base facilities, by the name the icon catalogue gives each (data/profile-avatars.json).
-  'avatar.facility.factory': 'Factory',
-  'avatar.facility.tradingPost': 'Trading Post',
-  'avatar.facility.powerPlant': 'Power Plant',
-  'avatar.facility.controlCenter': 'Control Center',
-  'avatar.facility.receptionRoom': 'Reception Room',
-  'avatar.facility.office': 'Office',
-  'avatar.facility.workshop': 'Workshop',
-  'avatar.facility.trainingRoom': 'Training Room',
-  'avatar.facility.dormitory': 'Dormitory',
-  'avatar.facility.other': 'Other base skills',
-  'avatar.loadFailed': 'Icons could not load. Close and reopen your profile to retry.',
-  'avatar.saving': 'Saving picture…',
-  'avatar.savedAccount': 'Profile picture saved to your account.',
-  'avatar.savedBrowser': 'Profile picture saved in this browser.',
-  'avatar.saveFailed': 'Could not save the picture. Try again.',
-  'avatar.region': 'Profile picture',
-  'avatar.chooseAccount': 'Choose your Arkpedia profile picture.',
-  'avatar.chooseBrowser': 'Choose a picture for this browser.',
-  'avatar.aboutLabel': 'About your profile picture',
-  'avatar.aboutAccount': 'Your picture saves when you select it and follows your Arkpedia login across devices, even with cloud saving paused. It does not change your in-game or Google/Discord picture.',
-  'avatar.aboutBrowser': 'This picture stays on this browser. Sign in and select a picture to save it to an Arkpedia account.',
-  'avatar.category': 'Icon category',
-  'avatar.search': 'Search profile icons',
-  'avatar.searchPlaceholder': 'Search icons…',
-  'avatar.default': 'Use default',
-  'avatar.count': '{count, plural, one {{shown} icon} other {{shown} icons}}',
-  'avatar.loading': 'Loading icons…',
-  // Why a picture could not be chosen (lib/account/profileAvatar.ts).
-  'avatar.catalogueFailed': 'The icon catalogue could not be loaded.',
-  'avatar.catalogueUnavailable': 'The icon catalogue is unavailable.',
-  'avatar.notInCatalogue': 'Choose an icon from the catalogue.',
 
   // The username form (AccountProfileForm).
   'profile.chooseTitle': 'Choose your Arkpedia username',
@@ -385,11 +327,6 @@ export const ACCOUNT_TEXT = defineText('account', 'My Account', {
   'profile.otherAccount': 'Use another account',
   'profile.notNow': 'Not now',
   'profile.signOut': 'Sign out',
-  // Why a username will not do (lib/cloud-account/profile.ts normalizeUsername).
-  'username.missing': 'Enter a username.',
-  'username.length': 'Use 3–40 characters.',
-  'username.characters': 'Use letters, numbers, spaces, dots, underscores or hyphens. A #number can go at the end.',
-  'username.reserved': 'That username is reserved. Choose another.',
 
   // The Arkpedia account (CloudAccountPanel).
   'cloud.syncNowHint': 'Optional: check for changes now. Selected data syncs automatically while Arkpedia is open.',
@@ -520,53 +457,5 @@ export const ACCOUNT_TEXT = defineText('account', 'My Account', {
   'notice.unlinkFailed': 'This login could not be unlinked. Confirm a recent sign-in and keep another provider connected.',
   'notice.othersFailed': 'Other devices could not be signed out. Try again.',
   'notice.deleteFailed': 'Account deletion could not finish. Try again.',
-  // A sign-in in the app (lib/cloud-account/native-client.ts).
-  'native.startFailed': 'Sign-in could not start. Please try again.',
-  'native.badReturn': 'Invalid sign-in return.',
 
-  // What cloud saving says (lib/cloud-account/SyncProvider.tsx), where the server said nothing.
-  'sync.retryWait': 'Cloud saving is waiting before retrying. Your browser data is unchanged.',
-  'sync.archiveIdentity': 'Archive identity changed. Refresh your account.',
-  'sync.signInForPicture': 'Sign in to save a profile picture.',
-  'sync.upToDate': 'Up to date',
-  'sync.changed': 'Your cloud save changed. Review both copies before continuing.',
-  'sync.wasPaused': 'Cloud saving was paused.',
-  'sync.accountChanged': 'Your signed-in account changed. Reopen your account.',
-  'sync.archiveBusy': 'Another device is updating your archive. Retry sync; existing pulls are safe.',
-  'sync.chooseUsername': 'Choose your Arkpedia username.',
-  'sync.chooseSync': 'Choose what to sync to your account.',
-  'sync.otherHistory': 'This browser contains another Arkpedia account’s history. Choose whether to use its browser data or keep this account’s cloud data.',
-  'sync.paused': 'Cloud saving is paused. Your browser data stays here.',
-  'sync.different': 'This browser and your account have different saves. Choose which copy to keep.',
-  'sync.failed': 'Could not sync. Your browser data is safe.',
-  'sync.changedAgain': 'The cloud copy changed again. Review your choice and try once more.',
-  'sync.pausedElsewhere': 'Cloud saving was paused on another device. Your browser data stays here.',
-  'sync.changedElsewhere': 'Another device changed your save or saving choices. Review your choice again.',
-  'sync.failedShort': 'Could not sync.',
-  'sync.busy': 'Sync is busy. Try again in a moment.',
-  'sync.confirmed': 'Saving choices confirmed.',
-  'sync.erased': 'Cloud saves deleted. Your browser data and Arkpedia account are kept.',
-  'sync.enabled': 'Saving enabled.',
-  'sync.removed': 'Selected cloud data removed.',
-  'sync.updateFailed': 'Could not update cloud saves.',
-  'sync.finishSetup': 'Finish account setup before choosing a picture.',
-  'sync.pictureFailed': 'Your picture could not be saved. Try again.',
-  'sync.accountChangedSettings': 'Your signed-in account changed. Reopen account settings.',
-  // Why a save could not be read or sent (lib/cloud-account/data.ts).
-  'save.nested': 'Saved data is nested too deeply.',
-  'save.credentials': 'Sign-in credentials are not accepted in cloud saves.',
-  'save.invalidReward': 'Invalid reward progress.',
-  'save.invalid': 'Invalid cloud save.',
-  'save.tooLarge': 'Cloud saves currently support up to 900 KB. Export a backup before reducing your saved data.',
-  'save.unsupportedField': 'Unsupported cloud-save field.',
-  'save.gamePermission': 'Saving imported game data requires your permission.',
-  'save.personalPermission': 'Saving personal data requires your permission.',
-  'save.invalidSection': 'A saved section is invalid. Export your browser data and check it before syncing.',
-  'save.unreadable': 'A browser save could not be read. Export your data before syncing.',
-  // Why the pull archive could not be read (lib/account/pullArchive.ts, pullArchiveStore.ts).
-  'archives.invalidAccounts': 'Invalid pull archive accounts.',
-  'archives.needsUid': 'Pull archives require an imported game UID and server.',
-  'archives.invalidRows': 'Invalid pull archive rows.',
-  'archives.ownership': 'Archive ownership could not be read. Export a browser backup before syncing.',
-  'archives.unreadable': 'The pull archive could not be read.',
-});
+}));

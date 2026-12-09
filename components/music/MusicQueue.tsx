@@ -17,12 +17,12 @@ import { MUSIC_VIEW_HREF } from './MusicNav';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { sourceName } from './sourceName';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 const PAGE_SIZE = 50;
 
 export default function MusicQueue({ shown, close }: { shown: boolean; close?: ReactNode }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const {
     queue, queueIndex, queueLoading, excludeCopyrighted, streamSafe, includeEndfield, shuffle, shuffleOrder, shufflePosition, videoId, favorites, queued, queueSource, queueView, history, playHistory, libraryTracks, repeatMode,
     canUndoClear, playQueueIndex, reorderQueue, reorderShuffleOrder, moveQueueItemToTop, removeFromQueue, toggleFavorite, noAutoplay, toggleNoAutoplay, clearQueue,

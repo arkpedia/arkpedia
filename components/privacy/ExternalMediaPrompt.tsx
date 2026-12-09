@@ -6,10 +6,10 @@ import XButton from '@/components/ui/XButton';
 import AutoplayMusicChoice from '@/components/music/AutoplayMusicChoice';
 import { setSetting } from '@/lib/settings/siteSettings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { PRIVACY_TEXT } from './strings';
+import { PRIVACY_PROMPT_TEXT } from './promptStrings';
 import { MEDIA_REQUEST, readPrivacy, readAnalyticsDecision, savePrivacy, useMediaDecision, dismissMediaPrompt, type MediaRequest } from '@/lib/privacy/preferences';
 export default function ExternalMediaPrompt() {
-  const {pathname}=useRouter(),decided=useMediaDecision(),text=useSiteText(PRIVACY_TEXT);
+  const {pathname}=useRouter(),decided=useMediaDecision(),text=useSiteText(PRIVACY_PROMPT_TEXT);
   const [request,setRequest]=useState<MediaRequest|null>(null),[events,setEvents]=useState(false),[error,setError]=useState(false);
   useEffect(()=>{
     const open=(event:Event)=>{setError(false);setRequest((event as CustomEvent<MediaRequest>).detail);};

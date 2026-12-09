@@ -2,10 +2,10 @@ import { useReplayDownloads } from '@/lib/replays/DownloadProvider';
 import { useAccountActions } from '@/components/account/AccountActions';
 import XButton from '@/components/ui/XButton';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { ACCOUNT_IMPORT_TEXT } from './strings';
+import { ACCOUNT_IMPORT_REPLAY_TEXT } from './replayStrings';
 
 export default function ReplayDownloadBar(){
-  const job=useReplayDownloads(),actions=useAccountActions(),text=useSiteText(ACCOUNT_IMPORT_TEXT);
+  const job=useReplayDownloads(),actions=useAccountActions(),text=useSiteText(ACCOUNT_IMPORT_REPLAY_TEXT);
   if(!job.visible)return null;
   return <section className="replay-download-bar panel" aria-label={text('replays.barRegion')}>
     <div className="replay-download-status"><strong>{text('replays.title')}</strong><p className="hint" role="status">{job.message}</p></div>

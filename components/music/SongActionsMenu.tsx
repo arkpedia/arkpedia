@@ -5,7 +5,7 @@ import XButton from '@/components/ui/XButton';
 import TransportIcon from './TransportIcons';
 import { PlaylistOptions } from './SongPlaylistPicker';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 /** A song's actions on a phone, where its row has room for its title, its heart and this one More
  *  button: every other action as a written item (Favourite is the row's heart, one press, so it
@@ -19,7 +19,7 @@ export default function SongActionsMenu({ song, isActive, canMoveUp, canMoveDown
   onPlayNow?: () => void; onQueueNext?: () => void; onQueueLast?: () => void;
   noAutoplay?: { on: boolean; toggle: () => void };
 }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(320);
   const [section, setSection] = useState<'actions' | 'playlists' | 'reorder'>('actions');
   const id = useId();

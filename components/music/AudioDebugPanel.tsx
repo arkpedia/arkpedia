@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { audioLog } from '@/lib/music/audioElement';
 import type { EngineKind } from '@/lib/music/playbackEngine';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 /** localStorage key that keeps the panel on across visits once ?audio-debug=1 was visited. */
 export const AUDIO_DEBUG_KEY = 'arkpediaAudioDebug';
@@ -55,7 +55,7 @@ export default function AudioDebugPanel({ engineKind, isPlaying, buffering, engi
   buffering: boolean;
   engineState: () => Record<string, string | number | boolean> | null;
 }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const router = useRouter();
   const [on, setOn] = useState(false);
   const [, setTick] = useState(0);

@@ -7,10 +7,10 @@ import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import MusicQueue from './MusicQueue';
 import { openMusicPlayer, usePlayerVisibility } from '@/lib/music/playerVisibility';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 export default function QueuePanel() {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   useClientLayoutEffect(() => setMounted(true), []);

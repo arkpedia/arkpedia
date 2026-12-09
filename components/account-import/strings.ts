@@ -1,4 +1,5 @@
-import { defineText } from '@/lib/i18n/siteText';
+import { defineText, joinText } from '@/lib/i18n/siteText';
+import { ACCOUNT_IMPORT_REPLAY_TEXT } from './replayStrings';
 
 /**
  * The game sign-in in Import / export: the Yostar email and code, the import's steps and why one
@@ -10,7 +11,7 @@ import { defineText } from '@/lib/i18n/siteText';
  * download status and a skipped stage's reason come from lib/replays and are shown as they came.
  * The diagnostic reports a tester copies stay as they are written.
  */
-export const ACCOUNT_IMPORT_TEXT = defineText('account-import', 'Game sign-in and import', {
+export const ACCOUNT_IMPORT_TEXT = joinText(ACCOUNT_IMPORT_REPLAY_TEXT, defineText('account-import', 'Game sign-in and import', {
   // The steps an import runs (GameSignIn STEPS).
   'step.network': 'Read the game server settings',
   'step.sign-in': 'Sign in with the code',
@@ -77,7 +78,6 @@ export const ACCOUNT_IMPORT_TEXT = defineText('account-import', 'Game sign-in an
 
   // Auto-deploy sync (ReplaySync) and its bar under the header (ReplayDownloadBar).
   'replays.region': 'Auto-deploy sync',
-  'replays.title': 'Auto-deploys',
   'replays.howLabel': 'How auto-deploy sync works',
   'replays.how1': 'When checked, a successful import automatically downloads missing or changed auto-deploys and saves them to this browser and your Arkpedia account. Uncheck it to import without starting downloads.',
   'replays.how2': 'Downloads are paced across Arkpedia, with at least three seconds between game requests from this browser. Use Pause to stop. The current game session stays in memory even when you do not save your login. After reloading or reopening Arkpedia, import again to resume; without a remembered login, request a new email code. Completed downloads stay saved.',
@@ -88,8 +88,6 @@ export const ACCOUNT_IMPORT_TEXT = defineText('account-import', 'Game sign-in an
   'replays.notYet': 'Downloads start after a successful import when selected below.',
   'replays.include': 'Include auto-deploys and save to my account',
   'replays.ineligible': 'Account saving needs sign-in and imported-game-data saving enabled.',
-  'replays.pausing': 'Pausing…',
-  'replays.pause': 'Pause',
   'replays.refresh': 'Refresh auto-deploy',
   'replays.sync': 'Sync auto-deploys',
   'replays.export': 'Export auto-deploys',
@@ -101,12 +99,6 @@ export const ACCOUNT_IMPORT_TEXT = defineText('account-import', 'Game sign-in an
   'replays.allStages': 'Leave empty to check all stages.',
   'replays.skipped': 'Skipped stages ({count})',
   'replays.skippedAbout': 'These replays were not saved. Existing copies are unchanged. Sync retries them.',
-  'replays.barRegion': 'Auto-deploy downloads',
-  'replays.retry': 'Retry',
-  'replays.resume': 'Resume',
-  'replays.details': 'Details',
-  'replays.importToResume': 'Import to resume',
-  'replays.dismiss': 'Dismiss download status',
 
   // The stage metadata test (StageDiagnostics), shown only where testing is on.
   'stageTest.title': 'Stage metadata test',
@@ -128,4 +120,4 @@ export const ACCOUNT_IMPORT_TEXT = defineText('account-import', 'Game sign-in an
   'connection.copied': 'Copied',
   'connection.select': 'Select the report below to copy it.',
   'connection.report': 'Diagnostic report',
-});
+}));

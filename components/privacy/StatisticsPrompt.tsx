@@ -4,11 +4,11 @@ import { useRouter } from 'next/router';
 import XButton from '@/components/ui/XButton';
 import { readPrivacy, savePrivacy, useAnalyticsDecision, useMediaDecision } from '@/lib/privacy/preferences';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { PRIVACY_TEXT } from './strings';
+import { PRIVACY_PROMPT_TEXT } from './promptStrings';
 
 export default function StatisticsPrompt() {
   const { pathname } = useRouter();
-  const text = useSiteText(PRIVACY_TEXT);
+  const text = useSiteText(PRIVACY_PROMPT_TEXT);
   const decided = useAnalyticsDecision(), mediaDecided = useMediaDecision();
   const [dismissed, setDismissed] = useState(false);
   const [error, setError] = useState(false);

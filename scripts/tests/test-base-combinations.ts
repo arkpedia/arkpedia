@@ -4,7 +4,7 @@ import { calculateBase } from '../../lib/base/calculateBase';
 import { getFacilities } from '../../lib/base/baseConfig';
 import { sheetCases, evaluateSheetCase, buildSheetCase } from './helpers/baseCombinationCases';
 import { expectedSheetCell, sheetAdjudications } from './helpers/baseCombinationExpectations';
-import { baseEnglish } from '../../lib/base/note';
+import { baseEnglish } from '../../lib/base/noteEnglish';
 
 const near = (actual: number, expected: number, tolerance = 1e-8) => assert(Math.abs(actual-expected) <= tolerance, `${actual} != ${expected}`);
 const scenario = (id: string) => buildSheetCase(sheetCases.find(c => c.id === id)!);

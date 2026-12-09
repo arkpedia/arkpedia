@@ -16,7 +16,7 @@ import { minimizeMusicPlayer, playerIsVisible, usePlayerVisibility } from '@/lib
 import EventMusicNowPlaying from './EventMusicNowPlaying';
 import { songTitle } from '@/lib/music/musicPolish';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 
 /** How long a queue action's notice stays up; Clear queue's, with its Undo, a little longer. */
@@ -38,7 +38,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   lyricsExpanded?: boolean;
   onToggleLyrics?: () => void;
 }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const {
     ready, starting, buffering, isPlaying, title, videoId, volume, shuffle, repeatMode, favorites,
     currentTrack, upcomingTrack, nowPlayingCover, nowPlayingArtist, excludeCopyrighted, notice, togglePlay, nextTrack, prevTrack, toggleShuffle, cycleRepeat, setVolumeLevel, toggleMute,

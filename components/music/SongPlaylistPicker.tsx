@@ -7,9 +7,9 @@ import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
 import { addSongToPlaylists, MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY, readPlaylists, writePlaylists, isFavoritesPlaylistName, FAVORITES_PLAYLIST_ID, type MusicPlaylist } from '@/lib/music/musicPlaylists';
 import { useNoticeText } from '@/components/community/notice';
-import { noteOf, type MusicNote } from './notice';
+import { noteOf, type PlayerNote } from './notice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 type Song = { id: string; title: string };
 
@@ -17,7 +17,7 @@ type Song = { id: string; title: string };
  *  hover/focus tooltip, so it reads apart from Add to queue; the player bar keeps its square +
  *  (`player`). */
 export default function SongPlaylistPicker({ song, player = false, row = false }: { song: Song; player?: boolean; row?: boolean }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(320);
   const id = useId();
   useEffect(() => { close(); }, [song.id, close]);
@@ -43,15 +43,15 @@ export default function SongPlaylistPicker({ song, player = false, row = false }
 }
 
 export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose: () => void; onBack?: () => void }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { playingPlaylistId } = useMusicPlayer();
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { closeRef.current?.focus({ preventScroll: true }); }, []);
   const [playlists, setPlaylists] = useState<MusicPlaylist[]>([]);
   const [selected, setSelected] = useState<string[]>(() => playingPlaylistId ? [playingPlaylistId] : []);
   const [name, setName] = useState('');
-  const [note, setNote] = useState<MusicNote | null>(null);
-  const noteText = useNoticeText(MUSIC_TEXT);
+  const [note, setNote] = useState<PlayerNote | null>(null);
+  const noteText = useNoticeText(MUSIC_PLAYER_TEXT);
   useEffect(() => {
     const read = () => { try { setPlaylists(readPlaylists(window.localStorage)); } catch { setNote({ key: 'picker.couldNotLoad' }); } };
     const storage = (event: StorageEvent) => { if (event.key === MUSIC_PLAYLISTS_KEY || event.key === MUSIC_FAVORITES_KEY || event.key === null) read(); };

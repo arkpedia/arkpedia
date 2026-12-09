@@ -10,12 +10,12 @@ import { useCrossFadeTitle } from '@/lib/music/useCrossFadeTitle';
 import DataSaverSetting from './DataSaverSetting';
 import MusicGameSetting from './MusicGameSetting';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 /** Extra player actions and settings that have no dedicated transport control.
  * Escape and Close return focus to More. */
 export default function PlayerMoreMenu() {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { videoId, title, currentTrack } = useMusicPlayer();
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(300);
   const [section, setSection] = useState<'player' | 'playlists'>('player');

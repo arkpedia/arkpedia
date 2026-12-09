@@ -7,7 +7,7 @@ import { defaultProductionSpots, getFacilities } from '../../lib/base/baseConfig
 import type { SavedBasePreset } from '../../lib/base/baseSavedPresets';
 import type { BaseRotationPlan } from '../../lib/base/baseRotationPlan';
 import { buildSheetCase, sheetCases } from './helpers/baseCombinationCases';
-import { baseEnglish } from '../../lib/base/note';
+import { baseEnglish } from '../../lib/base/noteEnglish';
 
 const input = buildSheetCase(sheetCases[0]).input;
 function preset(id: string, worker = 'FEater', resting = 'Spot'): SavedBasePreset {

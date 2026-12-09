@@ -1,5 +1,5 @@
 import { optimizeAccountBase, type AccountOptimizerInput } from './accountOptimizer';
-import { BaseNoteError } from './note';
+import { BaseNoteError } from './noteEnglish';
 // An error of the optimizer's own crosses as its note, worded on the page; any other as its text.
 self.onmessage = (event: MessageEvent<AccountOptimizerInput>) => {
   try {

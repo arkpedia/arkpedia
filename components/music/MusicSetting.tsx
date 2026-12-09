@@ -3,7 +3,7 @@ import XButton from '@/components/ui/XButton';
 import InfoIcon from '@/components/ui/InfoIcon';
 import { useAnchoredPopover } from '@/components/ui/useAnchoredPopover';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 /**
  * One of the player's settings: a checkbox, and an ⓘ that opens a short note on what it changes.
@@ -20,7 +20,7 @@ export default function MusicSetting({ setting, checked, onChange }: {
   checked: boolean;
   onChange: (on: boolean) => void;
 }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { open, setOpen, close, buttonRef: infoRef, menuRef: noteRef, menuStyle } = useAnchoredPopover(320, 'end');
   const id = useId();
   const closeRef = useRef<HTMLButtonElement>(null);

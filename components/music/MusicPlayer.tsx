@@ -8,11 +8,11 @@ import TransportIcon from './TransportIcons';
 import QueuePanel from './QueuePanel';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 /** Persistent audio host and entry point for the same transport used throughout Music. */
 export default function MusicPlayer() {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { ready, isPlaying, starting, buffering, videoId, title, currentTrack, initializePlayer, containerRef } = useMusicPlayer();
   const router = useRouter();
   const onMusicPage = router.pathname === '/music' || router.pathname === '/music/discover';

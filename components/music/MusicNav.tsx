@@ -9,7 +9,7 @@ import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import TransportIcon from './TransportIcons';
 import { queuePlaybackPositions } from '@/lib/music/musicPolish';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { MUSIC_TEXT } from '@/components/music/strings';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 export type MusicView = 'discover' | 'library' | 'player' | 'queue';
 
@@ -30,7 +30,7 @@ export const MUSIC_VIEW_HREF: Record<MusicView, string> = {
  * address. Shallow links within /music, so the player and its audio carry on untouched.
  */
 export default function MusicNav({ current, children, open, onOpenChange }: { current: MusicView; children?: ReactNode | ((returnFocus: () => void) => ReactNode); open: boolean; onOpenChange: (open: boolean) => void }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const router = useRouter();
   const mobile = useMediaQuery('(max-width: 999px)');
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -79,7 +79,7 @@ export default function MusicNav({ current, children, open, onOpenChange }: { cu
 function MusicDropdown({ open, onOpenChange, trigger, children }: {
   open: boolean; onOpenChange: (open: boolean) => void; trigger: React.RefObject<HTMLButtonElement | null>; children: ReactNode;
 }) {
-  const text = useSiteText(MUSIC_TEXT);
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { menuRef, menuStyle } = useAnchoredPopover(260, 'end', { open, onOpenChange, buttonRef: trigger, closeOnRouteChange: false });
   useEffect(() => { if (open) menuRef.current?.focus({ preventScroll: true }); }, [open, menuRef]);
   return createPortal(<div ref={menuRef} id="music-navigation-dropdown" className="music-song-playlists-popover music-nav-dropdown" style={menuStyle}

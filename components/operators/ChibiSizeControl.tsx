@@ -1,8 +1,8 @@
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { OPERATOR_TEXT } from './strings';
+import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
 
 export default function ChibiSizeControl({ size, onChange, compact = false }: { size: number; onChange: (size: number) => void; compact?: boolean }) {
-  const text = useSiteText(OPERATOR_TEXT);
+  const text = useSiteText(OPERATOR_CHIBI_TEXT);
   return <div className={`chibi-size-control${compact ? ' compact' : ''}`} role="group" aria-label={text('chibi.size')}>
     {!compact && <label htmlFor="chibi-viewer-size">{text('chibi.sizeLabel')}</label>}
     <button type="button" className="ghost btn-icon btn-sm" aria-label={text('chibi.smaller')} disabled={size <= 50} onClick={() => onChange(Math.max(50, size - 25))}>−</button>

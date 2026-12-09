@@ -10,7 +10,7 @@ import type { BaseAssignments, SlotAssignment } from '../../lib/base/baseTypes';
 import groups from '../../data/base-group-rosters.json';
 import slots from '../../data/base-skill-slots.json';
 import recipes from '../../data/base-workshop-recipes.json';
-import { baseEnglish } from '../../lib/base/note';
+import { baseEnglish } from '../../lib/base/noteEnglish';
 
 // Expected values come from building_data (EN gamedata excel), not from the code under test:
 // manufactData.phases[2].outputCapacity 54, Tactical Battle Record 5 capacity and 3 h,

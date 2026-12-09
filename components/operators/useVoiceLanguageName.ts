@@ -1,5 +1,5 @@
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { OPERATOR_TEXT } from './strings';
+import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
 
 /**
  * The voice languages records name (voice pack labels and `characterVoices` keys), each
@@ -27,7 +27,7 @@ const LANGUAGES = {
  * key, which filters, language codes and the URL use. "English & Spanish" names each part.
  */
 export function useVoiceLanguageName(): (label: string) => string {
-  const text = useSiteText(OPERATOR_TEXT);
+  const text = useSiteText(OPERATOR_CHIBI_TEXT);
   const one = (part: string) => Object.hasOwn(LANGUAGES, part) ? text(LANGUAGES[part as keyof typeof LANGUAGES]) : part;
   return label => label.split(' & ').map(one).join(' & ');
 }

@@ -1,4 +1,5 @@
-import { defineText } from '@/lib/i18n/siteText';
+import { defineText, joinText } from '@/lib/i18n/siteText';
+import { PRIVACY_PROMPT_TEXT } from './promptStrings';
 
 /**
  * The privacy area's own text: the statistics and external-media prompts, the Privacy notice
@@ -9,28 +10,7 @@ import { defineText } from '@/lib/i18n/siteText';
  * (components/pulls/withSlots.tsx) with its own words from here. Brand and service names
  * (Arkpedia, Cloudflare, YouTube, Monster Siren, Google, Discord, Yostar) stay as they are.
  */
-export const PRIVACY_TEXT = defineText('privacy', 'Privacy and cookies', {
-  // The usage-statistics prompt every page shows until the reader chooses.
-  'statistics.region': 'Usage statistics choice',
-  'statistics.title': 'Help improve Arkpedia?',
-  'statistics.close': 'No thanks, close statistics prompt',
-  'statistics.body': 'Allow cookieless page-view and loading statistics? Your imported account, pulls and saves are never sent as analytics events.',
-  'statistics.allow': 'Allow statistics',
-  'statistics.saveFailed': 'This browser could not save your choice. Statistics remain off.',
-
-  // The music and video prompt: on every page until the reader chooses, and as a dialog when a
-  // player asks. {provider} is the service that asked (a music host).
-  'media.region': 'Music playback choice',
-  'media.title': 'Allow music playback?',
-  'media.close': 'No thanks, close media prompt',
-  'media.dialogTitle': 'Allow external media?',
-  'media.body': 'Allow YouTube and Monster Siren music and videos? These providers receive connection information, including your IP address, and may use their own cookies or storage.',
-  'media.bodyProvider': 'Allow {provider}, YouTube and Monster Siren music and videos? These providers receive connection information, including your IP address, and may use their own cookies or storage.',
-  'media.allowExternal': 'Allow external media',
-  'media.allowMusic': 'Allow music playback',
-  'media.saveFailed': 'This browser could not save your choice. External media remains off.',
-  'prompt.noThanks': 'No thanks',
-  'prompt.choices': 'Privacy choices',
+export const PRIVACY_TEXT = joinText(PRIVACY_PROMPT_TEXT, defineText('privacy', 'Privacy and cookies', {
 
   // The Privacy notice (/privacy).
   'notice.metaTitle': 'Privacy notice',
@@ -122,7 +102,7 @@ export const PRIVACY_TEXT = defineText('privacy', 'Privacy and cookies', {
   'cookies.storage.more': 'For purposes, recipients and your rights, see the {notice}. EU guidance distinguishes technically necessary storage from optional tracking: {guidance}.',
   'cookies.storage.notice': 'Privacy notice',
   'cookies.storage.guidance': 'European Commission guidance',
-});
+}));
 
 /**
  * The Support page's own text (/support): the ways to help, the Patreon acknowledgements and

@@ -2,7 +2,7 @@ import type { ChibiTapVoices } from '@/lib/operators/chibiVoice';
 import { resolveChibiVoices } from '@/lib/operators/chibiVoice';
 import { useChibiVoice } from './useChibiVoice';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { OPERATOR_TEXT } from './strings';
+import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -118,7 +118,7 @@ export default function RoamingChibiProvider({ children }: { children: ReactNode
 }
 
 function RoamingChibi({ initial, onDismiss }: { initial: Walker; onDismiss: () => void }) {
-  const text = useSiteText(OPERATOR_TEXT);
+  const text = useSiteText(OPERATOR_CHIBI_TEXT);
   const { language, volume } = useRoamingChibi();
   const [size, setSize] = useState(initial.size);
   const sizeRef = useRef(size); sizeRef.current = size;

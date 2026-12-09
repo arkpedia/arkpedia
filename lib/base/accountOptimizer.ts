@@ -3,7 +3,8 @@ import { BASE_PRESET_IDS, BASE_PRESETS, getFacilities, layoutProblems, presetLev
 import { optimizeBase, sustainableOutput, type OptimizerResult, type OwnedOperator } from './baseOptimizer';
 import type { SimulationBase, DailyOutput } from './baseSimulation';
 import type { ProductionSpots, FacilityLevels, FactoryProducts } from './baseTypes';
-import { said, BaseNoteError } from './note';
+import { said } from './note';
+import { BaseNoteError } from './noteEnglish';
 
 /** `label` is the layout's English name, which orders the list; the page words it by `id`. */
 export interface LayoutOption { id: string; label: string; spots: ProductionSpots; levels: FacilityLevels }

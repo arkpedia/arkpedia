@@ -3,7 +3,8 @@ import test from 'node:test';
 import { BASE_TEXT } from '../../components/base/strings';
 import { optimizerLayouts } from '../../lib/base/accountOptimizer';
 import { BASE_PRESET_IDS, BASE_PRESETS, FACILITY_KIND_LABELS, presetLevels, presetSpots, PRODUCTION_KINDS } from '../../lib/base/baseConfig';
-import { baseEnglish, said } from '../../lib/base/note';
+import { said } from '../../lib/base/note';
+import { baseEnglish } from '../../lib/base/noteEnglish';
 import { BASE_CALC_TEXT } from '../../lib/base/strings';
 import type { AccountRecord } from '../../lib/account/accountStore';
 

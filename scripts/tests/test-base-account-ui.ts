@@ -8,7 +8,7 @@ import { defaultProductionSpots } from '../../lib/base/baseConfig';
 import { basePresetConfiguration, readSavedBasePresets, type SavedBasePreset } from '../../lib/base/baseSavedPresets';
 import type { GameAccountMap } from '../../lib/planner/gameAccount';
 import type { BaseOperator } from '../../lib/operators/operatorTypes';
-import { baseEnglish } from '../../lib/base/note';
+import { baseEnglish } from '../../lib/base/noteEnglish';
 
 const map: GameAccountMap = { version: 1, chars: {
   char_silverash: { name: 'SilverAsh', modules: {} },
