@@ -85,14 +85,20 @@ export function rankDiscoveryVideos(videos: YouTubeVideo[], context: VideoDiscov
     const classifiedTopic = latest?.classifiedTopic ?? (latest && latest.title === video.title
       && latest.channelLabel === video.channelLabel && (latest.description ?? '').slice(0, 2000) === (video.description ?? '').slice(0, 2000)
       ? archivedTopic : undefined);
+    const placementOrder = latest?.placementOrder ?? video.placementOrder;
     unique.set(video.videoId, latest ? { ...archived, ...latest,
       operatorNames: [...new Set([...(latest.operatorNames ?? []), ...(video.operatorNames ?? [])])],
       ...(latest.topicHint || video.topicHint ? { topicHint: latest.topicHint ?? video.topicHint } : {}),
       ...(classifiedTopic ? { classifiedTopic } : {}),
+      ...(placementOrder !== undefined ? { placementOrder } : {}),
     } : video);
   }
   return [...unique.values()]
-    .sort((a, b) => Number(!!b.manuallyAdded) - Number(!!a.manuallyAdded)
-      || currentVideoRelevance(b, context, now).score - currentVideoRelevance(a, context, now).score
-      || (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0) || a.videoId.localeCompare(b.videoId));
+    .sort((a, b) => {
+      const orderCompare = (a.placementOrder ?? Infinity) - (b.placementOrder ?? Infinity);
+      return (Number.isNaN(orderCompare) ? 0 : orderCompare)
+        || Number(!!b.manuallyAdded) - Number(!!a.manuallyAdded)
+        || currentVideoRelevance(b, context, now).score - currentVideoRelevance(a, context, now).score
+        || (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0) || a.videoId.localeCompare(b.videoId);
+    });
 }

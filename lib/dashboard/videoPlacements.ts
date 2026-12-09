@@ -6,7 +6,8 @@ export interface VideoTarget { id: string; label: string; scope: VideoScope }
 export interface VideoValue { videoId: string; title: string; creator: string; kind: string; startSeconds: number }
 export interface VideoRow extends VideoValue { revision: number; customized: boolean; removed: boolean }
 export interface VideoEdit { value: VideoValue; revision: number; removed: boolean }
-export interface VideoDocument { target: VideoTarget; rows: VideoRow[] }
+export interface VideoOrder { videoIds: string[]; revision: number }
+export interface VideoDocument { target: VideoTarget; rows: VideoRow[]; orderRevision?: number }
 
 export function videoKinds(scope: VideoScope): ReadonlyArray<{value: string; label: string}> {
   if (scope === 'community') return VIDEO_TOPICS;
@@ -50,10 +51,22 @@ export function videoWatchUrl(row: Pick<VideoValue, 'videoId' | 'startSeconds'>)
   return 'https://www.youtube.com/watch?v=' + row.videoId + (row.startSeconds ? '&t=' + row.startSeconds + 's' : '');
 }
 
-/** Keep imported ordering and source-specific metadata. Additions precede ordinary imports. */
+/** Order active placements by an explicit Admin sequence, keeping new or unordered items after it. */
+export function applyVideoOrder<T>(items: readonly T[], order: readonly string[] | null | undefined, videoId: (item: T) => string): T[] {
+  if (!order?.length || items.length < 2) return [...items];
+  const rank = new Map(order.map((id, index) => [id, index]));
+  const ordered: T[] = [];
+  const unordered: T[] = [];
+  for (const item of items) (rank.has(videoId(item)) ? ordered : unordered).push(item);
+  if (!ordered.length) return [...items];
+  ordered.sort((a, b) => rank.get(videoId(a))! - rank.get(videoId(b))!);
+  return [...ordered, ...unordered];
+}
+
+/** Keep imported ordering and source-specific metadata. Additions precede ordinary imports unless ordered in Admin. */
 export function applyVideoEdits<T>(base: readonly T[], edits: readonly VideoEdit[], videoId: (item: T) => string,
-  render: (value: VideoValue, source?: T) => T): T[] {
-  if (!edits.length) return [...base];
+  render: (value: VideoValue, source?: T) => T, order?: readonly string[] | null): T[] {
+  if (!edits.length) return applyVideoOrder(base, order, videoId);
   const pending = new Map(edits.map(edit => [edit.value.videoId, edit]));
   const result: T[] = [];
   for (const item of base) {
@@ -63,5 +76,6 @@ export function applyVideoEdits<T>(base: readonly T[], edits: readonly VideoEdit
     else if (!edit.removed) result.push(render(edit.value, item));
   }
   const known = new Set(base.map(videoId));
-  return [...edits.filter(edit => !edit.removed && !known.has(edit.value.videoId)).map(edit => render(edit.value)), ...result];
+  const merged = [...edits.filter(edit => !edit.removed && !known.has(edit.value.videoId)).map(edit => render(edit.value)), ...result];
+  return applyVideoOrder(merged, order, videoId);
 }
