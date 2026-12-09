@@ -14,17 +14,22 @@ import { getRecruitmentGameData } from '@/lib/minigames/recruitmentData';
 import { rarityFromIconPath } from '@/lib/operators/operatorIcon';
 import { newProgress, pickNext, submitAnswer } from '@/lib/minigames/logic';
 import type { RecruitmentGameOperator, RecruitmentQuestion } from '@/lib/minigames/recruitmentLogic';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { GAMES_TEXT } from '@/components/minigames/strings';
 import styles from '@/styles/games/minigames.module.css';
 
 interface Props { operators: RecruitmentGameOperator[]; questions: RecruitmentQuestion[] }
 /** The round heading's wordings, all laid out so the tallest holds the height. */
-const ROUND_TITLES = [['playing', 'Name every possible operator'], ['won', 'Every operator found'], ['revealed', 'The possible recruits']] as const;
+const ROUND_TITLES = ['playing', 'won', 'revealed'] as const;
+/** What the round last said, worded when shown: the guessed operator's name where it has one. */
+type RecruitmentNotice = { key: 'round.alreadyTried' | 'recruitment.allFound' | 'recruitment.revealed' } | { key: 'recruitment.match' | 'recruitment.noMatch'; name: string };
 const titleFor = (status: string) => (status === 'playing' || status === 'won' ? status : 'revealed');
 
 export default function RecruitmentGame({ operators, questions }: Props) {
+  const text = useSiteText(GAMES_TEXT);
   const [question, setQuestion] = useState<RecruitmentQuestion | null>(null);
   const [progress, setProgress] = useState(newProgress);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<RecruitmentNotice | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [roundNumber, setRoundNumber] = useState(0);
   const roundRef = useRef<HTMLElement>(null);
@@ -45,7 +50,7 @@ export default function RecruitmentGame({ operators, questions }: Props) {
   const startRound = useCallback(() => {
     const next = pickNext(questions, recent, (entry) => entry.id);
     if (!next) return;
-    setQuestion(next); setProgress(newProgress()); setNotice('');
+    setQuestion(next); setProgress(newProgress()); setNotice(null);
     setRecent((current) => [...current, next.id].slice(-30));
     setRoundNumber((current) => current + 1);
   }, [questions, recent]);
@@ -58,34 +63,35 @@ export default function RecruitmentGame({ operators, questions }: Props) {
     if (!question) return;
     const next = submitAnswer(progress, name, question.answers);
     setProgress(next);
-    setNotice(next === progress ? 'You already tried that operator. No guess used.' : next.status === 'won' ? 'Every operator found!' : next.found.includes(name) ? `${name} is a match. Keep going!` : `${name} doesn’t match all these tags.`);
+    setNotice(next === progress ? { key: 'round.alreadyTried' } : next.status === 'won' ? { key: 'recruitment.allFound' } : { key: next.found.includes(name) ? 'recruitment.match' : 'recruitment.noMatch', name });
   }
+  const noticeText = !notice ? '' : 'name' in notice ? text(notice.key, { name: notice.name }) : text(notice.key);
   const shownAnswers = question ? playing ? progress.found : question.answers : [];
   return <>
-    <PageMeta title="Recruitment Guesser" description="Name every recruitable Arknights operator matching a pair or triplet of tags. Every challenge has at most three answers." path="/games/recruitment-guesser" />
-    <PageHeader eyebrow={<GamesEyebrow />} title="Recruitment Guesser" sub="Name every operator a set of recruitment tags can give you." actions={<GameLinks />} />
+    <PageMeta title={text('game.recruitment.name')} description={text('recruitment.description')} path="/games/recruitment-guesser" />
+    <PageHeader eyebrow={<GamesEyebrow />} title={text('game.recruitment.name')} sub={text('recruitment.sub')} actions={<GameLinks />} />
     <main className={styles.page}>
-      {!question ? <p className={styles.muted} role="status">{questions.length ? 'Preparing your first combination…' : 'No recruitment combinations available.'}</p> : <div ref={roundFloor.ref}><section className={`op-section ${styles.round}`} ref={roundRef} tabIndex={-1} aria-label="Recruitment challenge">
-        <div className={styles.roundTop}><h2 className={styles.roundTitle}>{ROUND_TITLES.map(([status, title]) => <span key={status} data-off={status !== titleFor(progress.status) || undefined}>{title}</span>)}</h2><span>Round {roundNumber} · {progress.found.length}/{question.answers.length} found</span></div>
-        <details className={`${styles.disclosure} ${styles.rules}`}><summary>Which operators count?</summary><p>Only operators in the Global recruitment roster. Assume every displayed tag stays. There is no recruitment-time filter: Robots and Starters count too. Six-star operators require the Top Operator tag.</p><p>Correct answers stay found and don’t use a guess. You can make five wrong guesses. A combination with four or more possible answers is never used.</p></details>
-        <div className={styles.tags} aria-label="Recruitment tags">{question.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-        <ul className={styles.results} aria-label="Matching operators">
+      {!question ? <p className={styles.muted} role="status">{text(questions.length ? 'recruitment.preparing' : 'recruitment.none')}</p> : <div ref={roundFloor.ref}><section className={`op-section ${styles.round}`} ref={roundRef} tabIndex={-1} aria-label={text('recruitment.challenge')}>
+        <div className={styles.roundTop}><h2 className={styles.roundTitle}>{ROUND_TITLES.map((status) => <span key={status} data-off={status !== titleFor(progress.status) || undefined}>{text(`recruitment.title.${status}`)}</span>)}</h2><span>{text('recruitment.round', { number: roundNumber, found: progress.found.length, total: question.answers.length })}</span></div>
+        <details className={`${styles.disclosure} ${styles.rules}`}><summary>{text('recruitment.which')}</summary><p>{text('recruitment.rule1')}</p><p>{text('recruitment.rule2')}</p></details>
+        <div className={styles.tags} aria-label={text('recruitment.tags')}>{question.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+        <ul className={styles.results} aria-label={text('recruitment.matching')}>
           {shownAnswers.map((name) => {
             const operator = roster.get(name)!;
             /* From the icon's folder: the published props carry the icon, not the rarity. */
             const stars = rarityFromIconPath(operator.icon);
             const rarity = stars === null ? null : rarityLevel(stars);
-            return <li key={name} className={styles.result} data-found={progress.found.includes(name)}><Image className={rarity ? `tier-${rarity}` : undefined} src={operator.icon} alt="" width={54} height={54} /><div><strong>{name}</strong><small>{rarity && <><Rarity n={rarity} /> · </>}{progress.found.includes(name) ? 'Found' : 'Not found'}</small></div></li>;
+            return <li key={name} className={styles.result} data-found={progress.found.includes(name)}><Image className={rarity ? `tier-${rarity}` : undefined} src={operator.icon} alt="" width={54} height={54} /><div><strong>{name}</strong><small>{rarity && <><Rarity n={rarity} /> · </>}{text(progress.found.includes(name) ? 'recruitment.found' : 'recruitment.notFound')}</small></div></li>;
           })}
-          {playing && Array.from({ length: question.answers.length - progress.found.length }, (_, i) => <li key={`empty-${i}`} className={`${styles.result} ${styles.emptySlot}`}>Operator still to find</li>)}
+          {playing && Array.from({ length: question.answers.length - progress.found.length }, (_, i) => <li key={`empty-${i}`} className={`${styles.result} ${styles.emptySlot}`}>{text('recruitment.toFind')}</li>)}
         </ul>
         {playing ? <>
           <OperatorAnswer key={roundNumber} operators={operators} onGuess={guess} />
-          <RoundFeedback progress={progress} notice={notice} />
-          <div className={styles.actions}><button type="button" className="ghost" onClick={() => { setProgress({ ...progress, status: 'revealed' }); setNotice('Answers revealed.'); }}>Reveal answers</button></div>
+          <RoundFeedback progress={progress} notice={noticeText} />
+          <div className={styles.actions}><button type="button" className="ghost" onClick={() => { setProgress({ ...progress, status: 'revealed' }); setNotice({ key: 'recruitment.revealed' }); }}>{text('recruitment.reveal')}</button></div>
         </> : <>
-          <p className={styles.muted} role="status">{progress.status === 'won' ? 'You named the full recruitment pool for these tags.' : progress.status === 'lost' ? 'No guesses left. These are all the matching operators.' : 'These are all the operators that match every displayed tag.'}</p>
-          <div className={styles.actions}><button type="button" className="primary" onClick={startRound}>Next combination</button><Link href="/recruitment" prefetch={false} className="btn">Recruitment calculator</Link></div>
+          <p className={styles.muted} role="status">{text(progress.status === 'won' ? 'recruitment.wonText' : progress.status === 'lost' ? 'recruitment.lostText' : 'recruitment.revealedText')}</p>
+          <div className={styles.actions}><button type="button" className="primary" onClick={startRound}>{text('recruitment.next')}</button><Link href="/recruitment" prefetch={false} className="btn">{text('recruitment.calculator')}</Link></div>
         </>}
       </section>{roundFloor.spacer}</div>}
     </main>

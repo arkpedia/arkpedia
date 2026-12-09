@@ -1,5 +1,5 @@
 import { GuesserOperator, getSkillList, getWelfareInfo, HowToObtainInfo } from '@/lib/operators/operatorTypes';
-import { Hint, HintType } from './guesserTypes';
+import { Hint, HintType, ObtainMethod } from './guesserTypes';
 import { getSkillIconPath } from '@/lib/operators/operatorIconPaths';
 
 // Lightweight projection of Skin for the guesser -- verified against
@@ -55,30 +55,35 @@ function redactOperatorName(text: string, operatorName: string): string {
  * Also handles a plain-string shape as a fallback (e.g. "Standard
  * Headhunting", "Limited Headhunting - Festival"), in case any
  * operator entries still use that older format. */
-function parseHowToObtain(raw: string | HowToObtainInfo | null | undefined): string[] {
+function parseHowToObtain(raw: string | HowToObtainInfo | null | undefined): ObtainMethod[] | string {
   if (!raw) return [];
 
   if (typeof raw === 'string') {
-    const methods: string[] = [];
-    if (raw.includes('Standard Headhunting')) methods.push('Standard Headhunting');
-    if (raw.includes('Kernel Headhunting')) methods.push('Kernel Headhunting');
-    if (raw.includes('Limited Headhunting')) methods.push('Limited Headhunting');
-    if (raw.includes('Recruitment')) methods.push('Recruitment');
-    if (methods.length === 0) return [raw];
+    const methods: ObtainMethod[] = [];
+    if (raw.includes('Standard Headhunting')) methods.push({ kind: 'standard' });
+    if (raw.includes('Kernel Headhunting')) methods.push({ kind: 'kernel' });
+    if (raw.includes('Limited Headhunting')) methods.push({ kind: 'limited' });
+    if (raw.includes('Recruitment')) methods.push({ kind: 'recruitment' });
+    // A shape it cannot read is shown as the record wrote it.
+    if (methods.length === 0) return raw;
     return methods;
   }
 
   if (typeof raw !== 'object') return [];
-  const methods: string[] = [];
-  if (raw['Limited'] === 'Yes') methods.push('Limited Headhunting');
-  if (raw['Standard Headhunting'] === 'Yes') methods.push('Standard Headhunting');
-  if (raw['Kernel Headhunting'] === 'Yes') methods.push('Kernel Headhunting');
-  if (raw['Recruitment'] === 'Yes') methods.push('Recruitment');
+  const methods: ObtainMethod[] = [];
+  if (raw['Limited'] === 'Yes') methods.push({ kind: 'limited' });
+  if (raw['Standard Headhunting'] === 'Yes') methods.push({ kind: 'standard' });
+  if (raw['Kernel Headhunting'] === 'Yes') methods.push({ kind: 'kernel' });
+  if (raw['Recruitment'] === 'Yes') methods.push({ kind: 'recruitment' });
   const welfare = getWelfareInfo(raw);
-  if (welfare) methods.push(`Welfare (${welfare['Unlock Type']})`);
+  if (welfare) methods.push({ kind: 'welfare', unlock: welfare['Unlock Type'] });
   // 'Shop Operator' intentionally excluded, even when "Yes".
   return methods;
 }
+
+/** An obtain method in English: the hint's value, as the tests and a record-shaped answer read it. */
+const OBTAIN_ENGLISH = { limited: 'Limited Headhunting', standard: 'Standard Headhunting', kernel: 'Kernel Headhunting', recruitment: 'Recruitment' } as const;
+export const obtainEnglish = (method: ObtainMethod) => (method.kind === 'welfare' ? `Welfare (${method.unlock})` : OBTAIN_ENGLISH[method.kind]);
 
 /** Builds every enabled hint. If a selected category has no data for
  * this operator (no listed Japanese CV, no talent, no module data, no
@@ -233,12 +238,17 @@ export function buildHintPool(operator: GuesserOperator, enabledTypes: Set<HintT
     }
   }
   if (has('howToObtain')) {
-    const methods = parseHowToObtain(operator.howToObtain);
-    hints.push({
-      type: 'howToObtain',
-      label: 'How to Obtain',
-      value: methods.length > 0 ? redact(methods.join(', ')) : NOT_AVAILABLE,
-    });
+    const parsed = parseHowToObtain(operator.howToObtain);
+    if (typeof parsed === 'string') hints.push({ type: 'howToObtain', label: 'How to Obtain', value: redact(parsed) });
+    else {
+      const methods = parsed.map((method) => (method.kind === 'welfare' ? { ...method, unlock: redact(method.unlock) } : method));
+      hints.push({
+        type: 'howToObtain',
+        label: 'How to Obtain',
+        value: methods.length > 0 ? redact(methods.map(obtainEnglish).join(', ')) : NOT_AVAILABLE,
+        ...(methods.length > 0 ? { obtain: methods } : {}),
+      });
+    }
   }
   if (has('branch')) {
     hints.push({ type: 'branch', label: 'Branch', value: operator.branch || NOT_AVAILABLE });
