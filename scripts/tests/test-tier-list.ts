@@ -3,9 +3,11 @@ import test from 'node:test';
 import {
   archetypeItemId, ARKNIGHTS_OPERATOR_KINDS, artItemId, baseSkillItemId, catalogueItems, defaultKindsForGame,
   efBossItemId, efCharStoryItemId, efGamemodeItemId, efMapItemId, efMusicItemId, efOperatorItemId, efPatchItemId, efStoryItemId,
-  enemyItemId, eventItemId, factionItemId, gameFromKinds, gamemodeItemId, kindGame, mergeTierCatalogue, missingTierCatalogueKeys, npcItemId,
-  operatorItemId, skillItemId, skinItemId, storyItemId, TIER_KINDS, type TierCatalogue,
+  enemyItemId, ensureGameRarities, eventItemId, factionItemId, gameFromKinds, gamemodeItemId, isWideKind, kindGame, makerEyebrow, mergeTierCatalogue, missingTierCatalogueKeys, npcItemId,
+  operatorItemId, skillItemId, skinItemId, storyItemId, TIER_KINDS, tileAspect, WIDE_KINDS, type TierCatalogue, type TierItem, type TierKind,
 } from '../../lib/tier-list/catalogue';
+import { isModeMark, isSvgMark, isWideTile, tileWidthForHeight } from '../../components/community/tierTile';
+import { layoutTileLines } from '../../components/community/shareCanvas';
 import { addRow, clearRows, defaultTierList, deleteRow, labelInk, moveRow, parseTierList, placeItems, poolItems, returnToPool, setZoom, toggleKind, toggleRarity, updateRow, MAX_LABEL, ZOOM } from '../../lib/tier-list/state';
 import { quizPool, scoreQuiz, solutionOf } from '../../lib/tier-list/quiz';
 import { decodeTierList, encodeTierList, MAX_SHARE_CHARS, sharePayload } from '../../lib/tier-list/share';
@@ -393,4 +395,74 @@ test('mergeTierCatalogue fills all 12 new keys from bundled while preserving liv
 
   // A complete live catalogue is returned as-is without copying.
   assert.equal(mergeTierCatalogue(merged, bundledFull), merged);
+});
+
+test('isWideKind and tileAspect classify banner categories as wide and portrait/icon categories as square', () => {
+  const expectedWide: TierKind[] = ['events', 'gamemodes', 'stories', 'efPatches', 'efStories', 'efMaps', 'efGamemodes', 'efCharStories'];
+  const expectedSquare: TierKind[] = [
+    'icons', 'e0', 'e2', 'skins', 'skills', 'baseSkills', 'enemies', 'factions', 'archetypes', 'npcs',
+    'efOperators', 'efBosses', 'efMusic',
+  ];
+  assert.equal(expectedWide.length + expectedSquare.length, TIER_KINDS.length);
+  assert.equal(WIDE_KINDS.size, expectedWide.length);
+  for (const kind of expectedWide) {
+    assert.equal(isWideKind(kind), true, kind);
+    assert.equal(tileAspect(kind), 'wide', kind);
+  }
+  for (const kind of expectedSquare) {
+    assert.equal(isWideKind(kind), false, kind);
+    assert.equal(tileAspect(kind), 'square', kind);
+  }
+});
+
+test('wide tile helpers detect mode-marks and wrap mixed square and 16:9 tiles cleanly for PNG export', () => {
+  const squareOp: TierItem = { id: 'op:char_a', kind: 'icons', rarity: 6, operator: 'Alpha', name: 'Alpha', label: 'Alpha', image: '/six-star-icons/Alpha.webp' };
+  const eventBanner: TierItem = { id: 'event:pyrite', kind: 'events', rarity: 0, operator: 'Pyrite', name: 'Operation Pyrite', label: 'Operation Pyrite', image: '/event-poster/Pyrite.webp' };
+  const modeWebp: TierItem = { id: 'mode:ra', kind: 'gamemodes', rarity: 0, operator: 'RA', name: 'Reclamation Algorithm', label: 'Reclamation Algorithm', image: '/mode-marks/reclamation-algorithm.webp' };
+  const modeSvg: TierItem = { id: 'mode:paradox', kind: 'gamemodes', rarity: 0, operator: 'Paradox', name: 'Paradox Simulation', label: 'Paradox Simulation', image: '/mode-marks/paradox-simulation.svg' };
+
+  assert.equal(isWideTile(squareOp), false);
+  assert.equal(isWideTile(eventBanner), true);
+  assert.equal(isWideTile(modeWebp), true);
+  assert.equal(isModeMark(eventBanner), false);
+  assert.equal(isModeMark(modeWebp), true);
+  assert.equal(isModeMark(modeSvg), true);
+  assert.equal(isSvgMark(modeWebp), false);
+  assert.equal(isSvgMark(modeSvg), true);
+
+  // At 90px row height, square is 90x90 and 16:9 wide is 160x90.
+  assert.equal(tileWidthForHeight(squareOp, 90), 90);
+  assert.equal(tileWidthForHeight(eventBanner, 90), 160);
+
+  // Wrapping in a 300px wide row with 6px gap:
+  // Line 1: squareOp (90) + gap (6) + eventBanner (160) = 256px (fits); next modeWebp (160) wraps.
+  // Line 2: modeWebp (160) + gap (6) + squareOp (90) = 256px (fits); next modeSvg (160) wraps.
+  // Line 3: modeSvg (160).
+  const lines = layoutTileLines([squareOp, eventBanner, modeWebp, squareOp, modeSvg], 90, 300, 6);
+  assert.equal(lines.length, 3);
+  assert.deepEqual(lines[0].items.map((e) => [e.x, e.width, e.height]), [[0, 90, 90], [96, 160, 90]]);
+  assert.equal(lines[0].width, 256);
+  assert.deepEqual(lines[1].items.map((e) => [e.x, e.width, e.height]), [[0, 160, 90], [166, 90, 90]]);
+  assert.deepEqual(lines[2].items.map((e) => [e.x, e.width, e.height]), [[0, 160, 90]]);
+
+  // Narrow cell clamps wide tile width and preserves 16:9 height proportionally.
+  const narrow = layoutTileLines([eventBanner], 90, 128, 6);
+  assert.equal(narrow.length, 1);
+  assert.deepEqual([narrow[0].items[0].width, narrow[0].items[0].height], [128, 72]);
+  assert.deepEqual(layoutTileLines([], 90, 300, 6), []);
+});
+
+test('ensureGameRarities prevents empty operator pools on game switch and makerEyebrow swaps organization prefix', () => {
+  // Switching to Endfield preserves active 6/5/4 rarities, and restores [6, 5, 4] when none are active.
+  assert.deepEqual(ensureGameRarities('endfield', [6, 5]), [6, 5]);
+  assert.deepEqual(ensureGameRarities('endfield', []), [6, 5, 4]);
+  assert.deepEqual(ensureGameRarities('endfield', [3, 2, 1]), [6, 5, 4]);
+  // Switching to Arknights preserves active rarities, and restores [6, 5] when empty.
+  assert.deepEqual(ensureGameRarities('arknights', [6, 4]), [6, 4]);
+  assert.deepEqual(ensureGameRarities('arknights', []), [6, 5]);
+
+  // Eyebrow swaps only the organization prefix while preserving localized section labels.
+  assert.equal(makerEyebrow('Rhodes Island // Community', 'arknights'), 'Rhodes Island // Community');
+  assert.equal(makerEyebrow('Rhodes Island // Community', 'endfield'), 'Endfield Industries // Community');
+  assert.equal(makerEyebrow('ロドス・アイランド // コミュニティ', 'endfield'), 'Endfield Industries // コミュニティ');
 });
