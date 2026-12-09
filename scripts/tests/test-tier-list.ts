@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   archetypeItemId, ARKNIGHTS_OPERATOR_KINDS, artItemId, baseSkillItemId, catalogueItems, defaultKindsForGame,
   efBossItemId, efCharStoryItemId, efGamemodeItemId, efMapItemId, efMusicItemId, efOperatorItemId, efPatchItemId, efStoryItemId,
-  enemyItemId, eventItemId, factionItemId, gameFromKinds, gamemodeItemId, kindGame, npcItemId,
+  enemyItemId, eventItemId, factionItemId, gameFromKinds, gamemodeItemId, kindGame, mergeTierCatalogue, missingTierCatalogueKeys, npcItemId,
   operatorItemId, skillItemId, skinItemId, storyItemId, TIER_KINDS, type TierCatalogue,
 } from '../../lib/tier-list/catalogue';
 import { addRow, clearRows, defaultTierList, deleteRow, labelInk, moveRow, parseTierList, placeItems, poolItems, returnToPool, setZoom, toggleKind, toggleRarity, updateRow, MAX_LABEL, ZOOM } from '../../lib/tier-list/state';
@@ -329,4 +329,68 @@ test('new Arknights and Endfield kinds expand cleanly, filter Endfield rarities,
   assert.deepEqual(decoded.state.rows[0].items, mixed.rows[0].items);
   assert.deepEqual(decoded.state.kinds, ['efOperators', 'efPatches']);
   assert.deepEqual(decoded.state.rarities, [6, 5, 4]);
+});
+
+test('mergeTierCatalogue fills all 12 new keys from bundled while preserving live keys', () => {
+  const liveOld4Key: TierCatalogue = {
+    operators: [
+      { id: 'char_live', name: 'LiveOp', rarity: 6, icon: '/six-star-icons/LiveOp.webp', art: [], skins: [], skills: [], baseSkills: [] },
+    ],
+    enemies: [['live_enemy', 'Live Enemy']],
+    factions: ['Live Faction'],
+    stories: [['live_story', 'Live Story']],
+  };
+  const bundledFull: TierCatalogue = {
+    operators: [
+      { id: 'char_bundled', name: 'BundledOp', rarity: 5, icon: '/five-star-icons/BundledOp.webp', art: [], skins: [], skills: [], baseSkills: [] },
+    ],
+    enemies: [['bundled_enemy', 'Bundled Enemy']],
+    factions: ['Bundled Faction'],
+    stories: [['bundled_story', 'Bundled Story']],
+    archetypes: ['Agent'],
+    npcs: ['Ace'],
+    gamemodes: [['is1', "IS#1: Ceobe's Fungimist", '/content-art/rogue_0.webp']],
+    events: [['code-of-brawl', 'Code of Brawl', '/event-poster/Code of Brawl.webp']],
+    efOperators: [['chr_0002_endminm', 'Endministrator (Male)', 6]],
+    efBosses: [['eny_0051_rodin', 'Rhodagn']],
+    efMusic: [['endfield-abc', 'Nightmare Without Veil', "Thunder's Legacy", 'endfield-thunder-s-legacy_cover.webp']],
+    efPatches: [['1.0', '1.0', 'Zeroth Directive', '/endfield/patches/1.0-zeroth-directive.webp']],
+    efStories: [['1.0-valley-iv', '1.0 Valley IV', '/endfield/stories/1.0-valley-iv.webp']],
+    efCharStories: [['story-laevatain', 'Laevatain']],
+    efGamemodes: [['aic-factory', 'AIC Factory']],
+    efMaps: [['dijiang', 'Dijiang']],
+  };
+
+  assert.equal(missingTierCatalogueKeys(liveOld4Key).length, 12);
+  const merged = mergeTierCatalogue(liveOld4Key, bundledFull);
+
+  // Live keys are preserved untouched.
+  assert.deepEqual(merged.operators, liveOld4Key.operators);
+  assert.deepEqual(merged.enemies, liveOld4Key.enemies);
+  assert.deepEqual(merged.factions, liveOld4Key.factions);
+  assert.deepEqual(merged.stories, liveOld4Key.stories);
+
+  // All 12 new keys are filled from bundled.
+  assert.deepEqual(merged.archetypes, bundledFull.archetypes);
+  assert.deepEqual(merged.npcs, bundledFull.npcs);
+  assert.deepEqual(merged.gamemodes, bundledFull.gamemodes);
+  assert.deepEqual(merged.events, bundledFull.events);
+  assert.deepEqual(merged.efOperators, bundledFull.efOperators);
+  assert.deepEqual(merged.efBosses, bundledFull.efBosses);
+  assert.deepEqual(merged.efMusic, bundledFull.efMusic);
+  assert.deepEqual(merged.efPatches, bundledFull.efPatches);
+  assert.deepEqual(merged.efStories, bundledFull.efStories);
+  assert.deepEqual(merged.efCharStories, bundledFull.efCharStories);
+  assert.deepEqual(merged.efGamemodes, bundledFull.efGamemodes);
+  assert.deepEqual(merged.efMaps, bundledFull.efMaps);
+  assert.deepEqual(missingTierCatalogueKeys(merged), []);
+
+  // An empty array in live is treated as missing and filled from bundled; a non-empty live key wins.
+  const partialLive: TierCatalogue = { ...liveOld4Key, archetypes: [], npcs: ['LiveNPC'] };
+  const mergedPartial = mergeTierCatalogue(partialLive, bundledFull);
+  assert.deepEqual(mergedPartial.archetypes, bundledFull.archetypes);
+  assert.deepEqual(mergedPartial.npcs, ['LiveNPC']);
+
+  // A complete live catalogue is returned as-is without copying.
+  assert.equal(mergeTierCatalogue(merged, bundledFull), merged);
 });
