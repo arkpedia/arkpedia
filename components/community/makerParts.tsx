@@ -4,12 +4,12 @@ import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import {
-  ARKNIGHTS_OPERATOR_KINDS, defaultKindsForGame, ENDFIELD_RARITIES, gameFromKinds, kindGame,
+  ARKNIGHTS_OPERATOR_KINDS, ENDFIELD_RARITIES, gameFromKinds, kindGame,
   OPERATOR_KINDS, TIER_GAMES, TIER_KINDS, TIER_RARITIES, type TierGame, type TierItem, type TierKind,
 } from '@/lib/tier-list/catalogue';
 import { ZOOM } from '@/lib/tier-list/state';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
-import { tileImage } from './tierTile';
+import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useOfficialRecordNames, type OfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import styles from './TierList.module.css';
 
@@ -43,21 +43,37 @@ export const Tile = memo(function Tile({ item: record, mark, style, verdicts }: 
   // A tier list's marks unless the maker names its own (a chart's cells).
   const said = verdicts ?? { right: T.quizRight, wrong: T.quizWrong };
   const name = mark ? T.tileMarked(item.name, said[mark]) : item.name;
+  const wide = isWideTile(item);
   return (
-    <div className={styles.tile} data-item={item.id} data-kind={item.kind} data-svg-mark={item.image.endsWith('.svg') ? '' : undefined} data-mark={mark} role="img" aria-label={name} title={item.name} style={style}>
-      <ContentImg src={tileImage(item)} alt="" width={64} height={64} draggable={false} />
+    <div
+      className={styles.tile}
+      data-item={item.id}
+      data-kind={item.kind}
+      data-wide={wide ? '' : undefined}
+      data-mode-mark={isModeMark(item) ? '' : undefined}
+      data-svg-mark={isSvgMark(item) ? '' : undefined}
+      data-mark={mark}
+      role="img"
+      aria-label={name}
+      title={item.name}
+      style={style}
+    >
+      <ContentImg src={tileImage(item)} alt="" width={wide ? 114 : 64} height={64} draggable={false} />
       <span className={styles.plate} aria-hidden="true"><span>{item.label}</span>{item.sub && <span>{item.sub}</span>}</span>
     </div>
   );
 });
 
-/** What goes in the pool: a game switcher (Arknights / Endfield), then the operator categories,
- *  the rarities that narrow them, and the categories with no rarity. */
-export function KindFilters({ rarities, kinds, onRarity, onKind, onKinds }: { rarities: readonly number[]; kinds: readonly TierKind[]; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void; onKinds: (kinds: TierKind[]) => void }) {
-  const T = useTierListStrings();
+/** Active game state shared by TierListMaker and ChartMaker: follows saved/shared kinds silently
+ *  on load, and triggers the tactical sweep overlay only on explicit user game switches. */
+export function useMakerGame(
+  kinds: readonly TierKind[],
+  onGameChange: ((game: TierGame) => void) | undefined,
+  onSwitch: (next: TierGame) => void,
+) {
   const [game, setGame] = useState<TierGame>(() => gameFromKinds(kinds));
+  const [sweep, setSweep] = useState<{ game: TierGame; seq: number } | null>(null);
 
-  // If a shared link or reset switches all active kinds to the other game, follow it.
   useEffect(() => {
     if (!kinds.length) return;
     const onlyEndfield = kinds.every((k) => kindGame(k) === 'endfield');
@@ -66,12 +82,49 @@ export function KindFilters({ rarities, kinds, onRarity, onKind, onKinds }: { ra
     else if (onlyArknights && game !== 'arknights') setGame('arknights');
   }, [kinds, game]);
 
+  useEffect(() => { onGameChange?.(game); }, [game, onGameChange]);
+
   const switchGame = useCallback((next: TierGame) => {
     if (next === game) return;
     setGame(next);
-    onKinds(defaultKindsForGame(next));
-  }, [game, onKinds]);
+    onSwitch(next);
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) setSweep((current) => ({ game: next, seq: (current?.seq ?? 0) + 1 }));
+  }, [game, onSwitch]);
 
+  const clearSweep = useCallback(() => setSweep(null), []);
+  return { game, sweep, switchGame, clearSweep };
+}
+
+/** Tactical ~420ms full-viewport sweep played only on explicit Arknights <-> Endfield switch.
+ *  Pointer-transparent, aria-hidden, GPU-composited (transform + opacity in motion.css), and
+ *  automatically cleared after animation ends or under prefers-reduced-motion. */
+export function GameSwitchOverlay({ game, seq, onDone }: { game: TierGame; seq: number; onDone: () => void }) {
+  const T = useTierListStrings();
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, 480);
+    return () => window.clearTimeout(timer);
+  }, [seq, onDone]);
+  return (
+    <div
+      key={seq}
+      className={`${styles.gameSweep}${game === 'endfield' ? ' endfield-poll' : ''}`}
+      data-game-sweep={game}
+      aria-hidden="true"
+      onAnimationEnd={(event) => { if (event.target === event.currentTarget) onDone(); }}
+    >
+      <span className={styles.gameSweepBeam} data-game-sweep-beam="" />
+      <span className={styles.gameSweepStamp} data-game-sweep-stamp="">
+        {T.gameSweep[game]}
+      </span>
+    </div>
+  );
+}
+
+/** What goes in the pool: a game switcher (Arknights / Endfield), then the operator categories,
+ *  the rarities that narrow them, and the categories with no rarity. */
+export function KindFilters({ game, rarities, kinds, onGame, onRarity, onKind }: { game: TierGame; rarities: readonly number[]; kinds: readonly TierKind[]; onGame: (game: TierGame) => void; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void }) {
+  const T = useTierListStrings();
   const gameKinds = TIER_KINDS.filter((kind) => kindGame(kind) === game);
   const operatorKinds = gameKinds.filter((kind) => OPERATOR_KINDS.has(kind));
   const otherKinds = gameKinds.filter((kind) => !OPERATOR_KINDS.has(kind));
@@ -83,7 +136,7 @@ export function KindFilters({ rarities, kinds, onRarity, onKind, onKinds }: { ra
       <div className={`panel ${styles.setup}`}>
         <span className={`label-tag ${styles.setupGameLabel}`} id="tier-game">{T.gameGroup}</span>
         <div className={styles.setupGame}>
-          <SegmentedControl label={T.gameGroup} value={game} onChange={switchGame} options={TIER_GAMES.map((g) => ({ value: g, label: T.games[g] }))} />
+          <SegmentedControl label={T.gameGroup} value={game} onChange={onGame} options={TIER_GAMES.map((g) => ({ value: g, label: T.games[g] }))} />
         </div>
 
         <span className={`label-tag ${styles.setupDivider}`} id="tier-operator-kinds">{T.operatorGroup}</span>
@@ -184,6 +237,7 @@ export function PoolWindow({ items, query, onQuery, detached, onDetached, empty,
   const poolPlace = usePoolPlace();
   const T = useTierListStrings(), hint = ownHint ?? T.hint;
   const poolStyle = detached && poolPlace.place ? ({ '--pool-x': `${poolPlace.place.x}px`, '--pool-y': `${poolPlace.place.y}px` } as CSSProperties) : undefined;
+  const hasWide = items.some(isWideTile);
   return (
     <div ref={dock.ref}>
       <section ref={poolPlace.box} className={`${detached ? 'panel ' : 'op-section '}${styles.pool}`} data-pool-window="" data-detached={detached ? '' : undefined} data-moved={detached && poolPlace.place ? '' : undefined} style={poolStyle} aria-labelledby="tier-pool">
@@ -196,7 +250,7 @@ export function PoolWindow({ items, query, onQuery, detached, onDetached, empty,
           </button>
         </div>
         <p className={`hint ${styles.status}`}>{hint}</p>
-        <div className={styles.poolItems} data-pool-list="" role="group" aria-label={T.poolHeading}>
+        <div className={styles.poolItems} data-pool-list="" data-has-wide={hasWide ? '' : undefined} role="group" aria-label={T.poolHeading}>
           {items.length ? items.map((item) => <Tile key={item.id} item={item} />) : <p className={`hint ${styles.poolEmpty}`}>{empty}</p>}
         </div>
       </section>

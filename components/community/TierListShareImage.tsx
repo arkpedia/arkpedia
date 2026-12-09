@@ -4,7 +4,7 @@ import { useContentUrl } from '@/lib/content/context';
 import type { TierItem } from '@/lib/tier-list/catalogue';
 import { labelInk, type TierListState } from '@/lib/tier-list/state';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
-import { drawTile, fitText, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
+import { drawTile, fitText, layoutTileLines, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
 import { tileImage } from './tierTile';
 import styles from './TierList.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
@@ -53,8 +53,9 @@ export default function TierListShareImage({ state: initial, byId, onClose }: { 
       const element = canvas.current;
       if (disposed || !element) return;
       const tile = Math.round(Math.max(56, Math.min(240, TILE * state.zoom / 100)));
-      const perLine = Math.max(1, Math.floor((WIDTH - PAD * 2 - LABEL - GAP) / (tile + GAP)));
-      const heights = rows.map((row) => Math.max(1, Math.ceil(row.items.length / perLine)) * (tile + GAP) + GAP);
+      const rowContentWidth = WIDTH - PAD * 2 - LABEL - GAP * 2;
+      const rowLayouts = rows.map((row) => layoutTileLines(row.items, tile, rowContentWidth, GAP));
+      const heights = rowLayouts.map((lines) => (lines.length ? lines.reduce((sum, line) => sum + line.height + GAP, GAP) : tile + GAP * 2));
       const head = state.title.trim() ? 84 : PAD;
       const foot = 52;
       const height = head + heights.reduce((sum, h) => sum + h + GAP, 0) + foot;
@@ -77,9 +78,12 @@ export default function TierListShareImage({ state: initial, byId, onClose }: { 
         c.font = '700 28px Rajdhani'; c.textAlign = 'center'; c.fillStyle = labelInk(row.color) === 'dark' ? '#14181c' : '#ffffff';
         const lines = wrap(row.label, LABEL - 20, Math.max(1, Math.floor((h - 12) / 32)));
         lines.forEach((line, i) => c.fillText(line, PAD + LABEL / 2, y + h / 2 + (i - (lines.length - 1) / 2) * 32));
-        row.items.forEach((item, i) => {
-          const x = PAD + LABEL + GAP + (i % perLine) * (tile + GAP), top = y + GAP + Math.floor(i / perLine) * (tile + GAP);
-          drawTile(c, item, images.get(tileImage(item)), x, top, tile, state.names, inks);
+        let lineTop = y + GAP;
+        rowLayouts[index].forEach((line) => {
+          line.items.forEach((entry) => {
+            drawTile(c, entry.item, images.get(tileImage(entry.item)), PAD + LABEL + GAP + entry.x, lineTop, entry.height, state.names, inks, entry.width);
+          });
+          lineTop += line.height + GAP;
         });
         y += h + GAP;
       });
