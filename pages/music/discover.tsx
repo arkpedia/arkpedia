@@ -39,6 +39,7 @@ import MusicGameSetting from '@/components/music/MusicGameSetting';
 import HiddenEndfieldHint from '@/components/music/HiddenEndfieldHint';
 import { gameSearchNames } from '@/lib/music/songFilter';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { BUILT_IN_RULES_ONLY } from '@/lib/music/claimRisk';
 
 interface Props {
   lyricIds?: string[];
@@ -136,7 +137,8 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   // only once Endfield music is on, as in the queue and the Library.
   const { songs, recentAlbums, albums, artists } = useMemo(() => discoverShown(
     { songs: releaseSongs, recentAlbums: releaseRecentAlbums, albums: releaseAlbums, artists: releaseArtists },
-    { excludeCopyrighted: false, includeEndfield },
+    // Discover lists every song whatever Stream-safe says, so the verdicts do not enter into it.
+    { excludeCopyrighted: false, includeEndfield, streamSafe: BUILT_IN_RULES_ONLY },
   ), [releaseSongs, releaseRecentAlbums, releaseAlbums, releaseArtists, includeEndfield]);
   // The player bar's album art, as on /music: this page's songs carry their covers.
   const coverByVideoId = useMemo(() => new Map([...releaseSongs, ...pendingSongs].map((s) => [trackIdOf(s), s.coverPath])), [releaseSongs, pendingSongs]);

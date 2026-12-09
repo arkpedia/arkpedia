@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { BUILT_IN_RULES_ONLY } from '../../lib/music/claimRisk';
 import assert from 'node:assert/strict';
 import arknightsAlbums from '../../data/albums.json';
 import endfieldAlbums from '../../data/endfield-albums.json';
@@ -99,19 +100,19 @@ test('Endfield songs are left out until the reader turns them on; stream-safe st
   const copyrighted = { copyright: true };
   const endfield = { game: 'endfield' };
   assert.deepEqual([arknights, copyrighted, endfield].map((song) => songAllowed(DEFAULT_SONG_FILTER, song)), [true, true, false]);
-  assert.deepEqual([arknights, copyrighted, endfield].map((song) => songAllowed({ excludeCopyrighted: true, includeEndfield: true }, song)), [true, false, true]);
+  assert.deepEqual([arknights, copyrighted, endfield].map((song) => songAllowed({ excludeCopyrighted: true, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY }, song)), [true, false, true]);
 });
 
 test('the setting is stored per browser, off by default, and a refusing storage reads as the default', () => {
   const store = new Map<string, string>();
   const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) };
-  assert.deepEqual(readSongFilter(storage), { excludeCopyrighted: false, includeEndfield: false });
-  writeSongFilter(storage, { excludeCopyrighted: false, includeEndfield: true });
+  assert.deepEqual(readSongFilter(storage, BUILT_IN_RULES_ONLY), { excludeCopyrighted: false, includeEndfield: false, streamSafe: BUILT_IN_RULES_ONLY });
+  writeSongFilter(storage, { excludeCopyrighted: false, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY });
   assert.equal(store.get(MUSIC_INCLUDE_ENDFIELD_KEY), 'true');
   assert.equal(store.get(MUSIC_EXCLUDE_COPYRIGHTED_KEY), 'false', 'stream-safe keeps its old key');
-  assert.deepEqual(readSongFilter(storage), { excludeCopyrighted: false, includeEndfield: true });
+  assert.deepEqual(readSongFilter(storage, BUILT_IN_RULES_ONLY), { excludeCopyrighted: false, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY });
   const refusing = { getItem: () => { throw new Error('SecurityError'); }, setItem: () => { throw new Error('SecurityError'); } };
-  assert.deepEqual(readSongFilter(refusing), DEFAULT_SONG_FILTER);
+  assert.deepEqual(readSongFilter(refusing, BUILT_IN_RULES_ONLY), DEFAULT_SONG_FILTER);
   assert.doesNotThrow(() => writeSongFilter(refusing, DEFAULT_SONG_FILTER));
 });
 
@@ -120,7 +121,7 @@ const CATALOGUE = [
   { id: 'ef2', title: 'E2', game: 'endfield' }, { id: 'ark3', title: 'A3', copyright: true },
 ];
 const toTrack = (song: { id: string }) => ({ id: song.id });
-const ON = { excludeCopyrighted: false, includeEndfield: true };
+const ON = { excludeCopyrighted: false, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY };
 const OFF = DEFAULT_SONG_FILTER;
 
 test('turning Endfield on puts its songs at the end of the queue; nothing already there moves', () => {
@@ -145,7 +146,7 @@ test('turning Endfield off takes its songs out where they stand and keeps the sh
   assert.equal(refilterQueue({ queue, queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE, before: ON, after: OFF, toTrack, playlistIds: null }).queueIndex, 0);
   // Stream-safe turned off lets in only the songs it hid, not songs the reader took out.
   const safe = refilterQueue({ queue: [{ id: 'ark1' }], queueIndex: 0, shuffleOrder: null, catalogue: CATALOGUE,
-    before: { excludeCopyrighted: true, includeEndfield: false }, after: OFF, toTrack, playlistIds: null });
+    before: { excludeCopyrighted: true, includeEndfield: false, streamSafe: BUILT_IN_RULES_ONLY }, after: OFF, toTrack, playlistIds: null });
   assert.deepEqual(safe.queue.map((track) => track.id), ['ark1', 'ark3']);
 });
 

@@ -29,6 +29,8 @@ import EndfieldNoticeDialog from '@/components/music/EndfieldNoticeDialog';
 import { shouldShowEndfieldNotice } from './endfieldNotice';
 import { noAutoplaySongs, toggleNoAutoplay, useNoAutoplay } from './noAutoplay';
 import { readSongFilter, refilterQueue, songAllowed, writeSongFilter, type FilterableSong, type MusicGame, type SongFilter } from './songFilter';
+import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk, type StreamSafeOverrides } from './claimRisk';
+import { loadStreamSafeOverrides } from './streamSafeOverrides';
 import { createPlaybackPositionStore, type PlaybackPosition, type PlaybackPositionStore } from './playbackPosition';
 import { useLatestActions } from '@/lib/ui/useLatestActions';
 
@@ -133,6 +135,18 @@ export const STUCK_NOTICE = 'Couldn’t start this song. Tap Play to try again.'
 
 export type QueueSongResult = 'queued' | 'current' | 'unavailable';
 
+/** The one load of the editors' Stream-safe verdicts a document makes (lib/music/streamSafeOverrides.ts),
+ *  shared by every caller; given only refs and a state setter, so the queue loader that awaits it
+ *  stays free of render-scope helpers. */
+function startStreamSafeLoad(load: { current: Promise<StreamSafeOverrides> | null }, current: { current: StreamSafeOverrides },
+  set: (overrides: StreamSafeOverrides) => void): Promise<StreamSafeOverrides> {
+  load.current ??= loadStreamSafeOverrides().then((loaded) => {
+    current.current = loaded; set(loaded);
+    return loaded;
+  });
+  return load.current;
+}
+
 function toQueueTrack(song: MusicCatalogueSong): QueueTrack {
   return { id: song.id, ...(song.cid ? { cid: song.cid } : {}), title: song.title, altTitle: song.altTitle ?? null, artist: song.artist ?? null,
     album: song.album ?? null, albumOriginal: song.albumOriginal ?? null, cover: song.cover ?? null, copyright: song.copyright,
@@ -202,6 +216,9 @@ interface MusicPlayerContextValue {
   notice: MusicNotice | null;
   dismissNotice: () => void;
   excludeCopyrighted: boolean; // "stream-safe mode" -- filters copyrighted songs out of the queue entirely, not just a display filter on one page
+  /** The editors' Stream-safe verdicts (lib/music/streamSafeOverrides.ts), loaded once Stream-safe
+   *  is on: every list that calls songAllowed passes them, so it hides what the queue hides. */
+  streamSafe: StreamSafeOverrides;
   /** Arknights: Endfield's songs are in the queue, shuffle, autoplay, Library and Discover
    *  (lib/music/songFilter.ts). Off until the reader turns it on. */
   includeEndfield: boolean;
@@ -358,6 +375,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const setDuration = (seconds: number) => position.set({ duration: seconds });
   const [excludeCopyrighted, setExcludeCopyrightedState] = useState(false);
   const excludeCopyrightedRef = useRef(false);
+  const [streamSafe, setStreamSafeState] = useState<StreamSafeOverrides>(BUILT_IN_RULES_ONLY);
+  const streamSafeRef = useRef<StreamSafeOverrides>(BUILT_IN_RULES_ONLY);
+  /** The one load of the verdicts this document makes, started the first time Stream-safe is on
+   *  (at mount for a reader who left it on): readers who never turn it on never ask for them. */
+  const streamSafeLoadRef = useRef<Promise<StreamSafeOverrides> | null>(null);
   const [includeEndfield, setIncludeEndfieldState] = useState(false);
   const includeEndfieldRef = useRef(false);
   // The touch screen's pop-up about background play (components/music/EndfieldNoticeDialog.tsx),
@@ -365,7 +387,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [endfieldNotice, setEndfieldNotice] = useState(false);
   const endfieldNoticeFromRef = useRef<HTMLElement | null>(null);
   /** The settings as they are this moment, for code that runs after an await or in a callback. */
-  const songFilter = (): SongFilter => ({ excludeCopyrighted: excludeCopyrightedRef.current, includeEndfield: includeEndfieldRef.current });
+  const songFilter = (): SongFilter => ({ excludeCopyrighted: excludeCopyrightedRef.current, includeEndfield: includeEndfieldRef.current, streamSafe: streamSafeRef.current });
   const allowed = (song: FilterableSong) => songAllowed(songFilter(), song);
   const [dataSaver, setDataSaverState] = useState(false);
   const dataSaverRef = useRef(false);
@@ -522,9 +544,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let storage: Storage | null = null;
     try { storage = window.localStorage; } catch { /* refused: the defaults */ }
-    const saved = readSongFilter(storage);
+    const saved = readSongFilter(storage, streamSafeRef.current);
     excludeCopyrightedRef.current = saved.excludeCopyrighted;
     setExcludeCopyrightedState(saved.excludeCopyrighted);
+    // Nothing is queued yet: the queue's first build waits for this same load.
+    if (saved.excludeCopyrighted) void startStreamSafeLoad(streamSafeLoadRef, streamSafeRef, setStreamSafeState);
     includeEndfieldRef.current = saved.includeEndfield;
     setIncludeEndfieldState(saved.includeEndfield);
   }, []);
@@ -542,8 +566,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       setDataSaverState(dataSaverRef.current);
       autoplayRef.current = storage.getItem('arkpediaMusicAutoplay') !== 'false';
       setAutoplayState(autoplayRef.current);
-      const filter = readSongFilter(storage);
+      const filter = readSongFilter(storage, streamSafeRef.current);
       excludeCopyrightedRef.current = filter.excludeCopyrighted; setExcludeCopyrightedState(filter.excludeCopyrighted);
+      if (filter.excludeCopyrighted) void startStreamSafeLoad(streamSafeLoadRef, streamSafeRef, setStreamSafeState);
       includeEndfieldRef.current = filter.includeEndfield; setIncludeEndfieldState(filter.includeEndfield);
     };
     window.addEventListener(CLOUD_RESTORED_EVENT, read);
@@ -604,11 +629,22 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     // while the catalogue was downloading.
     // The refs written out, not allowed(): loadFullQueue's useCallback reads this function, and a
     // closure over render-scope helpers would make it a dependency.
-    return catalog.filter((song) => songAllowed({ excludeCopyrighted: excludeCopyrightedRef.current, includeEndfield: includeEndfieldRef.current }, song)).map(toQueueTrack);
+    const streamSafeNow = excludeCopyrightedRef.current ? await startStreamSafeLoad(streamSafeLoadRef, streamSafeRef, setStreamSafeState) : streamSafeRef.current;
+    return catalog.filter((song) => songAllowed({ excludeCopyrighted: excludeCopyrightedRef.current, includeEndfield: includeEndfieldRef.current, streamSafe: streamSafeNow }, song)).map(toQueueTrack);
   }
 
   function setExcludeCopyrighted(v: boolean) {
     applySongFilter({ ...songFilter(), excludeCopyrighted: v });
+    // Turned on before the verdicts were loaded: the rules apply at once, the verdicts when they
+    // arrive, through the same refilter, so a song an editor blocked leaves the queue then.
+    if (v && streamSafeRef.current === BUILT_IN_RULES_ONLY) {
+      // The load writes the verdicts' ref before this runs, so the queue's filter before them is
+      // passed in: refilterQueue adds a song only if `before` kept it out (one an editor cleared).
+      const rulesOnly = streamSafeRef.current;
+      void startStreamSafeLoad(streamSafeLoadRef, streamSafeRef, setStreamSafeState).then((loaded) => {
+        if (loaded !== rulesOnly && excludeCopyrightedRef.current) refilterTo({ ...songFilter(), streamSafe: rulesOnly }, { ...songFilter(), streamSafe: loaded });
+      });
+    }
   }
   // Whatever turns Endfield music on -- either checkbox, or a list's "Include Endfield music" --
   // tells a touch screen in a pop-up that background play may not work properly with them. Opened here,
@@ -637,8 +673,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // the songs now left out where they stand and puts the songs now let in on the end, so
   // everything already there keeps its place, in the queue and in the shuffle order.
   function applySongFilter(next: SongFilter) {
-    const before = songFilter();
+    refilterTo(songFilter(), next);
+  }
+  /** applySongFilter from a filter the queue was last built with that the refs no longer show: the
+   *  verdicts, written to their ref by the load before its callers see them. */
+  function refilterTo(before: SongFilter, next: SongFilter) {
     excludeCopyrightedRef.current = next.excludeCopyrighted; setExcludeCopyrightedState(next.excludeCopyrighted);
+    streamSafeRef.current = next.streamSafe; setStreamSafeState(next.streamSafe);
     includeEndfieldRef.current = next.includeEndfield; setIncludeEndfieldState(next.includeEndfield);
     let storage: Storage | null = null;
     try { storage = window.localStorage; } catch { /* refused: this visit only */ }
@@ -774,11 +815,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // The same list for the queue views, from the state these values render from, kept between
   // renders: the same array until one of its inputs changes, so a Queue's search index over it
   // is built once (components/music/MusicQueue.tsx).
-  const autoplayTracks = useMemo(() => computeAutoplayTracks({ catalog: catalogRef.current, filter: { excludeCopyrighted, includeEndfield }, queue, autoplayOrder,
+  const autoplayTracks = useMemo(() => computeAutoplayTracks({ catalog: catalogRef.current, filter: { excludeCopyrighted, includeEndfield, streamSafe }, queue, autoplayOrder,
     autoplayVideoId, videoId, keptOut: noAutoplay, playlistId: playingPlaylistId }),
   // The catalogue is written with libraryTracks (buildQueueFromCatalog).
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [libraryTracks, excludeCopyrighted, includeEndfield, queue, autoplayOrder, autoplayVideoId, videoId, noAutoplay, playingPlaylistId]);
+  [libraryTracks, excludeCopyrighted, includeEndfield, streamSafe, queue, autoplayOrder, autoplayVideoId, videoId, noAutoplay, playingPlaylistId]);
 
   function toggleSongNoAutoplay(id: string) {
     const out = toggleNoAutoplay(id);
@@ -853,8 +894,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   }
   const currentTrack = useMemo(() => libraryTracks.find(track => track.id === videoId) ?? queue.find(track => track.id === videoId), [libraryTracks, queue, videoId]);
   const alternateVersion = useMemo(() => currentTrack
-    ? findSongVersion(currentTrack, libraryTracks.filter(song => songAllowed({ excludeCopyrighted, includeEndfield }, song)))
-    : null, [currentTrack, libraryTracks, excludeCopyrighted, includeEndfield]);
+    ? findSongVersion(currentTrack, libraryTracks.filter(song => songAllowed({ excludeCopyrighted, includeEndfield, streamSafe }, song)))
+    : null, [currentTrack, libraryTracks, excludeCopyrighted, includeEndfield, streamSafe]);
   const versionPair = useRef<{ from: string; to: string; fromStart: boolean } | null>(null);
   versionPair.current = currentTrack && alternateVersion ? { from: currentTrack.id, to: alternateVersion.song.id, fromStart: alternateVersion.fromStart } : null;
   // Prepare the matching recording for a live handoff and the next song for normal playback. Queue edits, shuffle, repeat and automatic tracks
@@ -905,7 +946,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   // Helpers read current refs; preloading never chooses its own shuffle order.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, videoId, queue, queueIndex, queued, shuffle, shuffleOrder,
-    shufflePosition, repeatMode, autoplay, autoplayVideoId, dataSaver, excludeCopyrighted, includeEndfield, libraryTracks, favorites, noAutoplay]);
+    shufflePosition, repeatMode, autoplay, autoplayVideoId, dataSaver, excludeCopyrighted, includeEndfield, streamSafe, libraryTracks, favorites, noAutoplay]);
   useEffect(() => () => {
     musicAudioPreloader.select(null, false);
     audioRef.current?.prepareVersion(null);
@@ -1930,7 +1971,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (!result.ok) {
       const song = catalogRef.current?.find(entry => entry.id === id);
       const why = song?.game === 'endfield' && !includeEndfieldRef.current ? ' while Endfield music is off'
-        : excludeCopyrightedRef.current && song?.copyright ? ' while stream-safe is on' : '';
+        : excludeCopyrightedRef.current && song && hasMusicClaimRisk(song, streamSafeRef.current) ? ' while stream-safe is on' : '';
       announce(result.reason === 'current' ? `${title} is playing now.` : `${title} can’t be queued${why}.`);
       return result.reason;
     }
@@ -2150,12 +2191,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const value = useMemo<MusicPlayerContextValue>(() => ({
     ready, starting, isPlaying, buffering, title, videoId, volume, shuffle, repeatMode, favorites,
     queue, queueIndex, shuffleOrder, shufflePosition, queueLoading, playingPlaylistId, queued, queueSource, history, upcomingTrack, libraryTracks, currentTrack, alternateVersion,
-    nowPlayingCover, nowPlayingArtist, autoplay, autoplayVideoId, autoplayTracks, notice, excludeCopyrighted, includeEndfield, dataSaver,
+    nowPlayingCover, nowPlayingArtist, autoplay, autoplayVideoId, autoplayTracks, notice, excludeCopyrighted, streamSafe, includeEndfield, dataSaver,
     engineKind, noAutoplay, canUndoClear, containerRef, queueView, ...actions,
   }), [
     ready, starting, isPlaying, buffering, title, videoId, volume, shuffle, repeatMode, favorites,
     queue, queueIndex, shuffleOrder, shufflePosition, queueLoading, playingPlaylistId, queued, queueSource, history, upcomingTrack, libraryTracks, currentTrack, alternateVersion,
-    nowPlayingCover, nowPlayingArtist, autoplay, autoplayVideoId, autoplayTracks, notice, excludeCopyrighted, includeEndfield, dataSaver,
+    nowPlayingCover, nowPlayingArtist, autoplay, autoplayVideoId, autoplayTracks, notice, excludeCopyrighted, streamSafe, includeEndfield, dataSaver,
     engineKind, noAutoplay, canUndoClear, actions,
   ]);
   const playbackActions = useLatestActions({
