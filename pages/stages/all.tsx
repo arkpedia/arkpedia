@@ -6,6 +6,8 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getModeCounts, getStageModeCards } from '@/lib/stages/stageContents';
 import { StageModeCard } from '@/lib/stages/stageTypes';
+import { STAGES_TEXT } from '@/components/stages/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
   cards: StageModeCard[];
@@ -15,19 +17,16 @@ interface Props {
 }
 
 export default function AllOperationsPage({ cards, counts, now }: Props) {
+  const t = useSiteText(STAGES_TEXT);
   return (
     <>
-      <PageMeta title="All Operations" description="Every Arknights stage in one list, searchable by code and name." path="/stages/all" />
+      <PageMeta title={t('all.title')} description={t('all.description')} path="/stages/all" />
 
       <PageHeader
         slim
-        eyebrow="Rhodes Island // Every chapter and event"
-        title="All Operations"
-        sub={<>
-          Every chapter, event and mode the game has run --
-          the Terminal&apos;s own sections show what is open and what is permanent, this shows
-          the lot.
-        </>}
+        eyebrow={t('all.eyebrow')}
+        title={t('all.heading')}
+        sub={<>{t('all.sub')}</>}
       />
       <TerminalNav current="all" />
 

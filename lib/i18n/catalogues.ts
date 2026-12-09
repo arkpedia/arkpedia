@@ -30,6 +30,15 @@ import { PRIVACY_TEXT, SUPPORT_TEXT } from '@/components/privacy/strings';
 import { GAMES_TEXT } from '@/components/minigames/strings';
 import { MUSIC_GUESSER_TEXT } from '@/components/music-guesser/strings';
 import { MUSIC_TEXT } from '@/components/music/strings';
+import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
+import { SKINS_TEXT } from '@/components/skins/strings';
+import { STAGES_TEXT } from '@/components/stages/strings';
+import { ENEMIES_TEXT } from '@/components/enemies/strings';
+import { TECHNIQUES_TEXT } from '@/components/techniques/strings';
+import { STORY_TEXT } from '@/components/story/strings';
+import { WORLD_TEXT } from '@/components/world/strings';
+import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
+import { INFO_TEXT } from '@/components/info/strings';
 import { sourceHash, textKey, type TextCatalogue } from './siteText';
 
 /**
@@ -42,7 +51,8 @@ export const SITE_TEXT: readonly TextCatalogue[] = [
   EVENT_TEXT, PULLS_TEXT, GACHA_TEXT, COMMUNITY_TEXT, POLLS_TEXT, TIER_LIST_TEXT, CHART_TEXT, BASE_TEXT,
   BASE_CALC_TEXT, BASE_LAB_TEXT, PLANNER_TEXT, FARMING_TEXT, RECRUITMENT_TEXT, SELECTORS_TEXT, MATRIX_TEXT, DPS_TEXT,
   DPS_MODEL_TEXT, TRENDS_TEXT, ACCOUNT_TEXT, ACCOUNT_IMPORT_TEXT, FRIENDS_TEXT, PRIVACY_TEXT, SUPPORT_TEXT, MUSIC_TEXT,
-  GAMES_TEXT, MUSIC_GUESSER_TEXT];
+  GAMES_TEXT, MUSIC_GUESSER_TEXT, SITE_UPDATES_TEXT, SKINS_TEXT, STAGES_TEXT, ENEMIES_TEXT, TECHNIQUES_TEXT, STORY_TEXT,
+  WORLD_TEXT, GAME_MODES_TEXT, INFO_TEXT];
 
 export interface SiteMessage { key: string; feature: string; english: string; hash: string }
 

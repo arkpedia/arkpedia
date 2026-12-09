@@ -14,6 +14,17 @@ import { COMMUNITY_TEXT, POLLS_TEXT } from '../../components/community/strings';
 import { pollNames } from '../../lib/polls/settings';
 import { resultChoices } from '../../lib/polls/pull-poll-share';
 import { VIDEO_TOPICS } from '../../lib/music/youtubeDiscovery';
+import { SKINS_TEXT } from '../../components/skins/strings';
+import { WINDOW_LABELS } from '../../lib/skins/skinAvailability';
+import { STORY_TEXT } from '../../components/story/strings';
+import { STORY_CATEGORIES } from '../../lib/story/storyLibrary';
+import { UNPLACED } from '../../lib/story/storyMap';
+import { WORLD_TEXT } from '../../components/world/strings';
+import { WORLD_CATEGORIES } from '../../lib/community/worldDirectory';
+import { INFO_TEXT } from '../../components/info/strings';
+import { CREDIT_GROUPS } from '../../lib/credits/sources';
+import { COMMON_TEXT } from '../../components/ui/strings';
+import { timingQualifier } from '../../lib/time/releaseTiming';
 
 test('a message fills its placeholders and picks a plural by the language\'s own rule', () => {
   assert.equal(formatMessage('Showing {server} times. Click for {next}', { server: 'Global', next: 'JP' }, 'en'), 'Showing Global times. Click for JP');
@@ -81,6 +92,8 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
     'components/matrix', 'components/trends', 'components/dps'];
     'components/account', 'components/account-import', 'components/friends', 'components/privacy'];
     'components/music', 'components/music-guesser', 'components/minigames'];
+    'components/skins', 'components/stages', 'components/enemies', 'components/techniques', 'components/story', 'components/site-updates',
+    'components/ui', 'components/survey'];
   /** Pages are counted together under `pages`, so a moved page is checked on its own. */
   const MOVED_PAGES = [
     'pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx',
@@ -92,6 +105,12 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
     'pages/account.tsx', 'pages/friends.tsx', 'pages/friends/profile.tsx', 'pages/privacy.tsx', 'pages/cookies.tsx', 'pages/support.tsx'];
     ...['index', 'discover', '[albumId]'].map(page => `pages/music/${page}.tsx`),
     ...['index', 'operator-guesser', 'music-guesser', 'stage-guesser', 'recruitment-guesser', 'color-palette'].map(page => `pages/games/${page}.tsx`)];
+    'pages/skins.tsx', 'pages/whats-new.tsx', 'pages/about.tsx', 'pages/stages/content/[id].tsx', 'pages/game-modes/stronghold-protocol/stronghold-companion.tsx', 'pages/techniques.tsx', 'pages/synergies.tsx', 'pages/story.tsx', 'pages/story/read.tsx',
+    'pages/manga.tsx', 'pages/world.tsx', 'pages/credits.tsx', 'pages/search.tsx', 'pages/intro.tsx', 'pages/404.tsx', 'pages/500.tsx', 'pages/obtain-method.tsx',
+    ...['twitch', 'videos', 'youtube-live'].map(page => `pages/world/${page}.tsx`),
+    ...fs.readdirSync('pages/stages').filter(name => name.endsWith('.tsx')).map(name => `pages/stages/${name}`),
+    ...fs.readdirSync('pages/enemies').filter(name => name.endsWith('.tsx')).map(name => `pages/enemies/${name}`),
+    ...fs.readdirSync('pages/game-modes').filter(name => name.endsWith('.tsx')).map(name => `pages/game-modes/${name}`)];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
   for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
   for (const page of MOVED_PAGES) assert.deepEqual(inlineText(page), [], `${page} has inline text again: node scripts/audits/count-inline-text.mjs --list ${page}`);
@@ -129,8 +148,8 @@ test('every reward row, tab and source the reward code names has a message', () 
 });
 
 test('a page on the text layer words how sure a date is through useTimingQualifier', () => {
-  // lib/time/releaseTiming.ts timingQualifier returns English: a moved page using it would show
-  // "Estimated" inside a translated page.
+  // lib/time/releaseTiming.ts timingQualifier returns English (the file is shared with the
+  // data importer, so it stays): a page using it would show "Estimated" inside a translated page.
   const offenders: string[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -139,9 +158,14 @@ test('a page on the text layer words how sure a date is through useTimingQualifi
       else if (/\.tsx?$/.test(entry.name) && /\btimingQualifier\b/.test(fs.readFileSync(at, 'utf8'))) offenders.push(at);
     }
   };
-  for (const root of ['components/events', 'components/schedule', 'components/home']) walk(root);
-  for (const page of ['pages/events/[slug].tsx', 'pages/schedule.tsx']) if (/\btimingQualifier\b/.test(fs.readFileSync(page, 'utf8'))) offenders.push(page);
+  for (const root of ['components', 'pages']) walk(root);
   assert.deepEqual(offenders, []);
+});
+
+test('the site words how sure a date is in the same English as the shared timing code', () => {
+  for (const timing of ['confirmed', 'datamined', 'cn-estimate', 'estimated', 'global-fallback'] as const) {
+    assert.equal(timing === 'confirmed' ? null : COMMON_TEXT.messages[`timing.${timing}`], timingQualifier(timing), timing);
+  }
 });
 
 test('the community words a record or answer the code also names in English the same way', () => {
@@ -152,4 +176,15 @@ test('the community words a record or answer the code also names in English the 
     assert.equal(POLLS_TEXT.messages[`choice.${choice}`], label, choice);
   }
   for (const { value, label } of VIDEO_TOPICS) assert.equal(COMMUNITY_TEXT.messages[`videos.topic.${value}`], label, value);
+});
+
+test('the database and story pages word a name the code also keeps in English the same way', () => {
+  // These English constants still feed search, specs and the code's own keys; the pages word
+  // them by id, so the two must not drift.
+  for (const [id, label] of Object.entries(WINDOW_LABELS)) assert.equal(SKINS_TEXT.messages[`window.${id}` as keyof typeof SKINS_TEXT.messages], label, id);
+  for (const [id, label] of STORY_CATEGORIES) assert.equal(STORY_TEXT.messages[`category.${id}` as keyof typeof STORY_TEXT.messages], label, id);
+  assert.equal(STORY_TEXT.messages['manga.unplaced'], UNPLACED);
+  for (const { value, label } of WORLD_CATEGORIES) assert.equal(WORLD_TEXT.messages[`section.${value}` as keyof typeof WORLD_TEXT.messages], label, value);
+  // A credits group without a message would show its English title on a translated page.
+  for (const group of CREDIT_GROUPS) assert.equal(INFO_TEXT.messages[`credits.group.${group.id}` as keyof typeof INFO_TEXT.messages], group.title, group.id);
 });

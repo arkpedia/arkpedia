@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import XButton from '@/components/ui/XButton';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 /**
  * A record over the page: an enemy's handbook entry opened from Stronghold Protocol's
@@ -20,6 +22,7 @@ export default function RecordDialog({ label, onClose, className, children }: {
   className?: string;
   children: ReactNode;
 }) {
+  const t = useSiteText(COMMON_TEXT);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.focus(); }, []);
   useEffect(() => {
@@ -39,7 +42,7 @@ export default function RecordDialog({ label, onClose, className, children }: {
         tabIndex={-1}
         ref={box}
       >
-        <XButton className="record-dialog-shut" onClick={onClose} label={`Close ${label}`} />
+        <XButton className="record-dialog-shut" onClick={onClose} label={t('dialog.close', { label })} />
         {children}
       </div>
     </div>

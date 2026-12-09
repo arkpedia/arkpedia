@@ -2,11 +2,14 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import XButton from './XButton';
 import { useAnchoredPopover } from './useAnchoredPopover';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 /** A small, non-modal record beside its trigger, without changing page layout. */
 export default function RecordPopover({ label, name, trigger, className, children }: {
   label: string; name: string; trigger: ReactNode; className?: string; children: ReactNode;
 }) {
+  const t = useSiteText(COMMON_TEXT);
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(320);
   const id = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -27,7 +30,7 @@ export default function RecordPopover({ label, name, trigger, className, childre
       onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node) && event.relatedTarget !== buttonRef.current) close(); }}>
       <div className="record-popover-heading">
         <strong>{name}</strong>
-        <XButton ref={closeRef} label="Close source preview" onClick={dismiss} />
+        <XButton ref={closeRef} label={t('popover.closeSource')} onClick={dismiss} />
       </div>
       {children}
     </div>, document.body)}

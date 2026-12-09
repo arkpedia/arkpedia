@@ -2,6 +2,8 @@ import type { MouseEvent } from 'react';
 import Router from 'next/router';
 import { previousPage } from '@/lib/nav/pageTrail';
 import { restoreScrollOnReturn } from '@/lib/nav/scrollRestoration';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 /**
  * A detail page's Back: to the page this tab showed before it (lib/nav/pageTrail.ts),
@@ -14,7 +16,8 @@ import { restoreScrollOnReturn } from '@/lib/nav/scrollRestoration';
  * fails on any other importer.
  */
 export default function BackLink({ href, label }: { href: string; label: string }) {
-  // The router singleton, used only on a press: no hook, so the link renders anywhere,
+  const t = useSiteText(COMMON_TEXT);
+  // The router singleton, used only on a press: no router hook, so the link renders anywhere,
   // a test's server render included.
   function goBack(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -24,8 +27,8 @@ export default function BackLink({ href, label }: { href: string; label: string 
     void Router.push(destination);
   }
   return (
-    <a className="back-btn" href={href} onClick={goBack} title={`Back (or to ${label})`}>
-      ‹ Back
+    <a className="back-btn" href={href} onClick={goBack} title={t('back.title', { label })}>
+      ‹ {t('back.label')}
     </a>
   );
 }

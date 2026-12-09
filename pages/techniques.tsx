@@ -19,7 +19,8 @@ import { matchesSearch } from '@/lib/search/searchNormalize';
 import { sortClasses } from '@/lib/operators/classOrder';
 import { getClassIconPath } from '@/lib/operators/classBranchIcons';
 import { buildTechniqueGroups, TechniqueGroup, TechniqueEntry } from '@/lib/techniques/buildTechniqueGroups';
-import { TECHNIQUE_KINDS, techniqueKind } from '@/lib/techniques/techniqueKinds';
+import { TECHNIQUE_KINDS, techniqueKind, type TechniqueKind } from '@/lib/techniques/techniqueKinds';
+import { useTechniqueText } from '@/components/techniques/useTechniqueText';
 
 interface Props {
   groups: TechniqueGroup[];
@@ -32,18 +33,16 @@ interface Props {
 /** How many cards render before the list grows on scroll (components/ui/LoadOnScroll). */
 const PAGE = 12;
 
-const SOURCES: { value: 'all' | SourceKind; label: string }[] = [
-  { value: 'all', label: 'Any source' },
-  { value: 'skill', label: 'From a skill' },
-  { value: 'talent', label: 'From a talent' },
-  { value: 'trait', label: 'From the trait or branch' },
-  { value: 'module', label: 'From a module' },
-];
+const SOURCES = ['all', 'skill', 'talent', 'trait', 'module'] as const;
+const SOURCE_LABEL = { all: 'source.any', skill: 'source.skill', talent: 'source.talent', trait: 'source.trait', module: 'source.module' } as const;
+const SOURCE_SHORT = { skill: 'source.skillShort', talent: 'source.talentShort', trait: 'source.traitShort', module: 'source.moduleShort' } as const;
 
 type Sort = 'kind' | 'count' | 'name';
 
 export default function TechniquesPage({ groups, branchClasses }: Props) {
   const router = useRouter();
+  const words = useTechniqueText();
+  const { t } = words;
   const [search, setSearch] = useQueryState('q');
   const [kindFilter, setKindFilter] = useQueryState('kind', 'all');
   const [rarityFilter, setRarityFilter] = useQueryState('rarity', 'all');
@@ -51,7 +50,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
   const [sourceRaw, setSource] = useQueryState('from', 'all');
   const [sortRaw, setSort] = useQueryState('sort', 'kind');
   const [openName, setOpenName] = useQueryState('t');
-  const source = SOURCES.some((s) => s.value === sourceRaw) ? sourceRaw as 'all' | SourceKind : 'all';
+  const source = (SOURCES as readonly string[]).includes(sourceRaw) ? sourceRaw as 'all' | SourceKind : 'all';
   const sort: Sort = sortRaw === 'count' || sortRaw === 'name' ? sortRaw : 'kind';
 
   // A link like /techniques?q=Burn (the "See more" on an operator's page, an enemy's status
@@ -103,17 +102,17 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
   const operatorFilters = [
     rarityFilter !== 'all' ? `${rarityFilter}★` : null,
     classFilter !== 'all' ? classFilter : null,
-    source !== 'all' ? SOURCES.find((s) => s.value === source)!.label.replace(/^From (a |the )?/, '') : null,
+    source !== 'all' ? t(SOURCE_SHORT[source]) : null,
   ].filter(Boolean) as string[];
 
   // The phone's Filters sheet: a chip per filter that is on, and a hold over the list so a
   // filter pressed in the sheet cannot clamp the reader (the Anti-Page Jump rule).
   const hold = useSwitchHold('techniques');
   const activeFilters: ActiveFilter[] = [
-    ...(kindFilter !== 'all' ? [{ key: 'kind', label: kindFilter, remove: () => setKindFilter('all') }] : []),
+    ...(kindFilter !== 'all' ? [{ key: 'kind', label: (TECHNIQUE_KINDS as readonly string[]).includes(kindFilter) ? words.kind(kindFilter as TechniqueKind) : kindFilter, remove: () => setKindFilter('all') }] : []),
     ...(rarityFilter !== 'all' ? [{ key: 'rarity', label: `${rarityFilter}★`, remove: () => setRarityFilter('all') }] : []),
     ...(classFilter !== 'all' ? [{ key: 'class', label: classFilter, remove: () => setClassFilter('all') }] : []),
-    ...(source !== 'all' ? [{ key: 'from', label: SOURCES.find((s) => s.value === source)!.label, remove: () => setSource('all') }] : []),
+    ...(source !== 'all' ? [{ key: 'from', label: t(SOURCE_LABEL[source]), remove: () => setSource('all') }] : []),
   ];
   function resetSheet() {
     for (const filter of activeFilters) filter.remove();
@@ -128,38 +127,35 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
 
   return (
     <>
-      <PageMeta title="Techniques" description="Arknights techniques: the mechanics behind skills and talents, with the operators that use each one." path="/techniques" />
+      <PageMeta title={t('page.title')} description={t('page.description')} path="/techniques" />
       <PageHeader stickyActions
-        eyebrow="Rhodes Island // Skill effects"
-        title="Techniques"
-        sub={<>
-          {groups.length} techniques across {totalOperators} operators&apos; skills, talents, traits and modules. Pick one
-          to see who has it, and where.
-        </>}
+        eyebrow={t('page.eyebrow')}
+        title={t('page.heading')}
+        sub={<>{t('page.sub', { techniques: groups.length, operators: totalOperators })}</>}
         actions={<div className="roster-controls technique-controls">
-          <SearchInput className="roster-search" label="Search techniques or operators" name="technique-search"
-            placeholder="Technique or operator…" value={search} onChange={setSearch} />
+          <SearchInput className="roster-search" label={t('page.search')} name="technique-search"
+            placeholder={t('page.searchPlaceholder')} value={search} onChange={setSearch} />
           <FilterSheet controlsClassName="roster-controls technique-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
             {/* Independent pick-one chips, as on /operators: pressing the lit one clears it. */}
-            <div className="roster-button-group technique-chip-row" role="group" aria-label="Kind">
+            <div className="roster-button-group technique-chip-row" role="group" aria-label={t('page.kind')}>
               {kinds.map((k) => (
                 <button type="button" key={k} className="filter-chip" aria-pressed={kindFilter === k}
                   onClick={() => setKindFilter(kindFilter === k ? 'all' : k)}>
-                  {k}
+                  {words.kind(k)}
                 </button>
               ))}
             </div>
             <div className="roster-rarity-class-row">
-              <div className="roster-button-group" role="group" aria-label="Rarity">
+              <div className="roster-button-group" role="group" aria-label={t('page.rarity')}>
                 {rarities.map((r) => (
-                  <button type="button" key={r} className="filter-chip" aria-label={`${r}-star`} aria-pressed={rarityFilter === String(r)}
+                  <button type="button" key={r} className="filter-chip" aria-label={t('page.rarityStar', { rarity: r })} aria-pressed={rarityFilter === String(r)}
                     onClick={() => setRarityFilter(rarityFilter === String(r) ? 'all' : String(r))}>
                     {r}★
                   </button>
                 ))}
               </div>
               {classes.length > 0 && (
-                <div className="roster-button-group" role="group" aria-label="Class">
+                <div className="roster-button-group" role="group" aria-label={t('page.class')}>
                   {classes.map((c) => {
                     const icon = getClassIconPath(c);
                     return (
@@ -173,13 +169,13 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
               )}
             </div>
             <div className="roster-filter-row">
-              <StyledSelect className="technique-source-select" label="Where the operator has it" value={source}
-                options={SOURCES} onChange={(v) => setSource(v)} />
+              <StyledSelect className="technique-source-select" label={t('page.where')} value={source}
+                options={SOURCES.map((value) => ({ value, label: t(SOURCE_LABEL[value]) }))} onChange={(v) => setSource(v)} />
               <span className="toolbar-spacer" aria-hidden="true" />
-              <SegmentedControl label="Sort by" value={sort}
-                options={[{ value: 'kind', label: 'Kind' }, { value: 'count', label: 'Most operators' }, { value: 'name', label: 'A–Z' }]}
+              <SegmentedControl label={t('page.sortBy')} value={sort}
+                options={[{ value: 'kind', label: t('page.sortKind') }, { value: 'count', label: t('page.sortCount') }, { value: 'name', label: t('page.sortName') }]}
                 onChange={setSort} />
-              <button type="button" className={`ghost ${INLINE_RESET}`} onClick={resetFilters}>Reset</button>
+              <button type="button" className={`ghost ${INLINE_RESET}`} onClick={resetFilters}>{t('page.reset')}</button>
             </div>
           </>} />
         </div>}
@@ -189,25 +185,25 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
         <div ref={hold.ref} style={hold.style}>
           {views.length === 0 ? (
             <div className="waiting-box">
-              <h2>No technique matches</h2>
-              <p className="hint">Try another search, or reset the filters.</p>
+              <h2>{t('page.none')}</h2>
+              <p className="hint">{t('page.noneHint')}</p>
             </div>
           ) : (
             <>
               <p className="hint technique-tally">
-                {views.length === groups.length ? `All ${groups.length} techniques` : `${views.length} of ${groups.length} techniques`}
-                {operatorFilters.length > 0 && <> · operators: {operatorFilters.join(' · ')}</>}
+                {views.length === groups.length ? t('page.all', { count: groups.length }) : t('page.some', { shown: views.length, count: groups.length })}
+                {operatorFilters.length > 0 && t('page.operatorFilters', { filters: operatorFilters.join(' · ') })}
               </p>
               <ul className="directory-grid">
                 {views.slice(0, visible).map(({ group, kind, shown: ops }) => (
                   <li key={group.name}>
                     <button type="button" className="btn-bare directory-card technique-card lift" aria-haspopup="dialog" onClick={() => setOpenName(group.name)}>
-                      <span className="technique-card-eyebrow">{[kind, ...group.umbrellaNames].join(' · ')}</span>
+                      <span className="technique-card-eyebrow">{[words.kind(kind), ...group.umbrellaNames].join(' · ')}</span>
                       <span className="technique-card-head">
                         <span className="entity-title entity-title-sm entity-title-name">{group.name}</span>
                         <span className="technique-card-count">
                           {ops.length}{ops.length < group.entries.length && <span className="technique-card-of">/{group.entries.length}</span>}
-                          <span className="visually-hidden"> operators</span>
+                          <span className="visually-hidden">{t('page.operatorsHidden')}</span>
                         </span>
                       </span>
                       {group.definition && <span className="technique-card-definition">{group.definition}</span>}
@@ -229,7 +225,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
           kind={techniqueKind(openGroup.name, openGroup.umbrellaNames)}
           shown={open?.shown ?? []}
           filterSummary={(() => {
-            const parts = [...operatorFilters, ...(query && open && !open.nameHit ? [`“${query}”`] : [])];
+            const parts = [...operatorFilters, ...(query && open && !open.nameHit ? [t('page.quoted', { query })] : [])];
             return parts.length && open ? parts.join(' · ') : null;
           })()}
           branchClasses={branchClasses}

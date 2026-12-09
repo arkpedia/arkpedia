@@ -24,6 +24,9 @@ import EnemyRecord from '@/components/enemies/EnemyRecord';
 import RecordDialog from '@/components/ui/RecordDialog';
 import XButton from '@/components/ui/XButton';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
+import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 
 type Picker = ReturnType<typeof alliancesForPicker>;
 
@@ -65,9 +68,12 @@ interface Props {
  * forbids.
  */
 /** 937,500 in a row is noise; 938k is the number you compare against. */
-function hp(n: number | null): string {
+/** The one item whose entry opens its pairings; a record name, so it stays English. */
+const ISOMORPH = 'Damazti Isomorph';
+
+function hp(n: number | null, t: SiteText<typeof GAME_MODES_TEXT.messages>): string {
   if (n == null) return '--';
-  return n >= 1000 ? `${Math.round(n / 1000).toLocaleString('en-GB')}k HP` : `${n} HP`;
+  return n >= 1000 ? t('hp.k', { count: Math.round(n / 1000).toLocaleString('en-GB') }) : t('hp.plain', { count: n });
 }
 
 /**
@@ -138,16 +144,8 @@ function place(row: HTMLElement, min: number): { top: number; left: number; widt
   return { top: r.bottom - h.top, left, width };
 }
 
-const TABS = [
-  ['operators', 'Operators'],
-  ['alliances', 'Alliances'],
-  ['strategies', 'Strategies'],
-  ['items', 'Items'],
-  ['enemies', 'Enemies'],
-  ['tactical', 'Tactical'],
-  ['bounty', 'Bounties'],
-] as const;
-type TabId = typeof TABS[number][0];
+const TABS = ['operators', 'alliances', 'strategies', 'items', 'enemies', 'tactical', 'bounty'] as const;
+type TabId = typeof TABS[number];
 
 /* Where a change should leave the reader. 'keep' defends the exact position, for a
    change that swaps content of comparable size. 'top' goes no further down than the
@@ -223,6 +221,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
      questions -- which Core am I building, which add-on am I feeding -- and one
      combined list of 23 made you find the divider yourself. */
   const officialNames = useOfficialRecordNames();
+  const t = useSiteText(GAME_MODES_TEXT);
   const [nation, setNation] = useState<string | null>(null);
   const [trait, setTrait] = useState<string | null>(null);
   const [tier, setTier] = useState<string | null>(null);
@@ -501,7 +500,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
       .sort((a, b) => a.alliance.localeCompare(b.alliance));
   }, [data.items, picker]);
   const isomorph = useMemo(
-    () => data.items.find((i) => i.name === 'Damazti Isomorph') ?? null,
+    () => data.items.find((i) => i.name === ISOMORPH) ?? null,
     [data.items],
   );
   const [isoOpen, setIsoOpen] = useState(false);
@@ -638,7 +637,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
           const g = data.enemyGroups.find((x) => x.group === detail.id);
           if (!g) return null;
           return {
-            eyebrow: 'Enemy pool',
+            eyebrow: t('enemies.poolEyebrow'),
             title: g.group,
             icon: g.icon ?? null,
             trail: <span className="gm-tag">{g.enemies.length}</span>,
@@ -684,7 +683,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
         aria-modal="false"
         aria-label={shown.title}
       >
-        <XButton className="gm-sheetclose" onClick={close} label="Close" />
+        <XButton className="gm-sheetclose" onClick={close} label={t('sp.close')} />
         <div className="gm-sheethead">
           {shown.icon !== undefined && <Badge name={shown.title} icon={shown.icon} />}
           <div className="gm-modaltitle">
@@ -700,7 +699,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
 
   return (
     <>
-      <PageMeta title="Stronghold Protocol" description="Stronghold Protocol: alliances and their operators by dispatch tier, plus strategies, decisions, items and enemies." path="/gamemodes/stronghold-protocol" />
+      <PageMeta title={t('sp.title')} description={t('sp.description')} path="/gamemodes/stronghold-protocol" />
 
       {/* The eyebrow's crumb is the way back to Game Modes: it was a separate
           "< Game Modes" link above the eyebrow, saying the same thing twice.
@@ -712,8 +711,8 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
           second page spent the gesture on navigating and then wanted another one. */}
       <PageHeader
         slim
-        eyebrow={<>Rhodes Island // <Link prefetch={false} href="/game-modes">Game Modes</Link>{' // Mode reference'}</>}
-        title="Stronghold Protocol"
+        eyebrow={withSlots(t('sp.eyebrow', { link: slot('link') }), { link: <Link prefetch={false} href="/game-modes">{t('sp.eyebrowLink')}</Link> })}
+        title={t('sp.heading')}
         actions={<StrongholdCompanion data={data} picker={buildableAlliances(picker)} />}
       />
 
@@ -736,11 +735,11 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
             pre-token teal), then SegmentedControl chips; the first label now starts
             on the page's left edge, under the h1. */}
         <Tabs
-          label="Sections"
+          label={t('sp.sections')}
           id="gm-section"
           value={tab}
           onChange={goTab}
-          options={TABS.map(([id, label]) => ({ value: id, label, count: needle ? tabHits[id] : undefined }))}
+          options={TABS.map((id) => ({ value: id, label: t(`tab.${id}`), count: needle ? tabHits[id] : undefined }))}
         />
         <div className="gm-searchrow">
           {/* The site's one search field (components/ui/SearchInput), which also keeps
@@ -750,13 +749,13 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
           <SearchInput
             className="gm-search"
             name="stronghold-search"
-            label="Search the whole mode"
+            label={t('sp.search')}
             value={query}
             onChange={(v) => { hold('top'); setQuery(v); }}
-            placeholder="Search names, attributes, alliances, effects..."
+            placeholder={t('sp.searchPlaceholder')}
           />
           <button type="button" className="ghost gm-clear" hidden={!filtersOn} onClick={clearAll}>
-            Clear all
+            {t('sp.clearAll')}
           </button>
         </div>
       </div>
@@ -768,11 +767,11 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
       {/* --- the roster ------------------------------------------------------- */}
       <section className="panel terminal-panel wide gm-anchor" data-tab="Operators" hidden={tab !== 'operators'} {...tabPanelProps('gm-section', 'operators')}>
         <div className="stage-section-head op-section">
-          <h2>The roster, by dispatch tier</h2>
+          <h2>{t('roster.heading')}</h2>
           {/* The count, as the Items panel says it. "tier - cost - what it does" was a
               key to the columns, which the columns say for themselves. */}
           <span className="terminal-pill">
-            {filtersOn ? `${visible.length} of ${data.operators.length}` : data.operators.length}
+            {filtersOn ? t('sp.of', { shown: visible.length, total: data.operators.length }) : data.operators.length}
           </span>
         </div>
         {/* One row of dropdowns instead of ninety-odd chips. Each says what it
@@ -780,39 +779,39 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
             as the current question and its answer, and costs one line either way. */}
         <div className="gm-filterbar">
           <Pick
-            label="All nation alliances"
+            label={t('roster.nations')}
             value={nation}
             onChange={narrow(setNation)}
             options={picker.filter((a) => a.alliance_type === 'Core')
               .map((a) => ({ id: a.alliance, name: a.alliance, n: a.operators, icon: a.icon }))}
           />
           <Pick
-            label="All trait alliances"
+            label={t('roster.traits')}
             value={trait}
             onChange={narrow(setTrait)}
             options={picker.filter((a) => a.alliance_type === 'Add-on')
               .map((a) => ({ id: a.alliance, name: a.alliance, n: a.operators, icon: a.icon }))}
           />
           <Pick
-            label="All tiers"
+            label={t('roster.tiers')}
             value={tier}
             onChange={narrow(setTier)}
             /* The price rides along, because "what does tier V cost" is a question you
                ask before picking one -- it was on the chips for the same reason. */
-            options={data.tiers.map((t) => ({
-              id: t,
-              name: `Tier ${t}`,
-              trail: <Funds n={tierFunds(data.tierCosts, t)} title={`Tier ${t} costs ${tierFunds(data.tierCosts, t)} Funds`} />,
+            options={data.tiers.map((tier) => ({
+              id: tier,
+              name: t('roster.tier', { tier }),
+              trail: <Funds n={tierFunds(data.tierCosts, tier)} title={t('roster.tierCost', { tier, funds: String(tierFunds(data.tierCosts, tier)) })} />,
             }))}
           />
           <Pick
-            label="All in-game roles"
+            label={t('roster.inGameRoles')}
             value={inGame}
             onChange={narrow(setInGame)}
             options={offered.inGame.map((r) => ({ id: r, name: r }))}
           />
           <Pick
-            label="All roles"
+            label={t('roster.roles')}
             value={role}
             onChange={narrow(setRole)}
             options={offered.role.map((r) => ({ id: r, name: r }))}
@@ -820,7 +819,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
         </div>
         {visible.length === 0 ? (
           <p className="hint gm-empty">
-            Nothing matches that. <button type="button" className="ghost" onClick={clearAll}>Clear the filters</button>
+            {t('roster.none')} <button type="button" className="ghost" onClick={clearAll}>{t('roster.clear')}</button>
           </p>
         ) : (
           <div className="gm-oplist">
@@ -845,12 +844,12 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                       answer. `stated` marks the one operator whose price is not its
                       tier's. */}
                   <span className="gm-opcost">
-                    <span className="gm-optier" title={`Dispatch tier ${op.tier}`}>{op.tier}</span>
+                    <span className="gm-optier" title={t('roster.dispatchTier', { tier: op.tier })}>{op.tier}</span>
                     <Funds
                       n={cost.funds}
                       title={cost.stated
-                        ? `${op.operator} costs ${cost.funds} Funds, which is not tier ${op.tier}'s price`
-                        : `Tier ${op.tier} costs ${cost.funds} Funds`}
+                        ? t('roster.statedCost', { operator: op.operator, funds: String(cost.funds), tier: op.tier })
+                        : t('roster.tierCost', { tier: op.tier, funds: String(cost.funds) })}
                     />
                   </span>
 
@@ -873,13 +872,12 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                     <p className="gm-effect">{op.base_attribute}</p>
                     {cost.stated && (
                       <p className="gm-flavour">
-                        Costs {cost.funds} instead of the {tierFunds(data.tierCosts, op.tier)} its
-                        tier would.
+                        {t('roster.costsInstead', { funds: String(cost.funds), tierFunds: String(tierFunds(data.tierCosts, op.tier)) })}
                       </p>
                     )}
                     {op.promoted_attribute && (
                       <p className="gm-effect promoted">
-                        <span className="gm-gainlabel">Promoted</span> {op.promoted_attribute}
+                        <span className="gm-gainlabel">{t('roster.promoted')}</span> {op.promoted_attribute}
                       </p>
                     )}
                   </div>
@@ -893,13 +891,13 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
       {/* --- the alliances ---------------------------------------------------- */}
       <section className="panel terminal-panel wide" data-tab="Alliances" hidden={tab !== 'alliances'} {...tabPanelProps('gm-section', 'alliances')}>
         <div className="stage-section-head op-section">
-          <h2>What each alliance pays out</h2>
+          <h2>{t('alliances.heading')}</h2>
           <span className="terminal-pill">
-            {needle ? `${shownAlliances.length} of ${picker.length}` : picker.length}
+            {needle ? t('sp.of', { shown: shownAlliances.length, total: picker.length }) : picker.length}
           </span>
         </div>
         {shownAlliances.length === 0 ? (
-          <p className="hint gm-empty">No alliance matches that.</p>
+          <p className="hint gm-empty">{t('alliances.none')}</p>
         ) : (
           <div className="gm-oplist">
             {shownAlliances.map((a) => (
@@ -919,17 +917,17 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                     bonus text reads as though it were always on. */}
                 <span className="gm-opcost">
                   {a.operators_to_activate != null && (
-                    <span className="gm-optier" title={`Needs ${a.operators_to_activate} different operators on the field`}>
+                    <span className="gm-optier" title={t('alliances.needs', { count: a.operators_to_activate })}>
                       {a.operators_to_activate}&times;
                     </span>
                   )}
-                  <span className="gm-feed">{a.operators} ops</span>
+                  <span className="gm-feed">{t('alliances.ops', { count: a.operators })}</span>
                 </span>
 
                 <span className="gm-opfeeds" />
 
                 <div className="gm-opwhat">
-                  <p className="gm-effect">{a.effect || 'No bonus recorded for this one.'}</p>
+                  <p className="gm-effect">{a.effect || t('alliances.noBonus')}</p>
                   {a.warning && <p className="gm-warn">{a.warning}</p>}
                 </div>
               </article>
@@ -941,15 +939,15 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
       {/* --- the other five --------------------------------------------------- */}
       <section className="panel terminal-panel wide" data-tab="Strategies" hidden={tab !== 'strategies'} {...tabPanelProps('gm-section', 'strategies')}>
         <div className="stage-section-head op-section">
-          <h2>Leaders and what they open with</h2>
+          <h2>{t('strategies.heading')}</h2>
           <span className="terminal-pill">
-            {needle ? `${shownStrategies.length} of ${data.strategies.length}` : data.strategies.length}
+            {needle ? t('sp.of', { shown: shownStrategies.length, total: data.strategies.length }) : data.strategies.length}
           </span>
         </div>
         {/* Laid out in full, the same shape as an operator's row. These were rows you
             clicked open one at a time, which made comparing two leaders a memory
             exercise -- and what a strategy IS is its effect text. */}
-        {shownStrategies.length === 0 && <p className="hint gm-empty">No strategy matches that.</p>}
+        {shownStrategies.length === 0 && <p className="hint gm-empty">{t('strategies.none')}</p>}
         <div className="gm-oplist">
           {shownStrategies.map((s) => (
             <article key={s.leader} className="gm-oprow">
@@ -964,8 +962,8 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
               </span>
               <span className="gm-opcost">
                 {s.life_points != null && (
-                  <span className="gm-optier" title={`Starts the run with ${s.life_points} Life Points`}>
-                    {s.life_points} LP
+                  <span className="gm-optier" title={t('strategies.lifeTitle', { count: s.life_points })}>
+                    {t('strategies.life', { count: s.life_points })}
                   </span>
                 )}
               </span>
@@ -982,43 +980,43 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
 
       <section className="panel terminal-panel wide" data-tab="Items" hidden={tab !== 'items'} {...tabPanelProps('gm-section', 'items')}>
         <div className="stage-section-head op-section">
-          <h2>Equipment and what it costs</h2>
+          <h2>{t('items.heading')}</h2>
           <span className="terminal-pill">
-            {needle ? `${shownItems.length} of ${data.items.length}` : data.items.length}
+            {needle ? t('sp.of', { shown: shownItems.length, total: data.items.length }) : data.items.length}
           </span>
         </div>
         {/* The same bar the roster has. Tier only: kind was three Arts pieces against
             fifty-six Equipment, which is not a cut anybody needs to make. */}
         <div className="gm-filterbar gm-itemfilter">
           <Pick
-            label="All tiers"
+            label={t('roster.tiers')}
             value={itemTier}
             onChange={narrow(setItemTier)}
-            options={itemFacets.tiers.map((t) => ({
-              id: t,
-              name: `Tier ${t}`,
-              n: data.items.filter((x) => x.tier === t).length,
+            options={itemFacets.tiers.map((tier) => ({
+              id: tier,
+              name: t('roster.tier', { tier }),
+              n: data.items.filter((x) => x.tier === tier).length,
             }))}
           />
         </div>
-        {shownItems.length === 0 && <p className="hint gm-empty">No item matches that.</p>}
+        {shownItems.length === 0 && <p className="hint gm-empty">{t('items.none')}</p>}
         <div className="gm-oplist">
           {shownItems.map((it) => (
             <article key={it.name} className="gm-oprow">
               {/* The Isomorph is the one item whose entry cannot be read on its own:
                   what it becomes depends on the equipment beside it, and neither the
                   item nor the equipment says so. Its name opens the table instead. */}
-              {it.name === 'Damazti Isomorph' ? (
+              {it.name === ISOMORPH ? (
                 <button
                   type="button"
                   className="btn-bare gm-opwho gm-isoopen"
                   onClick={() => setIsoOpen(true)}
-                  title="Show every pairing"
+                  title={t('items.pairingsTitle')}
                 >
                   <Badge name={it.name} icon={it.icon} />
                   <span className="gm-opname">
                     <b>{it.name}</b>
-                    <span className="gm-oproles">{it.type} &middot; {isomorphPairs.length} pairings</span>
+                    <span className="gm-oproles">{it.type} &middot; {t('items.pairings', { count: isomorphPairs.length })}</span>
                   </span>
                 </button>
               ) : (
@@ -1031,15 +1029,15 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                 </span>
               )}
               <span className="gm-opcost">
-                {it.tier && <span className="gm-optier" title={`Appears from Dispatch tier ${it.tier}`}>{it.tier}</span>}
-                {it.price != null && <Funds n={it.price} title={`${it.price} Funds`} />}
+                {it.tier && <span className="gm-optier" title={t('items.appears', { tier: it.tier })}>{it.tier}</span>}
+                {it.price != null && <Funds n={it.price} title={t('items.price', { funds: it.price })} />}
               </span>
               <span className="gm-opfeeds" />
               <div className="gm-opwhat">
                 {it.base_effect && <p className="gm-effect">{it.base_effect}</p>}
                 {it.advanced_effect && (
                   <p className="gm-effect promoted">
-                    <span className="gm-gainlabel">Advanced</span> {it.advanced_effect}
+                    <span className="gm-gainlabel">{t('items.advanced')}</span> {it.advanced_effect}
                   </p>
                 )}
                 {it.description && <p className="gm-flavour">{it.description}</p>}
@@ -1051,12 +1049,12 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
 
       <section className="panel terminal-panel wide" data-tab="Enemies" hidden={tab !== 'enemies'} {...tabPanelProps('gm-section', 'enemies')}>
         <div className="stage-section-head op-section">
-          <h2>The mode&rsquo;s own enemy groups</h2>
+          <h2>{t('enemies.heading')}</h2>
           <span className="terminal-pill">
-            {needle ? `${shownGroups.length} of ${data.enemyGroups.length}` : data.enemyGroups.length}
+            {needle ? t('sp.of', { shown: shownGroups.length, total: data.enemyGroups.length }) : data.enemyGroups.length}
           </span>
         </div>
-        {shownGroups.length === 0 && <p className="hint gm-empty">No enemy pool matches that.</p>}
+        {shownGroups.length === 0 && <p className="hint gm-empty">{t('enemies.none')}</p>}
         {/* The pool's OWN glyph, at the size the game draws it, and no name beside it.
             Seven pools whose names are all "Tactical Training/<something>" spent most
             of a row repeating the two words they share; the glyph is what the mode's
@@ -1070,7 +1068,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
               type="button"
               className={`gm-pool${isOpen({ kind: 'enemies', id: g.group }) ? ' open' : ''}`}
               aria-expanded={isOpen({ kind: 'enemies', id: g.group })}
-              aria-label={`${g.group}, ${g.enemies.length} enemies`}
+              aria-label={t('enemies.pool', { name: g.group, count: g.enemies.length })}
               title={g.group}
               onClick={(e) => opener('enemies', { kind: 'enemies', id: g.group })(e.currentTarget)}
             >
@@ -1084,7 +1082,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
 
       <section className="panel terminal-panel wide" data-tab="Bosses" hidden={tab !== 'enemies'}>
         <div className="stage-section-head op-section">
-          <h2>What the whole run is building an answer to</h2>
+          <h2>{t('bosses.heading')}</h2>
           <span className="terminal-pill">
             {data.bosses.filter((b) => spoilers || !b.hidden).length}
           </span>
@@ -1111,8 +1109,8 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                 onOpen={() => b.slug && setRecord({ slug: b.slug, name: b.name, bossIndex: i })}
                 trail={(
                   <>
-                    {b.hidden && <span className="gm-tag">Hidden</span>}
-                    <span className="gm-hp">{hp(b.hp.standard)}</span>
+                    {b.hidden && <span className="gm-tag">{t('bosses.hidden')}</span>}
+                    <span className="gm-hp">{hp(b.hp.standard, t)}</span>
                   </>
                 )}
               />
@@ -1127,14 +1125,14 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
           onClick={() => { setSpoilers((v) => !v); close(); }}
         >
           {spoilers
-            ? 'Hide the three that stay secret'
-            : `Show the ${data.bosses.filter((b) => b.hidden).length} that stay secret`}
+            ? t('bosses.hide')
+            : t('bosses.show', { count: data.bosses.filter((b) => b.hidden).length })}
         </button>
       </section>
 
       {([
-        { title: 'Tactical', blurb: 'Decisions offered between battles', rows: data.tacticalDecisions },
-        { title: 'Bounty', blurb: 'Decisions that put something on the field for a reward', rows: data.bountyDecisions },
+        { title: 'Tactical', blurb: t('decisions.tactical'), rows: data.tacticalDecisions },
+        { title: 'Bounty', blurb: t('decisions.bounty'), rows: data.bountyDecisions },
       ] as const).map((group) => (
         <section
           key={group.title}
@@ -1147,12 +1145,12 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
             <h2>{group.blurb}</h2>
             <span className="terminal-pill">
               {needle
-                ? `${group.rows.filter((d) => has(d.name, d.effect, d.warning, d.enemy, d.affects)).length} of ${group.rows.length}`
+                ? t('sp.of', { shown: group.rows.filter((d) => has(d.name, d.effect, d.warning, d.enemy, d.affects)).length, total: group.rows.length })
                 : group.rows.length}
             </span>
           </div>
           {group.rows.every((d) => !has(d.name, d.effect, d.warning, d.enemy, d.affects))
-            && <p className="hint gm-empty">No decision matches that.</p>}
+            && <p className="hint gm-empty">{t('decisions.none')}</p>}
           <div className="gm-oplist">
             {/* Keyed by position, not name: two tactical decisions are both "Flawless". */}
             {group.rows.map((d, i) => ({ d, i }))
@@ -1182,7 +1180,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                       <button
                         type="button"
                         className="btn-bare gm-opwho gm-opwho-rec"
-                        title={`Open the handbook record for ${rec.name}`}
+                        title={t('decisions.record', { name: rec.name })}
                         onClick={() => setRecord(rec)}
                       >
                         {who}
@@ -1193,7 +1191,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                   })()}
                   <span className="gm-opcost">
                     {d.affects && <span className="gm-affects">{d.affects}</span>}
-                    {d.pointing_stick && <span className="gm-tag">Pointing stick</span>}
+                    {d.pointing_stick && <span className="gm-tag">{t('decisions.pointingStick')}</span>}
                   </span>
                   <span className="gm-opfeeds" />
                   <div className="gm-opwhat">
@@ -1216,28 +1214,25 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
           the sentence would be the same fourteen times over with two nouns swapped,
           and the icons are what the shop screen actually shows you. */}
       {isoOpen && (
-        <RecordDialog label="Damazti Isomorph pairings" className="gm-isorecord" onClose={() => setIsoOpen(false)}>
+        <RecordDialog label={t('isomorph.label')} className="gm-isorecord" onClose={() => setIsoOpen(false)}>
             <div className="gm-sheethead">
-              <Badge name="Damazti Isomorph" icon={isomorph?.icon ?? null} />
+              <Badge name={ISOMORPH} icon={isomorph?.icon ?? null} />
               <div className="gm-modaltitle">
-                <div className="eyebrow">Equipment</div>
-                <h3 className="entity-title entity-title-xs">Damazti Isomorph</h3>
+                <div className="eyebrow">{t('isomorph.eyebrow')}</div>
+                <h3 className="entity-title entity-title-xs">{ISOMORPH}</h3>
               </div>
             </div>
-            <p className="gm-effect">
-              Carrying the Isomorph and one other piece of equipment makes that operator
-              a member of the alliance the pairing names.
-            </p>
+            <p className="gm-effect">{t('isomorph.note')}</p>
             <div className="gm-isogrid">
               {isomorphPairs.map((p) => (
-                <div key={p.alliance} className="gm-isorow" title={`Damazti Isomorph + ${p.item} = ${p.alliance}`}>
-                  <Badge name="Damazti Isomorph" icon={isomorph?.icon ?? null} />
+                <div key={p.alliance} className="gm-isorow" title={t('isomorph.pairTitle', { isomorph: ISOMORPH, item: p.item, alliance: p.alliance })}>
+                  <Badge name={ISOMORPH} icon={isomorph?.icon ?? null} />
                   <b aria-hidden="true">+</b>
                   <Badge name={p.item} icon={p.itemIcon} />
                   <b aria-hidden="true">=</b>
                   <Badge name={p.alliance} icon={p.allianceIcon} />
                   <span className="visually-hidden">
-                    {`Damazti Isomorph plus ${p.item} gives ${p.alliance}`}
+                    {t('isomorph.pairSay', { isomorph: ISOMORPH, item: p.item, alliance: p.alliance })}
                   </span>
                 </div>
               ))}
@@ -1259,27 +1254,24 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
             return (
               <div className="gm-bosshp">
                 <p className="eyebrow gm-bosshp-kicker">
-                  {b.hidden ? `Hidden boss \u00b7 round ${b.round}` : `Boss \u00b7 round ${b.round}`}
+                  {t(b.hidden ? 'bosses.hiddenRound' : 'bosses.round', { round: b.round })}
                 </p>
                 <div className="gm-hptable">
                   {([
-                    ['Standard', b.hp.standard],
-                    ['Perilous', b.hp.perilous],
-                    ['Ultimate', b.hp.ultimate],
-                    ['Training', b.hp.training],
+                    [t('bosses.standard'), b.hp.standard],
+                    [t('bosses.perilous'), b.hp.perilous],
+                    [t('bosses.ultimate'), b.hp.ultimate],
+                    [t('bosses.training'), b.hp.training],
                   ] as const).map(([label, value]) => (
                     <div key={label} className="gm-hprow">
                       <span className="gm-detaillabel">{label}</span>
-                      <span className="gm-hp">{hp(value)}</span>
+                      <span className="gm-hp">{hp(value, t)}</span>
                     </div>
                   ))}
                 </div>
                 {b.weight != null && (
                   <p className="gm-flavour">
-                    Drawn at weight {b.weight}
-                    {b.hidden
-                      ? ' among the hidden three, which only open once the round before is survived.'
-                      : ' against the others that can open the round.'}
+                    {t(b.hidden ? 'bosses.weightHidden' : 'bosses.weight', { weight: b.weight })}
                   </p>
                 )}
               </div>

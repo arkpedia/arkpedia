@@ -9,24 +9,26 @@ import { STORY_CATEGORIES, type StoryLibraryEntry } from '@/lib/story/storyLibra
 import type { StoryMap } from '@/lib/story/storyMap';
 import type { ChapterOpener } from './StoryMapView';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useStoryWords } from './useStoryWords';
 
 export default function StoryLibrary({ entries, map, chapters }: { entries: StoryLibraryEntry[]; map: StoryMap; chapters: ChapterOpener }) {
   const [query, setQuery] = useQueryState('q');
   const [category, setCategory] = useQueryState('category');
+  const { t } = useStoryWords();
   const pictures = useMemo(() => new Map(map.elements.flatMap(element => element.type === 'picture' && element.link?.story && element.image ? [[element.link.story, element.image]] : [])), [map]);
   const all = useMemo(() => [...entries, ...(map.manga ?? []).map(comic => ({ id: comic.id, title: comic.title, url: comic.url, category: 'manga' as const }))], [entries, map]);
   const images = useMemo(() => new Map([...pictures, ...(map.manga ?? []).flatMap(comic => comic.image ? [[comic.id, comic.image] as const] : [])]), [pictures, map]);
-  const options = [{ value: '', label: `All categories (${all.length})` }, ...STORY_CATEGORIES.map(([value, label]) => ({ value, label: `${label} (${all.filter(entry => entry.category === value).length})` }))];
+  const options = [{ value: '', label: t('library.allCategories', { count: all.length }) }, ...STORY_CATEGORIES.map(([value]) => ({ value, label: t('library.categoryCount', { category: t(`category.${value}`), count: all.filter(entry => entry.category === value).length }) }))];
   const needle = query.trim().toLocaleLowerCase();
-  const groups = STORY_CATEGORIES.filter(([id]) => !category || category === id).map(([id, title]) => ({ id, title, entries: all.filter(entry => entry.category === id && (!needle || `${entry.title} ${entry.id}`.toLocaleLowerCase().includes(needle))) }));
+  const groups = STORY_CATEGORIES.filter(([id]) => !category || category === id).map(([id]) => ({ id, title: t(`category.${id}`), entries: all.filter(entry => entry.category === id && (!needle || `${entry.title} ${entry.id}`.toLocaleLowerCase().includes(needle))) }));
   const count = groups.reduce((sum, group) => sum + group.entries.length, 0);
   return <div className="story-library">
     <StickyControls className="story-library-tools">
-      <StyledSelect label="Story category" value={category} onChange={setCategory} options={options} />
-      <SearchInput className="story-library-search" label="Search stories" value={query} onChange={setQuery} placeholder="Search stories…" />
-      <span className="hint story-library-count" role="status">{count} {count === 1 ? 'story' : 'stories'}</span>
+      <StyledSelect label={t('library.category')} value={category} onChange={setCategory} options={options} />
+      <SearchInput className="story-library-search" label={t('library.search')} value={query} onChange={setQuery} placeholder={t('library.searchPlaceholder')} />
+      <span className="hint story-library-count" role="status">{t('library.count', { count })}</span>
     </StickyControls>
-    {!count && <p className="hint" role="status">{all.length ? 'No stories match these filters.' : 'The story list is unavailable. Open Timo’s reader to browse the story.'} <button type="button" className="ghost btn-sm" onClick={() => { setQuery(''); setCategory(''); }}>Clear filters</button></p>}
+    {!count && <p className="hint" role="status">{t(all.length ? 'library.none' : 'library.unavailable')} <button type="button" className="ghost btn-sm" onClick={() => { setQuery(''); setCategory(''); }}>{t('library.clear')}</button></p>}
     <StoryResults key={`${category}:${needle}`} groups={groups} count={count} images={images} chapters={chapters} />
   </div>;
 }
@@ -39,6 +41,7 @@ function StoryResults({ groups: source, count, images, chapters }: {
   groups: Group[]; count: number; images: Map<string, string>; chapters: ChapterOpener;
 }) {
   const officialNames = useOfficialRecordNames();
+  const words = useStoryWords();
   const [visible, setVisible] = useState(BATCH);
   let offset = 0;
   const groups = source.map(group => {
@@ -53,9 +56,9 @@ function StoryResults({ groups: source, count, images, chapters }: {
             const popup = entry.category !== 'manga' && chapters.has(entry.id);
             const image = entry.image ?? (images.get(entry.id) ? `/${images.get(entry.id)}` : undefined);
             const read = popup && chapters.isRead?.(entry.id);
-            const progress = popup ? chapters.progressLabel?.(entry.id) : undefined;
+            const progress = popup ? chapters.progress?.(entry.id) : undefined;
             return <li key={entry.id}><a className={`story-list-card${entry.category === 'manga' ? ' is-manga' : ''}${read ? ' is-read' : ''}${entry.imageKind === 'portrait' ? ' has-portrait' : ''}`}
-              data-read-state={progress === 'Read' ? 'read' : progress === 'Unread' ? 'unread' : progress ? 'partial' : undefined}
+              data-read-state={progress?.kind}
               href={popup ? `/story?chapter=${encodeURIComponent(entry.id)}` : entry.url}
               target={popup ? undefined : '_blank'} rel={popup ? undefined : 'noopener noreferrer'}
               onClick={event => {
@@ -63,8 +66,8 @@ function StoryResults({ groups: source, count, images, chapters }: {
                 event.preventDefault(); chapters.open(entry.id);
               }}>
               {image && <ContentImg src={image} alt="" width={44} height={54} />}
-              <span className="story-list-title">{entry.category === 'manga' ? entry.title : officialNames.eventName(entry.title)}{!popup && <span aria-label="opens in a new tab">↗</span>}</span>
-              {popup && <span className="story-list-progress">{progress}</span>}
+              <span className="story-list-title">{entry.category === 'manga' ? entry.title : officialNames.eventName(entry.title)}{!popup && <span aria-label={words.t('library.newTab')}>↗</span>}</span>
+              {popup && <span className="story-list-progress">{progress && words.progress(progress)}</span>}
             </a></li>;
           })}
         </ul>

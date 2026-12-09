@@ -2,6 +2,8 @@ import type { GetStaticProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { INFO_TEXT } from '@/components/info/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
@@ -36,6 +38,7 @@ const SEARCH_EXAMPLES = ['Skadi', 'Mlynar', '1-7', 'Il Siracusano', 'Monster Sir
  */
 export default function SearchPage() {
   const router = useRouter();
+  const t = useSiteText(INFO_TEXT);
   const urlQuery = router.isReady && typeof router.query.s === 'string' ? router.query.s : '';
   const [query, setQuery] = useState('');
   /* The queries this page has put in the URL since the last search from outside. One of
@@ -85,13 +88,13 @@ export default function SearchPage() {
   return (
     <>
       {/* A results page is not a page of its own to a search engine. */}
-      <PageMeta title={q ? `${q} — Search` : 'Search'} description="Search Arkpedia: operators, artists and voice actors, events, stages, enemies, music and every page." path="/search" noindex />
-      <PageHeader eyebrow="Rhodes Island // Search" title="Search" sub="Operators, artists and voice actors, events, stages, enemies, music, every page of the site, and the community's YouTube and Twitch." />
+      <PageMeta title={q ? t('search.titleNamed', { query: q }) : t('search.title')} description={t('search.description')} path="/search" noindex />
+      <PageHeader eyebrow={t('search.eyebrow')} title={t('search.heading')} sub={t('search.sub')} />
       <main className="site-search-page">
         <SearchInput
-          label="Search Arkpedia"
+          label={t('search.field')}
           name="s"
-          placeholder="Search Arkpedia…"
+          placeholder={t('search.placeholder')}
           value={query}
           onChange={change}
           autoFocus={!urlQuery}
@@ -103,7 +106,7 @@ export default function SearchPage() {
             shareable and the field fills in when one is followed. */}
         {!q && (
           <div className="site-search-empty">
-            <p className="hint site-search-empty-note">Search covers every operator, stage, event, track and page. Try one:</p>
+            <p className="hint site-search-empty-note">{t('search.examples')}</p>
             <ul className="site-search-empty-list">
               {SEARCH_EXAMPLES.map((example) => (
                 <li key={example}>
@@ -117,11 +120,11 @@ export default function SearchPage() {
         )}
         {q && (
           <p className="site-search-page-count" aria-live="polite">
-            {failed ? 'Search is unavailable right now.'
-              : loading ? 'Loading search…'
-              : results.length === 0 ? `Nothing found for “${q}”.`
-              : results.length > SHOWN ? `The first ${SHOWN} of ${results.length} results for “${q}”.`
-              : `${results.length} result${results.length === 1 ? '' : 's'} for “${q}”.`}
+            {failed ? t('search.unavailable')
+              : loading ? t('search.loading')
+              : results.length === 0 ? t('search.none', { query: q })
+              : results.length > SHOWN ? t('search.capped', { shown: SHOWN, count: results.length, query: q })
+              : t('search.count', { count: results.length, query: q })}
           </p>
         )}
         {results.length > 0 && (

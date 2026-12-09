@@ -84,34 +84,13 @@ export interface StageDrop {
 export interface StageVariant {
   kind: string;
   /** Null for all 31 `six_star` variants -- the pipeline has no label for that
-   *  kind. Read it through variantLabel(), never directly, or those stages
-   *  render an empty badge. */
+   *  kind. Read it through useStageText().variant (components/stages), never
+   *  directly, or those stages render an empty badge. */
   label: string | null;
   of_stage_code: string | null;
   of_stage_id: string | null;
   shares_parent_level_file?: boolean;
 }
-
-/** Kinds the pipeline leaves unlabelled, named from the kind itself.
- *
- * `six_star` is the game's key for the rune-stacking mode on Episode 15 and 16
- * stages (stage id "main_16-15#s", difficulty SIX_STAR, free of sanity, rewards
- * on first completion only). The game calls it Adverse Combat -- its own mission
- * text reads "Clear Adverse Combat 15-10 once" and its medals "Clear all
- * non-Extreme Mode Adverse Combat stages in Episode 15". That is a different
- * mode from the older Adverse Environment, which is a separate stage per chapter
- * (id "tough_10-09", diffGroup TOUGH) whose description opens "Environmental
- * Conditions:" -- so both names are in use and neither is a rename of the other. */
-const VARIANT_LABELS: Record<string, string> = {
-  challenge_mode: 'Challenge Mode',
-  adverse_environment: 'Adverse Environment',
-  story_environment: 'Story',
-  six_star: 'Adverse Combat',
-  orientation_trial: 'Orientation Trial',
-  spectacular_trial: 'Spectacular Trial',
-  ultimate_trial: 'Ultimate Trial',
-  beginner_mode: 'Beginner Mode',
-};
 
 /**
  * Which Terminal scene a content sits in -- where "back" goes from its page.
@@ -172,7 +151,7 @@ export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday',
 
 /** The order the forms of one stage read in, base first. The three trials run
  *  hardest last, as the game unlocks them. `variation` is last of all and carries no
- *  entry in VARIANT_LABELS: each one is numbered by the pipeline ("Variation 2"),
+ *  entry in the variant names (components/stages/strings.ts): each one is numbered by the pipeline ("Variation 2"),
  *  because the game names an alternate cut of an Integrated Strategies node nothing
  *  at all. */
 export const VARIANT_ORDER = [
@@ -180,60 +159,6 @@ export const VARIANT_ORDER = [
   'orientation_trial', 'spectacular_trial', 'ultimate_trial', 'beginner_mode',
   'variation',
 ];
-
-/**
- * What the BASE form of a family is called, which is not always "Normal".
- *
- * Two families name their own first form. An Integrated Strategies node has no normal
- * cut -- the game picks between equals -- so it reads Variation 1. A Trials for
- * Navigator trial does have one, and the game calls it the Basic Trial, beside the
- * Orientation, Spectacular and Ultimate tiers.
- */
-const TRIAL_KINDS = new Set(['orientation_trial', 'spectacular_trial', 'ultimate_trial']);
-
-export function baseFormLabel(kinds: (string | null | undefined)[]): string {
-  if (kinds.some((k) => k === 'variation')) return 'Variation 1';
-  if (kinds.some((k) => k && TRIAL_KINDS.has(k))) return 'Basic Trial';
-  return 'Normal';
-}
-
-/** What to print on a variant's badge, or null when there is nothing to print. */
-export function variantLabel(variant: StageVariant | null | undefined): string | null {
-  if (!variant) return null;
-  return variant.label || VARIANT_LABELS[variant.kind] || variant.kind.replace(/_/g, ' ') || null;
-}
-
-/**
- * The same vocabulary, shortened for a card front.
- *
- * Challenge Mode is CM to everyone who plays the game, and SSS's hard levels are EX
- * to them -- the table calls the set hardLevels and the records follow it, but the
- * stage ids are _ex and that is the word. The rest fit as they are.
- *
- * Beside VARIANT_LABELS rather than in the page that prints them, which is where this
- * lived: two tables of the same words in two files means adding a form (the
- * Integrated Strategies variations were the last one) is two edits, and the second
- * one gets forgotten.
- */
-const VARIANT_SHORT_LABELS: Record<string, string> = {
-  challenge_mode: 'CM',
-  adverse_environment: 'Adverse Env.',
-  story_environment: 'Story',
-  six_star: 'Adverse Combat',
-  hard_mode: 'EX',
-  // "Trial" is the noun every one of these shares, so it is the word a card front
-  // can spare: three tiers of TN-1 reading Orientation / Spectacular / Ultimate.
-  orientation_trial: 'Orientation',
-  spectacular_trial: 'Spectacular',
-  ultimate_trial: 'Ultimate',
-  // The word the game uses for it, minus the "mode" a card front can spare.
-  beginner_mode: 'Beginner',
-};
-
-export function variantShortLabel(variant: StageVariant | null | undefined): string | null {
-  if (!variant) return null;
-  return VARIANT_SHORT_LABELS[variant.kind] || variantLabel(variant);
-}
 
 export interface Stage {
   slug: string;
@@ -464,30 +389,12 @@ export interface StageEnemyDetail {
   } | null;
 }
 
-/** Display names for stage_type, in reading order. */
-export const TYPE_LABELS: Record<string, string> = {
-  main: 'Main Theme',
-  sub: 'Main Theme (Interlude)',
-  activity: 'Event',
-  event: 'Event (Legacy)',
-  special_story: 'Vignette',
-  campaign: 'Annihilation',
-  daily: 'Supply',
-  integrated_strategies: 'Integrated Strategies',
-  climb_tower: 'Stationary Security Service',
-  reclamation: 'Reclamation Algorithm',
-  contingency_contract: 'Contingency Contract Battleplan',
-  // Not in TYPE_ORDER: the Matrix levels are kept out of the stage list; the badge shows in the mode page's stage view.
-  holographic_combat_matrix: 'Holographic Combat Matrix',
-  guide: 'Tutorial',
-};
-
 /** Stage types the filter merges into another.
  *
  * `sub` is the main story's interludes, which live in the same chapters as its
  * ordinary stages -- Episode 5 holds both -- so offering them as a separate
  * "Main Theme (Interlude)" filter split one chapter across two entries with no
- * useful distinction. TYPE_LABELS keeps the name for the badge on a stage's own
+ * useful distinction. The type's own name stays on the badge on a stage's own
  * page, where saying which kind of stage you are reading is worth a word. */
 const TYPE_FOLD: Record<string, string> = { sub: 'main' };
 
@@ -511,7 +418,7 @@ export const RARITY_ORDER = ['Guaranteed', 'Common', 'Uncommon', 'Rare', 'Very R
    Keyed by CONTENT KIND, not by stage type: the kind is what the game's own
    Terminal tabs by, and the two vocabularies differ -- a Stationary Security
    Service content has kind `sss` while its stages have type `climb_tower`. Kept
-   here beside TYPE_LABELS so the browser can read them without pulling in
+   here so the browser can read them without pulling in
    lib/stages/stageContents.ts, which reads the filesystem. */
 /** The tabs, in the order the game's Terminal offers these modes. */
 export const MODE_ORDER = [
@@ -524,33 +431,6 @@ export const MODE_ORDER = [
   'annihilation',
   'contingency_contract',
 ];
-
-/** Full names, matching the wording lib/stages/stages.ts already uses for the
- *  same kinds. `event` is the exception: that table calls it "Events outside a
- *  storyline", which is what it means inside the chapter filter specifically,
- *  whereas here the tab holds every event the game files under Side Story. */
-export const MODE_LABELS: Record<string, string> = {
-  integrated_strategies: 'Integrated Strategies',
-  reclamation: 'Reclamation Algorithm',
-  sss: 'Stationary Security Service',
-  story: 'Main Story',
-  event: 'Side Story',
-  supply: 'Supply',
-  annihilation: 'Annihilation',
-  contingency_contract: 'Contingency Contract Battleplan',
-  guide: 'Tutorial',
-};
-
-/** What the tab itself says. Three modes are known by their initials and by
- *  almost nothing else -- nobody calls IS "Integrated Strategies" out loud --
- *  and spelling all eight out in full does not fit one row. The full name stays
- *  on the tab's tooltip. */
-export const MODE_SHORT: Record<string, string> = {
-  integrated_strategies: 'IS',
-  reclamation: 'RA',
-  sss: 'SSS',
-  contingency_contract: 'CCB',
-};
 
 export interface StageModeCard {
   id: string;

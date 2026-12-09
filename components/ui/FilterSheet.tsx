@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import XButton from '@/components/ui/XButton';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 /** The site's phone breakpoint: `--control-h` and `.search-input` change at it too. */
 const PHONE = '(max-width: 720px)';
@@ -51,6 +53,7 @@ export default function FilterSheet({ controls, active, onReset, hold, controlsC
   /** The page's toolbar class, so the controls lay out in the sheet as they do inline. */
   controlsClassName: string;
 }) {
+  const t = useSiteText(COMMON_TEXT);
   const phone = useMediaQuery(PHONE);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -75,13 +78,13 @@ export default function FilterSheet({ controls, active, onReset, hold, controlsC
       <div className="filter-bar">
         <button ref={button} type="button" className="ghost filter-bar-open" aria-haspopup="dialog" aria-expanded={open}
           onClick={() => setOpen(true)}>
-          Filters{active.length ? <span className="filter-chip-count">{active.length}</span> : null}
+          {t('filters.open')}{active.length ? <span className="filter-chip-count">{active.length}</span> : null}
         </button>
-        <ul ref={chips} className="filter-bar-chips" aria-label="Filters on">
+        <ul ref={chips} className="filter-bar-chips" aria-label={t('filters.on')}>
           {active.map((filter, i) => (
             <li key={filter.key} className="filter-tag">
               <span>{filter.label}</span>
-              <XButton dense label={`Remove filter: ${filter.label}`} onClick={() => { hold.capture(); refocus.current = i; filter.remove(); }} />
+              <XButton dense label={t('filters.remove', { label: filter.label })} onClick={() => { hold.capture(); refocus.current = i; filter.remove(); }} />
             </li>
           ))}
         </ul>
@@ -104,6 +107,7 @@ function Sheet({ children, onClose, onReset, resetDisabled, hold, returnTo }: {
   hold: { capture: () => void };
   returnTo: React.RefObject<HTMLButtonElement | null>;
 }) {
+  const t = useSiteText(COMMON_TEXT);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -151,11 +155,11 @@ function Sheet({ children, onClose, onReset, resetDisabled, hold, returnTo }: {
         const box = event.currentTarget.getBoundingClientRect();
         if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
       }}>
-      <header><h2 id="filter-sheet-title" className="entity-title">Filters</h2><XButton label="Close filters" onClick={onClose} /></header>
+      <header><h2 id="filter-sheet-title" className="entity-title">{t('filters.title')}</h2><XButton label={t('filters.close')} onClick={onClose} /></header>
       <div className="account-dialog-body">{children}</div>
       <footer className="filter-sheet-foot">
-        <button type="button" className="ghost" onClick={onReset} disabled={resetDisabled} title={resetDisabled ? 'No filter to reset' : undefined}>Reset</button>
-        <button type="button" className="primary btn-sm" onClick={onClose}>Done</button>
+        <button type="button" className="ghost" onClick={onReset} disabled={resetDisabled} title={resetDisabled ? t('filters.noReset') : undefined}>{t('filters.reset')}</button>
+        <button type="button" className="primary btn-sm" onClick={onClose}>{t('filters.done')}</button>
       </footer>
     </dialog>
   );

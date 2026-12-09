@@ -6,11 +6,14 @@ import { PRIVACY_KEY, useAnalyticsDecision, useMediaDecision } from '@/lib/priva
 import type { SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateContent from './SiteUpdateContent';
 import styles from './SiteUpdate.module.css';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SITE_UPDATES_TEXT } from './strings';
 
 const VISIT_KEY = 'arkpedia:site-update-first-visit';
 const SEEN_KEY = 'arkpedia:site-update-last-seen';
 
 export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
+  const t = useSiteText(SITE_UPDATES_TEXT);
   const [firstVisit, setFirstVisit] = useState<number | null>(null);
   const [update, setUpdate] = useState<SiteUpdate | null>(null);
   const mediaDecided = useMediaDecision();
@@ -64,8 +67,8 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
     <p className="hint"><LocalTime iso={new Date(update.publishedAt).toISOString()} precision="day" /></p>
     <SiteUpdateContent content={update} />
     <div className={styles.actions}>
-      <Link className="ghost btn-sm" href="/whats-new" onClick={close}>All updates</Link>
-      <button type="button" className="primary btn-sm" onClick={close}>Got it</button>
+      <Link className="ghost btn-sm" href="/whats-new" onClick={close}>{t('notice.all')}</Link>
+      <button type="button" className="primary btn-sm" onClick={close}>{t('notice.gotIt')}</button>
     </div>
   </ImportDialog>;
 }

@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { ReactNode } from 'react';
 import ModeMark from '@/components/stages/ModeMark';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 /**
  * A card for one content, which is a link unless there is nothing behind it.
@@ -27,6 +29,7 @@ export default function ContentCardLink({
   className: string;
   children: ReactNode;
 }) {
+  const t = useSiteText(COMMON_TEXT);
   if (!mapless) {
     return (
       <Link prefetch={false} href={`/stages/content/${id}`} scroll={false} className={className}>
@@ -37,7 +40,7 @@ export default function ContentCardLink({
   return (
     /* A span rather than a disabled link: there is no destination, so there is nothing
        for a keyboard or a screen reader to be offered and then refused. */
-    <span className={`${className} mapless`} title="No map data for this content">
+    <span className={`${className} mapless`} title={t('content.noMap')}>
       {children}
     </span>
   );
@@ -45,7 +48,8 @@ export default function ContentCardLink({
 
 /** The corner note, placed inside a card's art. Bottom right. */
 export function NoMapNote() {
-  return <span className="card-nomap">no map data</span>;
+  const t = useSiteText(COMMON_TEXT);
+  return <span className="card-nomap">{t('content.noMapNote')}</span>;
 }
 
 /**
@@ -60,10 +64,11 @@ export function NoMapNote() {
  * listed on the content's own page.
  */
 export function MinistoryMark() {
+  const t = useSiteText(COMMON_TEXT);
   return (
     <span
       className="card-ministory"
-      title="Story Collection: a small event with no new enemies or mechanics, and no re-run"
+      title={t('content.ministory')}
     >
       <ModeMark name="public-affairs.webp" />
     </span>

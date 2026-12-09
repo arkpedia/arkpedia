@@ -204,6 +204,16 @@ const ARTWORK_SIZES = '(max-width: 900px) 100vw, 40vw';
  *  is shown as it is. */
 const WARM_WAIT_MS = 1500;
 
+/** The record's own obtain keys (howToObtain), worded by the operators catalogue. A key the
+ *  catalogue does not know is shown as the record has it. */
+const OBTAIN_KEYS: Record<string, keyof typeof OPERATOR_TEXT.messages> = {
+  'Limited': 'obtain.limited',
+  'Standard Headhunting': 'obtain.standard',
+  'Kernel Headhunting': 'obtain.kernel',
+  'Recruitment': 'obtain.recruitment',
+  'Shop Operator': 'obtain.shop',
+};
+
 /* A form's label is its class, except that our class icons are filed under the class
    names our records use. Amiya's three labels happen to BE those names, so this is a
    pass-through today and the lookup exists so a future form labelled something other
@@ -912,7 +922,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
       : operator.howToObtain
       ? Object.entries(operator.howToObtain)
           .filter(([k, v]) => v === 'Yes' || (k === 'Welfare' && typeof v === 'object' && v !== null))
-          .map(([k]) => (k === 'Welfare' && welfareInfo ? text('page.welfare', { unlock: welfareInfo['Unlock Type'], location: welfareInfo['Unlock Location'] }) : k))
+          .map(([k]) => (k === 'Welfare' && welfareInfo ? text('page.welfare', { unlock: welfareInfo['Unlock Type'], location: welfareInfo['Unlock Location'] })
+            : Object.hasOwn(OBTAIN_KEYS, k) ? text(OBTAIN_KEYS[k]) : k))
           .join(', ') || null
       : null;
   // Every promotion's trait where it changes (Pudding jumps to 3 enemies, 4 from Elite 2).

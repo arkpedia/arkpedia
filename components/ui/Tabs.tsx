@@ -1,6 +1,8 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { XGlyph } from './XButton';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 export interface TabOption<V extends string | number> {
   value: V;
@@ -100,6 +102,7 @@ export function tabPanelProps(id: string, value: string | number) {
 export default function Tabs<V extends string | number>({
   label, id, options, value, onChange, className, removable,
 }: TabsProps<V>) {
+  const t = useSiteText(COMMON_TEXT);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const list = useRef<HTMLDivElement | null>(null);
   const bar = useRef<HTMLSpanElement | null>(null);
@@ -244,7 +247,7 @@ export default function Tabs<V extends string | number>({
         })}
         <span ref={bar} className="tabs-indicator" aria-hidden="true" />
       </div>
-      {hint && <span id={hint} hidden>Press Delete to remove it.</span>}
+      {hint && <span id={hint} hidden>{t('tabs.deleteHint')}</span>}
     </>
   );
 }

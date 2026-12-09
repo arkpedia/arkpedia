@@ -10,6 +10,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { getModeCardsOfKind } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useStageText } from '@/components/stages/useStageText';
 
 /**
  * Long-Term Exploration: the two modes that never close.
@@ -25,35 +26,35 @@ interface Props {
 }
 
 export default function ExplorationPage({ is, ra }: Props) {
+  const { t } = useStageText();
   return (
     <>
-      <PageMeta title="Long-Term Exploration" description="The Arknights long-term exploration modes and their current seasons." path="/stages/exploration" />
+      <PageMeta title={t('explore.title')} description={t('explore.description')} path="/stages/exploration" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="integrated-strategies.svg" className="head-mark" />Rhodes Island // Permanent modes</>}
-        title="Long-Term Exploration"
-        sub={<>
-          The two modes that are always open: every Integrated Strategies theme, and every
-          season of Reclamation Algorithm.
-        </>}
+        eyebrow={<><ModeMark name="integrated-strategies.svg" className="head-mark" />{t('explore.eyebrow')}</>}
+        title={t('explore.heading')}
+        sub={<>{t('explore.sub')}</>}
       />
       <TerminalNav current="exploration" />
 
       <main className="terminal-scene">
-        <Mode label="Integrated Strategies" cards={is} />
-        <Mode label="Reclamation Algorithm" cards={ra} />
+        <Mode kind="integrated_strategies" cards={is} />
+        <Mode kind="reclamation" cards={ra} />
       </main>
     </>
   );
 }
 
-function Mode({ label, cards }: { label: string; cards: StageModeCard[] }) {
+function Mode({ kind, cards }: { kind: string; cards: StageModeCard[] }) {
   const officialNames = useOfficialRecordNames();
+  const words = useStageText();
+  const { t } = words;
   if (!cards.length) return null;
   const [latest, ...rest] = cards;
   return (
     <section className="explore-mode op-section">
-      <h2 className="score-block-title">{label}</h2>
+      <h2 className="score-block-title">{words.mode(kind)}</h2>
 
       {/* The newest theme at the size the game gives it, the rest as a rail under it.
           Which is what the game's own "View all Themes" leads to. */}
@@ -64,9 +65,9 @@ function Mode({ label, cards }: { label: string; cards: StageModeCard[] }) {
             : <span className="terminal-row-art-none" />}
         </span>
         <span className="explore-hero-text">
-          <span className="explore-hero-kind">{latest.label || 'Current'}</span>
+          <span className="explore-hero-kind">{latest.label || t('explore.current')}</span>
           <span className="explore-hero-name">{officialNames.eventName(latest.name)}</span>
-          <span className="explore-hero-meta">{latest.count} stages</span>
+          <span className="explore-hero-meta">{t('count.stage', { count: latest.count })}</span>
         </span>
       </Link>
 
@@ -84,7 +85,7 @@ function Mode({ label, cards }: { label: string; cards: StageModeCard[] }) {
                 {card.label && <span className="score-node-code">{card.label}</span>}
                 <span className="score-node-name">{officialNames.eventName(card.name)}</span>
               </span>
-              <span className="score-node-meta">{card.count} stages</span>
+              <span className="score-node-meta">{t('count.stage', { count: card.count })}</span>
             </Link>
           ))}
         </Rail>

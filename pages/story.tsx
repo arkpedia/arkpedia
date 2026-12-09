@@ -15,6 +15,9 @@ import { useQueryState } from '@/lib/hooks/useQueryState';
 import type { StoryLink, StoryMap } from '@/lib/story/storyMap';
 import { storyChaptersForRelease, type StoryChapters } from '@/lib/story/storyChapters';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
+import { STORY_TEXT } from '@/components/story/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
  * Where to read Arknights' story, and in what order: Timo's story reader, which has every
@@ -42,6 +45,7 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
   const [chapter, setChapter] = useQueryState('chapter', '');
   const [viewQuery, setView] = useQueryState('view', 'map');
   const view = viewQuery === 'list' ? 'list' : 'map';
+  const t = useSiteText(STORY_TEXT);
   const progress = useStoryProgress();
   const [transfer, setTransfer] = useState(false);
   const [guide, setGuide] = useQueryState('guide', '');
@@ -53,50 +57,49 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
   const links = useMemo(() => new Map(library.map(entry => [entry.id, entry])), [library]);
   const opener = useMemo<ChapterOpener>(() => ({ has: (story) => !!story && !!chapters[story]?.length && (links.has(story) || pictures.has(story)), open: setChapter,
     isRead: (story) => !!story && chapterRead(progress, story, chapters[story] ?? []),
-    progressLabel: (story) => story && chapters[story]?.length ? chapterProgress(progress, story, chapters[story]).label : undefined }), [chapters, links, pictures, setChapter, progress]);
+    progress: (story) => story && chapters[story]?.length ? chapterProgress(progress, story, chapters[story]).status : undefined }), [chapters, links, pictures, setChapter, progress]);
   const entry = links.get(chapter);
   const shown = opener.has(chapter) ? { link: entry ? { title: entry.title, url: entry.url, story: entry.id } : pictures.get(chapter)!.link,
     image: pictures.get(chapter)?.image ?? (entry?.image && entry.imageKind === 'art' ? { src: entry.image, ratio: 1 } : null) } : null;
   return (
     <>
-      <PageMeta title="Story" description="The Arknights main story and event stories in order, with where each chapter sits." path="/story" />
-      <PageHeader eyebrow="Rhodes Island // Story" title="Story" actions={
-          <button type="button" className="ghost btn-sm" onClick={() => setTransfer(true)}>Import / export</button>
+      <PageMeta title={t('page.title')} description={t('page.description')} path="/story" />
+      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')} actions={
+          <button type="button" className="ghost btn-sm" onClick={() => setTransfer(true)}>{t('page.transfer')}</button>
         }
         />
       <main>
         <section className="op-section story-links" aria-labelledby="story-read">
-          <h2 id="story-read">Read the story</h2>
+          <h2 id="story-read">{t('page.read')}</h2>
           <div className="story-link-grid">
             {/* The switch names the view it opens. Both labels sit in one grid cell, the
                 other one hidden, so the button keeps the wider label's width in either view. */}
             <button type="button" className="filter-chip story-view-toggle" aria-controls="story-content" onClick={() => setView(view === 'list' ? 'map' : 'list')}>
               <span className="story-view-toggle-label" aria-hidden={view === 'list'}>
-                Full List <span className="filter-chip-count">{library.length + (map.manga?.length ?? 0)}</span>
+                {t('page.fullList')} <span className="filter-chip-count">{library.length + (map.manga?.length ?? 0)}</span>
               </span>
-              <span className="story-view-toggle-label" aria-hidden={view !== 'list'}>Story Map</span>
+              <span className="story-view-toggle-label" aria-hidden={view !== 'list'}>{t('page.storyMap')}</span>
             </button>
             <Link prefetch={false} className="ghost" href="/manga">
-              Manga
+              {t('page.manga')}
             </Link>
             <a className="ghost" href={READER} target="_blank" rel="noopener noreferrer">
-              Timo&apos;s Story Reader <span aria-hidden="true">↗</span>
+              {t('page.reader')} <span aria-hidden="true">↗</span>
             </a>
-            <button type="button" className="ghost" onClick={() => setGuide('1')}>How to read the story <span aria-hidden="true">▶</span></button>
+            <button type="button" className="ghost" onClick={() => setGuide('1')}>{t('page.guide')} <span aria-hidden="true">▶</span></button>
           </div>
         </section>
         <section className="op-section" id="story-content" aria-labelledby="story-map">
-          <div className="story-section-heading"><h2 id="story-map">{view === 'list' ? 'Story list' : 'Story map'}</h2>
-          {view === 'map' && <InfoPopover label="About the story map"><p>
-            <a href={map.source} target="_blank" rel="noopener noreferrer">{map.title}</a>, kept up to date from the original. Click
-            a story to choose where to start reading it in Timo&apos;s reader.
-          </p><p>Drag to pan. Pinch inside the map to zoom it, or use the zoom buttons or Ctrl/⌘ + wheel. Fit shows the complete map.</p></InfoPopover>}</div>
-          {chapter && !shown && <p className="hint" role="status">This chapter is not available in the current catalogue. <a href={entry?.url ?? READER} target="_blank" rel="noopener noreferrer">Open Timo&apos;s reader ↗</a></p>}
+          <div className="story-section-heading"><h2 id="story-map">{t(view === 'list' ? 'page.listHeading' : 'page.mapHeading')}</h2>
+          {view === 'map' && <InfoPopover label={t('page.about')}><p>
+            {withSlots(t('page.aboutSource', { source: slot('source') }), { source: <a href={map.source} target="_blank" rel="noopener noreferrer">{map.title}</a> })}
+          </p><p>{t('page.aboutControls')}</p></InfoPopover>}</div>
+          {chapter && !shown && <p className="hint" role="status">{withSlots(t('page.unavailable', { link: slot('link') }), { link: <a href={entry?.url ?? READER} target="_blank" rel="noopener noreferrer">{t('page.openReader')}</a> })}</p>}
           <StoryMapView map={map} chapters={opener} library={library} view={view} />
         </section>
       </main>
-      {guide === '1' && <ImportDialog title="How to read the story" className="story-guide-dialog" onClose={() => setGuide('')}>
-        <EventVideos className="story-guide-videos" run="launch" videos={[{ videoId: 'ew2htOBEyO0', title: 'Arkpedia story-reading guide', kind: 'video', published: '' }]} />
+      {guide === '1' && <ImportDialog title={t('page.guide')} className="story-guide-dialog" onClose={() => setGuide('')}>
+        <EventVideos className="story-guide-videos" run="launch" videos={[{ videoId: 'ew2htOBEyO0', title: t('page.guideVideo'), kind: 'video', published: '' }]} />
       </ImportDialog>}
       {shown && guide !== '1' && <ChapterDialog link={shown.link} image={shown.image} sections={chapters[chapter]} onClose={() => setChapter('')} />}
       {transfer && <StoryDataDialog onClose={() => setTransfer(false)} />}

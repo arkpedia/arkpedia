@@ -9,6 +9,8 @@ import { MATRIX_TEXT } from '@/components/matrix/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { BattleplanManifest, MatrixOverviewSummary } from '@/lib/ccb/types';
 import { gameModeJsonLd } from '@/lib/seo/structuredData';
+import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface MatrixPageProps {
   catalogueUrl: string;
@@ -22,6 +24,7 @@ const BattleplanLoader = dynamic(() => import('@/components/ccb/BattleplanLoader
 export default function MatrixPage({ catalogueUrl, listed, matrixSummary }: MatrixPageProps) {
   const t = useSiteText(MATRIX_TEXT);
   const [loaderActive, setLoaderActive] = useState(false);
+  const t = useSiteText(GAME_MODES_TEXT);
   const handleReady = useCallback(() => setLoaderActive(true), []);
   return <>
     <PageMeta
@@ -33,6 +36,8 @@ export default function MatrixPage({ catalogueUrl, listed, matrixSummary }: Matr
     />
     <PageHeader slim inlineTrail back={{ href: '/game-modes', label: 'Game Modes' }}
       eyebrow={<><ModeMark name="holographic-combat-matrix.svg" className="head-mark" />{t('eyebrow')}</>} title={t('title')} />
+    <PageHeader slim inlineTrail back={{ href: '/game-modes', label: t('index.back') }}
+      eyebrow={<><ModeMark name="holographic-combat-matrix.svg" className="head-mark" />{T.eyebrow}</>} title={T.title} />
     {!loaderActive && <BattleplanLoading mode="matrix" matrixSummary={matrixSummary} />}
     <BattleplanLoader catalogueUrl={catalogueUrl} mode="matrix" matrixSummary={matrixSummary} onReady={handleReady} />
   </>;

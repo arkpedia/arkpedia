@@ -2,6 +2,8 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type Ref }
 import { useKeyboardListNav } from '@/lib/hooks/useKeyboardListNav';
 import SuggestMenu from './SuggestMenu';
 import XButton from './XButton';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 interface BaseProps {
   id?: string;
@@ -59,6 +61,7 @@ export type SearchInputProps<T> = PlainProps | SuggestProps<T>;
  */
 export default function SearchInput<T>(props: SearchInputProps<T>) {
   const { id, label, value, onChange, placeholder, name, className, autoFocus, inputRef, onKeyDown } = props;
+  const t = useSiteText(COMMON_TEXT);
   const generated = useId();
   const fieldId = id ?? generated;
   const listId = `${fieldId}-list`;
@@ -118,7 +121,7 @@ export default function SearchInput<T>(props: SearchInputProps<T>) {
         } : {})}
       />
       {value && (
-        <XButton dense className="search-input-clear" label={`Clear ${label.toLowerCase()}`}
+        <XButton dense className="search-input-clear" label={t('search.clear', { label: label.toLowerCase() })}
           onClick={() => { onChange(''); wrap.current?.querySelector('input')?.focus(); }} />
       )}
       {showList && suggest && (
