@@ -1497,7 +1497,7 @@
   "pulls:row.checkSchedule": "일정 확인",
   "pulls:row.budget": "{banner} 헤드헌팅 예산",
   "pulls:row.availableCount": "{banner} 사용 가능 헤드헌팅 {count}회: 내역 보기",
-  "pulls:row.availableUnknown": "{banner} 사용 가능 헤드헌팅 횟수 산출 불가: 내역 보기",
+  "pulls:row.availableUnknown": "{banner} 사용 가능 헤드헌팅 횟수 산출 불가",
   "pulls:row.bannerFree": "배너 전용 무료 {count}",
   "pulls:row.unavailable": "산출 불가",
   "pulls:row.calculated": "계산됨",

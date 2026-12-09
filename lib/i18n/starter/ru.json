@@ -1497,7 +1497,7 @@
   "pulls:row.checkSchedule": "Проверить расписание",
   "pulls:row.budget": "Бюджет круток для {banner}",
   "pulls:row.availableCount": "Доступно круток для {banner}: {count}. Показать разбивку",
-  "pulls:row.availableUnknown": "Доступные крутки для {banner} недоступны. Показать разбивку",
+  "pulls:row.availableUnknown": "Не удалось посчитать доступные крутки для {banner}",
   "pulls:row.bannerFree": "Бесплатные баннера: {count}",
   "pulls:row.unavailable": "Недоступно",
   "pulls:row.calculated": "Рассчитано",

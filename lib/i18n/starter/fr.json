@@ -1497,7 +1497,7 @@
   "pulls:row.checkSchedule": "Vérifier le calendrier",
   "pulls:row.budget": "Budget de tirages pour {banner}",
   "pulls:row.availableCount": "Tirages disponibles pour {banner} : {count}. Afficher le détail",
-  "pulls:row.availableUnknown": "Tirages disponibles pour {banner} : indisponible. Afficher le détail",
+  "pulls:row.availableUnknown": "Impossible de calculer les tirages disponibles pour {banner}",
   "pulls:row.bannerFree": "{count} gratuits de bannière",
   "pulls:row.unavailable": "Indisponible",
   "pulls:row.calculated": "Calculé",

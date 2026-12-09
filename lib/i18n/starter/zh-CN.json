@@ -1497,7 +1497,7 @@
   "pulls:row.checkSchedule": "查看日程",
   "pulls:row.budget": "{banner}的寻访预算",
   "pulls:row.availableCount": "{banner}可用{count}抽：查看明细",
-  "pulls:row.availableUnknown": "{banner}的可用抽数无法计算：查看明细",
+  "pulls:row.availableUnknown": "{banner}的可用抽数无法计算",
   "pulls:row.bannerFree": "{count} 本池专属",
   "pulls:row.unavailable": "无法计算",
   "pulls:row.calculated": "已计算",
