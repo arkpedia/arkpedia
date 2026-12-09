@@ -2,6 +2,7 @@ import { calculateBase } from './calculateBase';
 import { activeBaseSkills, cleanSkillName } from './activeBaseSkills';
 import { simulateBase, type DailyOutput, type SimulationBase, type SimulationResult, type SimulationShift } from './baseSimulation';
 import type { BaseAssignments, FacilityDef, FacilityKind, FactoryProducts, SlotAssignment } from './baseTypes';
+import { said, BaseNoteError, type BaseNote } from './note';
 
 /**
  * Proposes base staffing and a rotation for an imported roster.
@@ -77,7 +78,7 @@ export interface OptimizerResult {
   /** Weighted output per day of the steady-state cycle. */
   score: number;
   explanations: RoomExplanation[];
-  notes: string[];
+  notes: BaseNote[];
   /** calculateBase calls, snapshot and simulated together. */
   evaluations: number;
 }
@@ -108,9 +109,9 @@ function without(a: BaseAssignments, name: string): BaseAssignments {
 
 export function optimizeBase(input: OptimizerInput): OptimizerResult {
   const { base, roster, loginInterval, factoryProducts } = input;
-  if (!Number.isFinite(loginInterval) || loginInterval < 1 || loginInterval > 24) throw new Error('Choose a login interval from 1 to 24 hours.');
+  if (!Number.isFinite(loginInterval) || loginInterval < 1 || loginInterval > 24) throw new BaseNoteError(said('optimizer.loginInterval'));
   const weights = input.weights ?? DEFAULT_WEIGHTS;
-  const notes: string[] = [];
+  const notes: BaseNote[] = [];
   let evaluations = 0;
   const byName = new Map(base.operators.map(o => [o.name, o]));
   const owned = Object.keys(roster).filter(name => byName.has(name)).sort();
@@ -329,7 +330,7 @@ export function optimizeBase(input: OptimizerInput): OptimizerResult {
     if (!best || c.value > best.value * (1 + 1e-3) + EPS || (c.value >= best.value * (1 - 1e-3) - EPS && changes(plan) < changes(best.plan))) best = c;
   }
   const namesOf = () => best!.plan.crews.map(operatorsIn);
-  if (best!.plan.shape === 'alternate' && namesOf()[1].length < namesOf()[0].length) notes.push(`The roster fills ${namesOf()[1].length} of ${namesOf()[0].length} places in the second team; its empty places stay empty while the first team rests.`);
+  if (best!.plan.shape === 'alternate' && namesOf()[1].length < namesOf()[0].length) notes.push(said('optimizer.secondTeamShort', { filled: namesOf()[1].length, places: namesOf()[0].length }));
 
   // Support rooms: greedy sees no output from a Power Plant (drones are not scored) and
   // little from Control Center Morale relief, so it can leave them empty. While the dorms
@@ -356,7 +357,7 @@ export function optimizeBase(input: OptimizerInput): OptimizerResult {
     }
     if (!added.length) return;
     const c = consider(plan);
-    if (c.value >= best!.value - EPS) { best = c; notes.push(`Support rooms take ${added.join(', ')}: places the dorms still had room to rest, at no cost to output.`); }
+    if (c.value >= best!.value - EPS) { best = c; notes.push(said('optimizer.supportFilled', { names: added.join(', ') })); }
   }
   tryFill();
 
@@ -368,7 +369,7 @@ export function optimizeBase(input: OptimizerInput): OptimizerResult {
     let improved = false;
     for (const name of tired) {
       const c = consider({ ...best!.plan, crews: [without(best!.plan.crews[0], name), without(best!.plan.crews[1], name)] });
-      if (c.value > best!.value + EPS) { best = c; improved = true; notes.push(`${name} is left out: they reached 0 Morale every cycle${input.allowExhaustion ? ' and the base produces more without them' : ''}.`); }
+      if (c.value > best!.value + EPS) { best = c; improved = true; notes.push(said(input.allowExhaustion ? 'optimizer.leftOutCosts' : 'optimizer.leftOut', { name })); }
     }
     if (!improved) break;
   }
@@ -379,14 +380,14 @@ export function optimizeBase(input: OptimizerInput): OptimizerResult {
   // them her 24 Morale. Kept only if the simulation gains.
   if (roster.Fiammetta && byName.has('Fiammetta') && !best!.plan.crews.some(c => operatorsIn(c).includes('Fiammetta')) && dorms.length) {
     const c = consider({ ...best!.plan, fiammetta: true });
-    if (c.value > best!.value + EPS) { best = c; notes.push(`Fiammetta sits in ${dorms[0].label} and is taken out and put back at each staffing change, right after the operator coming off shift, to hand them her full Morale.`); }
+    if (c.value > best!.value + EPS) { best = c; notes.push(said('optimizer.fiammetta', undefined, { rooms: { room: [dorms[0].label] } })); }
   }
 
   // Say why support places stay empty when the dorms are the limit.
   const crewA = best!.plan.crews[0];
   const emptySupport = rooms.filter(f => SUPPORT_KINDS.includes(f.kind) && (crewA[f.id] ?? []).some(s => s === null));
   if (emptySupport.length && best!.plan.shape === 'alternate' && operatorsIn(crewA).length >= restCapacity) {
-    notes.push(`The dorms rest ${restCapacity} operators at a time, and with logins every ${loginInterval}h a whole team rests at once, so each team has at most ${restCapacity} workers. Production uses them first; ${[...new Set(emptySupport.map(f => f.label))].join(', ')} places stay empty rather than leave a worker without rest.`);
+    notes.push(said('optimizer.dormLimit', { rest: restCapacity, hours: loginInterval }, { rooms: { rooms: [...new Set(emptySupport.map(f => f.label))] } }));
   }
 
   // Why each operator: the snapshot loss without them, and their active skills there.

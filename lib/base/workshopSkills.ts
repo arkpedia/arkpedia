@@ -1,4 +1,5 @@
 import type { BaseSkill } from '../operators/operatorTypes';
+import { said, type BaseNote } from './note';
 export interface WorkshopRecipe { id: string; name: string; category: string; morale: number; lmd: number; baseChance: number; level: number }
 export interface WorkshopSettings { recipeId: string; overrideDormCount?: boolean; qualifyingDormOperators: number; causality: number; karma: number; thornsFailures: number }
 export interface WorkshopContext { dormMorale?: number[]; recipe: WorkshopRecipe; qualifyingDormOperators: number; dormitoryOperatorCount: number; stainlessInDorm: boolean; intelligenceReserve: number; ursusBeverages: number; causality: number; karma: number; thornsFailures: number }
@@ -6,7 +7,7 @@ export interface WorkshopContext { dormMorale?: number[]; recipe: WorkshopRecipe
 export function workshopResult(operatorName: string, skills: BaseSkill[], ctx: WorkshopContext) {
   const recipe = ctx.recipe;
   let boost = 0, morale = recipe.morale, lmd = recipe.lmd, guaranteed = false;
-  const notes: string[] = [];
+  const notes: BaseNote[] = [];
   const enteredQualified = Math.max(0, Math.min(ctx.dormitoryOperatorCount, ctx.qualifyingDormOperators));
   for (const skill of skills) {
     const text = skill.description ?? '';
@@ -22,8 +23,8 @@ export function workshopResult(operatorName: string, skills: BaseSkill[], ctx: W
     if (/base Morale cost of 8/i.test(text) && recipe.morale !== 8) continue;
     if (/base Morale cost of 2/i.test(text) && recipe.morale !== 2) continue;
     if (operatorName === 'Nine-Colored Deer') {
-      if (name === 'Causality') { guaranteed ||= recipe.morale <= 4 && ctx.causality + recipe.morale >= 40; notes.push('Causality: failed crafts costing at most 4 Morale add their cost; a craft crossing 40 guarantees a byproduct and spends 40 points (ordinary byproducts keep the counter).'); }
-      if (name === 'Karma') { guaranteed ||= recipe.morale === 8 && ctx.karma + recipe.morale >= 80; notes.push('Karma: failed crafts costing 8 Morale accumulate their cost; a craft crossing 80 guarantees a byproduct and spends 80 points.'); }
+      if (name === 'Causality') { guaranteed ||= recipe.morale <= 4 && ctx.causality + recipe.morale >= 40; notes.push(said('workshop.causality')); }
+      if (name === 'Karma') { guaranteed ||= recipe.morale === 8 && ctx.karma + recipe.morale >= 80; notes.push(said('workshop.karma')); }
       continue;
     }
     if (/byproduct.*(?:\d+%|\d+\s*%)/i.test(text)) {
@@ -42,9 +43,9 @@ export function workshopResult(operatorName: string, skills: BaseSkill[], ctx: W
       if (condition) morale += Number(deduction[1]) * (operatorName === 'Stainless' ? Math.floor(qualified / 10) : 1);
     }
     if (/reduces the LMD cost/i.test(text)) lmd = 0;
-    if (/any byproducts of T3 quality/i.test(text)) notes.push(text.match(/any byproducts.+/i)![0]);
-    if (name.includes('Explosion Arts')) { if (ctx.thornsFailures >= 2) notes.push(`After processing, restore ${morale} Morale per pair of failed crafts (${Math.floor(ctx.thornsFailures / 2)} pairs entered).`); else notes.push('Every two failed crafts restore one craft’s Morale after processing; enter the failure count.'); }
-    if (/for every.*Operators? (?:in|with)|Operator with.*Morale/i.test(text)) notes.push(`Uses ${qualified} occupied dorm slots meeting this skill's stated Morale threshold.`);
+    if (/any byproducts of T3 quality/i.test(text)) notes.push(said('workshop.skillText', { text: text.match(/any byproducts.+/i)![0] }));
+    if (name.includes('Explosion Arts')) { if (ctx.thornsFailures >= 2) notes.push(said('workshop.thornsEntered', { morale, pairs: Math.floor(ctx.thornsFailures / 2) })); else notes.push(said('workshop.thornsEnter')); }
+    if (/for every.*Operators? (?:in|with)|Operator with.*Morale/i.test(text)) notes.push(said('workshop.qualifiedDorm', { count: qualified }));
   }
   return { boost, chance: guaranteed ? 1 : Math.min(1, recipe.baseChance * (1 + boost)), morale: Math.max(0, morale), lmd, guaranteed, notes };
 }

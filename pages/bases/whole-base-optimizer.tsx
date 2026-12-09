@@ -4,6 +4,8 @@ import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import type { WholeBaseResult } from '@/lib/base/wholeBaseOptimizer';
 import { devOnlyStaticProps } from '@/lib/dev/devOnly';
+import { BASE_LAB_TEXT } from '@/components/base/labStrings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 export const getStaticProps = devOnlyStaticProps;
 
@@ -20,20 +22,21 @@ const UNIT_DECIMALS: Record<string, number> = {
 };
 
 function RoomTable({ result }: { result: WholeBaseResult }) {
+  const t = useSiteText(BASE_LAB_TEXT);
   return (
     <table className="optimizer-options-table whole-base-room-table">
       <thead>
         <tr>
-          <th>Room</th>
-          <th>Operators</th>
-          <th>Value</th>
+          <th>{t('whole.room')}</th>
+          <th>{t('whole.operators')}</th>
+          <th>{t('whole.value')}</th>
         </tr>
       </thead>
       <tbody>
         {result.rooms.map((room) => (
           <tr key={room.label}>
             <td>{room.label}</td>
-            <td className="optimizer-options-filler">{room.operators.length > 0 ? room.operators.join(', ') : '(empty)'}</td>
+            <td className="optimizer-options-filler">{room.operators.length > 0 ? room.operators.join(', ') : t('whole.empty')}</td>
             <td>
               {room.value.toFixed(UNIT_DECIMALS[room.unit] ?? 1)} {room.unit}
             </td>
@@ -45,6 +48,7 @@ function RoomTable({ result }: { result: WholeBaseResult }) {
 }
 
 function StrategyPanel({ title, description, result }: { title: string; description: string; result: WholeBaseResult }) {
+  const t = useSiteText(BASE_LAB_TEXT);
   return (
     <div className="optimizer-group whole-base-strategy">
       <div className="optimizer-group-header">
@@ -53,17 +57,18 @@ function StrategyPanel({ title, description, result }: { title: string; descript
       <p className="sub">{description}</p>
       <RoomTable result={result} />
       <p className="sub whole-base-totals">
-        Totals: {result.totals.lmd.toFixed(0)} LMD/day · {result.totals.gold.toFixed(1)} Precious Metals/day · {result.totals.exp.toFixed(0)} EXP/day
+        {t('whole.totals', { lmd: result.totals.lmd.toFixed(0), gold: result.totals.gold.toFixed(1), exp: result.totals.exp.toFixed(0) })}
       </p>
       <p className="sub">
-        Unconditionally placed support: {result.supportPlacements.map((s) => `${s.name} (${s.room})`).join(', ')}
+        {t('whole.support', { list: result.supportPlacements.map((s) => t('whole.supportItem', { name: s.name, room: s.room })).join(', ') })}
       </p>
-      <p className="sub">Gummy placed in a Trading Post: {result.gummyPlaced ? 'yes' : 'no'}</p>
+      <p className="sub">{result.gummyPlaced ? t('whole.gummyYes') : t('whole.gummyNo')}</p>
     </div>
   );
 }
 
 export default function WholeBaseOptimizerPage() {
+  const t = useSiteText(BASE_LAB_TEXT);
   const [results, setResults] = useState<WholeBaseResults | null>(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
@@ -108,36 +113,30 @@ export default function WholeBaseOptimizerPage() {
 
   return (
     <>
-      <PageMeta title="Whole-Base Optimizer" description="A development-only whole-base optimizer." noindex />
+      <PageMeta title={t('whole.title')} description={t('whole.description')} noindex />
 
       {/* PageHeader, not a bare <header>: its Back gets the page header's room under it
           (.page-header > .back-btn), and the links and run controls its actions row. */}
       <PageHeader
-        back={{ href: '/base', label: 'Base' }}
-        eyebrow="Rhodes Island // Base Optimizer"
-        title="Whole-Base Optimizer"
-        sub={<>
-          Best full layout across both Trading Posts and all four Factories at once, sharing a single operator pool
-          so nobody is ever double-booked. Support operators needed to unlock cross-room bonuses (Gnosis, Kirin R
-          Yato, Rathalos S Noir Corne, Mulberry, Senshi) are placed unconditionally in Control Center/Office/Dormitory
-          and removed from the production pool. Gummy is evaluated both ways -- included in a Trading Post (to unlock
-          Leto&apos;s Factory bonus) and left out entirely -- and whichever produces more total value is kept.
-        </>}
+        back={{ href: '/base', label: t('lab.back') }}
+        eyebrow={t('lab.eyebrow')}
+        title={t('whole.title')}
+        sub={t('whole.sub')}
         actions={<>
           <Link prefetch={false} href="/optimizer" className="ghost">
-            Per-Room Optimizer
+            {t('whole.perRoom')}
           </Link>
           {isLocal && (
             <>
               <input
                 type="password"
-                placeholder="Dev passcode"
+                placeholder={t('lab.passcode')}
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value)}
                 style={{ marginLeft: 'auto' }}
               />
               <button type="button" className="primary" onClick={runOptimizer} disabled={running}>
-                {running ? 'Running...' : 'Run Optimizer'}
+                {running ? t('lab.running') : t('lab.run')}
               </button>
             </>
           )}
@@ -145,24 +144,24 @@ export default function WholeBaseOptimizerPage() {
       />
 
       <main className="main-wide">
-        {loading && <p>Loading cached results...</p>}
+        {loading && <p>{t('lab.loading')}</p>}
         {error && !results && <p className="sub">{error}</p>}
         {results && (
           <>
-            <p className="sub">Last computed: {new Date(results.generatedAt).toLocaleString()}</p>
+            <p className="sub">{t('lab.lastComputed', { date: new Date(results.generatedAt).toLocaleString() })}</p>
             <section>
-              <h2>Balanced Strategy</h2>
+              <h2>{t('whole.balanced')}</h2>
               <StrategyPanel
-                title="Balanced across LMD, Precious Metals, and EXP"
-                description="Fills whichever of the three resource types is furthest behind its own best-single-room pace at each step, so no single resource dominates the layout."
+                title={t('whole.balancedTitle')}
+                description={t('whole.balancedText')}
                 result={results.balanced}
               />
             </section>
             <section>
-              <h2>Total-Value Strategy</h2>
+              <h2>{t('whole.total')}</h2>
               <StrategyPanel
-                title="Maximize combined value (LMD + Precious Metals × 400 + EXP)"
-                description="Fills Trading Post, then Precious-Metal Factory, then Battle-Record Factory, repeating in that order, always taking the best available combo for the room being filled."
+                title={t('whole.totalTitle')}
+                description={t('whole.totalText')}
                 result={results.total}
               />
             </section>

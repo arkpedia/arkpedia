@@ -8,6 +8,7 @@ import {
   ProductionKind,
   ProductionSpots,
 } from './baseTypes';
+import { said, type BaseNote } from './note';
 
 // Capacities confirmed by you: Trading Post 3, Factory 3, Power Plant 1,
 // Control Center 5, Office 1, Reception Room 2, Workshop 1. Dormitory/
@@ -476,27 +477,25 @@ export function powerBalance(facilities: FacilityDef[]): PowerBalance {
 /** Everything about an arrangement that would stop the game accepting it.
  * Returned as a list so the editor can show all the problems at once rather
  * than one at a time. */
-export function layoutProblems(spots: ProductionSpots, levels: FacilityLevels): string[] {
-  const problems: string[] = [];
+export function layoutProblems(spots: ProductionSpots, levels: FacilityLevels): BaseNote[] {
+  const problems: BaseNote[] = [];
 
   PRODUCTION_KINDS.forEach((kind) => {
     const count = assignedKindCount(spots, kind);
     if (count > MAX_PRODUCTION_BY_KIND[kind]) {
-      problems.push(`${count} ${FACILITY_KIND_LABELS[kind]}s -- at most ${MAX_PRODUCTION_BY_KIND[kind]} of this kind can be built.`);
+      problems.push(said(`layout.tooMany.${kind}`, { count, max: MAX_PRODUCTION_BY_KIND[kind] }));
     }
   });
 
   const facilities = getFacilities(spots, levels);
   const power = powerBalance(facilities);
   if (!power.ok) {
-    problems.push(
-      `Power draw ${power.drawn} exceeds supply ${power.supplied} -- ${Math.abs(power.spare)} short. Build or upgrade a Power Plant, or lower another facility's level.`,
-    );
+    problems.push(said('layout.powerShort', { drawn: power.drawn, supplied: power.supplied, short: Math.abs(power.spare) }));
   }
 
   const controlCenter = facilities.find((f) => f.kind === 'controlCenter');
   if (controlCenter && controlCenter.level <= 0) {
-    problems.push('The Control Center runs the base and cannot be left unbuilt.');
+    problems.push(said('layout.controlCenterUnbuilt'));
   }
 
   return problems;

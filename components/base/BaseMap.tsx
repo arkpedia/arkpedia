@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { BASE_TEXT } from './strings';
 
 /** Keep the base's floor plan intact at every width; zoom reveals the room tiles. */
 export default function BaseMap({ children }: { children: ReactNode }) {
+  const t = useSiteText(BASE_TEXT);
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -139,15 +142,15 @@ export default function BaseMap({ children }: { children: ReactNode }) {
     };
   }, [zoomAt]);
 
-  return <section className="base-map" aria-label="Base floor plan">
+  return <section className="base-map" aria-label={t('map.label')}>
     <div className="base-map-controls">
-      <button type="button" className="ghost" aria-label="Zoom out" disabled={zoom <= minimumZoom} onClick={() => zoomAt(zoomRef.current / 1.2)}>−</button>
-      <input type="range" aria-label="Base zoom" min={minimumZoom} max="2.5" step="0.01" value={zoom} onChange={event => zoomAt(Number(event.target.value))} />
-      <button type="button" className="ghost" aria-label="Zoom in" onClick={() => zoomAt(zoomRef.current * 1.2)}>+</button>
+      <button type="button" className="ghost" aria-label={t('map.zoomOut')} disabled={zoom <= minimumZoom} onClick={() => zoomAt(zoomRef.current / 1.2)}>−</button>
+      <input type="range" aria-label={t('map.zoom')} min={minimumZoom} max="2.5" step="0.01" value={zoom} onChange={event => zoomAt(Number(event.target.value))} />
+      <button type="button" className="ghost" aria-label={t('map.zoomIn')} onClick={() => zoomAt(zoomRef.current * 1.2)}>+</button>
       <span className="base-map-zoom-value">{Math.round(zoom * 100)}%</span>
-      <button type="button" className="ghost" onClick={() => { userZoomed.current = false; fit(); }}>Fit base</button>
+      <button type="button" className="ghost" onClick={() => { userZoomed.current = false; fit(); }}>{t('map.fit')}</button>
     </div>
-    <div ref={viewport} className="base-map-viewport" aria-label="Zoomable base map"
+    <div ref={viewport} className="base-map-viewport" aria-label={t('map.viewport')}
       onDragStart={event => event.preventDefault()}
       onMouseDown={event => {
         if (event.button !== 0) return;

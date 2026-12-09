@@ -1,4 +1,5 @@
 import { averageRampValue } from './rampValue';
+import { said, type BaseNote } from './note';
 export interface PowerPlantSkillContext {
   makotoInFactory: boolean;
   otherRobotInPowerPlant: boolean;
@@ -55,7 +56,7 @@ export interface PowerPlantSkillResult {
   // after the Factory side was written and cost a debugging session: the skill
   // was reported as unimplemented on the strength of the comment alone.
   wildManeFactoryBonus?: number;
-  note?: string; // shown in the UI if this result depends on an assumption, or documents a non-numeric/unmodeled effect
+  note?: BaseNote; // shown in the UI if this result depends on an assumption, or documents a non-numeric/unmodeled effect
 }
 
 type Handler = (ctx: PowerPlantSkillContext) => PowerPlantSkillResult;
@@ -91,7 +92,7 @@ export const POWER_PLANT_SPECIAL_SKILLS: Record<string, Handler> = {
     // Consumed on the Factory side, via perFactoryProductivityBonus in
     // pages/base.tsx -- see the "?" breakdown of whichever Factory Wild Mane
     // is in. Kept out of the note: how it is wired is not the player's problem.
-    note: "Boosts the Factory Wild Mane is assigned to, not this Power Plant's own drone rate, so it shows up in that Factory rather than here.",
+    note: said('skill.power.justice-knight.beep-beep-activate'),
   }),
 
   'PhonoR-0|Incantation Resonance': (ctx) => ({
@@ -109,7 +110,7 @@ export const POWER_PLANT_SPECIAL_SKILLS: Record<string, Handler> = {
     // "I've Got This": every Factory skill that scales off powerPlantCount
     // (Windflit, the Automation family, Passenger, Weedy) needs it before any
     // Factory skill runs, which this handler is too late to do.
-    note: "Counts as +1 extra Power Plant, as long as no Operation Platforms are in the other Power Plants. It doesn't change drone rate, so it shows up in whichever Factory skills scale with Power Plant count.",
+    note: said('skill.power.greyy-the-lightningbearer.dawnlight'),
   }),
 
   'Muelsyse|Ecological Section Director': (ctx) => ({

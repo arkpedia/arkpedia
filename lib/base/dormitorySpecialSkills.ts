@@ -1,5 +1,6 @@
 import { nonDefaultRecruitSlots } from './baseResources';
 import type { BaseRosters } from './baseGroupRosters';
+import { said, type BaseNote } from './note';
 
 export interface DormitorySkillContext {
   /** The group rosters (lib/base/baseGroupRosters.ts), from the page's props. */
@@ -43,7 +44,7 @@ export interface DormitorySkillResult {
   // (see DormitorySkillContext) -- not to whoever happens to have the
   // globally-lowest value.
   singleTargetBonus?: number;
-  note?: string;
+  note?: BaseNote;
 }
 
 type Handler = (ctx: DormitorySkillContext) => DormitorySkillResult;
@@ -168,9 +169,9 @@ export const DORMITORY_SPECIAL_SKILLS: Record<string, Handler> = {
   // this simulator doesn't track per-Dormitory; the two Fiammetta skills are
   // a recovery override and a Morale swap, neither of which is a rate this
   // model can express. Documented rather than left silently at zero.
-  'Morgan|No.1 Practice Partner': () => ({ note: 'Siege grants +0.3/hr more to Glasgow operators when both are in this Dormitory.' }),
-  'Fiammetta|Self-Discipline': () => ({ exclusiveRecovery: 2, note: 'Recovers exactly 2 Morale/hr; all other recovery sources are suppressed.' }),
-  'Fiammetta|Communal Suffering': () => ({ note: 'Swaps Morale with the previous Operator in the Dormitory when at Full Morale -- a one-off exchange, not a per-hour rate.' }),
+  'Morgan|No.1 Practice Partner': () => ({ note: said('skill.dorm.morgan.no.1-practice-partner') }),
+  'Fiammetta|Self-Discipline': () => ({ exclusiveRecovery: 2, note: said('skill.dorm.fiammetta.self-discipline') }),
+  'Fiammetta|Communal Suffering': () => ({ note: said('skill.dorm.fiammetta.communal-suffering') }),
   'Aciddrop|Give me five': () => ({ singleTargetBonus: 0.35, selfMoraleRecovery: 0.35 }),
   'Gummy|Cooking': () => ({ singleTargetBonus: 0.35, selfMoraleRecovery: 0.35 }),
   "Indigo|Poisoner's Friend": (ctx) => ({

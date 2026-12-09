@@ -54,6 +54,7 @@ import { crossFacilityMoraleRelief } from '@/lib/base/crossFacilityMorale';
 import { trainingResult, resolveTrainingTarget, type TrainingTarget } from '@/lib/base/trainingRoomSkills';
 import type { BaseRosters } from './baseGroupRosters';
 import type { FacilityDef } from './baseTypes';
+import { said, type BaseCalcKey, type BaseNote } from './note';
 
 /** One room's output per day at its current rates, never idle: Battle Record EXP,
  * Precious Metals made, gold sold by Trading Posts, and LMD beyond 500 per gold. */
@@ -120,14 +121,17 @@ export function calculateBase(input: BaseCalculationInput) {
     skillName: string | null; // null for generic (regex-parsed) skills
     rawValue: number;
     included: boolean;
-    reason: string;
-    formula?: string; // the skill's own derivation, when its handler provides one -- not every handler has this populated yet
-    note?: string; // non-numeric/unmodeled caveat text, when its handler provides one -- shown in the breakdown panel instead of cluttering the facility tile
+    reason: BaseNote;
+    formula?: BaseNote; // the skill's own derivation, when its handler provides one -- not every handler has this populated yet
+    note?: BaseNote; // non-numeric/unmodeled caveat text, when its handler provides one -- shown in the breakdown panel instead of cluttering the facility tile
+    /** Shown instead of operatorName or skillName where the line is not an operator's skill. */
+    operatorLabel?: BaseNote;
+    skillLabel?: BaseNote;
   }
   interface FacilityBreakdown {
     filledCount: number;
     greyProductivity: number;
-    greyFormula: string;
+    greyFormula: BaseNote;
     overrideActive: boolean;
     lines: FacilityBreakdownLine[];
     finalYellow: number;
@@ -164,7 +168,7 @@ export function calculateBase(input: BaseCalculationInput) {
           skillName: g.skillName,
           rawValue: raw,
           included: raw !== 0,
-          reason: raw === 0 ? 'No numeric drone recovery effect.' : 'Counted normally.',
+          reason: said(raw === 0 ? 'breakdown.noDrone' : 'breakdown.counted'),
         };
       });
     if (specialEntries.length === 0) return { rate: 0.05 * workingCount(filled) + calcDroneRate(genericDescriptions), lines: linesFor() };
@@ -218,9 +222,7 @@ export function calculateBase(input: BaseCalculationInput) {
         skillName,
         rawValue: result.droneRate ?? 0,
         included: (result.droneRate ?? 0) !== 0,
-        reason: (result.droneRate ?? 0) !== 0
-          ? 'Counted normally.'
-          : 'No drone recovery contribution under the current setup.',
+        reason: said((result.droneRate ?? 0) !== 0 ? 'breakdown.counted' : 'breakdown.noDroneHere'),
         note: result.note,
       });
     }
@@ -243,7 +245,7 @@ export function calculateBase(input: BaseCalculationInput) {
     let overrideActive = false;
     let overrideProductivitySum = 0;
     let exemptProductivitySum = 0;
-    const specialNotes: { operator: string; note: string }[] = [];
+    const specialNotes: { operator: string; note: BaseNote }[] = [];
     let facilityBreakdown: FacilityBreakdown | null = null;
     let genericSkillsForMorale: { operatorName: string; description: string | null }[] = [];
     let genericSkillsForCapacity: { operatorName: string; description: string | null }[] = [];
@@ -495,29 +497,23 @@ export function calculateBase(input: BaseCalculationInput) {
           skillName: null,
           rawValue: raw,
           included,
-          reason: overrideActive
-            ? 'Excluded -- an override skill in this Factory replaces everyone else\u2019s own productivity entirely.'
-            : raw === 0
-            ? 'No numeric productivity effect for this Factory\u2019s selected product.'
-            : 'Counted normally.',
+          reason: said(overrideActive ? 'breakdown.factoryOverridden' : raw === 0 ? 'breakdown.noFactoryProduct' : 'breakdown.counted'),
         });
       }
 
       for (const { result, operator } of results) {
         const raw = result.productivity ?? 0;
         let included: boolean;
-        let reason: string;
+        let reason: BaseNote;
         if (result.exemptFromOverride) {
           included = raw !== 0;
-          reason = 'Exempt -- this skill survives even when another skill overrides everyone else\u2019s productivity.';
+          reason = said('breakdown.exempt');
         } else if (overrideActive) {
           included = !!result.overridesOthersProductivity && raw !== 0;
-          reason = result.overridesOthersProductivity
-            ? 'Counted -- this is the override skill itself.'
-            : 'Excluded -- an override skill in this Factory replaces everyone else\u2019s own productivity entirely.';
+          reason = said(result.overridesOthersProductivity ? 'breakdown.isOverride' : 'breakdown.factoryOverridden');
         } else {
           included = raw !== 0;
-          reason = raw === 0 ? 'No numeric productivity contribution.' : 'Counted normally.';
+          reason = said(raw === 0 ? 'breakdown.noProductivity' : 'breakdown.counted');
         }
         breakdownLines.push({
           operatorName: operator,
@@ -534,7 +530,7 @@ export function calculateBase(input: BaseCalculationInput) {
       facilityBreakdown = {
         filledCount: filled.length,
         greyProductivity,
-        greyFormula: `1.01 + (${filled.length} - 1) \u00d7 0.01 = ${greyProductivity.toFixed(2)}`,
+        greyFormula: said('breakdown.greyFormula', { filled: filled.length, grey: greyProductivity.toFixed(2) }),
         overrideActive,
         lines: breakdownLines,
         finalYellow,
@@ -633,7 +629,7 @@ export function calculateBase(input: BaseCalculationInput) {
       const snowEntry = specialEntries.find(e => e.slot.operatorName === 'Snowsant');
       if (jayeEntry) {
         const modeled = jayeContribution(prelimOrderLimit.base + othersLimitRaw, othersEff, snowEntry ? (snowEntry.skillName.endsWith('β') ? 0.35 : 0.25) : 0, orderLimitAffectingDeferred.length > 0, prelimProd.grey + ccEffects.tradingPostBonus, loginInterval, f.level, tradingPostExpectedMinutes(goldOrderTier(filled.flatMap(slot => skillsFor(slot, f.label).map(sk => ({ operatorName: slot.operatorName, skillName: cleanSkillName(sk.name) ?? '' })))), f.level));
-        resultsTP.push({ operator: 'Jaye', result: { orderEfficiency: modeled.jaye, orderLimit: modeled.limitReduction, note: orderLimitAffectingDeferred.length ? 'Street Economics + Basic Needs cancel queue dependence. Snowsant copies other operators first, then Basic Needs uses that combined bonus (game glossary: Special Interaction Rules).' : `Expected average from an empty queue over ${loginInterval}h between collections; speed is recalculated after every expected order.` } });
+        resultsTP.push({ operator: 'Jaye', result: { orderEfficiency: modeled.jaye, orderLimit: modeled.limitReduction, note: orderLimitAffectingDeferred.length ? said('skill.trading.jaye.basicNeeds') : said('skill.trading.jaye.queue', { hours: loginInterval }) } });
         if (snowEntry) resultsTP.push({ operator: 'Snowsant', result: { orderEfficiency: modeled.snowsant } });
         othersLimitRaw += modeled.limitReduction;
       }
@@ -676,9 +672,9 @@ export function calculateBase(input: BaseCalculationInput) {
       const tpGreyProductivity = calcGreyProductivity(workingCount(filled));
       const tpBreakdownLines: FacilityBreakdownLine[] = [];
       const quality = goldOrderTier(filled.flatMap(slot => skillsFor(slot, f.label).map(sk => ({ operatorName: slot.operatorName, skillName: cleanSkillName(sk.name) ?? '' }))));
-      if (quality !== 'base') tpBreakdownLines.push({ operatorName: '(Order quality)', skillName: null, rawValue: 0, included: false, reason: 'Quality-weighted output estimate.', note: 'Uses mature Lv3 observed order probabilities. Warm-up and lower-level quality distributions are not verified; their output is an approximation.' });
-      if (jayeEntry && [...capacityScalingBeforeJaye, ...remainingDeferred].some(e => e.slot.operatorName === 'Degenbrecher' || e.slot.operatorName === 'Swire the Elegant Wit')) tpBreakdownLines.push({ operatorName: 'Jaye', skillName: null, rawValue: 0, included: false, reason: 'Observed capacity/efficiency ordering.', note: 'Uses the supplied Annex 1 examples: Degenbrecher before Basic Needs, Swire afterward. The game tables do not encode the ordering.' });
-      if (filled.some(s => s.operatorName === 'Closure') && filled.some(s => hasSkill(s, f.label, 'Pepe|Insightful'))) tpBreakdownLines.push({ operatorName: '(Special orders)', skillName: null, rawValue: 0, included: false, reason: 'Conflicting special order types.', note: 'Pepe’s fixed order is used; the priority against Closure’s Special Orders has not been verified.' });
+      if (quality !== 'base') tpBreakdownLines.push({ operatorName: '(Order quality)', operatorLabel: said('breakdown.source.orderQuality'), skillName: null, rawValue: 0, included: false, reason: said('breakdown.qualityWeighted'), note: said('breakdown.qualityNote') });
+      if (jayeEntry && [...capacityScalingBeforeJaye, ...remainingDeferred].some(e => e.slot.operatorName === 'Degenbrecher' || e.slot.operatorName === 'Swire the Elegant Wit')) tpBreakdownLines.push({ operatorName: 'Jaye', skillName: null, rawValue: 0, included: false, reason: said('breakdown.observedOrdering'), note: said('breakdown.observedOrderingNote') });
+      if (filled.some(s => s.operatorName === 'Closure') && filled.some(s => hasSkill(s, f.label, 'Pepe|Insightful'))) tpBreakdownLines.push({ operatorName: '(Special orders)', operatorLabel: said('breakdown.source.specialOrders'), skillName: null, rawValue: 0, included: false, reason: said('breakdown.specialOrdersConflict'), note: said('breakdown.specialOrdersNote') });
 
       for (const g of genericSkillsForMorale) {
         const raw = tradingPostYellowContribution(g.description);
@@ -688,26 +684,20 @@ export function calculateBase(input: BaseCalculationInput) {
           skillName: null,
           rawValue: raw,
           included,
-          reason: overrideActive
-            ? 'Excluded -- an override skill in this Trading Post replaces everyone else\u2019s own order efficiency entirely.'
-            : raw === 0
-            ? 'No numeric order efficiency effect.'
-            : 'Counted normally.',
+          reason: said(overrideActive ? 'breakdown.tradingOverridden' : raw === 0 ? 'breakdown.noOrderEfficiency' : 'breakdown.counted'),
         });
       }
 
       for (const { result, operator, skillName } of resultsTP) {
         const raw = result.orderEfficiency ?? 0;
         let included: boolean;
-        let reason: string;
+        let reason: BaseNote;
         if (overrideActive) {
           included = !!result.overridesOthersEfficiency && raw !== 0;
-          reason = result.overridesOthersEfficiency
-            ? 'Counted -- this is the override skill itself.'
-            : 'Excluded -- an override skill in this Trading Post replaces everyone else\u2019s own order efficiency entirely.';
+          reason = said(result.overridesOthersEfficiency ? 'breakdown.isOverride' : 'breakdown.tradingOverridden');
         } else {
           included = raw !== 0;
-          reason = raw === 0 ? 'No numeric order efficiency contribution (may still affect order limit or Morale separately).' : 'Counted normally.';
+          reason = said(raw === 0 ? 'breakdown.noOrderEfficiencyContribution' : 'breakdown.counted');
         }
         tpBreakdownLines.push({
           operatorName: operator,
@@ -726,7 +716,7 @@ export function calculateBase(input: BaseCalculationInput) {
       facilityBreakdown = {
         filledCount: filled.length,
         greyProductivity: tpGreyProductivity,
-        greyFormula: `1.01 + (${filled.length} - 1) \u00d7 0.01 = ${tpGreyProductivity.toFixed(2)}`,
+        greyFormula: said('breakdown.greyFormula', { filled: filled.length, grey: tpGreyProductivity.toFixed(2) }),
         overrideActive,
         lines: tpBreakdownLines,
         finalYellow: tpFinalYellow,
@@ -767,10 +757,11 @@ export function calculateBase(input: BaseCalculationInput) {
           if (ccBonusTotal !== 0) {
             facilityBreakdown.lines.push({
               operatorName: '(Control Center)',
+              operatorLabel: said('breakdown.source.controlCenter'),
               skillName: null,
               rawValue: ccBonusTotal,
               included: true,
-              reason: 'Cross-facility Order Efficiency bonus (Control Center highest-only bonus plus any per-Trading-Post bonus) -- added after this room\u2019s own local skills.',
+              reason: said('breakdown.ccOrderEfficiency'),
             });
           }
           facilityBreakdown.finalYellow = productivity.yellow;
@@ -822,8 +813,8 @@ export function calculateBase(input: BaseCalculationInput) {
               skillName: g.skillName,
               rawValue: g.per * g.count,
               included: true,
-              reason: 'Cross-facility bonus targeting this Factory specifically -- added after this room\u2019s own local skills.',
-              formula: g.count > 1 ? `${(g.per * 100).toFixed(2)}% x ${g.count} operators = ${(g.per * g.count * 100).toFixed(2)}%` : undefined,
+              reason: said('breakdown.thisFactory'),
+              formula: g.count > 1 ? said('breakdown.perOperators', { per: (g.per * 100).toFixed(2), count: g.count, total: (g.per * g.count * 100).toFixed(2) }) : undefined,
             });
           }
           const sharedCcFactoryBonus = ccEffects.factoryBonus
@@ -831,10 +822,11 @@ export function calculateBase(input: BaseCalculationInput) {
           if (sharedCcFactoryBonus !== 0) {
             facilityBreakdown.lines.push({
               operatorName: '(Control Center)',
+              operatorLabel: said('breakdown.source.controlCenter'),
               skillName: null,
               rawValue: sharedCcFactoryBonus,
               included: true,
-              reason: 'Cross-facility Factory productivity bonus (Control Center highest-only bonus, plus any Precious-Metal-specific bonus) -- added after this room\u2019s own local skills.',
+              reason: said('breakdown.ccFactory'),
             });
           }
           facilityBreakdown.finalYellow = productivity.yellow;
@@ -849,7 +841,7 @@ export function calculateBase(input: BaseCalculationInput) {
     if (orderLimit) orderLimit.adjustment += specialOrderLimitSum + (perTradingPostOrderLimitBonus.get(f.id) || 0);
     let clueSpeed: number | null = null;
     let clueSpeedBase: number | null = null;
-    let inesNote: string | undefined;
+    let inesNote: BaseNote | undefined;
     const receptionRoomSelfMorale: Record<string, number> = {};
     if (f.kind === 'receptionRoom') {
       const sameRoomOperatorNames = filled.map((s) => s.operatorName);
@@ -964,27 +956,26 @@ export function calculateBase(input: BaseCalculationInput) {
         receptionBreakdownLines.push({
           operatorName: slot.operatorName,
           skillName: 'in the room',
+          skillLabel: said('breakdown.label.inRoom'),
           rawValue: contribution.slotted,
           included: contribution.slotted !== 0,
-          reason: 'Every working operator adds this, whether or not their skill does anything here. Exhausted operators retain rarity and promotion bonuses.',
+          reason: said('breakdown.everyOperator'),
         });
         receptionBreakdownLines.push({
           operatorName: slot.operatorName,
           skillName: rarity ? `${rarity}★ rarity` : 'rarity',
+          skillLabel: rarity ? said('breakdown.label.rarityOf', { rarity }) : said('breakdown.label.rarity'),
           rawValue: contribution.rarity,
           included: contribution.rarity !== 0,
-          reason: contribution.rarity !== 0
-            ? 'Rarity bonus: 6★ +5%, 5★ +4%, 4★ +2%.'
-            : 'Rarity bonus only applies at 4★ and above.',
+          reason: said(contribution.rarity !== 0 ? 'breakdown.rarityBonus' : 'breakdown.noRarityBonus'),
         });
         receptionBreakdownLines.push({
           operatorName: slot.operatorName,
           skillName: eliteLabel,
+          skillLabel: said(eliteLabel === 'Elite 2' ? 'breakdown.label.elite2' : eliteLabel === 'Elite 1' ? 'breakdown.label.elite1' : 'breakdown.label.elite0'),
           rawValue: contribution.elite,
           included: contribution.elite !== 0,
-          reason: contribution.elite !== 0
-            ? 'Promotion bonus: Elite 2 +16%, Elite 1 +8%.'
-            : 'Promotion bonus starts at Elite 1 -- Elite 0 adds nothing.',
+          reason: said(contribution.elite !== 0 ? 'breakdown.promotionBonus' : 'breakdown.noPromotionBonus'),
         });
       }
       for (const g of genericClueLines) {
@@ -994,7 +985,7 @@ export function calculateBase(input: BaseCalculationInput) {
           skillName: null,
           rawValue: raw,
           included: raw !== 0,
-          reason: raw === 0 ? 'No numeric Clue search speed effect.' : 'Counted normally.',
+          reason: said(raw === 0 ? 'breakdown.noClueSpeed' : 'breakdown.counted'),
         });
       }
       for (const { slot, sk, handler } of pendingReceptionEntries) {
@@ -1012,16 +1003,16 @@ export function calculateBase(input: BaseCalculationInput) {
           officeLevel,
         });
         const raw = result.clueSpeed ?? 0;
-        receptionBreakdownLines.push({ operatorName: slot.operatorName, skillName: sk.name, rawValue: raw, included: raw !== 0, reason: raw === 0 ? 'No numeric Clue search speed effect.' : 'Counted normally.', note: result.note });
+        receptionBreakdownLines.push({ operatorName: slot.operatorName, skillName: sk.name, rawValue: raw, included: raw !== 0, reason: said(raw === 0 ? 'breakdown.noClueSpeed' : 'breakdown.counted'), note: result.note });
       }
       if (inesEntry) {
-        receptionBreakdownLines.push({ operatorName: 'Ines', skillName: 'Shadow Gathering', rawValue: specialClueSum, included: specialClueSum !== 0, reason: 'Ramping skill -- scales with the room\u2019s own Morale window, recomputed above.', note: inesNote });
+        receptionBreakdownLines.push({ operatorName: 'Ines', skillName: 'Shadow Gathering', rawValue: specialClueSum, included: specialClueSum !== 0, reason: said('breakdown.ramping'), note: inesNote });
       }
       if (ccEffects.clueCollectionBonus !== 0) {
-        receptionBreakdownLines.push({ operatorName: clueCollectionSource?.operatorName ?? '(Control Center)', skillName: clueCollectionSource?.skillName ?? null, rawValue: ccEffects.clueCollectionBonus, included: true, reason: 'Highest single Clue Collection Speed bonus among Control Center operators -- only the strongest of this type applies, so any others in the room contribute nothing.' });
+        receptionBreakdownLines.push({ operatorName: clueCollectionSource?.operatorName ?? '(Control Center)', ...(clueCollectionSource ? {} : { operatorLabel: said('breakdown.source.controlCenter') }), skillName: clueCollectionSource?.skillName ?? null, rawValue: ccEffects.clueCollectionBonus, included: true, reason: said('breakdown.highestClueCollection') });
       }
       if (officeReceptionRoomBonus !== 0) {
-        receptionBreakdownLines.push({ operatorName: '(Office)', skillName: null, rawValue: officeReceptionRoomBonus, included: true, reason: 'Cross-facility bonus from an Office skill.' });
+        receptionBreakdownLines.push({ operatorName: '(Office)', operatorLabel: said('breakdown.source.office'), skillName: null, rawValue: officeReceptionRoomBonus, included: true, reason: said('breakdown.officeBonus') });
       }
       for (const src of receptionRoomClueSpeedSources) {
         receptionBreakdownLines.push({
@@ -1029,13 +1020,13 @@ export function calculateBase(input: BaseCalculationInput) {
           skillName: src.skillName,
           rawValue: src.amount,
           included: src.amount !== 0,
-          reason: 'Control Center cross-facility bonus aimed at this room -- additive, so it stacks with the highest-only Clue Collection Speed above rather than competing with it.',
+          reason: said('breakdown.ccClueSpeed'),
         });
       }
       facilityBreakdown = {
         filledCount: filled.length,
         greyProductivity: clueSpeedBase,
-        greyFormula: `100% room baseline + each operator's three contributions itemised below = ${(clueSpeedBase * 100).toFixed(2)}%`,
+        greyFormula: said('breakdown.receptionFormula', { percent: (clueSpeedBase * 100).toFixed(2) }),
         overrideActive: false,
         lines: receptionBreakdownLines,
         finalYellow: clueSpeed,
@@ -1049,7 +1040,7 @@ export function calculateBase(input: BaseCalculationInput) {
       facilityBreakdown = {
         filledCount: filled.length,
         greyProductivity: 0,
-        greyFormula: 'no baseline -- the Control Center produces Morale for this room plus bonuses that land elsewhere',
+        greyFormula: said('breakdown.controlCenterFormula'),
         overrideActive: false,
         lines: ccBreakdownLines.filter((line) => filled.some((slot) => slot.operatorName === line.operatorName)),
         finalYellow: ccEffects.ccMoraleBonus,
@@ -1063,7 +1054,7 @@ export function calculateBase(input: BaseCalculationInput) {
       facilityBreakdown = {
         filledCount: filled.length,
         greyProductivity: 0.05 * workingCount(filled),
-        greyFormula: '5% innate charging bonus from the plant operator, plus skill bonuses',
+        greyFormula: said('breakdown.powerPlantFormula'),
         overrideActive: false,
         lines: powerPlant.lines,
         finalYellow: powerPlant.rate - 0.05 * workingCount(filled),
@@ -1117,8 +1108,8 @@ export function calculateBase(input: BaseCalculationInput) {
       }, trainingSpeedBonusFromCC);
       trainingSpeed = result.speed;
       trainingHours = result.hours;
-      facilityBreakdown = { filledCount: 1, greyProductivity: 1.05, greyFormula: '100% baseline + 5% from the trainer', overrideActive: false, lines: result.contributions.map(value => ({ operatorName: trainer.operatorName, skillName: value.skill.name, rawValue: value.speed, included: value.speed !== 0, reason: value.speed ? 'Applies to the selected trainee, mastery and placed group members.' : 'No speed bonus for this target; the skill may change time or Morale instead.', note: value.note })), finalYellow: result.speed - 1.05, effectiveProductivity: result.speed };
-      if (trainingSpeedBonusFromCC) facilityBreakdown.lines.push({ operatorName: '(Control Center)', skillName: null, rawValue: trainingSpeedBonusFromCC, included: true, reason: 'Strongest Control Center training bonus.' });
+      facilityBreakdown = { filledCount: 1, greyProductivity: 1.05, greyFormula: said('breakdown.trainingFormula'), overrideActive: false, lines: result.contributions.map(value => ({ operatorName: trainer.operatorName, skillName: value.skill.name, rawValue: value.speed, included: value.speed !== 0, reason: said(value.speed ? 'breakdown.trainingApplies' : 'breakdown.noTrainingSpeed'), note: value.note })), finalYellow: result.speed - 1.05, effectiveProductivity: result.speed };
+      if (trainingSpeedBonusFromCC) facilityBreakdown.lines.push({ operatorName: '(Control Center)', operatorLabel: said('breakdown.source.controlCenter'), skillName: null, rawValue: trainingSpeedBonusFromCC, included: true, reason: said('breakdown.ccTraining') });
       perOperatorSpecialMorale[trainer.operatorName] = result.morale;
       for (const value of result.contributions) if (value.note) specialNotes.push({ operator: trainer.operatorName, note: value.note });
     }
@@ -1744,18 +1735,18 @@ export function calculateBase(input: BaseCalculationInput) {
       // to look, rather than being silently absent.
       {
         const landsElsewhere = [
-          result.tradingPostBonusCandidate !== undefined && 'Trading Post order efficiency',
-          result.factoryBonusCandidate !== undefined && 'Factory productivity',
-          result.clueCollectionBonusCandidate !== undefined && 'Reception Room clue speed',
-          result.receptionRoomClueSpeedFromCC !== undefined && 'Reception Room clue speed',
-          result.perFactoryProductivity?.length && 'a specific Factory',
-          result.perTradingPostOrderEfficiency?.length && 'a specific Trading Post',
-          result.perTradingPostOrderLimit?.length && 'a specific Trading Post order limit',
-          result.officeHrSpeedBonus !== undefined && 'Office HR speed',
-          result.factoryPreciousMetalBonusFromCC !== undefined && 'Factory Precious Metal productivity',
-          result.dormitoryMoraleRelief !== undefined && 'Dormitory morale',
-          result.trainingSpeedBonus !== undefined && 'Training Room speed',
-        ].filter(Boolean) as string[];
+          result.tradingPostBonusCandidate !== undefined && 'elsewhere.tradingPost',
+          result.factoryBonusCandidate !== undefined && 'elsewhere.factory',
+          result.clueCollectionBonusCandidate !== undefined && 'elsewhere.clueSpeed',
+          result.receptionRoomClueSpeedFromCC !== undefined && 'elsewhere.clueSpeed',
+          result.perFactoryProductivity?.length && 'elsewhere.oneFactory',
+          result.perTradingPostOrderEfficiency?.length && 'elsewhere.oneTradingPost',
+          result.perTradingPostOrderLimit?.length && 'elsewhere.oneOrderLimit',
+          result.officeHrSpeedBonus !== undefined && 'elsewhere.office',
+          result.factoryPreciousMetalBonusFromCC !== undefined && 'elsewhere.preciousMetal',
+          result.dormitoryMoraleRelief !== undefined && 'elsewhere.dormitory',
+          result.trainingSpeedBonus !== undefined && 'elsewhere.training',
+        ].filter((key): key is BaseCalcKey => !!key).map(key => said(key));
         const morale = result.ccMoraleBonus ?? 0;
         if (morale !== 0 || landsElsewhere.length > 0 || result.note) {
           ccBreakdownLines.push({
@@ -1764,10 +1755,10 @@ export function calculateBase(input: BaseCalculationInput) {
             rawValue: morale,
             included: morale !== 0,
             reason: morale !== 0
-              ? 'Morale per hour for everyone in the Control Center -- these stack rather than competing.'
+              ? said('breakdown.ccMorale')
               : landsElsewhere.length > 0
-                ? `Contributes nothing to this room; it lands in ${landsElsewhere.join(', ')}.`
-                : 'No numeric effect on this room.',
+                ? said('breakdown.landsElsewhere', undefined, { lists: { places: landsElsewhere } })
+                : said('breakdown.noEffectHere'),
             note: result.note,
           });
         }

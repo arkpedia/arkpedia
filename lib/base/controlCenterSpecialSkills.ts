@@ -1,5 +1,6 @@
 import { ResourcePools } from './baseResources';
 import type { BaseRosters } from './baseGroupRosters';
+import { said, type BaseNote } from './note';
 
 export interface ControlCenterContext {
   /** The group rosters (lib/base/baseGroupRosters.ts), from the page's props. */
@@ -67,7 +68,7 @@ export interface ControlCenterSkillResult {
   selfMorale?: number; // Morale consumed per hour, THIS operator only -- not applied room-wide, same pattern as Reception Room's selfMorale
   targetedMoraleEffect?: { targetName: string; amount: number }; // Morale consumed per hour for a SPECIFIC named co-worker, not the handler owner's own (e.g. Misumi Uika/Yūtenji Nyamu's effects on Togawa Sakiko specifically)
   targetedMoraleEffects?: { targetName: string; amount: number }[]; // same idea but for multiple simultaneous targets (e.g. Ela's "every OTHER operator in CC" -- excludes herself, hits everyone else individually)
-  note?: string;
+  note?: BaseNote;
 }
 
 type Handler = (ctx: ControlCenterContext) => ControlCenterSkillResult;
@@ -96,7 +97,7 @@ export const CONTROL_CENTER_SPECIAL_SKILLS: Record<string, Handler> = {
   'Rosa|Student Council President': (ctx) => ({ ccMoraleBonus: 0.05 * ctx.ccOperatorNames.filter((n) => ctx.rosters.URSUS_STUDENT_SELF_GOVERNING_GROUP.has(n)).length }),
   "Hung|Adamantly Easygoing": (ctx) => ({
     ccMoraleBonus: 0.2 * ctx.ccOperatorNames.filter((n) => ctx.operatorFaction(n) === "Lee's Detective Agency").length,
-    note: 'Also restores extra Morale specifically for Lee\'s Detective Agency operators -- that per-faction bonus isn\'t modeled, only the flat CC-wide part.',
+    note: said('skill.cc.hung.adamantly-easygoing'),
   }),
   'Gnosis|Hidden Mastermind': (ctx) => ({ ccMoraleBonus: 0.05 * ctx.ccOperatorNames.filter((n) => ctx.rosters.KARLAN_TRADE.has(n)).length }),
   'Gnosis|Precise Calculations': (ctx) => ({
@@ -142,12 +143,12 @@ export const CONTROL_CENTER_SPECIAL_SKILLS: Record<string, Handler> = {
   'Varkáris|Pride of a Hero α': (ctx) => ({
     clueCollectionBonusCandidate: Math.min(0.2, 0.04 * ctx.allPlacedNames.filter((n) => ctx.rosters.MINOS.has(n)).length),
     selfMorale: ctx.ccOperatorNames.some((n) => n !== 'Varkáris' && ctx.rosters.SARGON.has(n)) ? 0.02 : 0,
-    note: 'Minos count excludes Assistants/Activity Room use, which this simulator has no data for -- may overcount slightly.',
+    note: said('skill.cc.vark-ris.pride-of-a-hero'),
   }),
   'Varkáris|Pride of a Hero β': (ctx) => ({
     clueCollectionBonusCandidate: Math.min(0.25, 0.05 * ctx.allPlacedNames.filter((n) => ctx.rosters.MINOS.has(n)).length),
     selfMorale: ctx.ccOperatorNames.some((n) => n !== 'Varkáris' && ctx.rosters.SARGON.has(n)) ? 0.02 : 0,
-    note: 'Minos count excludes Assistants/Activity Room use, which this simulator has no data for -- may overcount slightly.',
+    note: said('skill.cc.vark-ris.pride-of-a-hero'),
   }),
 
   // CC-own-morale pairing bonuses (affect the CC morale pool specifically).
@@ -164,11 +165,11 @@ export const CONTROL_CENTER_SPECIAL_SKILLS: Record<string, Handler> = {
   // Morale CONSUMPTION of Operators... by +X", the opposite direction
   // from the generic pattern (which expects "increase morale BY +X" to
   // mean less consumption). Special-cased to avoid a sign error.
-  'Leizi|Picky': () => ({ ccMoraleBonus: -0.5, note: 'Also slightly increases faction-matched clue likelihood in Reception Room -- non-numeric, not modeled.' }),
-  'Aak|Neuroticism': () => ({ ccMoraleBonus: -1.5, note: 'Also slightly increases faction-matched clue likelihood in Reception Room -- non-numeric, not modeled.' }),
+  'Leizi|Picky': () => ({ ccMoraleBonus: -0.5, note: said('skill.cc.leizi.picky') }),
+  'Aak|Neuroticism': () => ({ ccMoraleBonus: -1.5, note: said('skill.cc.leizi.picky') }),
   'Ela|Resister': (ctx) => ({
     targetedMoraleEffects: ctx.ccOperatorNames.filter((n) => n !== 'Ela').map((n) => ({ targetName: n, amount: 0.25 })),
-    note: 'Also increases off-board clue likelihood -- non-numeric, not modeled.',
+    note: said('skill.cc.ela.resister'),
   }),
 
   // Dormitory-SPECIFIC morale relief -- distinct from the flat
@@ -258,7 +259,7 @@ export const CONTROL_CENTER_SPECIAL_SKILLS: Record<string, Handler> = {
   // run, which this handler is too late to do. The note is only what a player
   // needs -- where the effect shows up -- not how it is wired.
   'Wiš\'adel|Banner of Babel': () => ({
-    note: 'Recovers +0.1 Morale/hr for operators in every OTHER building, not just Dormitories (+0.1 more with Civilight Eterna here too), so it shows up in those facilities rather than in this one.',
+    note: said('skill.cc.wi-adel.banner-of-babel'),
   }),
 
   // Office-dependent conditional.
@@ -302,9 +303,9 @@ export const CONTROL_CENTER_SPECIAL_SKILLS: Record<string, Handler> = {
   // any speed number, so there is nothing for calcControlCenterEffects to
   // add. Listed so the omission is visible in the breakdown panel instead of
   // the skill silently counting as zero.
-  'Heidi|"One Thousand Letters"': () => ({ note: 'Non-numeric effect (raises the Reception Room\'s chance of Glasgow clues) -- not modeled.' }),
-  'Leizi|Discernment': () => ({ note: 'Non-numeric effect (favours clues matching the factions in the Reception Room) -- not modeled.' }),
-  'Ling|Keep the Wine Flowing': () => ({ note: 'Cancels other Sui Operators\' self-morale-reduction skills in CC -- applied to Sui operators in this room.' }),
+  'Heidi|"One Thousand Letters"': () => ({ note: said('skill.cc.heidi.one-thousand-letters') }),
+  'Leizi|Discernment': () => ({ note: said('skill.cc.leizi.discernment') }),
+  'Ling|Keep the Wine Flowing': () => ({ note: said('skill.cc.ling.keep-the-wine-flowing') }),
   'Ling|"Vast Mountains and Rivers"': () => ({}), // generation now handled by computeResourcePools; the branch itself has no flat bonus of its own
   'Gladiia|Tide Observation': (ctx) => {
     const drainPenalty = 0.5 * ctx.abyssalHuntersInNonDormFacilities;
@@ -316,7 +317,7 @@ export const CONTROL_CENTER_SPECIAL_SKILLS: Record<string, Handler> = {
     ccMoraleBonus: 0.05,
     perFactoryProductivity: ctx.abyssalHunterFactoryCounts.map((f) => ({ facilityId: f.factoryId, amount: Math.min(0.45, 0.05 * f.count * ctx.abyssalHunterTotalInFactories) })),
   }),
-  'Młynar|Business Is Business': () => ({ note: 'Facility scope and eligible Control Center skills follow the game glossary; competes with Banner of Babel and Solitary Light, keeping the strongest.' }),
+  'Młynar|Business Is Business': () => ({ note: said('skill.cc.m-ynar.business-is-business') }),
   'Gladiia|Group Hunting β': (ctx) => ({
     ccMoraleBonus: 0.05,
     perFactoryProductivity: ctx.abyssalHunterFactoryCounts.map((f) => ({ facilityId: f.factoryId, amount: Math.min(0.9, 0.1 * f.count * ctx.abyssalHunterTotalInFactories) })),
@@ -336,11 +337,11 @@ export const CONTROL_CENTER_SPECIAL_SKILLS: Record<string, Handler> = {
   // Applied in base.tsx's effectivePowerPlantCount, for the same reason as
   // Banner of Babel above: every Factory's context needs it before any Factory
   // skill runs.
-  'Eunectes|I\'ve Got This': () => ({ note: 'Counts as +2 extra Power Plants while Lancet-2 is in a Power Plant, so it shows up in whichever Factory skills scale with Power Plant count.' }),
+  'Eunectes|I\'ve Got This': () => ({ note: said('skill.cc.eunectes.i-ve-got-this') }),
   'Chongyue|I am I': () => ({ selfMorale: 0.5 }), // Worldly Plight generation now handled by computeResourcePools
   // Same mechanism as Banner of Babel above -- applied in ccMoraleRelief.
   'Chongyue|Solitary Light': () => ({
-    note: 'Recovers +0.05 Morale/hr for operators in every OTHER building, not just Dormitories, and +0.05 more for every 20 Worldly Plight, so it shows up in those facilities rather than in this one.',
+    note: said('skill.cc.chongyue.solitary-light'),
   }),
   'Dusk|"Unstirred by Gain"': () => ({ ccMoraleBonus: 0.05 }), // Worldly Plight generation now time-weighted (see resourceState.duskFractionAbove12), not a fixed snapshot
   'Dusk|"Unmoved by Loss"': () => ({ selfMorale: -0.5 }), // "decreases OWN morale consumption" -- self-only, not room-wide. Perception Information generation now time-weighted (see resourceState.duskFractionAbove12)

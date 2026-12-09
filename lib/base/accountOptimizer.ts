@@ -3,7 +3,9 @@ import { BASE_PRESET_IDS, BASE_PRESETS, getFacilities, layoutProblems, presetLev
 import { optimizeBase, sustainableOutput, type OptimizerResult, type OwnedOperator } from './baseOptimizer';
 import type { SimulationBase, DailyOutput } from './baseSimulation';
 import type { ProductionSpots, FacilityLevels, FactoryProducts } from './baseTypes';
+import { said, BaseNoteError } from './note';
 
+/** `label` is the layout's English name, which orders the list; the page words it by `id`. */
 export interface LayoutOption { id: string; label: string; spots: ProductionSpots; levels: FacilityLevels }
 export interface AccountOptimizerInput {
   base: Omit<SimulationBase, 'facilities'>;
@@ -62,17 +64,18 @@ export function productOptions(layout: LayoutOption): FactoryProducts[] {
   return result;
 }
 
-export function optimizeAccountBase(input: AccountOptimizerInput, progress?: (done: number, total: number, label: string) => void): AccountOptimizerResult {
-  if (!Object.keys(input.roster).length) throw new Error('No known owned operators were found in this import.');
-  if (!Number.isFinite(input.externalGold) || input.externalGold < 0 || input.externalGold > 1000) throw new Error('External gold must be between 0 and 1000 per day.');
+/** `progress` names the layout being searched by its id, or none once the search is done. */
+export function optimizeAccountBase(input: AccountOptimizerInput, progress?: (done: number, total: number, layout: string | null) => void): AccountOptimizerResult {
+  if (!Object.keys(input.roster).length) throw new BaseNoteError(said('optimizer.noOwned'));
+  if (!Number.isFinite(input.externalGold) || input.externalGold < 0 || input.externalGold > 1000) throw new BaseNoteError(said('optimizer.externalGold'));
   const layouts = optimizerLayouts(input.snapshot, input.compareLayouts);
-  if (!layouts.length) throw new Error('The imported layout has an invalid power budget. Compare standard layouts or update your import.');
+  if (!layouts.length) throw new BaseNoteError(said('optimizer.invalidLayout'));
   const candidates = layouts.flatMap(layout => productOptions(layout).map(products => ({ layout, products })));
   const recommendations: LayoutRecommendation[] = [];
   let rejected = 0;
   const weights = { lmd: input.objective === 'exp' ? 0 : 1, exp: input.objective === 'lmd' ? 0 : 1, goldMade: 500 };
   candidates.forEach(({ layout, products }, index) => {
-    progress?.(index, candidates.length, layout.label);
+    progress?.(index, candidates.length, layout.id);
     const plan = optimizeBase({
       base: { ...input.base, facilities: getFacilities(layout.spots, layout.levels), dormitoryAmbience: layout.id === 'mine' ? input.snapshot?.dormitoryAmbience : undefined },
       roster: input.roster, loginInterval: input.loginInterval, factoryProducts: products,
@@ -86,7 +89,7 @@ export function optimizeAccountBase(input: AccountOptimizerInput, progress?: (do
     if (previous < 0) recommendations.push(recommendation);
     else if (score > recommendations[previous].score) recommendations[previous] = recommendation;
   });
-  progress?.(candidates.length, candidates.length, 'Done');
+  progress?.(candidates.length, candidates.length, null);
   recommendations.sort((a, b) => b.score - a.score || (a.id === 'mine' ? -1 : b.id === 'mine' ? 1 : a.label.localeCompare(b.label)));
   return { recommendations, searched: candidates.length, rejected };
 }
