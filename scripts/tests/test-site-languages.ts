@@ -11,7 +11,8 @@ import { addLanguage, currentMessages, languagesMissing, readAllTranslations, re
   removeLanguage, saveTranslations, updateLanguage } from '../../lib/i18n/languageStore';
 import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '../../lib/i18n/languages';
 import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
-import { formatMessage, messagePlaceholders, sourceHash, translationProblem } from '../../lib/i18n/siteText';
+import { formatMessage, messagePlaceholders, sourceHash } from '../../lib/i18n/siteText';
+import { draftProblem, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
 
 /** The account database as the store uses it, on the real migrations. */
@@ -175,16 +176,18 @@ test('a language needs a real code and two names, and the list Admin offers is s
   for (const code of STARTER_LANGUAGES) assert.ok(KNOWN_LANGUAGES.some(language => language.code === code), code);
 });
 
-test('every shipped AI translation covers the text layer and fits its English', async () => {
+/* A pack may lag the English: text moves onto the layer in English first and is translated
+   later, language by language (scripts/i18n/site-text.ts). A message a pack lacks reads in
+   English and counts as untranslated in Admin. What a pack does hold must be right. */
+test('every shipped AI translation fits its English, and a missing one is only untranslated', async () => {
   for (const code of STARTER_LANGUAGES) {
     const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
     const unknown = Object.keys(pack).filter(key => !hashes.has(key));
     assert.deepEqual(unknown, [], `${code}: entries for messages the layer does not have`);
-    const missing = messages.filter(message => !(message.key in pack)).map(message => message.key);
-    assert.deepEqual(missing, [], `${code}: messages with no translation`);
-    for (const message of messages) assert.equal(translationProblem(message.english, pack[message.key]), null, `${code} ${message.key}`);
-    assert.equal((await starterEdits(code, messages)).length, messages.length);
-    assert.equal(Object.keys((await starterLanguagePack(code, messages))!.messages).length, messages.length);
+    const held = messages.filter(message => message.key in pack);
+    for (const message of held) assert.equal(draftProblem(code, message.english, pack[message.key]), null, `${code} ${message.key}`);
+    assert.equal((await starterEdits(code, messages)).length, held.length);
+    assert.equal(Object.keys((await starterLanguagePack(code, messages))?.messages ?? {}).length, held.length);
   }
   assert.deepEqual(await starterEdits('xx', messages), []);
   assert.equal(await starterLanguagePack('pl', messages), null);
@@ -194,14 +197,15 @@ test('every shipped AI translation covers the text layer and fits its English', 
   for (const code of STARTER_LANGUAGES) {
     const edits = await starterEdits(code, renamed);
     assert.equal(edits.some(edit => edit.key === 'nav:group.database'), false, `${code}: the shipped text for "Database" is not a translation of "Archive"`);
-    assert.equal(edits.length, messages.length - 1);
+    const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
+    assert.equal(edits.length, messages.filter(message => message.key in pack).length - ('nav:group.database' in pack ? 1 : 0));
   }
 });
 
 test('every shipped AI translation can be said: plurals resolve and nothing is left in braces', async () => {
   for (const code of STARTER_LANGUAGES) {
     const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
-    for (const message of messages) {
+    for (const message of messages.filter(message => message.key in pack)) {
       // Every count a language may treat differently: one, a few, many, and none.
       for (const count of [0, 1, 2, 3, 5, 11, 21, 22, 25, 101]) {
         const params = Object.fromEntries(messagePlaceholders(message.english).map(name => [name, name === 'count' ? count : `<${name}>`]));
@@ -339,13 +343,21 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
 test('rarity is written 6★ in English and in every starter language, never spelled out or turned around', () => {
   /* The owner's rule (2026-12-09): one form everywhere, the one the English site already uses on
      its filters, cards and banners. A screen reader's "{rarity} stars" is a placeholder, not a rarity. */
-  const english = /\b(?:one|two|three|four|five|six)[- ]?(?:star|★)|\b[1-6][- ]stars?\b|★[1-6]/i;
-  const drafts = /★[1-6]|[1-6]\s?성|[一二三四五六]つ星|[一二三四五六1-6]\s?星(?!期)|\b[1-6]\s?étoiles?\b|\b(?:six|cinq|quatre|trois|deux)\s+étoiles\b|звёздочн|[1-6]-звёзд|\b[1-6]\s?(?:sterne?|estrellas?|estrelas?|stelle|sao|bintang)\b|\bbintang\s?[1-6]\b|[1-6]\s?ดาว|[1-6]\s?स्टार|(?:sechs|fünf|vier|seis|cinco|sei|cinque)[- ]?(?:sterne?|estrellas?|estrelas?|stelle)/i;
   const wrong: string[] = [];
-  for (const message of siteMessages()) if (english.test(message.english)) wrong.push(`en ${message.key}: ${message.english}`);
+  for (const message of siteMessages()) if (RARITY_IN_ENGLISH.test(message.english)) wrong.push(`en ${message.key}: ${message.english}`);
   for (const code of STARTER_LANGUAGES) {
     const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
-    for (const [key, value] of Object.entries(pack)) if (drafts.test(value)) wrong.push(`${code} ${key}: ${value}`);
+    for (const [key, value] of Object.entries(pack)) if (RARITY_IN_TRANSLATION.test(value)) wrong.push(`${code} ${key}: ${value}`);
   }
   assert.deepEqual(wrong, []);
+});
+
+test('a message moved onto the layer before its translation is left out of every language, not refused', async () => {
+  const added = [...messages, { key: 'home:freshly.moved', feature: 'home', english: 'Text moved before anyone translated it', hash: sourceHash('Text moved before anyone translated it') }];
+  for (const code of STARTER_LANGUAGES) {
+    const before = await starterEdits(code, messages);
+    const after = await starterEdits(code, added);
+    assert.equal(after.length, before.length, code);
+    assert.equal(after.some(edit => edit.key === 'home:freshly.moved'), false, code);
+  }
 });
