@@ -131,12 +131,19 @@ const releaseDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
 const releaseYear = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: SERVER_TIME.en.timeZone });
 const birthday = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-export function formatAxis(axis: Axis, value: number, tick = false) {
+/** The unit an axis's value is written with, which the page words: 85%, 160 cm, 3 mo, 1.2 s. */
+export type AxisUnit = 'percent' | 'cm' | 'months' | 'seconds';
+
+export function axisUnit(axis: Axis): AxisUnit | undefined {
+  return usesCommunity(axis) ? 'percent' : axis === 'height' ? 'cm' :
+    axis === 'experience' ? 'months' : axis === 'interval' || axis === 'redeploy' ? 'seconds' : undefined;
+}
+
+/** An axis's value without its unit (axisUnit): a date, or the number as written. */
+export function formatAxisNumber(axis: Axis, value: number, tick = false) {
   if (axis === 'releaseDate') return (tick ? releaseYear : releaseDate).format(value);
   if (axis === 'birthday') return birthday.format(value);
-  const unit = usesCommunity(axis) ? '%' : axis === 'height' ? ' cm' :
-    axis === 'experience' ? ' mo' : axis === 'interval' || axis === 'redeploy' ? ' s' : '';
-  return (tick && Math.abs(value) >= 1000 ? compact : number).format(value) + unit;
+  return (tick && Math.abs(value) >= 1000 ? compact : number).format(value);
 }
 
 export function trendsRelease(op: TrendsOperator) {
@@ -227,13 +234,19 @@ export function skillDrivingAxis(x: Axis, y: Axis, statsWithSkill: boolean): Axi
 }
 
 /**
- * The Skill bonuses option that maximises a stat names that stat: "Highest Attack skill".
- * With a skill stat on both axes it also names the axis that chooses: "(Y axis)".
+ * The stat the Skill bonuses option maximises, which names it: "Highest Attack skill". With a
+ * skill stat on both axes, `which` is the axis that chooses: "(Y axis)".
  */
-export function highestSkillLabel(x: Axis, y: Axis) {
+export function highestSkill(x: Axis, y: Axis): { axis?: Axis; which?: 'x' | 'y' } {
   const axis = skillDrivingAxis(x, y, true);
   const both = usesSkillStats(x) && usesSkillStats(y);
-  return `Highest ${axis ? axisLabel(axis) : 'stat'} skill${both ? ` (${axis === y ? 'Y' : 'X'} axis)` : ''}`;
+  return { ...(axis && { axis }), ...(both && { which: axis === y ? 'y' : 'x' }) };
+}
+
+/** highestSkill in English: the site's words are TRENDS_TEXT's `operators.skills.highest*`. */
+export function highestSkillLabel(x: Axis, y: Axis) {
+  const { axis, which } = highestSkill(x, y);
+  return `Highest ${axis ? axisLabel(axis) : 'stat'} skill${which ? ` (${which === 'y' ? 'Y' : 'X'} axis)` : ''}`;
 }
 
 interface Scenario {

@@ -9,6 +9,8 @@ import type { EnemyContent } from '@/lib/enemies/enemyTypes';
 import type { TrendsOperator } from '@/lib/trends/metrics';
 import type { RosterOperator } from '@/lib/operators/rosterSort';
 import { toolJsonLd } from '@/lib/seo/structuredData';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { TRENDS_TEXT } from '@/components/trends/strings';
 
 interface Props {
   operators: TrendsOperator[];
@@ -20,15 +22,12 @@ interface Props {
 }
 
 export default function TrendsPage({ operators, profiles, enemyContents, now, listed }: Props) {
+  const t = useSiteText(TRENDS_TEXT);
   return <>
-    <PageMeta title="Trends" path="/tools/trends" noindex={!listed}
-      description="Plot Arknights operator stats, skill bonuses and community stats across Global release dates, and compare enemy stats by introduction date."
-      jsonLd={toolJsonLd({
-        name: 'Trends',
-        description: 'Plot Arknights operator stats, skill bonuses and community stats across Global release dates, and compare enemy stats by introduction date.',
-        path: '/tools/trends',
-      })} />
-    <PageHeader title="Trends" eyebrow="Tools // Operator and enemy statistics" slim />
+    <PageMeta title={t('page.title')} path="/tools/trends" noindex={!listed}
+      description={t('page.description')}
+      jsonLd={toolJsonLd({ name: t('page.title'), description: t('page.description'), path: '/tools/trends' })} />
+    <PageHeader title={t('page.title')} eyebrow={t('page.eyebrow')} slim />
     <Trends operators={operators} reviewed={profiles} now={now} enemyContents={enemyContents} />
   </>;
 }

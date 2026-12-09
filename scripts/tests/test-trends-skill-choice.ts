@@ -151,3 +151,29 @@ test('the Highest label names the axis that drives the choice, and chosen skills
   assert.deepEqual([...readSkillChoices('svrash:2,surtr:9,bad,amiya:0,:1,nian:3')], [['svrash', 2], ['nian', 3]]);
   assert.equal(readSkillChoices('').size, 0);
 });
+
+test('the page words the default skill and the Highest option as the English helpers do', async () => {
+  // The helpers above stay English for these tests; the page words the same kinds through
+  // TRENDS_TEXT, and an axis's name through the Operators page's sort names.
+  const { TRENDS_TEXT } = await import('../../components/trends/strings');
+  const { OPERATOR_TEXT } = await import('../../components/operators/strings');
+  const { formatMessage } = await import('../../lib/i18n/siteText');
+  const { highestSkill, AXES } = await import('../../lib/trends/metrics');
+  const say = (key: keyof typeof TRENDS_TEXT.messages, params?: Record<string, string | number>) => formatMessage(TRENDS_TEXT.messages[key], params, 'en');
+  for (const choice of [{ slot: 3, reason: 'community', share: 75.4 }, { slot: 3, reason: 'community' }, { slot: 1, reason: 'account' },
+    { slot: 1, reason: 'only' }, { slot: 2, reason: 'fallback' }, { slot: 0, reason: 'none' }] as const) {
+    const worded = choice.reason === 'community' && 'share' in choice
+      ? say('operator.default.communityShare', { share: Math.round(choice.share) }) : say(`operator.default.${choice.reason}`);
+    assert.equal(worded, defaultSkillReason(choice), choice.reason);
+  }
+  const rosterAxes = AXES.filter(option => `sort.${option.value}` in OPERATOR_TEXT.messages);
+  for (const option of rosterAxes) assert.equal(OPERATOR_TEXT.messages[`sort.${option.value}` as keyof typeof OPERATOR_TEXT.messages], option.label);
+  for (const x of rosterAxes) for (const y of rosterAxes) {
+    const { axis, which } = highestSkill(x.value, y.value);
+    const suffix = !axis ? 'Stat' : which === 'x' ? 'X' : which === 'y' ? 'Y' : '';
+    const label = say(`operators.skills.highest${suffix}`, axis && { axis: OPERATOR_TEXT.messages[`sort.${axis}` as keyof typeof OPERATOR_TEXT.messages] });
+    assert.equal(label, highestSkillLabel(x.value, y.value));
+    assert.equal(say(`operator.auto.highest${suffix}`, axis && { axis: OPERATOR_TEXT.messages[`sort.${axis}` as keyof typeof OPERATOR_TEXT.messages] }),
+      `Auto uses the ${label.replace(/^Highest/, 'highest')}.`);
+  }
+});

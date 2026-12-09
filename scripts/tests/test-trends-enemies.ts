@@ -118,3 +118,16 @@ test('the log scale keeps zero at the origin, orders every value and round-trips
   assert.deepEqual(logTicks(200, 900, 1, 6), [200, 500]);
   assert.deepEqual(logTicks(5, 5, 1, 6), []);
 });
+
+test('the page words enemy axes and their seconds as the English helpers do', async () => {
+  const { TRENDS_TEXT } = await import('../../components/trends/strings');
+  const { formatMessage } = await import('../../lib/i18n/siteText');
+  const { ENEMY_AXES, enemyAxisInSeconds, formatEnemyNumber } = await import('../../lib/trends/enemies');
+  for (const axis of ENEMY_AXES) {
+    assert.equal(TRENDS_TEXT.messages[`enemies.axis.${axis.value}`], axis.label);
+    assert.equal(TRENDS_TEXT.messages[`enemies.axisGroup.${axis.group}`], axis.group);
+    const number = formatEnemyNumber(axis.value, 1.7);
+    assert.equal(enemyAxisInSeconds(axis.value) ? formatMessage(TRENDS_TEXT.messages['unit.seconds'], { value: number }, 'en') : number,
+      formatEnemyAxis(axis.value, 1.7));
+  }
+});
