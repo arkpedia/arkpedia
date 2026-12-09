@@ -100,6 +100,7 @@ export function useMakerGame(
  *  Pointer-transparent, aria-hidden, GPU-composited (transform + opacity in motion.css), and
  *  automatically cleared after animation ends or under prefers-reduced-motion. */
 export function GameSwitchOverlay({ game, seq, onDone }: { game: TierGame; seq: number; onDone: () => void }) {
+  const T = useTierListStrings();
   useEffect(() => {
     const timer = window.setTimeout(onDone, 480);
     return () => window.clearTimeout(timer);
@@ -114,7 +115,7 @@ export function GameSwitchOverlay({ game, seq, onDone }: { game: TierGame; seq: 
     >
       <span className={styles.gameSweepBeam} data-game-sweep-beam="" />
       <span className={styles.gameSweepStamp} data-game-sweep-stamp="">
-        {game === 'endfield' ? 'ENDFIELD INDUSTRIES // LINK' : 'RHODES ISLAND // PRTS'}
+        {T.gameSweep[game]}
       </span>
     </div>
   );
