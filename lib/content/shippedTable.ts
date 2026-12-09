@@ -28,6 +28,17 @@ export async function readShippedTable<T>(file: ShippedTable, { root = process.c
   return readAssetJson<T>(`_tables/${file}`, assets);
 }
 
+/** A file shipped beside the tables (a folder of public/ the build copies in, ignored by git):
+ *  from `disk` (relative to root) where it is on disk, else from the Worker's static files. */
+export async function readShippedFile<T>(disk: string, file: string, { root = process.cwd(), assets }: { root?: string; assets?: AssetsBinding } = {}): Promise<T> {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, disk), 'utf8')) as T;
+  } catch {
+    // Not on disk: the Worker answering a request.
+  }
+  return readAssetJson<T>(file, assets);
+}
+
 /** CCB reads its catalogue manifest on both the build host and cold Workers. */
 export async function readCcbManifest<T>({ root = process.cwd(), assets }: { root?: string; assets?: AssetsBinding } = {}): Promise<T> {
   const file = '_ccb/manifest.json';

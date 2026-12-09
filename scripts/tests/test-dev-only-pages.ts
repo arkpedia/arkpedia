@@ -122,6 +122,9 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/dashboard/offline-events.ts': 'components/dashboard/OfflineEvents.tsx',
   'pages/api/dashboard/navigation.ts': 'components/dashboard/NavigationEditor.tsx',
   'pages/api/dashboard/languages.ts': 'components/dashboard/SiteLanguages.tsx',
+  'pages/api/dashboard/guide-text.ts': 'components/dashboard/GuideTranslations.tsx',
+  // A written guide in the reader's language, fetched by the operator page's hook.
+  'pages/api/guide-text.ts': 'lib/i18n/useGuideText.ts',
   'pages/api/dashboard/page-visibility.ts': 'components/dashboard/PageVisibility.tsx',
   // A same-origin navigation opens the authenticated review handoff in a new tab.
   'pages/api/dashboard/release-review.ts': 'components/dashboard/ReleaseQueue.tsx',

@@ -1,4 +1,5 @@
 import { GetServerSideProps } from 'next';
+import { keepQuery } from '@/lib/routes/keepQuery';
 
 /**
  * The old Events list, now a view of the Schedule page.
@@ -16,6 +17,7 @@ export default function EventsIndexRedirect() {
   return null;
 }
 
-export const getServerSideProps: GetServerSideProps = async () => ({
-  redirect: { destination: '/schedule', permanent: true },
+export const getServerSideProps: GetServerSideProps = async ({ resolvedUrl }) => ({
+  // The request's own query goes along, so a shared link keeps what it asked for (?lang=ja).
+  redirect: { destination: keepQuery('/schedule', resolvedUrl), permanent: true },
 });
