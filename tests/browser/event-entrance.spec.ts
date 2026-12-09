@@ -68,7 +68,9 @@ async function unlocked(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollbarGutter)).toBe('');
 }
 type EntranceFrame = { phase: string; stage: number[]; canvas: number[]; art: number[] | null; mark: number[] | null };
-type EntranceLog = { phases: string[]; times: number[]; opened: number[]; frames: EntranceFrame[]; clicks: number[]; routeStarts: number[]; routeErrors: number[]; contextLost: number[]; before?: unknown };
+// `routes`: every route event in order, as "ms start|error|done url (why)", so a failure names
+// the navigation that cut an entrance short, not only when it happened.
+type EntranceLog = { phases: string[]; times: number[]; opened: number[]; frames: EntranceFrame[]; clicks: number[]; routeStarts: number[]; routeErrors: number[]; routes: string[]; contextLost: number[]; before?: unknown };
 // What the entrance did, written down in the page as it happens. A test reads the list afterwards
 // instead of racing a phase that lasts half a second. `frames` also measures every drawn frame:
 // the entrance frame, the landing art, and where a red marker in the scene sits on the screen.
@@ -77,7 +79,7 @@ async function record(page: Page, frames = false) {
   if (recorded.has(page)) return;
   recorded.add(page);
   await page.addInitScript(frames => {
-    const log: EntranceLog = { phases: [], times: [], opened: [], frames: [], clicks: [], routeStarts: [], routeErrors: [], contextLost: [] };
+    const log: EntranceLog = { phases: [], times: [], opened: [], frames: [], clicks: [], routeStarts: [], routeErrors: [], routes: [], contextLost: [] };
     Object.assign(window, { __entrance: log });
     const note = (phase: string) => { log.phases.push(phase); log.times.push(Math.round(performance.now())); };
     // A press that ends in a new document takes this record with it: keep what the last
@@ -92,10 +94,16 @@ async function record(page: Page, frames = false) {
     document.addEventListener('click', () => log.clicks.push(performance.now()), true);
     document.addEventListener('webglcontextlost', () => log.contextLost.push(performance.now()), true);
     const router = () => {
-      const events = (window as unknown as { next?: { router?: { events?: { on: (name: string, handler: () => void) => void } } } }).next?.router?.events;
+      const events = (window as unknown as { next?: { router?: { events?: { on: (name: string, handler: (...args: never[]) => void) => void } } } }).next?.router?.events;
       if (events) {
-        events.on('routeChangeStart', () => log.routeStarts.push(performance.now()));
-        events.on('routeChangeError', () => log.routeErrors.push(performance.now()));
+        const note = (what: string, url: unknown, why = '') => log.routes.push(`${Math.round(performance.now())} ${what} ${String(url)}${why ? ` (${why})` : ''}`);
+        events.on('routeChangeStart', (url: unknown) => { log.routeStarts.push(performance.now()); note('start', url); });
+        events.on('routeChangeError', (error: unknown, url: unknown) => {
+          log.routeErrors.push(performance.now());
+          const e = error as { cancelled?: boolean; message?: string } | null;
+          note('error', url, `${e?.cancelled ? 'cancelled: ' : ''}${e?.message ?? ''}`);
+        });
+        events.on('routeChangeComplete', (url: unknown) => note('done', url));
       }
       else setTimeout(router, 20);
     };
