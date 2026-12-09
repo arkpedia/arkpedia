@@ -1,5 +1,7 @@
 import Image from '@/components/content/ContentImage';
 import { FUNDS_ICON } from '@/lib/gamemodes/strongholdPrice';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { STRONGHOLD_TEXT } from './strings';
 
 /**
  * The two pieces of furniture both Stronghold Protocol pages draw: an icon in a box the
@@ -28,11 +30,12 @@ export function Badge({ name, icon }: { name: string; icon?: string | null }) {
 /** The mode's currency, inline. Renders nothing at all if the price is unknown, rather
  *  than a bare glyph with no number beside it. */
 export function Funds({ n, title }: { n: number | null; title?: string }) {
+  const text = useSiteText(STRONGHOLD_TEXT);
   if (n == null) return null;
   return (
     <span className="gm-funds" title={title}>
       {n}
-      <Image src={FUNDS_ICON} alt="Funds" width={18} height={10} unoptimized />
+      <Image src={FUNDS_ICON} alt={text('term.funds')} width={18} height={10} unoptimized />
     </span>
   );
 }
