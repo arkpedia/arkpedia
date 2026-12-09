@@ -1,6 +1,6 @@
 import InfoPopover from '@/components/ui/InfoPopover';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ImportError, readAccount, readNetwork, readPulls, sendCode, SERVERS, signIn, type ImportStep, type Network, type ServerId, type YostarAccount, type ReplaySession } from '@/lib/account-import/yostar';
+import { ImportError, readAccount, readNetwork, readPulls, sendCode, signIn, type ImportStep, type Network, type ServerId, type YostarAccount, type ReplaySession } from '@/lib/account-import/yostar';
 import { isResettingBrowserData } from '@/lib/account/resetData';
 import type { PullRead } from '@/lib/account/pulls';
 import { directTransport, networkTransport, relayTransport, retainRelaySession } from '@/lib/account-import/relay';
@@ -16,6 +16,11 @@ import { connectionDiagnostics } from '@/lib/account-import/connectionDiagnostic
 import { beginnerDiagnostics } from '@/lib/account-import/beginnerDiagnostics';
 import { useImportDiagnostics } from '@/lib/account-import/importDiagnostics';
 import { useCodeCooldown } from '@/lib/account-import/codeCooldown';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { NoticeError } from '@/components/community/notice';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { ACCOUNT_IMPORT_TEXT } from './strings';
 
 /*
  * The sign-in with a Yostar email code, and the account it reads (lib/account-import):
@@ -32,18 +37,15 @@ import { useCodeCooldown } from '@/lib/account-import/codeCooldown';
    is removed the first time the sign-in is shown; the current saved sign-in has its own key. */
 export const LEGACY_LOGIN_KEY = 'arkpediaGameLogin';
 
-const STEPS: { id: ImportStep; label: string }[] = [
-  { id: 'network', label: 'Read the game server settings' },
-  { id: 'sign-in', label: 'Sign in with the code' },
-  { id: 'game-token', label: 'Get a game token' },
-  { id: 'game-login', label: 'Log in to the game server' },
-  { id: 'account', label: 'Read the account' },
-  { id: 'pulls', label: 'Read the pull history' },
-];
+/* The steps in order; each is worded as `step.<id>`. */
+const STEPS: Exclude<ImportStep, 'send-code'>[] = ['network', 'sign-in', 'game-token', 'game-login', 'account', 'pulls'];
 
 const describe = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const ACCOUNT_SETTINGS = 'Settings → Account';
+/** Why the import stopped: the error itself, worded when shown. `savedKept` adds that a remembered
+ *  sign-in was kept. */
+type Failure = { step: ImportStep | null; error: unknown; savedKept?: boolean };
+type OwnError = 'error.otherTab' | 'error.forgetFailed';
 
 export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
   server: ServerId;
@@ -53,6 +55,16 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
   /** Field ids, distinct per use on one page. */
   idPrefix?: string;
 }) {
+  const text = useSiteText(ACCOUNT_IMPORT_TEXT), common = useSiteText(COMMON_TEXT);
+  /** An error in the reader's language: the sign-in's own, a failed step's kind, or text as it came. */
+  const word = (error: unknown): string => {
+    if (error instanceof NoticeError && 'key' in error.notice) return text(error.notice.key as OwnError);
+    if (error instanceof ImportError && error.said) {
+      const { kind, params, inner } = error.said;
+      return text(`failure.${kind}`, inner ? { ...params, detail: word(inner) } : params);
+    }
+    return describe(error);
+  };
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
@@ -64,10 +76,10 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
   const busy = importBusy || downloads.running;
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
   const [step, setStep] = useState<ImportStep | null>(null);
-  const [failed, setFailed] = useState<{ step: ImportStep | null; message: string } | null>(null);
+  const [failed, setFailed] = useState<Failure | null>(null);
   const [done, setDone] = useState(false);
   // Why the pull history was not read, when the rest was: its step shows a cross, nothing else does.
-  const [pullsFailed, setPullsFailed] = useState<string | null>(null);
+  const [pullsFailed, setPullsFailed] = useState<{ error: unknown } | null>(null);
   // DataDialog opens after hydration, so its first render can select the saved path without
   // briefly showing the email form. A token is usable only on the server it was issued for.
   const [saved, setSaved] = useState<SavedLogin | null>(readSavedLogin);
@@ -139,7 +151,7 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
         setEmail(address); setCode(''); setSaveSignIn(true); setSaved(null);
       }
     } catch (error) {
-      setFailed({ step: error instanceof ImportError ? error.step : 'send-code', message: describe(error) });
+      setFailed({ step: error instanceof ImportError ? error.step : 'send-code', error });
     } finally {
       releaseRelay();
       finishCodeRequest();
@@ -173,13 +185,14 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       stageDiagnostics.capture(user, from);
       connectionDiagnostics.setBeginner(beginnerDiagnostics(user));
       setStep('pulls');
-      let pulls: PullRead;
+      let pulls: PullRead, pullsError: { error: unknown } | null = null;
       try {
         pulls = { rows: await readPulls(relayTransport, from, signedInAs, yostar), error: null };
       } catch (error) {
         pulls = { rows: null, error: describe(error) };
+        pullsError = { error };
       }
-      setPullsFailed(pulls.error);
+      setPullsFailed(pullsError);
       if (isResettingBrowserData()) return;
       onAccount(user, pulls, from);
       if (replaySession) downloads.install({session:replaySession,markers:stageMarkers(user),server:from});
@@ -187,7 +200,7 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       setStep(null);
     };
     if (process.env.ARKPEDIA_CLOUD_ACCOUNTS === '1' && navigator.locks) {
-      await navigator.locks.request(REPLAY_LOCK,{ifAvailable:true},async lock=>{if(!lock)throw new Error('Another tab is importing game data. Wait for it to finish.');await perform();});
+      await navigator.locks.request(REPLAY_LOCK,{ifAvailable:true},async lock=>{if(!lock)throw new NoticeError<OwnError>({key:'error.otherTab'});await perform();});
     } else await perform();
     // Start only after the import lock has been released. The provider owns the job,
     // so it continues if this dialog closes or the reader navigates within the site.
@@ -221,7 +234,7 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       setCode('');
       setCodeSent(false);
     } catch (error) {
-      setFailed({ step: error instanceof ImportError ? error.step : 'account', message: describe(error) });
+      setFailed({ step: error instanceof ImportError ? error.step : 'account', error });
     } finally {
       releaseRelay();
       setBusy(false);
@@ -244,17 +257,17 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       const at = error instanceof ImportError ? error.step : 'account';
       // A failed request does not establish that the saved credential expired.
       // Keep it through network, version, provider and account-read failures.
-      setFailed({ step: at, message: `${describe(error)} Your saved sign-in has been kept. Try Import again, or request a new code to replace it.` });
+      setFailed({ step: at, error, savedKept: true });
     } finally {
       releaseRelay();
       setBusy(false);
     }
   }
 
-  const steps = savedForServer ? STEPS.filter(entry => entry.id !== 'sign-in') : STEPS;
-  const stepIndex = steps.findIndex((entry) => entry.id === (failed?.step ?? step));
+  const steps = savedForServer ? STEPS.filter(entry => entry !== 'sign-in') : STEPS;
+  const stepIndex = steps.findIndex((entry) => entry === (failed?.step ?? step));
   const stateOf = (index: number) => {
-    if (done) return steps[index].id === 'pulls' && pullsFailed ? 'failed' : 'done';
+    if (done) return steps[index] === 'pulls' && pullsFailed ? 'failed' : 'done';
     if (failed && index === stepIndex) return 'failed';
     // Server settings are their own step, read before anything else runs.
     if (index === 0) return connection === 'open' ? 'done' : connection === 'opening' ? 'running' : 'waiting';
@@ -267,9 +280,9 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       {steps.map((entry, index) => {
         const state = stateOf(index);
         return (
-          <li key={entry.id} className={`import-step import-step-${state}`}>
+          <li key={entry} className={`import-step import-step-${state}`}>
             <span className="import-step-mark" aria-hidden="true">{state === 'done' ? '✓' : state === 'failed' ? '✕' : state === 'running' ? '…' : '·'}</span>
-            {entry.label}
+            {text(`step.${entry}`)}
           </li>
         );
       })}
@@ -279,41 +292,41 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
   const forgetButton = <button type="button" className="ghost btn-sm" disabled={busy} onClick={() => {
     // Explicit removal reports failure; automatic expired-login cleanup is best effort.
     try { window.localStorage.removeItem(SAVED_LOGIN_KEY); }
-    catch { setFailed({ step: null, message: 'This browser could not forget the saved Yostar login. Check its site-data settings and try again.' }); return; }
+    catch { setFailed({ step: null, error: new NoticeError<OwnError>({ key: 'error.forgetFailed' }) }); return; }
     downloads.install(null);
     setSaved(null); setEmail(''); setCode(''); setCodeSent(false); setDone(false); setStep(null); setFailed(null);
-  }}>Forget Yostar login</button>;
+  }}>{text('saved.forget')}</button>;
   return (
     <>
       {savedForServer ? (
         <div className="import-saved">
-          <span className="hint import-saved-identity">Saved on this browser: <b>{maskEmail(savedForServer.email)}</b> ({SERVERS[savedForServer.server].label})</span>
-          <button ref={savedImport} type="button" className="primary btn-sm" onClick={onSavedImport} disabled={busy}>Import</button>
-          <button ref={codeRequest} type="button" className="ghost btn-sm" onClick={() => requestCode(savedForServer.email)} disabled={busy || secondsLeft > 0}>Request code</button>
+          <span className="hint import-saved-identity">{withSlots(text('saved.identity', { email: slot('email'), server: common(`server.${savedForServer.server}`) }), { email: <b>{maskEmail(savedForServer.email)}</b> })}</span>
+          <button ref={savedImport} type="button" className="primary btn-sm" onClick={onSavedImport} disabled={busy}>{text('saved.import')}</button>
+          <button ref={codeRequest} type="button" className="ghost btn-sm" onClick={() => requestCode(savedForServer.email)} disabled={busy || secondsLeft > 0}>{text('saved.requestCode')}</button>
           {forgetButton}
-          {codeSent && <p className="hint import-sent" role="status">Yostar has emailed a code to your saved address.</p>}
+          {codeSent && <p className="hint import-sent" role="status">{text('saved.sent')}</p>}
         </div>
       ) : (
         <>
           <div className="import-yostar">
             <div className="account-shortcuts import-email-help">
-              <p>Use your Arknights account’s Yostar email. A different email creates an empty account.</p>
-              <InfoPopover label="Which email should I use?">
-                <p>Check your linked email in the game under {ACCOUNT_SETTINGS} before importing.</p>
-                <p>Your Google email is not automatically a Yostar login. If you play with Google, Apple or Facebook only, link an email in the game as its Yostar login, then use that email here.</p>
+              <p>{text('email.help')}</p>
+              <InfoPopover label={text('email.whichLabel')}>
+                <p>{text('email.which1', { settings: text('email.settings') })}</p>
+                <p>{text('email.which2')}</p>
               </InfoPopover>
             </div>
           </div>
           <div className="import-forms">
             <form className="import-row" onSubmit={onSendCode}>
-              <label className="visually-hidden" htmlFor={`${idPrefix}-email`}>Yostar email</label>
+              <label className="visually-hidden" htmlFor={`${idPrefix}-email`}>{text('email.label')}</label>
               <input
                 ref={emailInput}
                 id={`${idPrefix}-email`}
                 type="text"
                 inputMode="email"
                 autoComplete="email"
-                placeholder="Yostar email"
+                placeholder={text('email.label')}
                 value={email}
                 onChange={(event) => { setEmail(event.target.value); setCodeSent(false); }}
                 onFocus={() => { connect().catch(() => {}); }}
@@ -321,46 +334,46 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
                 required
               />
               <button ref={codeRequest} type="submit" className="primary btn-sm" disabled={busy || !validEmail || secondsLeft > 0}>
-                {codeSent ? 'Send again' : 'Send code'}
+                {codeSent ? text('email.sendAgain') : text('email.send')}
               </button>
             </form>
-            {codeSent && <p className="hint import-sent">Yostar has emailed a code to that address. It arrives within a minute or two.</p>}
+            {codeSent && <p className="hint import-sent">{text('email.sent')}</p>}
             <form className="import-row" onSubmit={onImport}>
-              <label className="visually-hidden" htmlFor={`${idPrefix}-code`}>Code from the email</label>
+              <label className="visually-hidden" htmlFor={`${idPrefix}-code`}>{text('code.label')}</label>
               <input
                 ref={codeInput}
                 id={`${idPrefix}-code`}
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                placeholder="Code from the email"
+                placeholder={text('code.label')}
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 disabled={busy}
                 required
               />
-              <button type="submit" className="primary btn-sm" disabled={busy || !validEmail || !code.trim()}>Import</button>
+              <button type="submit" className="primary btn-sm" disabled={busy || !validEmail || !code.trim()}>{text('code.import')}</button>
             </form>
             <div className="account-shortcuts import-remember-row"><label className="check import-remember">
               <input type="checkbox" checked={saveSignIn} onChange={(event) => setSaveSignIn(event.target.checked)} disabled={busy} />
-              Save this sign-in on this browser
-            </label><InfoPopover label="About remembering your game sign-in"><p>Keeps your game-login email, tokens and device information in this browser so later imports need no emailed code. They never sync to your Arkpedia account or backups.</p><p>Leave this off on a shared device. Remove a saved sign-in with Forget Yostar login.</p></InfoPopover></div>
+              {text('remember.label')}
+            </label><InfoPopover label={text('remember.aboutLabel')}><p>{text('remember.about1')}</p><p>{text('remember.about2')}</p></InfoPopover></div>
           </div>
         </>
       )}
 
-      {retryingCode && <p className="hint import-note" role="status">Connection failed. Retrying once…</p>}
-      {!busy && secondsLeft > 0 && <p className="hint import-note" aria-live="off">Request another code in {secondsLeft}s.</p>}
+      {retryingCode && <p className="hint import-note" role="status">{text('retrying')}</p>}
+      {!busy && secondsLeft > 0 && <p className="hint import-note" aria-live="off">{text('cooldown', { seconds: secondsLeft })}</p>}
 
       {step !== 'send-code' && (importBusy || done || !!failed?.step || step !== null) && (
-        (done ? <details><summary>Import steps</summary>{progressSteps}</details> : progressSteps)
+        (done ? <details><summary>{text('steps')}</summary>{progressSteps}</details> : progressSteps)
       )}
-      {failed && <p className="import-error" role="alert">{failed.message}</p>}
+      {failed && <p className="import-error" role="alert">{failed.savedKept ? text('error.savedKept', { error: word(failed.error) }) : word(failed.error)}</p>}
       {process.env.ARKPEDIA_CLOUD_ACCOUNTS === '1' && <ReplaySync busy={importBusy} />}
       {diagnostics && <ConnectionDiagnostics />}
       <StageDiagnostics server={server} busy={busy} />
-      {failed?.step === 'network' && <button type="button" className="ghost btn-sm" disabled={busy || connection === 'opening'} onClick={() => { connect().catch(error => setFailed({ step: 'network', message: describe(error) })); }}>Retry connection</button>}
-      {done && pullsFailed && <p className="hint import-note">The pull history could not be read ({pullsFailed}). Everything else was imported.</p>}
+      {failed?.step === 'network' && <button type="button" className="ghost btn-sm" disabled={busy || connection === 'opening'} onClick={() => { connect().catch(error => setFailed({ step: 'network', error })); }}>{text('retryConnection')}</button>}
+      {done && pullsFailed && <p className="hint import-note">{text('pullsFailed', { error: word(pullsFailed.error) })}</p>}
     </>
   );
 }

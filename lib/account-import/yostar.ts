@@ -1,5 +1,6 @@
 import { eventShopId, eventShopPermitClaims, type EventShopRequest } from './eventShopClaims';
 import { mailboxIds, welcomeMailClaims } from './welcomeMail';
+import { formatMessage, SOURCE_LANGUAGE } from '@/lib/i18n/siteText';
 
 /**
  * Reading a Global (Yostar) Arknights account, as the game client signs in, from the
@@ -86,12 +87,50 @@ export const isServerId = (value: unknown): value is ServerId => typeof value ==
 /** The step a request belongs to, so a failure can say which one failed. */
 export type ImportStep = 'send-code' | 'sign-in' | 'network' | 'game-token' | 'game-login' | 'account' | 'pulls';
 
+/**
+ * What an import failure says, by kind. The Import dialog words each through its catalogue
+ * (components/account-import/strings.ts `failure.*`); the English here is the error's own
+ * message, and test-site-text keeps the two the same. `{detail}` is what a lower layer said (a
+ * connection error, the game's server list), passed on as it came.
+ */
+export const IMPORT_FAILURES = {
+  codeLimit: 'Yostar is limiting email-code requests. Please wait at least 1 minute before trying again; Yostar may need longer. You can still try a code already received for this account and server.',
+  unreachable: 'could not reach {host}: {detail}',
+  http: '{host} answered HTTP {status}',
+  refused: 'Yostar refused {path}: {detail}',
+  refusedCode: 'Yostar refused {path}: code {code}',
+  connection: 'Could not connect to Yostar. Please wait 1 minute and try again. (Connection error {code}.)',
+  unconfirmed: 'The code request could not be confirmed. Check your email before requesting another code, and wait at least 1 minute before trying again. ({detail})',
+  noToken: 'Yostar accepted the code but sent no token',
+  noAccount: 'Yostar signed in but sent no account',
+  serverList: 'the game\'s server list could not be read: {detail}',
+  tokenRefused: 'the game refused the Yostar sign-in (result {result})',
+  version: 'the game\'s version could not be read: {detail}',
+  loginRefused: 'the game server refused the login (result {result})',
+  noUser: 'the game server sent no account (result {result})',
+  centerUnreachable: 'could not reach the Account Center: {detail}',
+  centerHttp: 'the Account Center answered HTTP {status}',
+  centerNoSession: 'the Account Center did not sign in (no session)',
+  pullsUnreadable: 'the pull history could not be read: {detail}',
+  pullsHttp: 'the Account Center answered HTTP {status} for the pull history',
+  pullsMissing: 'the Account Center sent no pull history',
+} as const;
+export type ImportFailure = keyof typeof IMPORT_FAILURES;
+/** A failure's kind and values; `inner` is the failure an `unconfirmed` one wraps, worded in its place. */
+export interface ImportSaid { kind: ImportFailure; params: Record<string, string | number>; inner?: ImportError }
+
 export class ImportError extends Error {
-  constructor(readonly step: ImportStep, message: string, readonly connectionCode?: number) {
+  constructor(readonly step: ImportStep, message: string, readonly connectionCode?: number, readonly said?: ImportSaid) {
     super(message);
     this.name = 'ImportError';
   }
 }
+
+/** An ImportError of one kind: its message is the kind's English with the values in. */
+function importError(step: ImportStep, kind: ImportFailure, params: Record<string, string | number> = {}, connectionCode?: number, inner?: ImportError): ImportError {
+  return new ImportError(step, formatMessage(IMPORT_FAILURES[kind], params, SOURCE_LANGUAGE), connectionCode, { kind, params, ...(inner ? { inner } : {}) });
+}
+const said = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 // What the Android client sends; the game server and the token exchange expect it.
 const CLIENT_HEADERS = {
@@ -155,7 +194,6 @@ export async function u8Sign(fields: Record<string, string | number>): Promise<s
 }
 
 const object = (value: unknown): Record<string, any> => (value && typeof value === 'object' ? value as Record<string, any> : {});
-const CODE_LIMIT_MESSAGE = 'Yostar is limiting email-code requests. Please wait at least 1 minute before trying again; Yostar may need longer. You can still try a code already received for this account and server.';
 
 async function post(transport: Transport, step: ImportStep, url: string, headers: Record<string, string>, body: unknown) {
   let response: TransportResponse;
@@ -164,10 +202,10 @@ async function post(transport: Transport, step: ImportStep, url: string, headers
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const code = /^Request failed with error code (\d+):/.exec(message);
-    throw new ImportError(step, `could not reach ${new URL(url).host}: ${message}`, code ? Number(code[1]) : undefined);
+    throw importError(step, 'unreachable', { host: new URL(url).host, detail: message }, code ? Number(code[1]) : undefined);
   }
-  if (response.status === 429 && step === 'send-code') throw new ImportError(step, CODE_LIMIT_MESSAGE);
-  if (response.status < 200 || response.status >= 300) throw new ImportError(step, `${new URL(url).host} answered HTTP ${response.status}`);
+  if (response.status === 429 && step === 'send-code') throw importError(step, 'codeLimit');
+  if (response.status < 200 || response.status >= 300) throw importError(step, 'http', { host: new URL(url).host, status: response.status });
   return object(response.json);
 }
 
@@ -176,8 +214,8 @@ async function yostar(transport: Transport, step: ImportStep, server: ServerId, 
   const text = JSON.stringify(body);
   const answer = await post(transport, step, `${SERVERS[server].yostar}/${path}`, yostarHeaders(text, server, deviceId, now()), body);
   if (answer.Code !== 200 && step === 'send-code' && typeof answer.Msg === 'string'
-    && /邮件发送频率上限|too many requests/i.test(answer.Msg)) throw new ImportError(step, CODE_LIMIT_MESSAGE);
-  if (answer.Code !== 200) throw new ImportError(step, `Yostar refused ${path}: ${answer.Msg ?? `code ${answer.Code}`}`);
+    && /邮件发送频率上限|too many requests/i.test(answer.Msg)) throw importError(step, 'codeLimit');
+  if (answer.Code !== 200) throw answer.Msg != null ? importError(step, 'refused', { path, detail: String(answer.Msg) }) : importError(step, 'refusedCode', { path, code: String(answer.Code) });
   return object(answer.Data);
 }
 
@@ -205,9 +243,9 @@ export async function sendCode({ transport, server, deviceId, now = Date.now }: 
         await new Promise(resolve => setTimeout(resolve, 1000));
         continue;
       }
-      if (connection) throw new ImportError('send-code', `Could not connect to Yostar. Please wait 1 minute and try again. (Connection error ${error.connectionCode}.)`, error.connectionCode);
-      if (error instanceof ImportError && (error.connectionCode !== undefined || error.message.startsWith('could not reach ') || /answered HTTP 5\d\d/.test(error.message))) {
-        throw new ImportError('send-code', `The code request could not be confirmed. Check your email before requesting another code, and wait at least 1 minute before trying again. (${error.message})`, error.connectionCode);
+      if (connection) throw importError('send-code', 'connection', { code: error.connectionCode! }, error.connectionCode);
+      if (error instanceof ImportError && (error.connectionCode !== undefined || error.said?.kind === 'unreachable' || (error.said?.kind === 'http' && /^5\d\d$/.test(String(error.said.params.status))))) {
+        throw importError('send-code', 'unconfirmed', { detail: error.message }, error.connectionCode, error);
       }
       throw error;
     }
@@ -224,14 +262,14 @@ export interface YostarAccount {
 /** Step 2: the emailed code for the account's Yostar uid and access token. */
 export async function signIn({ transport, server, deviceId, now = Date.now }: FlowOptions, email: string, code: string): Promise<YostarAccount> {
   const auth = await yostar(transport, 'sign-in', server, 'yostar/get-auth', { Account: email, Code: code }, deviceId, now);
-  if (typeof auth.Token !== 'string') throw new ImportError('sign-in', 'Yostar accepted the code but sent no token');
+  if (typeof auth.Token !== 'string') throw importError('sign-in', 'noToken');
   const login = await yostar(transport, 'sign-in', server, 'user/login', {
     CheckAccount: 0,
     Geetest: { CaptchaID: null, CaptchaOutput: null, GenTime: null, LotNumber: null, PassToken: null },
     OpenID: email, Secret: '', Token: auth.Token, Type: 'yostar', UserName: email,
   }, deviceId, now);
   const user = object(login.UserInfo);
-  if (user.ID == null || typeof user.Token !== 'string') throw new ImportError('sign-in', 'Yostar signed in but sent no account');
+  if (user.ID == null || typeof user.Token !== 'string') throw importError('sign-in', 'noAccount');
   return { uid: String(user.ID), token: user.Token, authToken: auth.Token };
 }
 
@@ -277,7 +315,7 @@ export async function readNetwork(transport: Transport, server: ServerId): Promi
     if (response!.status !== 200) throw new Error(`server list returned HTTP ${response!.status}`);
     return parseNetwork(response!.json);
   } catch (error) {
-    throw new ImportError('network', `the game's server list could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    throw importError('network', 'serverList', { detail: said(error) });
   }
 }
 
@@ -355,7 +393,7 @@ export async function readAccount({ transport, direct, deviceId, network, onStep
     deviceId, deviceId2: '', deviceId3: '',
   };
   const u8 = await post(transport, 'game-token', `${network.u8}/user/v1/getToken`, CLIENT_HEADERS, { ...fields, sign: await u8Sign(fields) });
-  if (u8.result !== 0 || typeof u8.token !== 'string') throw new ImportError('game-token', `the game refused the Yostar sign-in (result ${u8.result ?? 'none'})`);
+  if (u8.result !== 0 || typeof u8.token !== 'string') throw importError('game-token', 'tokenRefused', { result: String(u8.result ?? 'none') });
 
   onStep('game-login');
   let version: Record<string, any>;
@@ -367,17 +405,17 @@ export async function readAccount({ transport, direct, deviceId, network, onStep
        With its ETag an unchanged file costs a 304. */
     version = object((await direct(network.hv.replace('{0}', 'Android'), { method: 'GET', headers: {}, cache: 'no-cache' })).json);
   } catch (error) {
-    throw new ImportError('game-login', `the game's version could not be read: ${error instanceof Error ? error.message : String(error)}`);
+    throw importError('game-login', 'version', { detail: said(error) });
   }
   const login = await post(transport, 'game-login', `${network.gs}/account/login`, { ...CLIENT_HEADERS, secret: '', seqnum: '1', uid: String(u8.uid) }, {
     platform: 1, networkVersion: '1', assetsVersion: version.resVersion, clientVersion: version.clientVersion,
     token: u8.token, uid: String(u8.uid), deviceId, deviceId2: '', deviceId3: '',
   });
-  if (login.result !== 0 || typeof login.secret !== 'string') throw new ImportError('game-login', `the game server refused the login (result ${login.result ?? 'none'})`);
+  if (login.result !== 0 || typeof login.secret !== 'string') throw importError('game-login', 'loginRefused', { result: String(login.result ?? 'none') });
 
   onStep('account');
   const data = await post(transport, 'account', `${network.gs}/account/syncData`, { ...CLIENT_HEADERS, secret: login.secret, seqnum: '2', uid: String(login.uid) }, { platform: 1 });
-  if (data.result !== 0 || !data.user) throw new ImportError('account', `the game server sent no account (result ${data.result ?? 'none'})`);
+  if (data.result !== 0 || !data.user) throw importError('account', 'noUser', { result: String(data.result ?? 'none') });
   const user=object(data.user);
   let sequence = 2, replayAvailable = true, socialAvailable = true;
   if(readFriendSlots){
@@ -493,7 +531,7 @@ export function sessionCookie(headers: [string, string][] = []): string | null {
  * Global; JP's and KR's are taken to be the same until an import from each says otherwise.
  */
 export async function readPulls(transport: Transport, server: ServerId, email: string, account: YostarAccount): Promise<PullRow[]> {
-  const fail = (message: string): never => { throw new ImportError('pulls', message); };
+  const fail = (kind: ImportFailure, params: Record<string, string | number> = {}): never => { throw importError('pulls', kind, params); };
   const center = SERVERS[server].accountCenter;
   const site = { Accept: 'application/json, text/plain, */*', Lang: 'en', Origin: center, Referer: `${center}/login` };
   let login: TransportResponse;
@@ -501,21 +539,21 @@ export async function readPulls(transport: Transport, server: ServerId, email: s
     login = await transport(`${center}/api/user/login`, { method: 'POST', headers: { ...site, 'Content-Type': 'application/json' },
       body: JSON.stringify({ channel: 'yostar', token: account.authToken, openId: email, account: email, checkAccount: false }) });
   } catch (error) {
-    return fail(`could not reach the Account Center: ${error instanceof Error ? error.message : String(error)}`);
+    return fail('centerUnreachable', { detail: said(error) });
   }
-  if (login.status < 200 || login.status >= 300) fail(`the Account Center answered HTTP ${login.status}`);
-  const cookie = sessionCookie(login.headers) ?? fail('the Account Center did not sign in (no session)');
+  if (login.status < 200 || login.status >= 300) fail('centerHttp', { status: login.status });
+  const cookie = sessionCookie(login.headers) ?? fail('centerNoSession');
   const rows: PullRow[] = [];
   for (let index = 1; index <= MAX_PULL_PAGES; index++) {
     let page: TransportResponse;
     try {
       page = await transport(`${center}/api/game/gachas?key=ark&index=${index}&size=${PULL_PAGE}`, { method: 'GET', headers: { ...site, Cookie: cookie } });
     } catch (error) {
-      return fail(`the pull history could not be read: ${error instanceof Error ? error.message : String(error)}`);
+      return fail('pullsUnreadable', { detail: said(error) });
     }
-    if (page.status < 200 || page.status >= 300) fail(`the Account Center answered HTTP ${page.status} for the pull history`);
+    if (page.status < 200 || page.status >= 300) fail('pullsHttp', { status: page.status });
     const data = object(object(page.json).data);
-    if (!Array.isArray(data.rows)) fail('the Account Center sent no pull history');
+    if (!Array.isArray(data.rows)) fail('pullsMissing');
     for (const value of data.rows as unknown[]) {
       const row = pullRow(value);
       if (row) rows.push(row);
