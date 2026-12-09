@@ -17,12 +17,16 @@ import { getMusicSelectionCatalogue } from '@/lib/music-guesser/selectionCatalog
 import { selectMusic } from '@/lib/music-guesser/selection';
 import type { MusicGroup } from '@/lib/music-guesser/selection';
 import { useMusicSettings } from '@/lib/music-guesser/useMusicSettings';
-import { ANSWER_MODES } from '@/lib/music-guesser/options';
 import { useSongClip } from '@/lib/music-guesser/useSongClip';
 import { useSongQueue } from '@/lib/music-guesser/useSongQueue';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
+import { MSR_LABEL } from '@/lib/music/songArt';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { serverDate } from '@/lib/time/servers.mjs';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { GAMES_TEXT } from '@/components/minigames/strings';
+import { MUSIC_GUESSER_TEXT } from '@/components/music-guesser/strings';
 import styles from '@/styles/games/song-guesser.module.css';
 
 /** `now` is the request's clock (contentPageClock). Which groups count as released on
@@ -30,6 +34,8 @@ import styles from '@/styles/games/song-guesser.module.css';
 export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[]; groups: MusicGroup[]; now: number }) {
   const asOf = useMemo(() => serverDate(new Date(now)), [now]);
   const router = useRouter();
+  const text = useSiteText(MUSIC_GUESSER_TEXT);
+  const gamesText = useSiteText(GAMES_TEXT);
   const [round, setRound] = useState<Round | null>(null);
   const [roundNumber, setRoundNumber] = useState(0);
   const [randomPoint, setRandomPoint] = useState<number | null>(null);
@@ -37,7 +43,7 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
   const setupScroll = useRef(0);
   const hasRound = Boolean(round);
   const [input, setInput] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<'round.ambiguous' | 'round.alreadyTried' | null>(null);
   const [volume, setVolume] = useState(50);
   const volumeFeedback = useVolumeFeedback(volume);
   const { settings, setSettings, ready } = useMusicSettings(groups);
@@ -55,7 +61,6 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
   const isClipActive = clip.state === 'playing' || clip.state === 'finding';
   const answers = useMemo(() => buildAnswerIndex(eligible, mode), [eligible, mode]);
   const suggestions = useMemo(() => searchAnswers(answers, input), [answers, input]);
-  const rules = ANSWER_MODES.find((item) => item.id === mode)!;
 
   useEffect(() => { pausePlayback(); }, [pausePlayback]);
 
@@ -79,26 +84,26 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
     setRandomPoint(settings.startPosition === 'beginning' ? null : Math.random());
     setRound({ song, attempts: [], clipIndex: 0, status: 'playing' });
     setRoundNumber((number) => number + 1);
-    setInput(''); setNotice('');
+    setInput(''); setNotice(null);
   }
 
   function guess(title: string | null) {
     if (!round || round.status !== 'playing') return;
     if (title !== null && judgeAnswer(answers, round.song, title) === 'ambiguous') {
-      setNotice('That describes more than one track. Add the stage, music role, or version (such as day or night). No guess used.');
+      setNotice('round.ambiguous');
       inputRef.current?.focus(); return;
     }
     const next = makeAttempt(round, title, answers);
-    if (next === round) { setNotice('You already tried that answer. Try another or choose a longer clip.'); return; }
+    if (next === round) { setNotice('round.alreadyTried'); return; }
     if (next.status !== 'playing') clip.stop();
-    setRound(next); setInput(''); setNotice('');
+    setRound(next); setInput(''); setNotice(null);
     if (next.status === 'playing' && window.matchMedia('(min-width: 801px)').matches) inputRef.current?.focus();
   }
 
   function chooseWindow(index: number) {
     if (!round || index === stage) return;
     clip.stop(); setRound(selectClip(round, index));
-    setNotice('');
+    setNotice(null);
   }
 
   function listenToFullSong() {
@@ -109,69 +114,69 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
   }
 
   return <>
-    <PageMeta title="Music Guesser" description="Recognize Arknights music from a short clip. Guess with song titles, artists, characters, events, chapters or stages." path="/games/music-guesser" />
-    <PageHeader eyebrow={<GamesEyebrow />} title="Music Guesser" sub="Name the track from a few seconds of it."
-      actions={<><GameLinks /><Link className={`ghost btn-sm ${styles.libraryLink}`} href="/music" prefetch={false}>Music library</Link></>} />
+    <PageMeta title={gamesText('game.music.name')} description={text('page.description')} path="/games/music-guesser" />
+    <PageHeader eyebrow={<GamesEyebrow />} title={gamesText('game.music.name')} sub={text('page.sub')}
+      actions={<><GameLinks /><Link className={`ghost btn-sm ${styles.libraryLink}`} href="/music" prefetch={false}>{text('page.library')}</Link></>} />
     <main className={styles.page} data-setup={!round}>
       <div hidden={Boolean(round)}><MusicSetup songs={songs} groups={groups} settings={settings} setSettings={setSettings} asOf={asOf} count={eligible.length} ready={ready} start={start} /></div>
-      {round && <section className={styles.console} ref={roundRef} tabIndex={-1} aria-label="Song challenge">
+      {round && <section className={styles.console} ref={roundRef} tabIndex={-1} aria-label={text('round.challenge')}>
           <div className={styles.listen}>
-            <div className={styles.listenHeading}><span>{isOver ? 'Round complete' : `${CLIP_SECONDS[stage]}s clip`}</span><span>{rules.name} · {settings.startPosition === 'beginning' ? 'Beginning' : settings.startPosition === 'middle' ? 'Middle' : 'Random'}</span></div>
-            <button type="button" className={`primary ${styles.play}`} onClick={() => { if (isClipActive) clip.stop(); else { pausePlayback(); void clip.play(); } }} disabled={clip.state === 'loading' || clip.state === 'error'} aria-label={isClipActive ? 'Pause clip' : 'Play clip'}>
+            <div className={styles.listenHeading}><span>{isOver ? text('round.complete') : text('round.clip', { seconds: CLIP_SECONDS[stage] })}</span><span>{text('round.modeStart', { mode: text(`mode.${mode}.name`), start: text(`start.${settings.startPosition}`) })}</span></div>
+            <button type="button" className={`primary ${styles.play}`} onClick={() => { if (isClipActive) clip.stop(); else { pausePlayback(); void clip.play(); } }} disabled={clip.state === 'loading' || clip.state === 'error'} aria-label={text(isClipActive ? 'round.pause' : 'round.play')}>
               <svg viewBox="0 0 32 32" width="32" height="32" fill="currentColor" aria-hidden="true">{isClipActive ? <path d="M8 7h6v18H8zm10 0h6v18h-6z" /> : <path d="m11 6 16 10-16 10z" />}</svg>
             </button>
-            <p className={styles.clipLabel} aria-live="polite">{clip.state === 'loading' ? 'Preparing audio…' : clip.state === 'finding' ? 'Finding the music…' : clip.state === 'playing' ? 'Listening…' : clip.state === 'error' ? 'Audio unavailable' : `Play ${CLIP_SECONDS[stage]}-second clip`}</p>
+            <p className={styles.clipLabel} aria-live="polite">{clip.state === 'loading' ? text('round.preparing') : clip.state === 'finding' ? text('round.finding') : clip.state === 'playing' ? text('round.listening') : clip.state === 'error' ? text('round.unavailable') : text('round.playClip', { seconds: CLIP_SECONDS[stage] })}</p>
             <div className={styles.seekControl}>
-              <input className={styles.seek} type="range" min="0" max={clip.duration} step="0.01" value={clip.progress * clip.duration} disabled={!clip.canSeek} aria-label="Clip position" aria-valuetext={`${(clip.progress * clip.duration).toFixed(1)} of ${clip.duration.toFixed(1)} seconds`} onChange={(event) => clip.seek(Number(event.target.value))} style={{ '--clip-progress': `${clip.progress * 100}%` } as React.CSSProperties} />
-              <div className={styles.seekTimes} aria-hidden="true"><span>{(clip.progress * clip.duration).toFixed(1)}s</span><span>{clip.duration}s</span></div>
+              <input className={styles.seek} type="range" min="0" max={clip.duration} step="0.01" value={clip.progress * clip.duration} disabled={!clip.canSeek} aria-label={text('round.position')} aria-valuetext={text('round.positionValue', { position: (clip.progress * clip.duration).toFixed(1), duration: clip.duration.toFixed(1) })} onChange={(event) => clip.seek(Number(event.target.value))} style={{ '--clip-progress': `${clip.progress * 100}%` } as React.CSSProperties} />
+              <div className={styles.seekTimes} aria-hidden="true"><span>{text('round.seconds', { seconds: (clip.progress * clip.duration).toFixed(1) })}</span><span>{text('round.seconds', { seconds: String(clip.duration) })}</span></div>
             </div>
-            <SegmentedControl className={styles.stages} label="Clip length" value={stage} onChange={chooseWindow}
-              options={CLIP_SECONDS.map((seconds, index) => ({ value: index, label: `${seconds}s`, ariaLabel: `${seconds}-second clip` }))} />
-            {volumeFeedback.output}<label className={styles.volume}>Volume<input type="range" min="0" max="100" value={volume} aria-valuetext={`${volume}%`} {...volumeFeedback.events} onChange={(e) => { setVolume(Number(e.target.value)); volumeFeedback.show(); }} /></label>
-            {clip.error && <div className={styles.error} role="alert"><p>{clip.error}</p>{clip.state === 'error' && <div><button type="button" onClick={clip.retry}>Retry audio</button><button type="button" onClick={start}>Try another song</button></div>}</div>}
+            <SegmentedControl className={styles.stages} label={text('round.clipLength')} value={stage} onChange={chooseWindow}
+              options={CLIP_SECONDS.map((seconds, index) => ({ value: index, label: text('round.seconds', { seconds }), ariaLabel: text('round.clipLengthOption', { seconds }) }))} />
+            {volumeFeedback.output}<label className={styles.volume}>{text('round.volume')}<input type="range" min="0" max="100" value={volume} aria-valuetext={text('round.volumeValue', { volume })} {...volumeFeedback.events} onChange={(e) => { setVolume(Number(e.target.value)); volumeFeedback.show(); }} /></label>
+            {clip.error && <div className={styles.error} role="alert"><p>{text(`error.${clip.error}`)}</p>{clip.state === 'error' && <div><button type="button" onClick={clip.retry}>{text('round.retry')}</button><button type="button" onClick={start}>{text('round.another')}</button></div>}</div>}
           </div>
 
           <div className={styles.answer}>
             <div role="status">
               {isOver && <div className={styles.result} data-won={round.status === 'won'}>
-                <p>{round.status === 'won' ? 'You found it!' : 'The answer is'}</p>
+                <p>{text(round.status === 'won' ? 'round.found' : 'round.answerIs')}</p>
                 <h2>{round.song.altTitle || round.song.title}</h2>
                 {round.song.altTitle && round.song.altTitle !== round.song.title && <p className={styles.originalTitle}>{round.song.title}</p>}
-                {round.status === 'won' && <p>Identified in {round.attempts.length} {round.attempts.length === 1 ? 'guess' : 'guesses'}.</p>}
+                {round.status === 'won' && <p>{text('round.identified', { count: round.attempts.length })}</p>}
                 {round.song.artists?.length ? <p className={styles.connectionResult}>{round.song.artists.join(', ')}</p> : null}
                 {!round.song.connections?.length && round.song.releaseNames?.length ? <p className={styles.connectionResult}>{round.song.releaseNames.join(' · ')}</p> : null}
                 {round.song.connections?.map((connection, index) => <p className={styles.connectionResult} key={index}>{connection.cc ? `${connection.cc.series.toUpperCase()}${connection.cc.number} · ` : ''}{connection.names[0]} · {connection.role}{connection.variant ? ` (${connection.variant})` : ''}{connection.stages?.length ? ` · ${connection.stages[0]}` : ''}</p>)}
-                {round.song.ep && <p className={styles.connectionResult}>{round.song.ep.characters[0]} EP{round.song.ep.variant ? ` ${round.song.ep.variant}` : ''}</p>}
+                {round.song.ep && <p className={styles.connectionResult}>{round.song.ep.variant ? text('round.epVariant', { character: round.song.ep.characters[0], variant: round.song.ep.variant }) : text('round.ep', { character: round.song.ep.characters[0] })}</p>}
                 {round.song.videoId
-                  ? <button type="button" className={`ghost ${styles.fullSong}`} onClick={listenToFullSong}>Listen to the full song</button>
-                  : <a className={`ghost ${styles.fullSong}`} href={`https://monster-siren.hypergryph.com/music/${round.song.id}`} target="_blank" rel="noreferrer">Listen on Monster Siren Records</a>}
-                <button type="button" className={`primary ${styles.action}`} onClick={start}>Next song</button>
+                  ? <button type="button" className={`ghost ${styles.fullSong}`} onClick={listenToFullSong}>{text('round.listenFull')}</button>
+                  : <a className={`ghost ${styles.fullSong}`} href={`https://monster-siren.hypergryph.com/music/${round.song.id}`} target="_blank" rel="noreferrer">{text('round.listenMsr')}</a>}
+                <button type="button" className={`primary ${styles.action}`} onClick={start}>{text('round.next')}</button>
               </div>}
             </div>
             {!isOver && <>
               <form onSubmit={(e) => { e.preventDefault(); if (normalizeTitle(input)) guess(input); }}>
-                <label htmlFor="song-title">Your guess</label>
-                <details className={`${styles.disclosure} ${styles.rules}`}><summary>Accepted answers</summary><p>{rules.help}</p><p>{rules.cc}</p></details>
+                <label htmlFor="song-title">{text('round.yourGuess')}</label>
+                <details className={`${styles.disclosure} ${styles.rules}`}><summary>{text('round.accepted')}</summary><p>{text(`mode.${mode}.help`)}</p><p>{text(`mode.${mode}.cc`)}</p></details>
                 <div className={styles.inputRow}>
-                  <SearchInput id="song-title" inputRef={inputRef} label="Your guess" value={input}
-                    onChange={(value) => { setInput(value); setNotice(''); }} placeholder="Song, artist, character, event…"
+                  <SearchInput id="song-title" inputRef={inputRef} label={text('round.yourGuess')} value={input}
+                    onChange={(value) => { setInput(value); setNotice(null); }} placeholder={text('round.placeholder')}
                     suggestions={suggestions} getKey={(suggestion) => `${suggestion.kind}:${suggestion.value}`}
-                    renderSuggestion={(suggestion) => <span className={styles.suggestion}><strong>{suggestion.label}</strong><span>{suggestion.detail}</span></span>}
-                    onPick={(suggestion) => guess(suggestion.value)} suggestLabel="Matching answers" upward={phone} />
-                  <button type="submit" className={`primary btn-sm ${styles.action}`} disabled={!normalizeTitle(input)}>Guess</button>
+                    renderSuggestion={(suggestion) => <span className={styles.suggestion}><strong>{suggestion.label}</strong><span>{suggestion.original ? text('suggestion.titleOf', { title: suggestion.original }) : text(`suggestion.${suggestion.detail}`)}</span></span>}
+                    onPick={(suggestion) => guess(suggestion.value)} suggestLabel={text('round.matching')} upward={phone} />
+                  <button type="submit" className={`primary btn-sm ${styles.action}`} disabled={!normalizeTitle(input)}>{text('round.guess')}</button>
                 </div>
-                <p className={styles.notice} role="status">{notice || (input && !suggestions.length ? 'No suggestions. You can still submit your answer.' : '')}</p>
+                <p className={styles.notice} role="status">{notice ? text(notice) : input && !suggestions.length ? text('round.noSuggestions') : ''}</p>
               </form>
-              <button type="button" className={styles.skip} disabled={stage === CLIP_SECONDS.length - 1} onClick={() => chooseWindow(stage + 1)}>{stage < CLIP_SECONDS.length - 1 ? `More music · ${CLIP_SECONDS[stage + 1]}s` : 'Full 30s clip'}</button>
+              <button type="button" className={styles.skip} disabled={stage === CLIP_SECONDS.length - 1} onClick={() => chooseWindow(stage + 1)}>{stage < CLIP_SECONDS.length - 1 ? text('round.more', { seconds: CLIP_SECONDS[stage + 1] }) : text('round.full')}</button>
             </>}
-            <div className={styles.history} aria-live="polite">{round.attempts.length > 0 && <><h3>Your guesses</h3><ol>{round.attempts.map((attempt, index) => <li key={index} data-outcome={attempt.correct ? 'correct' : 'incorrect'}><span>{attempt.title}</span><span>{attempt.correct ? 'Correct' : 'Incorrect'} · {attempt.seconds}s</span></li>)}</ol></>}</div>
+            <div className={styles.history} aria-live="polite">{round.attempts.length > 0 && <><h3>{text('round.guesses')}</h3><ol>{round.attempts.map((attempt, index) => <li key={index} data-outcome={attempt.correct ? 'correct' : 'incorrect'}><span>{attempt.title}</span><span>{text(attempt.correct ? 'round.correct' : 'round.incorrect', { seconds: attempt.seconds })}</span></li>)}</ol></>}</div>
             <div className={styles.roundActions}>
-              {!isOver && <button type="button" className="ghost btn-sm" onClick={() => { clip.stop(); setRound({ ...round, status: 'revealed' }); }}>Give up and reveal answer</button>}
-              <button type="button" className="ghost btn-sm" onClick={() => { clip.stop(); setRound(null); setInput(''); setNotice(''); }}>Change selection</button>
+              {!isOver && <button type="button" className="ghost btn-sm" onClick={() => { clip.stop(); setRound({ ...round, status: 'revealed' }); }}>{text('round.giveUp')}</button>}
+              <button type="button" className="ghost btn-sm" onClick={() => { clip.stop(); setRound(null); setInput(''); setNotice(null); }}>{text('round.changeSelection')}</button>
             </div>
           </div>
       </section>}
-      <p className={styles.footer}>Audio from <a href="https://monster-siren.hypergryph.com/" target="_blank" rel="noreferrer">Monster Siren Records</a>.</p>
+      <p className={styles.footer}>{withSlots(text('page.footer', { link: slot('link') }), { link: <a href="https://monster-siren.hypergryph.com/" target="_blank" rel="noreferrer">{MSR_LABEL}</a> })}</p>
     </main>
   </>;
 }

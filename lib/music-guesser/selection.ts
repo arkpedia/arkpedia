@@ -1,14 +1,12 @@
 import { normalizeTitle } from './game';
 import type { AnswerMode, ClipStartPosition, SongChoice, SongConnection } from './game';
 
-export const MUSIC_CATEGORIES = [
-  ['events', 'Events'], ['mini', 'Mini-events'], ['story', 'Main story'],
-  ['cc', 'Contingency Contract'], ['eps', 'Character EPs'], ['other', 'Other releases'],
-] as const;
+/** The selection's categories, in order; the page words each by id (components/music-guesser/strings.ts `category.<id>`). */
+export const MUSIC_CATEGORIES = ['events', 'mini', 'story', 'cc', 'eps', 'other'] as const;
 export interface MusicGroup {
   id: string;
   name: string;
-  kind: typeof MUSIC_CATEGORIES[number][0];
+  kind: typeof MUSIC_CATEGORIES[number];
   search?: string;
   // Undefined: non-game release, outside the CN event filter. Null: no
   // confirmed Global release. Dates are confirmed calendar release dates.

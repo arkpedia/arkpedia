@@ -77,7 +77,10 @@ export function getMusicCoverage(songs: SongChoice[]): { events: string[]; vigne
   };
 }
 
-export interface AnswerSuggestion { value: string; label: string; detail: string; keys: string[]; kind: 'title' | 'character' | 'event' | 'artist' | 'connection' }
+/** What kind of answer a suggestion is, which the page words (components/music-guesser/strings.ts `suggestion.*`). */
+type SuggestionDetail = 'title' | 'release' | 'artist' | 'character' | 'ep' | 'chapter' | 'event' | 'storyConnection' | 'eventConnection' | 'stage';
+/** `value` and `label` are answers the game matches in English; `original` is a track's original title. */
+export interface AnswerSuggestion { value: string; label: string; detail: SuggestionDetail; original?: string; keys: string[]; kind: 'title' | 'character' | 'event' | 'artist' | 'connection' }
 export interface AnswerIndex {
   mode: AnswerMode;
   artists: Map<string, Set<string>>;
@@ -111,18 +114,18 @@ export function buildAnswerIndex(songs: SongChoice[], mode: AnswerMode): AnswerI
   for (const song of songs) {
     const titles = [song.title, song.altTitle, ...(song.titleAliases || [])].filter((title): title is string => Boolean(title));
     for (const title of titles) add(index.titles, normalizeTitle(title), song.id);
-    suggest({ value: song.title, label: song.altTitle || song.title, detail: song.altTitle && song.altTitle !== song.title ? `Track title · ${song.title}` : 'Track title', keys: titles.map(normalizeTitle), kind: 'title' });
+    suggest({ value: song.title, label: song.altTitle || song.title, detail: 'title', ...(song.altTitle && song.altTitle !== song.title ? { original: song.title } : {}), keys: titles.map(normalizeTitle), kind: 'title' });
     if (mode === 'titles') continue;
     if (mode === 'all') {
       for (const name of song.releaseNames || []) {
         const key = normalizeConnection(name);
         add(index.connections, key, song.id);
-        suggest({ value: name, label: name, detail: 'Event / release', keys: [key], kind: 'event' });
+        suggest({ value: name, label: name, detail: 'release', keys: [key], kind: 'event' });
       }
       for (const artist of song.artists || []) {
         const key = normalizeTitle(artist);
         add(index.artists, key, song.id);
-        suggest({ value: artist, label: artist, detail: 'Artist / composer', keys: [key], kind: 'artist' });
+        suggest({ value: artist, label: artist, detail: 'artist', keys: [key], kind: 'artist' });
       }
     }
     if ((mode === 'characters' || mode === 'all') && song.ep) {
@@ -130,13 +133,13 @@ export function buildAnswerIndex(songs: SongChoice[], mode: AnswerMode): AnswerI
         if (mode === 'all') {
           const key = normalizeConnection(character);
           add(index.connections, key, song.id);
-          suggest({ value: character, label: character, detail: 'Character', keys: [key], kind: 'character' });
+          suggest({ value: character, label: character, detail: 'character', keys: [key], kind: 'character' });
         }
         const label = `${character} EP${song.ep.variant ? ` ${song.ep.variant}` : ''}`;
         const keys = [normalizeConnection(label)];
         if (song.ep.variant) keys.push(normalizeConnection(`${character} ${song.ep.variant} EP`));
         for (const key of keys) add(index.connections, key, song.id);
-        suggest({ value: label, label, detail: 'Character EP', keys, kind: 'connection' });
+        suggest({ value: label, label, detail: 'ep', keys, kind: 'connection' });
       }
     }
     for (const connection of song.connections || []) {
@@ -155,8 +158,8 @@ export function buildAnswerIndex(songs: SongChoice[], mode: AnswerMode): AnswerI
       for (const subject of subjects) {
         if (mode === 'all') {
           const item = { value: subject, label: subject, keys: [normalizeConnection(subject)] };
-          if (eventSubjects.has(subject)) suggest({ ...item, detail: connection.chapter !== undefined ? 'Chapter' : 'Event', kind: 'event' });
-          if (!connection.cc && connection.characters.includes(subject)) suggest({ ...item, detail: 'Character', kind: 'character' });
+          if (eventSubjects.has(subject)) suggest({ ...item, detail: connection.chapter !== undefined ? 'chapter' : 'event', kind: 'event' });
+          if (!connection.cc && connection.characters.includes(subject)) suggest({ ...item, detail: 'character', kind: 'character' });
         }
         // Index broad and qualified answers against every matching recording.
         register(`${subject} theme`);
@@ -169,7 +172,7 @@ export function buildAnswerIndex(songs: SongChoice[], mode: AnswerMode): AnswerI
         }
         const label = `${subject} ${connection.role} theme${connection.variant ? ` (${connection.variant})` : ''}`;
         const keys = ROLE_ALIASES[connection.role].flatMap((role) => [normalizeConnection(`${subject} ${role} ${connection.variant || ''}`), normalizeConnection(`${subject} ${connection.variant || ''} ${role}`)]);
-        suggest({ value: label, label, detail: connection.chapter !== undefined ? 'Main story connection' : 'Event or character connection', keys, kind: 'connection' });
+        suggest({ value: label, label, detail: connection.chapter !== undefined ? 'storyConnection' : 'eventConnection', keys, kind: 'connection' });
         for (const stage of connection.stages || []) {
           register(`${subject} ${stage}`); register(`${subject} stage ${stage}`);
           for (const role of ROLE_ALIASES[connection.role]) register(`${subject} ${role} ${stage}`);
@@ -177,7 +180,7 @@ export function buildAnswerIndex(songs: SongChoice[], mode: AnswerMode): AnswerI
       }
       for (const stage of connection.stages || []) {
         register(stage); register(`stage ${stage}`);
-        suggest({ value: stage, label: `${stage} theme`, detail: 'Stage connection', keys: [normalizeConnection(stage)], kind: 'connection' });
+        suggest({ value: stage, label: `${stage} theme`, detail: 'stage', keys: [normalizeConnection(stage)], kind: 'connection' });
       }
     }
   }
