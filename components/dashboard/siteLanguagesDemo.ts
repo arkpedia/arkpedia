@@ -5,21 +5,20 @@ import { applyEdits, effectiveMessages, languageRows, languageSummary, plannedEd
 import { STARTER_LANGUAGES } from '@/lib/i18n/languages';
 
 const ACTOR = 'sample-editor';
-/** The bundled AI translations, loaded only when the sample's Languages view is opened. */
-const STARTERS: Record<string, () => Promise<{ default: Record<string, string> }>> = {
-  ja: () => import('@/lib/i18n/starter/ja.json'),
-  ko: () => import('@/lib/i18n/starter/ko.json'),
-  'zh-CN': () => import('@/lib/i18n/starter/zh-CN.json'),
-  'zh-TW': () => import('@/lib/i18n/starter/zh-TW.json'),
-  fr: () => import('@/lib/i18n/starter/fr.json'),
-  ru: () => import('@/lib/i18n/starter/ru.json'),
-};
+/** The shipped AI translations, fetched from the site's static files (public/_starter-packs,
+ *  scripts/build/ship-tables.mjs) only when the sample's Languages view is opened: never
+ *  imported, which would compile them into the server too. */
+async function shipped(code: string): Promise<Record<string, string>> {
+  const response = await fetch(`/_starter-packs/${code}.json`);
+  if (!response.ok) throw new Error(`/_starter-packs/${code}.json: HTTP ${response.status}`);
+  return await response.json() as Record<string, string>;
+}
 
 /**
  * Admin Preview's languages, kept in the tab and run on the same rules as the account
  * database's (lib/i18n/languageModel.ts): what is refused there is refused here.
  */
-const bundled = async (code: string) => (await STARTERS[code]?.())?.default;
+const bundled = async (code: string) => (STARTER_LANGUAGES.includes(code) ? shipped(code) : undefined);
 
 /** `load` reads one AI translation. A browser spec passes its own, since it runs this store
  *  outside the bundler, where a JSON file is not imported this way. */
