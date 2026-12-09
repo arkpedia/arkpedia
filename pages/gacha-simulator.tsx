@@ -16,7 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { bundledSimulatorCatalogue } from '@/lib/gacha/catalogueServer';
-import { getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, simulatorBannerConfig } from '@/lib/gacha/realGachaBanners';
+import { getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, simulatorBannerConfig, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { OperatorSeries } from '@/lib/operators/operatorSeries';
@@ -559,6 +559,11 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     return pool.map((p) => ({ item: p.item, weight: p.weight / total }));
   }, [banner]);
 
+  const otherAvailableSixStars = useMemo(
+    () => (banner ? visibleOtherSixStars(banner, howToObtainLookup, state.obtainedCounts) : []),
+    [banner, howToObtainLookup, state.obtainedCounts],
+  );
+
   const stats = useMemo(() => {
     const counts = { 6: 0, 5: 0, 4: 0, 3: 0 };
     state.history.forEach((item) => {
@@ -1062,16 +1067,10 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       })}
                       </div>
                     </>}
-                    {banner.otherSixStarPool.some(item => (banner.type === 'limited' && howToObtainLookup[item.name]?.Limited === 'Yes' && state.pullCount === 0) || state.obtainedCounts[item.name]) && <>
+                    {otherAvailableSixStars.length > 0 && <>
                       <h3 style={{ marginTop: 16, marginBottom: 8 }}>{say('roster.other')}</h3>
                       <div className="gacha-featured-row">
-                      {banner.otherSixStarPool
-                        .filter((item) => {
-                          const isLimited = banner.type === 'limited' && howToObtainLookup[item.name]?.Limited === 'Yes';
-                          if (isLimited) return state.pullCount === 0 || state.obtainedCounts[item.name];
-                          return state.obtainedCounts[item.name];
-                        })
-                        .map((item) => {
+                      {otherAvailableSixStars.map((item) => {
                         const pct = sixStarOdds.find((o) => o.item?.name === item.name);
                         const isLimited = howToObtainLookup[item.name]?.Limited === 'Yes';
                         return (

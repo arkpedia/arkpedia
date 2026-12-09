@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fixture from './fixtures/gacha-release.json';
 import { doPulls, fiveStarWeightedPool, simulatorPullable, sixStarWeightedPool } from '../../lib/gacha/gachaEngine';
-import { buildRealBannerConfig, getMechanicType, simulatorBannerConfig } from '../../lib/gacha/realGachaBanners';
+import { buildRealBannerConfig, getMechanicType, simulatorBannerConfig, visibleOtherSixStars } from '../../lib/gacha/realGachaBanners';
 import { createInitialState, type BannerConfig, type GachaItem } from '../../lib/gacha/gachaTypes';
 import type { GachaIconPools } from '../../lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
@@ -364,4 +364,62 @@ test('the Limited free copy and single-featured protection respect their regiona
   assert.equal(threshold.items[0].isFeatured, false);
   assert.equal(pullSix(after, threshold.state).items[0].featuredGuaranteeEvent, 'guarantee');
   assert.equal(pullSix(before, threshold.state).items[0].isFeatured, false);
+});
+
+test('Other available operators stays visible after pulls with or without an off-rate 6★', () => {
+  const limited = simulated('[Celebration] Sealed With Time');
+  const otherLimitedNames = limited.otherSixStarPool
+    .filter((item) => props.howToObtainLookup[item.name]?.Limited === 'Yes')
+    .map((item) => item.name);
+  const offRateStandard = limited.otherSixStarPool.find((item) => props.howToObtainLookup[item.name]?.Limited !== 'Yes');
+  assert.ok(otherLimitedNames.length > 0, 'fixture limited banner should have other limited 6★ in otherSixStarPool');
+  assert.ok(offRateStandard, 'fixture limited banner should have non-limited 6★ in otherSixStarPool');
+
+  // Before pulls: non-rate-up limited operators are shown.
+  const initialState = createInitialState();
+  assert.deepEqual(
+    visibleOtherSixStars(limited, props.howToObtainLookup, initialState.obtainedCounts).map((item) => item.name),
+    otherLimitedNames,
+  );
+
+  // After pulls with no off-rate 6★ (e.g. only 3★ pulls): other limited operators must stay visible.
+  const noOffRate = scripted(() => 0.99, () => doPulls(limited, initialState, 10));
+  assert.equal(noOffRate.state.pullCount, 10);
+  assert.deepEqual(
+    visibleOtherSixStars(limited, props.howToObtainLookup, noOffRate.state.obtainedCounts).map((item) => item.name),
+    otherLimitedNames,
+  );
+
+  // After pulls with an off-rate standard 6★: both other limited operators and the pulled off-rate are visible.
+  const withStandardOffRate = {
+    ...noOffRate.state.obtainedCounts,
+    [offRateStandard.name]: 1,
+  };
+  const visibleAfterStandard = visibleOtherSixStars(limited, props.howToObtainLookup, withStandardOffRate).map((item) => item.name);
+  for (const name of otherLimitedNames) {
+    assert.ok(visibleAfterStandard.includes(name), `${name} should stay visible after pulling a standard off-rate`);
+  }
+  assert.ok(visibleAfterStandard.includes(offRateStandard.name), 'pulled standard off-rate should appear');
+  assert.equal(visibleAfterStandard.length, otherLimitedNames.length + 1);
+
+  // After pulls with an off-rate limited 6★: all other limited operators remain visible without duplication.
+  const withLimitedOffRate = {
+    ...noOffRate.state.obtainedCounts,
+    [otherLimitedNames[0]]: 2,
+  };
+  assert.deepEqual(
+    visibleOtherSixStars(limited, props.howToObtainLookup, withLimitedOffRate).map((item) => item.name),
+    otherLimitedNames,
+  );
+
+  // Non-limited banner: empty before pulls and after pulls without an off-rate; shows only pulled off-rates.
+  const standard = simulated('Rage of The Many');
+  const standardOffRate = standard.otherSixStarPool[0];
+  assert.ok(standardOffRate, 'fixture featured banner should have off-rate 6★ operators');
+  assert.deepEqual(visibleOtherSixStars(standard, props.howToObtainLookup, {}), []);
+  assert.deepEqual(visibleOtherSixStars(standard, props.howToObtainLookup, { [standard.sixStarFeatured[0].name]: 1 }), []);
+  assert.deepEqual(
+    visibleOtherSixStars(standard, props.howToObtainLookup, { [standardOffRate.name]: 1 }).map((item) => item.name),
+    [standardOffRate.name],
+  );
 });
