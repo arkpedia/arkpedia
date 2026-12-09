@@ -268,9 +268,13 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     const empty = await call(languages as Handler, 'GET', {}, undefined, signed);
     assert.deepEqual([empty.status, empty.body.available, empty.body.languages, empty.body.messages], [200, true, [], messages.length]);
 
+    // The AI packs may lag the English (text moves onto the layer first), so what a starter
+    // fill lays down is what each pack holds, not every message.
+    const held = (code: string) => { const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>; return messages.filter(message => message.key in pack).length; };
+    const jaHeld = held('ja'), koHeld = held('ko');
     const added = await post({ action: 'add', ...japanese, starter: true });
     assert.equal(added.status, 201);
-    assert.deepEqual([added.body.language.status, added.body.language.progress.unchecked, added.body.language.progress.reviewed], ['hidden', messages.length, 0]);
+    assert.deepEqual([added.body.language.status, added.body.language.progress.unchecked, added.body.language.progress.reviewed], ['hidden', jaHeld, 0]);
     assert.equal(added.body.language.editor, 'editor@example.org');
     assert.equal((await post({ action: 'add', ...japanese })).status, 409);
     assert.equal((await post({ action: 'add', ...japanese, code: 'en' })).status, 400);
@@ -292,7 +296,7 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     assert.equal((await call(siteText as Handler, 'GET', { lang: 'ja', preview: '1' })).body.messages[key], '手で直した');
     const live = await post({ action: 'update', language: { ...preview.body.language, status: 'live' } });
     const pack = await call(siteText as Handler, 'GET', { lang: 'ja' });
-    assert.deepEqual([live.status, pack.status, pack.body.lang, pack.body.name, Object.keys(pack.body.messages).length], [200, 200, 'ja', '日本語', messages.length]);
+    assert.deepEqual([live.status, pack.status, pack.body.lang, pack.body.name, Object.keys(pack.body.messages).length], [200, 200, 'ja', '日本語', jaHeld]);
     assert.deepEqual((await readLiveLanguages(db)).map(language => language.code), ['ja']);
 
     const imported = await post({ action: 'import', code: 'ja', as: 'reviewed', entries: { [messages[1].key]: '取り込み', 'no:such.key': 'x' } });
@@ -314,11 +318,11 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     assert.deepEqual([korean.status, korean.body.language.progress.missing], [201, messages.length]);
     await post({ action: 'save', code: 'ko', edits: [{ key, value: '손으로 쓴 번역', reviewed: true }] });
     const filled = await post({ action: 'fill', code: 'ko' });
-    assert.deepEqual([filled.status, filled.body.stored, filled.body.kept, filled.body.refused.length], [200, messages.length - 1, 1, 0]);
-    assert.deepEqual([filled.body.language.progress.missing, filled.body.language.progress.reviewed, filled.body.language.progress.unchecked], [0, 1, messages.length - 1]);
+    assert.deepEqual([filled.status, filled.body.stored, filled.body.kept, filled.body.refused.length], [200, koHeld - 1, 1, 0]);
+    assert.deepEqual([filled.body.language.progress.missing, filled.body.language.progress.reviewed, filled.body.language.progress.unchecked], [messages.length - koHeld, 1, koHeld - 1]);
     assert.equal(filled.body.rows.find((row: { key: string }) => row.key === key).value, '손으로 쓴 번역');
     const again = await post({ action: 'fill', code: 'ko' });
-    assert.deepEqual([again.status, again.body.stored, again.body.kept], [200, 0, messages.length]);
+    assert.deepEqual([again.status, again.body.stored, again.body.kept], [200, 0, koHeld]);
     const polish = await post({ action: 'add', code: 'pl', name: 'Polish', nativeName: 'Polski' });
     assert.equal((await post({ action: 'fill', code: 'pl' })).status, 400, 'no AI translation is shipped for Polish');
     assert.equal((await post({ action: 'fill', code: 'xx' })).status, 400);
