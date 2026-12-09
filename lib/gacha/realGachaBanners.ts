@@ -445,3 +445,17 @@ export function simulatorBannerConfig(
     threeStarPool: eligibleThree,
   };
 }
+
+/** Other 6★ operators shown in the simulator's "Other available operators" roster group:
+ *  on Limited banners, non-rate-up Limited operators in the pool stay visible before and
+ *  after pulls; any off-rate 6★ that has been pulled is also shown. */
+export function visibleOtherSixStars(
+  banner: Pick<BannerConfig, 'type' | 'otherSixStarPool'>,
+  howToObtainLookup: HowToObtainLookup,
+  obtainedCounts: Record<string, number>,
+): GachaItem[] {
+  return banner.otherSixStarPool.filter((item) => {
+    const isLimited = banner.type === 'limited' && howToObtainLookup[item.name]?.Limited === 'Yes';
+    return isLimited || Boolean(obtainedCounts[item.name]);
+  });
+}
