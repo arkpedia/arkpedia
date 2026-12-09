@@ -10,6 +10,7 @@ import type { BaseAssignments, SlotAssignment } from '../../lib/base/baseTypes';
 import groups from '../../data/base-group-rosters.json';
 import slots from '../../data/base-skill-slots.json';
 import recipes from '../../data/base-workshop-recipes.json';
+import { baseEnglish } from '../../lib/base/note';
 
 // Expected values come from building_data (EN gamedata excel), not from the code under test:
 // manufactData.phases[2].outputCapacity 54, Tactical Battle Record 5 capacity and 3 h,
@@ -82,7 +83,7 @@ test('Fiammetta placed at full Morale after an exhausted operator swaps Morale w
   assert.equal(r.moraleTrace.Fiammetta[0].morale, 0);
   near(r.moraleTrace.Fiammetta.find(p => p.morale === 12)!.time, 6);
   near(r.moraleTrace.Fiammetta.find(p => p.morale === 24)!.time, 12);
-  assert(r.caveats.some(c => c.includes('Communal Suffering')));
+  assert(r.caveats.some(c => baseEnglish(c).includes('Communal Suffering')));
   // Staying seated does not repeat the swap; an explicit re-seat does.
   const stay = simulateBase({ base, loginInterval: 12, fixedCycles: 2, initialMorale: { Adnachiel: 0, Fiammetta: 24 }, shifts: [shift(dorm)] });
   assert.equal(stay.events.filter(e => e.kind === 'fiammettaSwap').length, 0);
@@ -118,8 +119,8 @@ test('one shift held for two logins only collects at the second, and the cycle c
 
 test('a shift that places an operator twice or staffs a missing room is reported', () => {
   const r = simulateBase({ base, loginInterval: 12, fixedCycles: 1, shifts: [shift({ [factory]: [plain('Adnachiel')], dormitory1: [plain('Adnachiel')], nowhere: [plain('Orchid')] })] });
-  assert(r.warnings.some(w => w.includes('places Adnachiel twice')));
-  assert(r.warnings.some(w => w.includes('nowhere')));
+  assert(r.warnings.some(w => baseEnglish(w).includes('places Adnachiel twice')));
+  assert(r.warnings.some(w => baseEnglish(w).includes('nowhere')));
 });
 
 test('an exhausted worker stays placed but stops adding the 1% base productivity; a room with nobody working produces nothing', () => {

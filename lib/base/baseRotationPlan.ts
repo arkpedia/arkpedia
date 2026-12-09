@@ -1,5 +1,6 @@
 import type { SavedBasePreset } from './baseSavedPresets';
 import { getFacilities } from './baseConfig';
+import { said, noteId, type BaseNote } from './note';
 export const BASE_ROTATION_PLAN_KEY = 'baseRotationPlan_v1';
 export interface BaseShift { id: string; presetId: string; hours: number }
 export interface BaseRotationPlan { version: 1; startHour: number; shifts: BaseShift[]; externalGold?: number }
@@ -12,7 +13,7 @@ export function readRotationPlan(value: unknown): BaseRotationPlan {
 export interface RotationStage {
   shiftId: string; name: string; start: number; end: number;
   working: string[]; resting: string[]; changed: number;
-  warnings: string[]; moraleAfter: Record<string, number>;
+  warnings: BaseNote[]; moraleAfter: Record<string, number>;
 }
 /** Two cycles, so an apparently safe first pass cannot hide an exhausted return shift.
  * Rates are a captured estimate from each saved setup, not a chronological game engine.
@@ -22,10 +23,11 @@ export function analyzeRotation(plan: BaseRotationPlan, presets: SavedBasePreset
   const baseline = presets.find(p => p.id === plan.shifts[0]?.presetId);
   let time = 0, previous: Record<string, string> = {};
   for (let cycle = 0; cycle < 2; cycle++) for (const shift of plan.shifts) {
-    const preset = presets.find(p => p.id === shift.presetId), warnings = new Set<string>();
+    const preset = presets.find(p => p.id === shift.presetId), warnings = new Map<string, BaseNote>();
+    const warn = (line: BaseNote) => { warnings.set(noteId(line), line); };
     const working: string[] = [], resting: string[] = [], placed: Record<string, string> = {};
-    if (!preset) warnings.add('This saved setup was deleted. Choose another setup.');
-    if (preset && baseline && getFacilities(preset.productionSpots, preset.facilityLevels).some(f => { const first = getFacilities(baseline.productionSpots, baseline.facilityLevels).find(room => room.id === f.id); return first?.kind !== f.kind || first?.level !== f.level; })) warnings.add('This shift changes room types or levels. Use the same layout for a staffing rotation.');
+    if (!preset) warn(said('rotation.setupDeleted'));
+    if (preset && baseline && getFacilities(preset.productionSpots, preset.facilityLevels).some(f => { const first = getFacilities(baseline.productionSpots, baseline.facilityLevels).find(room => room.id === f.id); return first?.kind !== f.kind || first?.level !== f.level; })) warn(said('rotation.layoutChanged'));
     // Seed the whole shift before asking the calculator for its cross-room rates.
     if (preset) for (const slots of Object.values(preset.assignments)) for (const slot of slots) {
       if (slot && morale[slot.operatorName] === undefined) morale[slot.operatorName] = slot.morale ?? 24;
@@ -34,19 +36,19 @@ export function analyzeRotation(plan: BaseRotationPlan, presets: SavedBasePreset
     if (preset) for (const f of getFacilities(preset.productionSpots, preset.facilityLevels)) for (const s of preset.assignments[f.id] ?? []) {
       if (!s) continue;
       const name = s.operatorName;
-      if (placed[name]) { warnings.add(`${name} is assigned twice.`); continue; }
+      if (placed[name]) { warn(said('rotation.assignedTwice', { name })); continue; }
       placed[name] = f.id;
-      if (owned && !owned.has(name)) warnings.add(`${name} is not in the imported roster.`);
+      if (owned && !owned.has(name)) warn(said('rotation.notInRoster', { name }));
       (f.kind === 'dormitory' ? resting : working).push(name);
       if (morale[name] === undefined) morale[name] = s.morale ?? 24;
       if (f.kind === 'workshop') continue;
       const rate = rates?.[name];
-      if (rate === undefined) { warnings.add('Morale rates are missing. Load and update this saved setup.'); continue; }
-      if (rate > 0 && morale[name] < rate * shift.hours - 0.0001) warnings.add(`${name} reaches 0 Morale after ${(morale[name] / rate).toFixed(1)}h.`);
+      if (rate === undefined) { warn(said('rotation.ratesMissing')); continue; }
+      if (rate > 0 && morale[name] < rate * shift.hours - 0.0001) warn(said('rotation.exhausted', { name, hours: (morale[name] / rate).toFixed(1) }));
       morale[name] = Math.min(24, Math.max(0, morale[name] - rate * shift.hours));
     }
     const changed = Object.keys({ ...previous, ...placed }).filter(name => previous[name] !== placed[name]).length;
-    stages.push({ shiftId: shift.id, name: preset?.name ?? 'Missing setup', start: time, end: time + shift.hours, working, resting, changed, warnings: [...warnings], moraleAfter: { ...morale } });
+    stages.push({ shiftId: shift.id, name: preset?.name ?? 'Missing setup', start: time, end: time + shift.hours, working, resting, changed, warnings: [...warnings.values()], moraleAfter: { ...morale } });
     previous = placed; time += shift.hours;
   }
   return stages;

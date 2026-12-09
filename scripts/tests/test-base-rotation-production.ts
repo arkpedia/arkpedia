@@ -7,6 +7,7 @@ import { defaultProductionSpots, getFacilities } from '../../lib/base/baseConfig
 import type { SavedBasePreset } from '../../lib/base/baseSavedPresets';
 import type { BaseRotationPlan } from '../../lib/base/baseRotationPlan';
 import { buildSheetCase, sheetCases } from './helpers/baseCombinationCases';
+import { baseEnglish } from '../../lib/base/note';
 
 const input = buildSheetCase(sheetCases[0]).input;
 function preset(id: string, worker = 'FEater', resting = 'Spot'): SavedBasePreset {
@@ -29,7 +30,7 @@ test('rotation weights complete saved bases by duration, normalizes a non-24h cy
   assert(result.totals);
   near(result.totals.dailyExpGreen, direct.perDay.exp);
   assert.equal(result.stages.length, 2);
-  assert(result.stages.every(s => !s.warnings.some(w => w.includes('rates are missing'))));
+  assert(result.stages.every(s => !s.warnings.some(w => baseEnglish(w).includes('rates are missing'))));
   assert(result.stages[1].moraleAfter.FEater === 24);
   assert.equal(result.totals.dailyGoldWorthGreen, 0);
 });
@@ -38,7 +39,7 @@ test('rotation carries exhaustion into the repeating cycle instead of refreshing
   const p = { ...preset('A'), assignments: { prod2: [{ operatorName: 'FEater', eliteLevel: 'Elite 2', morale: 24 }] } };
   const result = calculateRotation(input, { ...plan, shifts: [{ ...plan.shifts[0], hours: 24 }] }, [p], 24);
   assert.equal(result.totals!.dailyExpGreen, 0);
-  assert(result.stages[0].warnings.some(w => w.includes('0 Morale')));
+  assert(result.stages[0].warnings.some(w => baseEnglish(w).includes('0 Morale')));
   assert.equal(result.stages[0].moraleAfter.FEater, 0);
 });
 
@@ -65,7 +66,7 @@ test('rotation reports incomplete or incompatible shifts instead of substituting
   const incompatible = { ...preset('B'), facilityLevels: { prod2: 2 } };
   const result = calculateRotation(input, plan, [preset('A'), incompatible], 24);
   assert.equal(result.totals, null);
-  assert.match(result.problem!, /same room types and levels/);
+  assert.match(baseEnglish(result.problem!), /same room types and levels/);
 });
 
 test('fractional shifts collect at their real boundary without rounding their duration', () => {

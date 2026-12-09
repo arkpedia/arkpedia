@@ -4,6 +4,7 @@ import { analyzeRotation, type BaseRotationPlan } from './baseRotationPlan';
 import type { SavedBasePreset } from './baseSavedPresets';
 import { simulateBase } from './baseSimulation';
 import { sustainableOutput } from './baseOptimizer';
+import { said, type BaseNote } from './note';
 
 const TOTAL_KEYS = [
   'dailyExpGreen', 'dailyExpRed', 'dailyGoldMadeGreen', 'dailyGoldMadeRed',
@@ -20,8 +21,8 @@ export function calculateRotation(input: Pick<BaseCalculationInput, 'operators' 
   const duration = plan.shifts.reduce((n, s) => n + s.hours, 0);
   const saved = plan.shifts.map(s => presets.find(p => p.id === s.presetId));
   const diagnosticStages = analyzeRotation(plan, presets, initialMorale, owned);
-  const incompatible = diagnosticStages.some(s => s.warnings.some(w => w.includes('same layout')));
-  const problem = !duration ? 'Add saved shifts in Rotation to calculate their output.' : saved.some(p => !p) ? 'Choose an existing preset for every rotation shift.' : incompatible ? 'Use the same room types and levels in every rotation shift.' : null;
+  const incompatible = diagnosticStages.some(s => s.warnings.some(w => w.key === 'rotation.layoutChanged'));
+  const problem: BaseNote | null = !duration ? said('rotation.noShifts') : saved.some(p => !p) ? said('rotation.missingPreset') : incompatible ? said('rotation.sameLayout') : null;
   if (problem) return { totals: null, stages: diagnosticStages, problem };
   const first = saved[0]!;
   const facilities = getFacilities(first.productionSpots, first.facilityLevels);
@@ -37,7 +38,7 @@ export function calculateRotation(input: Pick<BaseCalculationInput, 'operators' 
   totals.dailyGoldSoldGreen = totals.dailyGoldSoldRed = output.goldSold;
   totals.dailyGoldWorthGreen = totals.dailyGoldWorthRed = output.lmd;
   const stages = diagnosticStages.slice(0, plan.shifts.length).map(stage => ({ ...stage,
-    warnings: [...stage.warnings.filter(w => !w.includes('rates are missing') && !w.includes('0 Morale after')),
+    warnings: [...stage.warnings.filter(w => w.key !== 'rotation.ratesMissing' && w.key !== 'rotation.exhausted'),
       ...simulation.events.filter(e => e.kind === 'exhausted' && e.time >= stage.start && e.time < stage.end).map(e => e.detail)],
     moraleAfter: Object.fromEntries(Object.entries(simulation.moraleTrace).map(([name, trace]) => [name, [...trace].reverse().find(p => p.time <= stage.end + 1e-8)?.morale ?? 24])),
   }));

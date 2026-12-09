@@ -2,6 +2,7 @@ import { calculateBase, type BaseCalculationInput, type RoomDailyOutput } from '
 import { activeBaseSkills } from './activeBaseSkills';
 import { hasNamedSkill } from './specialSkillKeys';
 import type { BaseAssignments, FactoryProducts, SlotAssignment } from './baseTypes';
+import { said, noteId, type BaseNote } from './note';
 
 /**
  * A chronological base simulation: the clock that the snapshot calculator lacks.
@@ -64,7 +65,7 @@ export interface SimulationEvent {
   kind: 'login' | 'exhausted' | 'storageFull' | 'fiammettaSwap' | 'fiammettaSkipped';
   room?: string;
   operators?: string[];
-  detail: string;
+  detail: BaseNote;
 }
 
 export interface RoomSummary {
@@ -88,9 +89,9 @@ export interface SimulationResult {
   moraleTrace: Record<string, { time: number; morale: number }[]>;
   moraleAtLogins: Record<string, number>[];
   events: SimulationEvent[];
-  warnings: string[];
+  warnings: BaseNote[];
   /** Mechanics this run relied on that the game tables do not settle. */
-  caveats: string[];
+  caveats: BaseNote[];
   /** calculateBase calls made, for search budgeting. */
   evaluations: number;
 }
@@ -135,20 +136,20 @@ export function simulateBase(input: SimulationInput): SimulationResult {
   });
   const cycleHours = windows.flat().reduce((a, b) => a + b, 0);
   const maxCycles = input.fixedCycles ?? Math.max(2, Math.ceil((input.maxDays ?? 30) * 24 / cycleHours));
-  const warnings = new Set<string>();
-  const caveats = new Set<string>([
-    'Skills that ramp up with time worked (for example "+1% per hour") and Totter\'s Morale-difference skills use the calculator\'s average over one login interval, starting fresh, not the hours or Morale since that operator was placed.',
-    'Workshop crafts, training, clues, recruitment and drones are not part of the simulated output.',
-  ]);
+  const warnings = new Map<string, BaseNote>(), caveats = new Map<string, BaseNote>();
+  const warn = (line: BaseNote) => { warnings.set(noteId(line), line); };
+  const caveat = (line: BaseNote) => { caveats.set(noteId(line), line); };
+  caveat(said('simulation.rampAverage'));
+  caveat(said('simulation.notSimulated'));
   const operatorByName = new Map(base.operators.map(o => [o.name, o]));
   const formerNames = new Map(base.operators.map(o => [o.name, o.aliases ?? []]));
 
   shifts.forEach((shift, i) => {
     const seen = new Set<string>();
     for (const p of placements(shift.assignments)) {
-      if (!kindOf[p.room]) warnings.add(`Shift ${i + 1} staffs ${p.room}, which this layout does not have.`);
-      if (seen.has(p.name)) warnings.add(`Shift ${i + 1} places ${p.name} twice.`);
-      if (!operatorByName.has(p.name)) warnings.add(`${p.name} is not a known operator.`);
+      if (!kindOf[p.room]) warn(said('simulation.unknownRoom', { shift: i + 1, room: p.room }));
+      if (seen.has(p.name)) warn(said('simulation.placedTwice', { shift: i + 1, name: p.name }));
+      if (!operatorByName.has(p.name)) warn(said('simulation.unknownOperator', { name: p.name }));
       seen.add(p.name);
     }
   });
@@ -217,14 +218,14 @@ export function simulateBase(input: SimulationInput): SimulationResult {
         if (kindOf[p.room] !== 'dormitory' || !hasFiammettaSwap(p.slot)) continue;
         const arrived = roomOf.get(p.name) !== p.room || shift.reseat?.includes(p.name);
         if (!arrived) continue;
-        caveats.add('Fiammetta\'s Communal Suffering is modeled as swapping with the operator in the dorm slot before hers, when she is placed (or re-seated) at full Morale. The game text says "the previous Operator assigned to that Dormitory"; the slot order standing for assignment order is an assumption.');
+        caveat(said('simulation.fiammettaOrder'));
         const previous = (shift.assignments[p.room] ?? []).slice(0, p.index).filter((s): s is SlotAssignment => !!s).pop();
         if (morale[p.name] !== FULL || !previous) {
-          log.events.push({ time, kind: 'fiammettaSkipped', room: p.room, operators: [p.name], detail: morale[p.name] !== FULL ? `${p.name} is not at full Morale (${morale[p.name].toFixed(2)}), so no swap.` : `No operator is seated before ${p.name}, so no swap.` });
+          log.events.push({ time, kind: 'fiammettaSkipped', room: p.room, operators: [p.name], detail: morale[p.name] !== FULL ? said('simulation.fiammettaNotFull', { name: p.name, morale: morale[p.name].toFixed(2) }) : said('simulation.fiammettaNoneBefore', { name: p.name }) });
           continue;
         }
         const other = previous.operatorName;
-        log.events.push({ time, kind: 'fiammettaSwap', room: p.room, operators: [p.name, other], detail: `${p.name} swaps her full Morale with ${other} (${morale[other].toFixed(2)}).` });
+        log.events.push({ time, kind: 'fiammettaSwap', room: p.room, operators: [p.name, other], detail: said('simulation.fiammettaSwap', { name: p.name, other, morale: morale[other].toFixed(2) }) });
         [morale[p.name], morale[other]] = [morale[other], morale[p.name]];
       }
       roomOf = nextRoomOf;
@@ -232,7 +233,7 @@ export function simulateBase(input: SimulationInput): SimulationResult {
         const windowHours = windows[shiftIndex][login];
         // Every login collects, so storage starts empty.
         log.atLogins.push({ ...morale });
-        log.events.push({ time, kind: 'login', detail: login === 0 ? `Shift ${shiftIndex + 1} goes in.` : 'Collect.' });
+        log.events.push({ time, kind: 'login', detail: login === 0 ? said('simulation.shiftIn', { shift: shiftIndex + 1 }) : said('simulation.collect') });
         record(time);
         const fill: Record<string, number> = {};
         // Reported when a worker spends time at 0: reaching 0 exactly at a login and then
@@ -245,7 +246,7 @@ export function simulateBase(input: SimulationInput): SimulationResult {
           for (const [room, names] of Object.entries(rates.workers)) for (const n of names) {
             if (morale[n] === 0 && !exhaustedSeen.has(n)) {
               exhaustedSeen.add(n);
-              log.events.push({ time: segmentStart, kind: 'exhausted', room, operators: [n], detail: `${n} is at 0 Morale and stops working.` });
+              log.events.push({ time: segmentStart, kind: 'exhausted', room, operators: [n], detail: said('simulation.exhausted', { name: n }) });
             }
           }
           let dt = left;
@@ -268,7 +269,7 @@ export function simulateBase(input: SimulationInput): SimulationResult {
               fill[room] = (fill[room] ?? 0) + dt / full;
               if (fill[room] >= 1 - EPS) {
                 fill[room] = 1;
-                log.events.push({ time: time + windowHours - left + dt, kind: 'storageFull', room, detail: `${room} storage is full until the next login.` });
+                log.events.push({ time: time + windowHours - left + dt, kind: 'storageFull', room, detail: said('simulation.storageFull', { room }) });
               }
             }
           }
@@ -299,7 +300,7 @@ export function simulateBase(input: SimulationInput): SimulationResult {
     start = { ...morale };
   }
   if (cycle === maxCycles) cycle--;
-  if (!periodic && !input.fixedCycles) warnings.add(`Morale did not settle into a repeating cycle within ${input.maxDays ?? 30} days; the last cycle is shown.`);
+  if (!periodic && !input.fixedCycles) warn(said('simulation.notPeriodic', { days: input.maxDays ?? 30 }));
   const final = log!;
   const perDayFactor = 24 / cycleHours;
   const roomSummaries: Record<string, RoomSummary> = {};
@@ -314,6 +315,6 @@ export function simulateBase(input: SimulationInput): SimulationResult {
   return {
     periodic, cycleHours, warmupCycles: cycle, perDay, rooms: roomSummaries,
     moraleTrace: final.trace, moraleAtLogins: final.atLogins, events: final.events,
-    warnings: [...warnings], caveats: [...caveats], evaluations,
+    warnings: [...warnings.values()], caveats: [...caveats.values()], evaluations,
   };
 }

@@ -12,6 +12,9 @@ import { GACHA_TEXT } from '@/components/gacha/strings';
 import { COMMUNITY_TEXT, POLLS_TEXT } from '@/components/community/strings';
 import { TIER_LIST_TEXT } from '@/lib/tier-list/strings';
 import { CHART_TEXT } from '@/lib/tier-list/chartStrings';
+import { BASE_TEXT } from '@/components/base/strings';
+import { BASE_LAB_TEXT } from '@/components/base/labStrings';
+import { BASE_CALC_TEXT } from '@/lib/base/strings';
 import { sourceHash, textKey, type TextCatalogue } from './siteText';
 
 /**
@@ -19,7 +22,7 @@ import { sourceHash, textKey, type TextCatalogue } from './siteText';
  * its text onto the layer adds its catalogue here: this list is what a language is
  * translated from, and what the translated share is counted against.
  */
-export const SITE_TEXT: readonly TextCatalogue[] = [CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, OPERATOR_TEXT, CCB_TEXT, STRONGHOLD_TEXT, SCHEDULE_TEXT, EVENT_TEXT, PULLS_TEXT, GACHA_TEXT, COMMUNITY_TEXT, POLLS_TEXT, TIER_LIST_TEXT, CHART_TEXT];
+export const SITE_TEXT: readonly TextCatalogue[] = [CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, OPERATOR_TEXT, CCB_TEXT, STRONGHOLD_TEXT, SCHEDULE_TEXT, EVENT_TEXT, PULLS_TEXT, GACHA_TEXT, COMMUNITY_TEXT, POLLS_TEXT, TIER_LIST_TEXT, CHART_TEXT, BASE_TEXT, BASE_CALC_TEXT, BASE_LAB_TEXT];
 
 export interface SiteMessage { key: string; feature: string; english: string; hash: string }
 

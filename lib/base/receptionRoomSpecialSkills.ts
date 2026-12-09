@@ -1,6 +1,7 @@
 import type { BaseRosters } from './baseGroupRosters';
 import { nonDefaultRecruitSlots } from './baseResources';
 import { averageRampValue } from './rampValue';
+import { said, type BaseNote } from './note';
 
 export interface ReceptionRoomContext {
   /** The group rosters (lib/base/baseGroupRosters.ts), from the page's props. */
@@ -20,7 +21,7 @@ export interface ReceptionRoomContext {
 export interface ClueSkillResult {
   clueSpeed?: number; // decimal, e.g. 0.20 for +20%
   selfMorale?: number; // Morale consumed per hour, THIS operator only -- not applied room-wide
-  note?: string;
+  note?: BaseNote;
 }
 
 type Handler = (ctx: ReceptionRoomContext) => ClueSkillResult;
@@ -32,18 +33,18 @@ type Handler = (ctx: ReceptionRoomContext) => ClueSkillResult;
 
 
 export const RECEPTION_ROOM_SPECIAL_SKILLS: Record<string, Handler> = {
-  'Rhodes Island Recon|Stealth Expert': (ctx) => ({ clueSpeed: ctx.violetOrchidInControlCenter ? 0.1 : 0, note: 'Also favours missing clues.' }),
-  'Angelina the Mellow Wish|Veteran Messenger': () => ({ note: 'Favours clues missing from the board.' }),
+  'Rhodes Island Recon|Stealth Expert': (ctx) => ({ clueSpeed: ctx.violetOrchidInControlCenter ? 0.1 : 0, note: said('skill.reception.rhodes-island-recon.stealth-expert') }),
+  'Angelina the Mellow Wish|Veteran Messenger': () => ({ note: said('skill.reception.angelina-the-mellow-wish.veteran-messenger') }),
   'Angelina the Mellow Wish|My Own Wish': (ctx) => ctx.filledCountThisRoom === 1 ? { clueSpeed: 0.5, selfMorale: 2 } : {},
   "Koromaru|Koromaru's Gratitude": (ctx) => ({ clueSpeed: ctx.clueExchangeActive ? 0.3 : 0 }),
-  'Aegis|Cross-Disciplinary Communication': () => ({ clueSpeed: 0.1, note: 'With Koromaru, increases the likelihood of missing clues; the game does not publish a probability.' }),
+  'Aegis|Cross-Disciplinary Communication': () => ({ clueSpeed: 0.1, note: said('skill.reception.aegis.cross-disciplinary-communication') }),
   // "If in Clue Exchange" -- a game mode this simulator has no way to
   // detect on its own, so it's a manual setting instead (see
   // clueExchangeActive on the context). Defaults to on.
   'Caper|Clue Search \u03b1': () => ({ clueSpeed: 0.1 }), // unconditional -- was already correctly picked up by the generic parser before this entry existed, added here purely so the breakdown display attributes it to her by name instead of showing an anonymous generic line
   'Caper|Innocent Smile': (ctx) => ({ clueSpeed: ctx.clueExchangeActive ? 0.3 : 0 }),
   'Cairn|Special Methods Consultant': (ctx) => ({ clueSpeed: ctx.clueExchangeActive ? 0.3 : 0 }),
-  'Windscoot|On the Alert': () => ({ note: 'Non-numeric effect (changes clue likelihood, not speed) -- not modeled.' }),
+  'Windscoot|On the Alert': () => ({ note: said('skill.reception.windscoot.on-the-alert') }),
 
   // "Only if alone in the Reception Room" -- fully computable.
   'Harmonie|Double Agent': (ctx) => (ctx.filledCountThisRoom === 1 ? { clueSpeed: 0.5 } : { clueSpeed: 0 }),
@@ -76,7 +77,7 @@ export const RECEPTION_ROOM_SPECIAL_SKILLS: Record<string, Handler> = {
     return {
       clueSpeed: 0.1 + (hasTyphon ? 0.15 : 0),
       selfMorale: hasTyphon ? 0.5 : 0,
-      note: 'Also shifts which clues are likely to turn up, which is not a speed number -- only the search-speed half above is modeled.',
+      note: said('skill.reception.valarqvin.pilgrimage-to-the-future'),
     };
   },
   'Typhon|Icefield Navigation': (ctx) => {
@@ -113,33 +114,33 @@ export const RECEPTION_ROOM_SPECIAL_SKILLS: Record<string, Handler> = {
   // the search speed number, so there's nothing to add to calcClueSpeed.
   // Listed here so they're excluded from generic parsing rather than
   // silently mismatched by it.
-  'Odda|Secret Clue': () => ({ note: 'Guarantees a Rhodes Island Pharmaceuticals clue every 16 consecutive Morale spent while alone -- changes which clue arrives, not the search speed.' }),
-  'Ho\'olheyak|Bibliography Consultant': () => ({ note: 'Guarantees a Rhine Lab clue every 16 consecutive Morale spent while alone -- changes which clue arrives, not the search speed.' }),
-  'U-Official|Conspicuous Investigator': () => ({ note: 'Non-numeric effect (clue-board likelihood) -- not modeled.' }),
-  'Courier|Courier': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Karlan Trade clues specifically -- non-numeric part not modeled.' }),
-  'Jessica|Liaison': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Blacksteel Worldwide clues specifically -- non-numeric part not modeled.' }),
-  'May|Royal Detective (Self Proclaimed)': () => ({ note: 'Non-numeric effect (Penguin Logistics clue likelihood) -- not modeled.' }),
-  'Absinthe|Secret Inquiry': () => ({ note: 'Non-numeric effect (faction clue likelihood) -- not modeled.' }),
-  'Absinthe|Screening': () => ({ note: 'Non-numeric effect (faction clue likelihood) -- not modeled.' }),
+  'Odda|Secret Clue': () => ({ note: said('skill.reception.odda.secret-clue') }),
+  'Ho\'olheyak|Bibliography Consultant': () => ({ note: said('skill.reception.ho-olheyak.bibliography-consultant') }),
+  'U-Official|Conspicuous Investigator': () => ({ note: said('skill.reception.u-official.conspicuous-investigator') }),
+  'Courier|Courier': () => ({ clueSpeed: 0.1, note: said('skill.reception.courier.courier') }),
+  'Jessica|Liaison': () => ({ clueSpeed: 0.1, note: said('skill.reception.jessica.liaison') }),
+  'May|Royal Detective (Self Proclaimed)': () => ({ note: said('skill.reception.may.royal-detective-self-proclaimed') }),
+  'Absinthe|Secret Inquiry': () => ({ note: said('skill.reception.absinthe.secret-inquiry') }),
+  'Absinthe|Screening': () => ({ note: said('skill.reception.absinthe.secret-inquiry') }),
   'Astesia|Astrology': () => ({ clueSpeed: 0.25 }),
-  'Breeze|Fallen Noble': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Glasgow clues specifically -- non-numeric part not modeled.' }),
-  'Cantabile|Overlook Nothing α': () => ({ note: 'Non-numeric effect (off-board clue likelihood) -- not modeled.' }),
-  'Cantabile|Overlook Nothing β': () => ({ clueSpeed: 0.1, note: 'Also increases off-board clue likelihood -- non-numeric part not modeled.' }),
-  'Elysium|Correspondent': () => ({ note: 'Non-numeric effect (Rhodes Island clue likelihood) -- not modeled.' }),
-  'Elysium|Pioneer': () => ({ note: 'Non-numeric effect (Rhodes Island clue likelihood) -- not modeled.' }),
-  'Franka|B.P.R.S.': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Blacksteel Worldwide clues specifically -- non-numeric part not modeled.' }),
-  'Harold|Making Friends': () => ({ note: 'Non-numeric effect (faction clue likelihood, needs a co-worker) -- not modeled.' }),
-  'Indra|Arraigner': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Glasgow clues specifically -- non-numeric part not modeled.' }),
-  'Istina|Military Advisor': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Ursus Student Self-Governing Group clues specifically -- non-numeric part not modeled.' }),
-  'Kjera|Snow Watcher': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Karlan Trade clues specifically -- non-numeric part not modeled.' }),
-  'Kjera|Kjeragandr': () => ({ note: 'Non-numeric effect (Karlan Trade clue likelihood) -- not modeled.' }),
-  'Matsukiri|The Art of Deduction': () => ({ note: 'Non-numeric effect (off-board clue likelihood) -- not modeled.' }),
-  'Mostima|Messenger - Penguin Logistics': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Penguin Logistics clues specifically -- non-numeric part not modeled.' }),
-  'Mountain|Columbian History': () => ({ note: 'Non-numeric effect (Rhine Lab clue likelihood) -- not modeled.' }),
-  'Puzzle|Intel Analysis': () => ({ note: 'Non-numeric effect (off-board clue likelihood) -- not modeled.' }),
-  'Quercus|Sound of the Wind': () => ({ note: 'Non-numeric effect (Glasgow clue likelihood) -- not modeled.' }),
-  'Quercus|Information Collation': () => ({ note: 'Non-numeric effect (Glasgow clue likelihood) -- not modeled.' }),
-  'Angelina|Messenger - Rhodes Island': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Rhodes Island clues specifically -- non-numeric part not modeled.' }),
-  'Ch\'en the Dawnstreak|Drifting Wanderer': () => ({ note: 'Non-numeric effect (off-board clue likelihood) -- not modeled.' }),
-  'Saria|Watchman': () => ({ clueSpeed: 0.1, note: 'Also eases obtaining Rhine Lab clues specifically -- non-numeric part not modeled.' }),
+  'Breeze|Fallen Noble': () => ({ clueSpeed: 0.1, note: said('skill.reception.breeze.fallen-noble') }),
+  'Cantabile|Overlook Nothing α': () => ({ note: said('skill.reception.cantabile.overlook-nothing') }),
+  'Cantabile|Overlook Nothing β': () => ({ clueSpeed: 0.1, note: said('skill.reception.cantabile.overlook-nothing.2') }),
+  'Elysium|Correspondent': () => ({ note: said('skill.reception.elysium.correspondent') }),
+  'Elysium|Pioneer': () => ({ note: said('skill.reception.elysium.correspondent') }),
+  'Franka|B.P.R.S.': () => ({ clueSpeed: 0.1, note: said('skill.reception.jessica.liaison') }),
+  'Harold|Making Friends': () => ({ note: said('skill.reception.harold.making-friends') }),
+  'Indra|Arraigner': () => ({ clueSpeed: 0.1, note: said('skill.reception.breeze.fallen-noble') }),
+  'Istina|Military Advisor': () => ({ clueSpeed: 0.1, note: said('skill.reception.istina.military-advisor') }),
+  'Kjera|Snow Watcher': () => ({ clueSpeed: 0.1, note: said('skill.reception.courier.courier') }),
+  'Kjera|Kjeragandr': () => ({ note: said('skill.reception.kjera.kjeragandr') }),
+  'Matsukiri|The Art of Deduction': () => ({ note: said('skill.reception.cantabile.overlook-nothing') }),
+  'Mostima|Messenger - Penguin Logistics': () => ({ clueSpeed: 0.1, note: said('skill.reception.mostima.messenger-penguin-logistics') }),
+  'Mountain|Columbian History': () => ({ note: said('skill.reception.mountain.columbian-history') }),
+  'Puzzle|Intel Analysis': () => ({ note: said('skill.reception.cantabile.overlook-nothing') }),
+  'Quercus|Sound of the Wind': () => ({ note: said('skill.reception.quercus.sound-of-the-wind') }),
+  'Quercus|Information Collation': () => ({ note: said('skill.reception.quercus.sound-of-the-wind') }),
+  'Angelina|Messenger - Rhodes Island': () => ({ clueSpeed: 0.1, note: said('skill.reception.angelina.messenger-rhodes-island') }),
+  'Ch\'en the Dawnstreak|Drifting Wanderer': () => ({ note: said('skill.reception.cantabile.overlook-nothing') }),
+  'Saria|Watchman': () => ({ clueSpeed: 0.1, note: said('skill.reception.saria.watchman') }),
 };
