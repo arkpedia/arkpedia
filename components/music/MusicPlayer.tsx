@@ -8,15 +8,25 @@ import TransportIcon from './TransportIcons';
 import QueuePanel from './QueuePanel';
 import { isQueuePanelOpen, queuePanelHref } from '@/lib/music/queuePanelHref';
 
-/** Persistent audio host and entry point for the same transport used throughout Music. */
-export default function MusicPlayer() {
-  const { ready, isPlaying, starting, buffering, videoId, title, currentTrack, initializePlayer, containerRef } = useMusicPlayer();
+/** Where the persistent player stands on this route: on the Music pages, collapsed to its
+    tile, left out (the music game), and whether its floating widget is drawn over the page.
+    One answer for the player itself and for PageContent's clearance marker. */
+export function useMusicPlayerPlacement() {
+  const { isPlaying, starting, buffering, videoId } = useMusicPlayer();
+  const mode = usePlayerVisibility();
   const router = useRouter();
   const onMusicPage = router.pathname === '/music' || router.pathname === '/music/discover';
-  const mode = usePlayerVisibility();
   const active = Boolean(videoId) && (isPlaying || starting || buffering);
   const collapsed = !playerIsVisible(mode, onMusicPage, active);
   const excluded = router.pathname === GAME_PATHS.music;
+  return { onMusicPage, mode, active, collapsed, excluded, floating: (!onMusicPage || collapsed) && !excluded };
+}
+
+/** Persistent audio host and entry point for the same transport used throughout Music. */
+export default function MusicPlayer() {
+  const { ready, videoId, title, currentTrack, initializePlayer, containerRef } = useMusicPlayer();
+  const router = useRouter();
+  const { onMusicPage, mode, active, collapsed, excluded, floating } = useMusicPlayerPlacement();
 
   // Once playback exposes the player, pausing and navigating keep it visible.
   // A manual minimize overrides subsequent songs until the reader opens it again.
@@ -36,7 +46,7 @@ export default function MusicPlayer() {
   };
 
   return <div className={`music-player${collapsed ? ' collapsed' : ''}${onMusicPage && !collapsed ? ' music-player-offstage' : ''}`}
-    data-music-widget={(!onMusicPage || collapsed) && !excluded ? '' : undefined}
+    data-music-widget={floating ? '' : undefined}
     style={excluded ? { display: 'none' } : undefined}
     onKeyDown={event => {
       if (onMusicPage || event.key !== 'Escape' || event.defaultPrevented || collapsed || isQueuePanelOpen(router) || (event.target as Element).closest('[role="dialog"]')) return;
