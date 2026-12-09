@@ -1,0 +1,55 @@
+import { translationProblem } from '../../lib/i18n/siteText';
+
+/*
+ * What a translated interface message must keep from its English, beyond what Admin asks of a
+ * person's edit (translationProblem: the same placeholders, braces that close). These are the
+ * checks every shipped AI translation passes, so a translator working on one language at a time
+ * gets the same answer as test-site-languages:
+ *
+ * - every number the English writes is still there (more are fine: "ten" may become 10), apart
+ *   from codes such as E2, M3 and T1, which a language may spell its own way;
+ * - rarity is written 6★, number first, in every language (the owner's rule, 2026-12-09);
+ * - where a comma or a dot is the decimal mark, thousands are grouped with a space, never
+ *   "3,800" or "3.800", which read as decimals there.
+ */
+
+/** Rarity written any way but 6★: spelled out, turned around (★6), or in a language's own word for stars. */
+export const RARITY_IN_ENGLISH = /\b(?:one|two|three|four|five|six)[- ]?(?:star(?!t)|★)|\b[1-6][- ]stars?\b|★[1-6]/i;
+export const RARITY_IN_TRANSLATION = new RegExp([
+  '★[1-6]', '[1-6]\\s?성', '[一二三四五六]つ星', '[一二三四五六1-6]\\s?星(?!期)', '\\b[1-6]\\s?étoiles?\\b', '\\b(?:six|cinq|quatre|trois|deux)\\s+étoiles\\b',
+  'звёздочн', '[1-6]-звёзд', '\\b[1-6]\\s?(?:sterne?|estrellas?|estrelas?|stelle|sao|bintang)\\b', '\\bbintang\\s?[1-6]\\b', '[1-6]\\s?ดาว', '[1-6]\\s?स्टार',
+  '(?:sechs|fünf|vier|seis|cinco|sei|cinque)[- ]?(?:sterne?|estrellas?|estrelas?|stelle)',
+].join('|'), 'i');
+
+/** Languages whose decimal mark is a comma (or, for these, where a dot groups nothing a reader expects). */
+export const SPACE_GROUPED = new Set(['fr', 'ru', 'de', 'es', 'pt-BR', 'pt-PT', 'it', 'id', 'vi']);
+
+const withoutPlaceholders = (text: string) => text.replace(/\{[^{}]*\}/g, ' ');
+const ungrouped = (text: string) => text.replace(/(\d)[,\u00a0\u202f ](?=\d{3}\b)/g, '$1');
+const numbers = (text: string): string[] => ungrouped(withoutPlaceholders(text)).match(/\d+(?:\.\d+)?/g) ?? [];
+/** E2, M3, T1 in the English are codes a language may spell its own way (精英二, 专三, Stufe 1 as
+ *  S1), not numbers it must keep. A code in the translation still counts ("Elite 2" as E2). */
+const codesAside = (english: string) => english.replace(/\b[A-Z]\d\b/g, ' ');
+
+/** The numbers the English writes that the translation leaves out. */
+export function missingNumbers(english: string, translation: string): string[] {
+  const left = numbers(translation);
+  return numbers(codesAside(english)).filter(number => {
+    const at = left.indexOf(number);
+    if (at < 0) return true;
+    left.splice(at, 1);
+    return false;
+  });
+}
+
+/** What is wrong with one translated message, or null. */
+export function draftProblem(lang: string, english: string, translation: string | undefined): string | null {
+  if (typeof translation !== 'string' || !translation.trim()) return 'No translation.';
+  const placeholders = translationProblem(english, translation);
+  if (placeholders) return placeholders;
+  const lost = missingNumbers(english, translation);
+  if (lost.length) return `Leaves out ${lost.join(', ')}.`;
+  if (RARITY_IN_TRANSLATION.test(translation)) return 'Write rarity as 6★.';
+  if (SPACE_GROUPED.has(lang) && /\d[,.]\d{3}\b/.test(withoutPlaceholders(translation))) return 'Group thousands with a no-break space, not a comma or dot.';
+  return null;
+}

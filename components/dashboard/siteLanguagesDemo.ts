@@ -1,6 +1,6 @@
 import { SITE_TEXT } from '@/lib/i18n/catalogues';
 import inlineText from '@/lib/i18n/inline-text-count.json';
-import { applyEdits, effectiveMessages, languageRows, languageSummary, plannedEdits, plannedImport, validLanguage,
+import { aiFillCount, applyEdits, effectiveMessages, languageRows, languageSummary, plannedEdits, plannedImport, validLanguage,
   type IncomingEdit, type LanguageDetail, type LanguagesAnswer, type SiteLanguage, type StoredTranslation, type TranslationEdit } from '@/lib/i18n/languageModel';
 import { STARTER_LANGUAGES } from '@/lib/i18n/languages';
 
@@ -31,8 +31,11 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
   const text = new Map<string, StoredTranslation[]>();
   const now = () => new Date().toISOString();
 
+  // One fetch per language per tab: every detail asks what a fill would add.
+  const packs = new Map<string, Promise<Record<string, string> | undefined>>();
   const starter = async (code: string): Promise<TranslationEdit[]> => {
-    const pack = STARTER_LANGUAGES.includes(code) ? await load(code) : undefined;
+    if (STARTER_LANGUAGES.includes(code) && !packs.has(code)) packs.set(code, load(code));
+    const pack = await packs.get(code);
     if (!pack) return [];
     return Object.entries(pack).filter(([key]) => hashes.has(key)).map(([key, value]) => ({ key, value, reviewed: false, origin: 'ai' as const }));
   };
@@ -47,10 +50,12 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
     text.set(code, applyEdits(text.get(code) ?? [], edits, hashes, ACTOR, now()));
     languages = languages.map(language => (language.code === code ? { ...language, textRevision: language.textRevision + 1 } : language));
   };
-  const detail = (code: string): LanguageDetail | null => {
+  const detail = async (code: string): Promise<LanguageDetail | null> => {
     const language = languages.find(row => row.code === code);
     const rows = text.get(code) ?? [];
-    return language ? { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows) } : null;
+    if (!language) return null;
+    const pack = STARTER_LANGUAGES.includes(code) ? Object.fromEntries((await starter(code)).map(edit => [edit.key, edit.value!])) : null;
+    return { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows), aiFill: aiFillCount(messages, rows, pack) };
   };
 
   // Three languages at three stages: one mostly checked and in preview, one fresh from the
@@ -74,7 +79,8 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
     if (init?.method !== 'POST') {
       const code = url.searchParams.get('language');
       if (!code) return Response.json({ ...frame, languages: languages.map(language => languageSummary(language, messages, text.get(language.code) ?? [])) } satisfies LanguagesAnswer);
-      return Response.json(detail(code) ?? { error: 'That language is not in the list any more.' }, { status: detail(code) ? 200 : 404 });
+      const found = await detail(code);
+      return Response.json(found ?? { error: 'That language is not in the list any more.' }, { status: found ? 200 : 404 });
     }
     const body = JSON.parse(String(init.body ?? '{}')) as Record<string, unknown>;
     if (body.action === 'add') {
@@ -83,7 +89,7 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
       if (languages.some(language => language.code === body.code)) return refuse('That language is already in the list.', 409);
       const created = create(body.code, body.name, body.nativeName, 'hidden');
       if (wantsStarter) store(created.code, await starter(created.code));
-      return Response.json(detail(created.code), { status: 201 });
+      return Response.json(await detail(created.code), { status: 201 });
     }
     if (body.action === 'update') {
       const next = body.language as SiteLanguage;
@@ -92,7 +98,7 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
       if (!validLanguage(next)) return refuse('Check the language\'s names and who can read it.', 400);
       languages = languages.map(language => (language === current ? { ...current, name: next.name, nativeName: next.nativeName, status: next.status, position: next.position, revision: current.revision + 1, updatedAt: now() } : language))
         .sort((a, b) => a.position - b.position);
-      return Response.json(detail(current.code));
+      return Response.json(await detail(current.code));
     }
     if (body.action === 'remove') {
       languages = languages.filter(language => language.code !== body.code);
@@ -106,7 +112,7 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
       const entries = Object.fromEntries((await starter(code)).map(edit => [edit.key, edit.value!]));
       const planned = plannedImport(messages, text.get(code) ?? [], entries, 'ai');
       store(code, planned.edits);
-      return Response.json({ ...detail(code), stored: planned.edits.length, refused: planned.refused, kept: planned.kept });
+      return Response.json({ ...(await detail(code)), stored: planned.edits.length, refused: planned.refused, kept: planned.kept });
     }
     if (body.action === 'save' || body.action === 'import') {
       const code = String(body.code);
@@ -116,11 +122,11 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
         const planned = plannedEdits(messages, stored, body.edits as IncomingEdit[]);
         if (planned.refused.length) return Response.json({ error: 'Some translations do not fit their English.', refused: planned.refused }, { status: 400 });
         store(code, planned.edits);
-        return Response.json({ ...detail(code), stored: planned.edits.length, refused: [], kept: 0 });
+        return Response.json({ ...(await detail(code)), stored: planned.edits.length, refused: [], kept: 0 });
       }
       const planned = plannedImport(messages, stored, body.entries as Record<string, unknown>, body.as === 'reviewed' ? 'reviewed' : 'ai');
       store(code, planned.edits);
-      return Response.json({ ...detail(code), stored: planned.edits.length, refused: planned.refused, kept: planned.kept });
+      return Response.json({ ...(await detail(code)), stored: planned.edits.length, refused: planned.refused, kept: planned.kept });
     }
     return refuse('Unknown change.', 400);
   };

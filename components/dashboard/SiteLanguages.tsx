@@ -427,8 +427,9 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
   </section>;
 
   const untranslated = rows.filter(row => row.state === 'missing' || row.state === 'outdated').length;
-  // Offered while something is missing or outdated and an AI translation is shipped for it.
-  const fillable = untranslated > 0 && !!language && STARTER_LANGUAGES.includes(language.code);
+  // Offered while the shipped AI translation would add or replace something: a pack may lag the
+  // English, so text it does not have yet stays missing after a fill.
+  const fillable = (detail?.aiFill ?? 0) > 0;
   const coverage = answer ? answer.messages / Math.max(1, answer.messages + answer.inline) : 0;
 
   return <section className={styles.root} aria-label={TEXT.heading} data-active={active || undefined}>
