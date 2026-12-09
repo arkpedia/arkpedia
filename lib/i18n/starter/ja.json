@@ -903,6 +903,8 @@
   "operators:voiceLanguage.german": "ドイツ語",
   "operators:voiceLanguage.french": "フランス語",
   "operators:modules.effect.newTrait": "特性追加",
+  "operators:keywords.againstEnemies": "敵に対して：{text}",
+  "operators:keywords.onAllies": "味方に対して：{text}",
   "operators:modules.effect.traitImproved": "特性強化",
   "operators:modules.effect.newTalent": "素質追加：{name}",
   "operators:modules.effect.talentImproved": "{name}強化"

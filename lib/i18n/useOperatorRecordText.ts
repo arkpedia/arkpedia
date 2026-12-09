@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import type { OperatorModule, Talent } from '@/lib/operators/operatorTypes';
-import { loadRecordText, recordTextId, recordTextLanguage, recordTextPath, type ModuleEffectKind, type ModuleStageText, type RecordTextFile } from './officialRecordText';
+import { loadRecordText, recordTextId, recordTextLanguage, recordTextMarks, recordTextPath, type ModuleEffectKind, type ModuleStageText, type RecordTextFile, type RecordTextMark } from './officialRecordText';
 import { SiteTextContext } from './useSiteText';
 
 export interface OperatorRecordTextLookups {
@@ -28,7 +28,12 @@ export interface OperatorRecordTextLookups {
   moduleName: <E extends string | null | undefined>(moduleId: string | null | undefined, english: E) => string | E;
   /** A module stage's lines in the client's words, or null to keep the record's. */
   moduleStage: (moduleId: string | null | undefined, stage: number) => ModuleStageText | null;
+  /** The terms the game links in a string this file gave, with the language they are in; null
+   *  for any other string (the record's English, which the English keywords explain). */
+  marks: RecordTextMarks;
 }
+
+export type RecordTextMarks = (text: string | null | undefined) => { lang: string; marks: readonly RecordTextMark[] } | null;
 
 const loads = new Map<string, Promise<RecordTextFile | null>>();
 const ownKey = <V,>(object: Record<string, V> | undefined, key: string | null | undefined) => (object && key && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -36,6 +41,7 @@ const ownKey = <V,>(object: Record<string, V> | undefined, key: string | null | 
 export function recordTextLookups(file: RecordTextFile | null): OperatorRecordTextLookups {
   // The client's name for each talent a module label names, from the paired stages.
   const talentNames = new Map<string, string>();
+  let marks: Map<string, RecordTextMark[]> | null = null;
   return {
     lang: file?.lang ?? null,
     skillName: (skill, english) => file?.skills?.[skill]?.name || english,
@@ -99,6 +105,12 @@ export function recordTextLookups(file: RecordTextFile | null): OperatorRecordTe
     },
     moduleName: (moduleId, english) => ownKey(file?.modules, moduleId)?.name || english,
     moduleStage: (moduleId, stage) => ownKey(file?.modules, moduleId)?.stages?.[stage] ?? null,
+    marks: text => {
+      if (!file || !text) return null;
+      marks ??= recordTextMarks(file);
+      const found = marks.get(text);
+      return found ? { lang: file.lang, marks: found } : null;
+    },
   };
 }
 

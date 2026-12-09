@@ -26,6 +26,10 @@ export const recordTextPath = (lang: RecordTextLanguage, id: string) => `/record
 export type ModuleEffectKind = 'newTrait' | 'traitImproved' | 'newTalent' | 'talentImproved';
 export interface ModuleStageText { effects: { kind: ModuleEffectKind; name?: string; text: string }[] }
 
+/** A term the game links in its text, in the client's words: what it does to an operator, and
+ *  (for a term with an ally variant, ba.dt.erosion2) what an operator's use of it does to an enemy. */
+export interface RecordTextTerm { name: string; description: string; enemies?: string }
+
 /** One operator's text in one language, as the import stage writes it. Every part is optional. */
 export interface OperatorRecordText {
   id: string;
@@ -35,6 +39,48 @@ export interface OperatorRecordText {
   potentials?: (string | null)[];
   baseSkills?: Record<string, { name: string; description: string }>;
   modules?: Record<string, { name?: string; missions?: string[]; stages?: (ModuleStageText | null)[] }>;
+  /** Where the client's text links a term, by the string's place (`skills/0/levels/3`): one
+   *  `start:length:term id` per link, space apart, in UTF-16 units. */
+  links?: Record<string, string>;
+  terms?: Record<string, RecordTextTerm>;
+}
+
+/** One linked term in a string: where it is, and the client's explanation. */
+export interface RecordTextMark extends RecordTextTerm { start: number; length: number; term: string }
+
+/**
+ * Every linked string of a file, by its text, with its links. A link that does not fit its
+ * string, overlaps another or names a term the file does not explain is dropped. A string of
+ * several lines is also filed line by line, for pages that print a trait or module effect one
+ * line at a time.
+ */
+export function recordTextMarks(file: OperatorRecordText | null): Map<string, RecordTextMark[]> {
+  const marks = new Map<string, RecordTextMark[]>();
+  if (!file?.links || !plain(file.links) || !plain(file.terms)) return marks;
+  const terms = file.terms as Record<string, RecordTextTerm>;
+  for (const [place, spec] of Object.entries(file.links)) {
+    let value: unknown = file;
+    for (const part of place.split('/')) value = plain(value) || Array.isArray(value) ? (value as Record<string, unknown>)[part] : undefined;
+    if (typeof value !== 'string' || typeof spec !== 'string') continue;
+    const found: RecordTextMark[] = [];
+    for (const link of spec.split(' ')) {
+      const [start, length, term] = [Number(link.split(':')[0]), Number(link.split(':')[1]), link.split(':').slice(2).join(':')];
+      const own = Object.hasOwn(terms, term) ? terms[term] : undefined;
+      if (!Number.isInteger(start) || !Number.isInteger(length) || start < 0 || length < 1 || start + length > value.length) continue;
+      if (!own || typeof own.name !== 'string' || typeof own.description !== 'string') continue;
+      if (found.length && start < found[found.length - 1].start + found[found.length - 1].length) continue;
+      found.push({ start, length, term, name: own.name, description: own.description, ...(typeof own.enemies === 'string' ? { enemies: own.enemies } : {}) });
+    }
+    if (!found.length) continue;
+    marks.set(value, found);
+    let at = 0;
+    for (const line of value.split('\n')) {
+      const inside = found.filter(mark => mark.start >= at && mark.start + mark.length <= at + line.length).map(mark => ({ ...mark, start: mark.start - at }));
+      if (inside.length && line !== value && !marks.has(line)) marks.set(line, inside);
+      at += line.length + 1;
+    }
+  }
+  return marks;
 }
 
 export interface RecordTextFile extends OperatorRecordText { version: 1; lang: RecordTextLanguage }
@@ -66,7 +112,8 @@ export function recordTextFiles(source: OfficialRecordTextSource | null, lang: R
 function isOperatorText(value: unknown): value is OperatorRecordText {
   return plain(value) && typeof value.id === 'string' && list(value.skills) && list(value.talents) && list(value.potentials)
     && (value.trait === undefined || typeof value.trait === 'string' || plain(value.trait))
-    && (value.baseSkills === undefined || plain(value.baseSkills)) && (value.modules === undefined || plain(value.modules));
+    && (value.baseSkills === undefined || plain(value.baseSkills)) && (value.modules === undefined || plain(value.modules))
+    && (value.links === undefined || plain(value.links)) && (value.terms === undefined || plain(value.terms));
 }
 
 type Fetcher = (input: string, init?: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
