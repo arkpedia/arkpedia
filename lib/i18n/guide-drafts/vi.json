@@ -1,0 +1,499 @@
+{
+ "char_003_kalts": {
+  "s2:1g1kln7v1xh": "Kỹ năng hồi rất nhanh, hoạt động như một bán-Centurion nhưng tốn 2 ô triển khai của đội hình. Tuyệt vời cho người mới, giữa game lẫn cuối game và vẫn rất hữu dụng đến tận bây giờ.",
+  "s3:1ccfwso5ror": "Kỹ năng cực tốt để gây sát thương chuẩn đơn mục tiêu rất lớn, đồng thời giữ chân các kẻ địch đánh mạnh nhờ tăng DEF cho Mon3tr. Kỹ năng bắt buộc nên nâng chuyên tinh."
+ },
+ "char_010_chen": {
+  "s2:j7mrb1v2s": "Kỹ năng dễ dùng liên tục nhất của Ch'en. Tuy nhiên kỹ năng này không còn giữ được vị thế trong Arknights hiện tại nên chỉ là chuyên tinh xa xỉ. Hãy quay lại nâng khi bạn không còn ai khác để nuôi.",
+  "s3:h6hr0wd20x": "Kỹ năng \"ngầu\" của Ch'en. Đây là kỹ năng đầu tiên giới thiệu cơ chế bất tử (không thể bị đánh trúng) trong lúc kích hoạt. Giống Kỹ năng 2, kỹ năng này cũng không còn hợp meta Arknights hiện tại nên chỉ là chuyên tinh xa xỉ. Hãy quay lại nâng khi bạn không còn mục tiêu nào khác để đầu tư."
+ },
+ "char_017_huang": {
+  "s2:fmlb653qpv": "Kỹ năng chính của Blaze. Rất tốt để chơi AFK hoặc tin tưởng giao cho cô giữ đường."
+ },
+ "char_1012_skadi2": {
+  "s1:28y3t9ut7dx": "Kỹ năng này giúp Skadi gánh bớt sát thương cho đồng minh đồng thời tăng HP bản thân, giúp cả đội sống sót lâu hơn.",
+  "s2:16iwvq662jm": "Kỹ năng AFK của Skadi, cung cấp hồi máu liên tục và tăng ATK cho đồng minh trong tầm. Tiện lợi và dễ dùng miễn là đặt cô tránh xa nguy hiểm.",
+  "s3:sbe1estenb": "Kỹ năng sát thương chuẩn của Skadi đánh trúng toàn bộ kẻ địch trong tầm, đồng thời cung cấp buff theo yêu cầu mạnh hơn cho đồng minh trong phạm vi."
+ },
+ "char_1013_chen2": {
+  "s3:95zrivkjs": "Kỹ năng mạnh nhất của Ch'en với tầm đánh rộng và khả năng bỏ qua DEF của kẻ địch. Rất xứng đáng để nâng chuyên tinh và dùng thường xuyên. Hãy lưu ý chi phí triển khai của Ch'en."
+ },
+ "char_1014_nearl2": {
+  "s2:1nt6zsn34u9": "Kỹ năng thả dù (helidrop) của Nearl, gây choáng ngắn, tạo khiên ban đầu và đấu tay đôi 1v1 cực mạnh. Kỹ năng này vẫn rất được ưa chuộng trong các màn chơi đòi hỏi lối đánh chủ động.",
+  "s3:139bqtr3b3": "Kỹ năng sát thương chuẩn của Nearl, tạo thêm một thanh kiếm để chặn và chịu một phần sát thương trong khi gây sát thương chuẩn đơn mục tiêu lớn. Khi mới ra mắt kỹ năng này rất nổi bật vì ít lựa chọn sát thương chuẩn, nhưng với nhiều lựa chọn mới và sát thương nguyên tố sau này thì nó không còn giữ phong độ như trước. Hãy cân nhắc nâng sau."
+ },
+ "char_1016_agoat2": {
+  "s1:136a1wjmaoi": "Dù được xem là kỹ năng AFK của Eyjafjalla, đây vẫn là một trong những kỹ năng hồi phục sát thương nguyên tố ổn định nhất. Hãy nâng khi bạn không còn ưu tiên đầu tư nào khác.",
+  "s3:7m9ltpeuim": "Kỹ năng mạnh nhất của Eyjafjalla, hồi máu toàn bản đồ bất kể đơn vị của bạn đứng ở đâu. Rất đáng để đầu tư chuyên tinh."
+ },
+ "char_1019_siege2": {
+  "s3:j07alwwbcm": "Kỹ năng chính của Vina Victoria, có thể gây sát thương chuẩn lớn lên nhiều kẻ địch. Có thể hơi khó tối ưu vì cần triệu hồi càng nhiều sư tử càng tốt để tăng sát thương, nhưng đây vẫn là kỹ năng nên nâng nếu bạn dùng Vina Victoria."
+ },
+ "char_1020_reed2": {
+  "s2:11djjcde1dr": "Kỹ năng này phù hợp với kẻ địch có HP cao và khó hạ gục. Nếu kẻ địch bị \"kẹp giữa\" hai cán sự nhận vòng lửa, kỹ năng sẽ gây sát thương Pháp thuật rất lớn.",
+  "s3:26vcqivyafu": "Kỹ năng này phù hợp với kẻ địch yếu hơn và đám đông lớn. Sát thương nổ lan có thể quét sạch các đợt quái lớn đồng thời gây hiệu ứng Giòn Pháp thuật mạnh hơn."
+ },
+ "char_1023_ghost2": {
+  "s2:89cylwi7k7": "Kỹ năng 2 tăng ATK cho Specter và giúp cô không thể bị hạ gục cho đến khi hết kỹ năng. Khả năng bất tử rất mạnh nên đây là kỹ năng chính.",
+  "s3:1w665p508j7": "Kỹ năng 3 giúp Specter gây sát thương rất lớn lên kẻ địch có HP cao nhờ cơ chế phụ thuộc vào phần trăm HP của địch. Tuy nhiên khả năng sống sót kém hơn hoặc duy trì ngắn hơn Kỹ năng 2 nên chỉ là ưu tiên phụ."
+ },
+ "char_1026_gvial2": {
+  "s2:8oam3ckig2": "Kỹ năng thứ hai của Gavial rất tuyệt nhờ tầm đánh rộng và lượng sát thương tốt. Tính chất bán-kéo cũng mở ra nhiều cách qua màn độc đáo.",
+  "s3:1u200iwtsvk": "Kỹ năng ưu tiên của Gavial; khả năng chặn 5 kẻ địch đồng thời hấp thụ sát thương rất hiếm trong game. Kết hợp với sát thương lớn, đây là kỹ năng rất đáng để nâng chuyên tinh."
+ },
+ "char_1028_texas2": {
+  "s2:208msvyrbsz": "Kỹ năng rất đáng nâng ngay sau Kỹ năng 3 nhờ khả năng giảm RES theo yêu cầu và bổ trợ sát thương. Cực kỳ hợp với đội hình thiên về sát thương Pháp thuật.",
+  "s3:maa7r75051": "Kỹ năng được dùng nhiều nhất của Texas, cung cấp choáng và sát thương tức thì. Cực kỳ dễ dùng và như một nút cứu nguy khi tình huống xấu đi. Một trong những chuyên tinh đáng giá nhất."
+ },
+ "char_1029_yato2": {
+  "s1:5srwbzwol6": "Điểm mạnh của kỹ năng này là số lần đánh rất cao trong thời gian hiệu lực chứ không phải sát thương. Một chuyên tinh xa xỉ khá ổn để cân nhắc.",
+  "s2:1io46egjiq": "Một trong hai kỹ năng chủ lực của Yato. Những nhát chém uy lực có thể hạ gục ngay đa số kẻ địch hoặc bào đi lượng HP rất lớn.",
+  "s3:maxg3kezct": "Kỹ năng xuất sắc để xử lý đợt quái đông, boss kích thước lớn và còn đánh được mục tiêu trên không mà kỹ năng thứ hai không đánh được. Cả Kỹ năng 2 và 3 đều rất đáng nâng nên hãy ưu tiên tùy theo nhu cầu của bạn."
+ },
+ "char_103_angel": {
+  "s3:1c257mfhqtf": "Đây vẫn là kỹ năng mạnh nhất của Exusiai sau nhiều năm của Arknights. Nếu sát thương chưa đủ, hãy nhớ buff ATK cho Exusiai."
+ },
+ "char_1031_slent2": {
+  "s2:11bilqevpm": "Kỹ năng 2 của Silence là phiên bản mạnh hơn của Silence gốc (Y sĩ), cung cấp hồi máu theo yêu cầu và Bảo Hộ giúp đồng minh trụ lâu hơn. Không bắt buộc phải nâng nhưng ổn cho người chơi thích Silence.",
+  "s3:u5yphzjw8l": "Kỹ năng thứ ba của Silence giúp kéo dài thời gian trụ sân cho một cán sự cụ thể, dù để kéo dài kỹ năng của họ hay giữ chân tinh anh/boss lâu hơn. Chỉ nên cân nhắc cho các chiến thuật đặc thù."
+ },
+ "char_1032_excu2": {
+  "s1:eqkkbclz8r": "Đây là chuyên tinh xa xỉ, chỉ dành cho những người chuyên chơi Executor muốn dùng anh theo kiểu AFK.",
+  "s3:1k5pvqdv3gb": "Kỹ năng chính của Executor, gây lượng sát thương lớn dạng AOE chuẩn. Nếu kẻ địch lọt qua anh, hãy tắt kỹ năng hoặc để hết thời gian để kích hoạt vụ nổ có sát thương khá đáng kể."
+ },
+ "char_1033_swire2": {
+  "s2:13fsa4vbtb5": "Kỹ năng AFK của Swire. Độ hữu dụng không quá cao vì chỉ làm chậm đơn mục tiêu. Swire thường được dùng nhờ thiên phú hơn là kỹ năng, nên không nhất thiết phải nâng trừ khi bạn muốn thêm sát thương.",
+  "s3:aku82dbdy8": "Kỹ năng thay thế của Swire. Chọn kỹ năng này nếu bạn muốn kiểm soát chủ động hơn, tự quyết định lúc dồn sát thương trong một đợt. Một lần nữa, thiên phú của Swire vẫn là điểm chính nên không cần thiết phải nâng kỹ năng nào, tùy sở thích thôi."
+ },
+ "char_1034_jesca2": {
+  "s3:2dh1bm515zv": "Kỹ năng chủ lực của Jessica, tạo khiên có thể gây choáng và cho phép đổi hướng bắn trong lúc kích hoạt. Kỹ năng chủ yếu dùng để bổ trợ sát thương đồng thời tăng phòng thủ và số mục tiêu chặn."
+ },
+ "char_1035_wisdel": {
+  "s2:1qnouppxsvc": "Kỹ năng đa mục tiêu kết hợp sóng xung kích đánh trúng thêm nhiều mục tiêu nữa. Dọn đợt quái tốt và hồi kỹ năng nhanh hơn. Dễ kiểm soát hơn nhờ có thể chủ động tắt. Không bắt buộc nâng nhưng là lựa chọn tốt để đổi gió ngoài Kỹ năng 3.",
+  "s3:21mh52ooo0u": "Kỹ năng quét sạch bản đồ tốt nhất. Bạn còn đòi hỏi gì hơn nữa? (Chưa kể các tinh thể còn thêm sát thương, ngụy trang cho Wiš'adel và làm mồi nhử cực tốt.)"
+ },
+ "char_1038_whitw2": {
+  "s3:ryrr286vil": "Kỹ năng thương hiệu của Lappland, cho phép bầy sói bay khắp bản đồ, khóa mục tiêu cho đến khi hạ gục rồi mới chuyển sang kẻ tiếp theo. Sát thương lớn kèm sát thương Pháp thuật liên tục tại vị trí bầy sói. Vui, dễ dùng và bắt buộc nên nuôi."
+ },
+ "char_1039_thorn2": {
+  "s2:k6ppjq1v4c": "Kỹ năng chủ lực dễ dùng của Thorns với sát thương AOE lớn kèm sát thương theo thời gian, rất hợp với kẻ địch cần nhiều lần đánh. Nếu cần hồi máu, kỹ năng này cũng cung cấp trong phạm vi cực rộng và không giới hạn mục tiêu.",
+  "s3:pasa0jinyw": "Kỹ năng này chỉ nên nâng nếu bạn là người chuyên chơi Thorns. Đây là một trong những kỹ năng khó phát huy nhất game vì đòi hỏi vị trí đặt đồng minh chuẩn xác. Khi dùng tốt, nó tạo vùng sát thương lớn kèm hiệu ứng giảm sức mạnh. Chỉ nên cân nhắc khi bạn đã hiểu rõ cách dùng."
+ },
+ "char_1040_blaze2": {
+  "s2:712qldez2i": "Kỹ năng 2 của Blaze gây sát thương Pháp thuật tốt, kèm giảm tốc độ di chuyển và sát thương nguyên tố Thiêu đốt. Bạn sẽ cần đi kèm Y sĩ để giữ máu cho cô.",
+  "s3:8yzvolr1pe": "Về mặt kỹ thuật là kỹ năng chính của Blaze, có thể gây rất nhiều sát thương đặc biệt khi đi cùng Yu. Không có Yu vẫn ở mức ổn. Vì tính chất khá gò bó nên kỹ năng này xếp ưu tiên phụ."
+ },
+ "char_1041_angel2": {
+  "s2:1msggf8h7di": "Kỹ năng này giúp Exusiai đánh độc lập hoặc đi cùng đồng đội tăng ASPD. Sát thương cực kỳ cao lại lan sang nhiều kẻ địch, kèm theo khiên giúp cô sống sót tốt. Một kỹ năng tuyệt vời để nâng chuyên tinh.",
+  "s3:1k466thy5bv": "Kỹ năng này ít bền bỉ hơn kỹ năng thứ hai nhưng trần sát thương nhỉnh hơn một chút. Khi cần, khả năng tái triển khai một đơn vị khác mở ra những chiến thuật rất thông minh để qua màn. Dù Kỹ năng 2 thường được dùng nhiều hơn Kỹ năng 3, Kỹ năng 3 vẫn rất hay được dùng, rất đáng nâng ngay sau khi xong Kỹ năng 2."
+ },
+ "char_1042_phatm2": {
+  "s2:2u57261fol": "Kỹ năng chủ lực, hầu như lúc nào cũng hiệu quả. Dùng cho lối chơi chiến thuật lẫn tình huống cứu nguy khẩn cấp.",
+  "s3:19cugw71ldw": "Vì ít kẻ địch có kháng nguyên tố, đây là kỹ năng dồn sát thương tuyệt vời để hạ từ quái yếu đến kẻ địch mạnh nhất. Bạn có thể nâng M3 ngay sau kỹ năng thứ hai."
+ },
+ "char_1043_leizi2": {
+  "s1:ibshl6bd6k": "Khi gom được kẻ địch vào cùng một ô với Leizi, kỹ năng này gây sát thương cực lớn lên chúng.",
+  "s2:oy2tlx1ygu": "Kỹ năng dễ dùng nhất của Leizi với tầm rộng và sát thương khổng lồ nhờ khả năng tăng tiến mạnh. Hãy ưu tiên nâng kỹ năng này trước.",
+  "s3:268xwl2tmjz": "Dù kỹ năng này cũng có sát thương lớn, nó cần bản đồ phù hợp hoặc có Nasti để các bức tường sét dội lại nhiều lần nhằm đạt sát thương tối đa. Hãy nâng khi bạn đã nắm rõ cách tận dụng tốt nhất."
+ },
+ "char_1044_hsgma2": {
+  "s2:59kxii3nb7": "Kỹ năng rất được yêu thích nhờ tính chất AFK, khả năng sống sót, tốn ít SP và sát thương AOE cực đã. Rất đáng để nâng chuyên tinh.",
+  "s3:c7bfoaiset": "Trong đa số trường hợp, hãy dùng giai đoạn đầu để gây sát thương diện rộng, và chuyển sang giai đoạn hai khi cần thêm sát thương hoặc bảo vệ đồng minh khỏi bị hạ gục, rồi tái triển khai cô sau đó. Một kỹ năng cực kỳ đa dụng và mạnh mẽ rất nên nâng."
+ },
+ "char_1045_svash2": {
+  "s2:2aspmc3ukje": "Kỹ năng 2 giảm chi phí DP cho các đơn vị của bạn đồng thời giúp họ có sát thương dồn tức thì cùng hiệu ứng Lạnh hoặc Đóng băng khi triển khai. Rất hợp với người thích lối chơi chủ động cao.",
+  "s3:shv90iqogh": "Kỹ năng 3 hoán đổi chi phí DP giữa cán sự đắt nhất và rẻ nhất, đồng thời giúp SilverAsh và một đơn vị được chọn gây sát thương lớn trong suốt thời gian kỹ năng. Hợp với người thích lối chơi đơn giản, ít thao tác hơn mà vẫn giữ sát thương cao."
+ },
+ "char_1046_sbell2": {
+  "s2:mvqrapwpli": "Kỹ năng biểu tượng của Pramanix, nữ hoàng AFK. Khi kích hoạt sẽ có đủ làm chậm, đóng băng và sát thương lớn trong một. Nếu đặt gần ô xanh, nó còn là lớp phòng vệ ngăn hầu hết kẻ địch mặt đất lọt vào.",
+  "s3:20617gxevpc": "Kỹ năng dồn sát thương của Pramanix. Canh lúc nhiều kẻ địch vào tầm để kéo chúng lại đồng thời gây lượng sát thương Pháp thuật cần thiết. Mạnh hơn Kỹ năng 2 khi xả trọn thời gian kỹ năng nhưng ít tiện ích kết hợp hơn."
+ },
+ "char_1047_halo2": {
+  "s3:yvu73j80tn": "Kỹ năng này giỏi khóa mục tiêu, tức là không đổi mục tiêu cho đến khi hạ gục xong. Sát thương không phải lúc nào cũng ấn tượng nên hãy dùng trong những tình huống phù hợp nhất."
+ },
+ "char_1050_chen3": {
+  "s2:1x199u10jy0": "Kỹ năng 2 của Ch'en có khả năng không nhận sát thương trong giai đoạn đầu. Dọn tốt các đợt quái yếu đến trung bình hoặc gây sát thương lớn lên tinh anh và boss. Nhược điểm là vị trí đáp cuối cùng có thể rơi vào chỗ bất lợi. Ngoài ra đây là kỹ năng rất đáng nâng Chuyên tinh 3.",
+  "s3:10ckfv0adv5": "Con rồng có thể dùng để gây sát thương toàn bản đồ hoặc tập trung vào một khu vực. Tuy nhiên ngay cả ở những bản đồ không tối ưu được rồng, sát thương đa mục tiêu của bản thân Ch'en cũng lớn không kém. Rất hiệu quả trước mọi loại kẻ địch."
+ },
+ "char_1051_headb2": {
+  "s2:1yy7b3u6kpv": "Kỹ năng AFK vàng của Zima, kích hoạt vĩnh viễn để gây sát thương Vật lý đa mục tiêu cực lớn. Kỹ năng cũng giúp Zima trâu hơn, chịu được các kẻ địch đánh mạnh.",
+  "s3:ezxqzulg3o": "Kỹ năng này đòi hỏi điều kiện nhất định để dùng hiệu quả như boss to và nhiều ô cao. Khá kén cách dùng để đạt sát thương tối đa."
+ },
+ "char_1052_kalts2": {
+  "s2:2f7hrmv1aao": "Kỹ năng chính của Kal'tsit. Gây sát thương chuẩn cực lớn mỗi phát bắn và làm chậm kẻ địch, đồng thời bổ sung hồi máu cho đồng minh trong tầm. Dễ dùng và mạnh.",
+  "s3:11ug86u0squ": "Kỹ năng này cho phép tái triển khai đồng minh nhưng Kal'tsit không gây sát thương, chỉ hồi máu cao hơn. Có thể mở ra vài chiến thuật thông minh nhưng không dùng được ở nhiều màn, chỉ hợp một số tình huống chọn lọc."
+ },
+ "char_112_siege": {
+  "s1:1k92fiv09ke": "Không có kỹ năng nào đáng cân nhắc nâng chuyên tinh ở đây... 😞"
+ },
+ "char_113_cqbw": {
+  "s2:1x8kcor1s8o": "Kỹ năng này giúp bạn làm choáng kẻ địch bằng mìn đặt đều đặn. Tuy nhiên nhịp đặt mìn khá chậm trong Arknights hiện tại và kẻ địch chạy nhanh dễ lọt qua. Chỉ nâng nếu bạn muốn chuyên chơi W.",
+  "s3:xryb5fo8hv": "Nếu kẻ địch tụm lại trong một ô, kỹ năng này cực kỳ mạnh để quét sạch hàng loạt. Không dễ để phát huy đẹp mắt. Chỉ nâng nếu bạn chuyên chơi W."
+ },
+ "char_134_ifrit": {
+  "s2:ifsz3henc3": "Kỹ năng AFK thoải mái; dù nhiều màn không tận dụng hết tầm của Ifrit, chỉ cần đặt sao cho trúng ít nhất 2 ô là bạn vẫn tận hưởng được AOE, giảm DEF cũng như giảm RES từ thiên phú.",
+  "s3:2bl8t86ql32": "Nếu thiên phú vẫn chưa đủ giảm RES của kẻ địch theo nhu cầu, kỹ năng này sẽ phát huy tác dụng. Là lựa chọn M3 thứ hai nên cân nhắc sau kỹ năng thứ hai."
+ },
+ "char_136_hsguma": {
+  "s1:24ykevtlu9u": "Bạn không cần phải nâng chuyên tinh cho cô, mọi kỹ năng đều dùng ổn mà không cần nâng. Tuy nhiên cứ nâng nếu bạn thực sự thích Hoshiguma."
+ },
+ "char_147_shining": {
+  "s1:1k92fiv09ke": "Không có kỹ năng nào đáng cân nhắc nâng chuyên tinh ở đây... 😞"
+ },
+ "char_1502_crosly": {
+  "s3:21sd60zrycp": "Kỹ năng của Crownslayer có điểm lưu ý là cực kỳ cần mô-đun để hoạt động tốt. Khi đã có mô-đun, kỹ năng có thể gây choáng liên tục lên nhiều mục tiêu, là tiện ích rất giá trị. Rất đáng nâng chuyên tinh."
+ },
+ "char_172_svrash": {
+  "s3:29of9j1yxnc": "Đây là kỹ năng chính của SilverAsh, gây lượng sát thương cao nhất."
+ },
+ "char_179_cgbird": {
+  "s3:52lh3njsgg": "Kỹ năng tối thượng để tăng RES cho toàn bộ đồng minh trong tầm. Kết hợp với thiên phú của Nightingale, kỹ năng chống chịu rất tốt sát thương Pháp thuật mạnh từ địch đồng thời hồi máu mạnh hơn khi cần."
+ },
+ "char_180_amgoat": {
+  "s2:clv8nddlh6": "Chuyên tinh 1 cho thêm một lần tích trữ, giúp dễ chơi hơn và dội sát thương tốt hơn lên kẻ địch cần phát bắn thứ ba.",
+  "s2:pdlyflcfr8": "Sau khi đã nâng xong Kỹ năng 3 dồn sát thương, bạn có thể quay lại kỹ năng này để giảm SP và tăng thêm lượng sát thương.",
+  "s3:1uaqxi9kbhq": "Kỹ năng chính của Eyjafjalla trong meta hiện đại nhờ tầm đánh rộng và lượng sát thương vẫn rất đáng gờm."
+ },
+ "char_188_helage": {
+  "s1:48quhxqy5z": "Hãy chơi Arknights: Endfield vì Pogranichnik thì hơn"
+ },
+ "char_197_poca": {
+  "s2:22pqwxcmr24": "Kỹ năng này thuần về sát thương, nhưng do thời gian duy trì và hồi chiêu dài nên thường chỉ dùng được một lần trong các màn ngắn. Hãy canh thời điểm muốn gây sát thương lớn lên kẻ địch nặng cân.",
+  "s3:2fl601tg7zc": "Kỹ năng thiên về tiện ích và bổ trợ sát thương. Thời gian trói khá lâu, mở ra nhiều chiến thuật thú vị. Đòi hỏi tính toán tốt để thấy đã tay!"
+ },
+ "char_2012_typhon": {
+  "s2:2kohtbjzs0": "Kỹ năng dễ dùng và thoải mái của Typhon. Thuộc dạng AFK và gây choáng thường xuyên lên hai kẻ địch. Không quá mạnh trước số lượng địch đông nhưng hỗ trợ cực tốt trước tinh anh.",
+  "s3:yta1ayerfe": "Kỹ năng này hơi khó dùng hơn Kỹ năng 2 vì phát hạ gục đầu tiên sẽ khóa vùng mục tiêu vào kẻ địch. Khi dùng tốt, lượng sát thương vượt trội Kỹ năng 2. Hãy nâng sau nếu bạn thường xuyên dùng Typhon."
+ },
+ "char_2013_cerber": {
+  "s2:1xps22zj5na": "Kỹ năng này giữ giá cực kỳ tốt theo thời gian. Tuyệt vời trước kẻ địch DEF cao nhờ cơ chế tăng sát thương không giới hạn."
+ },
+ "char_2014_nian": {
+  "s2:20ect1kl1ed": "Kỹ năng tốt nhất của Nian để tăng phòng thủ và số chặn bản thân, đồng thời làm câm lặng kẻ địch đánh vào cô. Đây là kỹ năng duy nhất còn đất diễn cho những người yêu thích Nian."
+ },
+ "char_2015_dusk": {
+  "s1:3uzlqz2o59": "Chỉ nên cân nhắc kỹ năng này nếu bạn muốn chơi Dusk theo kiểu AFK. Bán kính nổ lan khá lớn và có ích nhưng vẫn là chuyên tinh xa xỉ.",
+  "s2:f837n18rq9": "Tầm sát thương Pháp thuật rộng khá ổn nhưng cạnh tranh quá nhiều với các nguồn sát thương khổng lồ khác. Chỉ dành cho người chuyên chơi Dusk.",
+  "s3:fl72qn8q3p": "Về mặt kỹ thuật là kỹ năng chính của Dusk. Nhược điểm lớn là hồi chậm và sát thương không cao, nhưng dùng khéo có thể câu giờ kẻ địch lẫn boss. Hiện tại ít ứng dụng nghiêm túc nên chỉ nâng nếu bạn quyết tâm dùng Dusk trong đội hình."
+ },
+ "char_202_demkni": {
+  "s1:12fleneumu6": "M1 cho thêm một lần tích trữ, giúp dồn hồi máu tốt hơn khi cần. Nâng cấp rất hời với chi phí thấp.",
+  "s1:1hfi86gfaum": "Ưu tiên nâng kỹ năng này trước nếu bạn cần hồi máu đơn mục tiêu, dù cho Saria tự chống chịu hay cho một đơn vị tuyến đầu khác.",
+  "s2:24ei5rdcedj": "Ưu tiên nâng kỹ năng này trước nếu bạn cần hồi máu diện rộng. Lưu ý rằng Saria không bị giới hạn số mục tiêu hồi máu trong tầm, khiến kỹ năng này cực kỳ xuất sắc.",
+  "s3:1cwfvm9o0tu": "Kỹ năng có tầm rộng giúp tăng sát thương Pháp thuật lên kẻ địch bên trong, làm chậm chúng và hồi máu diện rộng cho cả đội. Cực kỳ hợp với đội hình Pháp thuật."
+ },
+ "char_2023_ling": {
+  "s2:7ls647obu3": "Kỹ năng khá ổn để nâng nếu muốn chơi Ling theo kiểu trói chân kèm rồng có thể thu hồi. Không cần thiết ở hiện tại nhưng vẫn là chuyên tinh chấp nhận được.",
+  "s3:lyldbberv9": "Kỹ năng giúp Ling độc chiến hầu hết các màn chơi với bầy rồng chiếm phần lớn ô triển khai. Vẫn rất mạnh và chắc chắn là kỹ năng chính nên nâng."
+ },
+ "char_2024_chyue": {
+  "s3:qa50s2l39x": "Kỹ năng chính của Chongyue, mất một lúc để khởi động. Khi đã sẵn sàng, hãy chịu khó nghe tiếng ồn một chút nhưng bù lại là lượng sát thương rất cao. Giữ Chongyue an toàn vì anh không có độ bền, và anh sẽ là đơn vị AFK tuyệt vời."
+ },
+ "char_2025_shu": {
+  "s1:16k0cl85c65": "Kỹ năng hồi máu đơn mục tiêu như đa số Hộ vệ. Hãy cân nhắc nếu bạn chưa nâng Kỹ năng 1 của Hộ vệ nào.",
+  "s3:zjeqi4r3xo": "Buff đội hình và hồi máu cực lớn, đồng thời không cho kẻ địch đi qua mà dịch chuyển chúng về chỗ cũ. Canh thời điểm chuẩn sẽ tạo khác biệt rất lớn."
+ },
+ "char_2026_yu": {
+  "s2:8mdt9rb14f": "Kỹ năng chính của Yu. Khả năng dịch chuyển kẻ địch lại chỗ mình cùng số chặn 5 khiến kỹ năng cực kỳ đặc trưng trong game. Cho khả năng kiểm soát màn chơi rất tốt, kể cả với các boss không kháng dịch chuyển.",
+  "s3:n1enl4wwc6": "Kỹ năng này không dành để đánh đơn lẻ mà cần kết hợp với các nguồn sát thương Pháp thuật để tối đa hóa. Khi dùng đúng cách, nó tạo vụ nổ nguyên tố cực lớn lên mọi kẻ địch trước tường của anh. Chỉ nên nâng khi bạn sẵn sàng dùng thường xuyên trong đội hình phù hợp."
+ },
+ "char_2027_wang": {
+  "s2:pjeqdos2t7": "Kỹ năng tầm chữ thập lớn, không giới hạn số kẻ địch trúng đòn kèm nhiều tiện ích. Tuy nhiên kỹ năng này có thể ít được dùng hơn Kỹ năng 3.",
+  "s3:oz44x39jk1": "Kỹ năng này mạnh đến mức vô lý."
+ },
+ "char_206_gnosis": {
+  "s1:1tnlfzxgwm": "Để đóng băng đơn mục tiêu nhanh và đều đặn hơn, đây là lựa chọn tốt để nâng khi có điều kiện.",
+  "s2:6qieh4huzs": "Phiên bản đóng băng dễ kiểm soát hơn và đánh đa mục tiêu thay vì đơn mục tiêu như kỹ năng đầu; tùy tình huống mà kỹ năng nào được ưu tiên hơn. Có thể cân nhắc nâng chuyên tinh.",
+  "s3:g62dnb92ab": "Kỹ năng chủ lực của Gnosis với thời gian đóng băng dài lên nhiều kẻ địch. Đóng băng vừa khống chế kẻ địch vừa giảm RES, rất có lợi cho đồng đội sát thương Pháp thuật. Chắc chắn là kỹ năng đầu tiên cần nâng."
+ },
+ "char_213_mostma": {
+  "s3:kzw43jk07q": "Kỹ năng này đánh rất chậm nhưng có tầm rất rộng và khả năng đẩy nhẹ giúp câu giờ kẻ địch thêm chút nữa. Kết hợp với mô-đun làm chậm toàn bản đồ mới, kỹ năng giữ chân kẻ địch khá ổn."
+ },
+ "char_222_bpipe": {
+  "s2:1ej43hmlrfy": "Sát thương không cao bằng Kỹ năng 3 và thời gian duy trì ngắn hơn, nhưng vẫn rất đáng tin để để Bagpipe tự đánh và xử lý quái đầu màn. Kỹ năng AFK hồi nhanh mà đôi khi bạn sẽ thích hơn Kỹ năng 3.",
+  "s3:25xjl0zqct3": "Kỹ năng xuất sắc để mở màn bất kỳ màn chơi nào hoặc thả dù giữa trận để hạ đến cả kẻ địch tinh anh. Nên tập trung nâng kỹ năng này trước."
+ },
+ "char_225_haak": {
+  "s3:2a9bbeho4fg": "Đây là kỹ năng chính của Aak nhưng không còn được dùng rộng rãi ngày nay vì là buff đơn mục tiêu có tác dụng phụ. Chỉ nâng nếu bạn chuyên chơi Aak."
+ },
+ "char_245_cello": {
+  "s1:vd6i2869yp": "Kỹ năng AFK rất tốt có thể giúp \"hạ gọn\" kẻ địch bằng sát thương Hoại tử. Dù vẫn mạnh trong Arknights hiện đại nhưng hiện ít được cộng đồng ưu tiên cân nhắc.",
+  "s2:21gvahdzl82": "Chuyên tinh xa xỉ để cân nhắc nếu muốn cho các cán sự khác gây sát thương Hoại tử cùng Virtuosa.",
+  "s3:yagfxlku0i": "Kỹ năng chính của Arturia, cung cấp các buff đặc thù đồng thời gây Hoại tử diện rộng."
+ },
+ "char_248_mgllan": {
+  "s1:1k92fiv09ke": "Không có kỹ năng nào đáng cân nhắc nâng chuyên tinh ở đây... 😞"
+ },
+ "char_249_mlyss": {
+  "s3:dwan00y5w9": "Kỹ năng này được dùng phổ biến nhất nhờ thời gian trói lâu, đồng thời có lượng tấn công khá ổn khi chọn được đơn vị tốt để kế thừa chỉ số."
+ },
+ "char_250_phatom": {
+  "s2:1mv8acf3jrr": "Kỹ năng chính của Phantom nhưng khó cạnh tranh khi có nhiều Thực thi 6 sao khác. Thường được cân nhắc nhất cho Chế độ Tích hợp (Integrated Strategies) để lấy cộng dồn ATK đơn mục tiêu cao."
+ },
+ "char_263_skadi": {
+  "s2:1mz46ikmu1q": "Kỹ năng tiện dụng hơn của Skadi trong đa số đội hình, cho phép thả cô ra đấu 1v1 với kẻ địch khó nhằn khi cần.",
+  "s3:173sctpyhzp": "Phiên bản giữ đường của Skadi để đối đầu kẻ địch mạnh hơn. Lý tưởng nhất khi đi trong đội hình Thợ Săn Vực Sâu (Abyssal Hunter)."
+ },
+ "char_264_f12yin": {
+  "s2:ncpeq32sz5": "Kỹ năng chủ lực. Một người giữ đường giá rẻ thì không bao giờ sai.",
+  "s3:ihwii5wv3q": "Kỹ năng này giúp bạn trải nghiệm một Mountain có sát thương lớn hơn kể cả trước quái tinh anh, đặc biệt nếu chúng đẩy được. Hãy nâng chuyên tinh nếu bạn muốn dùng Mountain thường xuyên trong đội hình."
+ },
+ "char_291_aglina": {
+  "s2:y5qjab9525": "Kỹ năng 2 của Angelina là một trong những kỹ năng làm chậm đơn mục tiêu lâu nhất, nhưng hiện không có nhiều nhu cầu thực tế. Hãy nâng nếu bạn muốn chuyên chơi cô.",
+  "s3:2eyh142qssh": "Kỹ năng tốt cho việc làm chậm đa mục tiêu và gây sát thương Pháp thuật. Lượng sát thương không ấn tượng so với các đơn vị hiện đại và có thể cần các chế độ khác như Integrated Strategies để phát huy rõ."
+ },
+ "char_293_thorns": {
+  "s3:2912xfovjav": "Kỹ năng AFK chính của Thorns. Kích hoạt vĩnh viễn để tận hưởng sát thương Vật lý và độc đơn mục tiêu cao liên tục."
+ },
+ "char_300_phenxi": {
+  "s2:8c7gh5q0ph": "Chuyên tinh xa xỉ cho Fiammetta. Trong đội hình hồi SP bằng tấn công, kỹ năng này có thể xả AOE liên tục với sát thương ổn. Chỉ nên cân nhắc nếu bạn chuyên chơi Fiammetta.",
+  "s3:ol3yadhlbu": "Kỹ năng nổi tiếng của Fiammetta; bật lên là có vòng sát thương liên tục, rất dễ dùng tại các nút thắt của bản đồ."
+ },
+ "char_311_mudrok": {
+  "s2:68a2cv8c4u": "Kỹ năng mặc định của Mudrock. Đặt xuống là xong, rất dễ dùng.",
+  "s3:2ce9sbluln2": "Nếu bạn chuyên chơi Mudrock, kỹ năng này mang lại làm chậm mạnh, nối tiếp bằng choáng rồi gây sát thương trong thời gian dài. Không bắt buộc nhưng là khoản đầu tư M3 chấp nhận được."
+ },
+ "char_322_lmlee": {
+  "s1:25o5lhswd52": "Bạn không cần nâng chuyên tinh cho Lee; Kỹ năng 3 là kỹ năng chính nhưng dùng vì tiện ích chứ không phải sát thương. Không cần chuyên tinh."
+ },
+ "char_332_archet": {
+  "s1:rrggdnsjfl": "Kỹ năng tốt cho phiên bản tự động của Archetto, đánh được nhiều mục tiêu nhưng trần sát thương không cao bằng kỹ năng chính. Chỉ cân nhắc nâng sau Kỹ năng 3 nếu bạn chủ động dùng Archetto thường xuyên.",
+  "s2:1g57ff90iir": "Kỹ năng chủ động hơn khi bạn tự chọn lúc kích hoạt. Không hợp với người lười bấm. Là chuyên tinh xa xỉ nhưng không tệ.",
+  "s3:gzqmbijha5": "Kỹ năng mang lại sát thương cao nhất cho Archetto đồng thời mở rộng tầm bắn xa hơn. Nên ưu tiên nâng đầu tiên."
+ },
+ "char_340_shwaz": {
+  "s2:lgb5994gca": "Kỹ năng ít gò bó hơn, cung cấp sát thương lớn và giảm DEF cần thiết lên một mục tiêu. Dễ dùng hơn Kỹ năng 3 nhưng cũng hơi yếu hơn. Chỉ dành cho người chuyên chơi Schwarz.",
+  "s3:2cxv4jma6tk": "Kỹ năng chính trước đây của Schwarz nhưng hiện khá chật vật trước quá nhiều đơn vị mới mạnh hơn. Do chỉ bắn một đường thẳng và đơn mục tiêu nên chỉ dùng được trước tinh anh hoặc boss đứng yên hoặc bị giữ chân. Chỉ dành cho người chuyên chơi Schwarz."
+ },
+ "char_350_surtr": {
+  "s3:ub91pcbnxw": "Kỹ năng kinh điển của Surtr. Đặt xuống, bật lên và tận hưởng lượng sát thương cực đã. Hồi máu để giữ cô trụ lâu hơn chút trước khi tự rút lui rồi tái triển khai lại sau."
+ },
+ "char_358_lisa": {
+  "s2:1ukres0bhk2": "Khả năng làm chậm ba mục tiêu dùng riêng đã tốt mà đi cùng buff ASPD còn tốt hơn. Đây cũng là kỹ năng AFK của Suzuran giúp gắn Giòn lên mục tiêu trúng đòn. Khá đáng để nâng chuyên tinh.",
+  "s3:14tk09cw73g": "Kỹ năng mạnh nhất của Suzuran với làm chậm và giảm sức mạnh diện rộng. Cực kỳ tuyệt vời khi kết hợp với đội hình sát thương lớn để phá vỡ giới hạn của họ."
+ },
+ "char_362_saga": {
+  "s2:v2p7euwj9n": "Kỹ năng dùng lặp lại của Saga. Có thể giữ tích trữ để dồn sát thương nhiều lần nếu canh chuẩn. Tuy nhiên kỹ năng này không giữ độ hiệu quả tốt bằng Kỹ năng 3 theo thời gian, nên hãy nâng sau.",
+  "s3:355lt5pc9z": "Kỹ năng mạnh hơn và dễ kiểm soát hơn của Saga. Tuyệt vời để mở màn, cung cấp thêm SP cho tuyến sau và bổ trợ sát thương về sau."
+ },
+ "char_377_gdglow": {
+  "s2:13svqxgogqm": "Kỹ năng có thể tận hưởng nhờ tính chất AFK, rất dễ chịu để bổ trợ sát thương.",
+  "s3:27wesp0ibt0": "Kỹ năng được dùng nhiều nhất của Goldenglow. Dùng để xử lý kẻ địch ngay trước khi chúng kịp tiến lại gần."
+ },
+ "char_391_rosmon": {
+  "s1:1dpzb7cx06w": "Kỹ năng AFK của Rosmontis có thể tăng tiến rất tốt trong các chế độ đặc biệt. Mức tăng sát thương đủ đáng kể để cân nhắc nâng chuyên tinh.",
+  "s2:1wtwv4k9983": "Kỹ năng 2 của Rosmontis thỉnh thoảng gây choáng và nổ lan khá ổn, tốt để dọn quái yếu và bổ trợ sát thương lên kẻ địch nhỉnh hơn chút."
+ },
+ "char_400_weedy": {
+  "s1:fy80dkvdyc": "Chuyên tinh 1 giúp kỹ năng tốn ít SP hơn để đẩy kẻ địch thường xuyên hơn. Hãy nâng nếu dùng Weedy làm người đẩy chính.",
+  "s2:2gafxsz03k3": "Kỹ năng giúp đẩy liên tục các kẻ địch nhẹ cân có tốc độ từ trung bình trở xuống, rất tốt để giữ đường. Bạn sẽ gặp nhiều tình huống bất ngờ mà kỹ năng này cực kỳ hữu ích.",
+  "s3:1ic7rg4dbzf": "Cú bắn khổng lồ vào kẻ địch nhẹ cân giúp gây lượng sát thương chuẩn rất lớn, tốt nhất ở các làn đường rộng. Ưu tiên nâng kỹ năng này trước Kỹ năng 2 nếu bạn hay dùng nó hơn."
+ },
+ "char_4009_irene": {
+  "s3:107620y94u": "Kỹ năng của Irene không giới hạn số mục tiêu trúng đòn. Nhờ bỏ qua DEF từ thiên phú, kỹ năng quét quái cực mạnh, chỉ có nhược điểm là hồi SP bằng tấn công. Vẫn là kỹ năng chính nên nâng chuyên tinh."
+ },
+ "char_4010_etlchi": {
+  "s1:73yng88fng": "Nếu bạn chỉ chơi đội hình 6 sao và không dùng các lựa chọn sao thấp hơn, đây là kỹ năng AFK tuyệt vời để gây sát thương AOE trong tầm không giới hạn mục tiêu.",
+  "s2:o1xpp8tncj": "Kỹ năng tốn ít SP, dễ dùng và rất vui. Ghép với đúng đồng đội sẽ cho lượng sát thương rất khá.",
+  "s3:17kae2q9b6x": "Sát thương tối thiểu cực tốt trước tinh anh và boss. Ưu tiên nâng nếu bạn thiếu đơn vị đảm nhiệm vai trò này."
+ },
+ "char_4011_lessng": {
+  "s2:1o17qq0qvm4": "Chuyên tinh cực kỳ xa xỉ, chỉ cân nhắc nếu bạn dùng Lessing để thả dù.",
+  "s3:qqt44dn4we": "Một ngách rất chuyên biệt khi Lessing có thể giữ chân kẻ địch liên tục gây hiệu ứng bất lợi. Hiếm khi cần đến nên chỉ xem là chuyên tinh xa xỉ."
+ },
+ "char_4026_vulpis": {
+  "s3:1k7ttpazyfc": "Kỹ năng mạnh và an toàn nhất của Vulpisfoglia. Tuyệt vời để mở màn và thậm chí đứng sân lâu dài để bổ trợ sát thương hoặc tiện ích."
+ },
+ "char_4027_heyak": {
+  "s3:wzd2urcywm": "Kỹ năng chủ lực của Ho'olheyak nhưng khá khó phát huy đẹp mắt. Lốc xoáy chỉ đánh đơn mục tiêu, không quá nhanh hay quá đau và cũng không thực sự giữ lơ lửng hay câm lặng liên tục. Có thể dùng lấy chút tiện ích hoặc sát thương, nhưng hiện tại chỉ xem là chuyên tinh xa xỉ."
+ },
+ "char_4031_liesel": {
+  "s2:1kxgt6ygdqh": "Kỹ năng thứ hai của Ripresa cho phép tung đòn canh chuẩn thời điểm để dội sát thương lớn lên đám kẻ địch tụm lại. Một kỹ năng thú vị để tập dùng thuần thục."
+ },
+ "char_4037_demetr": {
+  "s2:uiinmyilww": "Kỹ năng thứ hai của Bellone mang lại lượng giảm DEF lớn nhất từ một đơn vị đơn lẻ. Kết hợp với ASPD dễ chịu và sát thương tăng tiến cao, anh vừa gây sát thương vừa hỗ trợ đội hình. Cực kỳ đáng nâng chuyên tinh.",
+  "s3:1sgl7essc4i": "Kỹ năng thứ ba của Bellone có cơ chế truy đuổi mục tiêu, khóa chặt kẻ địch cho đến khi hạ gục rồi mới đổi mục tiêu. Mức tăng ATK lớn giúp anh đánh tinh anh và boss cũng khá ổn. Đây là kỹ năng tiếp theo nên hướng tới."
+ },
+ "char_4039_horn": {
+  "s1:wzt4u410u7": "Kỹ năng tiện lợi của Horn để gây sát thương nổ lan lớn và soi tàng hình khi cần. Dễ dùng, chỉ cần đảm bảo có người chặn phía trước cô.",
+  "s2:29bngln54xa": "Kỹ năng mạnh nhất của Horn giữ vững phong độ từ lúc ra mắt. Sát thương nổ lan lớn kèm kiểm soát đạn giúp bạn dồn sát thương Vật lý cực khủng khi cần. Đạn cũng không bị lãng phí khi cô đánh cận chiến.",
+  "s3:14ls0s06nz9": "Kỹ năng chính trước đây của Horn nhưng đã giảm sức hút do đánh chậm và đơn mục tiêu. Với kẻ địch càng về sau càng cứng, kỹ năng này hơi chật vật nhưng vẫn có lúc dùng tốt."
+ },
+ "char_4042_lumen": {
+  "s3:te7anjljyh": "Kỹ năng này coi như vĩnh viễn nếu không dùng để giải hiệu ứng cho ai, đồng nghĩa lượng hồi máu đơn mục tiêu rất cao. Ngược lại, khả năng giải hiệu ứng cũng rất có ích ở các màn đặc thù. Đây là kỹ năng tốt nhất của Lumen để nâng chuyên tinh."
+ },
+ "char_4046_ebnhlz": {
+  "s3:w9lq9g4tkn": "Kỹ năng mạnh nhất của Ebenholz. Cho phép hạ gục kẻ địch chỉ trong một đòn, bỏ qua các giai đoạn chuyển pha kích hoạt theo mốc HP của tinh anh hoặc boss. Có thể cần thêm buff và debuff để đạt ngưỡng một đòn hạ gục. Lưu ý: bạn phải thực sự hiểu cách chơi anh mới phát huy được!"
+ },
+ "char_4048_doroth": {
+  "s2:2g7pdnrex11": "Phiên bản thiên về tiện ích của Dorothy. Thời gian trói đặc biệt dài, rất hợp với chiến thuật câu giờ. Có thể nâng sau kỹ năng thứ ba hoặc nâng trước nếu bạn muốn dùng Dorothy vì tiện ích thay vì sát thương.",
+  "s3:23y3dpvyni5": "Kỹ năng mạnh nhất và vui nhất của Dorothy. Sắp xếp mìn chiến thuật để tạo chuỗi nổ sát thương lớn theo hàng. Có thể chịu cạnh tranh mạnh từ Wang, nhưng không ngăn bạn chơi vui với Dorothy hoặc thậm chí dùng chung cả hai."
+ },
+ "char_4055_bgsnow": {
+  "s3:kqao0p27p1": "Kỹ năng chính của Pozemka để giảm DEF và gây sát thương Vật lý lớn lên một mục tiêu, đặc biệt khi kết hợp với trụ của cô. Lựa chọn chủ lực của người chuyên chơi Pozemka."
+ },
+ "char_4056_titi": {
+  "s2:do0wwa8q94": "Kỹ năng dùng để gây Ngủ không giới hạn mục tiêu, đồng thời giúp gom quái rồi dồn sát thương sau khi hết Ngủ. Ưu tiên nâng nếu bạn thích lối chơi này.",
+  "s3:innekexr3r": "Kỹ năng này gây Ngủ ít mục tiêu hơn nhưng duy trì lâu hơn, đồng thời có khả năng \"cứu\" đơn vị của bạn. Ưu tiên nâng nếu bạn thích lối chơi này."
+ },
+ "char_4058_pepe": {
+  "s2:179ia1wk0vc": "Kỹ năng được ưa chuộng nếu bạn thiếu hỏa lực đa mục tiêu từ các cán sự tương tự. Đánh nhanh, xuyên giáp Vật lý cao và hồi chiêu nhanh. Rất đáng có.",
+  "s3:1dyfekxwlpz": "Kỹ năng độc đáo của Pepe với tầm đánh có thể mở rộng rất lớn nếu dùng đúng cách. Hơi khó để dùng hoàn hảo, nhưng nếu có mục tiêu liên tục cho Pepe thì vừa choáng diện rộng vừa gây sát thương lớn."
+ },
+ "char_4064_mlynar": {
+  "s3:245pjblmp8s": "Kỹ năng mặc định của Mlynar để càn quét kẻ địch mỗi khi bật. Không bao giờ sai khi nâng chuyên tinh cho kỹ năng này."
+ },
+ "char_4065_judge": {
+  "s2:vz6wxll3bs": "Ưu tiên kỹ năng này nếu bạn muốn Penance gây sát thương Pháp thuật và trụ tốt. Kỹ năng gây AOE lên mọi kẻ địch trong tầm đồng thời cho Bảo Hộ cao, tuyệt vời trước đám đông lớn.",
+  "s3:dkcq4bcg5z": "Ưu tiên kỹ năng này nếu đối đầu kẻ địch mạnh yếu trước sát thương phản đòn. Gây sát thương Vật lý lớn và tăng độ bền bằng lượng HP thay vì Bảo Hộ. Nhược điểm so với Kỹ năng 2 là hồi SP bằng bị đánh, nhưng khi dùng tốt thì sát thương cực kỳ đã."
+ },
+ "char_4072_ironmn": {
+  "s1:w9k6t3kqyr": "Kỹ năng 1 giúp Stainless cung cấp buff ATK theo yêu cầu cho đồng minh đặt thiết bị. Vì nhiều thiết bị có thể buff cho cùng một đơn vị, anh trở thành một nguồn buff rất đáng cân nhắc.",
+  "s3:1bh3hrcchbu": "Kỹ năng 3 là kỹ năng vui nhất của Stainless. Hợp nhất khi đi cùng các đơn vị gây sát thương theo thời gian; trụ bắn liên tục vào kẻ địch mang lại lượng sát thương rất đã mắt."
+ },
+ "char_4080_lin": {
+  "s3:1yyaqvntm6f": "Kỹ năng kinh điển của Lin, đơn giản là gây sát thương AOE lớn lên mọi kẻ địch trong tầm. Lớp khiên cũng tăng mạnh khả năng sống sót cho cô."
+ },
+ "char_4082_qiubai": {
+  "s1:1fh6m3tt8l0": "Kỹ năng tuyệt vời để \"câu giờ vĩnh viễn\" một mục tiêu, giữ chặt chúng tại chỗ đồng thời gây thêm sát thương bổ trợ.",
+  "s3:1r89hnychnd": "Kỹ năng 3 của Qiubai cho sát thương Pháp thuật tốc độ cao lên nhiều mục tiêu, là một kỹ năng dồn sát thương cực kỳ xuất sắc."
+ },
+ "char_4087_ines": {
+  "s1:j9d1y6xpdf": "Phiên bản AFK của Ines, dành cho những người chuyên chơi Ines nâng và sử dụng. Ít tình huống thực sự cần đến chuyên tinh này.",
+  "s2:28qs53fxh6t": "Kỹ năng kinh điển của Ines với thời gian hồi nhanh, tự tàng hình, tầm đánh rộng và sát thương khá. Kết hợp với tiện ích từ thiên phú, đây là kỹ năng cực kỳ đáng nâng chuyên tinh.",
+  "s3:1ge65z44hxo": "Kỹ năng này của Ines cho phép đặt lính gác ở nơi khác trên bản đồ trước để tận dụng thiên phú, sau đó dùng kỹ năng linh hoạt để gây sát thương khi cần. Khó chơi hơn nhưng rất mạnh khi hiểu rõ cách dùng."
+ },
+ "char_4088_hodrer": {
+  "s1:18ow0q95gey": "Với lượng hồi máu cao, đây là kỹ năng AFK đáng cân nhắc. Đừng để Hoederer đối đầu kẻ địch ATK quá cao thì kỹ năng sẽ phục vụ bạn rất tốt. Chỉ nâng khi không còn ai khác để nuôi.",
+  "s2:tk65frweb2": "Rất ít đơn vị có khả năng gây choáng vĩnh viễn. Nâng chuyên tinh sẽ tăng sát thương chứ không tăng thời gian choáng, vì vậy chỉ xếp ưu tiên phụ.",
+  "s3:10xuc98en3i": "Thời gian duy trì kỹ năng dài đặc biệt, thậm chí cả màn chơi chỉ cần bật một lần. Cung cấp lượng sát thương lớn dù đứng tuyến đầu hay tuyến sau."
+ },
+ "char_4098_vvana": {
+  "s3:83q5tifu7j": "Kỹ năng giúp Viviana tăng tiến sát thương Pháp thuật (hoặc sát thương Thiêu đốt khi có mô-đun), đặc biệt từ lần kích hoạt thứ hai. Đây là kỹ năng chính nên nâng cho người chuyên chơi Viviana."
+ },
+ "char_4116_blkkgt": {
+  "s3:1gjpisueoev": "Kỹ năng chủ lực của Degenbrecher. Cực kỳ dễ dùng nhất là vì hồi SP tự động thay vì hồi bằng tấn công như các đơn vị cùng nhánh. Hiệu ứng Khiếp Sợ là tiện ích tuyệt vời và sát thương rất đã. Nâng kỹ năng này không bao giờ sai."
+ },
+ "char_4117_ray": {
+  "s3:1oncnuyzucz": "Kỹ năng đơn mục tiêu hàng đầu. Sát thương Vật lý cực khủng để hạ tinh anh hoặc boss đồng thời gây trói chân."
+ },
+ "char_4121_zuole": {
+  "s2:13cw4fdp0sl": "Kỹ năng tốt nhất để biến Zuo Le thành người giữ đường. Mất HP sẽ tăng ASPD; kết hợp với ATK cao hơn, anh có thể solo nhiều quái trâu hoặc cả đợt quái nhỏ.",
+  "s3:xkd2jbbv2p": "Kỹ năng tốt cho tiện ích và dồn sát thương tức thì, đồng thời giúp Zuo Le trâu hơn. Lý tưởng nhất là bật khi Zuo Le còn ít HP để tối đa hóa sát thương, nếu không sẽ chưa phát huy hết sức mạnh."
+ },
+ "char_4123_ela": {
+  "s2:13vlye782ip": "Sát thương nổ lan bỏ qua DEF lại triển khai được dưới đất khiến cô khá giống nhánh Tử Thần (Reaper). Hiệu ứng choáng cũng là điểm cộng tốt. Rất đáng nâng M3 cho người chuyên chơi Ela.",
+  "s3:1pgnccunqbd": "Kỹ năng chủ lực cực mạnh của Ela. Gắn Giòn theo yêu cầu hỗ trợ cả đội, kết hợp làm chậm và sát thương cao của bản thân tạo nên kỹ năng hủy diệt."
+ },
+ "char_4132_ascln": {
+  "s1:5qmxtlyt8o": "Kỹ năng AFK tuyệt vời để vận hành, bổ trợ sát thương và sát thương theo thời gian. Hãy nâng nếu bạn yêu thích lối chơi AFK.",
+  "s2:1wfeyai2nj9": "Kỹ năng mạnh nhất của Ascalon nhờ mức giảm tốc độ di chuyển lớn nhất, kết hợp từ kỹ năng, thiên phú lẫn mô-đun. Sát thương và sát thương theo thời gian đều tốt, dùng lúc nào cũng ổn.",
+  "s3:5blrlykhu": "Kỹ năng rất tốt để giảm tỷ lệ đánh trúng của tinh anh và boss, đồng thời có tầm rộng gây sát thương không giới hạn mục tiêu. Chỉ nâng khi bạn hiểu rõ lúc nào kỹ năng này phát huy tốt nhất."
+ },
+ "char_4133_logos": {
+  "s1:1uxoa43t3de": "Kỹ năng tuyệt vời để dọn những kẻ địch khó chịu có HP thấp nhưng RES và DEF cao, đồng thời giúp kết liễu kẻ địch nhanh hơn bình thường.",
+  "s3:vtuoef8n24": "Kỹ năng sức mạnh chủ lực của Logos, dọn địch nhanh và hồi chiêu cũng nhanh. Nâng chuyên tinh kỹ năng này không bao giờ sai."
+ },
+ "char_4138_narant": {
+  "s1:2c085cw9l25": "Chuyên tinh xa xỉ nếu bạn muốn phiên bản AFK của Narantuya vẫn gây lượng sát thương tốt.",
+  "s2:2ciyjc2wfwk": "Kỹ năng giúp Narantuya có khả năng AOE chuẩn, cắt qua mọi kẻ địch trên đường bay boomerang. Nhiều lúc kỹ năng này được ưa chuộng hơn Kỹ năng 3, nên đây là kỹ năng chính thứ hai cần nâng.",
+  "s3:epxud6i2tz": "Kỹ năng được dùng nhiều nhất của Narantuya, gây sát thương cao, mạnh nhất khi kẻ địch nằm trong 8 ô xung quanh cô. Kết hợp thiên phú cướp DEF của địch, cô xé nát đến cả boss."
+ },
+ "char_4141_marcil": {
+  "s2:1m9diszpqa3": "Kỹ năng chính của Marcille, AFK dễ chịu kèm khả năng gây choáng tuyệt vời."
+ },
+ "char_4145_ulpia": {
+  "s2:1wdd554wd9v": "Nâng chuyên tinh kỹ năng này nếu bạn muốn phiên bản AFK của Ulpianus hoặc khi đi cùng đội hình Abyssal Hunters.",
+  "s3:2f8nwau03u2": "Kỹ năng chủ lực. Đa dụng và dễ dùng."
+ },
+ "char_4146_nymph": {
+  "s2:v7t7ie77h9": "Kỹ năng chủ lực. Giữ lượt tích trữ và khi cần thì dùng để gây Sợ Hãi lên một kẻ địch, đẩy chúng chạy ngược lại đồng thời gây sát thương. Hiệu ứng hồi SP tự động giúp kích hoạt kỹ năng này lặp lại rất tốt.",
+  "s3:o5rhpwwyt8": "Chỉ nên cân nhắc kỹ năng này nếu bạn sở hữu Virtuosa. Khi kết hợp với Kỹ năng 3 của Virtuosa, nó gây lượng sát thương nguyên tố khổng lồ quét sạch hầu hết kẻ địch, kể cả tinh anh và boss."
+ },
+ "char_416_zumama": {
+  "s3:214wrq87s2t": "Kỹ năng chính của Eunectes nhưng nhiều người khá chật vật để tìm đất diễn. Khó hồi SP nhưng khi kích hoạt sẽ giữ chân rất tốt các tinh anh hoặc boss đánh mạnh. Mất khá lâu để hạ hoặc có khi không hạ nổi. Bạn phải thực sự có kinh nghiệm với Eunectes mới khai thác được giá trị của chuyên tinh này."
+ },
+ "char_4179_monstr": {
+  "s2:2cvcijddfmi": "Kỹ năng giúp buff ATK và ASPD cho đồng minh cực kỳ dễ dàng. Rất xứng đáng là lựa chọn nâng tiếp theo.",
+  "s3:1x90fb348xu": "Kỹ năng kinh điển của Mon3tr giúp càn quét kẻ địch bằng sát thương chuẩn AOE cực lớn. Hữu ích ở rất nhiều màn chơi, ưu tiên nâng đầu tiên."
+ },
+ "char_4182_oblvns": {
+  "s1:jakaun3mcf": "Phiên bản AFK cuối cùng của Sakiko, khá ổn nếu bạn muốn cô thỉnh thoảng bổ trợ sát thương Pháp thuật. Đây là chuyên tinh xa xỉ.",
+  "s2:16g7fughgcx": "Kỹ năng AFK phổ biến giúp tùy biến theo điểm yếu Vật lý hoặc Pháp thuật của kẻ địch. Bạn cũng có thể chuyển đổi ngay giữa trận cho các loại địch khác nhau. Lựa chọn tuyệt vời để nâng chuyên tinh.",
+  "s3:1zqvccab5dl": "Phiên bản dồn sát thương của Sakiko gây cả sát thương Vật lý lẫn Pháp thuật. Cực kỳ mạnh trước mọi kẻ địch và nên ưu tiên ngay sau Kỹ năng 2."
+ },
+ "char_4193_lemuen": {
+  "s2:irgouhliar": "Kỹ năng đơn mục tiêu sát thương cao trước mọi loại kẻ địch. Ít được dùng hơn Kỹ năng 3 nhưng có những lúc được ưu tiên hơn Kỹ năng 3 nhờ tốn ít SP hơn và dễ khóa mục tiêu.",
+  "s3:2eshbvji6t6": "Kỹ năng bùng nổ cho phép oanh tạc nhiều kẻ địch cùng lúc hoặc dồn toàn bộ vào một tinh anh hay boss. Rất đáng cân nhắc trong các màn chơi khó."
+ },
+ "char_4194_rmixer": {
+  "s2:13stq4y60q4": "Kỹ năng thiên về phòng thủ hơn với sát thương ổn. Có thể dùng để giúp anh trụ lại một thời gian nhờ lượng đạn. Khá khó tìm tình huống tối ưu.",
+  "s3:5n6vdwfpdk": "Sát thương lớn lên nhiều mục tiêu đồng thời trâu hơn trong lúc kích hoạt. Nếu đi trong đội hình Laterano, kỹ năng còn hỗ trợ nạp lại đạn cho một số đồng đội."
+ },
+ "char_4195_radian": {
+  "s1:6ki4jjihlx": "Cần gì hướng dẫn chuyên tinh nữa, bạn có thể nâng luôn cả ba kỹ năng mà :O"
+ },
+ "char_420_flamtl": {
+  "s3:131pq1eoz0h": "Dù là kỹ năng mạnh nhất của Flametail, không có nhiều tình huống để nó thực sự tỏa sáng. Dùng để mở màn hoặc giữa trận để né kẻ địch đánh mạnh hoặc cố hạ gục chúng. Kỹ năng này chỉ nên nâng bởi những người chuyên chơi Flametail."
+ },
+ "char_4202_haruka": {
+  "s2:1lk2q7sdhtb": "Kỹ năng mạnh nhất và nổi tiếng nhất của Haruka, cung cấp hồi máu lớn, sát thương và Bảo Hộ giúp giảm sát thương nhận từ địch. Siêu dễ dùng và được nhiều người yêu thích.",
+  "s3:t5of5wft36": "Nếu có nhiều kẻ địch đánh xa hoặc cả cận chiến, thời gian duy trì dài cùng hiệu ứng lơ lửng liên tục của kỹ năng này có thể dùng làm chiến thuật câu giờ. Không cần vội nâng nhưng rất đáng cân nhắc."
+ },
+ "char_4204_mantra": {
+  "s3:68ktm8nxwp": "Kỹ năng chủ lực của Mantra. Khi dùng khéo, việc có nhiều cán sự trong tầm kích hoạt kỹ năng sẽ gây Tê Liệt kéo dài lên kẻ địch, khiến chúng không thể tấn công. Sát thương cao và càng mạnh hơn nhờ khả năng soi tàng hình. Rất đáng để nâng chuyên tinh."
+ },
+ "char_4212_nasti": {
+  "s3:1dk0anqp77q": "Kỹ năng chính của Nasti cho bạn thêm một ô đánh xa để đặt ở bất cứ đâu đồng thời buff cho đơn vị đứng trên đó. Một số cán sự hưởng lợi từ vị trí đặt tự do nhiều hơn số khác, nhưng hầu hết cán sự đánh xa đều rất thích lượng sát thương tăng thêm này."
+ },
+ "char_4225_tanya": {
+  "s1:1k92fiv09ke": "Không có kỹ năng nào đáng cân nhắc nâng chuyên tinh ở đây... 😞"
+ },
+ "char_4226_veen": {
+  "s2:25dpge0zxzx": "Nếu dùng Viy làm sát thủ đơn mục tiêu hạ Tinh anh hoặc Boss, dù để kết liễu một đòn hay bổ trợ sát thương, bạn có thể cân nhắc nâng kỹ năng này. Tuy nhiên kỹ năng không mạnh bằng Kỹ năng 3 chính của Ebenholz. Có thể dùng kết hợp cả hai nếu cần.",
+  "s3:p6kvsvibji": "Kỹ năng giúp Viy gây sát thương Pháp thuật lên nhiều kẻ địch cùng lúc. Đánh rất đau nhưng cũng đánh chậm. Dễ dùng hơn Kỹ năng 2 nhưng vẫn cần hiểu cơ chế để phát huy tốt."
+ },
+ "char_4228_closur": {
+  "s2:9pjhav2bpw": "Kỹ năng cực kỳ xuất sắc để tạo nhiều DP và giảm chi phí triển khai đồng minh. Nó khắc phục nhược điểm của Chiến thuật gia bằng cách đánh được kẻ địch ngoài tầm của Closure miễn là chúng đang bị đồng minh trong tầm chặn.",
+  "s3:kb6x619xto": "Kỹ năng mở rộng tầm đánh của Closure cực lớn, biến cô thành nguồn sát thương cao trước mọi loại kẻ địch. Hiệu ứng Chậm chạp (Dull) làm giảm tốc độ di chuyển và động tác tấn công của địch cũng rất tuyệt vời."
+ },
+ "char_423_blemsh": {
+  "s2:d91mrghe2v": "Kỹ năng được dùng nhiều nhất của Blemishine, hồi nhanh nhất và có thời gian gây Ngủ lâu. Hãy nâng nếu bạn thích chiến thuật sáng tạo hoặc đội hình xoay quanh hiệu ứng Ngủ.",
+  "s3:1zpbmm76he4": "Kỹ năng mang lại một trong những lượng hồi máu mỗi lần cao nhất game. Rất kén tình huống nhưng không hề tệ nhờ chức năng này. Là chuyên tinh xa xỉ, chỉ nâng khi bạn thích."
+ },
+ "char_426_billro": {
+  "s2:j95aped9jx": "Vì kỹ năng thứ ba không còn gây sát thương ấn tượng trong Arknights hiện đại, kỹ năng này lại thực dụng hơn nhờ vẫn mang lại lượng tiện ích ổn. Cân nhắc nâng nếu bạn muốn đưa Carnelian vào đội hình.",
+  "s3:14xkfpjkgvc": "Thường được xem là kỹ năng chính của Carnelian nhưng không giữ phong độ tốt theo thời gian kể cả khi có mô-đun. Bạn vẫn có thể nâng nếu muốn chuyên chơi Carnelian làm nguồn sát thương."
+ },
+ "char_427_vigil": {
+  "s3:1ty0pyj5c7w": "Kỹ năng giúp Vigil đánh đau hơn. Sát thương có thể không ấn tượng so với các đơn vị \"meta\" hơn, nhưng Vigil nên được dùng để mở màn xử lý quái đầu trận, sau đó dùng vật triệu hồi để câu giờ. Nâng riêng cho người chuyên chơi Vigil."
+ },
+ "char_430_fartth": {
+  "s3:5fvp6bejge": "Kỹ năng 3 của Fartooth có thể bắn tới các ô rất xa, tạo ra ngách chơi khá thú vị. Tuy nhiên không có nhiều màn chơi để kỹ năng này tỏa sáng, và sát thương kết hợp ASPD thấp có thể chưa làm người chơi ấn tượng. Dù vậy đây vẫn là kỹ năng tốt nhất của Fartooth."
+ },
+ "char_437_mizuki": {
+  "s1:1w54aia6o8j": "Phiên bản AFK của Mizuki gây sát thương ổn định tốt; là lựa chọn đầu tiên được cộng đồng ưa chuộng nếu muốn nâng nhưng không bắt buộc.",
+  "s2:1ifyqs07f2r": "Phiên bản thiên về tiện ích của Mizuki giúp trói kẻ địch lâu. Nâng chuyên tinh cũng ổn nhưng không cần thiết.",
+  "s3:3e23qznjas": "Về lý thuyết là kỹ năng gây sát thương cao nhất trong điều kiện lý tưởng, nhưng những tình huống đó khá hiếm. Chỉ dành cho người chuyên chơi Mizuki."
+ },
+ "char_450_necras": {
+  "s3:20ve4ll37dq": "Kỹ năng gây sát thương chính của Necrass. Vật triệu hồi có thể nâng cấp nhiều lần để mạnh hơn, còn kỹ năng có thể canh thời điểm hợp lý để gây sát thương lớn lên nhiều mục tiêu."
+ },
+ "char_456_ash": {
+  "s2:1h3it9brmz9": "Kỹ năng mạnh nhất của Ash. Gây choáng tức thì và bắn hạ kẻ địch tinh anh nhờ sát thương cộng thêm. Tuy nhiên kỹ năng chỉ đánh đơn mục tiêu và có thể cần thêm buff để phát huy tốt giống Exusiai."
+ },
+ "char_472_pasngr": {
+  "s3:1kwd6ty0nsy": "Kỹ năng phát huy tốt nhất trong các chế độ phụ (Integrated Strategies & Reclamation Algorithm) khi có vật phẩm sưu tầm hỗ trợ. Ở nội dung thường sét đánh hơi chậm, nhưng ở các chế độ kia thì xả kỹ năng liên tục cực kỳ đã."
+ },
+ "char_474_glady": {
+  "s2:nz2wamhvgd": "Kỹ năng kéo đa mục tiêu ổn định, có những tình huống rất cần dùng. Khá đáng nâng nhưng không cần vội, hãy nâng khi có điều kiện.",
+  "s3:17owm5bdsdu": "Kỹ năng chính của Gladiia với sát thương AOE, lực kéo mạnh và dùng lặp lại thường xuyên nhờ tốn ít SP."
+ },
+ "char_479_sleach": {
+  "s1:1xq10z98ht0": "Nếu bạn cần người cầm cờ thứ hai hoặc thứ ba trong đội với tốc độ hồi DP nhanh, đây là kỹ năng nên nâng.",
+  "s3:1byw1likw64": "Nếu bạn dùng Saileach làm hỗ trợ để gắn Giòn hoặc gây choáng theo yêu cầu, hãy cân nhắc nâng kỹ năng này."
+ },
+ "char_485_pallas": {
+  "s1:vu01bes4zi": "Kỹ năng này không cần nâng chuyên tinh. Nhưng với những người yêu thích Pallas nhất, đây thường là kỹ năng tốt nhất để dùng cho Pallas."
+ }
+}
