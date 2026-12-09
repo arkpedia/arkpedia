@@ -187,7 +187,7 @@ test('every shipped AI translation covers the text layer and fits its English', 
     assert.equal(Object.keys((await starterLanguagePack(code, messages))!.messages).length, messages.length);
   }
   assert.deepEqual(await starterEdits('xx', messages), []);
-  assert.equal(await starterLanguagePack('de', messages), null);
+  assert.equal(await starterLanguagePack('pl', messages), null);
   // A renamed menu is English the shipped text was not made from: it is left for a person.
   const renamed = effectiveMessages({ ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) });
   assert.equal(renamed.find(message => message.key === 'nav:group.database')?.hash, sourceHash('Archive'));
@@ -315,10 +315,10 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     assert.equal(filled.body.rows.find((row: { key: string }) => row.key === key).value, '손으로 쓴 번역');
     const again = await post({ action: 'fill', code: 'ko' });
     assert.deepEqual([again.status, again.body.stored, again.body.kept], [200, 0, messages.length]);
-    const german = await post({ action: 'add', code: 'de', name: 'German', nativeName: 'Deutsch' });
-    assert.equal((await post({ action: 'fill', code: 'de' })).status, 400, 'no AI translation is shipped for German');
+    const polish = await post({ action: 'add', code: 'pl', name: 'Polish', nativeName: 'Polski' });
+    assert.equal((await post({ action: 'fill', code: 'pl' })).status, 400, 'no AI translation is shipped for Polish');
     assert.equal((await post({ action: 'fill', code: 'xx' })).status, 400);
-    for (const language of [again.body.language, german.body.language]) assert.equal((await post({ action: 'remove', code: language.code, revision: language.revision })).status, 200);
+    for (const language of [again.body.language, polish.body.language]) assert.equal((await post({ action: 'remove', code: language.code, revision: language.revision })).status, 200);
 
     // Before the migration the view is told so and a save is refused, neither with a crash.
     const bare = database(['0037_navigation_settings']);
@@ -334,4 +334,18 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     globalThis.fetch = before.fetch;
     sqlite.close();
   }
+});
+
+test('rarity is written 6★ in English and in every starter language, never spelled out or turned around', () => {
+  /* The owner's rule (2026-12-09): one form everywhere, the one the English site already uses on
+     its filters, cards and banners. A screen reader's "{rarity} stars" is a placeholder, not a rarity. */
+  const english = /\b(?:one|two|three|four|five|six)[- ]?(?:star|★)|\b[1-6][- ]stars?\b|★[1-6]/i;
+  const drafts = /★[1-6]|[1-6]\s?성|[一二三四五六]つ星|[一二三四五六1-6]\s?星(?!期)|\b[1-6]\s?étoiles?\b|\b(?:six|cinq|quatre|trois|deux)\s+étoiles\b|звёздочн|[1-6]-звёзд/i;
+  const wrong: string[] = [];
+  for (const message of siteMessages()) if (english.test(message.english)) wrong.push(`en ${message.key}: ${message.english}`);
+  for (const code of STARTER_LANGUAGES) {
+    const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
+    for (const [key, value] of Object.entries(pack)) if (drafts.test(value)) wrong.push(`${code} ${key}: ${value}`);
+  }
+  assert.deepEqual(wrong, []);
 });

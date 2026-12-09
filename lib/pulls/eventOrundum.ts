@@ -56,7 +56,8 @@ export function eventOrundumExtras(events: readonly PullEventReward[], grants: r
     const notice = selectEventRewardNotice(notices?.[event.event ?? event.name], server);
     return [{ id: purpleKey(event), kind: 'rerun' as const, title: event.name.replace(/^\[[^\]]+\]\s*/, ''), amount: PURPLE_CERT_ORUNDUM, start,
       source: notice?.url ?? null, sourceRegion: notice?.region ?? null,
-      eligibility: 'Select if you expect to redeem the full stock with Intelligence Certificates.' }];
+      /* A rerun's shop is the same offer every time: the page words it (components/pulls/strings.ts). */
+      eligibility: null }];
   });
   const announced = grants.filter(grant => grant.server === server && Date.parse(grant.endAt ?? grant.startAt) > +now).map(grant => ({
     id: `mail:${grant.id}`, kind: grant.kind, title: grant.title, amount: grant.amount, start: Date.parse(grant.startAt), source: grant.source, sourceRegion: null, eligibility: grant.eligibility,

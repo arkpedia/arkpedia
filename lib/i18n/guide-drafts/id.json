@@ -1,0 +1,499 @@
+{
+ "char_003_kalts": {
+  "s2:1g1kln7v1xh": "Skill dengan pengisian sangat cepat yang berfungsi seperti pseudo-Centurion, dengan penalti memakan 2 slot deployment dari tim. Sangat bagus untuk pemula, pemain mid-game, maupun late-game yang masih bisa memakainya sampai sekarang.",
+  "s3:1ccfwso5ror": "Skill luar biasa untuk menghasilkan True Damage single-target yang tinggi sekaligus menahan musuh ber-damage besar dengan memberi Mon3tr tambahan DEF. Skill yang wajib di-mastery."
+ },
+ "char_010_chen": {
+  "s2:j7mrb1v2s": "Skill Ch'en yang paling sering bisa di-spam. Tidak bertahan cukup baik untuk tetap relevan di Arknights masa kini, jadi ini termasuk luxury mastery. Kembali ke sini nanti kalau sudah tidak ada prioritas build lain.",
+  "s3:h6hr0wd20x": "Skill 'keren' milik Ch'en. Ini adalah skill pertama yang memperkenalkan efek kebal (tidak bisa diserang) selama aktif. Seperti Skill 2, skill ini sudah kurang relevan di Arknights masa kini, sehingga juga termasuk luxury mastery. Kembali ke sini nanti kalau sudah tidak ada prioritas build lain."
+ },
+ "char_017_huang": {
+  "s2:fmlb653qpv": "Skill utama Blaze. Bagus untuk bermain AFK atau mengandalkannya menahan jalur sendirian."
+ },
+ "char_1012_skadi2": {
+  "s1:28y3t9ut7dx": "Skill ini membuat Skadi menyerap damage yang diterima rekan satu tim sambil meningkatkan HP miliknya, membantu menjaga seluruh tim bertahan lebih lama.",
+  "s2:16iwvq662jm": "Skill AFK milik Skadi yang memberikan pemulihan terus-menerus dan peningkatan ATK untuk tim di dalam jangkauan. Praktis dan mudah digunakan selama ia dijauhkan dari bahaya.",
+  "s3:sbe1estenb": "Skill True Damage milik Skadi yang mengenai semua musuh di dalam jangkauan. Juga memberikan buff instan yang lebih besar kepada rekan di dalam jangkauan."
+ },
+ "char_1013_chen2": {
+  "s3:95zrivkjs": "Skill terbaik Ch'en dengan jangkauan luas serta mampu mengabaikan DEF musuh. Sangat layak diberi mastery dan digunakan secara aktif. Perhatikan saja biaya deployment Ch'en."
+ },
+ "char_1014_nearl2": {
+  "s2:1nt6zsn34u9": "Skill helidrop Nearl yang memberikan stun singkat, perisai awal, dan duel 1v1 yang kuat. Seiring waktu, skill ini terbukti lebih diminati untuk pertarungan yang lebih aktif di dalam game.",
+  "s3:139bqtr3b3": "Skill True Damage Nearl yang memanggil pedang tambahan untuk memblokir dan menahan sebagian damage, sambil memberikan True Damage single-target yang tinggi. Saat dirilis, skill ini menonjol karena opsi True Damage masih minim. Dengan hadirnya lebih banyak pilihan dan Elemental Damage setelahnya, skill ini kurang bertahan menghadapi waktu. Pertimbangkan skill ini sebagai pilihan kedua."
+ },
+ "char_1016_agoat2": {
+  "s1:136a1wjmaoi": "Meskipun dianggap sebagai skill AFK milik Eyjafjalla, skill ini punya salah satu pemulihan elemental konsisten terbaik. Mastery skill ini saat kamu tidak punya prioritas build lain.",
+  "s3:7m9ltpeuim": "Skill terbaik Eyjafjalla yang memberikan pemulihan ke seluruh peta di mana pun unit kamu berada. Sangat banyak manfaat yang didapat dari mastery skill ini."
+ },
+ "char_1019_siege2": {
+  "s3:j07alwwbcm": "Skill utama Vina Victoria yang mampu menghasilkan True Damage tinggi ke banyak musuh. Memaksimalkannya bisa agak menantang karena kamu perlu memunculkan singa sebanyak mungkin demi damage lebih besar. Namun, ini tetap skill yang wajib di-mastery jika memakai Vina Victoria."
+ },
+ "char_1020_reed2": {
+  "s2:11djjcde1dr": "Skill ini cocok untuk musuh dengan HP tinggi yang sulit dibunuh. Jika musuh 'terjepit' di antara dua operator yang menerima lingkaran api, Arts Damage yang dihasilkan sangat tinggi.",
+  "s3:26vcqivyafu": "Skill ini cocok untuk musuh yang lebih lemah dan gerombolan besar. Damage ledakannya dapat menyebar dan menyapu gelombang besar sekaligus memberikan Arts Fragility yang lebih tinggi."
+ },
+ "char_1023_ghost2": {
+  "s2:89cylwi7k7": "Skill 2 meningkatkan ATK Specter dan membuatnya tidak bisa dibunuh hingga durasi skill berakhir. Efek kebal mati ini sangat kuat sehingga menjadikannya skill utama.",
+  "s3:1w665p508j7": "Skill 3 memungkinkan Specter menghasilkan damage sangat tinggi melawan musuh ber-HP besar karena skalanya bergantung pada persentase HP musuh. Namun, daya tahannya bisa lebih rendah atau durasinya lebih singkat dibanding Skill 2, sehingga menjadi prioritas kedua."
+ },
+ "char_1026_gvial2": {
+  "s2:8oam3ckig2": "Skill kedua Gavial sangat enak dimiliki berkat jangkauan luas dan damage yang besar. Sifat pseudo-puller miliknya juga dapat membuka cara unik untuk menyelesaikan stage.",
+  "s3:1u200iwtsvk": "Skill prioritas Gavial: kemampuan memiliki 5 block sambil menyerap damage musuh sangat langka di game ini. Dipadukan dengan damage besar, skill ini sangat layak di-mastery."
+ },
+ "char_1028_texas2": {
+  "s2:208msvyrbsz": "Skill yang sangat bagus untuk di-mastery tepat setelah Skill 3 berkat debuff RES instan dan damage tambahannya. Luar biasa untuk tim yang berfokus pada Arts Damage.",
+  "s3:maa7r75051": "Skill Texas yang paling sering dipakai karena memberikan stun dan damage instan. Sangat mudah digunakan dan sering jadi tombol panik saat situasi memburuk. Salah satu mastery terbaik untuk dinikmati."
+ },
+ "char_1029_yato2": {
+  "s1:5srwbzwol6": "Keunggulan skill ini terletak pada jumlah hit yang sangat tinggi sepanjang durasi skill, bukan pada besar damage-nya. Luxury mastery yang cukup layak dipertimbangkan.",
+  "s2:1io46egjiq": "Salah satu dari dua skill andalan Yato. Tebasan keras yang langsung menghabisi sebagian besar musuh atau menguras banyak HP mereka.",
+  "s3:maxg3kezct": "Skill brilian untuk mengatasi gelombang musuh besar, bos berukuran besar, bahkan menyerang musuh udara yang tidak bisa disentuh skill kedua. Baik Skill 2 maupun Skill 3 sama-sama sangat bagus untuk di-mastery, jadi sesuaikan prioritasnya dengan kebutuhanmu."
+ },
+ "char_103_angel": {
+  "s3:1c257mfhqtf": "Masih menjadi skill terbaik Exusiai setelah bertahun-tahun Arknights berjalan. Jika damage-nya terasa kurang, ingat untuk memberi buff ATK ke Exusiai."
+ },
+ "char_1031_slent2": {
+  "s2:11bilqevpm": "Skill 2 Silence adalah versi lebih kuat dari Medic Silence asli, memberikan pemulihan instan serta Sanctuary agar rekan bertahan lebih lama. Tidak wajib di-mastery, tapi oke untuk para main Silence.",
+  "s3:u5yphzjw8l": "Skill ketiga Silence dapat memperpanjang waktu bertahan operator tertentu, baik untuk memperpanjang penggunaan skill mereka maupun menahan elit atau bos lebih lama. Pertimbangkan hanya untuk strategi khusus."
+ },
+ "char_1032_excu2": {
+  "s1:eqkkbclz8r": "Ini adalah luxury mastery. Hanya cocok untuk para 'main' Executor yang ingin memainkannya secara AFK.",
+  "s3:1k5pvqdv3gb": "Skill utama Executor yang menghasilkan damage besar dalam format True AOE. Jika ada musuh yang lolos melewatinya, nonaktifkan atau biarkan skill selesai untuk memicu ledakan dengan damage cukup besar juga."
+ },
+ "char_1033_swire2": {
+  "s2:13fsa4vbtb5": "Skill AFK milik Swire. Utilitasnya tidak terlalu tinggi karena hanya memberikan slow single-target. Swire lebih sering dipakai karena talent-nya daripada skill-nya, jadi mastery tidak wajib kecuali kamu ingin damage tambahan.",
+  "s3:aku82dbdy8": "Skill alternatif Swire. Pilih ini jika ingin versi skill yang lebih terkontrol agar bisa menentukan kapan melepaskan seluruh damage sekaligus. Sekali lagi, talent Swire lebih diutamakan sehingga mastery untuk kedua skill ini tidak wajib dan lebih ke selera pribadi."
+ },
+ "char_1034_jesca2": {
+  "s3:2dh1bm515zv": "Skill andalan Jessica yang memberimu perisai dengan efek stun serta memungkinkan mengubah arah tembakannya selama durasi skill. Utamanya dipakai untuk damage pendukung sekaligus meningkatkan pertahanan dan jumlah block."
+ },
+ "char_1035_wisdel": {
+  "s2:1qnouppxsvc": "Skill multi-target yang gelombang kejutnya mengenai lebih banyak target lagi. Bagus untuk membersihkan gelombang musuh dan lebih cepat terisi. Terkadang lebih mudah dikontrol karena bisa dinonaktifkan manual. Tidak wajib di-mastery, tapi bagus sebagai opsi ganti sesekali dari Skill 3.",
+  "s3:21mh52ooo0u": "Skill terbaik untuk menyapu bersih seluruh peta. Apalagi yang kamu harapkan? (Ditambah lagi kristalnya menambah damage, memberi kamuflase untuk Wiš'adel, dan sekaligus menjadi umpan yang bagus—makin mantap!)"
+ },
+ "char_1038_whitw2": {
+  "s3:ryrr286vil": "Skill ikonik Lappland yang membuat serigalanya terbang melintasi peta dan mengunci musuh sampai mati sebelum berpindah ke target berikutnya. Damage tinggi ditambah Arts Damage berkelanjutan di lokasi serigalanya. Seru, mudah dipakai, dan wajib di-build."
+ },
+ "char_1039_thorn2": {
+  "s2:k6ppjq1v4c": "Skill andalan Thorns yang mudah digunakan, punya AOE damage tinggi serta damage over time yang sangat bagus melawan musuh dengan syarat jumlah hit. Jika butuh pemulihan, skill ini juga memberikannya dengan jangkauan luas tanpa batas target.",
+  "s3:pasa0jinyw": "Skill ini sebaiknya hanya di-mastery oleh para 'main' Thorns. Salah satu skill tersulit untuk dimaksimalkan di dalam game karena menuntut penempatan unit lain yang rapi. Jika dipakai dengan baik, area damage dan debuff-nya besar. Pertimbangkan hanya setelah benar-benar memahami cara kerja skill ini."
+ },
+ "char_1040_blaze2": {
+  "s2:712qldez2i": "Skill 2 Blaze punya Arts Damage yang bagus disertai penurunan kecepatan gerak dan Elemental Damage Burn. Kamu perlu memasangkannya dengan Medic agar ia tetap hidup.",
+  "s3:8yzvolr1pe": "Secara teknis ini skill utama Blaze yang bisa menghasilkan damage sangat besar, terutama bersama Yu. Tanpa Yu, performanya tetap cukup layak. Karena sifatnya yang cukup terbatas, skill ini menjadi prioritas kedua."
+ },
+ "char_1041_angel2": {
+  "s2:1msggf8h7di": "Skill ini memungkinkan Exusiai bermain solo atau bersama rekan yang meningkatkan ASPD-nya. Damage sangat tinggi yang juga menyebar ke banyak musuh, ditambah perisai yang membuatnya tetap hidup dengan aman. Skill luar biasa untuk di-mastery.",
+  "s3:1k466thy5bv": "Skill ini punya daya tahan lebih rendah dibanding skill kedua, tetapi batas atas damage-nya sedikit lebih tinggi. Saat dibutuhkan, kemampuan redeploy unit lain dapat membuka strategi brilian untuk menyelesaikan stage. Meskipun Skill 2 umumnya lebih sering dipakai dibanding Skill 3, Skill 3 tetap sangat sering digunakan sehingga bagus di-mastery tepat setelah menyelesaikan Skill 2."
+ },
+ "char_1042_phatm2": {
+  "s2:2u57261fol": "Skill andalan yang hampir selalu bagus. Gunakan untuk permainan strategis maupun saat situasi panik.",
+  "s3:19cugw71ldw": "Karena sedikit musuh yang memiliki resistensi elemental, ini adalah skill burst hebat untuk menghabisi musuh dari yang terlemah hingga terkuat. Kamu bisa langsung M3 skill ini tepat setelah skill kedua."
+ },
+ "char_1043_leizi2": {
+  "s1:ibshl6bd6k": "Saat musuh berkumpul di petak yang sama dengan Leizi, skill ini sangat bagus untuk memberikan damage besar ke mereka.",
+  "s2:oy2tlx1ygu": "Skill Leizi yang paling mudah digunakan dengan jangkauan luas dan damage raksasa berkat peningkatan damage-nya yang kuat. Fokuskan pada skill ini terlebih dahulu.",
+  "s3:268xwl2tmjz": "Meski skill ini juga menghasilkan damage tinggi, ia butuh peta yang cocok atau Nasti agar dinding petirnya sering memantul demi mencapai damage maksimal. Mastery skill ini setelah kamu memahami cara terbaik memakainya."
+ },
+ "char_1044_hsgma2": {
+  "s2:59kxii3nb7": "Skill favorit karena sifatnya yang AFK, daya tahan tinggi, biaya SP rendah, dan AOE damage yang mantap. Sangat bagus untuk di-mastery.",
+  "s3:c7bfoaiset": "Gunakan fase pertama skill ini di sebagian besar situasi untuk menghasilkan damage area yang luas, lalu masuk ke fase kedua saat butuh damage lebih besar atau melindungi unit agar tidak mati, lalu redeploy lagi setelahnya. Skill yang sangat serbaguna dan kuat untuk di-mastery."
+ },
+ "char_1045_svash2": {
+  "s2:2aspmc3ukje": "Skill 2 menurunkan biaya DP unit-unitmu sekaligus memberi mereka burst damage instan dan efek Cold atau Freeze saat dipasang. Cocok untuk pemain yang menyukai gameplay sangat aktif.",
+  "s3:shv90iqogh": "Skill 3 menukar biaya DP antara operator termahal dan termurah, sekaligus membuat SilverAsh dan satu unit pilihan menghasilkan damage tinggi selama durasi skill. Cocok untuk pemain yang ingin gaya main lebih mudah dan tidak terlalu banyak klik, tetapi tetap ber-damage besar."
+ },
+ "char_1046_sbell2": {
+  "s2:mvqrapwpli": "Skill ikonik Pramanix sebagai ratu AFK. Begitu aktif, skill ini memberikan slow, freeze, dan damage besar sekaligus. Jika dipasang dekat kotak biru, skill ini juga menjadi pengaman untuk menahan sebagian besar musuh darat agar tidak lolos.",
+  "s3:20617gxevpc": "Skill burst milik Pramanix. Aktifkan saat banyak musuh masuk jangkauan untuk memancing mereka sekaligus melepaskan Arts Damage yang dibutuhkan. Lebih kuat dari Skill 2 jika mengenai musuh sepanjang durasi penuh, tetapi utilitas kombinasinya lebih sedikit."
+ },
+ "char_1047_halo2": {
+  "s3:yvu73j80tn": "Skill ini bagus untuk mengunci musuh tanpa berpindah target sebelum musuh tersebut mati. Damage-nya mungkin tidak selalu mengesankan di semua skenario, jadi gunakan di situasi yang paling cocok."
+ },
+ "char_1050_chen3": {
+  "s2:1x199u10jy0": "Skill 2 milik Ch'en membuatnya tidak menerima damage pada fase pertama. Mampu menyapu gelombang musuh ringan hingga sedang, atau memberi damage besar pada elit dan bos. Kekurangannya adalah posisi pendaratan akhir bisa berada di tempat yang kurang ideal. Selebihnya, skill yang sangat bagus untuk diberi Mastery 3.",
+  "s3:10ckfv0adv5": "Naganya bisa digunakan untuk damage seluruh peta atau difokuskan di area tertentu. Bahkan di peta di mana naga tidak maksimal, damage multi-target pribadi Ch'en sama besarnya. Sangat kuat melawan segala jenis musuh."
+ },
+ "char_1051_headb2": {
+  "s2:1yy7b3u6kpv": "Skill AFK andalan Zima: aktifkan permanen untuk menghasilkan Physical Damage multi-target yang sangat besar. Skill ini juga membuat Zima jauh lebih tangguh untuk menahan musuh ber-damage keras.",
+  "s3:ezxqzulg3o": "Skill ini memerlukan kondisi tertentu agar bekerja optimal, seperti bos berukuran besar dan banyaknya petak dataran tinggi. Cukup rumit digunakan untuk mencapai damage maksimal."
+ },
+ "char_1052_kalts2": {
+  "s2:2f7hrmv1aao": "Skill utama Kal'tsit. Memberikan True Damage sangat besar per tembakan dan memperlambat musuh, sekaligus membantu memulihkan rekan di dalam jangkauan. Mudah dan kuat.",
+  "s3:11ug86u0squ": "Skill ini memungkinkan redeploy unit, tetapi tanpa damage dari Kal'tsit—hanya pemulihan lebih tinggi. Bisa membuka strategi cerdas, namun tidak terpakai di banyak stage, hanya di beberapa situasi tertentu."
+ },
+ "char_112_siege": {
+  "s1:1k92fiv09ke": "Tidak ada mastery yang perlu dipertimbangkan di sini... 😞"
+ },
+ "char_113_cqbw": {
+  "s2:1x8kcor1s8o": "Skill ini memungkinkan kamu memberi stun pada musuh lewat ranjau yang dipasang berkala. Namun, intervalnya terasa terlalu lambat di Arknights modern dan musuh cepat bisa lolos. Mastery ini jika kamu ingin menjadi 'main' W.",
+  "s3:xryb5fo8hv": "Jika musuh berkumpul di satu petak yang sama, skill ini sangat hebat untuk menyapu bersih mereka sekaligus. Tidak mudah membuatnya bersinar. Mastery hanya jika kamu 'main' W."
+ },
+ "char_134_ifrit": {
+  "s2:ifsz3henc3": "Skill AFK yang nyaman: meski banyak stage tidak memanfaatkan jangkauan Ifrit secara penuh, cukup dengan minimal 2 petak jangkauan pun kamu sudah bisa menikmati AOE, debuff DEF, serta penurunan RES dari talent-nya.",
+  "s3:2bl8t86ql32": "Jika talent-nya belum cukup untuk menurunkan RES musuh sesuai kebutuhanmu, skill ini menjadi jawabannya. Pilihan M3 kedua yang layak dipertimbangkan setelah skill keduanya."
+ },
+ "char_136_hsguma": {
+  "s1:24ykevtlu9u": "Kamu tidak perlu memberi mastery untuknya karena semua skill-nya sudah bagus tanpa mastery. Lakukan saja jika kamu benar-benar menyukai Hoshiguma."
+ },
+ "char_147_shining": {
+  "s1:1k92fiv09ke": "Tidak ada mastery yang perlu dipertimbangkan di sini... 😞"
+ },
+ "char_1502_crosly": {
+  "s3:21sd60zrycp": "Skill Crownslayer punya catatan penting: kamu sangat membutuhkan module-nya agar berjalan optimal. Setelah memilikinya, skill ini bisa memberi perma-stun ke beberapa target sekaligus—utilitas yang sangat hebat dan layak di-mastery."
+ },
+ "char_172_svrash": {
+  "s3:29of9j1yxnc": "Ini adalah skill utama SilverAsh yang menghasilkan damage terbesar."
+ },
+ "char_179_cgbird": {
+  "s3:52lh3njsgg": "Skill pamungkas untuk meningkatkan RES semua rekan di dalam jangkauan. Dipadukan dengan talent Nightingale, skill ini menahan Arts Damage keras dari musuh sekaligus memberikan pemulihan lebih kuat saat diperlukan."
+ },
+ "char_180_amgoat": {
+  "s2:clv8nddlh6": "Mastery 1 memberikan satu charge tambahan yang mempermudah pertempuran dan membombardir musuh yang membutuhkan charge ketiga.",
+  "s2:pdlyflcfr8": "Setelah selesai dengan burst Skill 3, kamu bisa kembali ke skill ini untuk menurunkan biaya SP dan meningkatkan damage-nya lebih jauh.",
+  "s3:1uaqxi9kbhq": "Skill utama Eyjafjalla di era modern berkat jangkauannya yang luas dan output damage yang masih sangat menjanjikan."
+ },
+ "char_188_helage": {
+  "s1:48quhxqy5z": "Silakan main Arknights: Endfield saja untuk Pogranichnik."
+ },
+ "char_197_poca": {
+  "s2:22pqwxcmr24": "Skill ini murni untuk damage, dan karena durasi serta waktu pengisiannya lama, biasanya hanya terpakai sekali pada stage pendek. Atur waktunya tepat saat ingin memberi damage besar ke musuh berat.",
+  "s3:2fl601tg7zc": "Skill ini untuk utilitas dan damage pendukung. Durasi bind-nya cukup lama dan bisa menghasilkan strategi keren yang seru. Butuh strategi matang untuk merasakan kepuasannya!"
+ },
+ "char_2012_typhon": {
+  "s2:2kohtbjzs0": "Skill Typhon yang lebih mudah dan nyaman. Bersifat AFK dan memberikan utilitas stun rutin ke dua musuh. Kurang ideal melawan jumlah musuh sangat banyak, tetapi fantastis melawan elit.",
+  "s3:yta1ayerfe": "Sedikit lebih sulit daripada Skill 2 karena kill pertama mengunci area target terhadap musuh. Jika dipakai dengan baik, damage-nya jauh lebih besar dari Skill 2. Mastery skill ini setelahnya jika kamu aktif memakai Typhon."
+ },
+ "char_2013_cerber": {
+  "s2:1xps22zj5na": "Skill ini bertahan sangat baik seiring waktu. Fantastis melawan musuh ber-DEF tinggi berkat skala damage-nya yang tanpa batas."
+ },
+ "char_2014_nian": {
+  "s2:20ect1kl1ed": "Skill terbaik Nian untuk meningkatkan pertahanan dan jumlah block dirinya sendiri sekaligus memberi silence pada musuh yang menyerangnya. Satu-satunya skill yang mungkin berguna bagi para main Nian sejati."
+ },
+ "char_2015_dusk": {
+  "s1:3uzlqz2o59": "Hanya perlu dipertimbangkan jika kamu ingin memainkan versi AFK dari Dusk. Radius splash-nya besar dan bisa membantu, tetapi tetap termasuk luxury mastery.",
+  "s2:f837n18rq9": "Jangkauan Arts Damage yang luas cukup menyenangkan, namun persaingannya terlalu berat dengan penghasil damage raksasa lain. Mastery hanya untuk para 'main' Dusk.",
+  "s3:fl72qn8q3p": "Secara teknis skill utama Dusk. Kekurangan utamanya adalah pengisian lambat dan damage kurang besar, tetapi jika dipakai dengan tepat dapat menahan musuh hingga bos. Tidak banyak penggunaan serius saat ini, jadi beri mastery hanya jika kamu memang berniat memakai Dusk di timmu."
+ },
+ "char_202_demkni": {
+  "s1:12fleneumu6": "M1 memberi satu charge tambahan yang membantu memberikan burst heal lebih banyak saat dibutuhkan. Peningkatan besar dengan biaya murah.",
+  "s1:1hfi86gfaum": "Mastery skill ini dulu jika kamu mengutamakan pemulihan single-target, baik saat Saria menjadi tank maupun untuk unit garis depan lain.",
+  "s2:24ei5rdcedj": "Mastery skill ini dulu jika kamu menginginkan pemulihan massal. Perlu dicatat bahwa Saria tidak memiliki batas jumlah target pemulihan di dalam jangkauannya, membuat skill ini luar biasa.",
+  "s3:1cwfvm9o0tu": "Skill ini punya jangkauan luas untuk menambah Arts Damage ke musuh di dalamnya, memperlambat mereka, sekaligus memulihkan seluruh tim. Fantastis untuk tim berbasis Arts."
+ },
+ "char_2023_ling": {
+  "s2:7ls647obu3": "Skill yang cukup baik untuk di-mastery jika ingin memainkan versi Ling pemberi bind dengan naga yang bisa ditarik kembali. Tidak wajib di era sekarang, tetapi mastery yang masih layak.",
+  "s3:lyldbberv9": "Skill ini memungkinkan Ling bermain solo di sebagian besar stage dengan naga-naganya yang mengisi sebagian besar slot deployment. Masih sangat kuat dan jelas merupakan skill utama untuk di-build."
+ },
+ "char_2024_chyue": {
+  "s3:qa50s2l39x": "Skill utama Chongyue yang butuh waktu agak lama untuk aktif. Begitu siap, tahan saja suara berisiknya sambil menikmati damage yang sangat tinggi. Jaga Chongyue agar tidak mati karena daya tahannya rendah, dan ia akan menjadi unit AFK yang hebat."
+ },
+ "char_2025_shu": {
+  "s1:16k0cl85c65": "Skill pemulihan single-target seperti kebanyakan Guardian. Pertimbangkan ini jika kamu belum memiliki Skill 1 Guardian lain yang sudah di-mastery.",
+  "s3:zjeqi4r3xo": "Buff tim dan pemulihan besar-besaran sekaligus mencegah musuh lewat dengan menteleportasi mereka kembali ke tempat asal. Penggunaan dengan timing tepat memberi dampak besar."
+ },
+ "char_2026_yu": {
+  "s2:8mdt9rb14f": "Skill utama Yu. Kemampuan menteleportasi musuh ke arahnya dan jumlah block 5 membuatnya sangat ikonik di antara seluruh unit dalam game. Memberi kontrol besar untuk mengatur stage, bahkan melawan bos yang tidak kebal teleportasi.",
+  "s3:n1enl4wwc6": "Skill ini tidak dirancang untuk dipakai sendirian dan membutuhkan penghasil Arts Damage lain agar maksimal. Jika dipadukan dengan baik, burst elemental untuk setiap musuh di depan dindingnya sangat besar. Sebaiknya mastery skill ini hanya jika kamu siap sering memakainya di tim yang tepat."
+ },
+ "char_2027_wang": {
+  "s2:pjeqdos2t7": "Skill berjangkauan silang besar tanpa batas jumlah target disertai utilitas tambahan. Namun, skill ini mungkin lebih jarang dipakai dibanding Skill 3.",
+  "s3:oz44x39jk1": "Skill ini kuatnya tidak masuk akal."
+ },
+ "char_206_gnosis": {
+  "s1:1tnlfzxgwm": "Untuk interval pembekuan single-target yang lebih cepat dan konsisten, skill ini pilihan bagus untuk di-mastery bila memungkinkan.",
+  "s2:6qieh4huzs": "Versi pembekuan yang lebih terkontrol dan multi-target dibandingkan single-target pada skill pertama; mana yang lebih disukai bergantung pada situasi. Mastery untuk skill ini layak dipertimbangkan.",
+  "s3:g62dnb92ab": "Skill utama Gnosis dengan durasi freeze panjang ke banyak musuh. Freeze sangat bagus untuk 'menyetun' musuh sekaligus menurunkan RES mereka demi membantu penghasil Arts Damage. Jelas skill pertama yang wajib di-mastery."
+ },
+ "char_213_mostma": {
+  "s3:kzw43jk07q": "Serangan skill ini sangat lambat, tetapi jangkauannya sangat luas dengan efek dorong yang bagus untuk menahan musuh lebih lama. Dipadukan dengan module slow global miliknya, skill ini menahan musuh dengan cukup baik."
+ },
+ "char_222_bpipe": {
+  "s2:1ej43hmlrfy": "Output damage skill ini tidak setinggi Skill 3 dan durasinya lebih singkat. Namun, tetap sangat andal agar Bagpipe bekerja otomatis membersihkan musuh awal. Skill AFK yang cepat terisi dan mungkin lebih kamu sukai dibanding Skill 3.",
+  "s3:25xjl0zqct3": "Skill brilian untuk membuka stage mana pun atau bahkan di-helidrop di tengah pertempuran demi menghabisi hingga musuh elit. Disarankan fokus pada skill ini terlebih dahulu."
+ },
+ "char_225_haak": {
+  "s3:2a9bbeho4fg": "Ini skill utama Aak, tetapi tidak lagi banyak dipakai saat ini karena merupakan buff single-target dengan penalti. Mastery skill ini hanya jika kamu main Aak."
+ },
+ "char_245_cello": {
+  "s1:vd6i2869yp": "Skill AFK hebat yang dapat membantu 'one-shot' musuh lewat Necrosis Damage. Meskipun masih bagus di Arknights modern, mungkin kini tidak terlalu sering jadi pilihan utama komunitas.",
+  "s2:21gvahdzl82": "Luxury mastery yang bisa dipertimbangkan jika ingin operator lain ikut menghasilkan Necrosis Damage bersama Virtuosa.",
+  "s3:yagfxlku0i": "Skill utama Arturia yang memberikan buff tertentu sekaligus menyebarkan Necrosis secara luas."
+ },
+ "char_248_mgllan": {
+  "s1:1k92fiv09ke": "Tidak ada mastery yang perlu dipertimbangkan di sini... 😞"
+ },
+ "char_249_mlyss": {
+  "s3:dwan00y5w9": "Skill ini paling populer karena durasi bind-nya yang panjang sekaligus serangan yang cukup baik saat memilih unit yang tepat untuk mewarisi statistiknya."
+ },
+ "char_250_phatom": {
+  "s2:1mv8acf3jrr": "Skill utama Phantom yang kurang bersaing dengan Executor bintang enam lainnya. Paling sering dipertimbangkan di Integrated Strategies untuk memberinya tumpukan ATK single-target yang tinggi."
+ },
+ "char_263_skadi": {
+  "s2:1mz46ikmu1q": "Skill Skadi yang lebih praktis untuk sebagian besar tim, memungkinkan kamu memasangnya untuk duel 1v1 melawan musuh tangguh saat diperlukan.",
+  "s3:173sctpyhzp": "Versi Skadi yang lebih berfokus menahan jalur melawan musuh lebih tangguh. Paling ideal digunakan dalam tim Abyssal Hunter."
+ },
+ "char_264_f12yin": {
+  "s2:ncpeq32sz5": "Skill andalan. Tidak pernah salah dengan penahan jalur yang murah.",
+  "s3:ihwii5wv3q": "Skill ini menghadirkan Mountain dengan output damage lebih besar bahkan melawan musuh elit, idealnya jika mereka bisa didorong. Beri mastery jika kamu ingin aktif memakai Mountain di timmu."
+ },
+ "char_291_aglina": {
+  "s2:y5qjab9525": "Skill 2 Angelina adalah salah satu yang terbaik untuk slow single-target berdurasi panjang, namun tidak terlalu dibutuhkan saat ini. Beri mastery jika kamu ingin 'main' dirinya.",
+  "s3:2eyh142qssh": "Bagus untuk slow multi-target dan Arts Damage. Output damage-nya tidak terlalu mengesankan dibanding unit modern dan mungkin butuh mode lain seperti Integrated Strategies agar terasa dampaknya."
+ },
+ "char_293_thorns": {
+  "s3:2912xfovjav": "Skill AFK utama Thorns. Aktifkan secara permanen untuk menikmati Physical Damage single-target dan damage racun yang terus-menerus tinggi."
+ },
+ "char_300_phenxi": {
+  "s2:8c7gh5q0ph": "Luxury mastery untuk Fiammetta. Di tim berbasis offensive recovery, skill ini bisa menjadi mesin AOE spam dengan damage cukup baik. Hanya untuk para 'main' Fiammetta.",
+  "s3:ol3yadhlbu": "Skill terkenal milik Fiammetta: aktifkan untuk mendapatkan lingkaran damage terus-menerus, mudah digunakan di titik sempit peta."
+ },
+ "char_311_mudrok": {
+  "s2:68a2cv8c4u": "Skill bawaan andalan Mudrock. Tinggal pasang dan main, sangat mudah digunakan.",
+  "s3:2ce9sbluln2": "Jika kamu 'main' Mudrock, skill ini memberimu utilitas slow besar, diikuti stun, lalu damage berdurasi panjang. Tidak wajib, tetapi investasi M3 yang layak."
+ },
+ "char_322_lmlee": {
+  "s1:25o5lhswd52": "Kamu tidak membutuhkan mastery untuk Lee; Skill 3 memang skill utamanya, tetapi kamu memakainya untuk utilitas bukan damage. Tidak perlu mastery."
+ },
+ "char_332_archet": {
+  "s1:rrggdnsjfl": "Skill bagus untuk versi otomatis Archetto yang bisa mengenai banyak target, meski batas atas damage-nya tidak setinggi skill utama. Pertimbangkan setelah Skill 3 hanya jika kamu aktif memakai Archetto.",
+  "s2:1g57ff90iir": "Skill yang lebih terkontrol di mana kamu menentukan sendiri kapan mengaktifkannya. Kurang cocok bagi yang tidak suka banyak klik. Luxury mastery yang tidak buruk.",
+  "s3:gzqmbijha5": "Skill ini memberi Archetto output damage tertinggi sekaligus perpanjangan jangkauan lebih jauh. Sebaiknya prioritaskan ini terlebih dahulu."
+ },
+ "char_340_shwaz": {
+  "s2:lgb5994gca": "Skill yang lebih fleksibel dengan damage tinggi dan debuff DEF pada satu target. Lebih mudah dipakai dibanding Skill 3, tetapi sedikit lebih lemah. Hanya untuk main Schwarz.",
+  "s3:2cxv4jma6tk": "Mantan skill utama Schwarz yang kesulitan bersaing dengan banyaknya unit baru yang lebih kuat. Sifat satu garis dan single-target-nya membuatnya hanya cocok melawan elit atau bos kuat yang diam atau tertahan. Hanya untuk main Schwarz."
+ },
+ "char_350_surtr": {
+  "s3:ub91pcbnxw": "Skill klasik Surtr. Pasang, aktifkan, dan nikmati damage memuaskannya. Sembuhkan dia agar bertahan sedikit lebih lama sebelum mundur sendiri lalu dipasang kembali nanti."
+ },
+ "char_358_lisa": {
+  "s2:1ukres0bhk2": "Utilitas slow tiga target yang enak dipakai sendiri atau lebih bagus lagi dengan peningkatan ASPD. Ini juga skill AFK Suzuran yang memberi efek Fragile ke target yang terkena. Skill yang cukup layak di-mastery.",
+  "s3:14tk09cw73g": "Skill terkuat Suzuran dengan slow dan debuff jangkauan luas. Sangat bagus dipadukan dengan tim ber-damage tinggi untuk melampaui batas mereka."
+ },
+ "char_362_saga": {
+  "s2:v2p7euwj9n": "Skill Saga yang bisa digunakan berulang kali. Charge-nya bisa disimpan untuk melepaskan beberapa burst damage bila waktunya tepat. Namun, seiring waktu tidak sefungsional Skill 3, jadi kerjakan ini kedua.",
+  "s3:355lt5pc9z": "Skill Saga yang lebih kuat dan lebih mudah diatur. Hebat sebagai pembuka stage, memberi tambahan SP untuk lini belakang serta damage pendukung setelahnya."
+ },
+ "char_377_gdglow": {
+  "s2:13svqxgogqm": "Skill yang nyaman untuk permainan AFK. Sangat enak sebagai pemberi damage tambahan.",
+  "s3:27wesp0ibt0": "Skill Goldenglow yang paling sering dipakai. Gunakan untuk menghabisi musuh sebelum mereka sampai di depan pertahananmu."
+ },
+ "char_391_rosmon": {
+  "s1:1dpzb7cx06w": "Skill AFK milik Rosmontis yang skalanya bagus di mode permainan khusus. Peningkatan damage-nya cukup signifikan untuk dipertimbangkan mastery.",
+  "s2:1wtwv4k9983": "Skill 2 Rosmontis memberikan stun sesekali dan splash damage yang layak, bagus untuk menghabisi musuh lemah dan memberi damage pendukung pada musuh sedikit lebih kuat."
+ },
+ "char_400_weedy": {
+  "s1:fy80dkvdyc": "Mastery 1 memberikan biaya SP rendah agar kamu bisa mendorong musuh lebih sering. Beri mastery jika Weedy menjadi pusher utamamu.",
+  "s2:2gafxsz03k3": "Memungkinkan dorongan terus-menerus terhadap musuh berbobot ringan hingga kecepatan gerak sedang, bagus untuk menahan jalur. Kamu mungkin akan terkejut betapa seringnya skill ini berguna.",
+  "s3:1ic7rg4dbzf": "Ledakan dorong raksasa terhadap musuh ringan untuk menghasilkan True Damage tinggi, paling baik digunakan di jalur lebar. Prioritaskan skill ini di atas Skill 2 jika kamu lebih sering memakainya."
+ },
+ "char_4009_irene": {
+  "s3:107620y94u": "Skill Irene tidak memiliki batas jumlah target. Mampu mengabaikan DEF berkat talent-nya, skill ini sangat kuat menyapu musuh, dengan kekurangan berupa offensive recovery. Tetap skill utama untuk di-mastery."
+ },
+ "char_4010_etlchi": {
+  "s1:73yng88fng": "Jika kamu hanya 'main' bintang 6 dan menolak varian kelangkaan lebih rendah, ini adalah skill AFK hebat untuk AOE damage di dalam jangkauan tanpa batas target.",
+  "s2:o1xpp8tncj": "Skill berbiaya SP rendah yang mudah (dan seru) dipakai. Pasangkan dengan unit yang tepat untuk mendapatkan output damage yang bagus.",
+  "s3:17kae2q9b6x": "Damage minimumnya fantastis melawan elit dan bos. Prioritaskan ini jika kamu kekurangan unit dengan peran tersebut."
+ },
+ "char_4011_lessng": {
+  "s2:1o17qq0qvm4": "Luxury mastery tingkat tinggi—hanya dipertimbangkan jika memakai Lessing sebagai helidrop.",
+  "s3:qqt44dn4we": "Ceruk yang sangat spesifik di mana Lessing dapat menahan musuh yang terus-menerus memberikan status negatif. Jarang terjadi, sehingga dianggap luxury mastery."
+ },
+ "char_4026_vulpis": {
+  "s3:1k7ttpazyfc": "Skill kuat yang paling aman milik Vulpisfoglia. Hebat sebagai pembuka stage dan tetap bisa bertahan di lapangan untuk menambah damage atau utilitas."
+ },
+ "char_4027_heyak": {
+  "s3:wzd2urcywm": "Skill andalan Ho'olheyak yang sulit terlihat menonjol. Tornadonya single-target, tidak terlalu cepat atau sakit, serta tidak benar-benar memberi levitasi atau silence permanen. Bisa dipakai untuk sedikit utilitasnya, tetapi kini dianggap luxury mastery."
+ },
+ "char_4031_liesel": {
+  "s2:1kxgt6ygdqh": "Skill kedua Ripresa memungkinkan serangan tepat waktu yang menghujani gerombolan musuh dengan damage besar. Skill yang seru untuk di-mastery."
+ },
+ "char_4037_demetr": {
+  "s2:uiinmyilww": "Skill kedua Bellone memberinya pengurangan DEF tertinggi dari satu unit tunggal. Dipadukan dengan ASPD yang nyaman dan peningkatan damage tinggi, ia menjadi penghasil damage sekaligus support tim. Skill yang sangat bagus untuk di-mastery.",
+  "s3:1sgl7essc4i": "Skill ketiga Bellone memberinya serangan pelacak yang mengunci musuh sampai mati sebelum berpindah. Peningkatan ATK-nya yang besar membuatnya cukup kuat juga melawan elit dan bos. Ini skill berikutnya yang layak di-mastery."
+ },
+ "char_4039_horn": {
+  "s1:wzt4u410u7": "Skill praktis milik Horn untuk menghasilkan splash damage besar sekaligus membuka musuh tak terlihat bila dibutuhkan. Mudah digunakan, cukup pastikan ada unit pemblokir di depannya.",
+  "s2:29bngln54xa": "Skill terbaik Horn yang bertahan sejak debutnya. Memiliki splash damage besar serta kontrol amunisi untuk melepaskan burst Physical Damage raksasa kapan pun diinginkan. Pelurunya juga tidak terbuang saat menyerang jarak dekat.",
+  "s3:14ls0s06nz9": "Mantan skill utama Horn yang mulai tertinggal karena sifat serangannya yang lambat dan single-target. Melawan musuh yang makin keras di konten lanjut, skill ini kesulitan meski masih bisa berguna di situasi tertentu."
+ },
+ "char_4042_lumen": {
+  "s3:te7anjljyh": "Skill ini bisa dianggap berdurasi tak terbatas jika tidak dipakai membersihkan status siapa pun, artinya memberikan pemulihan single-target sangat tinggi. Jika pun dipakai, efek pembersih statusnya sangat berguna di stage tertentu. Ini skill terbaik Lumen untuk di-mastery."
+ },
+ "char_4046_ebnhlz": {
+  "s3:w9lq9g4tkn": "Skill terbaik untuk Ebenholz. Memungkinkan kamu melakukan one-shot pada musuh sambil melewati perubahan fase berbasis HP pada elit atau bos. Buffer dan debuffer mungkin diperlukan agar one-shot-nya berhasil. Hati-hati, kamu harus benar-benar paham cara memainkannya agar bersinar!"
+ },
+ "char_4048_doroth": {
+  "s2:2g7pdnrex11": "Versi Dorothy yang lebih berfokus pada utilitas. Durasi bind-nya sangat panjang dan bagus untuk strategi menahan musuh. Bisa di-mastery setelah skill ketiga atau bahkan sebelumnya jika kamu memakai Dorothy untuk utilitas alih-alih damage.",
+  "s3:23y3dpvyni5": "Skill terbaik sekaligus terseru milik Dorothy. Susun ranjau secara strategis untuk menciptakan burst damage besar secara sejajar. Memang ada persaingan ketat dengan Wang, tetapi tidak menghalangimu bersenang-senang dengan Dorothy atau memakai keduanya bersama."
+ },
+ "char_4055_bgsnow": {
+  "s3:kqao0p27p1": "Skill utama Pozemka untuk menurunkan DEF dan menghasilkan Physical Damage tinggi ke satu target, terutama saat dipadukan dengan turret-nya. Pilihan wajib para main Pozemka."
+ },
+ "char_4056_titi": {
+  "s2:do0wwa8q94": "Skill ini digunakan untuk target Sleep tak terbatas, sekaligus mengumpulkan musuh agar bisa di-burst setelah Sleep berakhir. Prioritaskan ini jika kamu menyukai gaya tersebut.",
+  "s3:innekexr3r": "Skill ini menidurkan lebih sedikit target, tetapi durasinya lebih panjang dan mampu 'menyelamatkan' unitmu. Prioritaskan ini jika kamu lebih menyukainya."
+ },
+ "char_4058_pepe": {
+  "s2:179ia1wk0vc": "Skill ini sangat cocok jika kamu kekurangan daya tembak multi-target dari operator serupa. Serangannya cepat, tembus fisik tinggi, dan pengisiannya cepat. Sangat bagus dimiliki.",
+  "s3:1dyfekxwlpz": "Skill unik Pepe yang jangkauannya bisa membesar sangat luas jika digunakan dengan benar. Cukup sulit disempurnakan, tetapi jika Pepe selalu punya target, skill ini memberikan stun dan damage jangkauan luas."
+ },
+ "char_4064_mlynar": {
+  "s3:245pjblmp8s": "Skill bawaan andalan Mlynar untuk menghancurkan musuh saat aktif. Tidak akan pernah salah memberi mastery pada skill ini."
+ },
+ "char_4065_judge": {
+  "s2:vz6wxll3bs": "Prioritaskan skill ini jika ingin Penance yang menghasilkan Arts Damage dan tangguh. Memberikan AOE damage ke semua musuh di jangkauan sekaligus Sanctuary tinggi, sangat bagus melawan gerombolan besar.",
+  "s3:dkcq4bcg5z": "Prioritaskan skill ini melawan musuh kuat yang rentan terhadap damage pantulan. Memiliki Physical Damage tinggi dan ketahanan berbasis jumlah HP alih-alih Sanctuary. Kekurangannya dibanding Skill 2 adalah defensive recovery, tetapi jika dipakai dengan baik damage besarnya sangat memuaskan."
+ },
+ "char_4072_ironmn": {
+  "s1:w9k6t3kqyr": "Skill 1 membuat Stainless memberi buff ATK instan kepada rekan yang menggunakan perangkatnya. Karena beberapa perangkat bisa dipasang pada satu unit, ia menjadi buffer yang sangat menarik.",
+  "s3:1bh3hrcchbu": "Skill 3 adalah skill seru milik Stainless. Paling cocok dipakai bersama unit Damage Over Time, dengan turret yang terus menembaki musuh menghasilkan damage yang asyik dinikmati."
+ },
+ "char_4080_lin": {
+  "s3:1yyaqvntm6f": "Skill klasik Lin yang menghasilkan AOE damage tinggi ke semua musuh di jangkauannya. Penghalangnya juga meningkatkan daya tahannya."
+ },
+ "char_4082_qiubai": {
+  "s1:1fh6m3tt8l0": "Sangat bagus untuk 'perma-stall' satu target, menahannya di tempat sambil memberikan damage pendukung tambahan.",
+  "s3:1r89hnychnd": "Skill 3 Qiubai memberikan Arts Damage cepat ke banyak target, menjadikannya skill burst yang luar biasa."
+ },
+ "char_4087_ines": {
+  "s1:j9d1y6xpdf": "Varian AFK milik Ines untuk di-mastery dan dipakai oleh para 'main' Ines. Hanya ada beberapa situasi di mana mastery ini benar-benar terasa.",
+  "s2:28qs53fxh6t": "Skill klasik Ines dengan pengisian cepat, invisibility diri sendiri, jangkauan lebih luas, dan damage yang baik. Dipadukan dengan utilitas talent-nya, ini adalah mastery yang sangat diminati.",
+  "s3:1ge65z44hxo": "Skill Ines ini memungkinkan sentry dipasang di bagian lain peta terlebih dahulu demi memanfaatkan talent-nya, lalu skill bisa dipakai secara kreatif untuk damage saat dibutuhkan. Tidak semudah varian lain, tapi kuat bila dipahami."
+ },
+ "char_4088_hodrer": {
+  "s1:18ow0q95gey": "Dengan pemulihan yang besar, ini skill AFK yang layak dipertimbangkan. Jangan adu Hoederer dengan musuh ber-ATK sangat tinggi, dan skill ini akan bekerja baik. Mastery hanya jika tidak ada prioritas build lain.",
+  "s2:tk65frweb2": "Hanya sedikit unit yang punya kemampuan perma-stun. Mastery skill ini meningkatkan damage, bukan durasi stun, sehingga menjadi prioritas kedua.",
+  "s3:10xuc98en3i": "Durasi skill sangat panjang hingga kadang cukup dipakai sekali sepanjang stage. Memberikan damage besar baik dari garis depan maupun garis belakang."
+ },
+ "char_4098_vvana": {
+  "s3:83q5tifu7j": "Skill ini membuat Viviana meningkatkan Arts Damage-nya (atau Burn Damage dengan module), terutama pada aktivasi kedua. Skill utama untuk di-mastery bagi para 'main' Viviana."
+ },
+ "char_4116_blkkgt": {
+  "s3:1gjpisueoev": "Skill andalan Degenbrecher. Sangat mudah digunakan terutama karena auto-recovery, bukan offensive recovery seperti rekan sesama cabangnya. Efek Frighten memberi utilitas hebat dan damage-nya memuaskan. Tidak pernah salah dengan mastery ini."
+ },
+ "char_4117_ray": {
+  "s3:1oncnuyzucz": "Skill single-target kelas atas. Physical Damage sangat tinggi untuk menghabisi elit atau bos sekaligus memberikan efek bind."
+ },
+ "char_4121_zuole": {
+  "s2:13cw4fdp0sl": "Skill terbaik untuk menjadikan Zuo Le penahan jalur. Kehilangan HP akan meningkatkan ASPD-nya. Dipadukan dengan ATK lebih tinggi, ia bisa melawan musuh tangguh maupun banjir musuh kecil.",
+  "s3:xkd2jbbv2p": "Bagus untuk utilitas dan burst damage sesaat sambil membuat Zuo Le lebih tangguh. Idealnya aktifkan saat HP Zuo Le rendah untuk memaksimalkan damage-nya, kalau tidak potensinya tidak akan maksimal."
+ },
+ "char_4123_ela": {
+  "s2:13vlye782ip": "Splash damage yang mengabaikan DEF sekaligus bisa dipasang di darat, membuatnya mirip cabang Reaper. Efek stun-nya juga tambahan yang manis. Investasi M3 yang layak untuk para 'main' Ela.",
+  "s3:1pgnccunqbd": "Skill utama Ela yang sangat kuat. Fragile instan membantu seluruh tim; digabungkan dengan slow dan damage pribadinya yang tinggi, skill ini sangat menghancurkan."
+ },
+ "char_4132_ascln": {
+  "s1:5qmxtlyt8o": "Skill AFK hebat yang memberikan damage tambahan serta damage over time. Mastery skill ini jika kamu menyukai gaya main AFK.",
+  "s2:1wfeyai2nj9": "Skill terbaik Ascalon berkat pengurangan kecepatan gerak terbesar—bukan hanya dari skill, tetapi juga talent dan module. Damage dan damage over time yang nikmat, tidak pernah salah memakai skill ini.",
+  "s3:5blrlykhu": "Bagus untuk menurunkan akurasi elit dan bos sekaligus punya jangkauan luas tanpa batas jumlah target. Mastery skill ini hanya jika kamu paham kapan waktu terbaik menggunakannya."
+ },
+ "char_4133_logos": {
+  "s1:1uxoa43t3de": "Skill fantastis untuk membersihkan musuh menyebalkan ber-HP rendah namun ber-RES dan DEF tinggi. Juga membantu membunuh musuh lebih cepat dari biasanya.",
+  "s3:vtuoef8n24": "Skill andalan bertenaga besar milik Logos yang menyapu musuh dengan cepat dan pengisiannya juga cepat. Tidak mungkin salah jika mastery skill ini."
+ },
+ "char_4138_narant": {
+  "s1:2c085cw9l25": "Luxury mastery jika kamu menginginkan varian AFK Narantuya yang tetap memberi damage bagus.",
+  "s2:2ciyjc2wfwk": "Memberi Narantuya sifat True AOE dengan menebas semua musuh di jalur bumerangnya. Ada kalanya skill ini lebih disukai daripada Skill 3, sehingga menjadi skill utama kedua untuk di-mastery.",
+  "s3:epxud6i2tz": "Skill Narantuya yang paling sering dipakai dengan damage tinggi—tertinggi saat musuh berada di 8 petak sekelilingnya. Dengan talent pencuri DEF miliknya, ia mampu merobek hingga bos sekalipun."
+ },
+ "char_4141_marcil": {
+  "s2:1m9diszpqa3": "Skill utama Marcille, nyaman dipakai AFK dengan utilitas stun yang hebat."
+ },
+ "char_4145_ulpia": {
+  "s2:1wdd554wd9v": "Beri mastery untuk skill ini jika kamu ingin versi AFK Ulpianus atau saat memasangkannya dengan Abyssal Hunters.",
+  "s3:2f8nwau03u2": "Skill andalan. Serbaguna dan mudah digunakan."
+ },
+ "char_4146_nymph": {
+  "s2:v7t7ie77h9": "Skill andalan. Simpan charge-nya dan gunakan saat dibutuhkan untuk memberi efek Fear ke satu musuh, mengirim mereka mundur sambil menerima damage. Auto-recovery SP membuatnya lebih sering bisa dipakai.",
+  "s3:o5rhpwwyt8": "Sebaiknya hanya dipertimbangkan jika kamu memiliki Virtuosa. Saat dipadukan dengan Skill 3 Virtuosa, skill ini menghasilkan Elemental Damage masif yang menyapu sebagian besar musuh, bahkan elit dan bos."
+ },
+ "char_416_zumama": {
+  "s3:214wrq87s2t": "Skill utama Eunectes, tetapi banyak pemain kesulitan mencari situasi pemakaiannya. Sulit diisi, namun saat aktif sangat kuat menahan elit atau bos ber-damage berat meski butuh waktu lama untuk membunuh atau kadang gagal menuntaskan. Kamu harus benar-benar berpengalaman dengan Eunectes untuk memetik hasil mastery ini."
+ },
+ "char_4179_monstr": {
+  "s2:2cvcijddfmi": "Skill ini sangat mempermudah memberi buff ATK dan ASPD kepada rekan satu tim. Sangat layak sebagai mastery berikutnya.",
+  "s3:1x90fb348xu": "Skill klasik Mon3tr yang menghancurkan musuh dengan AOE True Damage besar. Sangat membantu di banyak stage—prioritas pertama untuk di-mastery."
+ },
+ "char_4182_oblvns": {
+  "s1:jakaun3mcf": "Varian AFK terakhir Sakiko yang cukup layak jika ingin dia sesekali menyumbang Arts Damage pendukung. Ini termasuk luxury mastery.",
+  "s2:16g7fughgcx": "Skill AFK populer yang memungkinkanmu menyesuaikan dengan kelemahan musuh, baik Physical maupun Arts. Kamu bahkan bisa menggantinya di tengah pertempuran. Pilihan luar biasa untuk di-mastery.",
+  "s3:1zqvccab5dl": "Versi burst Sakiko yang menghasilkan Physical sekaligus Arts Damage. Sangat kuat melawan semua musuh dan sebaiknya diprioritaskan tepat setelah Skill 2."
+ },
+ "char_4193_lemuen": {
+  "s2:irgouhliar": "Skill single-target ber-damage tinggi melawan semua jenis musuh. Lebih jarang dipakai dibanding Skill 3, tetapi terkadang lebih dipilih dari Skill 3 karena biaya SP lebih rendah dan kemudahan mengunci target.",
+  "s3:2eshbvji6t6": "Skill eksplosif untuk menghujani banyak musuh sekaligus atau menumpuk seluruh serangannya ke satu elit atau bos. Sangat dipertimbangkan pada stage sulit."
+ },
+ "char_4194_rmixer": {
+  "s2:13stq4y60q4": "Skill yang lebih defensif dengan damage lumayan. Bisa mencegahnya mati untuk sementara dengan bantuan amunisinya. Lebih sulit mencari situasi pemakaian yang tepat.",
+  "s3:5n6vdwfpdk": "Damage besar ke banyak target sekaligus lebih tangguh selama skill aktif. Di dalam tim Laterano, juga membantu beberapa rekan mengisi ulang amunisi."
+ },
+ "char_4195_radian": {
+  "s1:6ki4jjihlx": "Buat apa panduan mastery kalau kamu sudah bisa me-mastery ketiga skill-nya sekaligus :O"
+ },
+ "char_420_flamtl": {
+  "s3:131pq1eoz0h": "Meski menjadi skill terbaik Flametail, tidak banyak momen yang membuatnya terlihat mengesankan. Pakai sebagai pembuka stage atau di tengah pertempuran untuk menghindari serangan berat atau menghabisi musuh. Hanya untuk para 'main' Flametail."
+ },
+ "char_4202_haruka": {
+  "s2:1lk2q7sdhtb": "Skill terbaik dan paling terkenal milik Haruka yang memberikan pemulihan besar, damage, serta Sanctuary untuk mengurangi damage yang diterima. Sangat mudah dipakai dan disukai banyak pemain.",
+  "s3:t5of5wft36": "Jika ada banyak musuh jarak jauh atau bahkan jarak dekat, durasi panjang skill ini dengan efek levitasi terus-menerus sangat bagus sebagai taktik menahan musuh. Tidak perlu diburu-buru, tetapi layak dipertimbangkan."
+ },
+ "char_4204_mantra": {
+  "s3:68ktm8nxwp": "Skill andalan Mantra. Jika dipakai dengan baik, banyaknya operator di dalam jangkauannya yang mengaktifkan skill akan menghasilkan durasi Paralyse panjang sehingga musuh tidak bisa menyerang. Output damage-nya tinggi dan makin kuat berkat kemampuannya membuka musuh tak terlihat. Skill hebat untuk di-mastery."
+ },
+ "char_4212_nasti": {
+  "s3:1dk0anqp77q": "Skill utama Nasti yang memberimu satu petak jarak jauh tambahan di mana saja sekaligus memberi buff pada unit di atasnya. Beberapa operator lebih menikmati kebebasan penempatan ini daripada yang lain, namun hampir semua operator jarak jauh senang menerima tambahan damage tersebut."
+ },
+ "char_4225_tanya": {
+  "s1:1k92fiv09ke": "Tidak ada mastery yang perlu dipertimbangkan di sini... 😞"
+ },
+ "char_4226_veen": {
+  "s2:25dpge0zxzx": "Jika memakai Viy sebagai pembunuh elit atau bos single-target—baik one-shot maupun damage pendukung—kamu bisa mempertimbangkan mastery skill ini. Namun, tidak sekuat Skill 3 utama Ebenholz. Bisa dipakai bersama bila perlu.",
+  "s3:p6kvsvibji": "Memungkinkan Viy memberi Arts Damage ke beberapa musuh sekaligus. Serangannya keras tetapi lambat. Lebih mudah dipakai daripada Skill 2, namun tetap butuh pemahaman agar maksimal."
+ },
+ "char_4228_closur": {
+  "s2:9pjhav2bpw": "Sangat hebat untuk menghasilkan banyak DP dan menurunkan biaya deployment unit. Mengatasi masalah Tactician yang kesulitan menyerang unit di luar jangkauan Closure selama musuh diblokir rekan di dalam jangkauan.",
+  "s3:kb6x619xto": "Memperluas jangkauan Closure secara drastis sehingga ia menjadi unit ber-damage tinggi melawan segala jenis musuh. Efek Dull yang memperlambat animasi gerak dan serangan musuh juga sangat fantastis."
+ },
+ "char_423_blemsh": {
+  "s2:d91mrghe2v": "Skill Blemishine yang paling sering dipakai, tercepat terisi, dan punya durasi Sleep panjang. Mastery skill ini jika kamu suka strategi kreatif atau tim berbasis Sleep.",
+  "s3:1zpbmm76he4": "Memberikan salah satu nilai pemulihan per heal tertinggi di dalam game. Sangat spesifik, tetapi bukan pilihan mastery yang buruk karena fungsi ini. Termasuk luxury mastery—lakukan saja jika kamu mau."
+ },
+ "char_426_billro": {
+  "s2:j95aped9jx": "Karena skill ketiganya tidak lagi punya damage mengesankan di Arknights modern, skill ini lebih layak di kondisi game sekarang berkat utilitasnya yang cukup baik. Pertimbangkan mastery jika ingin memakai Carnelian.",
+  "s3:14xkfpjkgvc": "Cenderung dianggap skill utama Carnelian, namun kurang bertahan baik bahkan dengan module. Tetap bisa dipertimbangkan untuk di-mastery jika ingin menjadikan Carnelian salah satu penghasil damage utamamu."
+ },
+ "char_427_vigil": {
+  "s3:1ty0pyj5c7w": "Membuat serangan Vigil lebih sakit. Damage-nya mungkin tidak sebanding dengan unit 'meta', tetapi Vigil memang lebih cocok sebagai pembuka stage melawan musuh awal, lalu summon-nya dipakai menahan musuh. Khusus untuk para 'main' Vigil."
+ },
+ "char_430_fartth": {
+  "s3:5fvp6bejge": "Kemampuan Skill 3 Fartooth menyerang petak yang sangat jauh adalah ceruk yang seru. Namun, tidak banyak stage yang membuatnya bersinar, dan damage disertai ASPD rendah mungkin kurang memukau. Meski begitu, ini tetap skill terbaik Fartooth."
+ },
+ "char_437_mizuki": {
+  "s1:1w54aia6o8j": "Varian AFK Mizuki yang memberikan damage bagus secara konsisten—menjadi pilihan pertama favorit komunitas bila ingin di-mastery, meski tidak wajib.",
+  "s2:1ifyqs07f2r": "Varian utilitas Mizuki ini mengikat musuh cukup lama. Layak diberi mastery, tetapi tidak wajib.",
+  "s3:3e23qznjas": "Secara teknis penghasil damage tertinggi pada skenario ideal, tetapi skenario tersebut jarang muncul. Hanya untuk para 'main' Mizuki."
+ },
+ "char_450_necras": {
+  "s3:20ve4ll37dq": "Skill damage utama Necrass. Summon-nya bisa ditingkatkan beberapa kali agar makin kuat, sementara skill-nya dapat diaktifkan di waktu tepat untuk damage besar ke banyak target."
+ },
+ "char_456_ash": {
+  "s2:1h3it9brmz9": "Skill terbaik Ash. Stun instan yang bisa menumbangkan musuh elit berkat bonus damage. Namun, skill ini single-target dan mungkin butuh buffer seperti Exusiai agar makin optimal."
+ },
+ "char_472_pasngr": {
+  "s3:1kwd6ty0nsy": "Skill ini paling bersinar di konten sampingan (Integrated Strategies & Reclamation Algorithm) saat terbantu koleksi. Di konten biasa, sambaran petirnya terlalu lambat, tetapi di mode tersebut spam-nya sangat seru dinikmati."
+ },
+ "char_474_glady": {
+  "s2:nz2wamhvgd": "Skill tarik multi-target yang konsisten dan punya situasi pemakaian tersendiri. Mastery yang layak tetapi tidak perlu diburu-buru—kerjakan saat sempat.",
+  "s3:17owm5bdsdu": "Skill utama Gladiia dengan AOE damage, daya tarik besar, dan bisa sering digunakan berkat biaya SP yang rendah."
+ },
+ "char_479_sleach": {
+  "s1:1xq10z98ht0": "Jika kamu membutuhkan flagbearer kedua atau ketiga di tim untuk regenerasi DP cepat, inilah skill yang tepat untuk di-mastery.",
+  "s3:1byw1likw64": "Jika kamu memakai Saileach sebagai support untuk memberi Fragile atau stun instan, kamu bisa mempertimbangkan mastery skill ini."
+ },
+ "char_485_pallas": {
+  "s1:vu01bes4zi": "Skill ini tidak memerlukan mastery. Namun bagi para main Pallas sejati, ini biasanya skill terbaik yang bisa digunakan untuk Pallas."
+ }
+}

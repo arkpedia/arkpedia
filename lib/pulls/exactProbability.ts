@@ -1,4 +1,4 @@
-import { canComplete, guaranteedCopies, selectedRules, sixStarChance, type Chance, type OddsOperator, type OddsRequest, type OddsResult } from './probability';
+import { canComplete, guaranteedCopies, OddsError, selectedRules, sixStarChance, type Chance, type OddsOperator, type OddsRequest, type OddsResult } from './probability';
 
 interface Transition { control: number; target: number; probability: number }
 const MAX_STATES = 400000;
@@ -10,10 +10,10 @@ const MAX_VISITS = 60000000;
 export function calculateOdds(request: OddsRequest): OddsResult {
   const rules = selectedRules(request);
   const { pulls, targets } = request;
-  if (!Number.isInteger(pulls) || pulls < 0 || pulls > 100000 || !targets.length || targets.length > 20 || new Set(targets.map(t => t.name)).size !== targets.length) throw Error('Invalid probability request.');
+  if (!Number.isInteger(pulls) || pulls < 0 || pulls > 100000 || !targets.length || targets.length > 20 || new Set(targets.map(t => t.name)).size !== targets.length) throw new OddsError('request', 'Invalid probability request.');
   const ops = targets.map(target => {
     const op = rules.operators.find(op => op.name === target.name);
-    if (!op || !Number.isInteger(target.copies) || target.copies < 1 || target.copies > 6) throw Error('A selected goal is no longer available on this banner. Choose it again.');
+    if (!op || !Number.isInteger(target.copies) || target.copies < 1 || target.copies > 6) throw new OddsError('goalGone', 'A selected goal is no longer available on this banner. Choose it again.');
     return op;
   });
   const contracts = request.spark && rules.type === 'limited' ? pulls : 0;
@@ -176,4 +176,4 @@ export function calculateOdds(request: OddsRequest): OddsResult {
     return totals;
   }
 }
-function complexityError() { return Error('This combination exceeds the exact calculation limit. Try fewer operator goals or a smaller pull budget.'); }
+function complexityError() { return new OddsError('complexity', 'This combination exceeds the exact calculation limit. Try fewer operator goals or a smaller pull budget.'); }

@@ -5,12 +5,9 @@ import { upcomingBanners } from './upcomingBanners';
 
 // Navigation groups do not determine odds, pity, guarantees or tutorial rules.
 export type DisplayCategory = Exclude<BannerType, 'crossover'> | 'other' | 'upcoming';
-export const CATEGORY_LABELS: Record<DisplayCategory, string> = {
-  upcoming: 'Upcoming', featured: 'Featured', limited: 'Limited', standard: 'Standard',
-  kernel: 'Kernel', kernelLocating: 'Kernel Locating', joint: 'Joint Operation',
-  orienteering: 'Orienteering', celebration: 'Celebration', trio: 'The Front That Was', other: 'Other (unclassified)',
-};
-export const CATEGORIES = Object.keys(CATEGORY_LABELS) as DisplayCategory[];
+/** The simulator's banner groups in the order its menu lists them. Their names are the page's
+ *  own words (components/gacha/strings.ts `category.*`). */
+export const CATEGORIES: readonly DisplayCategory[] = ['upcoming', 'featured', 'limited', 'standard', 'kernel', 'kernelLocating', 'joint', 'orienteering', 'celebration', 'trio', 'other'];
 
 export function displayCategory(banner: HeadhuntingBanner): DisplayCategory {
   const mechanic = getMechanicType(banner);
