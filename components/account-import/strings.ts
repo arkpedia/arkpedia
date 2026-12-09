@@ -45,6 +45,8 @@ export const ACCOUNT_IMPORT_TEXT = defineText('account-import', 'Game sign-in an
   'retrying': 'Connection failed. Retrying once…',
   'cooldown': 'Request another code in {seconds}s.',
   'retryConnection': 'Retry connection',
+  // The import's pull history is past what a browser keeps (lib/account/pulls.ts mergePulls).
+  'pullsTooLarge': 'Pull history is too large for this browser import. Export a backup; the existing archive has not been replaced.',
   'pullsFailed': 'The pull history could not be read ({error}). Everything else was imported.',
 
   // Why the import stopped, said by the sign-in itself.

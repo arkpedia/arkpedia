@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
 import { useContentUrl } from '@/lib/content/context';
+import { SaidError } from '@/lib/i18n/said';
 
 // Guest choice only. Signed-in pictures belong to the account profile, outside
 // replaceable cloud saves so older clients cannot erase them.
@@ -12,6 +13,10 @@ const EVENT = 'arkpedia:profile-avatar';
  *  importer/scripts/build/build-profile-avatars.mjs). */
 export type AvatarCatalogue = { icons: string[]; facilities: Record<string, string> };
 export const AVATAR_CATALOGUE = '/profile-avatars.json';
+/** Why a picture could not be chosen, by kind (the account page words each: components/account). */
+export type AvatarKind = 'avatar.catalogueFailed' | 'avatar.catalogueUnavailable' | 'avatar.notInCatalogue';
+/** Thrown with one of the kinds above; its text stays the English. */
+export class AvatarError extends SaidError<AvatarKind> {}
 
 const pending = new Map<string, Promise<AvatarCatalogue>>();
 /** The live release's catalogue (`url` from useContentUrl), cached by release. A new deployment
@@ -22,11 +27,11 @@ export function avatarCatalogue(url: string): Promise<AvatarCatalogue> {
   const request = (async () => {
     let response = await fetchAsset(url);
     if (response.status === 404 && url !== AVATAR_CATALOGUE) response = await fetchAsset(AVATAR_CATALOGUE);
-    if (!response.ok) throw new Error('The icon catalogue could not be loaded.');
+    if (!response.ok) throw new AvatarError('avatar.catalogueFailed', 'The icon catalogue could not be loaded.');
     const data = await response.json();
     if (data?.version !== 1 || !Array.isArray(data.icons) || !data.icons.length || data.icons.some((id: unknown) => typeof id !== 'string')
       || !data.facilities || typeof data.facilities !== 'object' || Object.values(data.facilities).some(value => typeof value !== 'string')) {
-      throw new Error('The icon catalogue is unavailable.');
+      throw new AvatarError('avatar.catalogueUnavailable', 'The icon catalogue is unavailable.');
     }
     return { icons: data.icons, facilities: data.facilities } as AvatarCatalogue;
   })();
@@ -35,7 +40,7 @@ export function avatarCatalogue(url: string): Promise<AvatarCatalogue> {
   return request;
 }
 export async function saveProfileAvatar(id: string | null, catalogueUrl: string): Promise<void> {
-  if (id !== null && !(await avatarCatalogue(catalogueUrl)).icons.includes(id)) throw new Error('Choose an icon from the catalogue.');
+  if (id !== null && !(await avatarCatalogue(catalogueUrl)).icons.includes(id)) throw new AvatarError('avatar.notInCatalogue', 'Choose an icon from the catalogue.');
   if (id === null) localStorage.removeItem(PROFILE_AVATAR_KEY);
   else localStorage.setItem(PROFILE_AVATAR_KEY, id);
   window.dispatchEvent(new Event(EVENT));

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import XButton from '@/components/ui/XButton';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { ACCOUNT_TEXT } from './strings';
 
 /*
  * The account page's Import popup: a modal <dialog> with the explanation and the sign-in
@@ -9,7 +11,7 @@ import XButton from '@/components/ui/XButton';
  */
 export default function ImportDialog({ title, titleLang, children, onClose, className, dismissible = true, titleSuffix, actions }: { title: string; /** The title's language, when it is not the page's (an official name). */ titleLang?: string; titleSuffix?: ReactNode; actions?: ReactNode; children: ReactNode; onClose: () => void; className?: string; dismissible?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
+  const titleId = useId(), text = useSiteText(ACCOUNT_TEXT);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
@@ -23,7 +25,7 @@ export default function ImportDialog({ title, titleLang, children, onClose, clas
       const box = event.currentTarget.getBoundingClientRect();
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
     }}>
-      <header><h2 className="entity-title"><span id={titleId} lang={titleLang}>{title}</span>{titleSuffix && <> {titleSuffix}</>}</h2>{actions ? <div className="account-dialog-header-actions">{actions}{dismissible && <XButton label="Close" onClick={onClose} />}</div> : dismissible && <XButton label="Close" onClick={onClose} />}</header>
+      <header><h2 className="entity-title"><span id={titleId} lang={titleLang}>{title}</span>{titleSuffix && <> {titleSuffix}</>}</h2>{actions ? <div className="account-dialog-header-actions">{actions}{dismissible && <XButton label={text('dialog.close')} onClick={onClose} />}</div> : dismissible && <XButton label={text('dialog.close')} onClick={onClose} />}</header>
       <div className="account-dialog-body">{children}</div>
     </dialog>
   );

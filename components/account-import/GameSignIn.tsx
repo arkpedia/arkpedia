@@ -19,6 +19,7 @@ import { useCodeCooldown } from '@/lib/account-import/codeCooldown';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { NoticeError } from '@/components/community/notice';
+import { SaidError } from '@/lib/i18n/said';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { ACCOUNT_IMPORT_TEXT } from './strings';
 
@@ -63,6 +64,7 @@ export default function GameSignIn({ server, onAccount, idPrefix = 'import' }: {
       const { kind, params, inner } = error.said;
       return text(`failure.${kind}`, inner ? { ...params, detail: word(inner) } : params);
     }
+    if (error instanceof SaidError && error.kind === 'pullsTooLarge') return text('pullsTooLarge');
     return describe(error);
   };
   const [email, setEmail] = useState('');
