@@ -42,11 +42,12 @@ export interface TileInks { ground: string; dim: string; scrimInk: string; scrim
 /** One tile at (x, top): its picture cropped as on the page, a faction's emblem on its fixed
  *  dark plate, its name where the art did not arrive, and its name plate when names are on. */
 export function drawTile(c: CanvasRenderingContext2D, item: TierItem, image: HTMLImageElement | undefined, x: number, top: number, tile: number, names: boolean, inks: TileInks) {
-  const emblem = item.kind === 'factions';
+  const svgMark = item.image.endsWith('.svg');
+  const emblem = item.kind === 'factions' || item.kind === 'archetypes';
   c.save();
   c.textBaseline = 'middle';
-  c.fillStyle = emblem ? 'rgb(20 27 34)' : inks.ground; c.fillRect(x, top, tile, tile);
-  if (image && emblem) {
+  c.fillStyle = svgMark ? 'rgb(230 236 242)' : emblem ? 'rgb(20 27 34)' : inks.ground; c.fillRect(x, top, tile, tile);
+  if (image && (emblem || svgMark)) {
     const room = tile * 0.76, scale = Math.min(room / image.naturalWidth, room / image.naturalHeight);
     const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
     c.drawImage(image, x + (tile - w) / 2, top + (tile - h) / 2, w, h);

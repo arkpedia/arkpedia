@@ -156,7 +156,8 @@ export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) 
       {/* A quiz sets its own pool, and its grid is locked: the cells are the question. */}
       {!quiz && !playing && <KindFilters rarities={state.rarities} kinds={state.kinds}
         onRarity={(rarity, on) => update((current) => ({ ...current, rarities: TIER_RARITIES.filter((r) => (r === rarity ? on : current.rarities.includes(r))) }))}
-        onKind={(kind, on) => update((current) => ({ ...current, kinds: TIER_KINDS.filter((k) => (k === kind ? on : current.kinds.includes(k))) }))} />}
+        onKind={(kind, on) => update((current) => ({ ...current, kinds: TIER_KINDS.filter((k) => (k === kind ? on : current.kinds.includes(k))) }))}
+        onKinds={(kinds) => update((current) => ({ ...current, kinds }))} />}
 
       <section className="op-section" aria-labelledby="chart-board">
         <h2 id="chart-board">{C.boardHeading}</h2>

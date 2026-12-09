@@ -1,8 +1,12 @@
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import SearchInput from '@/components/ui/SearchInput';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
-import { OPERATOR_KINDS, TIER_KINDS, TIER_RARITIES, type TierItem, type TierKind } from '@/lib/tier-list/catalogue';
+import {
+  ARKNIGHTS_OPERATOR_KINDS, defaultKindsForGame, ENDFIELD_RARITIES, gameFromKinds, kindGame,
+  OPERATOR_KINDS, TIER_GAMES, TIER_KINDS, TIER_RARITIES, type TierGame, type TierItem, type TierKind,
+} from '@/lib/tier-list/catalogue';
 import { ZOOM } from '@/lib/tier-list/state';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { tileImage } from './tierTile';
@@ -14,16 +18,18 @@ import styles from './TierList.module.css';
  * checkboxes that choose the pool, the tile controls, and the pool itself.
  */
 
-/** A tile is dragged, never pressed: it is a picture with a name, not a button. The plate
- *  names whose it is and, for a skill, an outfit or a promotion, which of theirs. `style`
- *  places a tile that is not in a row's flow (a point on a chart's plane). */
-/** A tile's words in the reader's language: an operator's kinds name the operator officially, an
- *  outfit tile its outfit too. Enemies, factions, stories, skills and base skills keep English
- *  (no official names for them yet). */
 /** A tile's name, plate and sub-line in the reader's language (display only; the id stays). The
  *  page's tile and the saved image (TierListShareImage) both draw from it. */
 export function officialTileText(item: TierItem, names: OfficialRecordNames): Pick<TierItem, 'name' | 'label' | 'sub'> {
-  if (!OPERATOR_KINDS.has(item.kind)) return item;
+  if (item.kind === 'archetypes') {
+    const label = names.branchName(item.label);
+    return { name: label, label, sub: item.sub };
+  }
+  if (item.kind === 'events') {
+    const label = names.eventName(item.label);
+    return { name: label, label, sub: item.sub };
+  }
+  if (!ARKNIGHTS_OPERATOR_KINDS.has(item.kind)) return item;
   const operator = names.operatorName(item.operator);
   const sub = item.kind === 'skins' && item.sub ? names.outfitByName(item.operator, item.sub) ?? item.sub : item.sub;
   const rest = item.name.startsWith(`${item.operator} - `) ? item.name.slice(item.operator.length + 3) : null;
@@ -38,47 +44,77 @@ export const Tile = memo(function Tile({ item: record, mark, style, verdicts }: 
   const said = verdicts ?? { right: T.quizRight, wrong: T.quizWrong };
   const name = mark ? T.tileMarked(item.name, said[mark]) : item.name;
   return (
-    <div className={styles.tile} data-item={item.id} data-kind={item.kind} data-mark={mark} role="img" aria-label={name} title={item.name} style={style}>
+    <div className={styles.tile} data-item={item.id} data-kind={item.kind} data-svg-mark={item.image.endsWith('.svg') ? '' : undefined} data-mark={mark} role="img" aria-label={name} title={item.name} style={style}>
       <ContentImg src={tileImage(item)} alt="" width={64} height={64} draggable={false} />
       <span className={styles.plate} aria-hidden="true"><span>{item.label}</span>{item.sub && <span>{item.sub}</span>}</span>
     </div>
   );
 });
 
-/** What goes in the pool, in three labelled rows on one grid: the operator art, the
- *  rarities that narrow it, and the kinds that have no rarity. */
-export function KindFilters({ rarities, kinds, onRarity, onKind }: { rarities: readonly number[]; kinds: readonly TierKind[]; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void }) {
+/** What goes in the pool: a game switcher (Arknights / Endfield), then the operator categories,
+ *  the rarities that narrow them, and the categories with no rarity. */
+export function KindFilters({ rarities, kinds, onRarity, onKind, onKinds }: { rarities: readonly number[]; kinds: readonly TierKind[]; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void; onKinds: (kinds: TierKind[]) => void }) {
   const T = useTierListStrings();
+  const [game, setGame] = useState<TierGame>(() => gameFromKinds(kinds));
+
+  // If a shared link or reset switches all active kinds to the other game, follow it.
+  useEffect(() => {
+    if (!kinds.length) return;
+    const onlyEndfield = kinds.every((k) => kindGame(k) === 'endfield');
+    const onlyArknights = kinds.every((k) => kindGame(k) === 'arknights');
+    if (onlyEndfield && game !== 'endfield') setGame('endfield');
+    else if (onlyArknights && game !== 'arknights') setGame('arknights');
+  }, [kinds, game]);
+
+  const switchGame = useCallback((next: TierGame) => {
+    if (next === game) return;
+    setGame(next);
+    onKinds(defaultKindsForGame(next));
+  }, [game, onKinds]);
+
+  const gameKinds = TIER_KINDS.filter((kind) => kindGame(kind) === game);
+  const operatorKinds = gameKinds.filter((kind) => OPERATOR_KINDS.has(kind));
+  const otherKinds = gameKinds.filter((kind) => !OPERATOR_KINDS.has(kind));
+  const rarityOptions = game === 'endfield' ? ENDFIELD_RARITIES : TIER_RARITIES;
+
   return (
     <section className="op-section" aria-labelledby="tier-setup">
       <h2 id="tier-setup">{T.setupHeading}</h2>
       <div className={`panel ${styles.setup}`}>
-        {([
-          ['tier-operator-kinds', T.operatorGroup, TIER_KINDS.filter((kind) => OPERATOR_KINDS.has(kind))],
-          ['tier-other-kinds', T.otherGroup, TIER_KINDS.filter((kind) => !OPERATOR_KINDS.has(kind))],
-        ] as const).map(([id, label, group], index) => [
-          <span key={`${id}-label`} className="label-tag" id={id}>{label}</span>,
-          <div key={id} className={styles.checks} role="group" aria-labelledby={id}>
-            {group.map((kind) => (
-              <label key={kind} className="check">
-                <input type="checkbox" aria-label={T.kindNames[kind]} checked={kinds.includes(kind)} onChange={(event) => onKind(kind, event.target.checked)} />
-                {T.kinds[kind]}
-              </label>
-            ))}
-          </div>,
-          // The rarities sit under the operator art they narrow.
-          ...(index === 0 ? [
-            <span key="rarity-label" className="label-tag" id="tier-rarity">{T.rarityGroup}</span>,
-            <div key="rarity" className={styles.checks} role="group" aria-labelledby="tier-rarity">
-              {TIER_RARITIES.map((rarity) => (
-                <label key={rarity} className="check">
-                  <input type="checkbox" aria-label={T.rarityName(rarity)} checked={rarities.includes(rarity)} onChange={(event) => onRarity(rarity, event.target.checked)} />
-                  {T.rarity(rarity)}
-                </label>
-              ))}
-            </div>,
-          ] : []),
-        ])}
+        <span className={`label-tag ${styles.setupGameLabel}`} id="tier-game">{T.gameGroup}</span>
+        <div className={styles.setupGame}>
+          <SegmentedControl label={T.gameGroup} value={game} onChange={switchGame} options={TIER_GAMES.map((g) => ({ value: g, label: T.games[g] }))} />
+        </div>
+
+        <span className={`label-tag ${styles.setupDivider}`} id="tier-operator-kinds">{T.operatorGroup}</span>
+        <div className={`${styles.checks} ${styles.setupDivider}`} role="group" aria-labelledby="tier-operator-kinds">
+          {operatorKinds.map((kind) => (
+            <label key={kind} className="check">
+              <input type="checkbox" aria-label={T.kindNames[kind]} checked={kinds.includes(kind)} onChange={(event) => onKind(kind, event.target.checked)} />
+              {T.kinds[kind]}
+            </label>
+          ))}
+        </div>
+
+        <span className="label-tag" id="tier-rarity">{T.rarityGroup}</span>
+        <div className={styles.checks} role="group" aria-labelledby="tier-rarity">
+          {rarityOptions.map((rarity) => (
+            <label key={rarity} className="check">
+              <input type="checkbox" aria-label={T.rarityName(rarity)} checked={rarities.includes(rarity)} onChange={(event) => onRarity(rarity, event.target.checked)} />
+              {T.rarity(rarity)}
+            </label>
+          ))}
+        </div>
+
+        <span className={`label-tag ${styles.setupDivider}`} id="tier-other-kinds">{T.otherGroup}</span>
+        <div className={`${styles.checks} ${styles.setupDivider}`} role="group" aria-labelledby="tier-other-kinds">
+          {otherKinds.map((kind) => (
+            <label key={kind} className="check">
+              <input type="checkbox" aria-label={T.kindNames[kind]} checked={kinds.includes(kind)} onChange={(event) => onKind(kind, event.target.checked)} />
+              {T.kinds[kind]}
+            </label>
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -3,13 +3,12 @@
 /* A tile's side follows the zoom the reader set (--zoom, from the saved list). */
 .maker { --tile-base: 64px; --tile: calc(var(--tile-base) * var(--zoom, 1)); min-width:0; }
 
-/* Three labelled rows on one grid, so every row's first checkbox starts on one line. */
+/* Four labelled rows on one grid: game switcher, operator art, rarities, and more. */
 .setup { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:start; gap:2px 0; padding:10px 16px; }
 .checks { display:flex; flex-wrap:wrap; gap:0 20px; min-width:0; }
-/* The rarities belong to the operator art above them; a hairline sets the last row, the
-   kinds no rarity narrows, apart from the pair. */
-.setup > :nth-child(3), .setup > :nth-child(4) { padding-bottom:6px; }
-.setup > :nth-child(n+5) { padding-top:6px; border-top:1px solid var(--line-soft); }
+.setupGameLabel { align-self:center; }
+.setupGame { display:flex; align-items:center; }
+.setupDivider { margin-top:6px; padding-top:6px; border-top:1px solid var(--line-soft); }
 /* A label sits on its group's first line of boxes (a checkbox row is 32px tall), also where
    the group wraps to more lines; its padding is the column gap, so the hairline runs unbroken. */
 .setup > :global(.label-tag) { display:flex; align-items:center; box-sizing:content-box; height:32px; padding-right:24px; }
@@ -47,10 +46,13 @@
 /* A full illustration is cut to the square from its top edge: the figure's head and shoulders. */
 .tile[data-kind="e0"] img, .tile[data-kind="e2"] img, .tile[data-kind="skins"] img, .ghost img { object-position:50% 0; }
 .tile:hover { border-color:var(--teal); }
-/* A faction's emblem is white line art: it sits on a fixed dark plate in both themes, as the
-   game draws it, with room around it. */
-.tile[data-kind="factions"] { background-color:rgb(20 27 34); }
-.tile[data-kind="factions"] img { object-fit:contain; padding:12%; box-sizing:border-box; }
+/* A faction or archetype emblem is white line art: it sits on a fixed dark plate in both
+   themes, as the game draws it, with room around it. */
+.tile[data-kind="factions"], .tile[data-kind="archetypes"] { background-color:rgb(20 27 34); }
+.tile[data-kind="factions"] img, .tile[data-kind="archetypes"] img { object-fit:contain; padding:12%; box-sizing:border-box; }
+/* Monochrome dark SVG mode marks sit on a crisp light plate so they remain readable in both themes. */
+.tile[data-svg-mark] { background-color:rgb(230 236 242); }
+.tile[data-svg-mark] img { object-fit:contain; padding:14%; box-sizing:border-box; }
 /* The name plate, as the enemy handbook's tiles carry theirs: a fixed scrim along the bottom
    edge, so its ink is the scrim's in both themes. One line for whose it is, one for which. */
 .plate { display:none; position:absolute; left:0; right:0; bottom:0; padding:2px 3px; background:rgb(0 0 0 / 74%); color:var(--scrim-ink); font-size:9px; line-height:1.25; text-align:center; pointer-events:none; }
