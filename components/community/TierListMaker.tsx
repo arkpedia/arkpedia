@@ -142,7 +142,10 @@ export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue 
       )}
 
       {/* A quiz sets its own pool. */}
-      {!quiz && <KindFilters rarities={state.rarities} kinds={state.kinds} onRarity={(rarity, on) => update((current) => toggleRarity(current, rarity, on))} onKind={(kind, on) => update((current) => toggleKind(current, kind, on))} />}
+      {!quiz && <KindFilters rarities={state.rarities} kinds={state.kinds}
+        onRarity={(rarity, on) => update((current) => toggleRarity(current, rarity, on))}
+        onKind={(kind, on) => update((current) => toggleKind(current, kind, on))}
+        onKinds={(kinds) => update((current) => ({ ...current, kinds }))} />}
 
       <section className="op-section" aria-labelledby="tier-board">
         <h2 id="tier-board">{T.boardHeading}</h2>

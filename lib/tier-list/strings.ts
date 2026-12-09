@@ -5,7 +5,7 @@
  * page (tests).
  */
 import { defineText, formatMessage, SOURCE_LANGUAGE, type Messages, type TextCatalogue, type TextParams } from '@/lib/i18n/siteText';
-import { TIER_KINDS, type TierKind } from './catalogue';
+import { TIER_GAMES, TIER_KINDS, type TierGame, type TierKind } from './catalogue';
 
 export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   title: 'Tier list maker',
@@ -14,6 +14,9 @@ export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   description: 'Build your own Arknights tier list from operator icons, outfits and skill icons.',
 
   setupHeading: 'Choose what to rank',
+  gameGroup: 'Game',
+  'games.arknights': 'Arknights',
+  'games.endfield': 'Endfield',
   rarityGroup: 'Rarity',
   rarityName: '{stars}-star',
   'kinds.icons': 'Icons',
@@ -25,6 +28,18 @@ export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   'kinds.enemies': 'Enemies',
   'kinds.factions': 'Factions',
   'kinds.stories': 'Story',
+  'kinds.archetypes': 'Archetypes',
+  'kinds.npcs': 'NPCs',
+  'kinds.gamemodes': 'Gamemodes',
+  'kinds.events': 'Events',
+  'kinds.efOperators': 'Operators',
+  'kinds.efBosses': 'Bosses',
+  'kinds.efMusic': 'Music',
+  'kinds.efPatches': 'Patches',
+  'kinds.efStories': 'Stories',
+  'kinds.efCharStories': 'Character stories',
+  'kinds.efGamemodes': 'Gamemodes',
+  'kinds.efMaps': 'Maps',
   'kindNames.icons': 'Operator icons',
   'kindNames.e0': 'Elite 0 art',
   'kindNames.e2': 'Elite 2 art',
@@ -34,6 +49,18 @@ export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   'kindNames.enemies': 'Enemy icons',
   'kindNames.factions': 'Faction emblems',
   'kindNames.stories': 'Story art',
+  'kindNames.archetypes': 'Operator archetypes',
+  'kindNames.npcs': 'Story NPCs',
+  'kindNames.gamemodes': 'Arknights gamemodes',
+  'kindNames.events': 'Arknights events',
+  'kindNames.efOperators': 'Endfield operators',
+  'kindNames.efBosses': 'Endfield bosses',
+  'kindNames.efMusic': 'Endfield music',
+  'kindNames.efPatches': 'Endfield patches',
+  'kindNames.efStories': 'Endfield stories',
+  'kindNames.efCharStories': 'Endfield character stories',
+  'kindNames.efGamemodes': 'Endfield gamemodes',
+  'kindNames.efMaps': 'Endfield maps',
   operatorGroup: 'Operators',
   otherGroup: 'More',
   names: 'Show names',
@@ -163,6 +190,7 @@ type Say = (key: keyof typeof TIER_LIST_TEXT.messages, params?: TextParams) => s
 /** The maker's words, worded by `text` (English, or the reader's language). */
 export function tierListStrings(text: Say) {
   const kinds = (prefix: 'kinds' | 'kindNames') => Object.fromEntries(TIER_KINDS.map(kind => [kind, text(`${prefix}.${kind}`)])) as Record<TierKind, string>;
+  const games = Object.fromEntries(TIER_GAMES.map(game => [game, text(`games.${game}`)])) as Record<TierGame, string>;
   /** A row's own name where it has a label, else its place (1-based). */
   const row = (labelled: Parameters<Say>[0], numbered: Parameters<Say>[0]) => (label: string, n: number, params: TextParams = {}) =>
     (label.trim() ? text(labelled, { ...params, label: label.trim() }) : text(numbered, { ...params, n }));
@@ -174,6 +202,8 @@ export function tierListStrings(text: Say) {
     description: text('description'),
 
     setupHeading: text('setupHeading'),
+    gameGroup: text('gameGroup'),
+    games,
     rarityGroup: text('rarityGroup'),
     rarity: (n: number) => `${n}★`,
     rarityName: (n: number) => text('rarityName', { stars: n }),
