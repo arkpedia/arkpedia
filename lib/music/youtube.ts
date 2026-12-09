@@ -16,6 +16,7 @@ export interface YouTubeVideo {
   archived?: true;
   startSeconds?: number;
   placementTopic?: import('./youtubeDiscovery').VideoTopic;
+  placementOrder?: number;
   manuallyAdded?: true;
   operatorNames?: string[];
   topicHint?: 'operators';
