@@ -1,0 +1,499 @@
+{
+ "char_003_kalts": {
+  "s2:1g1kln7v1xh": "Sehr schnell aufladender Skill, der als Pseudo-Centurion fungiert, aber dafür 2 Aufstellungsplätze im Team belegt. Großartig für Einsteiger, Mid-Game- und sogar Late-Game-Spieler, die ihn auch heute noch gut nutzen können.",
+  "s3:1ccfwso5ror": "Ein herausragender Skill für hohen Einzelziel-Wahren-Schaden, der gleichzeitig stark zuschlagende Gegner aufhält, indem er Mon3tr erhöhte DEF verleiht. Ein absolutes Muss zum Meistern."
+ },
+ "char_010_chen": {
+  "s2:j7mrb1v2s": "Der am häufigsten spam-bare Skill von Ch'en. Er hat sich im heutigen Arknights nicht wirklich gehalten und ist daher eine Luxus-Meisterschaft. Komm darauf zurück, wenn du nichts anderes mehr ausbauen möchtest.",
+  "s3:h6hr0wd20x": "Der „coole“ Skill von Ch'en. Er war der erste Skill, der Unverwundbarkeit (nicht treffbar) während der Aktivierung eingeführt hat. Wie Skill 2 hat er im heutigen Arknights an Relevanz verloren und ist daher ebenfalls eine Luxus-Meisterschaft. Komm darauf zurück, wenn du nichts anderes mehr ausbauen möchtest."
+ },
+ "char_017_huang": {
+  "s2:fmlb653qpv": "Hauptskill von Blaze. Ideal für AFK-Strategien oder um ihr eine Lane anzuvertrauen, die sie zuverlässig hält."
+ },
+ "char_1012_skadi2": {
+  "s1:28y3t9ut7dx": "Mit diesem Skill fängt Skadi den Schaden ab, den Verbündete erleiden, während sie ihre eigenen HP erhöht – so bleibt das gesamte Team länger am Leben.",
+  "s2:16iwvq662jm": "Der AFK-Skill von Skadi, der dauerhafte Heilung und einen ATK-Bonus für Verbündete in Reichweite bietet. Praktisch und einfach zu nutzen, solange sie außer Gefahr bleibt.",
+  "s3:sbe1estenb": "Der Skill für Wahren Schaden von Skadi, der alle Gegner in Reichweite trifft. Bietet außerdem bei Bedarf einen stärkeren Buff für Verbündete in Reichweite."
+ },
+ "char_1013_chen2": {
+  "s3:95zrivkjs": "Der beste Skill von Ch'en mit großer Reichweite und der Fähigkeit, die DEF der Gegner zu ignorieren. Es lohnt sich sehr, ihn zu meistern und aktiv einzusetzen. Behalte dabei die Aufstellungskosten von Ch'en im Blick."
+ },
+ "char_1014_nearl2": {
+  "s2:1nt6zsn34u9": "Der Helidrop-Skill von Nearl: sorgt für eine kurze Betäubung, gibt sofort Schilde und ermöglicht ein starkes 1v1-Duell. Über die Zeit hat sich dieser Skill als die begehrtere Wahl für aktivere Kämpfe im Spiel durchgesetzt.",
+  "s3:139bqtr3b3": "Der Skill für Wahren Schaden von Nearl, der ein zusätzliches Schwert zum Blocken und Abfangen von Schaden beschwört und gleichzeitig hohen Wahren Schaden an einem einzelnen Ziel verursacht. Bei Release ragte er heraus, da es kaum Optionen für Wahren Schaden gab. Mit mehr Alternativen und Elementarschaden ist er jedoch schlechter gealtert. Betrachte diesen Skill als zweite Wahl."
+ },
+ "char_1016_agoat2": {
+  "s1:136a1wjmaoi": "Auch wenn er als AFK-Skill von Eyjafjalla gilt, bietet er eine der besten konstanten Elementarheilungen im Spiel. Meistere ihn, wenn du gerade keine anderen Ausbauprioritäten hast.",
+  "s3:7m9ltpeuim": "Der beste Skill von Eyjafjalla, der kartenweite Heilung bietet, egal wo deine Einheiten stehen. Das Meistern bringt enormen Nutzen."
+ },
+ "char_1019_siege2": {
+  "s3:j07alwwbcm": "Der Hauptskill von Vina Victoria, der hohen Wahren Schaden an mehreren Gegnern verursacht. Es kann etwas knifflig sein, das Maximum herauszuholen, da möglichst viele Löwen für höheren Schaden erscheinen müssen. Trotzdem ist dies der Skill, den du meistern solltest, wenn du Vina Victoria spielst."
+ },
+ "char_1020_reed2": {
+  "s2:11djjcde1dr": "Dieser Skill eignet sich für zähere Gegner mit hohen HP. Wenn Gegner zwischen zwei Operatoren „eingeklemmt“ sind, die die Flammenkreise erhalten, verursacht er sehr hohen Arts-Schaden.",
+  "s3:26vcqivyafu": "Dieser Skill eignet sich für schwächere Gegner und größere Gruppen. Der Explosionsschaden breitet sich aus, räumt große Wellen weg und belegt Gegner gleichzeitig mit stärkerer Arts-Verwundbarkeit."
+ },
+ "char_1023_ghost2": {
+  "s2:89cylwi7k7": "Skill 2 erhöht die ATK von Specter und verhindert, dass sie bis zum Ende des Skills besiegt werden kann. Unsterblichkeit ist extrem stark, was diesen Skill zu ihrer Hauptwahl macht.",
+  "s3:1w665p508j7": "Skill 3 ermöglicht es Specter, gegen Gegner mit hohen HP sehr hohen Schaden auszuteilen, da der Schaden prozentual von den gegnerischen HP abhängt. Allerdings bietet er oft weniger Überlebensfähigkeit oder hält kürzer als Skill 2, weshalb er zweitrangig ist."
+ },
+ "char_1026_gvial2": {
+  "s2:8oam3ckig2": "Der zweite Skill von Gavial ist dank seiner großen Reichweite und des starken Schadens großartig. Sein Pseudo-Puller-Effekt eröffnet außerdem einzigartige Wege, bestimmte Stages zu lösen.",
+  "s3:1u200iwtsvk": "Der wichtigste Skill von Gavial: 5 Gegner gleichzeitig zu blocken und dabei ihren Schaden abzufangen ist im Spiel äußerst selten. Zusammen mit starkem Schaden ist dieser Skill die Meisterschaft absolut wert."
+ },
+ "char_1028_texas2": {
+  "s2:208msvyrbsz": "Ein hervorragender Skill, den man direkt nach Skill 3 meistern sollte – dank seines RES-Debuffs auf Abruf und des zusätzlichen Schadens. Fantastisch für Teams mit Fokus auf Arts-Schaden.",
+  "s3:maa7r75051": "Der meistgenutzte Skill von Texas, der Betäubung und Schaden auf Abruf bietet. Extrem einfach zu nutzen und ein idealer Notfallknopf, wenn etwas schiefgeht. Eine der besten Meisterschaften im Spiel."
+ },
+ "char_1029_yato2": {
+  "s1:5srwbzwol6": "Die Besonderheit dieses Skills liegt in der hohen Trefferanzahl über die Laufzeit statt im reinen Schaden. Eine solide Luxus-Meisterschaft zum Überlegen.",
+  "s2:1io46egjiq": "Einer der beiden Kern-Skills von Yato. Wuchtige Schnitte, die die meisten Gegner sofort ausschalten oder ihnen einen großen Teil ihrer HP abziehen.",
+  "s3:maxg3kezct": "Ein brillanter Skill, der große Gegnerwellen und riesige Bosse bewältigt und sogar Luftziele treffen kann, was der zweite Skill nicht vermag. Sowohl Skill 2 als auch Skill 3 lohnen sich sehr zum Meistern – wähle je nach Bedarf, was du zuerst priorisierst."
+ },
+ "char_103_angel": {
+  "s3:1c257mfhqtf": "Auch nach vielen Jahren Arknights noch immer der beste Skill von Exusiai. Falls der Schaden nicht ausreicht, denk daran, die ATK von Exusiai zu buffen."
+ },
+ "char_1031_slent2": {
+  "s2:11bilqevpm": "Skill 2 von Silence ist eine verstärkte Version der ursprünglichen Medic-Silence und bietet Heilung auf Abruf sowie Sanctuary, um Verbündete länger am Leben zu halten. Kein Muss für Meisterschaften, aber gut für Silence-Mains.",
+  "s3:u5yphzjw8l": "Der dritte Skill von Silence verlängert die Einsatzzeit eines bestimmten Operators – sei es, um dessen Skill länger laufen zu lassen oder einen Elite-Gegner bzw. Boss länger aufzuhalten. Nur für spezielle Strategien in Betracht ziehen."
+ },
+ "char_1032_excu2": {
+  "s1:eqkkbclz8r": "Dies ist eine Luxus-Meisterschaft. Nur interessant für Executor-„Mains“, die ihn AFK spielen möchten.",
+  "s3:1k5pvqdv3gb": "Der Hauptskill von Executor, der großen Schaden als echtes AOE verursacht. Wenn Gegner an ihm vorbeiziehen, kannst du den Skill vorzeitig beenden oder auslaufen lassen, um ebenfalls eine beachtliche Explosion auszulösen."
+ },
+ "char_1033_swire2": {
+  "s2:13fsa4vbtb5": "Der AFK-Skill von Swire. Sein Nutzen ist begrenzt, da es sich um eine Einzelziel-Verlangsamung handelt. Swire wird häufiger für ihr Talent als für ihre Skills gespielt, daher ist eine Meisterschaft nur nötig, wenn du den höheren Schaden möchtest.",
+  "s3:aku82dbdy8": "Ein alternativer Skill von Swire. Wähle ihn, wenn du eine kontrolliertere Version möchtest, um selbst zu bestimmen, wann der gesamte Schaden auf einmal ausgelöst wird. Auch hier stehen die Talente von Swire im Vordergrund, sodass Meisterschaften bei beiden Skills optional und Geschmackssache sind."
+ },
+ "char_1034_jesca2": {
+  "s3:2dh1bm515zv": "Der Standard-Skill von Jessica: Du erhältst einen Schild mit Betäubung und kannst ihre Schussrichtung während der Skill-Dauer ändern. Wird hauptsächlich für unterstützenden Schaden genutzt, während gleichzeitig ihre DEF und Blockanzahl steigen."
+ },
+ "char_1035_wisdel": {
+  "s2:1qnouppxsvc": "Ein Mehrziel-Skill, dessen Schockwellen noch mehr Gegner erfassen. Stark beim Räumen von Wellen und schneller aufgeladen. Bietet mitunter mehr Kontrolle, da er manuell deaktiviert werden kann. Kein Muss für eine Meisterschaft, aber eine gute Alternative, auf die man gelegentlich von Skill 3 wechseln kann.",
+  "s3:21mh52ooo0u": "Der beste Skill, um die gesamte Karte leerzufegen. Was will man mehr? (Außerdem sorgen die Kristalle für zusätzlichen Schaden, tarnen Wiš'adel und dienen als guter Köder – noch besser!)"
+ },
+ "char_1038_whitw2": {
+  "s3:ryrr286vil": "Der ikonische Skill von Lappland: Ihre Wölfe fliegen über die Karte und visieren Gegner an, bis sie besiegt sind, bevor sie zum nächsten weiterziehen. Hoher Schaden plus dauerhafter Arts-Schaden dort, wo sich die Wölfe befinden. Macht Spaß, ist leicht zu bedienen und ein absolutes Muss."
+ },
+ "char_1039_thorn2": {
+  "s2:k6ppjq1v4c": "Der Kern-Skill von Thorns: einfach zu nutzen, mit hohem AOE-Schaden und Schaden über Zeit, was ideal gegen Gegner mit hoher benötigter Trefferzahl ist. Wenn Heilung gefragt ist, liefert dieser Skill sie ebenfalls – mit riesiger Reichweite und ohne Ziellimit.",
+  "s3:pasa0jinyw": "Dieser Skill sollte nur von Thorns-„Mains“ gemeistert werden. Er gehört zu den am schwersten auszuspielenden Skills im Spiel, da er eine gute Positionierung anderer Einheiten erfordert. Richtig eingesetzt bietet er jedoch eine starke Schadenszone samt Debuff. Erst in Betracht ziehen, wenn du den Skill wirklich verstanden hast."
+ },
+ "char_1040_blaze2": {
+  "s2:712qldez2i": "Skill 2 von Blaze verursacht guten Arts-Schaden samt Verringerung der Bewegungsgeschwindigkeit und Verbrennungs-Elementarschaden. Du brauchst jedoch einen Medic an ihrer Seite, um sie am Leben zu halten.",
+  "s3:8yzvolr1pe": "Der eigentliche Hauptskill von Blaze, der besonders zusammen mit Yu enormen Schaden austeilen kann. Auch ohne Yu ist er noch ordentlich. Wegen seiner Einschränkungen steht er jedoch an zweiter Stelle."
+ },
+ "char_1041_angel2": {
+  "s2:1msggf8h7di": "Dieser Skill lässt Exusiai solo glänzen oder mit einem Partner, der ihre ASPD steigert. Extrem hoher Schaden, der auf mehrere Gegner überspringt, kombiniert mit einem Schild, der sie sicher am Leben hält. Ein hervorragender Skill zum Meistern.",
+  "s3:1k466thy5bv": "Dieser Skill bietet weniger Überlebensfähigkeit als Skill 2, hat dafür aber ein leicht höheres Schadenspotenzial. Wenn nötig, ermöglicht das erneute Aufstellen einer anderen Einheit geniale Strategien zum Lösen von Stages. Obwohl Skill 2 meist häufiger genutzt wird als Skill 3, kommt Skill 3 dennoch oft zum Einsatz – perfekt zum Meistern direkt nach Skill 2."
+ },
+ "char_1042_phatm2": {
+  "s2:2u57261fol": "Ein absoluter Kern-Skill, der fast immer stark ist. Ideal für strategisches Spiel oder als Rettung in brenzligen Situationen.",
+  "s3:19cugw71ldw": "Da nur wenige Gegner Elementarresistenz besitzen, ist dies ein starker Burst-Skill, der von schwachen bis hin zu den stärksten Gegnern alles abräumt. Du kannst ihn direkt nach dem zweiten Skill auf M3 bringen."
+ },
+ "char_1043_leizi2": {
+  "s1:ibshl6bd6k": "Wenn sich Gegner auf demselben Feld wie Leizi sammeln, teilt dieser Skill sehr hohen Schaden an ihnen aus.",
+  "s2:oy2tlx1ygu": "Der am leichtesten zu nutzende Skill von Leizi mit großer Reichweite und gewaltigem Schaden durch seinen starken Anlauf. Konzentriere dich zuerst hierauf.",
+  "s3:268xwl2tmjz": "Zwar bietet auch dieser Skill hohen Schaden, doch er braucht passende Karten oder Nasti, damit die Blitzwände oft genug reflektieren und maximalen Schaden erreichen. Meistere ihn erst, wenn du genau weißt, wie du ihn optimal einsetzt."
+ },
+ "char_1044_hsgma2": {
+  "s2:59kxii3nb7": "Ein beliebter Skill dank seiner AFK-Natur, Überlebensfähigkeit, niedrigen SP-Kosten und seines starken AOE-Schadens. Großartig zum Meistern.",
+  "s3:c7bfoaiset": "Nutze in den meisten Fällen die erste Phase für breiten Flächenschaden und wechsle in die zweite, wenn mehr Schaden gefragt ist oder du deine Einheiten vor dem Tod bewahren willst, um sie danach neu aufzustellen. Extrem vielseitiger, starker Skill, den du meistern solltest."
+ },
+ "char_1045_svash2": {
+  "s2:2aspmc3ukje": "Skill 2 senkt die DP-Kosten deiner Einheiten und verleiht ihnen beim Aufstellen sofortigen Burst-Schaden sowie Kälte oder Einfrieren. Ideal für Spieler, die sehr aktives Gameplay mögen.",
+  "s3:shv90iqogh": "Skill 3 tauscht die DP-Kosten des teuersten und des günstigsten Operators und lässt SilverAsh samt einer gewählten Einheit für die Dauer des Skills hohen Schaden austeilen. Gut für alle, die etwas Einfacheres und weniger Klickintensives mit dennoch hohem Schaden suchen."
+ },
+ "char_1046_sbell2": {
+  "s2:mvqrapwpli": "Der Vorzeige-Skill von Pramanix als Königin des AFK-Spiels. Einmal aktiviert, liefert er Verlangsamung, Einfrieren und hohen Schaden in einem. Nahe der blauen Box dient er zudem als Absicherung gegen fast alle Bodengegner.",
+  "s3:20617gxevpc": "Der Burst-Skill von Pramanix. Aktiviere ihn, wenn viele Gegner in Reichweite sind, um sie anzulocken und den nötigen Arts-Schaden auszuteilen. Über die volle Dauer stärker als Skill 2, aber mit weniger kombinierbarer Utility."
+ },
+ "char_1047_halo2": {
+  "s3:yvu73j80tn": "Dieser Skill eignet sich gut zum Fixieren von Gegnern, da er erst das Ziel wechselt, wenn es besiegt ist. Der Schaden ist nicht in jedem Szenario beeindruckend, setze ihn also gezielt dort ein, wo er glänzt."
+ },
+ "char_1050_chen3": {
+  "s2:1x199u10jy0": "Skill 2 von Ch'en verhindert in der ersten Phase jeglichen erlittenen Schaden. Er räumt Wellen leichter bis mittlerer Gegner ab oder fügt Elite-Gegnern und Bossen hohen Schaden zu. Ein Nachteil ist, dass die endgültige Landeposition ungünstig liegen kann. Ansonsten ein starker Skill, der sich ebenfalls auf Meisterschaft 3 lohnt.",
+  "s3:10ckfv0adv5": "Der Drache kann für kartenweiten Schaden oder konzentrierte Bereiche eingesetzt werden. Selbst auf Karten, auf denen der Drache nicht optimal wirkt, ist der persönliche Mehrziel-Schaden von Ch'en ebenso gewaltig. Stark gegen alle Gegnertypen."
+ },
+ "char_1051_headb2": {
+  "s2:1yy7b3u6kpv": "Der goldene AFK-Skill von Zima: einmal dauerhaft aktiviert, liefert er massiven physischen Mehrziel-Schaden. Außerdem macht er Zima deutlich robuster, sodass sie auch hart zuschlagenden Gegnern standhält.",
+  "s3:ezxqzulg3o": "Dieser Skill erfordert bestimmte Bedingungen, wie einen großen Boss und viele erhöhte Felder. Knifflig einzusetzen, um das Schadensmaximum herauszuholen."
+ },
+ "char_1052_kalts2": {
+  "s2:2f7hrmv1aao": "Der Hauptskill von Kal'tsit. Verursacht massiven Wahren Schaden pro Schuss und verlangsamt Gegner. Unterstützt zudem Verbündete in Reichweite mit Heilung. Einfach und stark.",
+  "s3:11ug86u0squ": "Dieser Skill ermöglicht das erneute Aufstellen von Einheiten, bietet aber keinen Schaden durch Kal'tsit, sondern nur stärkere Heilung. Ermöglicht clevere Strategien, findet aber nicht in vielen Stages Verwendung – nur für ausgewählte Situationen."
+ },
+ "char_112_siege": {
+  "s1:1k92fiv09ke": "Hier gibt es keine Meisterschaften, die man in Betracht ziehen müsste... 😞"
+ },
+ "char_113_cqbw": {
+  "s2:1x8kcor1s8o": "Mit diesem Skill kannst du Gegner über regelmäßig platzierte Minen betäuben. Im modernen Arknights wirkt der Rhythmus jedoch oft zu langsam, und schnelle Gegner schlüpfen hindurch. Nur meistern, wenn du W „mainen“ möchtest.",
+  "s3:xryb5fo8hv": "Wenn Gegner auf einem einzigen Feld dicht gedrängt stehen, sorgt dieser Skill für eine gewaltige Massenauslöschung. Nicht leicht in Szene zu setzen. Nur meistern, wenn du W „mainst“."
+ },
+ "char_134_ifrit": {
+  "s2:ifsz3henc3": "Gemütlicher AFK-Skill: Auch wenn viele Stages die Reichweite von Ifrit nicht voll ausnutzen, reichen schon mindestens 2 Felder Trefferfläche, um vom AOE, dem DEF-Debuff und der RES-Senkung durch ihr Talent zu profitieren.",
+  "s3:2bl8t86ql32": "Wenn ihr Talent allein nicht ausreicht, um die gegnerische RES weit genug zu senken, kommt dieser Skill ins Spiel. Das zweite M3, das nach ihrem zweiten Skill in Frage kommt."
+ },
+ "char_136_hsguma": {
+  "s1:24ykevtlu9u": "Du musst bei ihr keine Meisterschaften ausbauen, alle ihre Skills funktionieren auch ohne gut. Mach es nur, wenn du Hoshiguma wirklich sehr magst."
+ },
+ "char_147_shining": {
+  "s1:1k92fiv09ke": "Hier gibt es keine Meisterschaften, die man in Betracht ziehen müsste... 😞"
+ },
+ "char_1502_crosly": {
+  "s3:21sd60zrycp": "Der Skill von Crownslayer hat den Haken, dass du ihr Modul dringend brauchst, damit er richtig glänzt. Sobald du es hast, ermöglicht er eine Dauerbetäubung auf mehreren Zielen – extrem starke Utility und eine lohnende Meisterschaft."
+ },
+ "char_172_svrash": {
+  "s3:29of9j1yxnc": "Dies ist der Hauptskill von SilverAsh, mit dem er den höchsten Schaden austeilt."
+ },
+ "char_179_cgbird": {
+  "s3:52lh3njsgg": "Der ultimative Skill, um die RES aller Verbündeten in Reichweite zu erhöhen. Zusammen mit dem Talent von Nightingale wehrt er starken gegnerischen Arts-Schaden ab und liefert bei Bedarf kräftigere Heilung."
+ },
+ "char_180_amgoat": {
+  "s2:clv8nddlh6": "Meisterschaft 1 bringt eine zusätzliche Ladung, was den Kampf spürbar erleichtert, wenn Gegner eine dritte Ladung brauchen.",
+  "s2:pdlyflcfr8": "Sobald du den Burst-Skill 3 fertig hast, kannst du hierher zurückkehren, um die SP-Kosten zu senken und den Schaden noch weiter zu steigern.",
+  "s3:1uaqxi9kbhq": "Im heutigen Arknights der Hauptskill von Eyjafjalla – dank seiner großen Reichweite und des nach wie vor starken Schadens."
+ },
+ "char_188_helage": {
+  "s1:48quhxqy5z": "Spiel stattdessen lieber Arknights: Endfield für Pogranichnik."
+ },
+ "char_197_poca": {
+  "s2:22pqwxcmr24": "Dieser Skill dient rein dem Schaden und kommt wegen seiner langen Dauer und Ladezeit in kurzen Stages meist nur einmal zum Einsatz. Time ihn genau dann, wenn du schweren Gegnern großen Schaden zufügen willst.",
+  "s3:2fl601tg7zc": "Dieser Skill bietet Utility und unterstützenden Schaden. Die Fesseldauer ist angenehm lang und eröffnet coole, spaßige Strategien. Erfordert etwas Köpfchen, belohnt dafür umso mehr!"
+ },
+ "char_2012_typhon": {
+  "s2:2kohtbjzs0": "Der einfachere, entspannte Skill von Typhon. Er funktioniert AFK und bietet häufige Betäubungen auf zwei Gegner. Nicht ideal gegen große Gegnermassen, aber fantastisch gegen Elite-Gegner.",
+  "s3:yta1ayerfe": "Etwas anspruchsvoller als Skill 2, da der erste Kill den Zielbereich festlegt. Richtig eingesetzt liefert er jedoch deutlich mehr Schaden als Skill 2. Meistere ihn danach, wenn du Typhon aktiv spielst."
+ },
+ "char_2013_cerber": {
+  "s2:1xps22zj5na": "Dieser Skill ist hervorragend gealtert. Fantastisch gegen Gegner mit hoher DEF dank ihrer nach oben offenen Schadensskalierung."
+ },
+ "char_2014_nian": {
+  "s2:20ect1kl1ed": "Der beste Skill von Nian, um ihre eigene DEF und Blockanzahl zu erhöhen und gleichzeitig Gegner, die sie angreifen, zu verstummen. Der einzige Skill, der für überzeugte Nian-Mains wirklich relevant ist."
+ },
+ "char_2015_dusk": {
+  "s1:3uzlqz2o59": "Nur interessant, wenn du eine AFK-Version von Dusk spielen möchtest. Der große Flächenradius kann hilfreich sein, bleibt aber eine Luxus-Meisterschaft.",
+  "s2:f837n18rq9": "Der großflächige Arts-Schaden ist nett, hat aber zu viel Konkurrenz durch andere Top-Schadensausteiler. Meisterschaften nur für Dusk-„Mains“.",
+  "s3:fl72qn8q3p": "Der eigentliche Hauptskill von Dusk. Sein großer Nachteil sind die lange Ladezeit und der überschaubare Schaden, doch richtig eingesetzt kann er Gegner und sogar Bosse ausbremsen. Heute gibt es kaum noch ernsthafte Einsatzfälle – meistere ihn nur, wenn du Dusk fest im Team spielen willst."
+ },
+ "char_202_demkni": {
+  "s1:12fleneumu6": "M1 gewährt eine zusätzliche Ladung, was im Notfall für mehr Burst-Heilung sorgt. Ein großes Upgrade zum kleinen Preis.",
+  "s1:1hfi86gfaum": "Meistere diesen Skill zuerst, wenn dir starke Einzelziel-Heilung wichtig ist – ob für Saria selbst beim Tanken oder für eine andere Fronteinheit.",
+  "s2:24ei5rdcedj": "Meistere diesen Skill zuerst, wenn du Massenheilung brauchst. Saria hat kein Ziellimit innerhalb ihrer Reichweite, was diesen Skill außergewöhnlich stark macht.",
+  "s3:1cwfvm9o0tu": "Dieser Skill deckt eine große Fläche ab, verstärkt den Arts-Schaden auf Gegner darin, verlangsamt sie und heilt dein gesamtes Team. Fantastisch für Teams mit Fokus auf Arts-Schaden."
+ },
+ "char_2023_ling": {
+  "s2:7ls647obu3": "Ein ordentlicher Skill, wenn du Ling mit Fessel-Effekt und wieder einziehbaren Drachen spielen möchtest. Heutzutage kein Muss, aber eine akzeptable Meisterschaft.",
+  "s3:lyldbberv9": "Mit diesem Skill kann Ling die meisten Stages solo bestreiten, da ihre Drachen den Großteil der Aufstellungsplätze übernehmen. Immer noch sehr stark und klar der Hauptskill zum Ausbauen."
+ },
+ "char_2024_chyue": {
+  "s3:qa50s2l39x": "Der Hauptskill von Chongyue, der etwas Zeit zum Aktivieren braucht. Sobald er läuft, musst du zwar die Geräuschkulisse aushalten, bekommst dafür aber enormen Schaden. Schütze Chongyue davor, besiegt zu werden – er hat wenig Überlebensfähigkeit –, dann ist er eine großartige AFK-Einheit."
+ },
+ "char_2025_shu": {
+  "s1:16k0cl85c65": "Ein Einzelziel-Heilskill wie bei den meisten Guardians. Ziehe ihn in Betracht, wenn du noch keinen Skill 1 eines Guardians gemeistert hast.",
+  "s3:zjeqi4r3xo": "Ein riesiger Team-Buff samt Heilung, der Gegner zudem am Durchbrechen hindert und sie zurückteleportiert. Gut getimt bewirkt dieser Skill Wunder."
+ },
+ "char_2026_yu": {
+  "s2:8mdt9rb14f": "Der Hauptskill von Yu. Gegner zu sich zu teleportieren und eine Blockanzahl von 5 zu haben macht ihn zu einer der ikonischsten Einheiten im Spiel. Gibt enorme Kontrolle über Stages – selbst gegen Bosse ohne Teleport-Immunität.",
+  "s3:n1enl4wwc6": "Dieser Skill ist nicht für den Alleingang gedacht und braucht Arts-Schadensausteiler im Team, um sein volles Potenzial zu entfalten. Richtig kombiniert sorgt er für enormen Elementar-Burst auf jeden Gegner vor seiner Wand. Am besten erst meistern, wenn du ihn regelmäßig in passenden Teams einsetzt."
+ },
+ "char_2027_wang": {
+  "s2:pjeqdos2t7": "Großer Skill mit Kreuzreichweite, ohne Ziellimit und mit zusätzlicher Utility. Kommt allerdings meist seltener zum Einsatz als Skill 3.",
+  "s3:oz44x39jk1": "Dieser Skill ist absurd stark."
+ },
+ "char_206_gnosis": {
+  "s1:1tnlfzxgwm": "Für schnelleres und gleichmäßigeres Einfrieren einzelner Ziele ist dieser Skill eine gute Wahl zum Meistern, sobald du Zeit dafür hast.",
+  "s2:6qieh4huzs": "Eine kontrolliertere Variante des Einfrierens für mehrere Ziele statt nur einem wie bei Skill 1 – je nach Situation ist der eine oder der andere besser. Eine Meisterschaft ist durchaus eine Überlegung wert.",
+  "s3:g62dnb92ab": "Der wichtigste Skill von Gnosis mit langer Einfrierdauer auf vielen Gegnern. Einfrieren eignet sich hervorragend zum „Betäuben“ und senkt gleichzeitig die gegnerische RES für Arts-Schadensausteiler. Definitiv zuerst meistern."
+ },
+ "char_213_mostma": {
+  "s3:kzw43jk07q": "Dieser Skill greift sehr langsam an, hat aber eine riesige Reichweite und einen netten Rückstoß, um Gegner länger aufzuhalten. Zusammen mit ihrem Modul für globale Verlangsamung bremst sie Gegner ordentlich aus."
+ },
+ "char_222_bpipe": {
+  "s2:1ej43hmlrfy": "Der Schaden ist nicht so hoch wie bei Skill 3 und er hält kürzer. Dennoch ist er sehr zuverlässig, wenn Bagpipe einfach selbstständig frühe Gegner abräumen soll. Ein schnell aufladender AFK-Skill, den du vielleicht sogar lieber magst als Skill 3.",
+  "s3:25xjl0zqct3": "Ein brillanter Skill, der jede Stage eröffnen oder zwischendurch per Helidrop selbst Elite-Gegner ausschalten kann. Es empfiehlt sich, zuerst auf diesen Skill zu setzen."
+ },
+ "char_225_haak": {
+  "s3:2a9bbeho4fg": "Das ist der Hauptskill von Aak, wird heute aber selten genutzt, da er ein Einzelziel-Buff mit Nachteil ist. Nur meistern, wenn du Aak mainst."
+ },
+ "char_245_cello": {
+  "s1:vd6i2869yp": "Toller AFK-Skill, mit dem sich Gegner per Nekrose-Schaden fast „one-shotten“ lassen. Im modernen Arknights noch immer stark, auch wenn die Community ihn seltener aktiv in Betracht zieht.",
+  "s2:21gvahdzl82": "Eine Luxus-Meisterschaft, wenn du möchtest, dass andere Operatoren gemeinsam mit Virtuosa Nekrose-Schaden verursachen.",
+  "s3:yagfxlku0i": "Der Hauptskill von Arturia, der gezielte Buffs verleiht und gleichzeitig großflächig Nekrose verteilt."
+ },
+ "char_248_mgllan": {
+  "s1:1k92fiv09ke": "Hier gibt es keine Meisterschaften, die man in Betracht ziehen müsste... 😞"
+ },
+ "char_249_mlyss": {
+  "s3:dwan00y5w9": "Dieser Skill wird vor allem wegen seiner langen Fesseldauer gespielt und liefert ordentlichen Angriff, wenn eine passende Einheit zum Übernehmen der Werte gewählt wird."
+ },
+ "char_250_phatom": {
+  "s2:1mv8acf3jrr": "Der Hauptskill von Phantom, der es neben anderen 6-Sterne-Executors allerdings schwer hat. Am häufigsten wird er in Integrated Strategies genutzt, um hohe Einzelziel-ATK-Stacks zu erreichen."
+ },
+ "char_263_skadi": {
+  "s2:1mz46ikmu1q": "Der praktischere Skill von Skadi für die meisten Teams, mit dem du sie bei Bedarf für 1v1-Duelle gegen zähe Gegner aufstellen kannst.",
+  "s3:173sctpyhzp": "Eine stärker auf das Halten einer Lane ausgelegte Variante von Skadi gegen zähere Gegner. Idealerweise in einem Abyssal-Hunters-Team einsetzen."
+ },
+ "char_264_f12yin": {
+  "s2:ncpeq32sz5": "Ein absoluter Klassiker. Mit einem günstigen Laneholder machst du nichts falsch.",
+  "s3:ihwii5wv3q": "Mit diesem Skill erlebst du Mountain mit deutlich höherem Schaden selbst gegen Elite-Gegner – idealerweise, wenn sie zurückgestoßen werden können. Meistere ihn, wenn du Mountain aktiv im Team spielen willst."
+ },
+ "char_291_aglina": {
+  "s2:y5qjab9525": "Skill 2 von Angelina gehört zu den besten Skills für lang anhaltende Einzelziel-Verlangsamung, wird heute aber kaum noch gebraucht. Nur meistern, wenn du sie „mainen“ möchtest.",
+  "s3:2eyh142qssh": "Gut für Mehrziel-Verlangsamung und Arts-Schaden. Im Vergleich zu modernen Einheiten ist der Schaden jedoch nicht mehr beeindruckend und braucht Modi wie Integrated Strategies, um wirklich zu glänzen."
+ },
+ "char_293_thorns": {
+  "s3:2912xfovjav": "Der wichtigste AFK-Skill von Thorns. Einmal dauerhaft aktiviert, genießt du konstanten hohen physischen Einzelziel- und Giftschaden."
+ },
+ "char_300_phenxi": {
+  "s2:8c7gh5q0ph": "Eine Luxus-Meisterschaft für Fiammetta. In Teams mit offensiver SP-Regeneration kann dieser Skill eine nette, spam-bare AOE-Maschine mit ordentlichem Schaden sein. Nur für Fiammetta-„Mains“.",
+  "s3:ol3yadhlbu": "Der bekannte Skill von Fiammetta: aktivieren und einen dauerhaften Schadenskreis erhalten – extrem leicht an Engpässen auf Karten einzusetzen."
+ },
+ "char_311_mudrok": {
+  "s2:68a2cv8c4u": "Standard-Skill für Mudrock. Aufstellen und spielen, super einfach zu bedienen.",
+  "s3:2ce9sbluln2": "Wenn du Mudrock „mainst“, bekommst du hier starke Verlangsamung, gefolgt von einer Betäubung und lang anhaltendem Schaden. Kein Muss, aber eine solide M3-Investition."
+ },
+ "char_322_lmlee": {
+  "s1:25o5lhswd52": "Für Lee brauchst du keine Meisterschaften. Sein Skill 3 ist zwar sein Hauptskill, aber du nutzt ihn wegen der Utility und nicht wegen des Schadens. Keine Meisterschaften nötig."
+ },
+ "char_332_archet": {
+  "s1:rrggdnsjfl": "Guter Skill für eine automatische Variante von Archetto mit Mehrziel-Treffern, aber geringerem Schadenspotenzial als der Hauptskill. Erst nach Skill 3 in Betracht ziehen, wenn du Archetto aktiv spielst.",
+  "s2:1g57ff90iir": "Ein kontrollierbarerer Skill, bei dem du selbst entscheidest, wann du ihn auslöst. Nicht ideal für Spieler, die ungern viel klicken. Eine Luxus-Meisterschaft, aber keine schlechte.",
+  "s3:gzqmbijha5": "Dieser Skill verleiht Archetto den höchsten Schaden und zusätzlich eine erweiterte Reichweite. Am besten zuerst priorisieren."
+ },
+ "char_340_shwaz": {
+  "s2:lgb5994gca": "Ein weniger restriktiver Skill mit hohem Schaden und dem nötigen DEF-Debuff auf ein einzelnes Ziel. Einfacher zu nutzen als Skill 3, aber auch etwas schwächer. Nur für Schwarz-Mains.",
+  "s3:2cxv4jma6tk": "Der frühere Hauptskill von Schwarz, der es neben vielen stärkeren, neueren Einheiten schwer hat. Durch seine einzelne Linie und den Einzelziel-Fokus ist er fast nur gegen starke Elite-Gegner oder Bosse sinnvoll, die stehen bleiben oder festgehalten werden. Nur für Schwarz-Mains."
+ },
+ "char_350_surtr": {
+  "s3:ub91pcbnxw": "Der klassische Skill von Surtr. Aufstellen, aktivieren und gewaltigen Schaden genießen. Heile sie, um sie etwas länger am Leben zu halten, bevor sie sich selbst zurückzieht und später neu aufgestellt wird."
+ },
+ "char_358_lisa": {
+  "s2:1ukres0bhk2": "Verlangsamung auf drei Ziele, die schon allein gut ist und mit ASPD-Buffs noch besser wird. Gleichzeitig der AFK-Skill von Suzuran, der getroffenen Zielen Verwundbarkeit zufügt. Eine ordentliche Meisterschaft.",
+  "s3:14tk09cw73g": "Der stärkste Skill von Suzuran mit großflächiger Verlangsamung und starkem Debuff. Ideal in Kombination mit schadensstarken Teams, um deren Grenzen zu sprengen."
+ },
+ "char_362_saga": {
+  "s2:v2p7euwj9n": "Der wiederholbare Skill von Saga. Ladungen können angespart werden, um gut getimt mehrfach Burst-Schaden auszuteilen. Über die Zeit hat er sich jedoch nicht so gut bewährt wie Skill 3 – also erst als Zweites angehen.",
+  "s3:355lt5pc9z": "Der stärkere und leichter handhabbare Skill von Saga. Großartig als Stage-Opener, liefert zusätzliche SP für die hintere Reihe und danach unterstützenden Schaden."
+ },
+ "char_377_gdglow": {
+  "s2:13svqxgogqm": "Ein angenehmer Skill für AFK-Spielweisen. Sehr entspannt, um zusätzlichen Schaden beizusteuern.",
+  "s3:27wesp0ibt0": "Der meistgenutzte Skill von Goldenglow. Schaltet Gegner aus, noch bevor sie überhaupt in deine Nähe kommen."
+ },
+ "char_391_rosmon": {
+  "s1:1dpzb7cx06w": "Der AFK-Skill von Rosmontis, der in speziellen Spielmodi gut skalieren kann. Der Schadenszuwachs ist groß genug, um über eine Meisterschaft nachzudenken.",
+  "s2:1wtwv4k9983": "Skill 2 von Rosmontis bietet gelegentliche Betäubungen und soliden Flächenschaden – gut gegen schwächere Gegner und als unterstützender Schaden gegen etwas stärkere."
+ },
+ "char_400_weedy": {
+  "s1:fy80dkvdyc": "Meisterschaft 1 sorgt für niedrige SP-Kosten, damit du Gegner häufiger zurückstoßen kannst. Ideal, wenn Weedy deine Haupt-Pusher-Einheit ist.",
+  "s2:2gafxsz03k3": "Ermöglicht dauerhaftes Zurückstoßen gegen leichte und mittelschnelle Gegner – gut zum Halten einer Lane. Du wirst überrascht sein, in wie vielen Situationen dieser Skill nützlich ist.",
+  "s3:1ic7rg4dbzf": "Ein gewaltiger Stoß gegen leichte Gegner für hohen Wahren Schaden, am besten auf breiten Lanes. Priorisiere diesen Skill vor Skill 2, wenn du ihn häufiger nutzt."
+ },
+ "char_4009_irene": {
+  "s3:107620y94u": "Der Skill von Irene hat kein Ziellimit. Da sie dank ihres Talents DEF ignoriert, räumt dieser Skill Gegner extrem stark ab – einziger Nachteil ist die offensive SP-Regeneration. Trotzdem klar der Hauptskill zum Meistern."
+ },
+ "char_4010_etlchi": {
+  "s1:73yng88fng": "Wenn du nur 6-Sterne-Operatoren „mainst“ und niedrigere Seltenheiten meidest, ist dies ein starker AFK-Skill für AOE-Schaden in Reichweite ohne Ziellimit.",
+  "s2:o1xpp8tncj": "Ein Skill mit niedrigen SP-Kosten, der einfach (und spaßig) zu nutzen ist. Mit den richtigen Partnern kommt ordentlicher Schaden heraus.",
+  "s3:17kae2q9b6x": "Der Mindestschaden ist fantastisch gegen Elite-Gegner und Bosse. Priorisiere diesen Skill, wenn dir Einheiten für diese Rolle fehlen."
+ },
+ "char_4011_lessng": {
+  "s2:1o17qq0qvm4": "Eine reine Luxus-Meisterschaft – nur in Betracht ziehen, wenn du Lessing als Helidrop spielst.",
+  "s3:qqt44dn4we": "Eine sehr spezielle Nische, in der Lessing einen Gegner aufhalten kann, der dauernd negative Statuseffekte verteilt. Kommt selten vor und gilt daher als Luxus-Meisterschaft."
+ },
+ "char_4026_vulpis": {
+  "s3:1k7ttpazyfc": "Der sicherste starke Skill von Vulpisfoglia. Großartig als Stage-Opener und kann danach auf dem Feld bleiben, um Schaden oder Utility beizusteuern."
+ },
+ "char_4027_heyak": {
+  "s3:wzd2urcywm": "Der Standard-Skill von Ho'olheyak, der aber schwer zu glänzen weiß. Die Tornados treffen nur ein Ziel, sind weder besonders schnell noch hart und bieten weder echte Dauer-Levitation noch dauerhaftes Verstummen. Kann für etwas Utility genutzt werden, gilt heute aber als Luxus-Meisterschaft."
+ },
+ "char_4031_liesel": {
+  "s2:1kxgt6ygdqh": "Der zweite Skill von Ripresa ermöglicht einen gut getimten Angriff, der hohen Schaden auf angesammelte Gegner niederregnen lässt. Ein spaßiger Skill zum Meistern."
+ },
+ "char_4037_demetr": {
+  "s2:uiinmyilww": "Der zweite Skill von Bellone liefert die höchste DEF-Reduktion einer einzelnen Einheit im Spiel. Zusammen mit angenehmer ASPD und starkem Schadensanstieg ist er sowohl Schadensausteiler als auch Supporter fürs Team. Extrem lohnende Meisterschaft.",
+  "s3:1sgl7essc4i": "Der dritte Skill von Bellone verleiht ihm zielsuchende Angriffe, die Gegner bis zum Kill verfolgen, bevor sie wechseln. Seine starke ATK-Steigerung macht ihn auch gegen Elite-Gegner und Bosse ordentlich. Der nächste Skill zum Ausbauen."
+ },
+ "char_4039_horn": {
+  "s1:wzt4u410u7": "Der bequeme Skill von Horn für großen Flächenschaden und das Aufdecken unsichtbarer Gegner bei Bedarf. Einfach zu nutzen – achte nur darauf, dass Blocker vor ihr stehen.",
+  "s2:29bngln54xa": "Der beste Skill von Horn seit ihrem Debüt. Bietet großen Flächenschaden und Munitionskontrolle für gewaltigen physischen Burst auf Abruf. Zudem wird im Nahkampf keine Munition verschwendet.",
+  "s3:14ls0s06nz9": "Der frühere Hauptskill von Horn, der wegen seiner langsamen Einzelziel-Angriffe an Boden verloren hat. Gegen zähere Gegner im späteren Spiel hat er es schwerer, findet aber manchmal noch gute Einsatzmöglichkeiten."
+ },
+ "char_4042_lumen": {
+  "s3:te7anjljyh": "Dieser Skill wirkt praktisch endlos, solange er niemanden von Statuseffekten reinigen muss, und liefert dann sehr starke Einzelziel-Heilung. Andernfalls ist die Reinigung in bestimmten Stages extrem wertvoll. Der beste Skill von Lumen zum Meistern."
+ },
+ "char_4046_ebnhlz": {
+  "s3:w9lq9g4tkn": "Der beste Skill für Ebenholz. Ermöglicht es, Gegner mit einem Treffer auszuschalten und HP-ausgelöste Phasenwechsel von Elite-Gegnern oder Bossen zu umgehen. Buffer und Debuffer können nötig sein, damit der One-Shot gelingt. Achtung: Du musst wirklich wissen, wie man ihn spielt!"
+ },
+ "char_4048_doroth": {
+  "s2:2g7pdnrex11": "Die stärker auf Utility ausgelegte Variante von Dorothy. Die besonders lange Fesseldauer eignet sich großartig für Verzögerungsstrategien. Kann nach dem dritten Skill gemeistert werden – oder sogar davor, wenn du Dorothy eher für Utility als für Schaden spielst.",
+  "s3:23y3dpvyni5": "Der beste und spaßigste Skill von Dorothy. Platziere die Minen strategisch, um gewaltigen Burst-Schaden in einer Linie auszulösen. Hat starke Konkurrenz durch Wang, aber das hindert dich nicht daran, Spaß mit Dorothy zu haben oder beide zusammen zu spielen."
+ },
+ "char_4055_bgsnow": {
+  "s3:kqao0p27p1": "Der Hauptskill von Pozemka, um die DEF zu senken und hohen physischen Schaden an einem einzelnen Ziel zu verursachen – besonders in Kombination mit ihrem Geschütz. Die erste Wahl für Pozemka-Mains."
+ },
+ "char_4056_titi": {
+  "s2:do0wwa8q94": "Dieser Skill wird für unbegrenzte Schlafziele genutzt und erlaubt es, Gegner zu sammeln und nach dem Aufwachen wegzubursten. Priorisiere ihn, wenn du diesen Spielstil bevorzugst.",
+  "s3:innekexr3r": "Dieser Skill versetzt weniger Ziele in Schlaf, hält dafür aber länger an. Kann außerdem deine Einheiten „retten“. Priorisiere ihn, wenn dir das lieber ist."
+ },
+ "char_4058_pepe": {
+  "s2:179ia1wk0vc": "Dieser Skill ist ideal, wenn dir Mehrziel-Feuerkraft ähnlicher Operatoren fehlt. Schnell schlagend, hoher physischer Durchschlag und kurze Ladezeit. Sehr stark.",
+  "s3:1dyfekxwlpz": "Der einzigartige Skill von Pepe, dessen Reichweite bei richtiger Nutzung enorm anwachsen kann. Er ist anspruchsvoll zu perfektionieren, liefert aber bei konstantem Ziel große Reichweite, Betäubung und Schaden."
+ },
+ "char_4064_mlynar": {
+  "s3:245pjblmp8s": "Der Standard-Skill von Mlynar, um Gegner bei Aktivierung einfach auszulöschen. Mit dieser Meisterschaft machst du garantiert nichts falsch."
+ },
+ "char_4065_judge": {
+  "s2:vz6wxll3bs": "Priorisiere diesen Skill, wenn du eine Penance mit Arts-Schaden und hoher Überlebensfähigkeit willst. Bietet AOE-Schaden für alle Gegner in Reichweite und viel Sanctuary – fantastisch gegen große Gruppen.",
+  "s3:dkcq4bcg5z": "Priorisiere diesen Skill gegen starke Gegner, die anfällig für reflektierten Schaden sind. Hoher physischer Schaden und Überlebensfähigkeit über HP statt Sanctuary. Der Nachteil gegenüber Skill 2 ist die defensive SP-Regeneration, aber richtig eingesetzt macht der hohe Schaden richtig Spaß."
+ },
+ "char_4072_ironmn": {
+  "s1:w9k6t3kqyr": "Mit Skill 1 verleiht Stainless Verbündeten, die sein Gerät nutzen, einen ATK-Buff auf Abruf. Da mehrere Geräte auf einer Einheit wirken können, ist er ein sehr interessanter Buffer.",
+  "s3:1bh3hrcchbu": "Skill 3 ist der spaßige Skill von Stainless. Am besten mit Einheiten kombinieren, die Schaden über Zeit verursachen – das ständig feuernde Geschütz liefert richtig guten Schaden."
+ },
+ "char_4080_lin": {
+  "s3:1yyaqvntm6f": "Der klassische Skill von Lin, der einfach hohen AOE-Schaden an allen Gegnern in Reichweite verursacht. Die Barriere erhöht dabei zusätzlich ihre Überlebensfähigkeit."
+ },
+ "char_4082_qiubai": {
+  "s1:1fh6m3tt8l0": "Fantastisch, um ein einzelnes Ziel dauerhaft festzusetzen und gleichzeitig unterstützenden Schaden auszuteilen.",
+  "s3:1r89hnychnd": "Skill 3 von Qiubai liefert schnellen Arts-Schaden gegen mehrere Ziele und ist damit ein außergewöhnlich starker Burst-Skill."
+ },
+ "char_4087_ines": {
+  "s1:j9d1y6xpdf": "Eine AFK-Variante von Ines für Ines-„Mains“. Nur in wenigen Situationen lohnt sich diese Meisterschaft wirklich.",
+  "s2:28qs53fxh6t": "Der klassische Skill von Ines mit kurzer Ladezeit, Selbst-Unsichtbarkeit, größerer Reichweite und ordentlichem Schaden. Zusammen mit der Utility ihres Talents eine sehr begehrte Meisterschaft.",
+  "s3:1ge65z44hxo": "Mit diesem Skill von Ines kannst du den Wachposten zuerst anderswo auf der Karte platzieren, um die Talent-Utility zu nutzen, und den Skill dann kreativ für Schaden einsetzen. Weniger simpel als Skill 2, aber sehr stark, wenn man ihn beherrscht."
+ },
+ "char_4088_hodrer": {
+  "s1:18ow0q95gey": "Mit seiner starken Heilung ein brauchbarer AFK-Skill. Lass Hoederer nur nicht gegen Gegner mit sehr hoher ATK antreten, dann leistet er gute Dienste. Erst meistern, wenn du sonst nichts auszubauen hast.",
+  "s2:tk65frweb2": "Nur wenige Einheiten können Gegner dauerhaft betäuben. Das Meistern erhöht zwar den Schaden, aber nicht die Betäubungsdauer – daher nur zweite Priorität.",
+  "s3:10xuc98en3i": "Außergewöhnlich lange Skill-Dauer, sodass der Skill in manchen Stages sogar nur einmal aktiviert werden muss. Liefert enormen Schaden an der Front oder aus der zweiten Reihe."
+ },
+ "char_4098_vvana": {
+  "s3:83q5tifu7j": "Mit diesem Skill steigert Viviana ihren Arts-Schaden (oder Verbrennungsschaden mit Modul) besonders ab der zweiten Aktivierung stark. Der Hauptskill zum Meistern für Viviana-„Mains“."
+ },
+ "char_4116_blkkgt": {
+  "s3:1gjpisueoev": "Der Kern-Skill von Degenbrecher. Extrem einfach zu nutzen, besonders dank automatischer SP-Regeneration statt der offensiven Regeneration ihrer Klassenkollegen. Furcht ist starke Utility und der Schaden macht Laune. Mit dieser Meisterschaft machst du nichts falsch."
+ },
+ "char_4117_ray": {
+  "s3:1oncnuyzucz": "Der erstklassige Einzelziel-Skill. Extrem hoher physischer Schaden gegen Elite-Gegner und Bosse, kombiniert mit Fesseln."
+ },
+ "char_4121_zuole": {
+  "s2:13cw4fdp0sl": "Der beste Skill, um Zuo Le als Laneholder einzusetzen. Der HP-Verlust steigert seine ASPD, und zusammen mit höherer ATK besiegt er sowohl zähe Gegner als auch Wellen kleinerer Feinde.",
+  "s3:xkd2jbbv2p": "Gut für Utility und kurzen Burst-Schaden, während Zuo Le gleichzeitig zäher wird. Aktiviere den Skill idealerweise bei niedrigen HP von Zuo Le, um den Schaden zu maximieren – sonst bleibt er unter seinen Möglichkeiten."
+ },
+ "char_4123_ela": {
+  "s2:13vlye782ip": "Flächenschaden, der DEF ignoriert, kombiniert mit Bodenaufstellung – ähnlich wie bei der Reaper-Unterklasse. Die Betäubung ist ein nettes Extra. Eine lohnende M3-Investition für Ela-„Mains“.",
+  "s3:1pgnccunqbd": "Der stärkste Hauptskill von Ela. Verwundbarkeit auf Abruf hilft dem gesamten Team – zusammen mit der Verlangsamung und ihrem eigenen hohen Schaden ein vernichtender Skill."
+ },
+ "char_4132_ascln": {
+  "s1:5qmxtlyt8o": "Starker AFK-Skill für zusätzlichen Schaden und Schaden über Zeit. Meistere ihn, wenn du AFK-Spielweisen liebst.",
+  "s2:1wfeyai2nj9": "Der beste Skill von Ascalon dank der stärksten Verringerung der Bewegungsgeschwindigkeit – aus Skill, Talent und Modul zusammen. Angenehmer Schaden und Schaden über Zeit, immer eine sichere Wahl.",
+  "s3:5blrlykhu": "Stark darin, die Trefferquote von Elite-Gegnern und Bossen zu senken, und bietet große Reichweite ohne Ziellimit. Nur meistern, wenn du genau weißt, wann dieser Skill am meisten bringt."
+ },
+ "char_4133_logos": {
+  "s1:1uxoa43t3de": "Fantastisch gegen lästige Gegner mit wenig HP, aber hoher RES und DEF. Hilft außerdem, Gegner schneller als üblich auszuschalten.",
+  "s3:vtuoef8n24": "Der Kraftpaket-Skill von Logos, der Gegner rasch abräumt und sich schnell wieder auflädt. Mit dieser Meisterschaft kannst du nichts falsch machen."
+ },
+ "char_4138_narant": {
+  "s1:2c085cw9l25": "Eine Luxus-Meisterschaft, wenn du eine AFK-Variante von Narantuya mit gutem Schaden möchtest.",
+  "s2:2ciyjc2wfwk": "Verleiht Narantuya echtes AOE, indem ihr Bumerang alle Gegner auf seinem Weg trifft. Manchmal gegenüber Skill 3 im Vorteil, daher der zweitwichtigste Skill zum Meistern.",
+  "s3:epxud6i2tz": "Der meistgenutzte Skill von Narantuya mit sehr hohem Schaden – am stärksten, wenn sich Gegner auf den umliegenden 8 Feldern befinden. Durch ihr Talent zum Stehlen von DEF zerlegt sie selbst Bosse."
+ },
+ "char_4141_marcil": {
+  "s2:1m9diszpqa3": "Hauptskill von Marcille – entspannt AFK spielbar mit starker Betäubungs-Utility."
+ },
+ "char_4145_ulpia": {
+  "s2:1wdd554wd9v": "Meistere diesen Skill, wenn du eine AFK-Version von Ulpianus möchtest oder ihn mit Abyssal Hunters kombinierst.",
+  "s3:2f8nwau03u2": "Kern-Skill. Vielseitig und einfach zu nutzen."
+ },
+ "char_4146_nymph": {
+  "s2:v7t7ie77h9": "Der Kern-Skill. Spare Ladungen an und nutze sie bei Bedarf, um ein einzelnes Ziel in Furcht zu versetzen, es zurückzuschicken und Schaden auszuteilen. Die automatische SP-Regeneration macht ihn angenehm oft einsetzbar.",
+  "s3:o5rhpwwyt8": "Nur in Betracht ziehen, wenn du Virtuosa besitzt. Zusammen mit Skill 3 von Virtuosa entsteht massiver Elementarschaden, der die meisten Gegner – selbst Elite-Gegner und Bosse – auslöscht."
+ },
+ "char_416_zumama": {
+  "s3:214wrq87s2t": "Der Hauptskill von Eunectes, für den viele Spieler jedoch schwer Einsatzmöglichkeiten finden. Schwer aufzuladen, aber einmal aktiv stark darin, hart zuschlagende Elite-Gegner oder Bosse aufzuhalten – auch wenn der Kill manchmal dauert oder ausbleibt. Du brauchst wirklich Erfahrung mit Eunectes, um den Wert dieser Meisterschaft auszuschöpfen."
+ },
+ "char_4179_monstr": {
+  "s2:2cvcijddfmi": "Mit diesem Skill lassen sich Verbündete extrem leicht mit ATK und ASPD buffen. Absolut lohnend als nächste Meisterschaft.",
+  "s3:1x90fb348xu": "Der klassische Skill von Mon3tr, mit dem du Gegner durch hohen AOE-Wahren-Schaden zerlegst. Hilft in unzähligen Stages – erste Wahl zum Meistern."
+ },
+ "char_4182_oblvns": {
+  "s1:jakaun3mcf": "Die letzte AFK-Variante von Sakiko – okay, wenn sie hin und wieder unterstützenden Arts-Schaden beisteuern soll. Eine Luxus-Meisterschaft.",
+  "s2:16g7fughgcx": "Ein beliebter AFK-Skill, mit dem du dich an die Schwächen der Gegner anpassen kannst – ob physisch oder Arts. Du kannst sogar mitten im Kampf umschalten. Hervorragende Wahl zum Meistern.",
+  "s3:1zqvccab5dl": "Eine Burst-Variante von Sakiko, die sowohl physischen als auch Arts-Schaden austeilt. Extrem stark gegen alle Gegner und direkt nach Skill 2 zu priorisieren."
+ },
+ "char_4193_lemuen": {
+  "s2:irgouhliar": "Ein Einzelziel-Skill mit hohem Schaden gegen alle Gegnertypen. Kommt seltener zum Einsatz als Skill 3, wird aber manchmal wegen der niedrigeren SP-Kosten und der einfachen Zielerfassung gegenüber Skill 3 bevorzugt.",
+  "s3:2eshbvji6t6": "Ein explosiver Skill, mit dem du zahlreiche Gegner gleichzeitig eindecken oder den Schaden auf einen einzelnen Elite-Gegner bzw. Boss bündeln kannst. In schweren Stages eine Top-Wahl."
+ },
+ "char_4194_rmixer": {
+  "s2:13stq4y60q4": "Ein defensiverer Skill mit ordentlichem Schaden. Kann mithilfe seiner Munition verhindern, dass er eine Zeit lang besiegt wird. Schwerer, gute Einsatzfälle dafür zu finden.",
+  "s3:5n6vdwfpdk": "Hoher Schaden auf mehrere Ziele bei gleichzeitig höherer Robustheit während der Aktivierung. In einem Laterano-Team hilft er einigen Verbündeten zusätzlich beim Auffüllen von Munition."
+ },
+ "char_4195_radian": {
+  "s1:6ki4jjihlx": "Wozu ein Meisterschafts-Guide, wenn du ohnehin alle drei Skills meistern kannst :O"
+ },
+ "char_420_flamtl": {
+  "s3:131pq1eoz0h": "Obwohl es der beste Skill von Flametail ist, gibt es nur wenige Momente, in denen er wirklich beeindruckt. Nutze ihn als Stage-Opener oder zwischendurch, um schweren Treffern auszuweichen oder Gegner auszuschalten. Nur für Flametail-„Mains“."
+ },
+ "char_4202_haruka": {
+  "s2:1lk2q7sdhtb": "Der beste und bekannteste Skill von Haruka mit starker Heilung, Schaden und Sanctuary, das den erlittenen Schaden verringert. Kinderleicht zu nutzen und extrem beliebt.",
+  "s3:t5of5wft36": "Bei vielen Fernkampf- oder sogar Nahkampfgegnern eignet sich die lange, konstante Levitation dieses Skills gut als Verzögerungstaktik. Kein Muss zum sofortigen Meistern, aber definitiv eine Überlegung wert."
+ },
+ "char_4204_mantra": {
+  "s3:68ktm8nxwp": "Der Standard-Skill von Mantra. Richtig eingesetzt sorgen mehrere Operatoren in ihrer Reichweite, die ihre Skills aktivieren, für lang anhaltende Paralyse, sodass Gegner nicht angreifen können. Der Schaden ist hoch und wird durch ihre Fähigkeit ergänzt, unsichtbare Gegner aufzudecken. Großartig zum Meistern."
+ },
+ "char_4212_nasti": {
+  "s3:1dk0anqp77q": "Der Hauptskill von Nasti, der dir überall ein zusätzliches Fernkampffeld verschafft und die darauf stehende Einheit bufft. Manche Operatoren profitieren stärker von der freien Platzierung als andere, aber fast jeder Fernkämpfer freut sich über den zusätzlichen Schadensbonus."
+ },
+ "char_4225_tanya": {
+  "s1:1k92fiv09ke": "Hier gibt es keine Meisterschaften, die man in Betracht ziehen müsste... 😞"
+ },
+ "char_4226_veen": {
+  "s2:25dpge0zxzx": "Wenn du Viy als Einzelziel-Killer gegen Elite-Gegner oder Bosse einsetzt – ob als One-Shot oder für unterstützenden Schaden –, kannst du diesen Skill meistern. Er ist jedoch nicht so stark wie Skill 3 von Ebenholz, lässt sich aber bei Bedarf gut damit kombinieren.",
+  "s3:p6kvsvibji": "Mit diesem Skill teilt Viy Arts-Schaden an mehrere Gegner gleichzeitig aus – hart, aber langsam. Einfacher zu nutzen als Skill 2, erfordert aber Verständnis, um ihn gut auszuspielen."
+ },
+ "char_4228_closur": {
+  "s2:9pjhav2bpw": "Hervorragend, um viele DP zu erzeugen und die Aufstellungskosten von Einheiten zu senken. Umgeht das typische Tactician-Problem, Gegner außerhalb der Reichweite von Closure anzugreifen, solange sie von einem Verbündeten innerhalb der Reichweite geblockt werden.",
+  "s3:kb6x619xto": "Erweitert die Reichweite von Closure enorm und macht sie zu einer schadensstarken Einheit gegen alle Gegnertypen. Der Dull-Effekt, der Bewegungs- und Angriffsanimationen der Gegner verlangsamt, ist ebenfalls fantastisch."
+ },
+ "char_423_blemsh": {
+  "s2:d91mrghe2v": "Der meistgenutzte Skill von Blemishine – lädt am schnellsten auf und bietet eine lange Schlafdauer. Meistere ihn, wenn du Lust auf kreative Strategien oder Schlaf-Teams hast.",
+  "s3:1zpbmm76he4": "Bietet eine der höchsten Heilungen pro Auslösung im gesamten Spiel. Sehr nischig, aber gerade wegen dieser Funktion keine schlechte Meisterschaft. Eine Luxus-Meisterschaft, wenn du Lust darauf hast."
+ },
+ "char_426_billro": {
+  "s2:j95aped9jx": "Da der dritte Skill im modernen Arknights keinen besonders beeindruckenden Schaden mehr liefert, ist dieser Skill aktuell dank seiner soliden Utility besser spielbar. Ziehe eine Meisterschaft in Betracht, wenn du Carnelian spielen möchtest.",
+  "s3:14xkfpjkgvc": "Gilt meist als Hauptskill von Carnelian, ist aber selbst mit Modul nicht besonders gut gealtert. Dennoch eine Option zum Meistern, wenn du Carnelian als eine deiner Haupt-Schadensausteilerinnen spielen willst."
+ },
+ "char_427_vigil": {
+  "s3:1ty0pyj5c7w": "Lässt Vigil härter zuschlagen. Im Vergleich zu „Meta“-Einheiten ist der Schaden zwar nicht überragend, aber Vigil dient eher als Stage-Opener gegen frühe Gegner, während seine Beschwörungen später Gegner aufhalten. Speziell für Vigil-„Mains“."
+ },
+ "char_430_fartth": {
+  "s3:5fvp6bejge": "Dass Skill 3 von Fartooth extrem weit entfernte Felder treffen kann, ist eine spaßige Nische. Allerdings gibt es nicht viele Stages, in denen dieser Skill glänzen kann, und der Schaden samt eher niedriger ASPD beeindruckt nicht jeden. Dennoch bleibt es der beste Skill von Fartooth."
+ },
+ "char_437_mizuki": {
+  "s1:1w54aia6o8j": "Eine AFK-Variante von Mizuki mit konstant gutem Schaden – in der Community meist die erste Wahl, falls man meistern möchte, aber kein Muss.",
+  "s2:1ifyqs07f2r": "Diese Utility-Variante von Mizuki fesselt Gegner für lange Zeit. Akzeptabel zum Meistern, aber nicht notwendig.",
+  "s3:3e23qznjas": "Theoretisch der Skill mit dem höchsten Schaden in idealen Szenarien, doch diese treten nur selten auf. Nur für Mizuki-„Mains“."
+ },
+ "char_450_necras": {
+  "s3:20ve4ll37dq": "Der Haupt-Schadensskill von Necrass. Ihre Beschwörung lässt sich mehrfach aufwerten, und gut getimt teilt der Skill hohen Schaden an mehreren Zielen aus."
+ },
+ "char_456_ash": {
+  "s2:1h3it9brmz9": "Der beste Skill von Ash. Betäubung auf Abruf, mit der sie Elite-Gegner dank Bonusschaden niederstreckt. Da es ein Einzelziel-Skill ist, profitiert sie ähnlich wie Exusiai stark von Buffern."
+ },
+ "char_472_pasngr": {
+  "s3:1kwd6ty0nsy": "Dieser Skill glänzt am meisten in Nebenmodi (Integrated Strategies & Reclamation Algorithm), wenn Sammlerstücke ihn verstärken. Im regulären Spiel wirken die Blitze zu langsam, doch in den anderen Modi macht das Spammen riesigen Spaß."
+ },
+ "char_474_glady": {
+  "s2:nz2wamhvgd": "Ein zuverlässiger Mehrziel-Pull-Skill, der durchaus seine Einsatzmomente hat. Eine solide Meisterschaft, die aber nicht eilt – mach sie, wenn du Zeit hast.",
+  "s3:17owm5bdsdu": "Der Hauptskill von Gladiia mit AOE-Schaden, hoher Zugkraft und schneller Wiederholbarkeit dank niedriger SP-Kosten."
+ },
+ "char_479_sleach": {
+  "s1:1xq10z98ht0": "Wenn du eine zweite oder dritte Fahnenträgerin im Team für schnelle DP-Regeneration brauchst, ist dies der richtige Skill zum Meistern.",
+  "s3:1byw1likw64": "Wenn du Saileach als Supporter für Verwundbarkeit oder Betäubung auf Abruf spielst, solltest du diesen Skill meistern."
+ },
+ "char_485_pallas": {
+  "s1:vu01bes4zi": "Dieser Skill braucht keine Meisterschaften. Für die größten Pallas-Mains ist er jedoch meist der beste Skill für Pallas."
+ }
+}

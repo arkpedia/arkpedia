@@ -187,7 +187,7 @@ test('every shipped AI translation covers the text layer and fits its English', 
     assert.equal(Object.keys((await starterLanguagePack(code, messages))!.messages).length, messages.length);
   }
   assert.deepEqual(await starterEdits('xx', messages), []);
-  assert.equal(await starterLanguagePack('de', messages), null);
+  assert.equal(await starterLanguagePack('pl', messages), null);
   // A renamed menu is English the shipped text was not made from: it is left for a person.
   const renamed = effectiveMessages({ ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) });
   assert.equal(renamed.find(message => message.key === 'nav:group.database')?.hash, sourceHash('Archive'));
@@ -315,10 +315,10 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     assert.equal(filled.body.rows.find((row: { key: string }) => row.key === key).value, '손으로 쓴 번역');
     const again = await post({ action: 'fill', code: 'ko' });
     assert.deepEqual([again.status, again.body.stored, again.body.kept], [200, 0, messages.length]);
-    const german = await post({ action: 'add', code: 'de', name: 'German', nativeName: 'Deutsch' });
-    assert.equal((await post({ action: 'fill', code: 'de' })).status, 400, 'no AI translation is shipped for German');
+    const polish = await post({ action: 'add', code: 'pl', name: 'Polish', nativeName: 'Polski' });
+    assert.equal((await post({ action: 'fill', code: 'pl' })).status, 400, 'no AI translation is shipped for Polish');
     assert.equal((await post({ action: 'fill', code: 'xx' })).status, 400);
-    for (const language of [again.body.language, german.body.language]) assert.equal((await post({ action: 'remove', code: language.code, revision: language.revision })).status, 200);
+    for (const language of [again.body.language, polish.body.language]) assert.equal((await post({ action: 'remove', code: language.code, revision: language.revision })).status, 200);
 
     // Before the migration the view is told so and a save is refused, neither with a crash.
     const bare = database(['0037_navigation_settings']);

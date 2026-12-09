@@ -1,0 +1,499 @@
+{
+ "char_003_kalts": {
+  "s2:1g1kln7v1xh": "Habilidade de recarga muito rápida que funciona como uma pseudo-Centuriã, com a desvantagem de ocupar 2 vagas de posicionamento do time. Fantástica para iniciantes, jogadores intermediários ou até veteranos usarem ainda hoje.",
+  "s3:1ccfwso5ror": "Uma habilidade excelente para causar alto dano verdadeiro em alvo único enquanto segura inimigos de ataque pesado ao aumentar a DEF de Mon3tr. Uma maestria obrigatória."
+ },
+ "char_010_chen": {
+  "s2:j7mrb1v2s": "A habilidade mais spammável de Ch'en. Não envelheceu muito bem para continuar relevante no Arknights atual, então é uma maestria de luxo. Volte a ela quando não tiver mais nada em mente para upar.",
+  "s3:h6hr0wd20x": "A habilidade 'estilosa' de Ch'en. Foi a primeira habilidade a introduzir invulnerabilidade (sem poder ser atingida) enquanto está ativa. Assim como a Habilidade 2, não manteve relevância no Arknights atual, então também é uma maestria de luxo. Volte a ela quando não tiver mais nada em mente para upar."
+ },
+ "char_017_huang": {
+  "s2:fmlb653qpv": "Habilidade principal de Blaze. Ótima para jogar AFK ou para confiar na sua capacidade de segurar uma rota."
+ },
+ "char_1012_skadi2": {
+  "s1:28y3t9ut7dx": "Esta habilidade permite que o dano recebido pelos aliados seja absorvido por Skadi enquanto ela aumenta o próprio HP, ajudando a manter todo o time vivo por mais tempo.",
+  "s2:16iwvq662jm": "A habilidade AFK de Skadi, que fornece cura constante e aumento de ATK para o time dentro do alcance. Prática e fácil de usar, desde que ela fique longe de perigo.",
+  "s3:sbe1estenb": "A habilidade de dano verdadeiro de Skadi que atinge todos os inimigos no alcance. Também oferece um buff mais forte sob demanda para os aliados no alcance."
+ },
+ "char_1013_chen2": {
+  "s3:95zrivkjs": "A melhor habilidade de Ch'en, com grande alcance e capacidade de ignorar a DEF dos inimigos. Vale muito a pena investir em maestria e usá-la ativamente. Fique atento ao custo de posicionamento de Ch'en."
+ },
+ "char_1014_nearl2": {
+  "s2:1nt6zsn34u9": "A habilidade de helidrop de Nearl, que aplica um atordoamento momentâneo, concede escudos iniciais e garante um duelo 1v1 muito forte. Com o tempo, tornou-se a opção mais desejada para combates mais ativos no jogo.",
+  "s3:139bqtr3b3": "A habilidade de dano verdadeiro de Nearl que invoca uma espada adicional para bloquear e absorver parte do dano, enquanto causa alto dano verdadeiro em um único alvo. Na época do lançamento, se destacava pela escassez de opções de dano verdadeiro. Com mais escolhas e o dano elemental desde então, não resistiu tão bem ao teste do tempo. Considere esta habilidade em segundo lugar."
+ },
+ "char_1016_agoat2": {
+  "s1:136a1wjmaoi": "Embora seja considerada a habilidade AFK de Eyjafjalla, oferece uma das melhores curas elementais constantes do jogo. Faça a maestria quando não tiver outras prioridades de evolução.",
+  "s3:7m9ltpeuim": "A melhor habilidade de Eyjafjalla, oferecendo cura no mapa inteiro, não importa onde suas unidades estejam. Há muito a ganhar investindo maestria nela."
+ },
+ "char_1019_siege2": {
+  "s3:j07alwwbcm": "A habilidade principal de Vina Victoria, capaz de causar alto dano verdadeiro a múltiplos inimigos. Pode ser um pouco difícil extrair o máximo dela por precisar invocar o maior número possível de leões para aumentar o dano. Ainda assim, é a habilidade certa para fazer maestria se você usa Vina Victoria."
+ },
+ "char_1020_reed2": {
+  "s2:11djjcde1dr": "Esta habilidade é ideal para inimigos com mais HP e mais difíceis de abater. Se os inimigos ficarem 'ensanduichados' entre dois operadores que recebem os círculos de chamas, o dano de Artes é enorme.",
+  "s3:26vcqivyafu": "Esta habilidade é ideal para inimigos mais fracos e grandes multidões. O dano das explosões se espalha e limpa grandes ondas, além de aplicar uma Fragilidade a Artes mais forte."
+ },
+ "char_1023_ghost2": {
+  "s2:89cylwi7k7": "A Habilidade 2 aumenta o ATK de Specter enquanto a impede de morrer até o fim da duração. A imortalidade é extremamente poderosa, tornando esta a sua habilidade principal.",
+  "s3:1w665p508j7": "A Habilidade 3 permite que Specter cause dano altíssimo contra um inimigo com muito HP, já que escala com a porcentagem de HP do alvo. Porém, oferece menos sobrevivência ou dura menos que a Habilidade 2, por isso tem prioridade secundária."
+ },
+ "char_1026_gvial2": {
+  "s2:8oam3ckig2": "A segunda habilidade de Gavial é excelente pelo grande alcance e pelo dano que entrega. Seu efeito de pseudo-puxão também pode abrir formas criativas de passar fases.",
+  "s3:1u200iwtsvk": "A habilidade prioritária de Gavial: ter 5 de bloqueio enquanto absorve parte do dano dos inimigos é algo raro no jogo. Combinada com um ótimo dano, merece muito a maestria."
+ },
+ "char_1028_texas2": {
+  "s2:208msvyrbsz": "Uma habilidade excelente para fazer maestria logo após a Habilidade 3, graças ao debuff de RES sob demanda e ao dano complementar. Fantástica para times focados em dano de Artes.",
+  "s3:maa7r75051": "A habilidade mais usada de Texas, oferecendo atordoamento e dano sob demanda. Super fácil de usar e vista como um botão de emergência quando algo dá errado. Uma das melhores maestrias para aproveitar."
+ },
+ "char_1029_yato2": {
+  "s1:5srwbzwol6": "A especialidade desta habilidade é entregar uma contagem de acertos muito alta durante sua duração, mais do que dano bruto. Uma maestria de luxo decente a considerar.",
+  "s2:1io46egjiq": "Uma das duas habilidades essenciais de Yato. Cortes pesados contra a maioria dos inimigos, eliminando na hora ou arrancando uma enorme quantidade de HP.",
+  "s3:maxg3kezct": "Uma habilidade brilhante para lidar com grandes ondas de inimigos, chefes de grande porte ou até alvos aéreos, algo que a segunda habilidade não alcança. Tanto a Habilidade 2 quanto a 3 são ótimas para maestria, então a prioridade depende da sua necessidade."
+ },
+ "char_103_angel": {
+  "s3:1c257mfhqtf": "Continua sendo a melhor habilidade de Exusiai após muitos anos de Arknights. Se o dano não estiver rendendo bem, lembre-se de buffar o ATK de Exusiai."
+ },
+ "char_1031_slent2": {
+  "s2:11bilqevpm": "A Habilidade 2 de Silence é uma versão mais forte da Silence Médica original, oferecendo cura sob demanda e Santuário para manter aliados vivos. Não é obrigatória, mas vai bem para quem joga bastante de Silence.",
+  "s3:u5yphzjw8l": "A terceira habilidade de Silence estende o tempo de sobrevivência de um operador específico, seja para prolongar o uso de sua habilidade ou segurar um elite ou chefe por mais tempo. Só precisa ser considerada em estratégias específicas."
+ },
+ "char_1032_excu2": {
+  "s1:eqkkbclz8r": "Uma maestria de luxo. Só vale para quem é 'main' Executor e quer usá-lo no estilo AFK.",
+  "s3:1k5pvqdv3gb": "A habilidade principal de Executor, capaz de causar uma grande quantidade de dano em AoE verdadeiro. Se inimigos passarem por ele, desative ou deixe a habilidade terminar para gerar também uma explosão respeitável."
+ },
+ "char_1033_swire2": {
+  "s2:13fsa4vbtb5": "A habilidade AFK de Swire. A utilidade não é muito alta por aplicar lentidão em apenas um alvo. Swire costuma ser usada mais pelo talento do que pelas habilidades, então a maestria não é necessária, a menos que você queira mais dano.",
+  "s3:aku82dbdy8": "Uma habilidade alternativa de Swire. Escolha esta se quiser uma versão mais controlada, podendo decidir o momento exato de despejar todo o dano de uma vez. Mais uma vez, os talentos de Swire são o foco principal, então a maestria em qualquer habilidade é opcional e questão de gosto."
+ },
+ "char_1034_jesca2": {
+  "s3:2dh1bm515zv": "A habilidade principal de Jessica, concedendo um escudo que pode atordoar e também mudar a direção dos disparos durante a habilidade. É usada principalmente para dano de suporte, além de oferecer maior defesa e contagem de bloqueio."
+ },
+ "char_1035_wisdel": {
+  "s2:1qnouppxsvc": "Uma habilidade multi-alvo que, junto com as ondas de choque, atinge ainda mais inimigos. Boa para limpar ondas e mais rápida de carregar. Também dá mais controle por poder ser desativada. Não é obrigatória, mas é uma boa opção para alternar com a Habilidade 3.",
+  "s3:21mh52ooo0u": "É a melhor habilidade, capaz de varrer o mapa inteiro. O que mais você poderia pedir? (Além disso, os cristais adicionam mais dano, camuflam W'isadel e ainda servem de isca — melhor ainda)"
+ },
+ "char_1038_whitw2": {
+  "s3:ryrr286vil": "A habilidade icônica de Lappland que faz seus lobos voarem pelo mapa, travando nos inimigos até eliminá-los antes de seguir para o próximo. Dano altíssimo somado a dano contínuo de Artes onde os lobos estão. Divertida e fácil de usar — obrigatório investir."
+ },
+ "char_1039_thorn2": {
+  "s2:k6ppjq1v4c": "A habilidade essencial de Thorns: fácil de usar, com alto dano em AoE e dano contínuo, excelente contra inimigos que exigem alta contagem de acertos. Se precisar de cura, ela também cura em um alcance imenso sem limite de alvos.",
+  "s3:pasa0jinyw": "Esta habilidade só deve receber maestria de 'mains' de Thorns. É uma das mais difíceis de brilhar no jogo por exigir bom posicionamento das outras unidades. Bem utilizada, entrega uma área de dano alto e debuff. Só considere depois de dominar como a habilidade funciona."
+ },
+ "char_1040_blaze2": {
+  "s2:712qldez2i": "A 2ª habilidade de Blaze tem bom dano de Artes, reduz a velocidade de movimento e aplica dano elemental de Queimadura. Você precisará de um Médico para mantê-la viva.",
+  "s3:8yzvolr1pe": "Tecnicamente a habilidade principal de Blaze, capaz de entregar muito dano, especialmente com Yu. Sem Yu, ainda pode ser decente. Por ser mais restritiva, fica em prioridade secundária."
+ },
+ "char_1041_angel2": {
+  "s2:1msggf8h7di": "Esta habilidade permite que Exusiai atue sozinha ou com um parceiro para turbinar sua velocidade de ataque (ASPD). Dano altíssimo que ainda respinga em vários inimigos, além de um escudo que a mantém segura e viva. Excelente habilidade para maestria.",
+  "s3:1k466thy5bv": "Tem menos sobrevivência que a segunda habilidade, mas um teto de dano ligeiramente maior. Quando necessário, a capacidade de reimplantar outra unidade abre estratégias brilhantes para resolver fases. Embora a Habilidade 2 seja mais usada no geral do que a Habilidade 3, a Habilidade 3 ainda vê bastante jogo, sendo ótima para fazer maestria logo após terminar a Habilidade 2."
+ },
+ "char_1042_phatm2": {
+  "s2:2u57261fol": "Habilidade essencial, quase sempre boa. Use para jogadas estratégicas ou como botão de emergência.",
+  "s3:19cugw71ldw": "Como poucos inimigos têm resistência elemental, é uma ótima habilidade de explosão para limpar dos inimigos mais fracos aos mais fortes. Você pode fazer M3 logo após a segunda habilidade."
+ },
+ "char_1043_leizi2": {
+  "s1:ibshl6bd6k": "Ao agrupar inimigos no mesmo quadrado de Leizi, esta habilidade é muito boa para causar alto dano neles.",
+  "s2:oy2tlx1ygu": "A habilidade mais fácil de usar de Leizi, com alcance amplo e dano gigantesco graças à sua escalada poderosa. Foque nesta primeiro.",
+  "s3:268xwl2tmjz": "Embora também tenha dano alto, precisa de bons mapas ou de Nasti para que as paredes de raios ricocheteiem com frequência e atinjam o dano máximo. Faça a maestria quando entender bem como aproveitá-la."
+ },
+ "char_1044_hsgma2": {
+  "s2:59kxii3nb7": "Uma habilidade muito querida pelo estilo AFK, sobrevivência, baixo custo de SP e ótimo dano em AoE. Fantástica para maestria.",
+  "s3:c7bfoaiset": "Use a primeira fase da habilidade na maioria dos casos para causar dano amplo e passe para a segunda quando precisar de mais dano ou proteger suas unidades da morte, reimplantando-a depois. Extremamente versátil e forte — você vai querer fazer maestria."
+ },
+ "char_1045_svash2": {
+  "s2:2aspmc3ukje": "A Habilidade 2 reduz o custo de DP das suas unidades e concede dano explosivo sob demanda com Frio ou Congelamento ao serem posicionadas. Ótima para quem gosta de uma jogabilidade bem ativa.",
+  "s3:shv90iqogh": "A Habilidade 3 troca o custo de DP entre o operador mais caro e o mais barato, enquanto permite que Silverash e uma unidade escolhida causem alto dano durante a habilidade. Boa para quem quer algo mais simples e com menos cliques, mantendo alto dano."
+ },
+ "char_1046_sbell2": {
+  "s2:mvqrapwpli": "A habilidade marca registrada de Pramanix como rainha do AFK. Depois de ativada, entrega lentidão, congelamento e dano alto tudo em um só pacote. Perto da caixa azul, também serve de garantia para impedir a maioria dos inimigos terrestres de entrar.",
+  "s3:20617gxevpc": "A habilidade explosiva de Pramanix. Cronometre quando houver muitos inimigos no alcance para atraí-los enquanto despeja o dano de Artes necessário. Mais forte que a Habilidade 2 ao aproveitar toda a duração, mas com menos utilidade para combinar."
+ },
+ "char_1047_halo2": {
+  "s3:yvu73j80tn": "Esta habilidade é boa para travar mira nos inimigos, sem trocar de alvo até eliminá-los. O dano pode não impressionar em todos os cenários, então use nas situações em que ela se destaca melhor."
+ },
+ "char_1050_chen3": {
+  "s2:1x199u10jy0": "A Habilidade 2 de Ch'en tem a capacidade de não receber dano na primeira fase. Limpa ondas de inimigos fáceis a médios ou causa grande dano em elites e chefes. A desvantagem é a posição final de pouso acabar em um local indesejado. Fora isso, é uma ótima habilidade para ter em Maestria 3.",
+  "s3:10ckfv0adv5": "O dragão pode ser usado para dano no mapa inteiro ou em áreas concentradas. Porém, mesmo em mapas onde o dragão não é aproveitado ao máximo, o dano multi-alvo pessoal de Ch'en é igualmente alto. Ótima contra todo tipo de inimigo."
+ },
+ "char_1051_headb2": {
+  "s2:1yy7b3u6kpv": "A habilidade AFK de ouro de Zima: ative com duração infinita para garantir dano físico multi-alvo massivo. Também cria uma versão mais resistente de Zima, capaz de aguentar inimigos que batem forte.",
+  "s3:ezxqzulg3o": "Esta habilidade exige condições específicas para brilhar, como um chefe grande e vários quadrados de terreno elevado. Habilidade complicada de usar para atingir o dano máximo."
+ },
+ "char_1052_kalts2": {
+  "s2:2f7hrmv1aao": "A habilidade principal de Kal'tsit. Causa dano verdadeiro massivo por disparo e aplica lentidão aos inimigos, além de complementar a cura dos aliados no alcance. Fácil e forte de usar.",
+  "s3:11ug86u0squ": "Permite reimplantar unidades, mas Kal'tsit não causa dano — oferece apenas cura maior. Pode possibilitar estratégias inteligentes, mas não terá uso em muitas fases, apenas em algumas bem específicas."
+ },
+ "char_112_siege": {
+  "s1:1k92fiv09ke": "Não há maestrias a considerar aqui... 😞"
+ },
+ "char_113_cqbw": {
+  "s2:1x8kcor1s8o": "Permite atordoar inimigos com minas posicionadas regularmente. Porém, o intervalo pode parecer lento demais no Arknights atual, e inimigos rápidos acabam passando direto. Faça a maestria se quiser jogar de 'main' W.",
+  "s3:xryb5fo8hv": "Se os inimigos estiverem agrupados em um único quadrado, esta habilidade é muito boa para causar uma limpeza em massa. Não é fácil fazer brilhar. Faça maestria apenas se for 'main' W."
+ },
+ "char_134_ifrit": {
+  "s2:ifsz3henc3": "Habilidade AFK confortável: mesmo que muitas fases não aproveitem todo o alcance de Ifrit, basta garantir pelo menos 2 quadrados acertando para já aproveitar o AoE, o debuff de DEF e a redução de RES do talento dela.",
+  "s3:2bl8t86ql32": "Se o talento dela não for suficiente para reduzir a RES dos inimigos quanto você precisa, esta habilidade entra em cena. O segundo M3 a considerar depois da segunda habilidade."
+ },
+ "char_136_hsguma": {
+  "s1:24ykevtlu9u": "Você não precisa fazer maestria para ela, todas as habilidades funcionam bem sem isso. Faça apenas se gostar muito de Hoshiguma."
+ },
+ "char_147_shining": {
+  "s1:1k92fiv09ke": "Não há maestrias a considerar aqui... 😞"
+ },
+ "char_1502_crosly": {
+  "s3:21sd60zrycp": "A habilidade de Crownslayer tem a ressalva de precisar muito do módulo dela para funcionar bem. Quando você tiver o módulo, ela permite atordoamento permanente durante a habilidade em vários alvos, o que é uma ótima utilidade. Uma maestria que vale a pena."
+ },
+ "char_172_svrash": {
+  "s3:29of9j1yxnc": "Esta é a habilidade principal de Silverash e a que causa mais dano."
+ },
+ "char_179_cgbird": {
+  "s3:52lh3njsgg": "A habilidade definitiva para aumentar a RES de todos os aliados no alcance. Combinada com o talento de Nightingale, segura danos pesados de Artes dos inimigos enquanto oferece cura mais forte quando necessário."
+ },
+ "char_180_amgoat": {
+  "s2:clv8nddlh6": "Maestria 1 concede uma carga extra, facilitando bastante a vida para bombardear inimigos que precisem da terceira carga.",
+  "s2:pdlyflcfr8": "Depois de terminar a Habilidade 3 explosiva, você pode voltar para esta habilidade para reduzir o custo de SP e aumentar ainda mais o dano.",
+  "s3:1uaqxi9kbhq": "A habilidade principal de Eyjafjalla nos dias de hoje, pelo grande alcance e pelo dano ainda bastante promissor."
+ },
+ "char_188_helage": {
+  "s1:48quhxqy5z": "Por favor, jogue Arknights: Endfield pelo Pogranichnik em vez disso"
+ },
+ "char_197_poca": {
+  "s2:22pqwxcmr24": "Esta habilidade é puramente focada em dano e, por ter longa duração e recarga demorada, costuma ser usada apenas uma vez em fases curtas. Ative na hora em que quiser causar mais dano em inimigos pesados.",
+  "s3:2fl601tg7zc": "Esta habilidade é voltada para utilidade e dano de suporte. O tempo de imobilização é bem longo e permite estratégias divertidas e criativas. Exige estratégia para dar satisfação!"
+ },
+ "char_2012_typhon": {
+  "s2:2kohtbjzs0": "A habilidade mais fácil e confortável de Typhon. É AFK e aplica atordoamento frequente em dois inimigos. Não é ótima contra grandes multidões, mas fantástica para ajudar contra elites.",
+  "s3:yta1ayerfe": "Um pouco mais difícil que a Habilidade 2 porque o primeiro abate trava a área-alvo nos inimigos. Bem utilizada, causa muito mais dano que a Habilidade 2. Faça maestria depois se usar Typhon ativamente."
+ },
+ "char_2013_cerber": {
+  "s2:1xps22zj5na": "Esta habilidade envelheceu muito bem. Fantástica contra inimigos com DEF alta graças ao seu escalonamento de dano sem limite."
+ },
+ "char_2014_nian": {
+  "s2:20ect1kl1ed": "A melhor habilidade de Nian para aumentar sua própria defesa e contagem de bloqueio, além de silenciar inimigos que a atacam. É a única habilidade que costuma ter uso para fãs dedicados de Nian."
+ },
+ "char_2015_dusk": {
+  "s1:3uzlqz2o59": "Só deve ser considerada se você quiser usar uma versão AFK de Dusk. Tem um bom raio de explosão que pode ajudar, mas ainda é uma maestria de luxo.",
+  "s2:f837n18rq9": "O amplo alcance de dano de Artes é bem-vindo, mas enfrenta muita concorrência de outros causadores de dano gigantescos. Maestria recomendada apenas para 'mains' de Dusk.",
+  "s3:fl72qn8q3p": "Tecnicamente a habilidade principal de Dusk. Tem a grande desvantagem de demorar para carregar e não ter dano alto, mas, bem usada, consegue segurar inimigos e até chefes. Não tem muitos usos sérios hoje em dia, então só faça maestria se realmente quiser usar Dusk nos seus times."
+ },
+ "char_202_demkni": {
+  "s1:12fleneumu6": "M1 dá uma carga extra que ajuda a entregar mais cura explosiva quando necessário. Grande melhoria por um custo baixo.",
+  "s1:1hfi86gfaum": "Faça maestria nesta habilidade primeiro se precisar de cura em alvo único, seja para Saria quando ela tanca ou para outra unidade na linha de frente.",
+  "s2:24ei5rdcedj": "Faça maestria nesta habilidade primeiro se quiser cura em massa. Vale lembrar que Saria não tem limite de alvos curados dentro do alcance, o que torna esta habilidade excepcional.",
+  "s3:1cwfvm9o0tu": "Tem um grande alcance para amplificar o dano de Artes nos inimigos dentro da área, deixá-los lentos e fornecer cura em massa para o esquadrão. Fantástica para times focados em Artes."
+ },
+ "char_2023_ling": {
+  "s2:7ls647obu3": "Uma habilidade decente para maestria se quiser jogar com uma versão de Ling focada em imobilização e dragões recolhíveis. Não é necessária hoje em dia, mas é uma maestria aceitável.",
+  "s3:lyldbberv9": "Permite que Ling sole a maioria das fases com seus dragões ocupando boa parte das vagas de posicionamento. Continua muito poderosa e definitivamente é a habilidade principal para upar."
+ },
+ "char_2024_chyue": {
+  "s3:qa50s2l39x": "A habilidade principal de Chongyue, que demora um pouco para ativar. Quando fica pronta, aguente a barulheira e aproveite um dano muito elevado. Mantenha Chongyue seguro para não morrer, já que ele não tem sobrevivência, e será uma ótima unidade AFK."
+ },
+ "char_2025_shu": {
+  "s1:16k0cl85c65": "Uma habilidade de cura em alvo único, como na maioria dos Guardiões. Considere esta se você ainda não tiver a Habilidade 1 de nenhum Guardião com maestria.",
+  "s3:zjeqi4r3xo": "Um buff gigantesco para o time junto com cura, além de impedir inimigos de passar e teleportá-los de volta para onde vieram. Bem cronometrada, faz toda a diferença."
+ },
+ "char_2026_yu": {
+  "s2:8mdt9rb14f": "A habilidade principal de Yu. A capacidade de teleportar inimigos até ele e ter contagem de bloqueio de 5 a torna muito icônica entre todas as unidades do jogo. Dá muito controle para manipular fases, até contra chefes sem resistência a teleporte.",
+  "s3:n1enl4wwc6": "Esta habilidade não foi feita para ser usada sozinha e precisa de causadores de dano de Artes em conjunto para render ao máximo. Bem usada, gera uma explosão elemental enorme em todo inimigo diante da parede dele. Melhor fazer maestria só quando for usá-la com frequência em bons times."
+ },
+ "char_2027_wang": {
+  "s2:pjeqdos2t7": "Habilidade com grande alcance em cruz, sem limite de inimigos atingidos e combinada com utilidade. Porém, costuma ser menos usada que a Habilidade 3.",
+  "s3:oz44x39jk1": "Esta habilidade é absurdamente poderosa."
+ },
+ "char_206_gnosis": {
+  "s1:1tnlfzxgwm": "Para um intervalo mais rápido e constante de congelamento em alvos únicos, é uma boa escolha de maestria quando possível.",
+  "s2:6qieh4huzs": "Uma versão mais controlada de congelamento, em múltiplos alvos em vez de alvo único como na primeira habilidade; a melhor escolha depende da situação. Vale considerar a maestria.",
+  "s3:g62dnb92ab": "A habilidade principal de Gnosis, com congelamento de longa duração em vários inimigos. Congelar é ótimo para 'atordoar' inimigos e ainda reduz a RES deles, ajudando causadores de dano de Artes. Definitivamente a primeira habilidade para maestria."
+ },
+ "char_213_mostma": {
+  "s3:kzw43jk07q": "Ataca muito devagar, mas tem alcance enorme e bom empurrão para atrasar os inimigos por mais tempo. Combinada com o módulo de lentidão global, segura bem os inimigos."
+ },
+ "char_222_bpipe": {
+  "s2:1ej43hmlrfy": "O dano não é tão alto quanto o da Habilidade 3 e não dura tanto. Ainda assim, é confiável para deixar Bagpipe no automático lidando com inimigos iniciais. Habilidade AFK de recarga rápida que você pode preferir à Habilidade 3.",
+  "s3:25xjl0zqct3": "Habilidade brilhante que pode abrir qualquer fase ou até entrar de helidrop no meio para eliminar até inimigos de elite. Recomenda-se focar nesta habilidade primeiro."
+ },
+ "char_225_haak": {
+  "s3:2a9bbeho4fg": "É a habilidade principal de Aak, mas não é muito usada hoje por ser um buffer de alvo único com penalidade. Só faça maestria se você for main Aak."
+ },
+ "char_245_cello": {
+  "s1:vd6i2869yp": "Ótima habilidade AFK que pode ajudar a 'dar one-shot' em inimigos com dano de Necrose. Embora continue ótima no Arknights atual, talvez não seja mais uma escolha tão considerada pela comunidade hoje em dia.",
+  "s2:21gvahdzl82": "Uma maestria de luxo a considerar se você quiser permitir que outros operadores causem dano de Necrose junto com Virtuosa.",
+  "s3:yagfxlku0i": "A habilidade principal de Arturia, concedendo buffs específicos enquanto inflige Necrose em ampla área."
+ },
+ "char_248_mgllan": {
+  "s1:1k92fiv09ke": "Não há maestrias a considerar aqui... 😞"
+ },
+ "char_249_mlyss": {
+  "s3:dwan00y5w9": "Mais usada pela longa duração de imobilização, mantendo também um ataque decente ao escolher uma boa unidade para herdar atributos."
+ },
+ "char_250_phatom": {
+  "s2:1mv8acf3jrr": "A habilidade principal de Phantom, que não compete bem com outros Executores 6 estrelas atuais. Mais considerada em Integrated Strategies para dar a ele altos acúmulos de ATK em alvo único."
+ },
+ "char_263_skadi": {
+  "s2:1mz46ikmu1q": "A habilidade mais prática de Skadi na maioria dos times, permitindo posicioná-la para duelar 1v1 contra inimigos fortes quando necessário.",
+  "s3:173sctpyhzp": "Uma versão de Skadi mais voltada a segurar rota contra inimigos resistentes. Idealmente usada em um time de Abyssal Hunters."
+ },
+ "char_264_f12yin": {
+  "s2:ncpeq32sz5": "Habilidade essencial. Não tem erro com um segurador de rota barato.",
+  "s3:ihwii5wv3q": "Permite experimentar um Mountain com muito mais dano até contra elites, idealmente se puderem ser empurrados. Invista em maestria se quiser usar Mountain ativamente nos seus times."
+ },
+ "char_291_aglina": {
+  "s2:y5qjab9525": "A Habilidade 2 de Angelina é uma das melhores em lentidão prolongada contra alvo único, mas não tem muita necessidade prática hoje. Faça maestria se quiser ser 'main' dela.",
+  "s3:2eyh142qssh": "Boa para lentidão em múltiplos alvos e dano de Artes. O dano não impressiona frente a unidades modernas e pode precisar de outros modos de jogo, como Integrated Strategies, para mostrar impacto."
+ },
+ "char_293_thorns": {
+  "s3:2912xfovjav": "A principal habilidade AFK de Thorns. Ative infinitamente para aproveitar dano físico e de veneno alto e constante em alvo único."
+ },
+ "char_300_phenxi": {
+  "s2:8c7gh5q0ph": "Uma maestria de luxo para Fiammetta. Em times baseados em recuperação ofensiva, pode ser uma boa máquina de AoE spammável com dano decente. Só considere se for 'main' Fiammetta.",
+  "s3:ol3yadhlbu": "A habilidade famosa de Fiammetta: ative para ter um círculo constante de dano, fácil de usar em gargalos dos mapas."
+ },
+ "char_311_mudrok": {
+  "s2:68a2cv8c4u": "Habilidade padrão de Mudrock. Posicione e jogue, muito fácil de usar.",
+  "s3:2ce9sbluln2": "Se você joga de 'main' Mudrock, esta habilidade oferece forte lentidão seguida de atordoamento e depois uma longa duração de dano. Não é obrigatória, mas é um investimento de M3 aceitável."
+ },
+ "char_322_lmlee": {
+  "s1:25o5lhswd52": "Você não precisa de maestria para Lee; a Habilidade 3 é a principal, mas é usada pela utilidade e não pelo dano. Sem maestrias."
+ },
+ "char_332_archet": {
+  "s1:rrggdnsjfl": "Ótima habilidade para uma versão automática de Archetto, capaz de atingir vários alvos, embora não tenha um teto de dano tão alto quanto a principal. Considere fazer após a Habilidade 3 apenas se usar Archetto ativamente.",
+  "s2:1g57ff90iir": "Uma habilidade mais controlada em que você escolhe quando usar. Não é ideal para quem não gosta de clicar bastante. É uma maestria de luxo, e não necessariamente ruim.",
+  "s3:gzqmbijha5": "Concede a Archetto o maior dano possível e ainda estende o alcance. Melhor priorizar esta primeiro."
+ },
+ "char_340_shwaz": {
+  "s2:lgb5994gca": "Uma habilidade menos restritiva que entrega alto dano e o necessário debuff de DEF em alvo único. Mais fácil de usar que a Habilidade 3, porém um pouco mais fraca. Apenas para mains de Schwarz.",
+  "s3:2cxv4jma6tk": "A antiga habilidade principal de Schwarz, que sofre frente a muitas unidades novas e mais fortes. Por atacar em linha reta e alvo único, só serve mesmo contra um elite ou chefe poderoso que fique parado ou bloqueado. Apenas para mains de Schwarz."
+ },
+ "char_350_surtr": {
+  "s3:ub91pcbnxw": "A habilidade clássica de Surtr. Posicione, ative e deixe causar um dano satisfatório. Cure-a para mantê-la viva por mais tempo antes que ela se retire sozinha e seja reimplantada depois."
+ },
+ "char_358_lisa": {
+  "s2:1ukres0bhk2": "Lentidão em três alvos que já é ótima sozinha e ainda melhor com buffs de ASPD. Também é a habilidade AFK de Suzuran que aplica Fragilidade aos alvos atingidos. Uma habilidade decente para fazer maestria.",
+  "s3:14tk09cw73g": "A habilidade mais poderosa de Suzuran, com lentidão e debuff em área ampla. Muito boa quando combinada com esquadrões de alto dano para levá-los além dos limites."
+ },
+ "char_362_saga": {
+  "s2:v2p7euwj9n": "A habilidade repetível de Saga. As cargas podem ser guardadas para soltar várias explosões de dano se bem cronometradas. Porém, não se manteve tão funcional quanto a Habilidade 3 com o tempo, então deixe para segundo lugar.",
+  "s3:355lt5pc9z": "A habilidade mais forte de Saga e mais fácil de gerenciar. Ótima para abrir fases, fornecendo SP extra para a retaguarda e dano de suporte em seguida."
+ },
+ "char_377_gdglow": {
+  "s2:13svqxgogqm": "Pode ser aproveitada pela praticidade AFK. É uma habilidade gostosa de usar para complementar dano.",
+  "s3:27wesp0ibt0": "A habilidade mais usada de Goldenglow. Use para lidar com os inimigos antes mesmo de chegarem perto de você."
+ },
+ "char_391_rosmon": {
+  "s1:1dpzb7cx06w": "A habilidade AFK de Rosmontis, que pode escalar bem em modos de jogo especiais. O aumento de dano é significativo o suficiente para considerar a maestria.",
+  "s2:1wtwv4k9983": "A Habilidade 2 de Rosmontis aplica atordoamento ocasional e tem bom dano em área, ótimo para abater inimigos mais fracos e dar dano de suporte contra os um pouco mais fortes."
+ },
+ "char_400_weedy": {
+  "s1:fy80dkvdyc": "Maestria 1 permite uma habilidade de baixo custo de SP para empurrar inimigos com mais frequência. Invista se fizer de Weedy sua empurradora 'main'.",
+  "s2:2gafxsz03k3": "Permite empurrões constantes contra inimigos de peso baixo e velocidade até média, boa para segurar rotas. Você pode encontrar situações surpreendentes em que ela brilha.",
+  "s3:1ic7rg4dbzf": "Um grande disparo contra inimigos leves permite causar alto dano verdadeiro, de preferência em corredores largos. Priorize esta habilidade em relação à Habilidade 2 se perceber que a usa mais."
+ },
+ "char_4009_irene": {
+  "s3:107620y94u": "A habilidade de Irene não tem limite de alvos atingidos. Como ignora DEF graças ao talento, é muito forte para varrer inimigos, com a desvantagem de ter recuperação ofensiva. Continua sendo a habilidade principal para maestria."
+ },
+ "char_4010_etlchi": {
+  "s1:73yng88fng": "Se você só joga de 'main' 6 estrelas e evita raridades menores, esta é uma ótima habilidade AFK para dano em AoE no alcance sem limite de alvos.",
+  "s2:o1xpp8tncj": "Habilidade de baixo custo de SP, fácil (e divertida) de usar. Combine com as unidades certas para conseguir um ótimo dano.",
+  "s3:17kae2q9b6x": "O dano mínimo garantido é fantástico contra elites e chefes. Priorize esta se faltar unidades para essa função."
+ },
+ "char_4011_lessng": {
+  "s2:1o17qq0qvm4": "Uma maestria de luxo extremo, para considerar apenas se usar Lessing como helidrop.",
+  "s3:qqt44dn4we": "Um nicho muito específico em que Lessing pode segurar um inimigo que aplica efeitos negativos constantemente. Acontece raramente, por isso é vista como maestria de luxo."
+ },
+ "char_4026_vulpis": {
+  "s3:1k7ttpazyfc": "A habilidade forte mais segura de Vulpisfoglia. Ótima para abrir fases e até permanecer em campo para complementar dano ou utilidade."
+ },
+ "char_4027_heyak": {
+  "s3:wzd2urcywm": "A habilidade padrão de Ho'olheyak, mas difícil de fazer brilhar. Os tornados são de alvo único, não são muito rápidos nem muito fortes, e também não garantem levitação ou silêncio permanentes. Pode ser usada por um pouco de utilidade ou dano, mas hoje é vista como maestria de luxo."
+ },
+ "char_4031_liesel": {
+  "s2:1kxgt6ygdqh": "A segunda habilidade de Ripresa permite um ataque bem cronometrado que bombardeia grande dano em grupos de inimigos. É uma habilidade divertida de dominar."
+ },
+ "char_4037_demetr": {
+  "s2:uiinmyilww": "A segunda habilidade de Bellone concede a maior redução de DEF dada por uma única unidade. Combinada com boa ASPD e alta escalada de dano, ele atua tanto como causador de dano quanto suporte para o time. Excelente habilidade para maestria.",
+  "s3:1sgl7essc4i": "A terceira habilidade de Bellone lhe dá um comportamento teleguiado, travando nos inimigos até eliminá-los antes de mudar de alvo. Tem ótimo escalonamento de ATK, ficando decente contra elites e chefes também. Seria a próxima habilidade a fazer."
+ },
+ "char_4039_horn": {
+  "s1:wzt4u410u7": "Habilidade prática de Horn para causar grande dano em área e revelar inimigos invisíveis quando necessário. Fácil de usar, basta garantir bloqueadores na frente dela.",
+  "s2:29bngln54xa": "A melhor habilidade de Horn, que se manteve forte desde sua estreia. Tem grande dano em área e controle de munição para soltar uma explosão gigante de dano físico quando quiser. Além disso, as balas não são gastas em ataques corpo a corpo.",
+  "s3:14ls0s06nz9": "A antiga habilidade principal de Horn, que perdeu espaço por ser lenta e de alvo único. Com inimigos mais resistentes mais adiante no jogo, ela vem sofrendo, mas ainda pode ter bons usos."
+ },
+ "char_4042_lumen": {
+  "s3:te7anjljyh": "É vista como uma habilidade infinita se não for usada para purificar ninguém, oferecendo cura muito alta em alvo único. Caso contrário, a purificação também ajuda muito em fases específicas. É a melhor habilidade de Lumen para maestria."
+ },
+ "char_4046_ebnhlz": {
+  "s3:w9lq9g4tkn": "A melhor habilidade de Ebenholz. Permite dar one-shot em inimigos, pulando mudanças de fase acionadas por HP em elites ou chefes. Buffers e debuffers podem ser necessários para garantir o one-shot. Atenção: você precisa saber usá-lo muito bem para fazê-lo brilhar!"
+ },
+ "char_4048_doroth": {
+  "s2:2g7pdnrex11": "Uma versão mais focada em utilidade de Dorothy. Tem uma duração de imobilização especialmente longa, ótima para estratégias de controle. Pode receber maestria depois da terceira ou até antes, se você preferir Dorothy para utilidade em vez de dano.",
+  "s3:23y3dpvyni5": "A melhor e mais divertida habilidade de Dorothy. Alinhe as minas estrategicamente para gerar grandes explosões de dano em linha. Pode sofrer forte concorrência de Wang, mas isso não impede de se divertir com Dorothy ou até usar os dois juntos."
+ },
+ "char_4055_bgsnow": {
+  "s3:kqao0p27p1": "A habilidade principal de Pozemka para reduzir DEF e causar alto dano físico em alvo único, especialmente junto com sua torre. A escolha padrão de quem é main Pozemka."
+ },
+ "char_4056_titi": {
+  "s2:do0wwa8q94": "Usada para aplicar Sono em alvos ilimitados. Também permite agrupar inimigos e explodi-los quando o Sono terminar. Priorize esta se for o estilo que você prefere.",
+  "s3:innekexr3r": "Coloca menos alvos para dormir, mas tem duração maior. Também tem a capacidade de 'salvar' suas unidades. Priorize esta se for o estilo que você prefere."
+ },
+ "char_4058_pepe": {
+  "s2:179ia1wk0vc": "Preferida se você não tiver poder de fogo multi-alvo de operadores parecidos. Bate rápido, perfura bem com dano físico e ainda carrega depressa. Ótima de ter.",
+  "s3:1dyfekxwlpz": "A habilidade única de Pepe, cujo alcance pode crescer bastante se bem usada. É difícil dominá-la por completo, mas, havendo um alvo constante para Pepe, entrega atordoamento e dano em grande alcance."
+ },
+ "char_4064_mlynar": {
+  "s3:245pjblmp8s": "A habilidade padrão de Mlynar para destruir inimigos ao ativar. Não tem erro fazer maestria nela."
+ },
+ "char_4065_judge": {
+  "s2:vz6wxll3bs": "Priorizada se você quer uma Penance que cause dano de Artes e tenha alta sobrevivência. Causa dano em AoE a todos os inimigos no alcance enquanto concede alto Santuário — fantástica contra grandes multidões.",
+  "s3:dkcq4bcg5z": "Priorizada contra inimigos fortes que sofrem para dano refletido. Tem alto dano físico e garante sobrevivência via barreira de HP em vez de Santuário. A desvantagem frente à Habilidade 2 é ter recuperação defensiva, mas, bem usada, o dano alto compensa muito."
+ },
+ "char_4072_ironmn": {
+  "s1:w9k6t3kqyr": "A Habilidade 1 permite que Stainless dê buff de ATK sob demanda aos aliados que usam seu dispositivo. Como vários dispositivos podem reforçar uma mesma unidade, ele se torna um ótimo buffer a considerar.",
+  "s3:1bh3hrcchbu": "A Habilidade 3 é a habilidade divertida de Stainless. Melhor usada com unidades de dano contínuo, já que a torre disparando sem parar nos inimigos entrega um ótimo dano."
+ },
+ "char_4080_lin": {
+  "s3:1yyaqvntm6f": "A habilidade clássica de Lin, que simplesmente causa alto dano em AoE a todos os inimigos no alcance. A barreira também aumenta sua sobrevivência no processo."
+ },
+ "char_4082_qiubai": {
+  "s1:1fh6m3tt8l0": "Fantástica para 'prender permanentemente' um único alvo, mantendo-o no lugar enquanto entrega dano de suporte adicional.",
+  "s3:1r89hnychnd": "A Habilidade 3 de Qiubai oferece dano de Artes rápido em múltiplos alvos, sendo uma habilidade de explosão excepcional."
+ },
+ "char_4087_ines": {
+  "s1:j9d1y6xpdf": "Uma variante AFK de Ines para ser feita e usada por 'mains' de Ines. Tem poucas situações em que a maestria faz diferença.",
+  "s2:28qs53fxh6t": "A habilidade clássica de Ines, com recarga baixa, autoinvisibilidade, alcance ampliado e dano respeitável. Somada à utilidade do talento, é uma maestria altamente desejada.",
+  "s3:1ge65z44hxo": "Esta habilidade de Ines permite posicionar a sentinela primeiro em outro ponto do mapa para aproveitar a utilidade do talento. Depois, a habilidade pode ser usada criativamente para causar dano quando preciso. Uma variante menos simples de Ines, mas forte quando bem dominada."
+ },
+ "char_4088_hodrer": {
+  "s1:18ow0q95gey": "Com uma cura alta, é uma habilidade AFK válida a considerar. Evite colocar Hoederer contra inimigos de ATK muito alto e ela vai cumprir bem o papel. Faça maestria só quando não tiver mais nada em mente para upar.",
+  "s2:tk65frweb2": "Existem pouquíssimas unidades com capacidade de atordoamento permanente. Fazer maestria aumenta o dano, mas não a duração do atordoamento, por isso tem prioridade secundária.",
+  "s3:10xuc98en3i": "Duração excepcionalmente longa, chegando a ser usada apenas uma vez na fase inteira. Entrega muito dano, tanto na linha de frente quanto na retaguarda."
+ },
+ "char_4098_vvana": {
+  "s3:83q5tifu7j": "Permite que Viviana aumente gradualmente o dano de Artes (ou dano de Queimadura com módulo), especialmente na segunda ativação. É a habilidade principal para maestria de quem é 'main' Viviana."
+ },
+ "char_4116_blkkgt": {
+  "s3:1gjpisueoev": "A habilidade essencial de Degenbrecher. Muito fácil de usar, especialmente por ter recuperação automática em vez da recuperação ofensiva comum à sua subclasse. Medo é uma ótima utilidade e o dano é excelente. Não tem erro com esta maestria."
+ },
+ "char_4117_ray": {
+  "s3:1oncnuyzucz": "Habilidade de alvo único de primeira linha. Dano físico extremamente alto para derrubar elites ou chefes, além de aplicar imobilização."
+ },
+ "char_4121_zuole": {
+  "s2:13cw4fdp0sl": "A melhor habilidade para fazer de Zuo Le um segurador de rota. A perda de HP aumenta sua ASPD; combinada com ATK mais alto, ele aguenta vários inimigos resistentes ou uma enxurrada de inimigos menores.",
+  "s3:xkd2jbbv2p": "Boa para utilidade e explosão momentânea de dano, além de deixar Zuo Le mais resistente. Idealmente ative quando Zuo Le estiver com HP baixo para maximizar o dano, senão não renderá todo o potencial."
+ },
+ "char_4123_ela": {
+  "s2:13vlye782ip": "Dano em área que ignora DEF e poder ser posicionada no chão a deixam parecida com a subclasse Reaper. O atordoamento também é um ótimo bônus. Um M3 válido para 'mains' de Ela.",
+  "s3:1pgnccunqbd": "A habilidade principal e poderosa de Ela. Fragilidade sob demanda ajuda o time inteiro e, junto com a lentidão e o alto dano próprio, resulta em uma habilidade destrutiva."
+ },
+ "char_4132_ascln": {
+  "s1:5qmxtlyt8o": "Ótima habilidade AFK de operar, complementando dano e dano contínuo. Faça maestria se você adora jogar AFK.",
+  "s2:1wfeyai2nj9": "A melhor habilidade de Ascalon por oferecer a maior redução de velocidade de movimento, não só da habilidade e do talento, mas também do módulo. Dano e dano contínuo muito bons — não tem erro usar esta habilidade.",
+  "s3:5blrlykhu": "Ótima para reduzir a taxa de acerto de elites e chefes, além de ter alcance grande sem limite de alvos atingidos. Faça maestria apenas se entender bem quando ela vai te servir melhor."
+ },
+ "char_4133_logos": {
+  "s1:1uxoa43t3de": "Habilidade fantástica para limpar inimigos chatos com pouco HP mas muita RES e DEF. Também ajuda a abater inimigos mais rápido que o normal.",
+  "s3:vtuoef8n24": "A habilidade avassaladora de Logos, que limpa inimigos rápido e também carrega depressa. Não tem erro fazer maestria nela."
+ },
+ "char_4138_narant": {
+  "s1:2c085cw9l25": "Uma maestria de luxo se você quiser uma variante AFK de Narantuya que ainda entregue bom dano.",
+  "s2:2ciyjc2wfwk": "Dá a Narantuya um verdadeiro perfil de AoE, fatiando todos os inimigos no caminho do bumerangue. Há momentos em que ela é preferida à Habilidade 3, tornando-a a segunda habilidade principal para maestria.",
+  "s3:epxud6i2tz": "A habilidade mais usada de Narantuya, capaz de causar dano alto — ainda maior quando os inimigos estão nos 8 quadrados ao redor dela. Com seu talento de roubar DEF dos inimigos, ela derrete até chefes."
+ },
+ "char_4141_marcil": {
+  "s2:1m9diszpqa3": "Habilidade principal de Marcille, ótima no estilo AFK com excelente utilidade de atordoamento."
+ },
+ "char_4145_ulpia": {
+  "s2:1wdd554wd9v": "Faça maestria nesta habilidade se quiser uma versão AFK de Ulpianus ou ao combiná-lo com Abyssal Hunters.",
+  "s3:2f8nwau03u2": "Habilidade essencial. Versátil e fácil de usar."
+ },
+ "char_4146_nymph": {
+  "s2:v7t7ie77h9": "A habilidade essencial. Guarde as cargas e use quando precisar aplicar Medo em um único inimigo, fazendo-o recuar enquanto recebe dano. O ganho de SP por recuperação automática ajuda muito a repetir o uso.",
+  "s3:o5rhpwwyt8": "Só deve ser considerada se você tiver Virtuosa. Combinada com a Habilidade 3 de Virtuosa, causa uma quantidade massiva de dano elemental capaz de varrer a maioria dos inimigos, inclusive elites e chefes."
+ },
+ "char_416_zumama": {
+  "s3:214wrq87s2t": "A habilidade principal de Eunectes, mas muitos têm dificuldade em encontrar bons usos para ela. É difícil de carregar, porém, quando ativa, segura muito bem elites ou chefes pesados. Demora para matá-los ou pode nem finalizar o abate. Você precisa ter bastante experiência com Eunectes para tirar valor desta maestria."
+ },
+ "char_4179_monstr": {
+  "s2:2cvcijddfmi": "Torna muito fácil buffar seus aliados com ATK e ASPD. Extremamente recomendada como a próxima habilidade para maestria.",
+  "s3:1x90fb348xu": "Esta habilidade clássica de Mon3tr permite demolir inimigos com grande dano verdadeiro em AoE. Ajuda em diversas fases — a primeira da fila para maestria."
+ },
+ "char_4182_oblvns": {
+  "s1:jakaun3mcf": "A última variante AFK de Sakiko, aceitável se você quiser que ela dê dano de Artes de suporte de tempos em tempos. É uma maestria de luxo.",
+  "s2:16g7fughgcx": "Uma habilidade AFK popular que permite adaptar-se à fraqueza dos inimigos, seja Físico ou Artes. Você também pode alternar durante a batalha para inimigos diferentes. Excelente escolha para maestria.",
+  "s3:1zqvccab5dl": "Uma versão explosiva de Sakiko que causa tanto dano físico quanto de Artes. Extremamente forte contra todos os inimigos e deve ser priorizada logo após a Habilidade 2."
+ },
+ "char_4193_lemuen": {
+  "s2:irgouhliar": "Habilidade de alto dano em alvo único contra todo tipo de inimigo. É menos usada que a Habilidade 3, mas há momentos em que é preferida à Habilidade 3 pelo menor custo de SP e pela facilidade de travar mira nos inimigos.",
+  "s3:2eshbvji6t6": "Uma habilidade explosiva que permite bombardear vários inimigos de uma vez ou concentrar tudo em um único elite ou chefe. Muito considerada em fases difíceis."
+ },
+ "char_4194_rmixer": {
+  "s2:13stq4y60q4": "Uma habilidade mais defensiva com dano decente. Pode ser usada para evitar que ele morra por algum tempo com a ajuda da munição. Mais difícil de encontrar bom uso.",
+  "s3:5n6vdwfpdk": "Dano alto em múltiplos alvos enquanto fica mais resistente durante a habilidade. Em um time de Laterano, também ajuda alguns aliados repondo munição."
+ },
+ "char_4195_radian": {
+  "s1:6ki4jjihlx": "Para que um guia de maestria se você já pode fazer maestria nas três habilidades :O"
+ },
+ "char_420_flamtl": {
+  "s3:131pq1eoz0h": "Apesar de ser a melhor habilidade de Flametail, há poucas ocasiões em que ela impressiona. Use para abrir fases ou no meio do combate para desviar de inimigos pesados ou tentar eliminá-los. Recomendada apenas para 'mains' de Flametail."
+ },
+ "char_4202_haruka": {
+  "s2:1lk2q7sdhtb": "A melhor e mais conhecida habilidade de Haruka, oferecendo grandes curas, dano e também Santuário, reduzindo o dano recebido dos inimigos. Super fácil de usar e adorada por muitos.",
+  "s3:t5of5wft36": "Se houver muitos inimigos à distância ou até corpo a corpo, a longa duração desta habilidade com levitação constante pode servir como tática de controle nas fases. Não precisa correr para fazer maestria, mas vale considerar."
+ },
+ "char_4204_mantra": {
+  "s3:68ktm8nxwp": "A habilidade principal de Mantra. Bem usada, ter vários operadores ativando habilidades no alcance dela resulta em longa duração de Paralisia nos inimigos, impedindo-os de atacar. O dano é alto e reforçado pela capacidade de revelar inimigos invisíveis. Ótima habilidade para maestria."
+ },
+ "char_4212_nasti": {
+  "s3:1dk0anqp77q": "A habilidade principal de Nasti, oferecendo um quadrado elevado adicional em qualquer lugar enquanto buffa a unidade posicionada nele. Alguns operadores aproveitam a liberdade de posicionamento mais que outros, mas quase todo operador à distância adora esse bônus de dano."
+ },
+ "char_4225_tanya": {
+  "s1:1k92fiv09ke": "Não há maestrias a considerar aqui... 😞"
+ },
+ "char_4226_veen": {
+  "s2:25dpge0zxzx": "Se estiver usando Viy como abatedor de elites ou chefes em alvo único, seja para one-shot ou dano de suporte, vale considerar maestria nesta habilidade. Porém, não é tão forte quanto a Habilidade 3 principal de Ebenholz. Podem ser usados juntos se precisar.",
+  "s3:p6kvsvibji": "Permite que Viy cause dano de Artes em vários inimigos ao mesmo tempo. Bate forte, mas também devagar. Mais fácil de usar que a Habilidade 2, porém exige compreensão para render bem."
+ },
+ "char_4228_closur": {
+  "s2:9pjhav2bpw": "Excelente para gerar muito DP e reduzir o custo de posicionamento das unidades. Contorna o problema dos Táticos de atacar unidades fora do alcance de Closure, desde que estejam bloqueadas por um aliado dentro do alcance.",
+  "s3:kb6x619xto": "Pode estender massivamente o alcance de Closure, tornando-a uma unidade de alto dano contra todos os tipos de inimigos. O efeito Dull, que desacelera as animações de movimento e ataque dos inimigos, também é fantástico."
+ },
+ "char_423_blemsh": {
+  "s2:d91mrghe2v": "A habilidade mais usada de Blemishine, a mais rápida para carregar e com ótima duração de Sono. Faça maestria se curtir estratégias criativas ou times baseados em Sono.",
+  "s3:1zpbmm76he4": "Oferece uma das maiores quantidades de cura por ativação do jogo. É bem de nicho, mas não é uma maestria ruim justamente por essa função. É uma maestria de luxo — faça apenas quando quiser."
+ },
+ "char_426_billro": {
+  "s2:j95aped9jx": "Como a terceira habilidade não tem um dano impressionante no Arknights atual, esta tem mais viabilidade no estado atual do jogo por ainda entregar boa utilidade. Considere fazer maestria se quiser incluir Carnelian no seu estilo de jogo.",
+  "s3:14xkfpjkgvc": "Costuma ser vista como a habilidade principal de Carnelian, mas não envelheceu muito bem mesmo com o módulo. Ainda pode considerar a maestria se quiser usar Carnelian como uma das suas principais causadoras de dano."
+ },
+ "char_427_vigil": {
+  "s3:1ty0pyj5c7w": "Permite que Vigil bata mais forte. O dano pode não impressionar em comparação com unidades mais 'meta', mas Vigil deve ser usado sobretudo para abrir fases contra inimigos iniciais. Depois disso, suas invocações servem para segurar inimigos. Para maestria apenas de 'mains' de Vigil."
+ },
+ "char_430_fartth": {
+  "s3:5fvp6bejge": "A Habilidade 3 de Fartooth, capaz de acertar quadrados muito distantes, pode ser um nicho bem divertido. Mas não há tantas fases em que ela realmente brilhe. O dano combinado com a ASPD geralmente baixa pode não impressionar. Ainda assim, é a melhor habilidade de Fartooth."
+ },
+ "char_437_mizuki": {
+  "s1:1w54aia6o8j": "Uma versão AFK de Mizuki que entrega dano consistentemente bom; seria a primeira escolha preferida pela comunidade caso faça maestria, mas também não é necessária.",
+  "s2:1ifyqs07f2r": "Esta variante de utilidade de Mizuki permite imobilizar inimigos por bastante tempo. É aceitável fazer maestria, mas não obrigatória.",
+  "s3:3e23qznjas": "Tecnicamente a que causa mais dano em cenários ideais, mas esses são difíceis de aparecer. Só para ser feita por 'mains' de Mizuki."
+ },
+ "char_450_necras": {
+  "s3:20ve4ll37dq": "A principal habilidade de dano de Necrass. Sua invocação pode ser aprimorada várias vezes para ficar mais forte, enquanto a habilidade pode ser cronometrada para causar grande dano a múltiplos alvos."
+ },
+ "char_456_ash": {
+  "s2:1h3it9brmz9": "A melhor habilidade de Ash. Atordoamento sob demanda que consegue derrubar inimigos de elite com o dano bônus. Porém, é de alvo único e pode precisar de buffers para render melhor, assim como Exusiai."
+ },
+ "char_472_pasngr": {
+  "s3:1kwd6ty0nsy": "Melhor usada nos modos secundários (Integrated Strategies e Reclamation Algorithm), onde os colecionáveis a favorecem. No conteúdo regular, o disparo de raios acontece devagar demais, mas nos outros modos é uma alegria spammá-la."
+ },
+ "char_474_glady": {
+  "s2:nz2wamhvgd": "Uma habilidade consistente de puxão em múltiplos alvos com situações claras de uso. É uma maestria decente, mas sem pressa. Faça quando puder.",
+  "s3:17owm5bdsdu": "A habilidade principal de Gladiia, com dano em AoE, grande força de puxão e fácil de repetir pelo baixo custo de SP."
+ },
+ "char_479_sleach": {
+  "s1:1xq10z98ht0": "Se você precisar de um segundo ou terceiro porta-bandeira no time com regeneração rápida de DP, esta é a habilidade para fazer maestria.",
+  "s3:1byw1likw64": "Se estiver usando Saileach como suporte para aplicar Fragilidade ou atordoamento sob demanda, vale considerar fazer maestria nesta habilidade."
+ },
+ "char_485_pallas": {
+  "s1:vu01bes4zi": "Esta habilidade não exige maestria. Mas, para os maiores fãs de Pallas, costuma ser a melhor habilidade para usar com Pallas."
+ }
+}

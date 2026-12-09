@@ -23,6 +23,7 @@ export const KNOWN_LANGUAGES: readonly KnownLanguage[] = [
   { code: 'de', name: 'German', nativeName: 'Deutsch' },
   { code: 'es', name: 'Spanish', nativeName: 'Español' },
   { code: 'pt-BR', name: 'Portuguese (Brazil)', nativeName: 'Português (Brasil)' },
+  { code: 'pt-PT', name: 'Portuguese (Portugal)', nativeName: 'Português (Portugal)' },
   { code: 'it', name: 'Italian', nativeName: 'Italiano' },
   { code: 'pl', name: 'Polish', nativeName: 'Polski' },
   { code: 'tr', name: 'Turkish', nativeName: 'Türkçe' },
@@ -30,8 +31,13 @@ export const KNOWN_LANGUAGES: readonly KnownLanguage[] = [
   { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt' },
   { code: 'th', name: 'Thai', nativeName: 'ไทย' },
   { code: 'id', name: 'Indonesian', nativeName: 'Bahasa Indonesia' },
+  { code: 'ms', name: 'Malay', nativeName: 'Bahasa Melayu' },
+  { code: 'hi', name: 'Hindi', nativeName: 'हिन्दी' },
 ];
 
 /** The languages with an AI translation shipped in the app, to start a language from
  *  (lib/i18n/starter). Every string of one arrives marked as AI text nobody has checked. */
-export const STARTER_LANGUAGES: readonly string[] = ['ja', 'ko', 'zh-CN', 'zh-TW', 'fr', 'ru'];
+export const STARTER_LANGUAGES: readonly string[] = [
+  'ja', 'ko', 'zh-CN', 'zh-TW', 'fr', 'ru',
+  'de', 'es', 'pt-BR', 'pt-PT', 'it', 'vi', 'th', 'id', 'ms', 'hi',
+];
