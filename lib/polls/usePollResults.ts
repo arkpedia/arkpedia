@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SaidError, saidOf, type Said } from '@/lib/i18n/said';
 
 const REFRESH_MS = 30_000;
 
+/** Why results are missing: the server's own words, or that they could not be had at all. */
+export type PollResultsError = Said<'unavailable' | 'loadFailed'>;
+
 export function usePollResults<T>(request: (signal: AbortSignal) => Promise<Response>, validate: (value: T) => boolean, enabled = true) {
   const [result, setResult] = useState<T | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<PollResultsError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt(value => value + 1), []);
 
@@ -20,13 +24,13 @@ export function usePollResults<T>(request: (signal: AbortSignal) => Promise<Resp
       try {
         const response = await request(controller.signal);
         const data = await response.json();
-        if (!response.ok || !validate(data)) throw Error(data?.error ?? 'Results are temporarily unavailable.');
+        if (!response.ok || !validate(data)) throw data?.error != null ? Error(data.error) : new SaidError('unavailable', 'Results are temporarily unavailable.');
         if (!controller.signal.aborted) {
           setResult(data);
-          setError('');
+          setError(null);
         }
       } catch (error) {
-        if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Could not load results.');
+        if (!controller.signal.aborted) setError(saidOf(error, 'loadFailed'));
       } finally {
         loading = false;
       }

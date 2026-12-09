@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { statisticsRankings,displayStatisticsMetric,statisticsMetrics,formatRankingValue,type StatisticsOperator } from '../../components/community/statisticsModel';
+import { statisticsRankings,displayStatisticsMetric,statisticsMetrics,formatRankingValue,metricText,rankingDetail,type RankingRow,type StatisticsOperator } from '../../components/community/statisticsModel';
+import { COMMUNITY_TEXT } from '../../components/community/strings';
+import { formatMessage } from '../../lib/i18n/siteText';
 import type { CommunityRankings } from '../../lib/community/rankings';
 
 const operators:StatisticsOperator[]=[
@@ -13,6 +15,8 @@ const sample=():CommunityRankings=>({contributors:20,replayContributors:12,repla
   battles:[{charId:'a',skill:0,squads:10,deployed:6,benched:4,deployments:8,activations:12},{charId:'b',skill:0,squads:2,deployed:2,benched:0,deployments:3,activations:2},{charId:'c',skill:0,squads:3,deployed:0,benched:3,deployments:0,activations:1},
     {charId:'unknown',skill:0,squads:5,deployed:5,benched:0,deployments:5,activations:1000},{charId:'a',skill:null,squads:0,deployed:0,benched:0,deployments:0,activations:400}],
 });
+/** The line under a row's number, in English, as the page words it. */
+const detail=(row:RankingRow)=>{if(!row.detail)return '';const {key,params}=rankingDetail(row.detail);return formatMessage(COMMUNITY_TEXT.messages[key],params,'en');};
 const rankings=(relative=false,extra={})=>statisticsRankings(operators,sample(),{class:'',rarity:'',relative,...extra});
 
 test('relative upgrades rank by owners while retaining absolute counts and exact ties',()=>{
@@ -20,7 +24,7 @@ test('relative upgrades rank by owners while retaining absolute counts and exact
   const rows=rankings(true).get('e2')!;
   assert.deepEqual(rows.map(r=>[r.entity.name,r.value,r.count,r.rank]),[['B',.75,3,1],['A',.5,5,2],['C',.5,1,2]]);
   assert.equal(rows.reduce((n,r)=>n+r.count,0),9);
-  assert.equal(rows[0].detail,'3 / 4 owners');
+  assert.equal(detail(rows[0]),'3 / 4 owners');
 });
 
 test('relative deployment and benching normalize by squad appearances and can reorder the leaders',()=>{
@@ -30,7 +34,7 @@ test('relative deployment and benching normalize by squad appearances and can re
   assert.equal(rankings().get('benched')![0].entity.name,'A');
   const benched=rankings(true).get('benched')!;
   assert.deepEqual(benched.map(r=>[r.entity.name,r.value]),[['C',1],['A',.4],['B',0]]);
-  assert.equal(benched[0].detail,'3 / 3 squad appearances');
+  assert.equal(detail(benched[0]),'3 / 3 squad appearances');
 });
 
 test('ownership, squad and activation shares keep the full cohort denominator under display filters',()=>{
@@ -38,7 +42,7 @@ test('ownership, squad and activation shares keep the full cohort denominator un
   assert.equal(filtered.get('owned')![0].value,4/20);
   assert.equal(filtered.get('squads')![0].value,2/20);
   assert.equal(filtered.get('activations')![0].value,2/15);
-  assert.equal(filtered.get('activations')![0].detail,'2 / 15 recorded activations');
+  assert.equal(detail(filtered.get('activations')![0]),'2 / 15 recorded activations');
 });
 
 test('relative rankings omit unknown denominators and stay finite with no sample or activations',()=>{
@@ -54,7 +58,8 @@ test('metric labels and formats describe the selected absolute or relative value
   const metric=statisticsMetrics.find(m=>m.value==='benched')!;
   assert.equal(formatRankingValue(12,displayStatisticsMetric(metric,false)),'12');
   const relative=displayStatisticsMetric(metric,true);
-  assert.equal(relative.label,'Bench presence');assert.equal(relative.unit,'Bench rate');
+  const words=metricText(relative);assert.equal(COMMUNITY_TEXT.messages[words.label],'Bench presence');assert.equal(COMMUNITY_TEXT.messages[words.unit],'Bench rate');
+  assert.equal(COMMUNITY_TEXT.messages[metricText(displayStatisticsMetric(metric,false)).unit],'Bench count');
   assert.equal(formatRankingValue(1/3,relative),'33.3%');
 });
 
@@ -86,7 +91,7 @@ test('individual M3 skills exclude low rarities and nonexistent skills, includin
   const asc=statisticsRankings(catalogue,data,{class:'',rarity:'',order:'asc'}).get('m3')!;
   assert.equal(asc[0].value,0);assert.equal(asc.at(-1)!.value,4);
   const relative=statisticsRankings(catalogue,data,{class:'Medic',rarity:'',relative:true}).get('m3')!;
-  assert.equal(relative[0].value,.5);assert.equal(relative[0].detail,'2 / 4 owners');
+  assert.equal(relative[0].value,.5);assert.equal(detail(relative[0]),'2 / 4 owners');
   assert.equal(statisticsRankings(catalogue,data,{class:'',rarity:'3'}).get('m3')!.length,0);
   data.roster![0].m3=undefined;
   assert.equal(statisticsRankings(catalogue,data,{class:'',rarity:''}).get('m3')!.some(row=>row.entity.name==='A'),false,'missing aggregate data is not a recorded zero');

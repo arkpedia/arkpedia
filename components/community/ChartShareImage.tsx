@@ -4,8 +4,7 @@ import { useContentUrl } from '@/lib/content/context';
 import type { TierItem } from '@/lib/tier-list/catalogue';
 import { AXIS_ENDS, AXIS_OF, BINGO_MARK_COLOR, BINGO_SIZE, cellLabelColor, chartGrid, chartTitle, isBingoFreeCell, type ChartState } from '@/lib/tier-list/chart';
 import { labelInk } from '@/lib/tier-list/state';
-import { CHART_STRINGS as C } from '@/lib/tier-list/chartStrings';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
+import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { drawTile, fitText, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
 import { tileImage } from './tierTile';
 import styles from './TierList.module.css';
@@ -30,6 +29,10 @@ function bingoLabel(context: CanvasRenderingContext2D, label: string, x: number,
  * where the reader put it.
  */
 export default function ChartShareImage({ state: initial, byId, showBingoMarks, onClose }: { state: ChartState; byId: ReadonlyMap<string, TierItem>; showBingoMarks: boolean; onClose: () => void }) {
+  const T = useTierListStrings(), C = useChartStrings();
+  // The drawing effect redraws on an explicit retry only; it reads the words through a ref.
+  const words = useRef({ T, C });
+  words.current = { T, C };
   const [state] = useState(initial);
   const canvas = useRef<HTMLCanvasElement>(null);
   const url = useContentUrl();
@@ -52,13 +55,13 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
   const hasRowLabels = showHeaders && state.rowLabels.some((label) => label.trim());
   const description = state.kind !== 'axes'
     ? cells.map((cell, i) => {
-      const mark = marks.has(i) ? ', marked' : '';
-      if (isBingoFreeCell(state, i)) return C.bingoFree + mark;
+      const marked = marks.has(i);
+      if (isBingoFreeCell(state, i)) return C.imageFree(marked);
       const row = Math.floor(i / cols), col = i % cols;
       const headers = showHeaders ? [state.rowLabels[row], state.columnLabels[col]].map((label) => label.trim()).filter(Boolean) : [];
       if ((bingo || state.showCellLabels) && cell.label.trim()) headers.push(cell.label.trim());
       const label = headers.join(', ') || C.cellItems('', row + 1, col + 1);
-      return `${label}: ${cell.items.map((item) => item.name).join(', ') || T.imageEmptyRow}${mark}`;
+      return C.imageCell(label, cell.items.map((item) => item.name).join(', ') || T.imageEmptyRow, marked);
     }).join('. ')
     : `${AXIS_ENDS.filter((end) => state.lines[AXIS_OF[end]]).map((end) => state.axes[end]).filter(Boolean).join(', ')}. ${points.map((point) => point.item.name).join(', ')}`;
 
@@ -66,6 +69,7 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
     const abort = new AbortController();
     let disposed = false;
     setReady(false);
+    const { T, C } = words.current;
     setMessage(T.imagePreparing);
     void (async () => {
       await loadCanvasFonts();

@@ -1,10 +1,11 @@
 import type { CSSProperties } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
-import { CHART_STRINGS as CHART } from '@/lib/tier-list/chartStrings';
+import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import type { MakerSample } from '@/lib/tier-list/makerSamples';
-import { TIER_LIST_STRINGS as TIER } from '@/lib/tier-list/strings';
 import styles from './Polls.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { POLLS_TEXT } from './strings';
 
 function SamplePortrait({ name, image, style }: { name: string; image: string; style?: CSSProperties }) {
   const officialNames = useOfficialRecordNames();
@@ -48,15 +49,16 @@ function SamplePreview({ sample }: { sample: MakerSample }) {
 }
 
 export default function MakerSampleCards({ samples }: { samples: MakerSample[] }) {
+  const text = useSiteText(POLLS_TEXT), TIER = useTierListStrings(), CHART = useChartStrings();
   return <section className={styles.previous} aria-labelledby="make-your-own-title">
     <h2 id="make-your-own-title" className="section-title">{TIER.indexHeading}</h2>
     {samples.map((sample) => {
-      const heading = sample.kind === 'tier' ? TIER.title : `${CHART.navLabel} · ${CHART.kinds[sample.kind]}`;
+      const heading = sample.kind === 'tier' ? TIER.title : CHART.sampleHeading(sample.kind);
       return <a key={sample.kind} className={`directory-card lift ${styles.makerCard}`} href={sample.href} aria-labelledby={`maker-sample-${sample.kind}`}>
         <div className={styles.archiveCopy}>
           <h3 id={`maker-sample-${sample.kind}`} className={`entity-title entity-title-name ${styles.archiveTitle}`}>{heading}</h3>
-          {sample.kind === 'axes' && <p>Elite 0 base stats</p>}
-          <span className={styles.archiveAction}>Open sample</span>
+          {sample.kind === 'axes' && <p>{text('maker.elite0')}</p>}
+          <span className={styles.archiveAction}>{text('maker.open')}</span>
         </div>
         <SamplePreview sample={sample} />
       </a>;

@@ -1,5 +1,6 @@
 import {MAX_GOALS,type SavedPullPlan,type BannerGoal} from '@/lib/pulls/plan';
 import {importGoals,type Ballot,type PollBanner,type OwnedPotentials} from './pull-poll';
+import {SaidError} from '@/lib/i18n/said';
 export const PULL_POLL_SYNC='arkpedia.pull-poll.sync.v1';
 export const PULL_PLAN_EVENT='arkpedia:pull-plan-changed';
 export function emptyPullPlan():SavedPullPlan{
@@ -17,7 +18,8 @@ export function pollIntoPlanner(plan:SavedPullPlan,ballot:Ballot,banners:readonl
     const goal:BannerGoal={...previous,banner:banner.name,spendOn:banner.end,...(banner.endAt?{bannerEndAt:banner.endAt}:{}),pulls:previous?.pulls??0,targets};
     if(index>=0)goals[index]=goal;else goals.push(goal);
   }
-  if(goals.length>MAX_GOALS)throw Error('Your pull planner is full. Remove a banner there before syncing more.');
+  // Thrown with a kind, so the poll words it in the reader's language (POLLS_TEXT `notice.plannerFull`).
+  if(goals.length>MAX_GOALS)throw new SaidError('plannerFull','Your pull planner is full. Remove a banner there before syncing more.');
   return {...plan,goals};
 }
 /** Planner removals clear old acquisition goals while retaining local Maybe/Not want choices. */

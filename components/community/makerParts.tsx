@@ -4,7 +4,7 @@ import SearchInput from '@/components/ui/SearchInput';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { OPERATOR_KINDS, TIER_KINDS, TIER_RARITIES, type TierItem, type TierKind } from '@/lib/tier-list/catalogue';
 import { ZOOM } from '@/lib/tier-list/state';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
+import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { tileImage } from './tierTile';
 import { useOfficialRecordNames, type OfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import styles from './TierList.module.css';
@@ -13,8 +13,6 @@ import styles from './TierList.module.css';
  * The parts the makers share (the Tier List maker and the chart maker): the tile, the
  * checkboxes that choose the pool, the tile controls, and the pool itself.
  */
-
-const TIER_VERDICTS = { right: T.quizRight, wrong: T.quizWrong };
 
 /** A tile is dragged, never pressed: it is a picture with a name, not a button. The plate
  *  names whose it is and, for a skill, an outfit or a promotion, which of theirs. `style`
@@ -33,10 +31,12 @@ export function officialTileText(item: TierItem, names: OfficialRecordNames): Pi
   return { name, label: item.label === item.operator ? operator : item.label, sub };
 }
 
-export const Tile = memo(function Tile({ item: record, mark, style, verdicts = TIER_VERDICTS }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
-  const names = useOfficialRecordNames();
+export const Tile = memo(function Tile({ item: record, mark, style, verdicts }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
+  const names = useOfficialRecordNames(), T = useTierListStrings();
   const item = { ...record, ...officialTileText(record, names) };
-  const name = mark ? `${item.name} (${verdicts[mark]})` : item.name;
+  // A tier list's marks unless the maker names its own (a chart's cells).
+  const said = verdicts ?? { right: T.quizRight, wrong: T.quizWrong };
+  const name = mark ? T.tileMarked(item.name, said[mark]) : item.name;
   return (
     <div className={styles.tile} data-item={item.id} data-kind={item.kind} data-mark={mark} role="img" aria-label={name} title={item.name} style={style}>
       <ContentImg src={tileImage(item)} alt="" width={64} height={64} draggable={false} />
@@ -48,6 +48,7 @@ export const Tile = memo(function Tile({ item: record, mark, style, verdicts = T
 /** What goes in the pool, in three labelled rows on one grid: the operator art, the
  *  rarities that narrow it, and the kinds that have no rarity. */
 export function KindFilters({ rarities, kinds, onRarity, onKind }: { rarities: readonly number[]; kinds: readonly TierKind[]; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void }) {
+  const T = useTierListStrings();
   return (
     <section className="op-section" aria-labelledby="tier-setup">
       <h2 id="tier-setup">{T.setupHeading}</h2>
@@ -85,6 +86,7 @@ export function KindFilters({ rarities, kinds, onRarity, onKind }: { rarities: r
 
 /** How the tiles are drawn: their name plates and their zoom. */
 export function TileControls({ names, zoom, onNames, onZoom }: { names: boolean; zoom: number; onNames: (on: boolean) => void; onZoom: (zoom: number) => void }) {
+  const T = useTierListStrings();
   return <>
     <label className="check">
       <input type="checkbox" checked={names} onChange={(event) => onNames(event.target.checked)} />
@@ -141,9 +143,10 @@ function usePoolPlace() {
  * where the drag hook listens. Detaching takes it out of the page under a reader who is at
  * the page's end, so its dock keeps their place.
  */
-export function PoolWindow({ items, query, onQuery, detached, onDetached, empty, floorKey, hint = T.hint }: { items: readonly TierItem[]; query: string; onQuery: (query: string) => void; detached: boolean; onDetached: (detached: boolean) => void; empty: string; floorKey: string; hint?: string }) {
+export function PoolWindow({ items, query, onQuery, detached, onDetached, empty, floorKey, hint: ownHint }: { items: readonly TierItem[]; query: string; onQuery: (query: string) => void; detached: boolean; onDetached: (detached: boolean) => void; empty: string; floorKey: string; hint?: string }) {
   const dock = useHeightFloor(floorKey);
   const poolPlace = usePoolPlace();
+  const T = useTierListStrings(), hint = ownHint ?? T.hint;
   const poolStyle = detached && poolPlace.place ? ({ '--pool-x': `${poolPlace.place.x}px`, '--pool-y': `${poolPlace.place.y}px` } as CSSProperties) : undefined;
   return (
     <div ref={dock.ref}>

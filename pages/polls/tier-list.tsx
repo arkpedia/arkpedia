@@ -4,11 +4,12 @@ import PageHeader from '@/components/ui/PageHeader';
 import TierListMaker from '@/components/community/TierListMaker';
 import { withContentPage } from '@/lib/content/server';
 import type { TierCatalogue } from '@/lib/tier-list/catalogue';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
+import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 
 interface Props { catalogue: TierCatalogue }
 
 export default function TierListPage({ catalogue }: Props) {
+  const T = useTierListStrings();
   return <>
     <PageMeta title={T.title} description={T.description} path="/polls/tier-list" />
     <PageHeader slim eyebrow={T.eyebrow} title={T.title} sub={T.sub} />

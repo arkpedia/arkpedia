@@ -4,11 +4,12 @@ import PageHeader from '@/components/ui/PageHeader';
 import ChartMaker from '@/components/community/ChartMaker';
 import { withContentPage } from '@/lib/content/server';
 import type { TierCatalogue } from '@/lib/tier-list/catalogue';
-import { CHART_STRINGS as C } from '@/lib/tier-list/chartStrings';
+import { useChartStrings } from '@/lib/tier-list/useMakerStrings';
 
 interface Props { catalogue: TierCatalogue }
 
 export default function ChartMakerPage({ catalogue }: Props) {
+  const C = useChartStrings();
   return <>
     <PageMeta title={C.title} description={C.description} path="/polls/chart-maker" />
     <PageHeader slim eyebrow={C.eyebrow} title={C.title} sub={C.sub} />

@@ -4,19 +4,25 @@ import Link from 'next/link';
 import {usePullPollResults} from '@/lib/polls/usePullPollResults';
 import {stampKey,type Ballot,type PollBanner,type PollPortrait,type PollBannerResult,type Stamp,type PollOperatorResult,type OwnedPotentials} from '@/lib/polls/pull-poll';
 import {formatDayMonthYear} from '@/lib/pulls/format';
-import {BannerArt,OperatorTile,bannerTitle} from './PullPollVisuals';
+import {BannerArt,OperatorTile,useBannerTitle} from './PullPollVisuals';
 import PullPollOperatorResults from './PullPollOperatorResults';
 import styles from './PullPoll.module.css';
-import {pollPercent as percent,resultChoices} from '@/lib/polls/pull-poll-share';
+import {pollPercent as percent,resultChoices,type PollResultChoice} from '@/lib/polls/pull-poll-share';
 import PullPollShareImage from './PullPollShareImage';
-export function resultVerdict(row:PollBannerResult):{value:Stamp;label:string}{
+import {useSiteText} from '@/lib/i18n/useSiteText';
+import {withNodes} from '@/lib/i18n/messageNodes';
+import {useOfficialRecordNames} from '@/lib/i18n/useOfficialRecordNames';
+import {POLLS_TEXT} from './strings';
+/** The answer most of a banner's answers chose, and its share: the page stamps it on the art. */
+export function resultVerdict(row:PollBannerResult):{value:Stamp&PollResultChoice;percent:number}{
   const verdict=resultChoices(row).reduce((highest,choice)=>choice.count>highest.count?choice:highest);
-  return {value:verdict.choice,label:`${verdict.choice} ${percent(verdict.count,row.answers)}%`};
+  return {value:verdict.choice,percent:percent(verdict.count,row.answers)};
 }
 export function ResultSplit({row,label}:{row:PollBannerResult;label?:string}){
+  const text=useSiteText(POLLS_TEXT);
   const choices=resultChoices(row);
-  const description=choices.map(choice=>`${choice.label} ${percent(choice.count,row.answers)}%`).join(', ');
-  return <div className="poll-result-split" role="img" aria-label={label?`${label}: ${description}`:description}>
+  const description=choices.map(choice=>text('split.choice',{choice:text(`choice.${choice.choice}`),percent:percent(choice.count,row.answers)})).join(', ');
+  return <div className="poll-result-split" role="img" aria-label={label?text('split.labelled',{label,description}):description}>
     {choices.map(({choice,count})=><span key={choice} data-choice={choice} style={{width:`${row.answers?count/row.answers*100:0}%`}}/>)}</div>;
 }
 export default function PullPollResults({banners,portraits,ballot,detailed=false,owned={},ownedBanners,edition='pull-or-skip'}:{edition?:'pull-or-skip' | typeof ENDFIELD_POLL;banners:PollBanner[];portraits:Record<string,PollPortrait>;ballot:Ballot;detailed?:boolean;owned?:OwnedPotentials;ownedBanners:string[]}){
@@ -24,6 +30,8 @@ export default function PullPollResults({banners,portraits,ballot,detailed=false
   const {result,error,retry}=usePullPollResults(edition);
   const [exportOpen,setExportOpen]=useState(false);
   const endfield = edition === ENDFIELD_POLL;
+  const text=useSiteText(POLLS_TEXT),bannerTitle=useBannerTitle(),officialNames=useOfficialRecordNames();
+  const operatorName=(name:string)=>officialNames.operatorName(name);
   const ids=new Set(banners.map(b=>b.id));
   const operatorRows=useMemo(()=>result?.operators.filter(row=>banners.some(b=>b.id===row.banner&&b.operators.includes(row.name)))??[],[result,banners]);
   const most=[...operatorRows].filter(r=>r.answers).sort((a,b)=>b.want/b.answers-a.want/a.answers||b.answers-a.answers)[0];
@@ -31,30 +39,30 @@ export default function PullPollResults({banners,portraits,ballot,detailed=false
   const answered=result?.banners.filter(r=>ids.has(r.id)&&r.answers)??[];
   const skipped=answered.filter(r=>r.skip>0).sort((a,b)=>b.skip/b.answers-a.skip/a.answers)[0];
   return <div className={styles.results}>
-    <div className={styles.resultsIntro}><p>{result?`${result.ballots.toLocaleString('en-US')} ${endfield ? (result.ballots===1?'player has':'players have') : (result.ballots===1?'Doctor has':'Doctors have')} shared their plans.${endfield?'':' Where’s the Orundum going?'}`:'Loading the community’s plans…'} <span className="hint">Updates every 30 seconds</span></p>
-      <button className="ghost btn-sm" disabled={!answered.length} onClick={()=>setExportOpen(true)} aria-haspopup="dialog">Export results</button>
+    <div className={styles.resultsIntro}><p>{result?text(endfield?'results.introPlayers':'results.introDoctors',{ballots:result.ballots,n:result.ballots.toLocaleString('en-US')}):text('results.loading')} <span className="hint">{text('results.updates')}</span></p>
+      <button className="ghost btn-sm" disabled={!answered.length} onClick={()=>setExportOpen(true)} aria-haspopup="dialog">{text('results.export')}</button>
     </div>
     {exportOpen&&result&&<PullPollShareImage banners={banners} results={result} initialDetailed={detailed} portraits={portraits} onClose={()=>setExportOpen(false)}/>}
-    {error&&<p className="notice notice-danger" role="status">{error} <button className="ghost btn-sm" onClick={retry}>Retry results</button></p>}
-    {result&&result.ballots===0&&<p className="notice">No entries yet. Be the first {endfield?'player':'Doctor'} to share a plan.</p>}
+    {error&&<p className="notice notice-danger" role="status">{'kind' in error?text(`resultsError.${error.kind}`):error.text} <button className="ghost btn-sm" onClick={retry}>{text('results.retry')}</button></p>}
+    {result&&result.ballots===0&&<p className="notice">{text(endfield?'results.emptyPlayer':'results.emptyDoctor')}</p>}
     {detailed&&!endfield&&result&&result.ballots>0&&<div className={styles.resultHighlights}>
-      {most&&<div className={styles.resultHighlight}><OperatorTile name={most.name} portraits={portraits}/><div><span className="label-tag">Most wanted</span><strong>{most.name}</strong><span className="hint">{percent(most.want,most.answers)}% want a copy</span></div></div>}
-      {skipped&&<div className={styles.resultHighlight}><div><span className="label-tag">Most skipped banner</span><strong>{bannerTitle(banners.find(b=>b.id===skipped.id)!)}</strong><span className="hint">{percent(skipped.skip,skipped.answers)}% skip</span></div></div>}
-      {max&&<div className={styles.resultHighlight}><OperatorTile name={max.name} portraits={portraits}/><div><span className="label-tag">Biggest whale target</span><strong>{max.name}</strong><span className="hint">{percent(max.maxPotential,max.answers)}% going for P6</span></div></div>}
+      {most&&<div className={styles.resultHighlight}><OperatorTile name={most.name} portraits={portraits}/><div><span className="label-tag">{text('results.mostWanted')}</span><strong>{operatorName(most.name)}</strong><span className="hint">{text('results.wantCopy',{percent:percent(most.want,most.answers)})}</span></div></div>}
+      {skipped&&<div className={styles.resultHighlight}><div><span className="label-tag">{text('results.mostSkipped')}</span><strong>{bannerTitle(banners.find(b=>b.id===skipped.id)!)}</strong><span className="hint">{text('results.skipShare',{percent:percent(skipped.skip,skipped.answers)})}</span></div></div>}
+      {max&&<div className={styles.resultHighlight}><OperatorTile name={max.name} portraits={portraits}/><div><span className="label-tag">{text('results.whale')}</span><strong>{operatorName(max.name)}</strong><span className="hint">{text('results.p6',{percent:percent(max.maxPotential,max.answers)})}</span></div></div>}
     </div>}
-    {detailed&&<><h2 className="section-title">Banner by banner</h2>
-    <p className="hint">{endfield ? 'Percentages use the answers for each illustration.' : 'A skip counts as Owned when you already have every featured operator. Percentages use all answers for each banner or operator.'}</p></>}
+    {detailed&&<><h2 className="section-title">{text('results.byBanner')}</h2>
+    <p className="hint">{endfield ? text('results.hintEndfield') : text('results.hint')}</p></>}
     <div className={detailed?styles.banners:styles.simpleGrid}>{banners.map(banner=>{
       const row=result?.banners.find(r=>r.id===banner.id),mine=ownedBanners.includes(banner.id)?'owned':stampKey(ballot[banner.id],banner,portraits,owned);
-      return <article key={banner.id} className={detailed?`${styles.resultBanner} poll-banner-surface`:`${styles.simpleBanner} panel`} aria-label={`${bannerTitle(banner)} results`}>
-        <BannerArt banner={banner} portraits={portraits} stamp={row?.answers?resultVerdict(row):undefined}/>
-        <div className={styles.resultBody}><div className={styles.resultHeading}>{!banner.artwork && <h3 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h3>}<span className="hint">{detailed && !banner.artwork?`${formatDayMonthYear(banner.start)} – ${formatDayMonthYear(banner.end)}`:row?.answers?`${row.answers.toLocaleString('en-US')} answers`:'No answers yet'}</span>{detailed&&mine&&<span className="poll-your-choice" data-stamp={mine}>You: {mine==='custom'?'picky':mine==='levi'?'leviathan':mine}</span>}</div>
-          {detailed&&(row?.answers?<><div className={styles.resultLegend}>{resultChoices(row).map(({choice,count,label})=><span key={choice}><i data-choice={choice}/>{label}<b>{percent(count,row.answers)}%</b></span>)}<span className="hint">{row.answers.toLocaleString('en-US')} answers</span></div><ResultSplit row={row}/></>:<span className="hint">No answers for this banner yet.</span>)}
-          {detailed&&banner.operators.length>0&&<div className={styles.resultOperators}>{banner.operators.map(name=>{const op=operatorRows.find(r=>r.banner===banner.id&&r.name===name);return <button key={name} className={`btn-bare ${styles.resultOperator}`} onClick={()=>setSelected(op??{banner:banner.id,name,answers:0,want:0,maybe:0,no:0,totalPotential:0,maxPotential:0,potentials:[0,0,0,0,0,0]})} aria-haspopup="dialog" aria-label={`View pull results for ${name} on ${bannerTitle(banner)}`}><OperatorTile name={name} portraits={portraits} small/><div><strong>{name}</strong><ResultSplit label={name} row={{id:name,answers:op?.answers??0,pull:op?.want??0,maybe:op?.maybe??0,skip:op?.no??0,owned:op?.owned??0}}/></div><span className={styles.operatorPercent}>{op?<><b>{percent(op.want,op.answers)}%</b> want<br/>{op.want?`avg P${(op.totalPotential/op.want).toFixed(1)}`:'No copies yet'}</>:'No answers'}</span></button>;})}</div>}
+      return <article key={banner.id} className={detailed?`${styles.resultBanner} poll-banner-surface`:`${styles.simpleBanner} panel`} aria-label={text('results.bannerLabel',{banner:bannerTitle(banner)})}>
+        <BannerArt banner={banner} portraits={portraits} stamp={row?.answers?(verdict=>({value:verdict.value,label:text(`stamp.result.${verdict.value}`,{percent:verdict.percent})}))(resultVerdict(row)):undefined}/>
+        <div className={styles.resultBody}><div className={styles.resultHeading}>{!banner.artwork && <h3 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h3>}<span className="hint">{detailed && !banner.artwork?`${formatDayMonthYear(banner.start)} – ${formatDayMonthYear(banner.end)}`:row?.answers?text('results.answers',{count:row.answers.toLocaleString('en-US')}):text('results.noAnswers')}</span>{detailed&&mine&&<span className="poll-your-choice" data-stamp={mine}>{text('results.you',{choice:text(`mine.${mine}`)})}</span>}</div>
+          {detailed&&(row?.answers?<><div className={styles.resultLegend}>{resultChoices(row).map(({choice,count})=><span key={choice}><i data-choice={choice}/>{text(`choice.${choice}`)}<b>{percent(count,row.answers)}%</b></span>)}<span className="hint">{text('results.answers',{count:row.answers.toLocaleString('en-US')})}</span></div><ResultSplit row={row}/></>:<span className="hint">{text('results.noBannerAnswers')}</span>)}
+          {detailed&&banner.operators.length>0&&<div className={styles.resultOperators}>{banner.operators.map(name=>{const op=operatorRows.find(r=>r.banner===banner.id&&r.name===name);return <button key={name} className={`btn-bare ${styles.resultOperator}`} onClick={()=>setSelected(op??{banner:banner.id,name,answers:0,want:0,maybe:0,no:0,totalPotential:0,maxPotential:0,potentials:[0,0,0,0,0,0]})} aria-haspopup="dialog" aria-label={text('results.viewOperator',{name:operatorName(name),banner:bannerTitle(banner)})}><OperatorTile name={name} portraits={portraits} small/><div><strong>{operatorName(name)}</strong><ResultSplit label={operatorName(name)} row={{id:name,answers:op?.answers??0,pull:op?.want??0,maybe:op?.maybe??0,skip:op?.no??0,owned:op?.owned??0}}/></div><span className={styles.operatorPercent}>{op?<>{withNodes(params=>text('results.want',params),{percent:<b>{percent(op.want,op.answers)}%</b>})}<br/>{op.want?text('results.average',{potential:(op.totalPotential/op.want).toFixed(1)}):text('results.noCopies')}</>:text('results.noOperatorAnswers')}</span></button>;})}</div>}
         </div>
       </article>;
     })}</div>
     {selected&&<PullPollOperatorResults row={operatorRows.find(row=>row.banner===selected.banner&&row.name===selected.name)??selected} portrait={portraits[selected.name]} onClose={()=>setSelected(null)}/>}
-    <Link className="ghost btn-sm" href="/polls">Community polls</Link>
+    <Link className="ghost btn-sm" href="/polls">{text('results.back')}</Link>
   </div>;
 }
