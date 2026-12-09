@@ -20,8 +20,15 @@ export default function ChartMakerPage({ catalogue }: Props) {
 }
 
 // The Tier List maker's catalogue (scripts/build/build-operator-search.ts), compiled into the
-// bundle, so the page builds its props where a content release older than it has no page for it.
+// bundle, so the page builds its props where a content release older than it has no page for it,
+// and finalize fills any newer catalogue categories an older live release predates.
 export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>('/polls/chart-maker', async () => {
   const { tierListCatalogue } = await import('@/lib/community/catalogues');
   return { props: { catalogue: await tierListCatalogue() } };
-}, { bundledWhenUnpublished: true });
+}, {
+  bundledWhenUnpublished: true,
+  finalize: async (props) => {
+    const { completeTierCatalogue } = await import('@/lib/community/catalogues');
+    return { ...props, catalogue: await completeTierCatalogue(props.catalogue) };
+  },
+});

@@ -1,10 +1,10 @@
 import { readShippedTable } from '@/lib/content/shippedTable';
 import type { RosterMetadata } from '@/lib/operators/rosterSort';
+import { mergeTierCatalogue, missingTierCatalogueKeys, type TierCatalogue } from '@/lib/tier-list/catalogue';
 
 type Operators = (Omit<typeof import('@/data/community-operator-catalogue.json')[number], 'roster'> & { roster?: RosterMetadata })[];
 type Stages = typeof import('@/data/community-stage-catalogue.json');
 type Poll = typeof import('@/data/community-poll-catalogue.json');
-type TierList = import('@/lib/tier-list/catalogue').TierCatalogue;
 type Account = typeof import('@/data/account-catalogue.json');
 
 // Keep public catalogues in ASSETS, outside the code every cold isolate loads.
@@ -21,6 +21,14 @@ export const communityPoll = async ():Promise<Poll> => process.env.ARKPEDIA_WORK
 export const accountCatalogue = async ():Promise<Account> => process.env.ARKPEDIA_WORKER === '1'
   ? readShippedTable<Account>('account-catalogue.json')
   : (await import('@/data/account-catalogue.json')).default;
-export const tierListCatalogue = async ():Promise<TierList> => process.env.ARKPEDIA_WORKER === '1'
-  ? readShippedTable<TierList>('tier-list-catalogue.json')
-  : (await import('@/data/tier-list-catalogue.json')).default as unknown as TierList;
+export const tierListCatalogue = async ():Promise<TierCatalogue> => process.env.ARKPEDIA_WORKER === '1'
+  ? readShippedTable<TierCatalogue>('tier-list-catalogue.json')
+  : (await import('@/data/tier-list-catalogue.json')).default as unknown as TierCatalogue;
+
+/** Server-side fallback for live content releases compiled before newer TierCatalogue categories
+ *  existed: fills missing or empty keys from this deployment's bundled catalogue while keeping
+ *  every non-empty key the live release already carries. */
+export async function completeTierCatalogue(live: TierCatalogue): Promise<TierCatalogue> {
+  if (live.operators?.length && !missingTierCatalogueKeys(live).length) return live;
+  return mergeTierCatalogue(live, await tierListCatalogue());
+}
