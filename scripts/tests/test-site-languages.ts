@@ -340,7 +340,7 @@ test('rarity is written 6★ in English and in every starter language, never spe
   /* The owner's rule (2026-12-09): one form everywhere, the one the English site already uses on
      its filters, cards and banners. A screen reader's "{rarity} stars" is a placeholder, not a rarity. */
   const english = /\b(?:one|two|three|four|five|six)[- ]?(?:star|★)|\b[1-6][- ]stars?\b|★[1-6]/i;
-  const drafts = /★[1-6]|[1-6]\s?성|[一二三四五六]つ星|[一二三四五六1-6]\s?星(?!期)|\b[1-6]\s?étoiles?\b|\b(?:six|cinq|quatre|trois|deux)\s+étoiles\b|звёздочн|[1-6]-звёзд/i;
+  const drafts = /★[1-6]|[1-6]\s?성|[一二三四五六]つ星|[一二三四五六1-6]\s?星(?!期)|\b[1-6]\s?étoiles?\b|\b(?:six|cinq|quatre|trois|deux)\s+étoiles\b|звёздочн|[1-6]-звёзд|\b[1-6]\s?(?:sterne?|estrellas?|estrelas?|stelle|sao|bintang)\b|\bbintang\s?[1-6]\b|[1-6]\s?ดาว|[1-6]\s?स्टार|(?:sechs|fünf|vier|seis|cinco|sei|cinque)[- ]?(?:sterne?|estrellas?|estrelas?|stelle)/i;
   const wrong: string[] = [];
   for (const message of siteMessages()) if (english.test(message.english)) wrong.push(`en ${message.key}: ${message.english}`);
   for (const code of STARTER_LANGUAGES) {
