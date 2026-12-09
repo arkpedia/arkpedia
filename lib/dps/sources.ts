@@ -1,4 +1,5 @@
 import { mitigate, type DamageType, type Target } from './calculator';
+import { say, type ModelText } from './strings';
 type Values = Record<string, number>;
 export type DamageUnit = 'attack' | 'volley' | 'tick' | 'pulse' | 'wave' | 'cast'
   | 'activation' | 'detonation' | 'retaliation' | 'stack' | 'trigger' | 'deployment';
@@ -49,16 +50,16 @@ export function sourceAction({
   cadence: number | null;
   strikes: number;
   unit: DamageUnit;
-  name: string;
-  note: string;
+  name: ModelText;
+  note: ModelText[];
 } | null {
   const bursting = t.burst === elements[id];
   const locked = t.burst !== 'None';
   const parts: Record<DamageType, number> = { Physical: 0, Arts: 0, True: 0, Elemental: 0 };
   let rawInjury = 0,
     cadence: number | null = interval,
-    name = 'Normal attack';
-  let note = '',
+    name: ModelText = say('source.normalAttack');
+  let note: ModelText[] = [],
     focus = false;
   let unit: DamageUnit = 'attack';
   let injuryAmp = 1;
@@ -69,12 +70,12 @@ export function sourceAction({
     strikes = Math.max(strikes, count);
   };
   const art = () => hit('Arts');
-  const trigger = (label: string, damageUnit: DamageUnit) => {
+  const trigger = (label: ModelText, damageUnit: DamageUnit) => {
     name = label;
     unit = damageUnit;
     cadence = null;
   };
-  const field = (label: string, period: number, damageUnit: 'tick' | 'pulse' | 'wave' = 'tick') => {
+  const field = (label: ModelText, period: number, damageUnit: 'tick' | 'pulse' | 'wave' = 'tick') => {
     name = label;
     unit = damageUnit;
     cadence = period;
@@ -106,11 +107,11 @@ export function sourceAction({
       hit('Physical', scale, slot === 0 ? 2 : (s.times ?? 1));
       if (slot === 2) hit('Arts', scale);
       if (slot) {
-        trigger(['', 'Sheathed Strike', 'Chi Xiao · Unsheath', 'Chi Xiao · Shadowless'][slot], 'cast');
+        trigger(say(`source.chen.${slot as 1 | 2 | 3}`), 'cast');
         parts.Physical *= m.damage_scale ?? 1;
         parts.Arts *= m.damage_scale ?? 1;
       }
-      note = slot === 3 ? 'All slashes land on the same target.' : 'One target.';
+      note = [say(slot === 3 ? 'note.chen.sameTarget' : 'note.oneTarget')];
       break;
     }
     case 'angel': {
@@ -120,37 +121,36 @@ export function sourceAction({
       strikes = shots;
       parts.Physical = shots * mitigate(atk * scale, 'Physical', { ...t, def: Math.max(0, t.def - ignore) });
       if (slot) {
-        name = shots + '-shot volley';
+        name = say('source.volley', { shots });
         unit = 'volley';
       }
-      if (slot === 1) trigger('Charged three-shot volley', 'volley');
-      note = 'Each shot is mitigated separately.' + (slot === 1 ? ' One charged attack.' : '');
+      if (slot === 1) trigger(say('source.chargedVolley'), 'volley');
+      note = [say('note.angel.shots'), ...(slot === 1 ? [say('note.angel.charged')] : [])];
       break;
     }
     case 'phonor':
       art();
       rawInjury = a['attack@dark_damage_value'] ?? 0;
       parts.Arts *= a.damage_scale ?? 1;
-      note =
-        'During the deployment talent window. Outside it the robot loses the fixed injury and fragility.';
+      note = [say('note.phonor')];
       break;
     case 'caledo':
-      if (slot === 1) trigger('Charged strike', 'attack');
+      if (slot === 1) trigger(say('source.chargedStrike'), 'attack');
       hit('Physical', s.atk_scale ?? 1);
       rawInjury = atk * (s.ep_damage_ratio && slot === 1 ? s.ep_damage_ratio : s['attack@ep_damage_ratio']);
       injuryAmp *= m.ep_damage_scale ?? 1;
-      note = 'One blocked target. Outgoing Rampage only.';
+      note = [say('note.caledo')];
       break;
     case 'graceb':
       if (slot === 2) {
-        trigger('Charged triple strike', 'attack');
+        trigger(say('source.chargedTripleStrike'), 'attack');
         hit(bursting ? 'Elemental' : 'Physical', s.atk_scale, 3);
         break;
       }
       hit('Physical', s['attack@atk_scale'], 2);
       rawInjury = parts.Physical * s.ep_damage_ratio;
-      name = 'Two strikes';
-      note = 'Before the first kill of a target in Paralysis fallout.';
+      name = say('source.twoStrikes');
+      note = [say('note.graceb')];
       break;
     case 'kaitou':
     case 'nymph':
@@ -159,11 +159,11 @@ export function sourceAction({
       if (id === 'nymph' && slot === 3) {
         hit(bursting ? 'Elemental' : 'Arts');
       } else if (id === 'nymph' && slot === 2) {
-        trigger('Primary and splash hits', 'cast');
+        trigger(say('source.primaryAndSplash'), 'cast');
         hit('Arts', s.atk_scale, 2);
         rawInjury = parts.Arts * s.ep_damage_ratio;
       } else if (id === 'christ' && slot === 2) {
-        field('Sensory Spirit tick', s.interval);
+        field(say('source.sensorySpiritTick'), s.interval);
         hit('Arts', s.atk_scale);
         if (bursting) hit('Elemental', s.atk_scale_ep);
       } else {
@@ -175,29 +175,26 @@ export function sourceAction({
         parts.Arts *= m.damage_scale ?? 1;
         parts.Elemental *= m.damage_scale ?? 1;
       }
-      note = 'Direct attack or spirit only. Burst-entry talents and ongoing fallout are separate events.';
+      note = [say('note.spirit')];
       break;
     case 'philae':
-      trigger('Retaliation', 'retaliation');
+      trigger(say('source.retaliation'), 'retaliation');
       hit('Arts', s.atk_scale);
       rawInjury = atk * s.ep_damage_ratio;
-      note =
-        'One retaliation against a blocked attacker, before receiving injury. Limited by the skill cooldown of ' +
-        s.aoe_cd +
-        ' s.';
+      note = [say('note.philae', { cooldown: s.aoe_cd })];
       injuryAmp *= m.ep_damage_scale ?? 1;
       break;
     case 'tanya':
-      trigger('Cracking Dam stack', 'stack');
+      trigger(say('source.crackingDamStack'), 'stack');
       rawInjury = atk * s.ep_damage_ratio;
       injuryAmp *= m.ep_damage_scale ?? 1;
-      note = 'Consumes one stored stack when struck while blocking.';
+      note = [say('note.tanya')];
       break;
     case 'threye':
     case 'bobb':
     case 'botany':
       if (slot === 1) {
-        trigger('Empowered attack', 'attack');
+        trigger(say('source.empoweredAttack'), 'attack');
         hit('Arts', s.atk_scale);
         rawInjury = atk * s.ep_damage_ratio;
         if (id === 'botany' && !bursting) {
@@ -209,14 +206,14 @@ export function sourceAction({
       if (id === 'threye') {
         art();
         rawInjury = atk * s['attack@ep_damage_ratio'];
-        note = 'One target outside Integrated Strategies.';
+        note = [say('note.threye')];
         break;
       }
       if (id === 'bobb') {
-        field('Burning field tick', 1);
+        field(say('source.burningFieldTick'), 1);
         hit('Arts', s['attack@atk_scale']);
         rawInjury = atk * s['attack@ep_damage_ratio'];
-        note = 'Field only, on a grounded target.';
+        note = [say('note.bobb')];
         break;
       }
       art();
@@ -226,13 +223,13 @@ export function sourceAction({
     case 'mlyss':
       hit('Physical');
       rawInjury = parts.Physical * (m.ep_damage_ratio ?? 0);
-      note = 'Muelsyse herself. The copied operator determines Flowing Shape’s damage.';
+      note = [say('note.mlyss')];
       break;
     case 'skadi2':
       if (slot !== 3) return null;
-      field('True damage aura', 1);
+      field(say('source.trueDamageAura'), 1);
       hit('True', s.atk_scale);
-      note = 'One aura on one enemy. The Seaborn can add a second overlapping damage aura.';
+      note = [say('note.skadi2')];
       break;
     case 'ifrit': {
       const arts = mitigate(atk, 'Arts', { ...t, res: Math.max(0, t.res * (1 + (a.magic_resistance ?? 0))) });
@@ -245,39 +242,39 @@ export function sourceAction({
       const debuffed = { ...t, res: Math.max(0, t.res + (b.magic_resistance ?? 0)) };
       parts.Arts = mitigate(atk + (b.atk_addition ?? 0), 'Arts', debuffed);
       rawInjury = parts.Arts * (m.ep_damage_ratio ?? 0);
-      note = 'Primary hit on an already debuffed enemy. Random Lexical Evolution hits are separate.';
+      note = [say('note.logos')];
       break;
     }
     case 'ebnhlz':
-      trigger('Old Day Remnant', 'detonation');
+      trigger(say('source.oldDayRemnant'), 'detonation');
       hit('Arts', s.atk_scale);
       rawInjury = parts.Arts * (m.ep_damage_ratio ?? 0);
-      note = 'One remnant detonation. Placement and stored charges determine how many connect.';
+      note = [say('note.ebnhlz')];
       break;
     case 'blaze2':
       if (slot === 3) {
         art();
         if (bursting) hit('Elemental', s['attack@atk_scale']);
-        name = 'Ammunition hit';
+        name = say('source.ammunitionHit');
         break;
       }
       if (slot === 2) {
-        field('Burning field tick', 1);
+        field(say('source.burningFieldTick'), 1);
         hit('Arts', s.atk_scale);
         rawInjury = parts.Arts * s.element_damage_scale;
-        note = 'One field on one target, excluding direct attacks.';
+        note = [say('note.blaze2.field')];
         break;
       }
-      field('Ally-centred pulse', s.interval, 'pulse');
+      field(say('source.allyCentredPulse'), s.interval, 'pulse');
       hit('Arts', s.atk_scale);
       rawInjury = parts.Arts * s.element_multiplier;
-      note = 'One target beside the chosen ally. Excludes the separate talent hit on burst entry.';
+      note = [say('note.blaze2.pulse')];
       break;
     case 'mantra':
       if (slot === 3) {
-        trigger('Paralysis overflow', 'trigger');
+        trigger(say('source.paralysisOverflow'), 'trigger');
         hit('Elemental', s.atk_scale);
-        note = 'One excess stack on the target. Requires gaining Paralysis above the skill limit.';
+        note = [say('note.mantra.overflow')];
         break;
       }
       if (slot === 2) {
@@ -288,11 +285,11 @@ export function sourceAction({
           parts.Elemental *= m.damage_scale ?? 1;
           parts.Arts *= m.damage_scale ?? 1;
         }
-        name = 'Primary chain hit';
-        note = 'One target, before jumps.';
+        name = say('source.primaryChainHit');
+        note = [say('note.mantra.chain')];
         break;
       }
-      trigger('Resonance Collapse', 'cast');
+      trigger(say('source.resonanceCollapse'), 'cast');
       hit('Arts', s.atk_scale);
       rawInjury = parts.Arts * s.ep_damage_ratio;
       if (bursting) {
@@ -304,53 +301,48 @@ export function sourceAction({
     case 'cello':
       injuryAmp *= 1 + ((b.ep_damage_scale ?? 1) - 1) * (s.scale_delta_to_one ?? 1);
       if (slot === 1) {
-        trigger('Golden Ecstasy', 'cast');
+        trigger(say('source.goldenEcstasy'), 'cast');
         if (locked) {
-          note = 'The charge is held while the target is in fallout.';
+          note = [say('note.cello.held')];
           break;
         }
         hit('Arts', s.atk_scale);
         rawInjury = atk * s.ep_damage_ratio;
       } else if (slot === 2) {
-        name = 'Requiem Mass attack';
+        name = say('source.requiemMassAttack');
         art();
         rawInjury = atk * s.ep_damage_ratio;
       } else {
-        field(slot === 3 ? 'Liberal Tango aura' : 'Talent aura', 1);
+        field(slot === 3 ? say('source.liberalTangoAura') : say('source.talentAura'), 1);
         rawInjury = atk * (a.ep_damage_ratio ?? 0);
       }
-      note =
-        slot === 1
-          ? 'Burst timing estimates start with full charges and an aura tick at first contact. Casts use the attack interval, with 1 SP/s and no animation lockout. Charges replenish during fallout.'
-          : slot === 2
-            ? 'One target. Timing includes her attacks and aura. Allied hits are excluded.'
-            : 'One aura tick per second while the target stays in range.';
+      note = [say(slot === 1 ? 'note.cello.1' : slot === 2 ? 'note.cello.2' : 'note.cello.aura')];
 
       break;
     case 'yu':
       injuryAmp *= m.ep_damage_scale ?? 1;
       if (slot) {
-        trigger('Retaliation', 'retaliation');
+        trigger(say('source.retaliation'), 'retaliation');
         rawInjury = atk * s.ep_damage_ratio;
       } else {
-        field('Blocked enemy aura', a['yu_t_1[enemy].interval'] ?? 1);
+        field(say('source.blockedEnemyAura'), a['yu_t_1[enemy].interval'] ?? 1);
         hit('Arts', a['yu_t_1[enemy].atk_scale'] ?? 0);
         rawInjury = atk * (a['yu_t_1[enemy].ep_damage_ratio'] ?? 0);
       }
-      note = 'Target is blocked by Yu.';
+      note = [say('note.yu')];
       break;
     case 'thumpy':
       if (slot) {
-        field(slot === 2 ? 'Glue tick' : 'Conveyor tick', s.interval);
+        field(slot === 2 ? say('source.glueTick') : say('source.conveyorTick'), s.interval);
         hit('Physical', s.atk_scale);
       } else hit('Physical');
       rawInjury = atk * (a['ep_damage_ratio[trigger]'] ?? 0);
-      note = 'Unblocked target, zero talent stacks. Secondary hits from other allies are excluded.';
+      note = [say('note.thumpy')];
       break;
     case 'thorns': {
       hit('Physical');
       rawInjury = parts.Physical * (m.ep_damage_ratio ?? 0);
-      note = 'Melee primary strike. Venom ticks and conversion are separate sources.';
+      note = [say('note.thorns')];
       break;
     }
     case 'vvana': {
@@ -359,44 +351,44 @@ export function sourceAction({
       parts.Arts *= 1 + (a.damage_scale_m ?? 0) * factor;
       rawInjury = parts.Arts * (a.ep_damage_ratio_m ?? 0) * factor;
       if (bursting) hit('Elemental', m.ep_damage_ratio ?? 0, slot ? 2 : 1);
-      if (slot) note = 'One attack during the first skill activation.';
+      if (slot) note = [say('note.vvana')];
       break;
     }
     case 'oxi':
       if (slot) {
-        field('Fire wave', s.normal_interval, 'wave');
+        field(say('source.fireWave'), s.normal_interval, 'wave');
         hit(bursting ? 'Elemental' : 'Arts', s.heatwave_atk_scale);
       } else art();
       rawInjury = parts.Arts * (a.ep_damage_ratio ?? 0);
-      note = 'Single lane, zero idle stacks, before overload.';
+      note = [say('note.oxi')];
       break;
     case 'clemnt':
       if (slot === 2) {
-        field('Whirlpool tick', 1);
+        field(say('source.whirlpoolTick'), 1);
         hit('Physical', s['attack@physical_atk_scale']);
         rawInjury = s['attack@water_element'];
       } else {
         hit('Physical', s['attack@atk_scale']);
         rawInjury = parts.Physical * s['attack@ep_damage_ratio'];
       }
-      note = 'Unenhanced hit. Burst-triggered ammunition is a separate event.';
+      note = [say('note.clemnt')];
       break;
     case 'cairn':
-      field(slot ? 'S2 pulse' : 'Blocked enemy aura', 1, slot ? 'pulse' : 'tick');
+      field(slot ? say('source.s2Pulse') : say('source.blockedEnemyAura'), 1, slot ? 'pulse' : 'tick');
       injuryAmp *= m.ep_damage_scale ?? 1;
       if (slot) hit('Arts', s.atk_scale);
       rawInjury = atk * (slot ? s.ep_damage_ratio : (a.ep_damage_ratio ?? 0));
-      note = 'Target is blocked. S2 pulse and talent aura shown individually.';
+      note = [say('note.cairn')];
       break;
     case 'ela':
-      trigger('Grzmot Mine', 'trigger');
-      note = 'Applies crowd control or Fragile. The mine itself deals zero HP damage.';
+      trigger(say('source.grzmotMine'), 'trigger');
+      note = [say('note.ela')];
       break;
     case 'rfrost':
     case 'wulfen':
     case 'doroth':
     case 'robin':
-      trigger('Trap detonation', 'trigger');
+      trigger(say('source.trapDetonation'), 'trigger');
       {
         const target =
           (id === 'doroth' && slot === 1) || (id === 'wulfen' && slot === 2)
@@ -411,27 +403,25 @@ export function sourceAction({
             target,
           );
       }
-      note =
-        'One ground target, one trap, owner ATK at placement. No chained explosions or previous trap stacks.';
+      note = [say('note.trap')];
       if (id === 'rfrost' && slot === 2 && inRange) {
         hit('Physical', s.atk_scale, s.times);
         strikes = 1 + s.times;
-        name = 'Welcome Mat and follow-up shots';
-        note =
-          'The enemy triggers one trap inside Frost’s attack range. Each follow-up shot applies DEF independently.';
+        name = say('source.welcomeMat');
+        note = [say('note.rfrost')];
       }
       break;
     case 'svash2':
-      trigger('Countergambit cast', 'cast');
+      trigger(say('source.countergambitCast'), 'cast');
       hit('Physical', s.atk_scale);
       break;
     case 'phatom':
       if (slot === 2) {
-        trigger('Bloody Opus opening attack', 'attack');
+        trigger(say('source.bloodyOpusOpening'), 'attack');
         hit('Physical');
-        note = 'Full charges on deployment. Each of Phantom’s own attacks spends one charge.';
+        note = [say('note.phatom')];
       } else {
-        trigger('Night Raid on deploy', 'deployment');
+        trigger(say('source.nightRaidOnDeploy'), 'deployment');
         hit('Physical', s.atk_scale);
       }
       break;

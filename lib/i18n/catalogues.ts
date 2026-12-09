@@ -20,6 +20,9 @@ import { FARMING_TEXT } from '@/components/farming/strings';
 import { RECRUITMENT_TEXT } from '@/components/recruitment/strings';
 import { SELECTORS_TEXT } from '@/components/selectors/strings';
 import { MATRIX_TEXT } from '@/components/matrix/strings';
+import { TRENDS_TEXT } from '@/components/trends/strings';
+import { DPS_TEXT } from '@/components/dps/strings';
+import { DPS_MODEL_TEXT } from '@/lib/dps/strings';
 import { sourceHash, textKey, type TextCatalogue } from './siteText';
 
 /**
@@ -30,7 +33,8 @@ import { sourceHash, textKey, type TextCatalogue } from './siteText';
 export const SITE_TEXT: readonly TextCatalogue[] = [
   CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, OPERATOR_TEXT, CCB_TEXT, STRONGHOLD_TEXT, SCHEDULE_TEXT,
   EVENT_TEXT, PULLS_TEXT, GACHA_TEXT, COMMUNITY_TEXT, POLLS_TEXT, TIER_LIST_TEXT, CHART_TEXT, BASE_TEXT,
-  BASE_CALC_TEXT, BASE_LAB_TEXT, PLANNER_TEXT, FARMING_TEXT, RECRUITMENT_TEXT, SELECTORS_TEXT, MATRIX_TEXT];
+  BASE_CALC_TEXT, BASE_LAB_TEXT, PLANNER_TEXT, FARMING_TEXT, RECRUITMENT_TEXT, SELECTORS_TEXT, MATRIX_TEXT, DPS_TEXT,
+  DPS_MODEL_TEXT, TRENDS_TEXT];
 
 export interface SiteMessage { key: string; feature: string; english: string; hash: string }
 

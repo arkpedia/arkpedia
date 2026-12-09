@@ -5,7 +5,7 @@ test('searches the full roster and plots SP-ready recasts on the Damage Timeline
   const add = page.getByRole('combobox', { name: 'Add operator', exact: true });
   await add.fill('Adnachiel');
   const marksman = page.getByRole('option', { name: 'Adnachiel', exact: true });
-  await expect(marksman).toHaveAccessibleDescription('3-star, Marksman');
+  await expect(marksman).toHaveAccessibleDescription('3★, Marksman');
   await expect(marksman.locator('img')).toHaveAttribute('src', /Adnachiel/);
   await expect(marksman.locator('[role="img"][title="Marksman"]')).toBeVisible();
   await add.press('Escape');

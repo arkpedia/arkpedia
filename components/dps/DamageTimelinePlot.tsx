@@ -2,6 +2,7 @@ import type { CSSProperties, RefObject } from 'react';
 import { damageAtTime, openingWindow, type DamageTargetPhase, type DamageTimeline } from '@/lib/dps/damageTimeline';
 import { hpAt, type HealthPoint } from '@/lib/dps/survival';
 import type { Cast } from '@/lib/dps/skillCasts';
+import { useDpsWords } from './words';
 import css from './Dps.module.css';
 
 const formatTick = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
@@ -26,6 +27,8 @@ export default function DamageTimelinePlot({
   phases: DamageTargetPhase[];
   hp: { maxHp: number; points: HealthPoint[] } | null;
 }) {
+  const { t } = useDpsWords();
+  const phaseName = (phase: DamageTargetPhase | undefined) => phase?.defeated ? t('phase.depleted') : phase?.name;
   const left = 62;
   const right = width - (hp ? 49 : 30);
   const top = 38;
@@ -53,7 +56,7 @@ export default function DamageTimelinePlot({
   const sharedCasts = schedules.every(casts => casts.length === schedules[0].length
     && casts.every((cast, i) => cast.start === schedules[0][i].start && cast.end === schedules[0][i].end))
     ? schedules[0] ?? [] : [];
-  const namedPhases = phases.filter((phase, i) => phase.name && phase.name !== phases[i - 1]?.name && phase.name !== 'HP depleted');
+  const namedPhases = phases.filter((phase, i) => phase.name && phase.name !== phases[i - 1]?.name);
   const inspectedPhase = phases.filter(phase => phase.start <= time).at(-1);
   const hpY = (value: number) => bottom - (value / (hp?.maxHp ?? 1)) * (bottom - top);
 
@@ -65,8 +68,7 @@ export default function DamageTimelinePlot({
         '--axis-right': ((width - right) / width) * 100 + '%',
       } as CSSProperties}>
       <svg ref={chart} className={css.plot} viewBox={`0 0 ${width} 261`} role="img"
-        aria-label={hp ? 'Damage per second and enemy HP over time. The dashed HP line uses the right axis.'
-          : 'Damage per second over time. Use the time slider for exact values.'}
+        aria-label={t(hp ? 'timeline.aria.hp' : 'timeline.aria')}
         onPointerDown={event => {
           const svg = event.currentTarget;
           const matrix = svg.getScreenCTM();
@@ -77,12 +79,12 @@ export default function DamageTimelinePlot({
           const position = point.matrixTransform(matrix.inverse());
           inspect(Math.max(0, Math.min(duration, Math.round(((position.x - left) / (right - left)) * duration * 10) / 10)));
         }}>
-        <text x={namedPhases.length ? 12 : left} y="19">DPS</text>
+        <text x={namedPhases.length ? 12 : left} y="19">{t('timeline.axis.dps')}</text>
         {sharedCasts.map(cast => cast.end > cast.start && cast.start < duration && (
           <rect key={cast.start} x={x(cast.start)} y={top} width={x(Math.min(duration, cast.end)) - x(cast.start)}
             height={bottom - top} fill="var(--teal)" fillOpacity=".1" />
         ))}
-        {hp && <text x={width - 12} y="19" textAnchor="end">HP</text>}
+        {hp && <text x={width - 12} y="19" textAnchor="end">{t('timeline.axis.hp')}</text>}
         {phases.map((phase, index) => phase.state === 'invulnerable' && phase.start < duration && (
           <rect key={index} x={x(phase.start)} y={top}
             width={x(Math.min(duration, phases[index + 1]?.start ?? duration)) - x(phase.start)}
@@ -98,7 +100,7 @@ export default function DamageTimelinePlot({
         {[0, duration / 3, duration * 2 / 3, duration].map(s => (
           <text key={s} x={x(s)} y="237" textAnchor="middle">{formatTick.format(s)}</text>
         ))}
-        <text x={(left + right) / 2} y="256" textAnchor="middle">Time (s)</text>
+        <text x={(left + right) / 2} y="256" textAnchor="middle">{t('timeline.axis.time')}</text>
         {namedPhases.map((phase, index) => {
           if (phase.start >= duration) return null;
           const finish = Math.min(duration, namedPhases[index + 1]?.start ?? duration);
@@ -126,11 +128,13 @@ export default function DamageTimelinePlot({
         )}
       </svg>
       <label className={css.probe}>
-        <input type="range" aria-label="Inspect time" aria-valuetext={formatTick.format(time) + ' seconds'
-            + (inspectedPhase?.name ? ', ' + inspectedPhase.name : '')
-            + (hp ? ', ' + formatTick.format(hpAt(hp.points, time)) + ' enemy HP' : '')}
+        <input type="range" aria-label={t('timeline.inspect')} aria-valuetext={[
+            t('timeline.inspect.seconds', { time: formatTick.format(time) }),
+            phaseName(inspectedPhase),
+            hp && t('timeline.inspect.enemyHp', { hp: formatTick.format(hpAt(hp.points, time)) }),
+          ].filter(Boolean).join(', ')}
           min={0} max={duration} step={0.1} value={time} onChange={event => inspect(event.currentTarget.valueAsNumber)} />
-        <output>{formatTick.format(time)} s</output>
+        <output>{t('unit.seconds', { value: formatTick.format(time) })}</output>
       </label>
     </div>
   );
