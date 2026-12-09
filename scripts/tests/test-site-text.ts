@@ -86,27 +86,30 @@ test('every catalogue has its own feature name, and every message an address of 
 test('a folder moved onto the text layer keeps no inline text, and the committed count is real', () => {
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
-  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes',
-    'components/events', 'components/schedule', 'components/pulls', 'components/gacha', 'components/community',
-    'components/base', 'components/planner', 'components/farming', 'components/recruitment', 'components/selectors',
-    'components/matrix', 'components/trends', 'components/dps'];
-    'components/account', 'components/account-import', 'components/friends', 'components/privacy'];
-    'components/music', 'components/music-guesser', 'components/minigames'];
-    'components/skins', 'components/stages', 'components/enemies', 'components/techniques', 'components/story', 'components/site-updates',
-    'components/ui', 'components/survey'];
+  const MOVED = [
+    'components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison',
+    'components/gamemodes', 'components/events', 'components/schedule', 'components/pulls', 'components/gacha',
+    'components/community', 'components/base', 'components/planner', 'components/farming', 'components/recruitment',
+    'components/selectors', 'components/matrix', 'components/trends', 'components/dps', 'components/account',
+    'components/account-import', 'components/friends', 'components/privacy', 'components/music', 'components/music-guesser',
+    'components/minigames', 'components/skins', 'components/stages', 'components/enemies', 'components/techniques',
+    'components/story', 'components/site-updates', 'components/ui', 'components/survey'];
   /** Pages are counted together under `pages`, so a moved page is checked on its own. */
   const MOVED_PAGES = [
     'pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx',
     'pages/reward-tracker.tsx', 'pages/base.tsx', 'pages/optimizer.tsx', 'pages/bases/whole-base-optimizer.tsx',
     'pages/operator-planner.tsx', 'pages/farming.tsx', 'pages/recruitment.tsx', 'pages/recruitment/popout.tsx',
     'pages/selector-tickets.tsx', 'pages/skin-planner.tsx', 'pages/tools/trends.tsx', 'pages/dps-calculator.tsx',
+    'pages/account.tsx', 'pages/friends.tsx', 'pages/friends/profile.tsx', 'pages/privacy.tsx',
+    'pages/cookies.tsx', 'pages/support.tsx', 'pages/skins.tsx', 'pages/whats-new.tsx',
+    'pages/about.tsx', 'pages/stages/content/[id].tsx', 'pages/game-modes/stronghold-protocol/stronghold-companion.tsx', 'pages/techniques.tsx',
+    'pages/synergies.tsx', 'pages/story.tsx', 'pages/story/read.tsx', 'pages/manga.tsx',
+    'pages/world.tsx', 'pages/credits.tsx', 'pages/search.tsx', 'pages/intro.tsx',
+    'pages/404.tsx', 'pages/500.tsx', 'pages/obtain-method.tsx',
     ...['statistics', 'support-units', 'projects'].map(page => `pages/community/${page}.tsx`),
     ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`),
-    'pages/account.tsx', 'pages/friends.tsx', 'pages/friends/profile.tsx', 'pages/privacy.tsx', 'pages/cookies.tsx', 'pages/support.tsx'];
     ...['index', 'discover', '[albumId]'].map(page => `pages/music/${page}.tsx`),
-    ...['index', 'operator-guesser', 'music-guesser', 'stage-guesser', 'recruitment-guesser', 'color-palette'].map(page => `pages/games/${page}.tsx`)];
-    'pages/skins.tsx', 'pages/whats-new.tsx', 'pages/about.tsx', 'pages/stages/content/[id].tsx', 'pages/game-modes/stronghold-protocol/stronghold-companion.tsx', 'pages/techniques.tsx', 'pages/synergies.tsx', 'pages/story.tsx', 'pages/story/read.tsx',
-    'pages/manga.tsx', 'pages/world.tsx', 'pages/credits.tsx', 'pages/search.tsx', 'pages/intro.tsx', 'pages/404.tsx', 'pages/500.tsx', 'pages/obtain-method.tsx',
+    ...['index', 'operator-guesser', 'music-guesser', 'stage-guesser', 'recruitment-guesser', 'color-palette'].map(page => `pages/games/${page}.tsx`),
     ...['twitch', 'videos', 'youtube-live'].map(page => `pages/world/${page}.tsx`),
     ...fs.readdirSync('pages/stages').filter(name => name.endsWith('.tsx')).map(name => `pages/stages/${name}`),
     ...fs.readdirSync('pages/enemies').filter(name => name.endsWith('.tsx')).map(name => `pages/enemies/${name}`),
