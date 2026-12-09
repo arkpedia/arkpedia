@@ -74,6 +74,9 @@ function copyStyles(into: Document) {
   }
 }
 
+/** Why a pop-out did not open: no API in this browser, or the browser refused (its reason). */
+export type PipFailure = { kind: 'unsupported' } | { kind: 'failed'; detail: string };
+
 export function usePipWindow(size: { width: number; height: number }, bodyClassName = 'gm-pipbody') {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [pip, setPip] = useState<Window | null>(null);
@@ -85,18 +88,21 @@ export function usePipWindow(size: { width: number; height: number }, bodyClassN
    * a call that did not come from a real click is rejected. Any of those throw, and an
    * unhandled rejection would leave a button that silently does nothing.
    */
-  const [error, setError] = useState<string | null>(null);
-  const clearError = useCallback(() => setError(null), []);
+  const [failure, setFailure] = useState<PipFailure | null>(null);
+  const clearError = useCallback(() => setFailure(null), []);
+  /* Said in English for a caller with no text of its own; a translated page words `failure`. */
+  const error = failure === null ? null : failure.kind === 'unsupported'
+    ? 'Always-on-top is unavailable in this browser.' : `Could not open the pop-out: ${failure.detail}`;
 
   const close = useCallback(() => { pip?.close(); }, [pip]);
 
   const open = useCallback(async () => {
     const api = (globalThis as WithPip).documentPictureInPicture;
     if (typeof api?.requestWindow !== 'function') {
-      setError('Always-on-top is unavailable in this browser.');
+      setFailure({ kind: 'unsupported' });
       return;
     }
-    setError(null);
+    setFailure(null);
     let w: Window;
     try {
       /* No back-to-tab control. It is the one part of the title bar a page can ask
@@ -105,7 +111,7 @@ export function usePipWindow(size: { width: number; height: number }, bodyClassN
          tab still owns the document: closing that tab still takes this with it. */
       w = await api.requestWindow({ ...size, disallowReturnToOpener: true });
     } catch (e) {
-      setError(`Could not open the pop-out: ${e instanceof Error ? e.message : String(e)}`);
+      setFailure({ kind: 'failed', detail: e instanceof Error ? e.message : String(e) });
       return;
     }
     copyStyles(w.document);
@@ -133,7 +139,7 @@ export function usePipWindow(size: { width: number; height: number }, bodyClassN
   /* The window itself comes back too. The browser draws its title bar and nothing can
      be added to it, but the window is script-resizable, which is enough for a caller
      that wants to shrink it to a strip and grow it again. */
-  return { host, win: pip, open, close, isOpen: !!host, error, clearError };
+  return { host, win: pip, open, close, isOpen: !!host, error, failure, clearError };
 }
 
 /** Puts children in the pip window when there is one, and in place when there is not. */

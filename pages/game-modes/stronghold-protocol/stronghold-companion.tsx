@@ -12,6 +12,8 @@ import { assertPlaybook, buildableAlliances } from '@/lib/gamemodes/strongholdPl
 import { assertOpening } from '@/lib/gamemodes/strongholdOpening';
 import StrongholdCompanion, { type CompanionProps } from '@/components/gamemodes/StrongholdCompanion';
 import { isCompanionPopout } from '@/lib/gamemodes/companionRoute';
+import { STRONGHOLD_TEXT } from '@/components/gamemodes/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 type Props = CompanionProps & { data: StrongholdData };
 
@@ -31,6 +33,7 @@ type Props = CompanionProps & { data: StrongholdData };
  * which never comes here at all: it draws the companion in a window of its own.)
  */
 export default function CompanionPage({ data, picker }: Props) {
+  const text = useSiteText(STRONGHOLD_TEXT);
   /* ?popout=1 strips the site's shell. The class does the hiding, on <body> because
      the nav, the scanbar and the player are drawn by _app, above anything this page
      renders -- and the heading is this page's own, hidden by the same class.
@@ -84,7 +87,7 @@ export default function CompanionPage({ data, picker }: Props) {
 
   return (
     <>
-      <PageMeta title="Stronghold companion" description="A one-screen companion for a Stronghold Protocol run: the enemies you drew, the plan for each alliance you are building, and what your board can already do." path="/gamemodes/stronghold-protocol/stronghold-companion" />
+      <PageMeta title={text('page.metaTitle')} description={text('page.metaDescription')} path="/gamemodes/stronghold-protocol/stronghold-companion" />
 
       {/* gm-co-head / gm-co-page: markup classes, not the body.gm-companionpage the
           rest of this page uses. That one is added by an effect, so anything hung on
@@ -98,13 +101,10 @@ export default function CompanionPage({ data, picker }: Props) {
           on a phone. The eyebrow's crumb is the way back to the reference page. */}
       <header className="gm-co-head">
         <div className="eyebrow">
-          <Link prefetch={false} href="/game-modes/stronghold-protocol">Stronghold Protocol</Link>{' // Run companion'}
+          <Link prefetch={false} href="/game-modes/stronghold-protocol">{text('page.mode')}</Link>{` ${text('page.crumb')}`}
         </div>
-        <h1>Run Companion</h1>
-        <p className="sub">
-          One screen for a run in progress. On a phone this page IS the companion;
-          on a desktop the Stronghold page opens it in a window or a tab of its own.
-        </p>
+        <h1>{text('page.title')}</h1>
+        <p className="sub">{text('page.sub')}</p>
       </header>
 
       <main className="terminal-scene gm-co-page">
@@ -120,11 +120,14 @@ export default function CompanionPage({ data, picker }: Props) {
                   sentence: it laid out as two columns with "On top" stranded in the
                   gap between them. */}
               <span>
-                A tab can&rsquo;t sit above the game. On Chrome or Edge, the Stronghold
-                page&rsquo;s <b>On top</b> button opens one that does &mdash; otherwise
-                keep this on a second screen, or beside a windowed game.
+                {(() => {
+                  /* The button's name in bold where the sentence names it: a marker goes in
+                     as the placeholder and the sentence is cut there. */
+                  const [pre, post] = text('page.ontop', { button: '\u0000' }).split('\u0000');
+                  return <>{pre}<b>{text('launch.onTop')}</b>{post}</>;
+                })()}
               </span>
-              <button type="button" onClick={noteOntop}>OK</button>
+              <button type="button" onClick={noteOntop}>{text('page.ok')}</button>
             </p>
           )}
           <StrongholdCompanion data={data} picker={picker} standalone />
