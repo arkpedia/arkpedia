@@ -124,13 +124,6 @@ export const SKINS_TEXT = defineText('skins', 'Skins', {
   'gallery.until': '{how} · until {date}',
 
   // The Skin Planner.
-  'planner.title': 'Skin Planner',
-  'planner.description': 'Plan the Arknights outfits you want, with their prices, shop windows and the Originite Prime they add up to.',
-  'planner.eyebrow': 'Rhodes Island // Skin Planner',
-  'planner.heading': 'Skin planner',
-  // {link} is the Pull Planner's name, linked.
-  'planner.sub': 'The outfits you want, by the event shop that sells them and when. The {link} sets your OP against the same plan.',
-  'planner.pullPlanner': 'Pull Planner',
   'planner.order.closing': 'Closing soonest',
   'planner.order.opening': 'Opening soonest',
   'planner.opensTomorrow': 'opens tomorrow',

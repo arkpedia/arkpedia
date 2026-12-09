@@ -1,5 +1,5 @@
 {
-  "total": 2423,
+  "total": 2417,
   "byFolder": {
     "components/account": 277,
     "components/account-import": 77,
@@ -16,6 +16,6 @@
     "components/recruitment": 58,
     "components/selectors": 11,
     "components/trends": 148,
-    "pages": 907
+    "pages": 901
   }
 }

@@ -12,9 +12,6 @@ import type { GetStaticProps } from 'next';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import SkinPlanner from '@/components/skins/SkinPlanner';
-import { SKINS_TEXT } from '@/components/skins/strings';
-import { withSlots, slot } from '@/components/pulls/withSlots';
-import { useSiteText } from '@/lib/i18n/useSiteText';
 import { withContentPage } from '@/lib/content/server';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useAccount } from '@/lib/account/accountStore';
@@ -37,7 +34,6 @@ interface Props {
 }
 
 export default function SkinPlannerPage({ catalogue, collections: globalCollections, now }: Props) {
-  const t = useSiteText(SKINS_TEXT);
   const { server, schedule, globalSchedule } = useRegionalTime();
   const collections = useMemo(() => {
     const shops = withAnnouncedSkinShops(globalCollections, catalogue, globalSchedule);
@@ -52,9 +48,9 @@ export default function SkinPlannerPage({ catalogue, collections: globalCollecti
   const [ids, setIds] = useSkinPlan(savedKeys, ownedKeys);
   return (
     <>
-      <PageMeta title={t('planner.title')} description={t('planner.description')} path="/skin-planner" />
-      <PageHeader eyebrow={t('planner.eyebrow')} title={t('planner.heading')}
-        sub={<>{withSlots(t('planner.sub', { link: slot('link') }), { link: <Link prefetch={false} href="/pull-planner">{t('planner.pullPlanner')}</Link> })}</>} />
+      <PageMeta title="Skin Planner" description="Plan the Arknights outfits you want, with their prices, shop windows and the Originite Prime they add up to." path="/skin-planner" />
+      <PageHeader eyebrow="Rhodes Island // Skin Planner" title="Skin planner"
+        sub={<>The outfits you want, by the event shop that sells them and when. The <Link prefetch={false} href="/pull-planner">Pull Planner</Link> sets your OP against the same plan.</>} />
       <main>
         <section className="op-section">
           <SkinPlanner catalogue={catalogue} collections={collections} today={today} now={clock} ids={ids} onChange={setIds} owned={owned} />

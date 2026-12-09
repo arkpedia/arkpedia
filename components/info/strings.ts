@@ -3,8 +3,8 @@ import { defineText } from '@/lib/i18n/siteText';
 /**
  * The site's own pages about itself and its edges: /about, /credits, /search, /intro and the
  * 404 and 500 pages. A credited project's name, a link's address, a licence's own text and a
- * font's copyright line are record text, and the people's names and addresses on /about stay
- * in the page.
+ * font's copyright line are record text; the people's handles and addresses on /about are
+ * placeholders the page fills.
  */
 export const INFO_TEXT = defineText('info', 'About, credits, search and errors', {
   // /about.
@@ -17,6 +17,8 @@ export const INFO_TEXT = defineText('info', 'About, credits, search and errors',
   'about.nav.credits': 'Project & credits',
   'about.nav.contact': 'Contact',
   'about.people': 'The people behind Arkpedia',
+  // {owner} and {maintainer} are the people's handles, {email} an address.
+  'about.team': '{owner} founded and owns Arkpedia. Its current main developer and maintainer is {maintainer}.',
   'about.source': 'Source code and community contributions: {link}.',
   'about.sourceLink': 'arkpedia/arkpedia ↗',
   'about.credits': 'Fan project and credits',
@@ -25,6 +27,8 @@ export const INFO_TEXT = defineText('info', 'About, credits, search and errors',
   'about.licencesLink': 'Credits and licences',
   'about.resource': 'The site is provided as a community resource. Game information and estimates can change; check the game before making purchases or other decisions.',
   'about.contact': 'Contact and privacy',
+  'about.support': 'For website support, privacy requests or rights-holder concerns, contact {maintainer} at {email}. Please do not send passwords, login codes or game tokens.',
+  'about.sponsors': 'For sponsorships and inquiries unrelated to the Arkpedia website, contact {owner} at {email}.',
   'about.privacy': 'Privacy notice',
   'about.cookies': 'Cookies & privacy choices',
 
