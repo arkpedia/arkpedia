@@ -14,7 +14,7 @@ import { translationProblem } from '../../lib/i18n/siteText';
  */
 
 /** Rarity written any way but 6★: spelled out, turned around (★6), or in a language's own word for stars. */
-export const RARITY_IN_ENGLISH = /\b(?:one|two|three|four|five|six)[- ]?(?:star|★)|\b[1-6][- ]stars?\b|★[1-6]/i;
+export const RARITY_IN_ENGLISH = /\b(?:one|two|three|four|five|six)[- ]?(?:star(?!t)|★)|\b[1-6][- ]stars?\b|★[1-6]/i;
 export const RARITY_IN_TRANSLATION = new RegExp([
   '★[1-6]', '[1-6]\\s?성', '[一二三四五六]つ星', '[一二三四五六1-6]\\s?星(?!期)', '\\b[1-6]\\s?étoiles?\\b', '\\b(?:six|cinq|quatre|trois|deux)\\s+étoiles\\b',
   'звёздочн', '[1-6]-звёзд', '\\b[1-6]\\s?(?:sterne?|estrellas?|estrelas?|stelle|sao|bintang)\\b', '\\bbintang\\s?[1-6]\\b', '[1-6]\\s?ดาว', '[1-6]\\s?स्टार',
