@@ -4,7 +4,7 @@ import test from 'node:test';
 // @ts-expect-error Available in the supported Node runtime.
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
-import { siteMessages } from '../../lib/i18n/catalogues';
+import { shippedSiteText, siteMessages } from '../../lib/i18n/catalogues';
 import { applyEdits, editProblem, effectiveMessages, languageProgress, languageRows, plannedEdits, plannedImport, readerPack, textState, translatedShare,
   validLanguage, type StoredTranslation } from '../../lib/i18n/languageModel';
 import { addLanguage, currentMessages, languagesMissing, readAllTranslations, readLanguagePack, readLanguages, readLiveLanguages, readTranslations,
@@ -14,6 +14,18 @@ import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
 import { formatMessage, messagePlaceholders, sourceHash } from '../../lib/i18n/siteText';
 import { draftProblem, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
+import { SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
+
+// The store and the endpoints read the English from public/_site-text/en.json, which
+// generate:public writes. Check's validation job runs npm test before prebuild, so write it here
+// from the catalogues as they are now, whole or not at all (written aside, then renamed in).
+{
+  const destination = `public/${SITE_TEXT_FILE}`;
+  const aside = `${destination}.${process.pid}.tmp`;
+  fs.mkdirSync('public/_site-text', { recursive: true });
+  fs.writeFileSync(aside, `${JSON.stringify(shippedSiteText())}\n`);
+  fs.renameSync(aside, destination);
+}
 
 /** The account database as the store uses it, on the real migrations. */
 function database(migrations = ['0037_navigation_settings', '0043_site_languages']) {
