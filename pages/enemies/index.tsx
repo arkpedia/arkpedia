@@ -16,6 +16,8 @@ import { buildEnemyStatusCandidates, selectEnemyStatusOperators, type EnemyStatu
 import PageHeader from '@/components/ui/PageHeader';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { canonicalUrl } from '@/lib/seo/site';
+import { ENEMIES_TEXT } from '@/components/enemies/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
   /** Enough grid rows to paint immediately. The full 1,585 arrive from
@@ -48,6 +50,7 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
     [statusCandidates, exportedStatusOperators, now],
   );
   const contentUrl = useContentUrl();
+  const t = useSiteText(ENEMIES_TEXT);
   const router = useRouter();
   /* The enemy the address names, else the first: worked out once the router has read the
      address. A static page's first render has no query, even at ?e=<slug>, so reading it
@@ -75,10 +78,10 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
 
   /* The record's own name, once it is known. Every one of these used to share a
      single title -- there were 1,585 URLs and not one of them said what it was. */
-  const title = detail ? `${detail.enemy.name} -- Enemy -- Arkpedia` : 'Enemy handbook -- Arkpedia';
+  const title = detail ? t('page.titleNamed', { name: detail.enemy.name }) : t('page.title');
   const description = detail
-    ? `${detail.enemy.name}: stats, resistances, skills and every stage it appears in.`
-    : 'Every Arknights enemy, with stats, resistances and the stages they appear in.';
+    ? t('page.descriptionNamed', { name: detail.enemy.name })
+    : t('page.description');
   const canonical = canonicalUrl('/enemies');
 
   /**
@@ -128,7 +131,7 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
         <title key="title">{title}</title>
         <meta key="description" name="description" content={description} />
         <link key="canonical" rel="canonical" href={canonical} />
-        <meta key="og:title" property="og:title" content={detail ? `${detail.enemy.name} — Enemies` : 'Enemies'} />
+        <meta key="og:title" property="og:title" content={detail ? t('page.ogTitleNamed', { name: detail.enemy.name }) : t('page.ogTitle')} />
         <meta key="og:description" property="og:description" content={description} />
         <meta key="og:url" property="og:url" content={canonical} />
       </Head>
@@ -136,7 +139,7 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
           an h1, the same shape as the operator roster. There is no breadcrumb: the
           grid beside this IS the handbook, so a link back led to the page you are
           already on. */}
-      <PageHeader eyebrow="Rhodes Island // Threat Assessment" title="Enemy handbook" />
+      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')} />
       {/* Locked to the viewport and sized from its own offset, so the nav can
           change height without this needing a new magic number. Below 900px the
           stylesheet lets the page scroll normally instead. */}
@@ -149,7 +152,7 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
             <EnemyDetailPanel key={detail.enemy.slug} {...detail} statusOperators={statusOperators} />
           ) : (
             <p className="hint enemy-detail-loading">
-              {failed ? 'That enemy could not be loaded.' : 'Loading...'}
+              {failed ? t('page.failed') : t('page.loading')}
             </p>
           )}
         </EnemyBrowser>

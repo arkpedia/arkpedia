@@ -18,6 +18,8 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { OPERATOR_TEXT } from '@/components/operators/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
   operators: RosterOperator[];
@@ -30,13 +32,15 @@ interface Props {
 
 type MainSection = 'limited' | 'standard' | 'kernel' | 'recruitment' | 'welfare';
 
-const MAIN_SECTIONS: { key: MainSection; label: string }[] = [
-  { key: 'limited', label: 'Limited Headhunting' },
-  { key: 'standard', label: 'Standard Headhunting' },
-  { key: 'kernel', label: 'Kernel Headhunting' },
-  { key: 'recruitment', label: 'Pure Recruitment' },
-  { key: 'welfare', label: 'Welfare' },
-];
+/** Each section's label is OPERATOR_TEXT obtainPage.<key>. */
+const MAIN_SECTIONS: MainSection[] = ['limited', 'standard', 'kernel', 'recruitment', 'welfare'];
+/** The welfare sources the roster filter words too (pages/operators/index.tsx); one the
+ *  catalogue does not know is shown as its label. */
+const WELFARE_KEYS: Record<string, keyof typeof OPERATOR_TEXT.messages> = {
+  'Record Restore': 'welfare.record-restore', 'IS, RA, Main Story': 'welfare.modes-story', 'Credit Shop': 'welfare.credit-shop',
+  'Purchase Certificates': 'welfare.purchase-certificates', 'Gold/Blue Certs': 'welfare.gold-blue-certs',
+  'April Fools / Anniversary': 'welfare.april-fools-anniversary', 'Limited': 'welfare.limited',
+};
 
 function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }) {
   const officialNames = useOfficialRecordNames();
@@ -66,8 +70,9 @@ function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }
 
 /** Shows every matching operator at once -- no pagination. */
 function OperatorGrid({ operators, getNote }: { operators: RosterOperator[]; getNote?: (op: RosterOperator) => string | null }) {
+  const text = useSiteText(OPERATOR_TEXT);
   if (operators.length === 0) {
-    return <p className="hint">No operators match this category.</p>;
+    return <p className="hint">{text('obtainPage.none')}</p>;
   }
 
   return (
@@ -87,6 +92,7 @@ function releaseDateValue(op: RosterOperator): number {
 // worked out by lib/gacha/limitedRerunNotes.ts from `now`, in the server's calendar.
 
 export default function ObtainMethodPage({ operators, limitedBannerInfo, celebrationBannerDates, now }: Props) {
+  const text = useSiteText(OPERATOR_TEXT);
   const [activeSection, setActiveSection] = useState<MainSection>('limited');
   const [limitedSubType, setLimitedSubType] = useState<LimitedBannerType | 'all'>('all');
   const [welfareSubType, setWelfareSubType] = useState<string>('all');
@@ -137,35 +143,35 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
 
   return (
     <>
-      <PageMeta title="Obtain Method" description="How each Arknights operator is obtained: headhunting, recruitment, events, the store or welfare." path="/obtain-method" />
+      <PageMeta title={text('obtainPage.title')} description={text('obtainPage.description')} path="/obtain-method" />
 
       {/* Outside <main>, like every page header: nested inside it, the title started
           24px right of the grid it heads. The way back to the roster is the eyebrow's
           crumb rather than a separate button. */}
       <PageHeader
-        eyebrow="Rhodes Island // Obtain method"
-        title="Obtain Method"
-        sub="Every operator, grouped by how they're actually obtained."
+        eyebrow={text('obtainPage.eyebrow')}
+        title={text('obtainPage.heading')}
+        sub={text('obtainPage.sub')}
       />
 
       <main>
         <section className="op-section obtain-method">
           <SegmentedControl<MainSection>
-            label="How they are obtained"
+            label={text('obtainPage.sections')}
             className="obtain-filter-row"
             value={activeSection}
             onChange={setActiveSection}
-            options={MAIN_SECTIONS.map((s) => ({ value: s.key, label: s.label }))}
+            options={MAIN_SECTIONS.map((key) => ({ value: key, label: text(`obtainPage.${key}`) }))}
           />
 
           {activeSection === 'limited' && (
             <>
               <SegmentedControl<LimitedBannerType | 'all'>
-                label="Limited banner type"
+                label={text('obtainPage.limitedType')}
                 className="obtain-filter-row obtain-subfilter-row"
                 value={limitedSubType}
                 onChange={setLimitedSubType}
-                options={[{ value: 'all', label: 'All' }, ...LIMITED_SUBTYPES.map((t) => ({ value: t, label: t }))]}
+                options={[{ value: 'all', label: text('obtainPage.all') }, ...LIMITED_SUBTYPES.map((t) => ({ value: t, label: text(`limited.${t}`) }))]}
               />
               <OperatorGrid
                 operators={limitedList}
@@ -183,11 +189,11 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
           {activeSection === 'welfare' && (
             <>
               <SegmentedControl<string>
-                label="Welfare source"
+                label={text('obtainPage.welfareSource')}
                 className="obtain-filter-row obtain-subfilter-row"
                 value={welfareSubType}
                 onChange={setWelfareSubType}
-                options={[{ value: 'all', label: 'All' }, ...WELFARE_SUBTYPES.map((w) => ({ value: w.label, label: w.label }))]}
+                options={[{ value: 'all', label: text('obtainPage.all') }, ...WELFARE_SUBTYPES.map((w) => ({ value: w.label, label: WELFARE_KEYS[w.label] ? text(WELFARE_KEYS[w.label]) : w.label }))]}
               />
               <OperatorGrid
                 operators={welfareList}

@@ -10,6 +10,8 @@ import SearchInput from '@/components/ui/SearchInput';
 import { searchEnemies } from '@/lib/enemies/enemySearch';
 import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtualRows';
 import { fetchAsset } from '@/lib/assets/assetRetry';
+import { ENEMIES_TEXT } from '@/components/enemies/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /**
  * Enemy icons skip Next's image optimizer.
@@ -45,16 +47,11 @@ function mobileNavHeight(): number {
   return bar ? Math.round(bar.getBoundingClientRect().height) : 0;
 }
 
-/** The grade tabs the game shows above its grid. Leader is our Boss rank. */
-const TYPE_TABS = [
-  { key: 'all', label: 'All' },
-  /* Normal is the biggest rank of the three (737 of 1,585) and was the only
-     one with no tab -- "everything that is not Elite or Leader" was a filter
-     you could see the shape of but not ask for. */
-  { key: 'Normal', label: 'Normal' },
-  { key: 'Elite', label: 'Elite' },
-  { key: 'Boss', label: 'Leader' },
-] as const;
+/** The grade tabs the game shows above its grid. Leader is our Boss rank (ENEMIES_TEXT
+ *  rank.Boss). Normal is the biggest rank of the three (737 of 1,585) and was the only one
+ *  with no tab -- "everything that is not Elite or Leader" was a filter you could see the
+ *  shape of but not ask for. */
+const TYPE_TABS = ['all', 'Normal', 'Elite', 'Boss'] as const;
 
 function enemyGridLayout(element: HTMLDivElement): VirtualRowLayout {
   const grid = element.querySelector<HTMLElement>('.enemy-grid');
@@ -89,14 +86,7 @@ const RACE_ORDER = [
   'Apparition', 'Machina', 'Wild Beast', 'Collapsal', 'Originium Creation',
 ];
 
-const SORTS: { key: SortField; label: string }[] = [
-  { key: 'handbook', label: 'No.' },
-  { key: 'name', label: 'Name' },
-  { key: 'hp', label: 'HP' },
-  { key: 'atk', label: 'ATK' },
-  { key: 'def', label: 'DEF' },
-  { key: 'res', label: 'RES' },
-];
+const SORTS: SortField[] = ['handbook', 'name', 'hp', 'atk', 'def', 'res'];
 
 export interface Filters {
   search: string;
@@ -123,6 +113,7 @@ interface Props {
 
 export default function EnemyBrowser({ seed, contents, selectedSlug, children }: Props) {
   const contentUrl = useContentUrl();
+  const t = useSiteText(ENEMIES_TEXT);
   // The whole index is fetched once rather than shipped with all 1,585 pages:
   // 509KB per page is not a grid. Until it lands, the seed rows stand in.
   const [all, setAll] = useState<EnemySummary[] | null>(null);
@@ -297,26 +288,26 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
       <div className="enemy-frame-head">
         {/* The site's .filter-chip (32px, 36 on a phone, the control border at rest).
             Not a SegmentedControl: pressing the current sort turns its direction. */}
-        <span className="enemy-frame-sorts" role="group" aria-label="Sort by">
+        <span className="enemy-frame-sorts" role="group" aria-label={t('browser.sortBy')}>
           {SORTS.map((s) => (
             <button
-              key={s.key}
+              key={s}
               type="button"
               className="filter-chip enemy-sort"
-              aria-pressed={sortField === s.key}
-              onClick={() => pickSort(s.key)}
+              aria-pressed={sortField === s}
+              onClick={() => pickSort(s)}
             >
-              {s.label}
-              {sortField === s.key && <span aria-hidden="true">{sortDir === 'asc' ? ' ↑' : ' ↓'}</span>}
+              {t(`sort.${s}`)}
+              {sortField === s && <span aria-hidden="true">{sortDir === 'asc' ? ' ↑' : ' ↓'}</span>}
             </button>
           ))}
         </span>
         <SegmentedControl
           className="enemy-frame-tabs"
-          label="Rank"
+          label={t('browser.rank')}
           value={filters.type}
           onChange={(type) => set('type', type)}
-          options={TYPE_TABS.map((t) => ({ value: t.key, label: t.label }))}
+          options={TYPE_TABS.map((rank) => ({ value: rank, label: t(`rank.${rank}`) }))}
         />
         <span className="enemy-filter-actions" ref={filterActionsRef}>
           <button
@@ -325,13 +316,13 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
             aria-expanded={narrowed ? undefined : filtersOpen}
             onClick={narrowed ? clearNarrowing : () => setFiltersOpen((value) => !value)}
           >
-            {narrowed ? 'Clear' : 'Filter'}
+            {t(narrowed ? 'browser.clear' : 'browser.filter')}
           </button>
           {narrowed && (
             <button
               type="button"
               className={`filter-chip enemy-filter-btn enemy-filter-edit${filtersOpen ? ' active' : ''}`}
-              aria-label="Adjust filters"
+              aria-label={t('browser.adjust')}
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((value) => !value)}
             >
@@ -360,7 +351,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
       </div>
 
       <div className="enemy-frame-body">
-        <div className="enemy-grid-pane" ref={scrollerRef} tabIndex={0} aria-label="Enemy list">
+        <div className="enemy-grid-pane" ref={scrollerRef} tabIndex={0} aria-label={t('browser.list')}>
           <div className="enemy-grid" style={{ paddingTop: virtual.before, paddingBottom: virtual.after }}>
             {shown.slice(virtual.firstIndex, virtual.lastIndex).map((e) => (
               <Link prefetch={false}
@@ -412,7 +403,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
               </Link>
             ))}
           </div>
-          {shown.length === 0 && <p className="hint enemy-grid-empty">Nothing matches those filters.</p>}
+          {shown.length === 0 && <p className="hint enemy-grid-empty">{t('browser.none')}</p>}
         </div>
 
         <div className="enemy-detail-pane" ref={detailRef}>
@@ -435,6 +426,7 @@ function EnemyFilterPanel({
   onClose: () => void;
   shown: number;
 }) {
+  const t = useSiteText(ENEMIES_TEXT);
   const group = (
     label: string,
     key: keyof Filters,
@@ -464,32 +456,32 @@ function EnemyFilterPanel({
   return (
     <div className="enemy-filters">
       <div className="enemy-filters-head">
-        <h3 className="enemy-section-head">Filters</h3>
-        <span className="hint">{shown} matching</span>
+        <h3 className="enemy-section-head">{t('filters.title')}</h3>
+        <span className="hint">{t('filters.matching', { count: shown })}</span>
       </div>
       <SearchInput
         className="enemy-filter-search"
-        label="Search enemies"
-        placeholder="Name, code, chapter, event, trait..."
+        label={t('filters.search')}
+        placeholder={t('filters.searchPlaceholder')}
         value={filters.search}
         onChange={(search) => set('search', search)}
       />
-      {group('Race', 'race', [
+      {group(t('filters.race'), 'race', [
         ...races.map((r) => ({ value: r, label: r })),
         // The 937 records upstream leaves unclassified; the game calls this Other.
-        { value: 'none', label: 'Other' },
+        { value: 'none', label: t('filters.raceOther') },
       ])}
-      {group('Location', 'movement', [
+      {group(t('filters.location'), 'movement', [
         { value: 'Ground', label: 'Ground' },
         { value: 'Flying', label: 'Flying' },
       ])}
-      {group('Attack Pattern', 'position', [
+      {group(t('filters.attackPattern'), 'position', [
         { value: 'Melee', label: 'Melee' },
         { value: 'Ranged', label: 'Ranged' },
         // The game's panel has no chip for this; 91 enemies genuinely do both.
         { value: 'Melee and Ranged', label: 'Melee and Ranged' },
       ])}
-      {group('Damage Type', 'damage', [
+      {group(t('filters.damageType'), 'damage', [
         { value: 'Physical', label: 'Physical' },
         { value: 'Arts', label: 'Arts' },
         { value: 'Healing', label: 'Healing' },
@@ -497,7 +489,7 @@ function EnemyFilterPanel({
         { value: 'No Damage', label: 'No Damage' },
       ])}
       <div className="enemy-filter-group">
-        <h4 className="enemy-section-head">Appears in</h4>
+        <h4 className="enemy-section-head">{t('filters.appearsIn')}</h4>
         {/* The same picker the Appearances list uses. It was a native <select>,
             which the OS draws in the system font: no teal shorthand and one grouping
             level at most. Two panels on
@@ -506,14 +498,14 @@ function EnemyFilterPanel({
           options={contentOptions}
           value={filters.content}
           onChange={(id) => set('content', id)}
-          anyOption={{ id: 'all', name: 'Any content', count: contentTotal }}
-          ariaLabel="Appears in"
+          anyOption={{ id: 'all', name: t('filters.anyContent'), count: contentTotal }}
+          ariaLabel={t('filters.appearsIn')}
           searchable
         />
       </div>
       <div className="enemy-filters-foot">
         {/* Reset used to sit here too; it would now say the same thing as Clear above. */}
-        <button type="button" className="primary" onClick={onClose}>Show {shown}</button>
+        <button type="button" className="primary" onClick={onClose}>{t('filters.show', { count: shown })}</button>
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { KIND_LABELS, ContentKind } from '@/lib/enemies/enemyTypes';
+import { ContentKind } from '@/lib/enemies/enemyTypes';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 
 /** One piece of content that can be selected in an appearance filter. */
@@ -38,6 +40,7 @@ interface Props {
 export default function ContentPicker({
   options, value, onChange, anyOption, ariaLabel, searchable = false,
 }: Props) {
+  const t = useSiteText(COMMON_TEXT);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [search, setSearch] = useState('');
@@ -206,8 +209,8 @@ export default function ContentPicker({
                 aria-controls={listId}
                 aria-activedescendant={rows[active] ? `${listId}-option-${active}` : undefined}
                 className="enemy-appear-search"
-                aria-label="Find event"
-                placeholder="Find event by name or code..."
+                aria-label={t('picker.find')}
+                placeholder={t('picker.findPlaceholder')}
                 value={search}
                 onChange={(event) => { setSearch(event.target.value); setActive(0); }}
                 onKeyDown={onKeyDown}
@@ -217,10 +220,10 @@ export default function ContentPicker({
           <div id={listId} role={searchable ? 'listbox' : undefined} aria-label={searchable ? ariaLabel : undefined}>
             {/* Above the group headings and outside them: it belongs to no kind. */}
             {anyOption && !search.trim() && optionRow({ ...anyOption, label: null })}
-            {rows.length === 0 && <p className="enemy-appear-empty">No matching events</p>}
+            {rows.length === 0 && <p className="enemy-appear-empty">{t('picker.none')}</p>}
             {groups.map((group) => (
               <div key={group.kind + group.items[0].id} className="enemy-appear-list-group">
-                <div className="enemy-appear-list-head">{KIND_LABELS[group.kind]}</div>
+                <div className="enemy-appear-list-head">{t(`contentKind.${group.kind}`)}</div>
                 {group.items.map(optionRow)}
               </div>
             ))}

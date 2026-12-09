@@ -16,6 +16,8 @@ import { followPlacement } from '@/lib/skins/particleGeometry';
 import { ACTION_END, MODEL_SEED, ParticleDirector } from '@/lib/skins/particleSim';
 import { createLayerRenderer, type LayerRenderer } from './dynamicLayerRenderer';
 import { createParticleRenderer, type ParticleRenderer } from './particleRenderer';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SKINS_TEXT } from './strings';
 
 /*
  * One animated artwork (a dynamic illustration), drawn with the official Spine 3.8 runtime into
@@ -67,8 +69,11 @@ export type DynamicArtworkStatus =
   /** The first frame is on the canvas: the still picture can step aside. `sound`: the outfit's
    *  entrance has a soundtrack (the view then offers a Sound switch). */
   | { kind: 'ready'; animations: string[]; labels: Record<string, string>; sound: boolean;
+      /** A voice line with no title of its own, by animation: its number, which the view words. */
+      dialogues: Record<string, number>;
       voiceLanguages: { value: string; label: string }[]; voiceLanguage: string | null }
-  | { kind: 'error'; message: string };
+  /** Why the animated art cannot be shown, which the view words. */
+  | { kind: 'error'; reason: 'webgl' | 'load' };
 
 interface Props {
   /** The model.json URL, from the page's pointer (data/dynamic-art.json). */
@@ -364,8 +369,12 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
       || voicePack.voices.some(voice => voiceAnimation(voice.id) === name));
     let names = availableNames();
     const reportReady = () => options.onReady({ kind: 'ready', animations: names,
-      labels: Object.fromEntries((model.playback?.voiceActions ?? []).map((action, i) => [voiceAnimation(action.id),
-        voicePack?.voices.find(voice => voice.id === action.id)?.title ?? `Dialogue ${i + 1}`])),
+      labels: Object.fromEntries((model.playback?.voiceActions ?? []).flatMap(action => {
+        const title = voicePack?.voices.find(voice => voice.id === action.id)?.title;
+        return title === undefined ? [] : [[voiceAnimation(action.id), title]];
+      })),
+      dialogues: Object.fromEntries((model.playback?.voiceActions ?? []).flatMap((action, i) =>
+        voicePack?.voices.find(voice => voice.id === action.id)?.title === undefined ? [[voiceAnimation(action.id), i + 1]] : [])),
       sound: !!audio || !!voicePack,
       voiceLanguages: files.voicePacks.map(pack => ({ value: pack.id, label: pack.label })),
       voiceLanguage: voicePack?.id ?? null,
@@ -759,6 +768,7 @@ function createPlayer(spine: SpineRuntime, host: HTMLElement, files: Awaited<Ret
 }
 
 export default function DynamicArtwork({ model, poster, label, transform, scale, request, sound, volume, voiceOperator, voiceLanguage, onStatus, onPlaying }: Props) {
+  const t = useSiteText(SKINS_TEXT);
   const resolveVoiceUrl = useContentUrl();
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<Player | null>(null);
@@ -806,7 +816,7 @@ export default function DynamicArtwork({ model, poster, label, transform, scale,
       if (controller.signal.aborted) return;
       console.warn('[dynamic art]', model, error);
       const webgl = error instanceof Error && /WebGL/.test(error.message);
-      handlers.current.onStatus({ kind: 'error', message: webgl ? 'This browser cannot draw the animated art.' : 'The animated art could not be loaded.' });
+      handlers.current.onStatus({ kind: 'error', reason: webgl ? 'webgl' : 'load' });
     });
     return () => {
       controller.abort();
@@ -850,7 +860,7 @@ export default function DynamicArtwork({ model, poster, label, transform, scale,
   }
 
   return (
-    <div ref={hostRef} className="skin-zoom-canvas" role="img" aria-label={`${label}, animated`} style={{ transform }}
+    <div ref={hostRef} className="skin-zoom-canvas" role="img" aria-label={t('zoom.animatedLabel', { name: label })} style={{ transform }}
       onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { tap.current = null; }} />
   );
 }

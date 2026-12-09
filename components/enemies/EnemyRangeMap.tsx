@@ -1,4 +1,6 @@
 import Image from '@/components/content/ContentImage';
+import { ENEMIES_TEXT } from '@/components/enemies/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /**
  * An enemy's attack range, drawn the way the game measures it: a tile grid with the
@@ -65,13 +67,11 @@ export default function EnemyRangeMap({
   icon: string | null;
   name: string;
 }) {
+  const t = useSiteText(ENEMIES_TEXT);
   if (radius >= UNBOUNDED_AT) {
     return (
       <div className="enemy-range">
-        <p className="hint enemy-range-note">
-          Range {radius} — the whole field. Gamedata uses a figure this large for an
-          enemy with no practical limit, so there is nothing to draw to scale.
-        </p>
+        <p className="hint enemy-range-note">{t('range.unbounded', { radius })}</p>
       </div>
     );
   }

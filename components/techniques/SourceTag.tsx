@@ -1,4 +1,6 @@
 import Image from '@/components/content/ContentImage';
+import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
+import { TECHNIQUES_TEXT } from './strings';
 
 /** Where a technique or synergy comes from on an operator: a badge of either page. */
 export interface SourceBadge {
@@ -20,23 +22,24 @@ export function sourceKind(badge: SourceBadge): SourceKind {
 }
 
 /** "S2 · Skill name", "Talent 1", "Trait", "Module DEA-Y (Stage 3)". */
-export function sourceName(badge: SourceBadge): string {
+function sourceName(badge: SourceBadge, t: SiteText<typeof TECHNIQUES_TEXT.messages>): string {
   const kind = sourceKind(badge);
-  if (kind === 'skill') return badge.skillNumber ? `S${badge.skillNumber} · ${badge.label}` : badge.label;
-  if (kind === 'talent') return `Talent ${badge.talentLabel!.slice(1)}`;
-  if (kind === 'trait') return 'Trait';
+  if (kind === 'skill') return badge.skillNumber ? t('source.skillNamed', { number: badge.skillNumber, name: badge.label }) : badge.label;
+  if (kind === 'talent') return t('source.talentNumbered', { number: badge.talentLabel!.slice(1) });
+  if (kind === 'trait') return t('source.traitName');
   return badge.label;
 }
 
 /** The skill's icon, or the talent's, trait's or module's short label, then its name. */
 export default function SourceTag({ badge }: { badge: SourceBadge }) {
   const kind = sourceKind(badge);
+  const t = useSiteText(TECHNIQUES_TEXT);
   return (
     <span className="technique-source-tag">
       {kind === 'skill' && badge.skillIconPath
         ? <Image className="technique-source-icon" src={badge.skillIconPath} alt="" width={22} height={22} />
-        : <span className="technique-source-chip" aria-hidden="true">{kind === 'skill' ? 'S' : kind === 'trait' ? 'TR' : badge.talentLabel}</span>}
-      <span className="technique-source-name">{sourceName(badge)}</span>
+        : <span className="technique-source-chip" aria-hidden="true">{kind === 'skill' ? 'S' : kind === 'trait' ? t('source.traitChip') : badge.talentLabel}</span>}
+      <span className="technique-source-name">{sourceName(badge, t)}</span>
     </span>
   );
 }

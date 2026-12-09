@@ -16,8 +16,10 @@ import {
   EnemySkill,
   EnemyStageAppearance,
   EnemyTalent,
-  KIND_LABELS,
 } from '@/lib/enemies/enemyTypes';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { ENEMIES_TEXT } from '@/components/enemies/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /**
  * One enemy's whole record, drawn the way the handbook draws it.
@@ -127,9 +129,9 @@ function FormattedGameText({ text }: { text: string }) {
  * reads as English, numbered where it does not. Never invented into a name
  * the game doesn't use; the raw handle is still shown next to it.
  */
-function prettyKey(key: string | null, index: number, word: string): string {
+function prettyKey(key: string | null, index: number, numbered: (n: number) => string): string {
   const s = String(key ?? '');
-  if (!s || /^\d+$/.test(s)) return `${word} ${index + 1}`;
+  if (!s || /^\d+$/.test(s)) return numbered(index + 1);
   return s
     .replace(/[_-]+/g, ' ')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -191,7 +193,9 @@ function ModuleList({
   /** Rendered under the heading's rule -- the SP pool, for skills. */
   note?: React.ReactNode;
 }) {
+  const t = useSiteText(ENEMIES_TEXT);
   if (!entries.length) return null;
+  const numbered = (number: number) => t(word === 'Skill' ? 'detail.skill' : 'detail.talent', { number });
   return (
     <section className="enemy-section">
       <h3 className="enemy-section-head">{title}</h3>
@@ -203,29 +207,29 @@ function ModuleList({
             <div className="enemy-mod" key={`${m.key}-${i}`}>
               <div className="enemy-mod-head">
                 <span className="enemy-mod-name">
-                  {prettyKey(m.key, i, word)}
+                  {prettyKey(m.key, i, numbered)}
                   {m.key && !/^\d+$/.test(String(m.key)) && <code>{m.key}</code>}
                 </span>
                 {skill && (
                   <span className="enemy-mod-meta">
                     {skill.cooldown != null && (
                       <span className="enemy-kv">
-                        <span>CD</span> {num(skill.cooldown)}s
+                        <span>{t('detail.cooldown')}</span> {num(skill.cooldown)}s
                       </span>
                     )}
                     {skill.initial_cooldown != null && (
                       <span className="enemy-kv">
-                        <span>FIRST</span> {num(skill.initial_cooldown)}s
+                        <span>{t('detail.first')}</span> {num(skill.initial_cooldown)}s
                       </span>
                     )}
                     {!!skill.sp_cost && (
                       <span className="enemy-kv">
-                        <span>SP</span> {skill.sp_cost}
+                        <span>{t('detail.sp')}</span> {skill.sp_cost}
                       </span>
                     )}
                     {!!skill.priority && (
                       <span className="enemy-kv">
-                        <span>PRIO</span> {skill.priority}
+                        <span>{t('detail.priority')}</span> {skill.priority}
                       </span>
                     )}
                   </span>
@@ -279,6 +283,8 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
 }) {
   const fieldedIndex = fieldedLevel == null ? -1 : enemy.levels.findIndex((lv) => lv.level === fieldedLevel);
   const fixedLevel = fieldedIndex >= 0;
+  const t = useSiteText(ENEMIES_TEXT);
+  const common = useSiteText(COMMON_TEXT);
   const [levelIndex, setLevelIndex] = useState(fixedLevel ? fieldedIndex : 0);
   const [tab, setTab] = useState<DetailTab>('resistances');
   /* The tabs below swap content of very different heights (nine immunity rows against
@@ -457,9 +463,9 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
      as well as the name, so typing "EP" finds the episodes. */
   const options: AppearanceOption[] = useMemo(
     () => appearances.map(({ kind, id, label, name }) => ({
-      value: id, label: label ? `${label} ${name}` : name, group: KIND_LABELS[kind], code: label, name,
+      value: id, label: label ? `${label} ${name}` : name, group: common(`contentKind.${kind}`), code: label, name,
     })),
-    [appearances]
+    [appearances, common]
   );
 
   // Four records carry a single "-" ability, which is upstream's placeholder
@@ -483,10 +489,10 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
   const hasRange = rangeRadius != null && Number.isFinite(rangeRadius) && rangeRadius > 0;
 
   const tabs: { key: DetailTab; label: string }[] = [
-    { key: 'resistances', label: 'Resistances' },
-    ...(hasRange ? [{ key: 'range' as DetailTab, label: 'Range' }] : []),
-    ...(abilityCount ? [{ key: 'abilities' as DetailTab, label: 'Abilities' }] : []),
-    ...(appearances.length ? [{ key: 'stages' as DetailTab, label: 'Stages' }] : []),
+    { key: 'resistances', label: t('tab.resistances') },
+    ...(hasRange ? [{ key: 'range' as DetailTab, label: t('tab.range') }] : []),
+    ...(abilityCount ? [{ key: 'abilities' as DetailTab, label: t('tab.abilities') }] : []),
+    ...(appearances.length ? [{ key: 'stages' as DetailTab, label: t('tab.stages') }] : []),
   ];
   // Kept as a backstop even though the tab resets above: an enemy with no abilities
   // and no appearances has neither tab, so a stale key would render an empty pane.
@@ -529,10 +535,10 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                 {enemy.levels.length > 1 && !fixedLevel && (
                   <SegmentedControl
                     className="enemy-level-tabs"
-                    label="Stat level"
+                    label={t('detail.level')}
                     value={levelIndex}
                     onChange={setLevelIndex}
-                    options={enemy.levels.map((lv, i) => ({ value: i, label: `Lv ${lv.level}` }))}
+                    options={enemy.levels.map((lv, i) => ({ value: i, label: t('detail.levelOption', { level: lv.level }) }))}
                   />
                 )}
               </span>
@@ -546,15 +552,15 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                     while taunt only appears when it is not the 0 everything else
                     fights at, which is 83 of the 1,784 level rows. */}
                 {Number(tauntLevel) !== 0 && (
-                  <span className="enemy-attack-badge" title="Targeting priority: higher is attacked first">
+                  <span className="enemy-attack-badge" title={t('detail.tauntTitle')}>
                     <span className="enemy-stat-icon">{STAT_ICONS.taunt}</span>
-                    Taunt {Number(tauntLevel)}
+                    {t('detail.taunt', { level: Number(tauntLevel) })}
                   </span>
                 )}
                 {unblockable && (
-                  <span className="enemy-attack-badge is-unblockable" title="No operator can block this enemy">
+                  <span className="enemy-attack-badge is-unblockable" title={t('detail.unblockableTitle')}>
                     <span className="enemy-stat-icon">{STAT_ICONS.block_none}</span>
-                    Unblockable
+                    {t('detail.unblockable')}
                   </span>
                 )}
                 {blockRequired != null && (
@@ -562,12 +568,12 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                     className="enemy-attack-badge"
                     title={
                     blockRequired === 1
-                      ? 'Any operator with Block can hold it'
-                      : `Only an operator with ${blockRequired} or more Block can hold it`
+                      ? t('detail.blockAny')
+                      : t('detail.blockAtLeast', { count: blockRequired })
                   }
                   >
                     <span className="enemy-stat-icon">{STAT_ICONS.block}</span>
-                    Block {blockRequired}
+                    {t('detail.block', { count: blockRequired })}
                   </span>
                 )}
                   {/* Down here rather than beside the name: this line has room to spare
@@ -576,8 +582,8 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                   className={`enemy-lifepoints${lifeCost === 0 ? ' is-free' : ''}`}
                   title={
                     lifeCost === 0
-                      ? 'Costs no life points if it reaches the objective'
-                      : `Costs ${lifeCost} life ${lifeCost === 1 ? 'point' : 'points'} if it reaches the objective`
+                      ? t('detail.lifeFree')
+                      : t('detail.lifeCost', { count: lifeCost })
                   }
                 >
                   <span className="enemy-stat-icon">{STAT_ICONS.life_cost}</span>
@@ -607,7 +613,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
             </div>
             <div className="enemy-art-stat">
               <span className="enemy-stat-icon">{STAT_ICONS.weight}</span>
-              <span className="enemy-stat-label">Weight</span>
+              <span className="enemy-stat-label">{t('detail.weight')}</span>
               <span className="enemy-stat-value">{num(s.weight)}</span>
             </div>
 
@@ -617,7 +623,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
               not attack_interval, which is seconds and has no grade; that one is
               kept below with the other figures the handbook leaves out. */}
           <div className="enemy-stats">
-            <StatCell icon="hp" label="HP" value={num(s.hp)} grade={g.hp} />
+            <StatCell icon="hp" label={t('stat.hp')} value={num(s.hp)} grade={g.hp} />
             {/* Broken explicitly, not left to wrap. Where these two land depended on
                 the width of the figure beside them -- "0.5" leaves more room than
                 "0.85" -- so they were one line on some enemies and two on others, and
@@ -625,26 +631,26 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                 one height, so the grid is the same shape on all 1,585. */}
             <StatCell
               icon="move_speed"
-              label={<>Movement<br />Speed</>}
+              label={<>{t('stat.moveSpeed1')}<br />{t('stat.moveSpeed2')}</>}
               value={num(s.move_speed)}
               grade={g.move_speed}
             />
-            <StatCell icon="atk" label="ATK" value={num(s.atk)} grade={g.atk} />
+            <StatCell icon="atk" label={t('stat.atk')} value={num(s.atk)} grade={g.atk} />
             {/* The interval in seconds, not the 100% the game prints: the percentage
                 is a multiplier against a baseline the page never shows, so it read as
                 a constant on nearly every enemy. The grade is still ASPD's own. */}
             <StatCell
               icon="attack_speed"
-              label={<>Attack<br />Interval</>}
+              label={<>{t('stat.attackInterval1')}<br />{t('stat.attackInterval2')}</>}
               value={s.attack_interval == null ? DASH : `${num(s.attack_interval)}s`}
               grade={g.attack_speed}
             />
-            <StatCell icon="def" label="DEF" value={num(s.def)} grade={g.def} />
-            <StatCell icon="elemental_res" label="Elemental RES" value={pct(s.elemental_res)} grade={g.elemental_res} />
-            <StatCell icon="res" label="RES" value={pct(s.res)} grade={g.res} />
+            <StatCell icon="def" label={t('stat.def')} value={num(s.def)} grade={g.def} />
+            <StatCell icon="elemental_res" label={t('stat.elementalRes')} value={pct(s.elemental_res)} grade={g.elemental_res} />
+            <StatCell icon="res" label={t('stat.res')} value={pct(s.res)} grade={g.res} />
             <StatCell
               icon="elemental_damage_res"
-              label="Effect Res"
+              label={t('stat.effectRes')}
               value={pct(s.elemental_damage_res)}
               grade={g.elemental_damage_res}
             />
@@ -654,7 +660,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
             four-line description. Open by choice, closed by default. */}
         {enemy.flavour_text && (
           <details className="enemy-flavour-drop">
-            <summary className="enemy-section-head">Description</summary>
+            <summary className="enemy-section-head">{t('detail.description')}</summary>
             <p className="enemy-flavour">
               <FormattedGameText text={enemy.flavour_text} />
             </p>
@@ -666,7 +672,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
             so you always know whose numbers these are. */}
         <Tabs
           className="enemy-tabs"
-          label="Show"
+          label={t('tab.show')}
           id={`enemy-${enemy.slug}`}
           value={activeTab ?? 'resistances'}
           onChange={next => { tabHold.capture(); setTab(next); }}
@@ -683,7 +689,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                 "can I stun it" is answered by absence, and a list of immunities alone
                 leaves you inferring that from what is missing. The status list is
                 fixed, so every enemy answers for all nine. */}
-            <h3 className="enemy-section-head">Status immunity</h3>
+            <h3 className="enemy-section-head">{t('detail.immunity')}</h3>
             <div className="enemy-resist-grid">
               {ENEMY_STATUSES.map((st) => {
                 const moot = st === 'Silence' && silenceIsMoot;
@@ -692,7 +698,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                     <span className="enemy-resist-mark" aria-hidden="true">{immune ? '\u2715' : '\u2713'}</span>
                     <span className="enemy-resist-name">{st}</span>
                     <span className="enemy-resist-verdict">
-                      {moot ? 'No effect' : immune ? 'Immune' : 'Vulnerable'}
+                      {t(moot ? 'detail.noEffect' : immune ? 'detail.immune' : 'detail.vulnerable')}
                     </span>
                   </div>;
                 const operators = statusOperators[st];
@@ -707,8 +713,8 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
         {activeTab === 'range' && hasRange && (
           <section className="enemy-section">
             <h3 className="enemy-section-head">
-              Attack range
-              <span className="enemy-section-aside">{rangeRadius} tiles</span>
+              {t('detail.range')}
+              <span className="enemy-section-aside">{t('detail.rangeTiles', { radius: rangeRadius! })}</span>
             </h3>
             <EnemyRangeMap radius={rangeRadius!} icon={enemy.icon} name={enemy.name} />
           </section>
@@ -718,7 +724,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
           <>
         {abilities.length > 0 && (
           <section className="enemy-section">
-            <h3 className="enemy-section-head">Abilities</h3>
+            <h3 className="enemy-section-head">{t('detail.abilities')}</h3>
             {/* format:'silence' is upstream's own flag for an ability that Silence
                 switches off, and the game marks those with a crossed-blades X. It
                 was being dropped: 217 abilities across the dataset carry it, and
@@ -737,7 +743,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                   }
                 >
                   {a.format === 'silence' && (
-                    <span className="enemy-silence-mark" title="Silence switches this off">
+                    <span className="enemy-silence-mark" title={t('detail.silence')}>
                       {STAT_ICONS.silence}
                     </span>
                   )}
@@ -753,14 +759,14 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
              fills at -- and it goes through ModuleList's note so it lands under the
              heading's rule instead of above the heading. */
           <ModuleList
-            title="Skills"
+            title={t('detail.skills')}
             entries={level.skills}
             word="Skill"
             referenced={referenced}
             note={
               level.sp ? (
                 <p className="hint enemy-sp">
-                  <span className="enemy-stat-label">SP</span> {num(level.sp.initial)}/{num(level.sp.max)}
+                  <span className="enemy-stat-label">{t('detail.sp')}</span> {num(level.sp.initial)}/{num(level.sp.max)}
                   {level.sp.recovery && ` · ${level.sp.recovery}`}
                   {level.sp.increment != null && ` · +${num(level.sp.increment)}`}
                 </p>
@@ -769,7 +775,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
           />
         )}
         {level.talents.length > 0 && (
-          <ModuleList title="Talents" entries={level.talents} word="Talent" referenced={referenced} />
+          <ModuleList title={t('detail.talents')} entries={level.talents} word="Talent" referenced={referenced} />
         )}
           </>
         )}
@@ -777,24 +783,24 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
         {activeTab === 'stages' && (
           <>
         <section className="enemy-section">
-          <h3 className="enemy-section-head">Appearances</h3>
+          <h3 className="enemy-section-head">{t('detail.appearances')}</h3>
           {/* Introduction and appearance are different facts: this enemy was
               introduced by exactly one piece of content but can be fielded by any
               number of others, so this is the whole set, not "the rest". A picker
               rather than every content at once, because the busiest enemy is
               fielded in 26 of them across 223 stages. */}
           {appearances.length === 0 ? (
-            <p className="hint">No content in the current dataset fields this enemy.</p>
+            <p className="hint">{t('detail.noAppearances')}</p>
           ) : (
             <>
               {/* A labelled control rather than a full-width bar: at the pane's width
                   the bar read as a heading for the list under it instead of the thing
                   you change to pick that list. */}
               <div className="enemy-appear-filter">
-                <span className="enemy-appear-filter-label">Filter</span>
+                <span className="enemy-appear-filter-label">{t('detail.filter')}</span>
                 <StyledSelect<AppearanceOption>
                   className="enemy-appear-select"
-                  label="Content to list stages for"
+                  label={t('detail.contentPicker')}
                   value={selected.id}
                   options={options}
                   onChange={setContentId}
@@ -804,11 +810,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                 />
               </div>
               {selected.stages.length === 0 && (
-                <p className="hint">
-                  No stage of this content names it: the mode fields it directly -- an Enemy Rush, a
-                  Rift re-skinning the roster, or a boss the event declares -- or its stages are not
-                  listed on the stages page.
-                </p>
+                <p className="hint">{t('detail.noStage')}</p>
               )}
               <ul className="enemy-appear-stages">
                 {selected.stages.map((stage) => (

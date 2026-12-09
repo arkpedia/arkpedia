@@ -92,8 +92,8 @@ test('a failed multi-file restore rolls back storage and sends no change events'
 });
 
 test('continue reading follows actual parts and progress ignores unknown imported indices', () => {
-  assert.deepEqual(chapterProgress({}, 'main_0', sections), { label: 'Unread', next: 0 });
-  assert.deepEqual(chapterProgress({ main_0: [0, 99] }, 'main_0', sections), { label: '33% read', next: 1 });
-  assert.deepEqual(chapterProgress({ main_0: [0, 1] }, 'main_0', sections), { label: '67% read', next: 2 });
-  assert.deepEqual(chapterProgress({ main_0: [0, 1, 2] }, 'main_0', sections), { label: 'Read', next: 0 });
+  assert.deepEqual(chapterProgress({}, 'main_0', sections), { status: { kind: 'unread' }, next: 0 });
+  assert.deepEqual(chapterProgress({ main_0: [0, 99] }, 'main_0', sections), { status: { kind: 'partial', percent: 33 }, next: 1 });
+  assert.deepEqual(chapterProgress({ main_0: [0, 1] }, 'main_0', sections), { status: { kind: 'partial', percent: 67 }, next: 2 });
+  assert.deepEqual(chapterProgress({ main_0: [0, 1, 2] }, 'main_0', sections), { status: { kind: 'read' }, next: 0 });
 });

@@ -14,6 +14,8 @@ import PageHeader from '@/components/ui/PageHeader';
 import { getScoreLines, ScoreLine } from '@/lib/stages/terminal';
 import { actMark } from '@/lib/stages/actMarks';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { STAGES_TEXT } from '@/components/stages/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /**
  * Score: the story lines, laid out the way the game's own Terminal lays them out.
@@ -34,6 +36,7 @@ const YEAR = (unix: number | null) => (unix ? new Date(unix * 1000).getUTCFullYe
 
 export default function ScorePage({ lines }: Props) {
   const contentUrl = useContentUrl();
+  const t = useSiteText(STAGES_TEXT);
   // CSS art has no error event: a false 404 is looked at once it is shown (lib/assets/assetRetry.ts).
   const emblemRef = useRef<HTMLSpanElement>(null);
   const emblem = useAssetUrl(contentUrl('/story-marks/main-story.webp'), emblemRef);
@@ -41,15 +44,12 @@ export default function ScorePage({ lines }: Props) {
   const stories = lines.filter((l) => !l.mainline);
   return (
     <>
-      <PageMeta title="Score" description="The Arknights score modes and their current seasons." path="/stages/score" />
+      <PageMeta title={t('score.title')} description={t('score.description')} path="/stages/score" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="score.svg" className="head-mark" />Rhodes Island // Story lines</>}
-        title="Score"
-        sub={<>
-          Every storyline the game has run, in its own order. The main story&apos;s four acts
-          first, then the side-story lines by the code the game files them under.
-        </>}
+        eyebrow={<><ModeMark name="score.svg" className="head-mark" />{t('score.eyebrow')}</>}
+        title={t('score.heading')}
+        sub={<>{t('score.sub')}</>}
       />
       <TerminalNav current="score" />
 
@@ -62,13 +62,13 @@ export default function ScorePage({ lines }: Props) {
               style={{ ['--score-emblem' as string]: cssUrl(emblem) }}
               aria-hidden="true"
             />
-            Main Theme
+            {t('score.mainTheme')}
           </h2>
           {acts.map((line) => <Line key={line.id} line={line} act />)}
         </section>
 
         <section className="score-block op-section">
-          <h2 className="score-block-title">Story Lines</h2>
+          <h2 className="score-block-title">{t('score.storyLines')}</h2>
           {stories.map((line) => <Line key={line.id} line={line} />)}
         </section>
       </main>
@@ -78,6 +78,7 @@ export default function ScorePage({ lines }: Props) {
 
 function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
   const officialNames = useOfficialRecordNames();
+  const t = useSiteText(STAGES_TEXT);
   const contentUrl = useContentUrl();
   const lineRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLSpanElement>(null);
@@ -100,7 +101,7 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
           <Image
             className="score-act-mark"
             src={`/act-marks/${mark.file}.webp`}
-            alt={`Act ${mark.label}`}
+            alt={t('score.act', { label: mark.label })}
             width={86}
             height={33}
           />
@@ -119,7 +120,7 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
         )}
         <span className="score-line-titles">
           <span className="score-line-kind">
-            {act ? 'Main Story' : 'Story Line'}
+            {t(act ? 'score.mainStory' : 'score.storyLine')}
             {line.code ? ` · ${line.code}` : ''}
           </span>
           <span className="score-line-name">{line.name}</span>
@@ -153,8 +154,8 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
               <span className="score-node-name">{officialNames.eventName(node.name)}</span>
             </span>
             <span className="score-node-meta">
-              {node.stages} {node.stages === 1 ? 'stage' : 'stages'}
-              {YEAR(node.start) ? ` · ${YEAR(node.start)}` : ''}
+              {t('count.stage', { count: node.stages })}
+              {YEAR(node.start) ? t('score.year', { year: String(YEAR(node.start)) }) : ''}
             </span>
           </ContentCardLink>
         ))}
