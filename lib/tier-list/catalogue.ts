@@ -147,12 +147,13 @@ export const storyArtPath = (id: string) => `/content-art/${id}.webp`;
 export const archetypeIconPath = (name: string) => `/branch-icons/${name}.webp`;
 export const npcIconPath = (name: string) => `/npc-icons/${name}.webp`;
 
-export const efOperatorIconPath = (name: string) => `/endfield/operators/${name}.webp`;
-export const efBossIconPath = (name: string) => `/endfield/bosses/${name}.webp`;
+const efAssetPath = (folder: string, name: string) => `/endfield/${folder}/${name}.webp`;
+export const efOperatorIconPath = (name: string) => efAssetPath('operators', name);
+export const efBossIconPath = (name: string) => efAssetPath('bosses', name);
 export const efAlbumCoverPath = (filename: string) => `/album-covers/${filename}`;
-export const efCharStoryArtPath = (name: string) => `/endfield/character-stories/${name}.webp`;
-export const efGamemodeArtPath = (name: string) => `/endfield/gamemodes/${name}.webp`;
-export const efMapArtPath = (name: string) => `/endfield/maps/${name}.webp`;
+export const efCharStoryArtPath = (name: string) => efAssetPath('character-stories', name);
+export const efGamemodeArtPath = (name: string) => efAssetPath('gamemodes', name);
+export const efMapArtPath = (name: string) => efAssetPath('maps', name);
 
 /** Every rankable item, in pool order: operators by rarity down, then name, each operator's
  *  portrait, illustrations, outfits, skills and base skills together; then the other Arknights

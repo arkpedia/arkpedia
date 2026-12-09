@@ -6,7 +6,6 @@
 /* Four labelled rows on one grid: game switcher, operator art, rarities, and more. */
 .setup { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:start; gap:2px 0; padding:10px 16px; }
 .checks { display:flex; flex-wrap:wrap; gap:0 20px; min-width:0; }
-.setupGameLabel { align-self:center; }
 .setupGame { display:flex; align-items:center; padding-bottom:8px; }
 .setupDivider { padding-top:6px; border-top:1px solid var(--line-soft); }
 /* A label sits on its group's first line of boxes (a checkbox row is 32px tall), also where
