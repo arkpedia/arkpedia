@@ -32,7 +32,7 @@ import { findSongVersion, isInstrumentalVersion } from '@/lib/music/songVersions
 import { stripLyricCredits } from '@/lib/music/lyricCredits';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { sourceName } from '@/components/music/sourceName';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { MUSIC_TEXT } from '@/components/music/strings';
 
 interface Props {
@@ -45,13 +45,16 @@ function fromNowPlaying(href: string) {
   return href + '&from=player';
 }
 
-// Displays the role exactly as it appears in the source JSON (artist,
-// performer, composer, arranger, producer, lyrics), just capitalized
-// -- not translated into different wording (e.g. "Singer" for
-// "artist"), which was the actual bug: it made the label look
-// disconnected from what's really in the data.
-function formatRoleLabel(role: string): string {
-  return role.charAt(0).toUpperCase() + role.slice(1);
+// Displays the role as the source JSON names it (artist, performer, composer,
+// arranger, producer, lyrics), in English just capitalized -- not reworded
+// (e.g. "Singer" for "artist"), which was the actual bug: it made the label look
+// disconnected from what's really in the data. A known role comes from the text
+// layer (credit.*) so a language can word it; one the list lacks shows as written.
+const CREDIT_ROLES = { artist: 'credit.artist', composer: 'credit.composer', performer: 'credit.performer', lyrics: 'credit.lyrics', producer: 'credit.producer',
+  arranger: 'credit.arranger', 'mixing engineer': 'credit.mixingEngineer', 'mastering engineer': 'credit.masteringEngineer' } as const;
+function formatRoleLabel(role: string, text: SiteText<typeof MUSIC_TEXT.messages>): string {
+  const key = Object.hasOwn(CREDIT_ROLES, role.toLowerCase()) ? CREDIT_ROLES[role.toLowerCase() as keyof typeof CREDIT_ROLES] : null;
+  return key ? text(key) : role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 // Module-level per-song cache -- same pattern as SongDetailModal.tsx
@@ -289,12 +292,12 @@ export default function MusicPage({ songLookup }: Props) {
                 {currentDetail?.credits && currentDetail.credits.length > 0 ? (
                   currentDetail.credits.map((c) => (
                     <span key={c.role}>
-                      <b>{formatRoleLabel(c.role)}:</b> {creditLinks(c.names, c.role)}
+                      <b>{formatRoleLabel(c.role, text)}:</b> {creditLinks(c.names, c.role)}
                     </span>
                   ))
                 ) : videoId && nowPlayingArtist ? (
                   /* A song the release has no credits for yet: the artist Monster Siren credits. */
-                  <span><b>{formatRoleLabel('artist')}:</b> {creditLinks([nowPlayingArtist])}</span>
+                  <span><b>{formatRoleLabel('artist', text)}:</b> {creditLinks([nowPlayingArtist])}</span>
                 ) : (
                   /* Before anything is playing there is no song to be missing
                      credits FOR, and "not available" read as a failed load on a

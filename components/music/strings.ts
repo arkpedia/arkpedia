@@ -66,7 +66,7 @@ export const MUSIC_TEXT = defineText('music', 'Music player', {
   'nav.backToLibrary': 'Back to Library',
   'nav.menu': 'Music menu',
   'nav.soundArchive': 'Sound archive',
-  'nav.chosenNext': ' chosen songs next',
+  'nav.chosenNext': '{count, plural, other {# chosen songs next}}',
   'nav.collection': 'Your collection',
 
   // The player's own controls.
@@ -385,4 +385,14 @@ export const MUSIC_TEXT = defineText('music', 'Music player', {
   'discover.filterArtists': 'Filter artists',
   'discover.filterArtistsPlaceholder': '{count, plural, other {Filter # artists…}}',
   'discover.noArtist': 'No artist matches “{filter}”.',
+
+  // Credit roles on Now playing, as the song's credits name them; a role not listed shows as written.
+  'credit.artist': 'Artist',
+  'credit.composer': 'Composer',
+  'credit.performer': 'Performer',
+  'credit.lyrics': 'Lyrics',
+  'credit.producer': 'Producer',
+  'credit.arranger': 'Arranger',
+  'credit.mixingEngineer': 'Mixing engineer',
+  'credit.masteringEngineer': 'Mastering engineer',
 });

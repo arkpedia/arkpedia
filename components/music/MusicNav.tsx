@@ -59,7 +59,7 @@ export default function MusicNav({ current, children, open, onOpenChange }: { cu
             className="music-workspace-link" aria-current={(panelOpen ? view === 'queue' : view === current && !favouritesSelected) ? 'page' : undefined}>
             <TransportIcon name={view === 'discover' ? 'note' : view === 'library' ? 'library' : view === 'queue' ? 'queue' : 'nowPlaying'} />
             <span>{label}</span>
-            {count !== undefined && <span className="music-workspace-count"><span className="visually-hidden">, </span>{count}<span className="visually-hidden">{text('nav.chosenNext')}</span></span>}
+            {count !== undefined && <span className="music-workspace-count"><span className="visually-hidden">, </span><span aria-hidden="true">{count}</span><span className="visually-hidden">{text('nav.chosenNext', { count })}</span></span>}
           </Link>
         ))}
         <Link href="/music?view=library&scope=favorites" prefetch={false} shallow={current !== 'discover'} scroll={false}
