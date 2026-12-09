@@ -14,6 +14,7 @@
 
 import { maxSkillRankForElite } from '@/lib/planner/plannerLogic';
 import { isSafeKey } from './untrusted';
+import type { Phrase } from './phrase';
 
 /** More skills or modules than any operator has. The game tops out at three of
  *  each; the bound is loose so a fourth module some day is not silently dropped,
@@ -208,19 +209,39 @@ export function parseRosterExport(text: string): Roster | null {
   return out;
 }
 
-/** "E2 L60 SL7 S1M3 Mod1S2" -- the same shape the build panel's from-to line uses.
- *  Modules read Mod<n>S<stage> so they cannot be mistaken for a mastery, which is the
- *  other thing here written as a letter and a number. */
-export function ownedLabel(owned: Owned): string {
+/** Where an operator stands, as the parts its label writes: a skill or module by its index,
+ *  each mastery and module stage as held. */
+export interface StateParts {
+  elite: number;
+  level: number;
+  skillLevel: number;
+  masteries: readonly (readonly [number, number])[];
+  modules?: readonly (readonly [number, number])[];
+}
+
+/** "E2 L60 SL7 S1M3 Mod1S2" -- the same shape the build panel's from-to line uses, one phrase
+ *  per part, which the page words and joins with spaces. Modules read Mod<n>S<stage> so they
+ *  cannot be mistaken for a mastery, which is the other thing here written as a letter and a
+ *  number. */
+export function statePhrases(state: StateParts): Phrase[] {
+  return [
+    { key: 'state.elite', params: { elite: state.elite } },
+    { key: 'state.level', params: { level: state.level } },
+    { key: 'state.skill', params: { skill: state.skillLevel } },
+    ...state.masteries.map(([i, m]): Phrase => ({ key: 'state.mastery', params: { skill: i + 1, mastery: m } })),
+    ...(state.modules ?? []).map(([i, st]): Phrase => ({ key: 'state.module', params: { module: i + 1, stage: st + 1 } })),
+  ];
+}
+
+/** A roster entry's parts, masteries and modules in order. */
+export function ownedState(owned: Owned): StateParts {
   const masteries = Object.entries(owned.masteries)
     .map(([i, m]) => [Number(i), m] as const)
     .filter(([, m]) => m > 0)
-    .sort((a, b) => a[0] - b[0])
-    .map(([i, m]) => `S${i + 1}M${m}`);
+    .sort((a, b) => a[0] - b[0]);
   const modules = Object.entries(owned.modules ?? {})
     .map(([i, st]) => [Number(i), Number(st)] as const)
     .filter(([, st]) => st >= 0)
-    .sort((a, b) => a[0] - b[0])
-    .map(([i, st]) => `Mod${i + 1}S${st + 1}`);
-  return [`E${owned.elite}`, `L${owned.level}`, `SL${owned.skillLevel}`, ...masteries, ...modules].join(' ');
+    .sort((a, b) => a[0] - b[0]);
+  return { elite: owned.elite, level: owned.level, skillLevel: owned.skillLevel, masteries, modules };
 }

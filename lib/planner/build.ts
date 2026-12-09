@@ -13,6 +13,7 @@ import {
 import type { CraftTools } from './craft';
 import type { Depot } from './depot';
 import type { Goal } from './goals';
+import type { Phrase } from './phrase';
 import type { Owned } from './roster';
 
 /**
@@ -101,27 +102,32 @@ export function goalReady(goal: Goal, from: Owned, rarity: number): boolean {
   }
 }
 
-/** Why a goal is not ready yet, in the editor's own words. */
-export function goalBlocker(goal: Goal, from: Owned, rarity: number): string {
+const THERE: Phrase = { key: 'blocker.there' };
+const afterElite = (elite: number): Phrase => ({ key: 'blocker.afterElite', params: { elite } });
+const afterEliteLevel = (elite: number, level: number): Phrase => ({ key: 'blocker.afterEliteLevel', params: { elite, level } });
+const afterRank = (rank: number): Phrase => ({ key: 'blocker.afterRank', params: { rank } });
+
+/** Why a goal is not ready yet, in the editor's own words ("After E1 Lv80"), for the page to word. */
+export function goalBlocker(goal: Goal, from: Owned, rarity: number): Phrase {
   switch (goal.kind) {
     case 'elite':
-      return from.elite >= goal.elite ? 'Already promoted'
-        : from.elite < goal.elite - 1 ? `After E${goal.elite - 1}`
-          : `After E${goal.elite - 1} Lv${maxLevelForElite(rarity, goal.elite - 1)}`;
+      return from.elite >= goal.elite ? { key: 'blocker.promoted' }
+        : from.elite < goal.elite - 1 ? afterElite(goal.elite - 1)
+          : afterEliteLevel(goal.elite - 1, maxLevelForElite(rarity, goal.elite - 1));
     case 'level':
-      return from.elite < goal.elite ? `After E${goal.elite}` : 'Already there';
+      return from.elite < goal.elite ? afterElite(goal.elite) : THERE;
     case 'skill':
-      return from.skillLevel >= goal.rank ? 'Already there'
-        : goal.rank > maxSkillRankForElite(from.elite) ? `After E${goal.rank > 4 ? 1 : 0}`
-          : `After rank ${goal.rank - 1}`;
+      return from.skillLevel >= goal.rank ? THERE
+        : goal.rank > maxSkillRankForElite(from.elite) ? afterElite(goal.rank > 4 ? 1 : 0)
+          : afterRank(goal.rank - 1);
     case 'mastery':
-      return from.elite < 2 ? 'After E2' : from.skillLevel < 7 ? 'After rank 7'
-        : (from.masteries[goal.skill] || 0) >= goal.mastery ? 'Already there' : `After M${goal.mastery - 1}`;
+      return from.elite < 2 ? afterElite(2) : from.skillLevel < 7 ? afterRank(7)
+        : (from.masteries[goal.skill] || 0) >= goal.mastery ? THERE : { key: 'blocker.afterMastery', params: { mastery: goal.mastery - 1 } };
     case 'module': {
       const unlock = moduleUnlock(rarity);
-      if (!unlock) return 'Not for this rarity';
-      if (from.elite < unlock.elite || from.level < unlock.level) return `After E${unlock.elite} Lv${unlock.level}`;
-      return (from.modules?.[goal.module] ?? -1) >= goal.stage ? 'Already there' : `After S${goal.stage}`;
+      if (!unlock) return { key: 'blocker.notRarity' };
+      if (from.elite < unlock.elite || from.level < unlock.level) return afterEliteLevel(unlock.elite, unlock.level);
+      return (from.modules?.[goal.module] ?? -1) >= goal.stage ? THERE : { key: 'blocker.afterModule', params: { stage: goal.stage } };
     }
   }
 }

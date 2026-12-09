@@ -8,6 +8,9 @@ import { liveShopReview } from '@/lib/skin-shop-review/server';
 import { withPlannerDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
 import { useMemo } from 'react';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { PLANNER_TEXT } from '@/components/planner/strings';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 import type { GetStaticProps } from 'next';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
@@ -46,11 +49,12 @@ export default function SkinPlannerPage({ catalogue, collections: globalCollecti
   const owned = useMemo(() => (account ? new Set(account.skins) : null), [account]);
   const ownedKeys = useMemo(() => new Set(catalogue.filter(skin => skin.skinId && owned?.has(skin.skinId)).flatMap(skin => [skin.id, skin.name])), [catalogue, owned]);
   const [ids, setIds] = useSkinPlan(savedKeys, ownedKeys);
+  const t = useSiteText(PLANNER_TEXT);
   return (
     <>
-      <PageMeta title="Skin Planner" description="Plan the Arknights outfits you want, with their prices, shop windows and the Originite Prime they add up to." path="/skin-planner" />
-      <PageHeader eyebrow="Rhodes Island // Skin Planner" title="Skin planner"
-        sub={<>The outfits you want, by the event shop that sells them and when. The <Link prefetch={false} href="/pull-planner">Pull Planner</Link> sets your OP against the same plan.</>} />
+      <PageMeta title={t('skinPlanner.title')} description={t('skinPlanner.description')} path="/skin-planner" />
+      <PageHeader eyebrow={t('skinPlanner.eyebrow')} title={t('skinPlanner.heading')}
+        sub={withSlots(t('skinPlanner.sub', { link: slot('link') }), { link: <Link prefetch={false} href="/pull-planner">{t('skinPlanner.pullPlanner')}</Link> })} />
       <main>
         <section className="op-section">
           <SkinPlanner catalogue={catalogue} collections={collections} today={today} now={clock} ids={ids} onChange={setIds} owned={owned} />

@@ -17,15 +17,17 @@ import type { RecruitmentProps } from '@/lib/gacha/recruitmentPageData';
 import { DEFAULT_RECRUITMENT_VIEW, MAX_RECRUITMENT_TAGS, readRecruitmentView, recruitmentViewHash, type RecruitmentViewState } from '@/lib/gacha/recruitmentViewState';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { RECRUITMENT_TEXT } from './strings';
 
 const OperatorPreview = dynamic(() => import('@/components/operators/OperatorPreview').then(module => module.OperatorPreview), { ssr: false });
 
 const POPOUT_SIZE = { width: 480, height: 760 };
 
 /** Opera GX opens a Document PiP window that does not stay on top (isOperaBrowser). */
-export const OPERA_POPOUT_NOTICE = 'Opera GX pop-outs do not stay on top of other windows. Use another browser for Always on Top.';
-
 export default function RecruitmentTool({ operators, guaranteedCombos4, guaranteedCombos5, compact = false }: RecruitmentProps & { compact?: boolean }) {
+  const t = useSiteText(RECRUITMENT_TEXT);
   const [view, setView] = useState(DEFAULT_RECRUITMENT_VIEW);
   const [ready, setReady] = useState(false);
   const [popupBlocked, setPopupBlocked] = useState(false);
@@ -82,7 +84,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
     pipRef.current = pip.win;
     if (!pip.win) return;
     const doc = pip.win.document;
-    doc.title = 'Recruitment — Arkpedia';
+    doc.title = t('head.title');
     doc.documentElement.lang = 'en';
     const syncTheme = () => {
       const theme = document.documentElement.getAttribute('data-theme');
@@ -93,7 +95,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
     const observer = new MutationObserver(syncTheme);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => observer.disconnect();
-  }, [pip.win]);
+  }, [pip.win, t]);
 
   useEffect(() => () => { pipRef.current?.close(); }, []);
 
@@ -183,70 +185,68 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
             <div className="recruit-heading">
               <Image src="/item-icons/recruitment_permit.png" alt="" width={30} height={30} />
               <div>
-                <h1>Recruitment</h1>
+                <h1>{t('compact.title')}</h1>
                 <p>Arkpedia</p>
               </div>
             </div>
             <div className="recruit-window-actions">
-              {inPip ? <button type="button" className="ghost btn-sm" onClick={returnToPage}>Return to page</button> : (
+              {inPip ? <button type="button" className="ghost btn-sm" onClick={returnToPage}>{t('compact.returnToPage')}</button> : (
                 <>
                   <ThemeToggle />
-                  <Link prefetch={false} className="ghost btn-sm" href={otherPage}>Full page</Link>
+                  <Link prefetch={false} className="ghost btn-sm" href={otherPage}>{t('compact.fullPage')}</Link>
                 </>
               )}
             </div>
           </header>
         ) : (
           <PageHeader
-            eyebrow="Rhodes Island // Recruitment Office"
-            title="Recruitment"
-            sub="Find the best combination in your five tags."
+            eyebrow={t('eyebrow')}
+            title={t('title')}
+            sub={t('sub')}
           />
         )}
 
         <main className="recruit-main">
           {!isCompact && operaPopoutAttempted && (
-            <p className="recruit-window-notice" role="status">{OPERA_POPOUT_NOTICE}</p>
+            <p className="recruit-window-notice" role="status">{t('window.opera')}</p>
           )}
           {!isCompact && popupBlocked && (
             <p className="recruit-window-notice" role="status">
-              The window could not open. Allow pop-ups for Arkpedia, or{' '}
-              <a href={otherPage} target="_blank" rel="noopener noreferrer">open the compact view in a new tab</a>.
+              {withSlots(t('window.blocked', { link: slot('link') }), { link: <a href={otherPage} target="_blank" rel="noopener noreferrer">{t('window.blockedLink')}</a> })}
             </p>
           )}
           {!isCompact && pip.error && !popupBlocked && (
             <p className="recruit-window-notice" role="status">
-              {pip.error}{' '}
-              <button type="button" className="recruit-text-button" onClick={openPopout}>Open a regular window</button>.
+              {withSlots(t('window.fallback', { error: slot('error'), button: slot('button') }), { error: pip.error, button: <button type="button" className="recruit-text-button" onClick={openPopout}>{t('window.openRegular')}</button> })}
             </p>
           )}
           {!isCompact && pip.isOpen && (
             <p className="recruit-window-notice" role="status">
-              Pop-out is open. Tags and results stay in sync.{' '}
-              <button type="button" className="recruit-text-button" onClick={returnToPage}>Close pop-out</button>
+              {t('window.open')}{' '}
+              <button type="button" className="recruit-text-button" onClick={returnToPage}>{t('window.close')}</button>
             </p>
           )}
           {isCompact && !inPip && (operaBrowser
-            ? <p className="recruit-window-notice" role="status">{OPERA_POPOUT_NOTICE}</p>
-            : <p className="recruit-compact-note">Keep this window beside your game. This view does not stay on top.</p>)}
+            ? <p className="recruit-window-notice" role="status">{t('window.opera')}</p>
+            : <p className="recruit-compact-note">{t('compact.note')}</p>)}
 
           <div className="recruit-preferences">
-            <SegmentedControl label="Tag language" value={view.language ?? 'en'} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language })} />
-            <label>Text size <input type="range" aria-label="Recruitment text size" min="12" max="22" step="1" value={view.textSize ?? 14} onChange={e => updateView({ textSize: Number(e.target.value) })} />{view.textSize ?? 14}px</label>
+            <SegmentedControl label={t('tagLanguage')} value={view.language ?? 'en'} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language })} />
+            <label>{t('textSize')} <input type="range" aria-label={t('textSizeLabel')} min="12" max="22" step="1" value={view.textSize ?? 14} onChange={e => updateView({ textSize: Number(e.target.value) })} />{t('textSizeValue', { size: view.textSize ?? 14 })}</label>
             {!isCompact && <button type="button" className="ghost btn-sm recruit-popout-button" onClick={openPopout}
-              title={pip.isOpen ? 'Focus pop-out' : supportsPinnedWindow ? 'Open an always-on-top window' : 'Open a regular window; it will not stay on top'}>
-              <PopoutIcon /> Pop-out
+              title={t(pip.isOpen ? 'popout.focus' : supportsPinnedWindow ? 'popout.onTop' : 'popout.regular')}>
+              <PopoutIcon /> {t('popout.button')}
             </button>}
           </div>
           <div className="recruit-toolbar">
             <Tabs
-              label="Recruitment view"
+              label={t('view')}
               id="recruit-view"
               value={activeSection}
               onChange={(section) => { if (!inPip) viewHold.capture(); updateView({ activeSection: section }); }}
-              options={[{ value: 'calculator', label: 'Calculator' }, { value: 'cheatsheet', label: 'Guarantee cheat sheet' }]}
+              options={[{ value: 'calculator', label: t('view.calculator') }, { value: 'cheatsheet', label: t('view.cheatsheet') }]}
             />
-            {!isCompact && <span className="recruit-pool-count">{operators.length} recruitable operators</span>}
+            {!isCompact && <span className="recruit-pool-count">{t('poolCount', { count: operators.length })}</span>}
           </div>
 
           <div ref={inPip ? undefined : viewHold.ref} style={inPip ? undefined : viewHold.style}>
@@ -254,54 +254,54 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
             <div className="recruit-workspace" {...tabPanelProps('recruit-view', 'calculator')}>
               <section className="panel recruit-picker op-section" aria-labelledby="recruit-picker-title">
                 <div className="recruit-section-heading">
-                  <h2 id="recruit-picker-title">Your tags {isCompact && <span className="recruit-selection-count">{selectedTags.length}/5</span>}</h2>
-                  <button type="button" className="ghost btn-sm" disabled={!selectedTags.length} onClick={() => updateView({ selectedTags: [] })}>Clear tags</button>
+                  <h2 id="recruit-picker-title">{t('picker.title')} {isCompact && <span className="recruit-selection-count">{selectedTags.length}/5</span>}</h2>
+                  <button type="button" className="ghost btn-sm" disabled={!selectedTags.length} onClick={() => updateView({ selectedTags: [] })}>{t('picker.clear')}</button>
                 </div>
                 <p className="recruit-help" id="recruit-selection-help">
-                  {selectedTags.length === MAX_RECRUITMENT_TAGS ? 'All five selected. Remove a tag to change it.' : 'Select up to five tags from your recruitment slot.'}
+                  {t(selectedTags.length === MAX_RECRUITMENT_TAGS ? 'picker.full' : 'picker.help')}
                 </p>
-                {!isCompact && <div className="recruit-selection" role="group" aria-label={`${selectedTags.length} of ${MAX_RECRUITMENT_TAGS} tags selected`}>
+                {!isCompact && <div className="recruit-selection" role="group" aria-label={t('picker.selected', { count: selectedTags.length, max: MAX_RECRUITMENT_TAGS })}>
                   {Array.from({ length: MAX_RECRUITMENT_TAGS }, (_, index) => selectedTags[index] ? (
-                    <button type="button" key={index} onClick={() => toggleTag(selectedTags[index])} aria-label={`Remove ${selectedTags[index]}`}>
+                    <button type="button" key={index} onClick={() => toggleTag(selectedTags[index])} aria-label={t('picker.remove', { tag: selectedTags[index] })}>
                       <span>{tagLabel(selectedTags[index])}</span><span aria-hidden="true">×</span>
                     </button>
                   ) : <span key={index} className="recruit-empty-slot" aria-hidden="true">+</span>)}
                 </div>}
                 <div className="recruit-tag-groups" aria-describedby="recruit-selection-help">
-                  <TagRow label="Qualification" options={categories.qualifications} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
-                  <TagRow label="Position" options={categories.positions} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
-                  <TagRow label="Class" options={categories.classes} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
-                  <TagRow label="Traits" options={categories.tags} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
+                  <TagRow label={t('picker.qualification')} options={categories.qualifications} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
+                  <TagRow label={t('picker.position')} options={categories.positions} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
+                  <TagRow label={t('picker.class')} options={categories.classes} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
+                  <TagRow label={t('picker.traits')} options={categories.tags} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
                 </div>
-                <p className="recruit-picker-footnote">Explore five available tags. Each result uses up to three.</p>
+                <p className="recruit-picker-footnote">{t('picker.footnote')}</p>
               </section>
 
               <section className="recruit-results op-section" aria-labelledby="recruit-results-title">
                 <div className="recruit-section-heading">
-                  <h2 id="recruit-results-title">Possible recruits</h2>
-                  <span className="recruit-result-count" role="status">{visibleCombos.length} {visibleCombos.length === 1 ? 'combination' : 'combinations'}</span>
+                  <h2 id="recruit-results-title">{t('results.title')}</h2>
+                  <span className="recruit-result-count" role="status">{t('results.count', { count: visibleCombos.length })}</span>
                 </div>
                 <label className="check recruit-results-filter">
                   <input type="checkbox" checked={!showAllPossibilities} onChange={(event) => updateView({ showAllPossibilities: !event.target.checked })} />
-                  Prioritize 4★+ and Robots
+                  {t('results.priority')}
                 </label>
                 {!selectedTags.length ? (
                   <div className="recruit-empty-state">
                     <Image src="/item-icons/recruitment_permit.png" alt="" width={72} height={72} />
-                    <h3>Start with the tags you see</h3>
-                    <p>Choose your available tags to compare operators and spot the combinations worth keeping.</p>
-                    <button type="button" className="ghost btn-sm" onClick={() => updateView({ activeSection: 'cheatsheet' })}>Browse guaranteed combinations</button>
+                    <h3>{t('results.startTitle')}</h3>
+                    <p>{t('results.startLead')}</p>
+                    <button type="button" className="ghost btn-sm" onClick={() => updateView({ activeSection: 'cheatsheet' })}>{t('results.browse')}</button>
                   </div>
                 ) : !visibleCombos.length ? (
                   <div className="recruit-empty-state">
-                    <h3>{combos.length ? 'No priority combinations' : 'No matching operators'}</h3>
-                    <p>{combos.length ? 'These combinations include 3★ operators or only 2★ operators. Show all possibilities to inspect the full pool.' : 'Clear your tags and try another selection.'}</p>
-                    {combos.length > 0 && <button type="button" className="ghost btn-sm" onClick={() => updateView({ showAllPossibilities: true })}>Show all possibilities</button>}
+                    <h3>{t(combos.length ? 'results.noPriority' : 'results.noMatch')}</h3>
+                    <p>{t(combos.length ? 'results.noPriorityLead' : 'results.noMatchLead')}</p>
+                    {combos.length > 0 && <button type="button" className="ghost btn-sm" onClick={() => updateView({ showAllPossibilities: true })}>{t('results.showAll')}</button>}
                   </div>
                 ) : (
                   <>
-                    {multiTagCombos.length > 0 && <ComboGroup title="Combined tags" combos={multiTagCombos} hideTwoStars={!showAllPossibilities} onPreview={openPreview} tagLabel={tagLabel} inPip={inPip} />}
-                    {singleTagCombos.length > 0 && <ComboGroup title="Single tags" combos={singleTagCombos} hideTwoStars={!showAllPossibilities} onPreview={openPreview} tagLabel={tagLabel} inPip={inPip} />}
+                    {multiTagCombos.length > 0 && <ComboGroup title={t('results.combined')} combos={multiTagCombos} hideTwoStars={!showAllPossibilities} onPreview={openPreview} tagLabel={tagLabel} inPip={inPip} />}
+                    {singleTagCombos.length > 0 && <ComboGroup title={t('results.single')} combos={singleTagCombos} hideTwoStars={!showAllPossibilities} onPreview={openPreview} tagLabel={tagLabel} inPip={inPip} />}
                   </>
                 )}
               </section>
@@ -309,19 +309,19 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
           ) : (
             <section className="panel recruit-cheatsheet op-section" {...tabPanelProps('recruit-view', 'cheatsheet')}>
               <div className="recruit-section-heading">
-                <h2 id="recruit-sheet-title">Tags worth keeping</h2>
+                <h2 id="recruit-sheet-title">{t('sheet.title')}</h2>
                 <span className="recruit-sheet-legend"><span className="recruit-rarity-5">5★</span><span className="recruit-rarity-4">4★+</span></span>
               </div>
-              <p className="recruit-help">Find a tag you have, then look for its pairings. Select a combination to see its operators.</p>
-              <SearchInput id="recruit-sheet-search" label="Search tags" className="recruit-search" placeholder="Try DPS, Healing, Nuker…" value={cheatSheetSearch} onChange={(value) => updateView({ cheatSheetSearch: value.slice(0, 100) })} />
-              <p className="recruit-sheet-count" role="status">{cheatSheetGroups.reduce((count, group) => count + group.entries.length, 0)} combinations</p>
+              <p className="recruit-help">{t('sheet.help')}</p>
+              <SearchInput id="recruit-sheet-search" label={t('sheet.search')} className="recruit-search" placeholder={t('sheet.searchPlaceholder')} value={cheatSheetSearch} onChange={(value) => updateView({ cheatSheetSearch: value.slice(0, 100) })} />
+              <p className="recruit-sheet-count" role="status">{t('sheet.count', { count: cheatSheetGroups.reduce((count, group) => count + group.entries.length, 0) })}</p>
               {cheatSheetGroups.length ? cheatSheetGroups.map(({ tag, entries }) => (
                 <div key={tag} className="recruit-sheet-row">
                   <h3>{tagLabel(tag)}</h3>
                   <div className="recruit-sheet-pairings">
                     {entries.map((entry) => (
-                      <button key={entry.tags.join('|')} type="button" className={`btn-bare recruit-sheet-pairing ${entry.minRarity >= 5 ? 'recruit-rarity-5' : 'recruit-rarity-4'}`} aria-label={`Show ${entry.tags.join(' + ')} operators, ${entry.minRarity >= 5 ? '5 star' : '4 star or higher'}`} onClick={() => updateView({ selectedTags: entry.tags, activeSection: 'calculator', showAllPossibilities: false })}>
-                        <span>{entry.tags.length === 1 ? 'This tag alone' : `+ ${entry.tags.slice(1).map(tagLabel).join(' + ')}`}</span>
+                      <button key={entry.tags.join('|')} type="button" className={`btn-bare recruit-sheet-pairing ${entry.minRarity >= 5 ? 'recruit-rarity-5' : 'recruit-rarity-4'}`} aria-label={t(entry.minRarity >= 5 ? 'sheet.show5' : 'sheet.show4', { tags: entry.tags.join(' + ') })} onClick={() => updateView({ selectedTags: entry.tags, activeSection: 'calculator', showAllPossibilities: false })}>
+                        <span>{entry.tags.length === 1 ? t('sheet.alone') : t('sheet.with', { tags: entry.tags.slice(1).map(tagLabel).join(' + ') })}</span>
                         <span>{entry.minRarity >= 5 ? '5★' : '4★+'}</span>
                       </button>
                     ))}
@@ -329,12 +329,12 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                 </div>
               )) : (
                 <div className="recruit-empty-state">
-                  <h3>No combinations found</h3>
-                  <p>Try another tag name or clear your search.</p>
-                  <button type="button" className="ghost btn-sm" onClick={() => updateView({ cheatSheetSearch: '' })}>Clear search</button>
+                  <h3>{t('sheet.noneTitle')}</h3>
+                  <p>{t('sheet.noneLead')}</p>
+                  <button type="button" className="ghost btn-sm" onClick={() => updateView({ cheatSheetSearch: '' })}>{t('sheet.clear')}</button>
                 </div>
               )}
-              <p className="recruit-picker-footnote">Only the smallest combinations for each rarity are listed. Senior Operator and Top Operator already specify their rarity.</p>
+              <p className="recruit-picker-footnote">{t('sheet.footnote')}</p>
             </section>
           )}
           </div>
@@ -347,8 +347,8 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
   return (
     <>
       <Head>
-        <title>{`${compact ? 'Recruitment pop-out' : 'Recruitment'} — Arkpedia`}</title>
-        <meta name="description" content="Compare Arknights recruitment tag combinations, look up guaranteed recruits, and pop out a compact calculator beside your game." />
+        <title>{t(compact ? 'head.popoutTitle' : 'head.title')}</title>
+        <meta name="description" content={t('head.description')} />
         {compact && <meta name="robots" content="noindex" />}
       </Head>
       {renderTool(compact)}
@@ -408,6 +408,7 @@ const ComboGroup=memo(function ComboGroup({ title, combos, hideTwoStars, onPrevi
 });
 
 function ComboRow({ combo, hideTwoStars, onPreview, tagLabel }: { tagLabel: (tag: string) => string; combo: TagCombo; hideTwoStars: boolean; onPreview: (operator: RecruitableOperator) => void }) {
+  const t = useSiteText(RECRUITMENT_TEXT);
   const { colorClass } = getComboRarityInfo(combo.operators);
   const sorted = combo.operators.filter((operator) => !hideTwoStars || operator.rarity !== 2).sort((a, b) => (a.rarity || 0) - (b.rarity || 0));
   const rarities = sorted.map((operator) => operator.rarity).filter((rarity): rarity is number => rarity != null);
@@ -423,7 +424,7 @@ function ComboRow({ combo, hideTwoStars, onPreview, tagLabel }: { tagLabel: (tag
       </div>
       <div className="recruit-combo-operators">
         {sorted.map((operator) => (
-          <button type="button" key={operator.name} className="btn-bare recruit-combo-op" data-rarity={operator.rarity ? rarityLevel(operator.rarity) : undefined} aria-label={`View ${operator.name} details`} aria-haspopup="dialog" onClick={() => onPreview(operator)}>
+          <button type="button" key={operator.name} className="btn-bare recruit-combo-op" data-rarity={operator.rarity ? rarityLevel(operator.rarity) : undefined} aria-label={t('results.view', { name: operator.name })} aria-haspopup="dialog" onClick={() => onPreview(operator)}>
             <Image src={getOperatorIconPath(operator)} alt="" width={28} height={28} />
             <span>{operator.name}</span>
             {operator.rarity ? <Rarity n={rarityLevel(operator.rarity)} className="recruit-combo-op-rarity" /> : null}

@@ -1,8 +1,10 @@
 import { LEVEL_CAPS, maxLevelForElite } from '@/lib/planner/plannerLogic';
+import type { Phrase } from './phrase';
 
 /**
  * One upgrade, with what it is -- so it can be priced and BUILT, not only
- * counted. The label is for the "Next:" line; the fields are for
+ * counted. The label names it in code (a list key, the build being undone), and
+ * goalPhrase words it for the "Next:" line; the fields are for
  * lib/planner/build.ts, which prices a goal from the operator's current state
  * and applies it to the roster once the depot has paid for it.
  */
@@ -13,7 +15,7 @@ export type Goal =
   | { kind: 'level'; label: string; elite: number; to: number }
   | { kind: 'skill'; label: string; rank: number }
   | { kind: 'mastery'; label: string; skill: number; mastery: 1 | 2 | 3 }
-  | { kind: 'module'; label: string; module: number; stage: number };
+  | { kind: 'module'; label: string; module: number; stage: number; name: string };
 
 export interface GoalFrom {
   elite: number;
@@ -72,9 +74,20 @@ export function goalsFor(
     const start = from.moduleStageOf(i);
     const target = to.moduleStageOf(i);
     for (let s = start + 1; s <= target; s += 1) {
-      goals.push({ kind: 'module', label: `${mod.name} S${s + 1}`, module: i, stage: s });
+      goals.push({ kind: 'module', label: `${mod.name} S${s + 1}`, module: i, stage: s, name: mod.name });
     }
   });
 
   return goals;
+}
+
+/** A goal as the reader sees it: "E2 promotion", "Skill rank 7", "S2 M3". */
+export function goalPhrase(goal: Goal): Phrase {
+  switch (goal.kind) {
+    case 'elite': return { key: 'goal.elite', params: { elite: goal.elite } };
+    case 'level': return { key: 'goal.level', params: { elite: goal.elite, level: goal.to } };
+    case 'skill': return { key: 'goal.skill', params: { rank: goal.rank } };
+    case 'mastery': return { key: 'goal.mastery', params: { skill: goal.skill + 1, mastery: goal.mastery } };
+    case 'module': return { key: 'goal.module', params: { module: goal.name, stage: goal.stage + 1 } };
+  }
 }

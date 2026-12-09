@@ -1,21 +1,16 @@
 {
-  "total": 3190,
+  "total": 2820,
   "byFolder": {
     "components/account": 277,
     "components/account-import": 77,
     "components/base": 130,
     "components/dps": 186,
     "components/enemies": 61,
-    "components/farming": 1,
     "components/friends": 98,
-    "components/matrix": 2,
     "components/minigames": 39,
     "components/music": 215,
     "components/music-guesser": 24,
-    "components/planner": 231,
     "components/privacy": 19,
-    "components/recruitment": 58,
-    "components/selectors": 11,
     "components/site-updates": 9,
     "components/skins": 93,
     "components/stages": 130,
@@ -24,6 +19,6 @@
     "components/techniques": 16,
     "components/trends": 148,
     "components/ui": 30,
-    "pages": 1298
+    "pages": 1231
   }
 }

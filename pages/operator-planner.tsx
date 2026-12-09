@@ -15,7 +15,7 @@ import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import fs from 'fs';
 import path from 'path';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { getAllOperators } from '@/lib/operators/operators';
 import { plannerOperators, releaseMarker } from '@/lib/operators/operatorAvailability';
@@ -40,7 +40,11 @@ import { BuildDialog, type BuildStep } from '@/components/planner/BuildDialog';
 import { clampBuilderStates, defaultStartingState, knownPlanNames, type BuilderState } from '@/lib/planner/builderStates';
 import { clampOwned, liftToOwned, syncPlansToRoster } from '@/lib/planner/ownedSync';
 import { DATA_DIALOG_TABLES } from '@/lib/content/dataDialogTables';
-import { goalsFor, type Goal, type GoalFrom } from '@/lib/planner/goals';
+import { goalPhrase, goalsFor, type Goal, type GoalFrom } from '@/lib/planner/goals';
+import type { Phrase } from '@/lib/planner/phrase';
+import { usePlannerText } from '@/components/planner/usePlannerText';
+import type { PLANNER_TEXT } from '@/components/planner/strings';
+import type { SiteText } from '@/lib/i18n/useSiteText';
 import { compactCount } from '@/lib/planner/format';
 import { applyGoal, goalBlocker, goalReady, plannerModules, priceGoal, type BuildPlan } from '@/lib/planner/build';
 import { BUYING_EVENT, readBuying, writeBuying } from '@/lib/planner/buying';
@@ -52,7 +56,9 @@ import {
   ROSTER_EVENT,
   UNBUILT,
   migrateFromBuilderStates,
-  ownedLabel,
+  ownedState,
+  statePhrases,
+  type StateParts,
   readRoster,
   writeRoster,
   type Owned,
@@ -97,13 +103,12 @@ interface Props {
  * whenever a mastery was recorded -- beside a row saying "E2 L70 SL7 S1M3".
  * Same fact, two readings, and neither reader can tell which is the real one.
  */
-function spacedLevelLabel(state: Pick<BuilderState, 'startingElite' | 'startingLevel' | 'startingSkillLevel' | 'startingMasteryLevels'>): string {
+function spacedLevelState(state: Pick<BuilderState, 'startingElite' | 'startingLevel' | 'startingSkillLevel' | 'startingMasteryLevels'>): StateParts {
   const masteries = Object.entries(state.startingMasteryLevels)
     .map(([idx, m]) => [Number(idx), m] as const)
     .filter(([, m]) => m > 0)
-    .sort((a, b) => a[0] - b[0])
-    .map(([idx, m]) => `S${idx + 1}M${m}`);
-  return [`E${state.startingElite}`, `L${state.startingLevel}`, `SL${state.startingSkillLevel}`, ...masteries].join(' ');
+    .sort((a, b) => a[0] - b[0]);
+  return { elite: state.startingElite, level: state.startingLevel, skillLevel: state.startingSkillLevel, masteries };
 }
 
 /* The saved-plan gate, `clampBuilderStates`, lives in lib/planner/builderStates.ts
@@ -113,14 +118,14 @@ function spacedLevelLabel(state: Pick<BuilderState, 'startingElite' | 'startingL
 /** "2 hours ago", coarsely, as of `now`. Client-only: the timestamp is read in an
  *  effect, so the server never renders a relative time that the client would
  *  disagree with. */
-function sinceLabel(ts: number, now: number): string {
+function sinceLabel(ts: number, now: number, t: SiteText<typeof PLANNER_TEXT.messages>): string {
   const mins = Math.max(0, Math.round((now - ts) / 60000));
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} ${mins === 1 ? 'minute' : 'minutes'} ago`;
+  if (mins < 1) return t('depot.justNow');
+  if (mins < 60) return t('depot.minutesAgo', { count: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+  if (hours < 24) return t('depot.hoursAgo', { count: hours });
   const days = Math.round(hours / 24);
-  return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+  return t('depot.daysAgo', { count: days });
 }
 
 /**
@@ -134,13 +139,12 @@ function sinceLabel(ts: number, now: number): string {
  * "from E2 L60 SL7 S2M3 -> E2 L60 SL7": a from-and-to that reads as a
  * downgrade, on a row and a dialog header that are otherwise the same fact.
  */
-function targetLabel(b: BuilderState): string {
+function targetState(b: BuilderState): StateParts {
   const masteries = Object.keys({ ...b.startingMasteryLevels, ...b.masteryTargets })
     .map((i) => [Number(i), b.masteryTargets[Number(i)] ?? (b.startingMasteryLevels[Number(i)] || 0)] as const)
     .filter(([, m]) => m > 0)
-    .sort((a, b2) => a[0] - b2[0])
-    .map(([i, m]) => `S${i + 1}M${m}`);
-  return [`E${b.elite}`, `L${b.level}`, `SL${b.skillLevel}`, ...masteries].join(' ');
+    .sort((a, b2) => a[0] - b2[0]);
+  return { elite: b.elite, level: b.level, skillLevel: b.skillLevel, masteries };
 }
 
 /**
@@ -164,29 +168,29 @@ function targetLabel(b: BuilderState): string {
  * the question.
  */
 function ClearControl({
-  label,
   count,
   noun,
   armed,
   onArm,
   onConfirm,
 }: {
-  label: string;
   count: number;
-  /** Singular; pluralised with an s. */
-  noun: string;
+  /** What is counted. */
+  noun: 'material' | 'plan' | 'operator';
   armed: boolean;
   onArm: () => void;
   onConfirm: () => void;
 }) {
-  const what = `${count} ${noun}${count === 1 ? '' : 's'}`;
+  const { t } = usePlannerText();
+  const label = t('clear.label');
+  const what = t(`clear.${noun}`, { count });
   return (
     <button type="button" className="danger btn-sm planner-clear-button"
       disabled={count === 0} data-armed={armed}
-      aria-label={armed ? `Confirm clear ${what}` : label}
-      title={count === 0 ? `Nothing to clear` : armed ? `Click again to clear ${what}` : `${label} (${what})`}
+      aria-label={armed ? t('clear.confirmLabel', { what }) : label}
+      title={count === 0 ? t('clear.nothing') : armed ? t('clear.again', { what }) : t('clear.title', { label, what })}
       onClick={armed ? onConfirm : onArm}>
-      {armed ? 'Confirm' : label}
+      {armed ? t('clear.confirm') : label}
     </button>
   );
 }
@@ -224,6 +228,9 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
   /* Every operator the export offers, the ones not on Global as of this request (not as of the
      content export) marked CN: plannerOperators. */
   const operators = useMemo(() => plannerOperators(exportedOperators, now), [exportedOperators, now]);
+  const { t, say } = usePlannerText();
+  /** "E2 L60 SL7 S1M3", in the reader's language. */
+  const stateLabel = useCallback((parts: StateParts) => statePhrases(parts).map(say).join(' '), [say]);
   /* For "edited 2 hours ago": the reader's clock after mount, re-read each minute. */
   const readerClock = useReaderClock(now, { tickMs: 60_000 });
   /* depotCatalogue: every material the depot can hold, from the release's catalogue
@@ -748,13 +755,13 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
    */
   const [lastBuild, setLastBuild] = useState<{
     name: string;
-    label: string;
+    goal: Phrase;
     depotBefore: Depot;
     depotAfter: string;
     ownedBefore: Owned | undefined;
     builderBefore: BuilderState | undefined;
   } | null>(null);
-  const [buildNote, setBuildNote] = useState<{ name: string; text: string } | null>(null);
+  const [buildNote, setBuildNote] = useState<{ name: string; note: Phrase } | null>(null);
   const canUndoBuild = !!lastBuild && JSON.stringify(depot) === lastBuild.depotAfter;
 
   /**
@@ -775,12 +782,12 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
     if (!goalReady(goal, now, rarity)) return;
     const plan = planBuild(priceGoal(goal, op, rarity, now, levels), depot, { crafting, buying, autoCraft });
     if (!plan.ok) {
-      setBuildNote({ name, text: `${goal.label} is short of ${plan.short.join(', ')} -- nothing changed.` });
+      setBuildNote({ name, note: { key: 'build.noteShort', params: { goal: goalPhrase(goal), materials: plan.short.join(', ') } } });
       return;
     }
     setLastBuild({
       name,
-      label: goal.label,
+      goal: goalPhrase(goal),
       depotBefore: depot,
       depotAfter: JSON.stringify(plan.remaining),
       ownedBefore: roster[name],
@@ -789,14 +796,14 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
     setDepot(plan.remaining);
     writeDepot(plan.remaining);
     recordOwned(name, applyGoal(goal, now));
-    const spent = Object.entries(plan.spent).map(([n, c]) => `${c.toLocaleString()} ${n}`).join(', ');
-    const made = Object.entries(plan.made).map(([n, c]) => `${c} ${n}`).join(', ');
+    const spent = Object.entries(plan.spent).map(([n, c]) => t('build.chip', { count: c.toLocaleString(), name: n })).join(', ');
+    const made = Object.entries(plan.made).map(([n, c]) => t('build.chip', { count: c, name: n })).join(', ');
     setBuildNote({
       name,
-      text: `Built ${goal.label} -- spent ${spent || 'nothing'}`
-        + (made ? `, making ${made} at the bench` : '')
-        + (plan.expWasted > 0 ? `; the last record over-shot by ${plan.expWasted.toLocaleString()} EXP` : '')
-        + '.',
+      note: {
+        key: made ? (plan.expWasted > 0 ? 'build.noteBuiltMadeWasted' : 'build.noteBuiltMade') : plan.expWasted > 0 ? 'build.noteBuiltWasted' : 'build.noteBuilt',
+        params: { goal: goalPhrase(goal), spent: spent || { key: 'build.noteNothing' }, made, exp: plan.expWasted.toLocaleString() },
+      },
     });
   }
 
@@ -812,7 +819,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
       else delete next[name];
       return next;
     });
-    setBuildNote({ name, text: `Took back ${lastBuild.label}: the depot and ${name} are as they were.` });
+    setBuildNote({ name, note: { key: 'build.noteTookBack', params: { goal: lastBuild.goal, name } } });
     setLastBuild(null);
   }
 
@@ -835,7 +842,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
       const ready = goalReady(goal, now, rarity);
       const cost = priceGoal(goal, op, rarity, now, levels);
       const plan: BuildPlan | null = ready ? planBuild(cost, depot, { crafting, buying, autoCraft }) : null;
-      return { goal, ready, blocker: ready ? '' : goalBlocker(goal, now, rarity), cost, plan };
+      return { goal, ready, blocker: ready ? null : goalBlocker(goal, now, rarity), cost, plan };
     });
     // currentOf reads roster and builderStates, both listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1014,10 +1021,9 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
          next to "E2 L80 SL7 S1M3 S2M3 S3M3" reads as though the masteries were
          all still to buy when one of them is already there. */
       const fromMasteries = (detail ? getSkillList(detail) : [])
-        .map((_, i) => from.masteryOf(i))
-        .map((m, i) => (m > 0 ? `S${i + 1}M${m}` : null))
-        .filter(Boolean);
-      const fromLabel = [`E${from.elite}`, `L${from.level}`, `SL${from.skillLevel}`, ...fromMasteries].join(' ');
+        .map((_, i) => [i, from.masteryOf(i)] as const)
+        .filter(([, m]) => m > 0);
+      const fromLabel = stateLabel({ elite: from.elite, level: from.level, skillLevel: from.skillLevel, masteries: fromMasteries });
       /* A selected name with no builder state can still happen for one render
          after an import; it prices nothing, so it says so rather than reading
          as a fully covered plan. */
@@ -1061,9 +1067,9 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
         name,
         op,
         goals: goals.length,
-        next: next?.label ?? null,
+        next: next ? say(goalPhrase(next)) : null,
         fromLabel,
-        toLabel: targetLabel(b),
+        toLabel: stateLabel(targetState(b)),
         covered: wanted > 0 ? Math.max(0, 1 - missing / wanted) : 1,
         blocked,
         readyBy: readyBy || null,
@@ -1077,7 +1083,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
        nothing renders. */
     const planned = selectedNames.map((n) => build(n)).filter(Boolean) as PlanRowView[];
     return { planned };
-  }, [selectedNames, roster, builderStates, detailCache, operatorByName, bills, shares, readyByName]);
+  }, [selectedNames, roster, builderStates, detailCache, operatorByName, bills, shares, readyByName, say, stateLabel]);
   /* Everyone this page knows about: recorded, planned, or both. It used to be
      the plan panel's two lists added together, and that panel no longer renders
      the operators without goals -- the roster grid does -- so the number comes
@@ -1105,7 +1111,6 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
   }, [combinedBill, depot, shares, lmdTotal, inGameOrder]);
 
   const clearControl = (section: 'simple' | 'goals' | 'roster' | 'depot') => <ClearControl
-    label="Clear"
     count={section === 'simple' ? operatorTotal : section === 'goals' ? selectedNames.length : Object.keys(section === 'depot' ? depot : roster).length}
     noun={section === 'depot' ? 'material' : section === 'goals' ? 'plan' : 'operator'}
     armed={armedClear === section} onArm={() => armClear(section)}
@@ -1140,10 +1145,10 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                would be the page reporting the network as an empty plan. */
             loading={selectedNames.some((n) => !detailCache[n])}
           />;
-  const goalFilter = selectedNames.length > 0 && <ActionPopover label="Choose goals for material totals" width={320} align="end" className="ghost btn-sm planner-goal-trigger"
-    trigger={<><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 5h14M5 10h10M8 15h4" /></svg><span>Goals</span><b>{selectedNames.filter(name => !excludedGoals.has(name)).length}/{selectedNames.length}</b></>}>
+  const goalFilter = selectedNames.length > 0 && <ActionPopover label={t('goals.choose')} width={320} align="end" className="ghost btn-sm planner-goal-trigger"
+    trigger={<><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 5h14M5 10h10M8 15h4" /></svg><span>{t('goals.label')}</span><b>{selectedNames.filter(name => !excludedGoals.has(name)).length}/{selectedNames.length}</b></>}>
     <div className="planner-goal-menu">
-    <div className="planner-goal-menu-head"><h3>Included goals</h3><div><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set())}>All</button><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set(selectedNames))}>None</button></div></div>
+    <div className="planner-goal-menu-head"><h3>{t('goals.included')}</h3><div><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set())}>{t('goals.all')}</button><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set(selectedNames))}>{t('goals.none')}</button></div></div>
     <div className="planner-goal-options">
       {selectedNames.map(name => { const operator = operators.find(op => op.name === name); return <label key={name} className="check planner-goal-option"><input type="checkbox" checked={!excludedGoals.has(name)} onChange={e => setExcludedGoals(values => { const next = new Set(values); if (e.target.checked) next.delete(name); else next.add(name); return next; })} />{operator && <Image src={getOperatorIconPath(operator)} alt="" width={32} height={32} />}<span>{name}</span></label>; })}
     </div>
@@ -1151,22 +1156,22 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
   </ActionPopover>;
   return (
     <>
-      <PageMeta title="Operator Planner" description="Plan Arknights operator promotions, skill masteries and modules, and see every material you still need." path="/planner" />
+      <PageMeta title={t('page.title')} description={t('page.description')} path="/planner" />
 
       {/* The site's page header: it was a 40px sentence-case h1 in a row of its own,
           with no eyebrow and no hairline. The mode switch is the site's Tabs. */}
       <PageHeader
-        eyebrow="Rhodes Island // Operator Development"
-        title="Operator Planner"
+        eyebrow={t('page.eyebrow')}
+        title={t('page.title')}
         actions={<div className="planner-head-actions">
           <Tabs
-            label="Planner mode"
+            label={t('page.mode')}
             id="planner-mode"
             value={plannerMode}
             onChange={(mode) => { modeHold.capture(); setPlannerMode(mode); setWizard(null); }}
-            options={[{ value: 'simple', label: 'Simple' }, { value: 'experimental', label: 'Experimental' }]}
+            options={[{ value: 'simple', label: t('page.simple') }, { value: 'experimental', label: t('page.experimental') }]}
           />
-          <LockToggle what="Starting levels" locked={levelsLocked} onChange={setLevelsLocked} />
+          <LockToggle what={t('page.lockWhat')} locked={levelsLocked} onChange={setLevelsLocked} />
           <DataLink />
         </div>}
       />
@@ -1192,7 +1197,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
             onMove={moveOperator}
             excluded={excludedGoals}
             onInclude={(name, included) => setExcludedGoals(values => { const next = new Set(values); if (included) next.delete(name); else next.add(name); return next; })}
-            selectionControl={<><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set())}>All</button><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set(selectedNames))}>None</button></>}
+            selectionControl={<><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set())}>{t('goals.all')}</button><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set(selectedNames))}>{t('goals.none')}</button></>}
             openName={activeName}
             /* A row's Edit is the GOAL window at its second step, with a queue
                of one: editing a target and setting one are the same act
@@ -1223,14 +1228,14 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
           <div className="plan-panel-head">
             <span className="plan-panel-lead">
               <span className="label-pair">
-                <span className="label-tag plan-panel-tag">What you have</span>
-                <h2 className="section-title">Depot</h2>
+                <span className="label-tag plan-panel-tag">{t('depot.tag')}</span>
+                <h2 className="section-title">{t('depot.title')}</h2>
               </span>
               {/* When it was last touched, and nothing else. "82 of 92 held" was
                   a count of the catalogue, which is not a fact about your depot --
                   every reader has most of the list at zero, so the number said
                   the same thing to everybody. */}
-              {depotTouched && <span className="hint plan-hint"><span className="plan-sep" aria-hidden="true">&middot;</span>edited {sinceLabel(depotTouched, readerClock)}</span>}
+              {depotTouched && <span className="hint plan-hint"><span className="plan-sep" aria-hidden="true">&middot;</span>{t('depot.edited', { since: sinceLabel(depotTouched, readerClock, t) })}</span>}
             </span>
             <span className="plan-panel-acts plan-panel-acts-fill">
               {clearControl('depot')}
@@ -1243,7 +1248,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                   return !v;
                 })}
               >
-                {depotOpen ? 'Done' : 'Open depot'}
+                {t(depotOpen ? 'depot.done' : 'depot.open')}
               </button>
             </span>
           </div>
@@ -1266,7 +1271,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                     <span
                       key={item.name}
                       className={`depot-chip${item.have === 0 ? ' empty' : ''}${item.short ? ' short' : ''}`}
-                      title={`${item.name} — ${item.have} held, the plan wants ${item.need.toLocaleString()}`}
+                      title={t('depot.chipTitle', { name: item.name, have: item.have, need: item.need.toLocaleString() })}
                     >
                       <MaterialIcon name={item.name} size={32} />
                       <b>{item.have > 0 ? compactCount(item.have) : '—'}</b>
@@ -1281,9 +1286,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                     wire, it would be the page reporting the network as an empty
                     plan -- the same slip the panel at the top makes if it is
                     not told. */}
-                {selectedNames.some((n) => !detailCache[n])
-                  ? 'Working out what the plan wants...'
-                  : 'Nothing planned yet, so there is nothing to compare a depot against. Open it and read your counts in, or set a goal above first.'}
+                {t(selectedNames.some((n) => !detailCache[n]) ? 'depot.working' : 'depot.nothingPlanned')}
               </p>
             )}
           </div>
@@ -1305,7 +1308,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
             fromLabel={row.fromLabel}
             toLabel={row.toLabel ?? ''}
             steps={buildSteps}
-            note={buildNote && buildNote.name === build.name ? buildNote.text : null}
+            note={buildNote && buildNote.name === build.name ? say(buildNote.note) : null}
             canUndo={canUndoBuild && lastBuild?.name === build.name}
             held={(n) => depotCatalogue.includes(n)}
             onBuild={(goal) => buildGoal(build.name, goal)}
@@ -1369,16 +1372,16 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                     window states where they are GOING. */}
                 {wizard.flow === 'roster' ? (
                   <span className="planner-buildfromto">
-                    <i>{roster[activeOp.name] ? 'now at' : 'not recorded'}</i>
-                    {roster[activeOp.name] && <b><PlannerStateLabel label={ownedLabel(roster[activeOp.name])} /></b>}
+                    <i>{t(roster[activeOp.name] ? 'wizard.nowAt' : 'wizard.notRecorded')}</i>
+                    {roster[activeOp.name] && <b><PlannerStateLabel label={stateLabel(ownedState(roster[activeOp.name]))} /></b>}
                   </span>
                 ) : (
                   <span className="planner-buildfromto">
-                    <i>from</i>
-                    <b><PlannerStateLabel label={builder ? spacedLevelLabel(builder) : ''} /></b>
+                    <i>{t('build.from')}</i>
+                    <b><PlannerStateLabel label={builder ? stateLabel(spacedLevelState(builder)) : ''} /></b>
                     <em aria-hidden="true">&rarr;</em>
-                    <span className="visually-hidden">to</span>
-                    <b className="planner-buildto"><PlannerStateLabel label={builder ? targetLabel(builder) : ''} /></b>
+                    <span className="visually-hidden">{t('plan.to')}</span>
+                    <b className="planner-buildto"><PlannerStateLabel label={builder ? stateLabel(targetState(builder)) : ''} /></b>
                   </span>
                 )}
               </span>
@@ -1386,11 +1389,11 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
           ) : (
             <span className="hint plan-hint">
               {activeName && !failedNames.has(activeName)
-                ? `Loading ${activeName}...`
+                ? t('wizard.loading', { name: activeName })
                 : activeName
-                  ? `Could not load ${activeName} -- close this and try again.`
+                  ? t('wizard.loadFailed', { name: activeName })
                   : ''}
-              {activeName && failedNames.has(activeName) && <button type="button" className="ghost" onClick={() => fetchOperatorDetail(activeName)}>Retry</button>}
+              {activeName && failedNames.has(activeName) && <button type="button" className="ghost" onClick={() => fetchOperatorDetail(activeName)}>{t('simple.retry')}</button>}
             </span>
           )}
         >
@@ -1404,7 +1407,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
               {wizard.flow === 'roster' && (
                 <div className="wizard-tabrow">
                   <span className="label-pair">
-                    <span className="label-tag">Where they are now</span>
+                    <span className="label-tag">{t('wizard.rosterStep')}</span>
                   </span>
                   {/* Ownership, stated. Krooster's OWNED switch, and the one thing
                       the four blocks cannot say on their own: a value in any of
@@ -1431,7 +1434,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                         }
                       }}
                     />
-                    Owned
+                    {t('roster.owned')}
                   </label>
                 </div>
               )}
@@ -1442,11 +1445,11 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                   locked={levelsLocked}
                   rarity={activeOp.rarity || 1}
                   skills={skillList.map((sk, i) => ({
-                    name: sk.name || `Skill ${i + 1}`,
+                    name: sk.name || t('form.skillN', { n: i + 1 }),
                     icon: sk.icon || getSkillIconPath(activeOp.name, sk.name),
                   }))}
                   modules={moduleList.map((mod, i) => ({
-                    name: mod.name || mod.badgeText || `Module ${i + 1}`,
+                    name: mod.name || mod.badgeText || t('form.moduleN', { n: i + 1 }),
                     icon: mod.icon ?? null,
                     stages: mod.stages.length,
                   }))}
@@ -1484,11 +1487,11 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                   locked={false}
                   rarity={activeOp.rarity || 1}
                   skills={skillList.map((sk, i) => ({
-                    name: sk.name || `Skill ${i + 1}`,
+                    name: sk.name || t('form.skillN', { n: i + 1 }),
                     icon: sk.icon || getSkillIconPath(activeOp.name, sk.name),
                   }))}
                   modules={moduleList.map((mod, i) => ({
-                    name: mod.name || mod.badgeText || `Module ${i + 1}`,
+                    name: mod.name || mod.badgeText || t('form.moduleN', { n: i + 1 }),
                     icon: mod.icon ?? null,
                     stages: mod.stages.length,
                   }))}
@@ -1526,14 +1529,14 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                     const entry = target
                       ? sk?.levels?.find((lv) => lv.mastery === target)
                       : sk?.levels?.find((lv) => lv.level === builder.skillLevel && !lv.mastery);
-                    return entry?.description ? highlightStats(entry.description) : 'No description available.';
+                    return entry?.description ? highlightStats(entry.description) : t('wizard.noDescription');
                   }}
                   moduleDescription={(i) => {
                     const mod = moduleList[i];
-                    if (!mod) return 'No description available.';
+                    if (!mod) return t('wizard.noDescription');
                     const target = builder.moduleStageTargets[i];
                     const stage = mod.stages[target ?? mod.stages.length - 1];
-                    return stage?.effectText ? highlightStats(stage.effectText) : 'No description available.';
+                    return stage?.effectText ? highlightStats(stage.effectText) : t('wizard.noDescription');
                   }}
                 />
               )}
@@ -1560,12 +1563,12 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                       className="primary"
                       onClick={() => { setBuild({ name: activeName, fromEditor: true }); setWizard(null); }}
                     >
-                      Build&hellip;
+                      {t('wizard.build')}
                     </button>
                     <span className="hint plan-hint">
                       {buildStepCount[activeName] === undefined
-                        ? 'Work out what to spend, one step at a time.'
-                        : `Spend your depot on the next of ${buildStepCount[activeName]} ${buildStepCount[activeName] === 1 ? 'step' : 'steps'}.`}
+                        ? t('wizard.buildLead')
+                        : t('wizard.buildNext', { count: buildStepCount[activeName] })}
                     </span>
                   </div>
                 </>
@@ -1581,9 +1584,9 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                     className="danger btn-sm"
                     onClick={() => forgetOperator(activeName)}
                   >
-                    Forget {activeOp.name}
+                    {t('wizard.forget', { name: activeOp.name })}
                   </button>
-                  <span className="hint plan-hint">Out of the plan and out of your roster, both.</span>
+                  <span className="hint plan-hint">{t('wizard.forgetLead')}</span>
                 </div>
               )}
             </>
