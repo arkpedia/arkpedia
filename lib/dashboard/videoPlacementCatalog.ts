@@ -14,8 +14,8 @@ import { operatorHref } from '../operators/operatorHref';
 import type { Operator } from '../operators/operatorTypes';
 import { applyGuideEdits } from './operatorGuide';
 import { readGuideEdits } from './operatorGuideStore';
-import { readVideoEdits } from './videoPlacementStore';
-import { parseVideoLink, type VideoDocument, type VideoRow, type VideoTarget, type VideoValue } from './videoPlacements';
+import { readVideoEdits, readVideoOrder } from './videoPlacementStore';
+import { applyVideoOrder, parseVideoLink, type VideoDocument, type VideoRow, type VideoTarget, type VideoValue } from './videoPlacements';
 
 interface CatalogTarget extends VideoTarget { path: string; stage?: StageVideoTarget }
 
@@ -104,11 +104,23 @@ async function videoSource(target: CatalogTarget, db: D1Database): Promise<Video
 }
 
 export async function videoDocument(target: CatalogTarget, db: D1Database): Promise<VideoDocument> {
-  const [base, edits] = await Promise.all([videoSource(target, db), readVideoEdits(db, target.id)]);
-  const rows = new Map<string, VideoRow>();
+  const [base, edits, order] = await Promise.all([videoSource(target, db), readVideoEdits(db, target.id), readVideoOrder(db, target.id)]);
+  const editById = new Map(edits.map(edit => [edit.value.videoId, edit]));
+  const known = new Set<string>();
+  const baseRows: VideoRow[] = [];
   for (const value of base) {
-    if (!rows.has(value.videoId)) rows.set(value.videoId, { ...value, revision: 0, customized: false, removed: false });
+    if (known.has(value.videoId)) continue;
+    known.add(value.videoId);
+    const edit = editById.get(value.videoId);
+    baseRows.push(edit
+      ? { ...edit.value, revision: edit.revision, customized: true, removed: edit.removed }
+      : { ...value, revision: 0, customized: false, removed: false });
   }
-  for (const edit of edits) rows.set(edit.value.videoId, { ...edit.value, revision: edit.revision, customized: true, removed: edit.removed });
-  return { target: publicTarget(target), rows: [...rows.values()] };
+  const additions: VideoRow[] = edits
+    .filter(edit => !known.has(edit.value.videoId))
+    .map(edit => ({ ...edit.value, revision: edit.revision, customized: true, removed: edit.removed }));
+  const combined = [...additions, ...baseRows];
+  const active = applyVideoOrder(combined.filter(row => !row.removed), order?.videoIds, row => row.videoId);
+  const removed = combined.filter(row => row.removed);
+  return { target: publicTarget(target), rows: [...active, ...removed], orderRevision: order?.revision ?? 0 };
 }
