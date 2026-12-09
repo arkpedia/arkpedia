@@ -335,3 +335,17 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     sqlite.close();
   }
 });
+
+test('rarity is written 6★ in English and in every starter language, never spelled out or turned around', () => {
+  /* The owner's rule (2026-12-09): one form everywhere, the one the English site already uses on
+     its filters, cards and banners. A screen reader's "{rarity} stars" is a placeholder, not a rarity. */
+  const english = /\b(?:one|two|three|four|five|six)[- ]?(?:star|★)|\b[1-6][- ]stars?\b|★[1-6]/i;
+  const drafts = /★[1-6]|[1-6]\s?성|[一二三四五六]つ星|[一二三四五六1-6]\s?星(?!期)|\b[1-6]\s?étoiles?\b|\b(?:six|cinq|quatre|trois|deux)\s+étoiles\b|звёздочн|[1-6]-звёзд/i;
+  const wrong: string[] = [];
+  for (const message of siteMessages()) if (english.test(message.english)) wrong.push(`en ${message.key}: ${message.english}`);
+  for (const code of STARTER_LANGUAGES) {
+    const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
+    for (const [key, value] of Object.entries(pack)) if (drafts.test(value)) wrong.push(`${code} ${key}: ${value}`);
+  }
+  assert.deepEqual(wrong, []);
+});

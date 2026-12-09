@@ -4,22 +4,30 @@ export interface BannerOperator {
   name: string;
   rarity: 6 | 5 | 4;
 }
-export const RETURNING_LIMITED_NOTE = 'Increased chance within the off-banner 6★ pool.';
 const LINEUP_PENDING = 'Lineup to be confirmed.';
 
 /** What a banner whose lineup is pending says in its place: the rate-ups the official CN
  *  announcement names, in its Chinese (an operator not out yet has no record, so no English
  *  name), else that the lineup is to be confirmed. Takes the banner so no display forgets them. */
 export function lineupPendingNote(banner: Pick<HeadhuntingBanner, 'announcedLineup' | 'globalLineupPending'>): string {
-  if (banner.globalLineupPending) return 'Awaiting Global lineup confirmation.';
+  const parts = lineupPendingParts(banner);
+  if (parts.kind === 'awaitingGlobal') return 'Awaiting Global lineup confirmation.';
+  if (parts.kind === 'pending') return LINEUP_PENDING;
+  const groups = parts.groups.map(group => `${group.names.join(', ')} (${group.kind === 'six' ? '6★' : group.kind === 'rateUpSix' ? '6★, increased chance' : '5★'})`);
+  return `Announced rate-up: ${groups.join(' · ')}. ${LINEUP_PENDING}`;
+}
+
+/** The same note as parts, for a page that words it in the reader's language
+ *  (pages/gacha-simulator.tsx): awaiting Global's lineup, to be confirmed, or the announced
+ *  rate-ups by group, each group's names as the announcement wrote them. */
+export function lineupPendingParts(banner: Pick<HeadhuntingBanner, 'announcedLineup' | 'globalLineupPending'>):
+  { kind: 'awaitingGlobal' } | { kind: 'pending' } | { kind: 'announced'; groups: { kind: 'six' | 'rateUpSix' | 'five'; names: string[] }[] } {
+  if (banner.globalLineupPending) return { kind: 'awaitingGlobal' };
   const announced = banner.announcedLineup;
-  if (!announced) return LINEUP_PENDING;
-  const groups = [
-    announced.six.length ? `${announced.six.join(', ')} (6★)` : '',
-    announced.rateUpSix.length ? `${announced.rateUpSix.join(', ')} (6★, increased chance)` : '',
-    announced.five.length ? `${announced.five.join(', ')} (5★)` : '',
-  ].filter(Boolean);
-  return groups.length ? `Announced rate-up: ${groups.join(' · ')}. ${LINEUP_PENDING}` : LINEUP_PENDING;
+  if (!announced) return { kind: 'pending' };
+  const groups = ([['six', announced.six], ['rateUpSix', announced.rateUpSix], ['five', announced.five]] as const)
+    .filter(([, names]) => names.length).map(([kind, names]) => ({ kind, names: [...names] }));
+  return groups.length ? { kind: 'announced', groups } : { kind: 'pending' };
 }
 
 /** A banner published before its lineup is known: a pool the game client or a recurring

@@ -1,6 +1,8 @@
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Rarity from '@/components/ui/Rarity';
 import type { BannerArtworkOperator } from '@/lib/gacha/bannerArtwork';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { GACHA_TEXT } from './strings';
 
 function OperatorArtwork({ operator, sizes }: { operator: BannerArtworkOperator; sizes: string }) {
   return operator.art && (
@@ -25,7 +27,8 @@ export default function BannerArtworkFallback({ operators, kernel }: { operators
   const highest = operators[0]?.rarity;
   const leads = operators.filter(operator => operator.rarity === highest);
   const supporting = operators.filter(operator => operator.rarity !== highest);
-  const shopLabel = kernel ? 'Certificate shop' : 'Distinctions shop';
+  const say = useSiteText(GACHA_TEXT);
+  const shopLabel = kernel ? say('preview.certificateShop') : say('preview.distinctionsShop');
   return (
     <figure className="gacha-composite">
       <div className="gacha-composite-panel gacha-banner-main-image panel">
@@ -40,7 +43,7 @@ export default function BannerArtworkFallback({ operators, kernel }: { operators
                 </div>
                 <div className="gacha-composite-notes">
                   {operator.shop && <span className="art-meta-accent">{shopLabel}</span>}
-                  {operator.elite !== null && <span>Elite {operator.elite}</span>}
+                  {operator.elite !== null && <span>{say('preview.elite', { level: operator.elite })}</span>}
                 </div>
               </div>
             </div>
@@ -60,7 +63,7 @@ export default function BannerArtworkFallback({ operators, kernel }: { operators
           </div>
         )}
       </div>
-      <figcaption className="hint">Arkpedia lineup preview · Operator artwork © Hypergryph and Yostar</figcaption>
+      <figcaption className="hint">{say('preview.caption')}</figcaption>
     </figure>
   );
 }

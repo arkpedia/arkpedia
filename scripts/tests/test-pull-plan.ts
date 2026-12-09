@@ -114,14 +114,14 @@ test('cumulative funds retain fractions and income is not added again per banner
 });
 test('past budgets are not charged to current holdings again; unknown future budgets stay reserved', () => {
   const rows=planBudgets([{banner:a.name, spendOn:'2026-08-30', pulls:500},{banner:'Missing', spendOn:'2026-09-15', pulls:50},{banner:b.name, spendOn:b.end, pulls:70}], [a,b], now, () =>100);
-  assert.match(rows[0].issue!, /passed/);
+  assert.equal(rows[0].issue, 'expired');
   assert.equal(rows[0].paid,0);
-  assert.match(rows[1].issue!, /missing/);
+  assert.equal(rows[1].issue, 'missing');
   assert.equal(rows[2].available,50);
 });
 test('changed banner windows are visible and never grant invalid free pulls', () => {
   const rows=planBudgets([{banner:a.name, spendOn:'2026-09-25', pulls:50}], [a], now, () =>100);
-  assert.match(rows[0].issue!, /outside/);
+  assert.equal(rows[0].issue, 'outside');
   assert.equal(rows[0].free,0);
   assert.equal(rows[0].paid,50);
 });
@@ -194,6 +194,14 @@ test('forecast deduction preserves shortfalls and does not re-spend expired goal
   const { priorForecastSpending } = await import('../../lib/pulls/plan');
   const rows = planBudgets([{banner:a.name, spendOn:'2026-08-30', pulls:999}, {banner:'Missing', spendOn:a.end, pulls:300}, {banner:b.name, spendOn:b.end, pulls:20}], [a,b], now, () => 229);
   assert.equal(229-priorForecastSpending(rows, b.name, b.end), -71);
+});
+
+test('the Pull Planner words the Wishing Wall as the file it shares with the importer does', async () => {
+  // lib/pulls/wishingWall.ts is the importer's own copy (test-importer-copies), so its English
+  // labels stay there; the page says them through components/pulls/strings.ts `wish.*`.
+  const { WISHING_WALL_LABELS } = await import('../../lib/pulls/wishingWall');
+  const { PULLS_TEXT } = await import('../../components/pulls/strings');
+  for (const [mode, label] of Object.entries(WISHING_WALL_LABELS)) assert.equal(PULLS_TEXT.messages[`wish.${mode}` as keyof typeof PULLS_TEXT.messages], label);
 });
 
 test('Wishing Wall scenarios use the supplied draw model, including the next-day bonus', async () => {

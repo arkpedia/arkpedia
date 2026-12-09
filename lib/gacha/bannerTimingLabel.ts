@@ -8,11 +8,31 @@ export function bannerReleaseTiming(banner: Partial<Pick<HeadhuntingBanner, 'cn_
   return 'confirmed';
 }
 
-export function bannerTimingLabel(banner: HeadhuntingBanner): string {
-  if (banner.globalForecastWithdrawn) return 'Global date unannounced';
+/** A banner's date line as parts a page words in the reader's language
+ *  (components/gacha/strings.ts `date.*`): the Global forecast withdrawn, or how sure the date
+ *  is and the date as the record writes it (null when it has none). `server` is the datamined
+ *  date's client, when the record names one. */
+export type BannerTimingParts = { kind: 'withdrawn' } | {
+  kind: 'cn-estimate' | 'estimated' | 'datamined' | 'confirmed' | 'cn';
+  date: string | null;
+  server?: string;
+};
+
+export function bannerTimingParts(banner: HeadhuntingBanner): BannerTimingParts {
+  if (banner.globalForecastWithdrawn) return { kind: 'withdrawn' };
   const timing = bannerReleaseTiming(banner);
-  const prefix = timing === 'cn-estimate' ? 'Estimated Global (CN-based) · ' : timing === 'estimated' ? 'Estimated Global · '
-    : timing === 'datamined' ? `Datamined ${banner.timingServer?.toUpperCase() ?? 'Global'} · `
-    : banner.global_date ? '' : 'CN · ';
-  return `${prefix}${banner.global_date || banner.cn_date || 'date unknown'}`;
+  const date = banner.global_date || banner.cn_date || null;
+  if (timing === 'cn-estimate' || timing === 'estimated') return { kind: timing, date };
+  if (timing === 'datamined') return { kind: 'datamined', date, ...(banner.timingServer ? { server: banner.timingServer.toUpperCase() } : {}) };
+  return { kind: banner.global_date ? 'confirmed' : 'cn', date };
+}
+
+/** The same line in English, where no reader's language applies. */
+export function bannerTimingLabel(banner: HeadhuntingBanner): string {
+  const parts = bannerTimingParts(banner);
+  if (parts.kind === 'withdrawn') return 'Global date unannounced';
+  const prefix = parts.kind === 'cn-estimate' ? 'Estimated Global (CN-based) · ' : parts.kind === 'estimated' ? 'Estimated Global · '
+    : parts.kind === 'datamined' ? `Datamined ${parts.server ?? 'Global'} · `
+    : parts.kind === 'confirmed' ? '' : 'CN · ';
+  return `${prefix}${parts.date ?? 'date unknown'}`;
 }

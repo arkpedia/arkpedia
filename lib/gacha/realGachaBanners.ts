@@ -140,21 +140,19 @@ export function getDisplayFeaturedSixStars(banner: HeadhuntingBanner, releaseLoo
   return sorted.slice(0, 2);
 }
 
-/** Display-only wrapper around getDisplayFeaturedSixStars: appends
- * " Rerun" to each name when the banner is a rerun, so "Thorns"
- * reads as "Thorns Rerun" in banner lists. Kept separate from the
+/** Display-only wrapper around getDisplayFeaturedSixStars: says whether
+ * the banner is a rerun, so a list can mark each name ("Thorns (Rerun)").
+ * Kept separate from the
  * underlying function, which is also used for actual game logic
  * (e.g. celebrationExcludeNames) that needs the real, unmodified
  * operator name to match against the operator database -- appending
  * text there would break that matching. */
-export function getDisplayFeaturedSixStarsWithRerunLabel(banner: HeadhuntingBanner, releaseLookup: ReleaseDateLookup): string[] {
+export function getDisplayFeaturedSixStarsWithRerun(banner: HeadhuntingBanner, releaseLookup: ReleaseDateLookup): { names: string[]; rerun: boolean } {
   const names = getDisplayFeaturedSixStars(banner, releaseLookup);
   // Celebration's display value IS the banner's own name, which
-  // already includes "Rerun" if it's a rerun -- appending again would
-  // produce "... Rerun Rerun".
-  if (banner.pull_type === 'celebration') return names;
-  if (!/\bRerun\b/i.test(banner.name)) return names;
-  return names.map((name) => `${name} (Rerun)`);
+  // already includes "Rerun" if it's a rerun -- marking it again would
+  // produce "... Rerun Rerun". The page words the mark (components/gacha/strings.ts).
+  return { names, rerun: banner.pull_type !== 'celebration' && /\bRerun\b/i.test(banner.name) };
 }
 
 /** Determines the actual pull mechanic for a banner -- a Limited banner

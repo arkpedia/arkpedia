@@ -10,13 +10,11 @@ import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import type { BacklogSources } from '@/lib/pulls/pulls';
 import { formatDayMonthYear, formatNumber } from '@/lib/pulls/format';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { PULLS_TEXT } from './strings';
 
 type Show = 'all' | 'unclaimed' | 'claimed';
-const SHOW = [
-  { value: 'all', label: 'All' },
-  { value: 'unclaimed', label: 'Unclaimed' },
-  { value: 'claimed', label: 'Claimed' },
-] as const;
+const SHOW = ['all', 'unclaimed', 'claimed'] as const;
 
 interface Item { id: string; name: string; amount: number; stages?: string[]; stageCodes?: string[]; certs?: number; operatorId?: string; unlock?: { elite: number; level: number } }
 
@@ -44,6 +42,7 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
   operatorBuilds?: Roster;
 }) {
   const officialNames = useOfficialRecordNames();
+  const text = useSiteText(PULLS_TEXT);
   const [open, setOpen] = useState('story');
   const [category, setCategory] = useState('story');
   const [limits, setLimits] = useState<Record<string, number>>({});
@@ -53,14 +52,15 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
   const [picked, setPicked] = useState<Show | null>(null);
   const show: Show = picked ?? (imported ? 'unclaimed' : 'all');
   const [detail, setDetail] = useState<string | null>(null);
-  const groups: { id: string; name: string; unit: string; items: Item[] }[] = [
-    { id: 'story', name: 'Main story', unit: 'OP', items: backlog.chapters.map((c) => ({ id: c.id, name: `${c.label} · ${c.name}`, amount: c.op, stages: c.stages, stageCodes: c.stageCodes })) },
+  /* `unit`: what the group pays, the resource its amounts are counted in. */
+  const groups: { id: string; name: string; unit: 'op' | 'orundum'; items: Item[] }[] = [
+    { id: 'story', name: text('past.group.story'), unit: 'op', items: backlog.chapters.map((c) => ({ id: c.id, name: `${c.label} · ${c.name}`, amount: c.op, stages: c.stages, stageCodes: c.stageCodes })) },
     // By release date, oldest first, as the chapters and the Annihilation maps are listed.
-    { id: 'events', name: 'Events', unit: 'OP', items: [...backlog.playable].sort((a, b) => (a.start || '9999').localeCompare(b.start || '9999'))
+    { id: 'events', name: text('past.group.events'), unit: 'op', items: [...backlog.playable].sort((a, b) => (a.start || '9999').localeCompare(b.start || '9999'))
       .map((e) => ({ id: e.id, name: e.name, amount: e.op, stages: e.stages, stageCodes: e.stageCodes })) },
-    { id: 'annihilation', name: 'Annihilation', unit: 'Orundum', items: backlog.annihilation },
-    { id: 'resources', name: 'Resource stages', unit: 'OP', items: backlog.resources },
-    { id: 'paradox', name: 'Paradox Simulations', unit: 'Orundum', items: [...(backlog.paradox ?? [])].sort((a, b) => Number(paradoxAvailability(b, operatorBuilds).ready === true) - Number(paradoxAvailability(a, operatorBuilds).ready === true) || a.name.localeCompare(b.name)) },
+    { id: 'annihilation', name: text('past.group.annihilation'), unit: 'orundum', items: backlog.annihilation },
+    { id: 'resources', name: text('past.group.resources'), unit: 'op', items: backlog.resources },
+    { id: 'paradox', name: text('past.group.paradox'), unit: 'orundum', items: [...(backlog.paradox ?? [])].sort((a, b) => Number(paradoxAvailability(b, operatorBuilds).ready === true) - Number(paradoxAvailability(a, operatorBuilds).ready === true) || a.name.localeCompare(b.name)) },
   ];
   const complete = (group: string, id: string) => group === 'events' ? doneEvents.has(id) : group === 'annihilation' && annihilationDone || group === 'resources' && doneKeys.has('daily') || doneKeys.has(id);
   const setCompleted = (group: typeof groups[number], ids: string[], done: boolean) => {
@@ -76,14 +76,24 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
   /* What opening an item says: every stage claimed, or the ones left by their codes. Without
      an import, or for a stage list the release does not name, its whole list. */
   const stagesLeft = (group: string, item: Item) => {
-    if (complete(group, item.id)) return <p className="hint pulls-past-detail">Everything is claimed.</p>;
-    const skipped = dropped[item.id] ? ` ${dropped[item.id]} more left out by your stage filters.` : '';
-    if (leftOut(item)) return <p className="hint pulls-past-detail">Only stages your filters leave out are left.{skipped}</p>;
+    if (complete(group, item.id)) return <p className="hint pulls-past-detail">{text('past.stages.claimed')}</p>;
+    /* How many more stages the reader's stage filters leave out, said after the list when any. */
+    const skipped = dropped[item.id] ?? 0;
+    if (leftOut(item)) return <p className="hint pulls-past-detail">{skipped ? text('past.stages.onlyLeftOutMore', { skipped }) : text('past.stages.onlyLeftOut')}</p>;
     const codes = item.stageCodes;
-    if (!item.stages || !codes || codes.length !== item.stages.length) return <p className="hint pulls-past-detail">The stages are not listed for this one yet.</p>;
+    if (!item.stages || !codes || codes.length !== item.stages.length) return <p className="hint pulls-past-detail">{text('past.stages.unlisted')}</p>;
     const left = cleared ? codes.filter((_, index) => !cleared.has(item.stages![index])) : codes;
-    if (cleared && !left.length) return <p className="hint pulls-past-detail">Every stage is cleared in your import; untick it only to count it anyway.</p>;
-    return <p className="hint pulls-past-detail">{cleared ? 'Not cleared' : 'Its Originite Prime stages'} ({left.length}): {left.join(', ')}.{skipped}</p>;
+    if (cleared && !left.length) return <p className="hint pulls-past-detail">{text('past.stages.allCleared')}</p>;
+    const values = { count: left.length, stages: left.join(', '), skipped };
+    return <p className="hint pulls-past-detail">{cleared
+      ? (skipped ? text('past.stages.notClearedMore', values) : text('past.stages.notCleared', values))
+      : (skipped ? text('past.stages.opStagesMore', values) : text('past.stages.opStages', values))}</p>;
+  };
+  /* A Paradox Simulation's requirement (paradoxAvailability), after whether it is claimed or ready. */
+  const paradoxNote = (availability: ReturnType<typeof paradoxAvailability>, done: boolean) => {
+    const requirement = !availability.unlock ? text('past.paradox.unknown')
+      : text(availability.owned ? 'past.paradox.requires' : 'past.paradox.notOwned', availability.unlock);
+    return done ? text('past.paradox.claimed', { requirement }) : availability.ready === true ? text('past.paradox.ready', { requirement }) : requirement;
   };
   /* On the page, opening an item adds a line and closing it takes the line away: the list holds
      the tallest height it has had, so closing one never shortens the page under the reader
@@ -105,28 +115,28 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
     observer.observe(root);
     return () => observer.disconnect();
   }, [layout]);
-  const left = (group: typeof groups[number]) => `${formatNumber(group.items.reduce((n, item) => n + (complete(group.id, item.id) ? 0 : item.amount), 0))} ${group.unit} left`;
+  const left = (group: typeof groups[number]) => text(group.unit === 'op' ? 'past.leftOp' : 'past.leftOrundum', { amount: formatNumber(group.items.reduce((n, item) => n + (complete(group.id, item.id) ? 0 : item.amount), 0)) });
   const body = (group: typeof groups[number]) => {
     const items = group.items.filter((item) => shown(group.id, item));
     const staged = group.id === 'story' || group.id === 'events';
     return <>
-      <div className="pulls-eventlist-acts"><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), true)}>All claimed</button><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), false)}>None claimed</button></div>
-      {!items.length && <p className="hint pulls-past-empty">{show === 'claimed' ? 'Nothing claimed here yet.' : 'Everything here is claimed.'}</p>}
+      <div className="pulls-eventlist-acts"><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), true)}>{text('claims.all')}</button><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), false)}>{text('claims.none')}</button></div>
+      {!items.length && <p className="hint pulls-past-empty">{show === 'claimed' ? text('past.noneClaimed') : text('past.allClaimed')}</p>}
       {/* One row each: the tick (the .check primitive), and for a chapter or event a button
           that names the stages left. */}
-      <ul className="pulls-past-list" aria-label={`${group.name}: claimed`}>{items.slice(0, limits[group.id] ?? 30).map((item) => {
+      <ul className="pulls-past-list" aria-label={text('claims.listLabel', { group: group.name })}>{items.slice(0, limits[group.id] ?? 30).map((item) => {
         const key = `${group.id}:${item.id}`;
         const done = complete(group.id, item.id);
-        const sanity = group.unit === 'OP' ? stageRewardSanity(item.stages ?? (group.id === 'resources' ? [item.id.slice(item.id.indexOf(':') + 1)] : undefined), backlog.stageSanity, cleared) : null;
+        const sanity = group.unit === 'op' ? stageRewardSanity(item.stages ?? (group.id === 'resources' ? [item.id.slice(item.id.indexOf(':') + 1)] : undefined), backlog.stageSanity, cleared) : null;
         const availability = group.id === 'paradox' ? paradoxAvailability(item, operatorBuilds) : null;
         return <li key={item.id} className={`pulls-past-row${done ? ' on' : ''}${availability?.ready === false && !done ? ' is-locked' : ''}`}>
-          <label className="check pulls-past-check"><input type="checkbox" checked={done} onChange={(event) => setCompleted(group, [item.id], event.target.checked)} /><span className="visually-hidden">{item.name}: claimed</span></label>
+          <label className="check pulls-past-check"><input type="checkbox" checked={done} onChange={(event) => setCompleted(group, [item.id], event.target.checked)} /><span className="visually-hidden">{text('claims.itemLabel', { name: item.name })}</span></label>
           {staged
             ? <button type="button" className="btn-bare pulls-past-name" aria-expanded={detail === key} onClick={() => setDetail(detail === key ? null : key)}>{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}</button>
-            : <span className="pulls-past-name">{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}{availability && <small className="pulls-paradox-requirement">{done ? 'Claimed · ' : availability.ready === true ? 'Ready to play · ' : ''}{availability.label}</small>}</span>}
-          <span className="pulls-past-amount">{done ? '✓' : item.certs && !item.amount ? `${item.certs} yellow certs` : <>
-            {layout === 'page' ? <RewardAmount iconOnly resource={group.unit === 'OP' ? 'op' : 'orundum'} amount={item.amount} /> : `${formatNumber(item.amount)} ${group.unit}`}
-            {layout === 'page' && group.unit === 'OP' && (sanity === null ? <small title="Some stage costs are missing">Sanity unknown</small> : <RewardAmount iconOnly resource="sanity" amount={sanity} />)}
+            : <span className="pulls-past-name">{officialNames.operator(item.name) ?? officialNames.eventName(item.name)}{availability && <small className="pulls-paradox-requirement">{paradoxNote(availability, done)}</small>}</span>}
+          <span className="pulls-past-amount">{done ? '✓' : item.certs && !item.amount ? text('past.certs', { count: item.certs }) : <>
+            {layout === 'page' ? <RewardAmount iconOnly resource={group.unit} amount={item.amount} /> : text(group.unit === 'op' ? 'past.amountOp' : 'past.amountOrundum', { amount: formatNumber(item.amount) })}
+            {layout === 'page' && group.unit === 'op' && (sanity === null ? <small title={text('past.sanityMissing')}>{text('past.sanityUnknown')}</small> : <RewardAmount iconOnly resource="sanity" amount={sanity} />)}
           </>}</span>
           {staged && detail === key && stagesLeft(group.id, item)}
         </li>;
@@ -136,10 +146,10 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
   };
   return <div ref={rootRef} className={layout === 'page' ? 'pulls-past-page' : 'pulls-past-body'}>
     <div className="pulls-past-tools">
-    <SegmentedControl label="Show" value={show} options={SHOW} onChange={setPicked} />
-    <InfoPopover label="About reward completion"><p>{imported ? `Ticked from your account, imported ${formatDayMonthYear(imported.at.slice(0, 10))}. Adjust any tick, or import again to refresh completion.` : 'Mark completed stages yourself, or import your account to fill in completion.'}</p><DataLink /></InfoPopover>
+    <SegmentedControl label={text('past.show')} value={show} options={SHOW.map(value => ({ value, label: text(`show.${value}`) }))} onChange={setPicked} />
+    <InfoPopover label={text('past.about')}><p>{imported ? text('past.aboutImported', { date: formatDayMonthYear(imported.at.slice(0, 10)) }) : text('past.aboutManual')}</p><DataLink /></InfoPopover>
     </div>
-    {layout === 'page' && <Tabs label="First-clear category" id="first-clear-category" value={category} onChange={setCategory} options={groups.map(group => ({ value: group.id, label: group.name }))} />}
+    {layout === 'page' && <Tabs label={text('past.category')} id="first-clear-category" value={category} onChange={setCategory} options={groups.map(group => ({ value: group.id, label: group.name }))} />}
     {groups.filter(group => layout !== 'page' || group.id === category).map((group) => layout === 'page'
       ? <section key={group.id} className="op-section pulls-past-section" {...tabPanelProps('first-clear-category', group.id)}>
           <h2 id={`past-${group.id}`}>{group.name} <span className="hint pulls-note">{left(group)}</span></h2>

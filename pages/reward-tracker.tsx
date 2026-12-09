@@ -31,6 +31,9 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import StickyControls from '@/components/ui/StickyControls';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryState } from '@/lib/hooks/useQueryState';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { PULLS_TEXT } from '@/components/pulls/strings';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
  * The Reward Tracker (the Planner menu): every first-clear reward the game still owes the
@@ -48,20 +51,12 @@ import { useQueryState } from '@/lib/hooks/useQueryState';
  * received (importClaimedBeginner). Those rows show locked.
  */
 
-const STAGE_FILTERS: { kind: StageKind; label: string }[] = [
-  { kind: 'challenge', label: 'Exclude Challenge Mode' },
-  { kind: 'h', label: 'Exclude H stages' },
-  { kind: 'adverse', label: 'Exclude Adverse Environment' },
-  { kind: 's', label: 'Exclude S stages' },
-];
+/* Each toggle's label is `tracker.exclude.<kind>`. */
+const STAGE_FILTERS: readonly StageKind[] = ['challenge', 'h', 'adverse', 's'];
 
-/* Short labels in the tile; full names for a screen reader, and so the tile's "All" is never
-   taken for the reward lists' own "All" status filter. */
-const PARADOX_CHOICES: { value: ParadoxExclusion; label: string; ariaLabel: string }[] = [
-  { value: 'all', label: 'All', ariaLabel: 'All Paradox Simulations' },
-  { value: 'unowned', label: 'Not owned', ariaLabel: 'Paradox Simulations of operators not owned' },
-  { value: 'below-e2', label: 'Below Elite 2', ariaLabel: 'Paradox Simulations of operators below Elite 2' },
-];
+/* Short labels in the tile (`tracker.paradox.<value>`); full names for a screen reader
+   (`….aria`), and so the tile's "All" is never taken for the reward lists' own "All" status filter. */
+const PARADOX_CHOICES: readonly ParadoxExclusion[] = ['all', 'unowned', 'below-e2'];
 
 const NO_ROWS: ReadonlyMap<string, LockedReason> = new Map();
 
@@ -76,6 +71,7 @@ interface Props {
 }
 
 export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewards = [], rewardIcons = {}, now }: Props) {
+  const text = useSiteText(PULLS_TEXT);
   const { server, schedule } = useRegionalTime();
   const freeRewards = regionalFreeRewards(globalFreeRewards, schedule, server);
   const clock = useReaderClock(now, { tickMs: 1000, onFocus: true });
@@ -121,11 +117,12 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
     const out = (past.backlog.paradox ?? []).filter(stage => !kept.has(stage.id));
     return { count: out.length, orundum: out.reduce((sum, stage) => sum + stage.amount, 0), known: past.paradoxLeftOut.known };
   })() : past.paradoxLeftOut;
-  const excludedSummary = [
-    excluded.size ? `${formatNumber(leftOut)} ${leftOut === 1 ? 'stage' : 'stages'} left out, ${formatNumber(leftOut)} OP.` : '',
-    paradox === null ? '' : !paradoxOut.known ? 'Import your account to leave out Paradox Simulations by operator.'
-      : `${formatNumber(paradoxOut.count)} Paradox ${paradoxOut.count === 1 ? 'Simulation' : 'Simulations'} left out, ${formatNumber(paradoxOut.orundum)} Orundum.`,
-  ].filter(Boolean).join(' ') || 'Every stage counts.';
+  /* `excluded.stages`, then the Paradox Simulations' part: left out, or unknown without an import. */
+  const summaryValues = { stages: leftOut, stagesShown: formatNumber(leftOut), paradox: paradoxOut.count, paradoxShown: formatNumber(paradoxOut.count), orundum: formatNumber(paradoxOut.orundum) };
+  const paradoxPart = paradox === null ? null : paradoxOut.known ? 'Paradox' : 'ParadoxUnknown';
+  const excludedSummary = excluded.size
+    ? text(paradoxPart === 'Paradox' ? 'tracker.excluded.stagesParadox' : paradoxPart === 'ParadoxUnknown' ? 'tracker.excluded.stagesParadoxUnknown' : 'tracker.excluded.stages', summaryValues)
+    : paradoxPart === 'Paradox' ? text('tracker.excluded.paradox', summaryValues) : paradoxPart === 'ParadoxUnknown' ? text('tracker.excluded.paradoxUnknown') : text('tracker.excluded.none');
   const [welfareOrder, setWelfareOrder] = useState<'recommended' | 'availability'>('recommended');
   const operators = freeOperatorsToClaim(eligible, keys, clock);
   if (welfareOrder === 'recommended') operators.sort((a, b) => welfareRecommendationOrder(a.operator.name) - welfareRecommendationOrder(b.operator.name));
@@ -150,52 +147,52 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
   }, [welfareBasis]);
   return (
     <>
-      <PageMeta title="Reward Tracker" description="Every free operator, Originite Prime and reward still waiting for you in Arknights, ticked off as you claim them." path="/free-op" />
-      <PageHeader eyebrow="Rhodes Island // Reward Tracker" title="Reward Tracker"
-        sub="Track first clears, free rewards and the pulls still waiting for you."
-        actions={<><DataLink /><Link prefetch={false} href="/pull-planner" className="ghost btn-sm">Pull Planner</Link><InfoPopover label="About Reward Tracker"><p>Your first-clear and permanent reward completion is shared with the Pull Planner. Mark rewards as claimed below, or use Import / export to fill completion from your account.</p></InfoPopover></>} />
+      <PageMeta title={text('tracker.title')} description={text('tracker.description')} path="/free-op" />
+      <PageHeader eyebrow={text('tracker.eyebrow')} title={text('tracker.title')}
+        sub={text('tracker.sub')}
+        actions={<><DataLink /><Link prefetch={false} href="/pull-planner" className="ghost btn-sm">{text('page.title')}</Link><InfoPopover label={text('tracker.about')}><p>{text('tracker.aboutText')}</p></InfoPopover></>} />
       <main className="free-op-page">
         <section className="op-section panel free-op-overview" aria-labelledby="free-op-left">
           <div className="free-op-heading">
-            <h2 id="free-op-left">Still to claim</h2>
-            <label className="check"><input type="checkbox" checked={presentation} onChange={event => { setPresentation(event.target.checked); setDemoKeys(new Set()); setDemoEvents(new Set()); setDemoAnnihilation(false); }} />Fully uncompleted view</label>
+            <h2 id="free-op-left">{text('tracker.left')}</h2>
+            <label className="check"><input type="checkbox" checked={presentation} onChange={event => { setPresentation(event.target.checked); setDemoKeys(new Set()); setDemoEvents(new Set()); setDemoAnnihilation(false); }} />{text('tracker.presentation')}</label>
           </div>
-          {presentation && <p className="hint free-op-demo-note">Presentation view. Your saved completion stays unchanged.</p>}
+          {presentation && <p className="hint free-op-demo-note">{text('tracker.presentationNote')}</p>}
           <dl className="free-op-summary">
-            <div><Image src="/material-icons/Originite%20Prime.webp" alt="" width={48} height={48} /><dt>Originite Prime</dt><dd>{formatNumber(originitePrime)}</dd></div>
-            <div><Image src="/material-icons/Orundum.webp" alt="" width={48} height={48} /><dt>Orundum (OP unconverted)</dt><dd>{formatNumber(orundum)}</dd></div>
-            <div><Image src="/material-icons/Orundum.webp" alt="" width={48} height={48} /><dt>Orundum (OP converted)</dt><dd>{formatNumber(orundumConverted)}</dd></div>
-            <div><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>Headhunting permits</dt><dd>{formatNumber(permits)}</dd></div>
-            <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>Pulls (OP unconverted)</dt><dd>{formatOneDecimal(pullsUnconverted)}</dd></div>
-            <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>Pulls (OP converted)</dt><dd>{formatOneDecimal(pulls)}</dd></div>
+            <div><Image src="/material-icons/Originite%20Prime.webp" alt="" width={48} height={48} /><dt>{text('wallet.originite')}</dt><dd>{formatNumber(originitePrime)}</dd></div>
+            <div><Image src="/material-icons/Orundum.webp" alt="" width={48} height={48} /><dt>{text('tracker.orundumUnconverted')}</dt><dd>{formatNumber(orundum)}</dd></div>
+            <div><Image src="/material-icons/Orundum.webp" alt="" width={48} height={48} /><dt>{text('tracker.orundumConverted')}</dt><dd>{formatNumber(orundumConverted)}</dd></div>
+            <div><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>{text('tracker.permits')}</dt><dd>{formatNumber(permits)}</dd></div>
+            <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>{text('tracker.pullsUnconverted')}</dt><dd>{formatOneDecimal(pullsUnconverted)}</dd></div>
+            <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>{text('tracker.pullsConverted')}</dt><dd>{formatOneDecimal(pulls)}</dd></div>
           </dl>
-          <p className="hint">Remaining sanity: <strong>{sanity === null ? 'Unavailable for some stages' : formatNumber(sanity)}</strong> · One successful clear per unfinished stage; excludes retries, farming and unlock costs. Pull totals include headhunting permits.</p>
+          <p className="hint">{withSlots(text('tracker.sanity', { sanity: slot('sanity') }), { sanity: <strong>{sanity === null ? text('tracker.sanityUnavailable') : formatNumber(sanity)}</strong> })}</p>
           {/* Always the same lines, whatever is on, each short enough for one line on a phone: a
               toggle changes numbers, never the height. */}
           <fieldset className="free-op-filters">
-            <legend>Stage exclusions <InfoPopover label="About stage exclusions"><p>Leave out stage types you cannot clear yet. The totals and unclaimed stage lists update together; your completion marks stay saved.</p></InfoPopover></legend>
-            <div className="free-op-stage-choices">{STAGE_FILTERS.map(({ kind, label }) => <label key={kind} className="check free-op-stage-choice"><input type="checkbox" checked={excluded.has(kind)} onChange={event => setExcluded(kind, event.target.checked)} />{label}</label>)}</div>
+            <legend>{text('tracker.exclusions')} <InfoPopover label={text('tracker.exclusionsAbout')}><p>{text('tracker.exclusionsText')}</p></InfoPopover></legend>
+            <div className="free-op-stage-choices">{STAGE_FILTERS.map(kind => <label key={kind} className="check free-op-stage-choice"><input type="checkbox" checked={excluded.has(kind)} onChange={event => setExcluded(kind, event.target.checked)} />{text(`tracker.exclude.${kind}`)}</label>)}</div>
             {/* Its narrowing choice is always drawn, only disabled while the box is off: turning
                 it on changes what is chosen, never the height. */}
             <div className="free-op-stage-choice free-op-paradox-choice">
-              <label className="check free-op-paradox-toggle"><input type="checkbox" checked={paradox !== null} onChange={event => setParadox(event.target.checked ? 'all' : null)} />Exclude Paradox Simulations</label>
-              <SegmentedControl label="Which Paradox Simulations to exclude" value={paradox ?? 'all'} onChange={setParadox}
-                options={PARADOX_CHOICES.map(choice => ({ ...choice, disabled: paradox === null }))} />
+              <label className="check free-op-paradox-toggle"><input type="checkbox" checked={paradox !== null} onChange={event => setParadox(event.target.checked ? 'all' : null)} />{text('tracker.exclude.paradox')}</label>
+              <SegmentedControl label={text('tracker.paradoxWhich')} value={paradox ?? 'all'} onChange={setParadox}
+                options={PARADOX_CHOICES.map(value => ({ value, label: text(`tracker.paradox.${value}`), ariaLabel: text(`tracker.paradox.${value}.aria`), disabled: paradox === null }))} />
             </div>
           </fieldset>
           <p className="hint free-op-excluded" aria-live="polite">{excludedSummary}</p>
           <div ref={welfareRef} className="free-op-welfare">
-            <div className="free-op-heading"><div><h3>Welfare operators</h3><a className="free-op-welfare-guide" href={WELFARE_GUIDE} target="_blank" rel="noopener noreferrer">kukkikaze’s welfare recommendations · +3 highest, +0 lowest</a></div>
-              <SegmentedControl label="Welfare order" value={welfareOrder} onChange={setWelfareOrder} options={[{ value: 'recommended', label: 'Recommended' }, { value: 'availability', label: 'Availability' }]} /></div>
-            {welfareOrder === 'availability' && <p className="support-copy">Running events ending soon come first, then permanent Record Restoration rewards. Your event unlocks and required stars are not checked here.</p>}
+            <div className="free-op-heading"><div><h3>{text('group.welfare')}</h3><a className="free-op-welfare-guide" href={WELFARE_GUIDE} target="_blank" rel="noopener noreferrer">{text('tracker.welfareGuide')}</a></div>
+              <SegmentedControl label={text('tracker.welfareOrder')} value={welfareOrder} onChange={setWelfareOrder} options={[{ value: 'recommended', label: text('tracker.orderRecommended') }, { value: 'availability', label: text('tracker.orderAvailability') }]} /></div>
+            {welfareOrder === 'availability' && <p className="support-copy">{text('tracker.availabilityNote')}</p>}
             {operators.length
-              ? <ul className="free-op-welfare-list" aria-label="Welfare operators to claim">{operators.map(({ reward, operator }) =>
+              ? <ul className="free-op-welfare-list" aria-label={text('tracker.welfareList')}>{operators.map(({ reward, operator }) =>
                   <WelfareCard key={`${reward.id}:${operator.id}`} reward={reward} operator={operator} icon={rewardIcons[operator.id]} priority={welfarePriority(operator.name)} server={server} now={clock} onPreview={setPreview} />)}</ul>
-              : <p className="hint free-op-welfare-empty">No welfare operator to claim right now.</p>}
+              : <p className="hint free-op-welfare-empty">{text('tracker.welfareNone')}</p>}
 
           </div>
         </section>
-        <StickyControls><Tabs label="Reward type" id="free-reward-type" value={view} onChange={value => { viewHold.capture(); setView(value); }} options={[{ value: 'stages', label: 'Stage rewards' }, { value: 'free', label: 'Free rewards' }]} /></StickyControls>
+        <StickyControls><Tabs label={text('tracker.rewardType')} id="free-reward-type" value={view} onChange={value => { viewHold.capture(); setView(value); }} options={[{ value: 'stages', label: text('tracker.stageRewards') }, { value: 'free', label: text('free.title') }]} /></StickyControls>
         <div ref={viewHold.ref} style={viewHold.style}>
         {view === 'stages' ? <div {...tabPanelProps('free-reward-type', 'stages')}><PastRewards backlog={presentation ? demo.backlog : past.counting} dropped={presentation ? demo.dropped : past.dropped} doneKeys={presentation ? demoKeys : past.doneKeys} doneEvents={presentation ? demoEvents : past.doneEvents} annihilationDone={presentation ? demoAnnihilation : past.annihilationDone}
           onKeys={presentation ? setDemoKeys : past.onKeys} onEvents={presentation ? setDemoEvents : past.onEvents} onAnnihilation={presentation ? setDemoAnnihilation : past.onAnnihilation} imported={presentation ? null : past.imported} cleared={presentation ? null : past.cleared} operatorBuilds={presentation ? undefined : past.account?.operatorBuilds} layout="page" />

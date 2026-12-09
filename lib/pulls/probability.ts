@@ -16,6 +16,12 @@ export interface OddsRequest {
 }
 export interface Chance { probability: number; certain: boolean; impossible: boolean }
 export interface OddsResult { method: 'exact' | 'simulation'; samples: number; copies: Chance[][]; all: Chance }
+/** Why a calculation was refused, as a kind the page words (components/pulls/strings.ts
+ *  `odds.error.*`): the worker sends the kind, never the message, which stays for a developer. */
+export type OddsErrorKind = 'roster' | 'request' | 'goalGone' | 'samples' | 'complexity' | 'unknown';
+export class OddsError extends Error {
+  constructor(readonly kind: OddsErrorKind, message: string) { super(message); }
+}
 export const sixStarChance = (misses: number) => Math.min(1, .02 + Math.max(0, misses - 49) * .02);
 
 /** Imported selections cannot inject rates, costs, or unavailable operators. */
@@ -24,7 +30,7 @@ export function selectedRules(request: OddsRequest): BannerOdds {
   if (rules.type !== 'orienteering') return rules;
   const roster = new Set(request.roster || []);
   const selected = rules.operators.filter(op => roster.has(op.name));
-  if (selected.filter(op => op.rarity === 6).length !== 3 || selected.filter(op => op.rarity === 5).length !== 3 || roster.size !== 6) throw new Error('Choose three 6★ and three 5★ rate-up operators first.');
+  if (selected.filter(op => op.rarity === 6).length !== 3 || selected.filter(op => op.rarity === 5).length !== 3 || roster.size !== 6) throw new OddsError('roster', 'Choose three 6★ and three 5★ rate-up operators first.');
   return { ...rules, operators: selected.map(op => ({ ...op, share: op.rarity === 6 ? 1 / 3 : .2 })) };
 }
 /** Is there a feasible allocation of ONE shared contract wallet to all deficits? */
@@ -56,16 +62,16 @@ function seededRandom(seed: number) {
 export function simulateOdds(request: OddsRequest, sampleOverride?: number, randomOverride?: () => number): OddsResult {
   const rules = selectedRules(request);
   const { pulls, targets } = request;
-  if (!Number.isInteger(pulls) || pulls < 0 || pulls > 100000 || !targets.length || targets.length > 20 || new Set(targets.map(t => t.name)).size !== targets.length) throw new Error('Invalid probability request.');
+  if (!Number.isInteger(pulls) || pulls < 0 || pulls > 100000 || !targets.length || targets.length > 20 || new Set(targets.map(t => t.name)).size !== targets.length) throw new OddsError('request', 'Invalid probability request.');
   const ops = targets.map(target => {
     const op = rules.operators.find(o => o.name === target.name);
-    if (!op || !Number.isInteger(target.copies) || target.copies < 1 || target.copies > 6) throw new Error('A selected goal is no longer available on this banner. Choose it again.');
+    if (!op || !Number.isInteger(target.copies) || target.copies < 1 || target.copies > 6) throw new OddsError('goalGone', 'A selected goal is no longer available on this banner. Choose it again.');
     return op;
   });
   const contracts = request.spark && rules.type === 'limited' ? pulls : 0;
   const guaranteed = ops.map(op => guaranteedCopies(rules, op, pulls));
   const samples = sampleOverride ?? Math.min(50000, Math.max(2000, Math.floor(20000000 / Math.max(1, pulls))));
-  if (!Number.isInteger(samples) || samples < 1) throw new Error('Invalid sample count.');
+  if (!Number.isInteger(samples) || samples < 1) throw new OddsError('samples', 'Invalid sample count.');
   // Stable across goal selections, copy counts and spark toggles. Each trial
   // owns its stream: stopping a saturated trial early must not shift later
   // trials when another operator is added to the goals.

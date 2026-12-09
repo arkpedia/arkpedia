@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { PULLS_TEXT } from './strings';
 
 /** One opt-in help entry per section. Guidance can point to the actual controls,
  * including those in closed disclosures, without copying the form or its state. */
 export function SectionHelp({ title, children, links = [], triggerLabel }: {
   title: string; children: ReactNode; triggerLabel?: string; links?: { label: string; selector: string }[];
 }) {
+  const text = useSiteText(PULLS_TEXT);
   const id = useId();
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -51,7 +54,7 @@ export function SectionHelp({ title, children, links = [], triggerLabel }: {
     };
   }, [open]);
   return <>
-    <button type="button" ref={trigger} className={triggerLabel ? "ghost pulls-detail-button" : "ghost btn-icon pulls-help-button"} aria-label={triggerLabel ? title : `Help: ${title}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{triggerLabel ?? "?"}{triggerLabel && <span aria-hidden="true">↗</span>}</button>
+    <button type="button" ref={trigger} className={triggerLabel ? "ghost pulls-detail-button" : "ghost btn-icon pulls-help-button"} aria-label={triggerLabel ? title : text('help.trigger', { title })} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{triggerLabel ?? "?"}{triggerLabel && <span aria-hidden="true">↗</span>}</button>
     {open && createPortal(<dialog ref={dialog} className="pulls-help-dialog" aria-labelledby={id}
       onCancel={event => { event.preventDefault(); event.stopPropagation(); setOpen(false); }}
       onKeyDown={event => {
@@ -68,14 +71,14 @@ export function SectionHelp({ title, children, links = [], triggerLabel }: {
         const bounds = event.currentTarget.getBoundingClientRect();
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) setOpen(false);
       }}>
-      <div className="pulls-help-heading"><h2 id={id} className="entity-title">{title}</h2><button type="button" className="ghost btn-sm" onClick={() => setOpen(false)} autoFocus>{triggerLabel ? 'Close' : 'Close help'}</button></div>
+      <div className="pulls-help-heading"><h2 id={id} className="entity-title">{title}</h2><button type="button" className="ghost btn-sm" onClick={() => setOpen(false)} autoFocus>{triggerLabel ? text('help.close') : text('help.closeHelp')}</button></div>
       <div className="pulls-help-content">{children}</div>
-      {links.length > 0 && <nav className="pulls-help-links" aria-label="Find these controls">{links.map(link => <button key={link.selector} type="button" className="ghost btn-sm" onClick={() => {
+      {links.length > 0 && <nav className="pulls-help-links" aria-label={text('help.find')}>{links.map(link => <button key={link.selector} type="button" className="ghost btn-sm" onClick={() => {
         destination.current = trigger.current?.closest('section, fieldset')?.querySelector<HTMLElement>(link.selector) || document.querySelector<HTMLElement>(link.selector);
         const panel = destination.current?.closest<HTMLElement>('[role=tabpanel]');
         if (panel?.hidden) document.getElementById(panel.getAttribute('aria-labelledby') ?? '')?.click();
         setOpen(false);
-      }}>Show {link.label}</button>)}</nav>}
+      }}>{text('help.show', { control: link.label })}</button>)}</nav>}
     </dialog>, document.body)}
   </>;
 }
