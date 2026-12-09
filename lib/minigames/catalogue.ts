@@ -7,45 +7,36 @@ export const GAME_PATHS = {
   stage: '/games/stage-guesser',
 } as const;
 
-/** Shared by the Games hub, in-game links, and site navigation. */
+/** Shared by the Games hub, in-game links, and site navigation. A game's name and description
+ *  are worded by its id (components/minigames/strings.ts `game.<id>.*`). */
 export const GAMES = [
   // Operator games.
   {
+    id: 'operator',
     href: GAME_PATHS.operator,
-    name: 'Operator Guesser',
-    shortName: 'Operator',
     icon: 'guesser',
-    description: 'Name the operator from a growing set of clues. Choose which hints you want to play with.',
   },
   // Music games.
   {
+    id: 'music',
     href: GAME_PATHS.music,
-    name: 'Music Guesser',
-    shortName: 'Music',
     icon: 'music',
-    description: 'Recognize a song from a short clip. Play with track titles, event connections, or character connections.',
   },
   // Visual and recruitment games.
   {
+    id: 'palette',
     href: GAME_PATHS.palette,
-    name: 'Color Palette',
-    shortName: 'Color Palette',
     icon: 'theme',
-    description: 'Five colors, one operator. Choose Base or Elite 2 artwork, with optional rarity and class hints.',
   },
   {
+    id: 'stage',
     href: GAME_PATHS.stage,
-    name: 'Stage Guesser',
-    shortName: 'Stage',
     icon: 'stages',
-    description: 'Recognize battlefields from their tile layouts. Unlock the in-game image, then the chapter or event.',
   },
   {
+    id: 'recruitment',
     href: GAME_PATHS.recruitment,
-    name: 'Recruitment Guesser',
-    shortName: 'Recruitment',
     icon: 'recruitment',
-    description: 'Read the recruitment tags and name every possible operator. Each challenge has at most three answers.',
   },
 ] as const;
 

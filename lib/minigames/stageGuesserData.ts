@@ -63,7 +63,7 @@ export function getStageGuesserQuestions(asOf = new Date()): StageQuestion[] {
     }
     questions.push({
       slug: stage.slug, ...answerLabels(stage), name: stage.name, collection: content.kind as StageCollection,
-      version: stage.variant?.label || 'Normal version',
+      version: stage.variant?.label || null,
       image: `/stages-images/${encodeURIComponent(filename)}`, source: [content.label, content.name].filter(Boolean).join(' · '),
       chapter: content.kind === 'story' ? Number(content.label?.match(/^EP\s*0*(\d+)$/)?.[1]) || null : null,
       layout: { rows, cols, tileGrid, tileLegend: tileLegend.map((tile) => {
@@ -123,7 +123,7 @@ export function buildStageGuesserCatalogue(asOf = new Date()) {
     entries.push({ slug: stage.slug, ...answerLabels(stage), name: stage.name, source, collection: c.kind as StageCollection,
       chapter: c.kind === 'story' ? stage.chapter ?? Number(c.label?.match(/^EP\s*0*(\d+)$/)?.[1] ?? 0) : null,
       image: `/stages-images/${encodeURIComponent(filename)}`, reason: classic.get(stage.slug)?.reason || '',
-      version: stage.variant?.label || 'Normal version',
+      version: stage.variant?.label || null,
       groupId,
       classic: classic.has(stage.slug), mapKey, layoutUrl: `/stage-guesser/layouts/${encodeURIComponent(layoutName)}.json` });
   }

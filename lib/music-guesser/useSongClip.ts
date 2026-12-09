@@ -26,6 +26,9 @@ function createAudioGraph(audio: HTMLAudioElement): AudioGraph {
   return { context, source, analyser, gain, samples: new Float32Array(analyser.fftSize) };
 }
 
+/** Why a clip would not play, which the page words (components/music-guesser/strings.ts `error.*`). */
+type ClipError = 'load' | 'silent' | 'interrupted';
+
 export function useSongClip(songId: string | undefined, seconds: number, volume: number, cache: SongClipCache, randomPoint: number | null = null, startPosition: ClipStartPosition = 'beginning') {
   const position = useRef(0);
   const bufferClock = useRef<{ started: number; offset: number; duration: number } | null>(null);
@@ -44,7 +47,7 @@ export function useSongClip(songId: string | undefined, seconds: number, volume:
   const playRequest = useRef(0);
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<'loading' | 'ready' | 'finding' | 'playing' | 'error'>('loading');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ClipError | null>(null);
   const [progress, setProgress] = useState(0);
   const [sourceStart, setSourceStart] = useState<number | null>(null);
 
@@ -87,10 +90,10 @@ export function useSongClip(songId: string | undefined, seconds: number, volume:
     audioRef.current = audio;
     let disposed = false;
 
-    position.current = 0; setState('loading'); setError(''); setProgress(0);
+    position.current = 0; setState('loading'); setError(null); setProgress(0);
     const fail = () => {
       if (disposed) return;
-      stop(); setState('error'); setError('Audio could not load. Retry, or try another song without using a guess.');
+      stop(); setState('error'); setError('load');
     };
     const metadata = () => {
       if (disposed || randomPoint === null || onset.current !== null) return;
@@ -127,7 +130,7 @@ export function useSongClip(songId: string | undefined, seconds: number, volume:
             void audio.play().catch(() => { if (!disposed && request === playRequest.current) fail(); });
           } else if (audio.currentTime >= MAX_INTRO_SECONDS) {
             stop(); setState('error');
-            setError('No audible opening found. Retry, or try another song without using a guess.');
+            setError('silent');
           } else frame.current = requestAnimationFrame(findOpening);
         };
         cancelAnimationFrame(frame.current); findOpening();
@@ -208,7 +211,7 @@ export function useSongClip(songId: string | undefined, seconds: number, volume:
   async function play(from?: number) {
     const audio = audioRef.current;
     if (!audio || state === 'loading' || state === 'error') return;
-    stop(); setError('');
+    stop(); setError(null);
     const duration = playableDuration();
     const offset = clampClipPosition(from ?? (position.current >= duration ? 0 : position.current), duration);
     position.current = offset; setProgress(offset / (duration || 1));
@@ -254,7 +257,7 @@ export function useSongClip(songId: string | undefined, seconds: number, volume:
       await Promise.all([graph.context.resume(), audio.play()]);
     } catch {
       if (audio !== audioRef.current || request !== playRequest.current) return;
-      stop(); setError('Playback was interrupted. Press Play clip to try again.');
+      stop(); setError('interrupted');
     }
   }
 

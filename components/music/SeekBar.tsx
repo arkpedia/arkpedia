@@ -1,5 +1,7 @@
 import { formatSeconds } from '@/lib/ui/formatSeconds';
 import { useMusicPlayback } from '@/lib/music/musicPlayerContext';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 /** Keys that move a range input; a Tab through it must not re-seek (an audible stutter). */
 const SEEK_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'];
@@ -10,6 +12,7 @@ const SEEK_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'E
  * the player around it renders only when the song or the controls change.
  */
 export default function SeekBar({ className }: { className: string }) {
+  const text = useSiteText(MUSIC_TEXT);
   const { currentTime, duration, handleSeekChange, handleSeekCommit, setSeeking } = useMusicPlayback();
   return (
     <div className={className}>
@@ -22,7 +25,7 @@ export default function SeekBar({ className }: { className: string }) {
         // Keyboard seeking: the arrow keys fire onChange (which only moves the displayed time,
         // handleSeekChange) and no mouse or touch event, so the player itself seeks on key-up.
         onKeyUp={event => { if (SEEK_KEYS.includes(event.key)) handleSeekCommit(Number(event.currentTarget.value)); }}
-        className="music-seek" aria-label="Seek" aria-valuetext={`${formatSeconds(currentTime)} of ${formatSeconds(duration)}`} />
+        className="music-seek" aria-label={text('seek.label')} aria-valuetext={text('seek.value', { time: formatSeconds(currentTime), duration: formatSeconds(duration) })} />
       <span className="music-time">{formatSeconds(duration)}</span>
     </div>
   );

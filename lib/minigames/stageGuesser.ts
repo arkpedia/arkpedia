@@ -10,7 +10,8 @@ export interface StageAnswer { slug: string; code: string; name: string; source?
 export interface StageQuestion extends StageAnswer {
   collection: StageCollection;
   image: string;
-  version: string;
+  /** The variant's name (a record), or null for the normal version, which the page words. */
+  version: string | null;
   layout: StageLayout;
   source: string;
   reason: string;

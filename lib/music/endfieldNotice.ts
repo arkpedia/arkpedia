@@ -9,9 +9,6 @@ export const ENDFIELD_NOTICE_KEY = 'musicEndfieldNoticeDismissed';
 
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-/** The pop-up's text: the inline note's sentence, and what still plays on. */
-export const ENDFIELD_NOTICE_TEXT = 'Endfield songs play from YouTube, so background play on phones may not work properly with them. Arknights songs keep playing in the background.';
-
 /** Whether turning Endfield music on shows the pop-up: on a touch screen (`coarse`, the site's
  *  `(pointer: coarse)` check), unless the reader chose not to see it again. Storage that refuses
  *  to answer shows it: the reader's choice is lost, never the warning. */

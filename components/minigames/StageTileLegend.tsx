@@ -3,22 +3,25 @@ import { stageTileMark, tileStyle } from '@/lib/stages/stageTiles';
 import common from '@/styles/games/minigames.module.css';
 import styles from '@/styles/games/stage-guesser.module.css';
 import XButton from '@/components/ui/XButton';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { GAMES_TEXT } from './strings';
 
 export default function StageTileLegend({ layout, selected, onSelect }: {
   layout: StageLayout; selected: number | null; onSelect: (index: number | null) => void;
 }) {
+  const text = useSiteText(GAMES_TEXT);
   const tile = selected === null ? null : layout.tileLegend[selected];
   const used = new Set(layout.tileGrid.flat());
   const entries = layout.tileLegend.map((entry, index) => ({ entry, index })).filter(({ index }) => used.has(index));
   return <div className={styles.tileGuide}>
-    <p>Click a tile to inspect it, or choose a tile type from the legend.</p>
-    {tile && <section className={styles.tileInfo} aria-label="Selected tile" aria-live="polite">
-      <div><h3 className="entity-title entity-title-xs">{tile.name}</h3><XButton label="Close tile details" onClick={() => onSelect(null)} /></div>
+    <p>{text('stage.tile.help')}</p>
+    {tile && <section className={styles.tileInfo} aria-label={text('stage.tile.selected')} aria-live="polite">
+      <div><h3 className="entity-title entity-title-xs">{tile.name}</h3><XButton label={text('stage.tile.close')} onClick={() => onSelect(null)} /></div>
       <p>{tile.description}</p>
-      <p>{tile.height === 'high' ? 'High ground' : 'Ground level'} · {tile.deployable === 'all' ? 'Melee or ranged deployment' : tile.deployable === 'melee' ? 'Melee deployment' : tile.deployable === 'ranged' ? 'Ranged deployment' : 'No deployment'} · {tile.walkable ? 'Enemies can walk here' : 'Enemies cannot walk here'}</p>
+      <p>{text('stage.tile.facts', { height: text(tile.height === 'high' ? 'stage.tile.high' : 'stage.tile.ground'), deploy: text(tile.deployable === 'all' ? 'stage.tile.deployAll' : tile.deployable === 'melee' ? 'stage.tile.deployMelee' : tile.deployable === 'ranged' ? 'stage.tile.deployRanged' : 'stage.tile.deployNone'), walk: text(tile.walkable ? 'stage.tile.walkable' : 'stage.tile.notWalkable') })}</p>
     </section>}
     <details className={common.disclosure}>
-      <summary>Map legend <span>{entries.length} tile types</span></summary>
+      <summary>{text('stage.tile.legend')} <span>{text('stage.tile.types', { count: entries.length })}</span></summary>
       <div className={styles.tileTypes}>
         {entries.map(({ entry, index }) => {
           const appearance = tileStyle({ k: entry.key, high: entry.height === 'high', build: entry.deployable, walk: entry.walkable, fly: entry.flyable });
@@ -28,7 +31,7 @@ export default function StageTileLegend({ layout, selected, onSelect }: {
               {appearance.mark && <path d={stageTileMark(appearance.mark, 0, 0, 32)} fill="none" stroke="var(--text-dim)" strokeWidth="1.6" />}
               {appearance.box && <rect x="8" y="8" width="16" height="16" fill="none" stroke={appearance.box} strokeWidth="2" />}
             </svg>
-            <span>{entry.name}<small>{entry.height === 'high' ? 'High ground' : 'Ground level'}</small></span>
+            <span>{entry.name}<small>{text(entry.height === 'high' ? 'stage.tile.high' : 'stage.tile.ground')}</small></span>
           </button>;
         })}
       </div>

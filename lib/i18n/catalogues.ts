@@ -27,6 +27,9 @@ import { ACCOUNT_TEXT } from '@/components/account/strings';
 import { ACCOUNT_IMPORT_TEXT } from '@/components/account-import/strings';
 import { FRIENDS_TEXT } from '@/components/friends/strings';
 import { PRIVACY_TEXT, SUPPORT_TEXT } from '@/components/privacy/strings';
+import { GAMES_TEXT } from '@/components/minigames/strings';
+import { MUSIC_GUESSER_TEXT } from '@/components/music-guesser/strings';
+import { MUSIC_TEXT } from '@/components/music/strings';
 import { sourceHash, textKey, type TextCatalogue } from './siteText';
 
 /**
@@ -38,7 +41,8 @@ export const SITE_TEXT: readonly TextCatalogue[] = [
   CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, OPERATOR_TEXT, CCB_TEXT, STRONGHOLD_TEXT, SCHEDULE_TEXT,
   EVENT_TEXT, PULLS_TEXT, GACHA_TEXT, COMMUNITY_TEXT, POLLS_TEXT, TIER_LIST_TEXT, CHART_TEXT, BASE_TEXT,
   BASE_CALC_TEXT, BASE_LAB_TEXT, PLANNER_TEXT, FARMING_TEXT, RECRUITMENT_TEXT, SELECTORS_TEXT, MATRIX_TEXT, DPS_TEXT,
-  DPS_MODEL_TEXT, TRENDS_TEXT, ACCOUNT_TEXT, ACCOUNT_IMPORT_TEXT, FRIENDS_TEXT, PRIVACY_TEXT, SUPPORT_TEXT];
+  DPS_MODEL_TEXT, TRENDS_TEXT, ACCOUNT_TEXT, ACCOUNT_IMPORT_TEXT, FRIENDS_TEXT, PRIVACY_TEXT, SUPPORT_TEXT, MUSIC_TEXT,
+  GAMES_TEXT, MUSIC_GUESSER_TEXT];
 
 export interface SiteMessage { key: string; feature: string; english: string; hash: string }
 
