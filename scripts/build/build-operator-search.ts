@@ -15,7 +15,17 @@ import { OPERATOR_NAME_ALIASES_VERSION } from '../../lib/operators/operatorSearc
 import { rosterMetadata } from '../../lib/operators/rosterSort';
 import { publicFileExists, publicFiles } from '../../lib/assets/publicAssets';
 import { bundledStoryLibrary } from '../../lib/story/storyMapData';
-import { artPath, baseSkillPath, enemyIconPath, enemyItemId, factionItemId, skillPath, storyArtPath, storyItemId, TIER_ART_STAGES, type TierCatalogue, type TierCatalogueOperator } from '../../lib/tier-list/catalogue';
+import { loadAllEventYears } from '../../lib/events/loadEventsData';
+import { eventTitle, isRerun } from '../../lib/events/eventName.mjs';
+import {
+  archetypeItemId, artPath, baseSkillPath,
+  efBossIconPath, efBossItemId, efCharStoryArtPath, efCharStoryItemId,
+  efGamemodeArtPath, efGamemodeItemId, efMapArtPath, efMapItemId,
+  efMusicItemId, efOperatorIconPath, efOperatorItemId, efPatchItemId, efStoryItemId,
+  enemyIconPath, enemyItemId, eventItemId, factionItemId, gamemodeItemId, npcItemId,
+  skillPath, storyArtPath, storyItemId, TIER_ART_STAGES,
+  type TierCatalogue, type TierCatalogueOperator,
+} from '../../lib/tier-list/catalogue';
 
 const operators = getAllOperators();
 const aliases = buildOperatorNameAliases(operators);
@@ -132,5 +142,149 @@ const tierStories = bundledStoryLibrary().flatMap((entry): [string, string, stri
   if (!['main', 'side', 'mini'].includes(entry.category) || !entry.image || !published(entry.image)) return [];
   return [[tierId(storyItemId(entry.id)).slice(6), entry.title, ...lean(entry.image, storyArtPath(entry.id))]];
 });
+// Archetypes (operator branches): every emblem in /branch-icons/.
+const tierArchetypes = publicFiles('branch-icons').filter((file) => file.endsWith('.webp')).map((file) => tierId(archetypeItemId(file.slice(0, -5))).slice(7)).sort((a, b) => a.localeCompare(b));
+// Story NPCs: every deduplicated named NPC portrait in /npc-icons/.
+const tierNpcs = publicFiles('npc-icons').filter((file) => file.endsWith('.webp')).map((file) => tierId(npcItemId(file.slice(0, -5))).slice(4)).sort((a, b) => a.localeCompare(b));
+// Gamemodes: high-level modes plus individual themes/seasons (IS1-IS6, RA1-RA2, CC Beta + CC#0-#12 + CCB#1-#5, TN1-TN6).
+const GAMEMODE_ENTRIES: readonly [string, string, string][] = [
+  ['integrated-strategies', 'Integrated Strategies', '/event-poster/Integrated Strategies Mission Event.webp'],
+  ['reclamation-algorithm', 'Reclamation Algorithm', '/mode-marks/reclamation-algorithm.webp'],
+  ['stationary-security-service', 'Stationary Security Service', '/mode-marks/stationary-security-service-art.webp'],
+  ['contingency-contract', 'Contingency Contract', '/event-poster/Contingency Contract.webp'],
+  ['trials-for-navigator', 'Trials for Navigator', '/event-poster/Trials for Navigator 1.webp'],
+  ['stronghold-protocol', 'Stronghold Protocol', '/event-poster/Stronghold Protocol.webp'],
+  ['holographic-combat-matrix', 'Holographic Combat Matrix', '/content-art/holographic-combat-matrix.webp'],
+  ['vector-breakthrough', 'Vector Breakthrough', '/event-poster/Vector Breakthrough.webp'],
+  ['annihilation', 'Annihilation', '/mode-marks/annihilation.webp'],
+  ['paradox-simulation', 'Paradox Simulation', '/mode-marks/paradox-simulation.svg'],
+  ['icebreaker-games', 'Icebreaker Games', '/event-poster/Rhodes Island Icebreaker Games.webp'],
+  ['duel-channel', 'Duel Channel', '/event-poster/Duel Channel Green Grassville.webp'],
+  ['poly-vision-museum', 'Poly Vision Museum', '/event-poster/Poly Vision Museum.webp'],
+  ['rebuilding-mandate', 'Rebuilding Mandate', '/event-poster/Rebuilding Mandate.webp'],
+  ['defense-protocols', 'Defense Protocols', '/content-art/defense-protocols.webp'],
+  ['pinch-out', 'Pinch-Out', '/event-poster/Pinch-Out Experimental Operation.webp'],
+  ['design-of-strife', 'Design of Strife', '/event-poster/Design of Strife.webp'],
+  ['is1', "IS#1: Ceobe's Fungimist", '/content-art/rogue_0.webp'],
+  ['is2', 'IS#2: Phantom & Crimson Solitaire', '/content-art/rogue_1.webp'],
+  ['is3', 'IS#3: Mizuki & Caerula Arbor', '/content-art/rogue_2.webp'],
+  ['is4', "IS#4: Expeditioner's Joklumarkar", '/content-art/rogue_3.webp'],
+  ['is5', "IS#5: Sarkaz's Furnaceside Fables", '/content-art/rogue_4.webp'],
+  ['is6', "IS#6: Sui's Garden of Grotesqueries", '/content-art/rogue_5.webp'],
+  ['ra1', 'RA#1: Fire Within the Sand', '/content-art/sandbox_0.webp'],
+  ['ra2', 'RA#2: Tales Within the Sand', '/content-art/sandbox_1.webp'],
+  ['cc-beta', 'CC Beta', '/event-poster/Contingency Contract.webp'],
+  ['cc0', 'CC#0: Operation Barrenland', '/event-poster/Contingency Contract Barrenland.webp'],
+  ['cc1', 'CC#1: Operation Pyrite', '/event-poster/Contingency Contract Pyrite.webp'],
+  ['cc2', 'CC#2: Operation Blade', '/event-poster/Contingency Contract Blade.webp'],
+  ['cc3', 'CC#3: Operation Cinder', '/event-poster/Contingency Contract Cinder.webp'],
+  ['cc4', 'CC#4: Operation Lead Seal', '/event-poster/Contingency Contract Lead Seal.webp'],
+  ['cc5', 'CC#5: Operation Spectrum', '/event-poster/Contingency Contract Spectrum.webp'],
+  ['cc6', 'CC#6: Operation Wild Scales', '/event-poster/Contingency Contract Wild Scales.webp'],
+  ['cc7', 'CC#7: Operation Pine Soot', '/event-poster/Contingency Contract Pine Soot.webp'],
+  ['cc8', 'CC#8: Operation Dawnseeker', '/event-poster/Contingency Contract Dawnseeker.webp'],
+  ['cc9', 'CC#9: Operation Deepness', '/event-poster/Contingency Contract Deepness.webp'],
+  ['cc10', 'CC#10: Operation Ashring', '/event-poster/Contingency Contract Ashring.webp'],
+  ['cc11', 'CC#11: Operation Fake Waves', '/event-poster/Contingency Contract Fake Waves.webp'],
+  ['cc12', 'CC#12: Operation Base Point', '/event-poster/Contingency Contract Base Point.webp'],
+  ['ccb1', 'CCB#1: Operation Pyrolysis', '/event-poster/Contingency Contract Pyrolysis.webp'],
+  ['ccb2', 'CCB#2: Operation Underdawn', '/event-poster/Contingency Contract Underdawn.webp'],
+  ['ccb3', 'CCB#3: Operation Extinguished Sins', '/event-poster/Contingency Contract Extinguished Sins.webp'],
+  ['ccb4', 'CCB#4: Operation Arclight', '/event-poster/Contingency Contract Arclight.webp'],
+  ['ccb5', 'CCB#5: Operation Obliteration', '/event-poster/Contingency Contract Obliteration.webp'],
+  ['tn1', 'Trials for Navigator #1', '/content-art/act1bossrush.webp'],
+  ['tn2', 'Trials for Navigator #2', '/content-art/act2bossrush.webp'],
+  ['tn3', 'Trials for Navigator #3', '/content-art/act3bossrush.webp'],
+  ['tn4', 'Trials for Navigator #4', '/content-art/act4bossrush.webp'],
+  ['tn5', 'Trials for Navigator #5', '/content-art/act5bossrush.webp'],
+  ['tn6', 'Trials for Navigator #6', '/content-art/act6bossrush.webp'],
+];
+const tierGamemodes = GAMEMODE_ENTRIES.flatMap(([id, name, image]): [string, string, string][] => {
+  if (!published(image)) { console.warn(`[tier list catalogue] missing gamemode art ${image} for "${name}"`); return []; }
+  return [[tierId(gamemodeItemId(id)).slice(5), name, image]];
+});
+// Events: deduplicated non-rerun events from events_*.json with published poster art.
+const eventSlug = (name: string) => eventTitle(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+const seenEvents = new Set<string>();
+const tierEvents = (loadAllEventYears() as { name?: string; poster?: string | null }[]).flatMap((entry): [string, string, string][] => {
+  const rawName = entry.name?.trim();
+  if (!rawName || isRerun(rawName) || !entry.poster) return [];
+  const pinnedImage = entry.poster.startsWith('https://raw.githubusercontent.com/arkpedia/arkpedia-image-assets/');
+  if (!(pinnedImage || published(entry.poster))) return [];
+  const title = eventTitle(rawName);
+  const slug = eventSlug(rawName);
+  if (!slug || seenEvents.has(slug)) return [];
+  seenEvents.add(slug);
+  return [[tierId(eventItemId(slug)).slice(6), title, entry.poster]];
+});
+
+// Endfield tier list catalogue (data/endfield-tier-list.json + data/endfield-albums.json).
+interface EndfieldTierData {
+  operators?: { id: string; name: string; rarity: number; image: string }[];
+  bosses?: { id: string; name: string; image: string }[];
+  patches?: { id: string; version: string; title: string; image: string }[];
+  stories?: { id: string; name: string; image: string }[];
+  characterStories?: { id: string; name: string; image: string }[];
+  gamemodes?: { id: string; name: string; image: string }[];
+  maps?: { id: string; name: string; image: string }[];
+}
+const efDataPath = path.join(process.cwd(), 'data/endfield-tier-list.json');
+const efData: EndfieldTierData = fs.existsSync(efDataPath) ? JSON.parse(fs.readFileSync(efDataPath, 'utf8')) : {};
+const tierEfOperators = (efData.operators ?? []).flatMap((op): [string, string, number, string?][] => {
+  if (!published(op.image)) { console.warn(`[tier list catalogue] missing Endfield operator art ${op.image}`); return []; }
+  return [[tierId(efOperatorItemId(op.id)).slice(6), op.name, op.rarity, ...lean(op.image, efOperatorIconPath(op.name))]];
+});
+const tierEfBosses = (efData.bosses ?? []).flatMap((boss): [string, string, string?][] => {
+  if (!published(boss.image)) { console.warn(`[tier list catalogue] missing Endfield boss art ${boss.image}`); return []; }
+  return [[tierId(efBossItemId(boss.id)).slice(8), boss.name, ...lean(boss.image, efBossIconPath(boss.name))]];
+});
+const efAlbumsPath = path.join(process.cwd(), 'data/endfield-albums.json');
+const efAlbums: { albumName: string; coverFilename?: string; songs?: { songId: string; songName: string }[] }[] = fs.existsSync(efAlbumsPath) ? JSON.parse(fs.readFileSync(efAlbumsPath, 'utf8')) : [];
+const tierEfMusic = efAlbums.flatMap((album) => {
+  const cover = album.coverFilename;
+  if (!cover || !published(`/album-covers/${cover}`)) return [];
+  return (album.songs ?? []).flatMap((song): [string, string, string, string][] => {
+    if (!song.songId || !song.songName) return [];
+    return [[tierId(efMusicItemId(song.songId)).slice(9), song.songName, album.albumName, cover]];
+  });
+});
+const tierEfPatches = (efData.patches ?? []).flatMap((patch): [string, string, string, string][] => {
+  if (!published(patch.image)) { console.warn(`[tier list catalogue] missing Endfield patch art ${patch.image}`); return []; }
+  return [[tierId(efPatchItemId(patch.id)).slice(9), patch.version, patch.title, patch.image]];
+});
+const tierEfStories = (efData.stories ?? []).flatMap((story): [string, string, string][] => {
+  if (!published(story.image)) { console.warn(`[tier list catalogue] missing Endfield story art ${story.image}`); return []; }
+  return [[tierId(efStoryItemId(story.id)).slice(9), story.name, story.image]];
+});
+const tierEfCharStories = (efData.characterStories ?? []).flatMap((story): [string, string, string?][] => {
+  if (!published(story.image)) { console.warn(`[tier list catalogue] missing Endfield char story art ${story.image}`); return []; }
+  return [[tierId(efCharStoryItemId(story.id)).slice(10), story.name, ...lean(story.image, efCharStoryArtPath(story.name))]];
+});
+const tierEfGamemodes = (efData.gamemodes ?? []).flatMap((mode): [string, string, string?][] => {
+  if (!published(mode.image)) { console.warn(`[tier list catalogue] missing Endfield gamemode art ${mode.image}`); return []; }
+  return [[tierId(efGamemodeItemId(mode.id)).slice(8), mode.name, ...lean(mode.image, efGamemodeArtPath(mode.name))]];
+});
+const tierEfMaps = (efData.maps ?? []).flatMap((entry): [string, string, string?][] => {
+  if (!published(entry.image)) { console.warn(`[tier list catalogue] missing Endfield map art ${entry.image}`); return []; }
+  return [[tierId(efMapItemId(entry.id)).slice(7), entry.name, ...lean(entry.image, efMapArtPath(entry.name))]];
+});
+
 if (tierEnemies.length < 1000 || tierFactions.length < 30 || tierStories.length < 60) throw new Error(`[tier list catalogue] too few records to be right: ${tierEnemies.length} enemies, ${tierFactions.length} factions, ${tierStories.length} stories`);
-fs.writeFileSync(path.join(process.cwd(), 'data/tier-list-catalogue.json'), JSON.stringify({ operators: tierOperators, enemies: tierEnemies, factions: tierFactions, stories: tierStories } satisfies TierCatalogue) + '\n');
+fs.writeFileSync(path.join(process.cwd(), 'data/tier-list-catalogue.json'), JSON.stringify({
+  operators: tierOperators,
+  enemies: tierEnemies,
+  factions: tierFactions,
+  stories: tierStories,
+  archetypes: tierArchetypes,
+  npcs: tierNpcs,
+  gamemodes: tierGamemodes,
+  events: tierEvents,
+  efOperators: tierEfOperators,
+  efBosses: tierEfBosses,
+  efMusic: tierEfMusic,
+  efPatches: tierEfPatches,
+  efStories: tierEfStories,
+  efCharStories: tierEfCharStories,
+  efGamemodes: tierEfGamemodes,
+  efMaps: tierEfMaps,
+} satisfies TierCatalogue) + '\n');

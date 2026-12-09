@@ -9,11 +9,33 @@
  */
 import { getBaseSkillIconPath, getSkillIconPath } from '@/lib/operators/operatorIconPaths';
 
-export type TierKind = 'icons' | 'e0' | 'e2' | 'skins' | 'skills' | 'baseSkills' | 'enemies' | 'factions' | 'stories';
-export const TIER_KINDS: readonly TierKind[] = ['icons', 'e0', 'e2', 'skins', 'skills', 'baseSkills', 'enemies', 'factions', 'stories'];
+export type TierGame = 'arknights' | 'endfield';
+export const TIER_GAMES: readonly TierGame[] = ['arknights', 'endfield'];
+
+export type TierKind =
+  | 'icons' | 'e0' | 'e2' | 'skins' | 'skills' | 'baseSkills'
+  | 'enemies' | 'factions' | 'stories' | 'archetypes' | 'npcs' | 'gamemodes' | 'events'
+  | 'efOperators' | 'efBosses' | 'efMusic' | 'efPatches' | 'efStories' | 'efCharStories' | 'efGamemodes' | 'efMaps';
+
+export const TIER_KINDS: readonly TierKind[] = [
+  'icons', 'e0', 'e2', 'skins', 'skills', 'baseSkills',
+  'enemies', 'factions', 'stories', 'archetypes', 'npcs', 'gamemodes', 'events',
+  'efOperators', 'efBosses', 'efMusic', 'efPatches', 'efStories', 'efCharStories', 'efGamemodes', 'efMaps',
+];
+
 /** The kinds that are an operator's, which the rarity checkboxes narrow; the rest have no rarity. */
-export const OPERATOR_KINDS: ReadonlySet<TierKind> = new Set(['icons', 'e0', 'e2', 'skins', 'skills', 'baseSkills']);
+export const OPERATOR_KINDS: ReadonlySet<TierKind> = new Set(['icons', 'e0', 'e2', 'skins', 'skills', 'baseSkills', 'efOperators']);
+/** Arknights operator kinds that localize through the official Arknights record-names catalogue. */
+export const ARKNIGHTS_OPERATOR_KINDS: ReadonlySet<TierKind> = new Set(['icons', 'e0', 'e2', 'skins', 'skills', 'baseSkills']);
+/** Kinds belonging to Arknights: Endfield. */
+export const ENDFIELD_KINDS: ReadonlySet<TierKind> = new Set(['efOperators', 'efBosses', 'efMusic', 'efPatches', 'efStories', 'efCharStories', 'efGamemodes', 'efMaps']);
+
 export const TIER_RARITIES: readonly number[] = [6, 5, 4, 3, 2, 1];
+export const ENDFIELD_RARITIES: readonly number[] = [6, 5, 4];
+
+export const kindGame = (kind: TierKind): TierGame => (ENDFIELD_KINDS.has(kind) ? 'endfield' : 'arknights');
+export const defaultKindsForGame = (game: TierGame): TierKind[] => (game === 'endfield' ? ['efOperators'] : ['icons']);
+export const gameFromKinds = (kinds: readonly TierKind[]): TierGame => (kinds.length > 0 && kinds.every((k) => ENDFIELD_KINDS.has(k)) ? 'endfield' : 'arknights');
 /** The promotion art the asset repository holds, by its file label. The game draws no
  *  separate Elite 1 illustration, so there is none to offer. */
 export const TIER_ART_STAGES = ['Base', 'Elite 2'] as const;
@@ -46,6 +68,30 @@ export interface TierCatalogue {
   factions?: string[];
   /** Main story chapters, side stories and vignettes with art: [the game's id, title, art path]. */
   stories?: [string, string, string?][];
+  /** Operator branches (archetypes) with an emblem in /branch-icons/. */
+  archetypes?: string[];
+  /** Deduplicated named story NPCs with a portrait in /npc-icons/. */
+  npcs?: string[];
+  /** Arknights game modes and individual themes/seasons: [id, name, art path]. */
+  gamemodes?: [string, string, string][];
+  /** Deduplicated Arknights events with poster art: [id, name, poster path]. */
+  events?: [string, string, string][];
+  /** Endfield operators: [id, name, rarity, icon path?]. */
+  efOperators?: [string, string, number, string?][];
+  /** Endfield bosses: [id, name, icon path?]. */
+  efBosses?: [string, string, string?][];
+  /** Endfield music tracks: [songId, songName, albumName, coverFilename]. */
+  efMusic?: [string, string, string, string][];
+  /** Endfield version patches: [id, version, title, art path]. */
+  efPatches?: [string, string, string, string][];
+  /** Endfield story arcs: [id, name, art path]. */
+  efStories?: [string, string, string][];
+  /** Endfield character stories: [id, name, art path?]. */
+  efCharStories?: [string, string, string?][];
+  /** Endfield gamemodes: [id, name, art path?]. */
+  efGamemodes?: [string, string, string?][];
+  /** Endfield maps: [id, name, art path?]. */
+  efMaps?: [string, string, string?][];
 }
 
 export interface TierItem {
@@ -81,15 +127,40 @@ export const baseSkillItemId = (operatorId: string, buffId: string) => `base:${o
 export const enemyItemId = (id: string) => `enemy:${id}`;
 export const factionItemId = (name: string) => `faction:${name}`;
 export const storyItemId = (id: string) => `story:${id}`;
+export const archetypeItemId = (name: string) => `branch:${name}`;
+export const npcItemId = (name: string) => `npc:${name}`;
+export const gamemodeItemId = (id: string) => `mode:${id}`;
+export const eventItemId = (id: string) => `event:${id}`;
+
+export const efOperatorItemId = (id: string) => `ef:op:${id}`;
+export const efBossItemId = (id: string) => `ef:boss:${id}`;
+export const efMusicItemId = (id: string) => `ef:music:${id}`;
+export const efPatchItemId = (id: string) => `ef:patch:${id}`;
+export const efStoryItemId = (id: string) => `ef:story:${id}`;
+export const efCharStoryItemId = (id: string) => `ef:cstory:${id}`;
+export const efGamemodeItemId = (id: string) => `ef:mode:${id}`;
+export const efMapItemId = (id: string) => `ef:map:${id}`;
+
 export const enemyIconPath = (name: string) => `/enemies-icons/${name}.webp`;
 export const factionIconPath = (name: string) => `/faction-icons/${name}.webp`;
 export const storyArtPath = (id: string) => `/content-art/${id}.webp`;
+export const archetypeIconPath = (name: string) => `/branch-icons/${name}.webp`;
+export const npcIconPath = (name: string) => `/npc-icons/${name}.webp`;
+
+const efAssetPath = (folder: string, name: string) => `/endfield/${folder}/${name}.webp`;
+export const efOperatorIconPath = (name: string) => efAssetPath('operators', name);
+export const efBossIconPath = (name: string) => efAssetPath('bosses', name);
+export const efAlbumCoverPath = (filename: string) => `/album-covers/${filename}`;
+export const efCharStoryArtPath = (name: string) => efAssetPath('character-stories', name);
+export const efGamemodeArtPath = (name: string) => efAssetPath('gamemodes', name);
+export const efMapArtPath = (name: string) => efAssetPath('maps', name);
 
 /** Every rankable item, in pool order: operators by rarity down, then name, each operator's
- *  portrait, illustrations, outfits, skills and base skills together; then the enemies, the
- *  factions and the stories, in the catalogue's order. */
+ *  portrait, illustrations, outfits, skills and base skills together; then the other Arknights
+ *  categories; then the Endfield categories, in the catalogue's order. */
 export function catalogueItems(catalogue: TierCatalogue): TierItem[] {
   const operators = [...catalogue.operators].sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name));
+  const efOperators = [...(catalogue.efOperators ?? [])].sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1]));
   const of = (op: TierCatalogueOperator) => ({ rarity: op.rarity, operator: op.name, label: op.name });
   return [
     ...operators.flatMap((op): TierItem[] => [
@@ -102,5 +173,17 @@ export function catalogueItems(catalogue: TierCatalogue): TierItem[] {
     ...(catalogue.enemies ?? []).map(([id, name, image]): TierItem => ({ id: enemyItemId(id), kind: 'enemies', rarity: 0, operator: name, name, label: name, image: image ?? enemyIconPath(name) })),
     ...(catalogue.factions ?? []).map((name): TierItem => ({ id: factionItemId(name), kind: 'factions', rarity: 0, operator: name, name, label: name, image: factionIconPath(name) })),
     ...(catalogue.stories ?? []).map(([id, title, image]): TierItem => ({ id: storyItemId(id), kind: 'stories', rarity: 0, operator: title, name: title, label: title, image: image ?? storyArtPath(id) })),
+    ...(catalogue.archetypes ?? []).map((name): TierItem => ({ id: archetypeItemId(name), kind: 'archetypes', rarity: 0, operator: name, name, label: name, image: archetypeIconPath(name) })),
+    ...(catalogue.npcs ?? []).map((name): TierItem => ({ id: npcItemId(name), kind: 'npcs', rarity: 0, operator: name, name, label: name, image: npcIconPath(name) })),
+    ...(catalogue.gamemodes ?? []).map(([id, name, image]): TierItem => ({ id: gamemodeItemId(id), kind: 'gamemodes', rarity: 0, operator: name, name, label: name, image })),
+    ...(catalogue.events ?? []).map(([id, name, image]): TierItem => ({ id: eventItemId(id), kind: 'events', rarity: 0, operator: name, name, label: name, image })),
+    ...efOperators.map(([id, name, rarity, image]): TierItem => ({ id: efOperatorItemId(id), kind: 'efOperators', rarity, operator: name, name, label: name, image: image ?? efOperatorIconPath(name) })),
+    ...(catalogue.efBosses ?? []).map(([id, name, image]): TierItem => ({ id: efBossItemId(id), kind: 'efBosses', rarity: 0, operator: name, name, label: name, image: image ?? efBossIconPath(name) })),
+    ...(catalogue.efMusic ?? []).map(([id, songName, albumName, cover]): TierItem => ({ id: efMusicItemId(id), kind: 'efMusic', rarity: 0, operator: songName, name: `${songName} - ${albumName}`, label: songName, sub: albumName, image: efAlbumCoverPath(cover) })),
+    ...(catalogue.efPatches ?? []).map(([id, version, title, image]): TierItem => ({ id: efPatchItemId(id), kind: 'efPatches', rarity: 0, operator: title, name: `${version} — ${title}`, label: version, sub: title, image })),
+    ...(catalogue.efStories ?? []).map(([id, name, image]): TierItem => ({ id: efStoryItemId(id), kind: 'efStories', rarity: 0, operator: name, name, label: name, image })),
+    ...(catalogue.efCharStories ?? []).map(([id, name, image]): TierItem => ({ id: efCharStoryItemId(id), kind: 'efCharStories', rarity: 0, operator: name, name, label: name, image: image ?? efCharStoryArtPath(name) })),
+    ...(catalogue.efGamemodes ?? []).map(([id, name, image]): TierItem => ({ id: efGamemodeItemId(id), kind: 'efGamemodes', rarity: 0, operator: name, name, label: name, image: image ?? efGamemodeArtPath(name) })),
+    ...(catalogue.efMaps ?? []).map(([id, name, image]): TierItem => ({ id: efMapItemId(id), kind: 'efMaps', rarity: 0, operator: name, name, label: name, image: image ?? efMapArtPath(name) })),
   ];
 }

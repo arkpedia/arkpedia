@@ -23,4 +23,4 @@ export const accountCatalogue = async ():Promise<Account> => process.env.ARKPEDI
   : (await import('@/data/account-catalogue.json')).default;
 export const tierListCatalogue = async ():Promise<TierList> => process.env.ARKPEDIA_WORKER === '1'
   ? readShippedTable<TierList>('tier-list-catalogue.json')
-  : (await import('@/data/tier-list-catalogue.json')).default as TierList;
+  : (await import('@/data/tier-list-catalogue.json')).default as unknown as TierList;

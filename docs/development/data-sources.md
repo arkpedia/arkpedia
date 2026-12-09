@@ -32,6 +32,17 @@ nightly import, at the same relative paths under its `importer/` (its `docs/impo
 | [isHarryh/Ark-Voice](https://github.com/isHarryh/Ark-Voice) | Recording inventory used to identify audio absent from current dialogue tables, including unused promotion lines and replaced recordings. | `build-operator-voices.mjs` |
 | [arkpedia/arkpedia-l2d-assets](https://github.com/arkpedia/arkpedia-l2d-assets) | The Global client's animated outfit art (dynamic illustrations) as Spine 3.8 models, one immutable folder per source bundle, listed in its `manifest.json`. The site reads only the manifest, at the repository's main commit, and points each artwork at its `model.json` at that commit (`data/dynamic-art.json`); the reader's browser loads a model when they press Animated. | `sync-dynamic-art.mjs` |
 
+## Arknights: Endfield sources
+
+Endfield records (`arkpedia-data/source/data/endfield-tier-list.json`, `endfield-albums.json`) and media (`arkpedia-image-assets/endfield/`, `album-covers/endfield-*`) follow the same canonical-dataset rule: upstream repositories feed offline import and asset preparation, never runtime fetches.
+
+| Source | What it provides | Used by |
+| --- | --- | --- |
+| [rmxlinux/EndfieldData](https://github.com/rmxlinux/EndfieldData) | Primary extracted Endfield client tables (`TableCfg/`, `Json/`, `LuaScripts/`), updated through v1.7. Authoritative for operator IDs, rarities, boss IDs, map IDs and localized names. | Endfield tier list catalogue (`endfield-tier-list.json`) |
+| [555me/EndfieldAssets](https://github.com/555me/EndfieldAssets) | Extracted Unity UI sprites and textures for operators, bosses, maps, stories and gamemodes, updated through v1.7. | `arkpedia-image-assets/endfield/` |
+| [endfield.wiki.gg](https://endfield.wiki.gg) | Official English promotional patch key art and wiki media for Endfield version updates. | `arkpedia-image-assets/endfield/patches/` |
+| [daydreamer-json/ak-endfield-api-archive](https://github.com/daydreamer-json/ak-endfield-api-archive) | Automated archive of official Endfield API responses for cross-checking announcements and metadata. | Endfield metadata verification |
+
 Confirmed official announcement times take priority; client tables reconcile
 estimated windows when no confirmed announcement time is recorded:
 the import's `importer/scripts/sync/sync-event-windows.mjs` overwrites estimated windows in `data/events/events_*.json`
