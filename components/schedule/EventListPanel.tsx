@@ -1,17 +1,18 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { CommunityEvent, CommunityEventKind } from '@/lib/schedule/eventTypes';
-import { eventEndTime, getEventStatus, formatCountdown } from '@/lib/maps/mapProjection';
-
-/** The micro-label each kind of event carries in the list; an official presence carries none. */
-const KIND_LABELS: Record<CommunityEventKind, string> = { collab: 'Collab', guest: 'Guest', fan: 'Fan' };
+import { CommunityEvent } from '@/lib/schedule/eventTypes';
+import { eventEndTime, getEventStatus } from '@/lib/maps/mapProjection';
+import { useShortCountdown } from '@/components/ui/useShortCountdown';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { SCHEDULE_TEXT } from './strings';
 
 const STATUS_PRIORITY: Record<'live' | 'upcoming' | 'ended', number> = { live: 0, upcoming: 1, ended: 2 };
 
-/** "19 Aug 2026 – 2 Sep 2026", or one date where the event is a single day.
- *  en-GB because "19 Aug" is the order the rest of the site's dates read in. `timeZone` is
- *  the zone the dates are read in: UTC until the page has mounted, the reader's own after. */
-function formatRange(startTime: string, endTime: string | undefined, timeZone: 'UTC' | undefined): string {
-  const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+/** "19 Aug 2026 – 2 Sep 2026", or one date where the event is a single day, in the reader's
+ *  locale (useSiteLocale: en-GB for English, the order the rest of the site's dates read in).
+ *  `timeZone` is the zone the dates are read in: UTC until the page has mounted, the
+ *  reader's own after. */
+function formatRange(locale: string, startTime: string, endTime: string | undefined, timeZone: 'UTC' | undefined): string {
+  const fmt = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone });
   const a = new Date(startTime);
   // Same default the rest of the schedule uses when an event has no end: a day.
   const b = new Date(eventEndTime(startTime, endTime));
@@ -31,6 +32,9 @@ function formatRange(startTime: string, endTime: string | undefined, timeZone: '
 export default function EventListPanel({ events, now: renderedAt }: { events: CommunityEvent[]; now: number }) {
   const [clock, setClock] = useState<{ now: number; timeZone: 'UTC' | undefined }>({ now: renderedAt, timeZone: 'UTC' });
   const { now, timeZone } = clock;
+  const text = useSiteText(SCHEDULE_TEXT);
+  const locale = useSiteLocale();
+  const countdown = useShortCountdown();
 
   useEffect(() => {
     const tick = () => setClock({ now: Date.now(), timeZone: undefined });
@@ -55,7 +59,7 @@ export default function EventListPanel({ events, now: renderedAt }: { events: Co
   if (events.length === 0) {
     return (
       <div className="waiting-box">
-        <p className="hint">No events scheduled.</p>
+        <p className="hint">{text('offline.none')}</p>
       </div>
     );
   }
@@ -68,22 +72,22 @@ export default function EventListPanel({ events, now: renderedAt }: { events: Co
     <div className="community-event-list">
       {sorted.map(ev => (
         <Fragment key={JSON.stringify([ev.name, ev.country, ev.startTime, ev.lat, ev.lng, ev.url])}>
-          {ev === firstPast && <h3 className="community-event-divider">Past events</h3>}
+          {ev === firstPast && <h3 className="community-event-divider">{text('offline.past')}</h3>}
           <a href={ev.url || undefined} target="_blank" rel="noreferrer" className="panel community-event-item">
             <span className="community-event-name">
               <span className={`event-status-dot event-status-${ev.status}`} />
               <span>{ev.name}</span>
             </span>
             <span className="hint">{ev.country}</span>
-            {ev.kind && <span className="label-tag">{KIND_LABELS[ev.kind]}</span>}
+            {ev.kind && <span className="label-tag">{text(`offline.kind.${ev.kind}`)}</span>}
             <span className="hint">
-              {ev.status === 'live' && 'Live now'}
-              {ev.status === 'upcoming' && `In ${formatCountdown(ev.startTime, now)}`}
-              {ev.status === 'ended' && 'Ended'}
+              {ev.status === 'live' && text('offline.liveNow')}
+              {ev.status === 'upcoming' && text('offline.in', { time: countdown(ev.startTime, now, 'full') })}
+              {ev.status === 'ended' && text('offline.ended')}
             </span>
             {/* "Live now" says WHEN in the loosest possible sense. The actual
                 window is the thing a reader is planning around. */}
-            <span className="hint event-list-range">{formatRange(ev.startTime, ev.endTime, timeZone)}</span>
+            <span className="hint event-list-range">{formatRange(locale, ev.startTime, ev.endTime, timeZone)}</span>
           </a>
         </Fragment>
       ))}

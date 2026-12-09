@@ -1,12 +1,17 @@
 import { siteMessages, type SiteMessage } from './catalogues';
 import { editProblem, packVersion, type LanguagePack, type TranslationEdit } from './languageModel';
 import { KNOWN_LANGUAGES, STARTER_LANGUAGES } from './languages';
+import { readShippedFile } from '../content/shippedTable';
+
+type ReadOptions = Parameters<typeof readShippedFile>[2];
 
 /** The AI translation shipped for a language (lib/i18n/starter), or null where there is none.
- *  Server only: the packs stay out of every page's own code. */
-async function starterPack(code: string): Promise<Record<string, string> | null> {
+ *  Read from disk, or on the Worker from its static files (public/_starter-packs, copied by
+ *  scripts/build/ship-tables.mjs): never imported, so the packs, which grow with every area put
+ *  on the text layer, stay out of handler.mjs and out of every page's own code. */
+export async function starterPack(code: string, options?: ReadOptions): Promise<Record<string, string> | null> {
   if (!STARTER_LANGUAGES.includes(code)) return null;
-  return (await import(`./starter/${code}.json`)).default as Record<string, string>;
+  return readShippedFile<Record<string, string>>(`lib/i18n/starter/${code}.json`, `_starter-packs/${code}.json`, options);
 }
 
 /** A starter pack as edits a new language is created with: AI text, unchecked. An entry the

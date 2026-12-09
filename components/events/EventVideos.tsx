@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import Image from '@/components/content/ContentImage';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { packDay } from '@/lib/events/packDay';
-import { VIDEO_KIND_LABELS, VIDEO_RUN_LABELS, VIDEO_VOICE_LABELS, type EventVideo, type EventVideoRun } from '@/lib/events/eventVideos';
+import type { EventVideo, EventVideoRun } from '@/lib/events/eventVideos';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 
 /*
  * The event page's PVs tab: the event's official videos (data/event-videos.json), each a
@@ -46,6 +48,8 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
   const shown = visibleEventVideos(videos);
   const mixed = shown.some((video) => video.run && video.run !== run);
   const music = useMusicPlayer();
+  const text = useSiteText(EVENT_TEXT);
+  const locale = useSiteLocale();
   const [playing, setPlaying] = useState<string | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const songOn = music.isPlaying || music.buffering;
@@ -68,12 +72,13 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
   return (
     <div className={`event-videos ${className}`}>
       {shown.map((video) => {
-        const label = VIDEO_KIND_LABELS[video.kind] ?? VIDEO_KIND_LABELS.video;
+        // A kind the page has no word for reads as a plain video, as the tab's list did.
+        const label = Object.hasOwn(EVENT_TEXT.messages, `video.kind.${video.kind}`) ? text(`video.kind.${video.kind}`) : text('video.kind.video');
         const bilibili = isBilibiliVideo(video);
         const bvid = video.bvid ?? video.videoId;
         const key = bilibili ? `bili:${bvid}:${video.voice ?? ''}` : video.videoId;
         const watchUrl = video.url ?? (bilibili ? `https://www.bilibili.com/video/${encodeURIComponent(bvid)}` : `https://www.youtube.com/watch?v=${video.videoId}`);
-        const voiceLabel = video.voice ? VIDEO_VOICE_LABELS[video.voice] : null;
+        const voiceLabel = video.voice ? text(`video.voice.${video.voice}`) : null;
         return (
           <figure key={key} className="event-video">
             {/* One box for the picture and the player, 16:9 either way: pressing play changes no height. */}
@@ -98,15 +103,15 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
                   />
                 )
               ) : bilibili ? (
-                <button type="button" className="btn-bare event-video-play event-video-play-bilibili" onClick={() => play(key)} aria-label={`Play ${video.title}`}>
+                <button type="button" className="btn-bare event-video-play event-video-play-bilibili" onClick={() => play(key)} aria-label={text('video.play', { title: video.title })}>
                   <span className="event-video-bili-placeholder" aria-hidden="true">
-                    <span className="event-video-bili-source">Bilibili{voiceLabel ? ` · ${voiceLabel}` : ''}</span>
+                    <span className="event-video-bili-source">{text('video.bilibili')}{voiceLabel ? ` · ${voiceLabel}` : ''}</span>
                     <span className="event-video-bili-bvid">{bvid}</span>
                   </span>
                   <span className="event-video-play-icon" aria-hidden="true" />
                 </button>
               ) : (
-                <button type="button" className="btn-bare event-video-play" onClick={() => play(key)} aria-label={`Play ${video.title}`}>
+                <button type="button" className="btn-bare event-video-play" onClick={() => play(key)} aria-label={text('video.play', { title: video.title })}>
                   <Image src={`https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`} alt="" fill sizes="(max-width: 700px) 100vw, 400px" style={{ objectFit: 'cover' }} />
                   <span className="event-video-play-icon" aria-hidden="true" />
                 </button>
@@ -116,11 +121,11 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
               <span className="event-video-meta">
                 {label}
                 {video.creator ? ` · ${video.creator}` : ''}
-                {video.startSeconds ? ` · Starts at ${formatChapterTime(video.startSeconds)}` : ''}
+                {video.startSeconds ? ` · ${text('video.startsAt', { time: formatChapterTime(video.startSeconds) })}` : ''}
                 {voiceLabel && <> · <span className={`event-video-voice event-video-voice-${video.voice}`}>{voiceLabel}</span></>}
-                {video.region === 'CN' && !voiceLabel ? ' · CN' : ''}
-                {mixed ? ` · ${VIDEO_RUN_LABELS[video.run ?? run]}` : ''}
-                {video.published ? ` · ${packDay(video.published)}` : ''}
+                {video.region === 'CN' && !voiceLabel ? ` · ${text('video.cn')}` : ''}
+                {mixed ? ` · ${text(`video.run.${video.run ?? run}`)}` : ''}
+                {video.published ? ` · ${packDay(video.published, locale)}` : ''}
               </span>
               <a className="event-video-title" href={watchUrl} target="_blank" rel="noopener noreferrer">
                 {video.title}{bilibili ? ' ↗' : ''}

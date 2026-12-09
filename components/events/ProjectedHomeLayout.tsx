@@ -3,6 +3,8 @@ import { ContentArt, ContentImg } from '@/components/content/ContentImage';
 import PersonaHeadphones from './PersonaHeadphones';
 import PersonaMenuParticles, { type ParticleTrack } from './PersonaMenuParticles';
 import EventSceneCanvas from './EventSceneCanvas';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 import type { HomeTheme } from '@/lib/home/previews';
 
 type ProjectedLayer = {
@@ -53,6 +55,7 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
   animationStart: number;
 }) {
   const { layers } = layout;
+  const text = useSiteText(EVENT_TEXT);
   const cameraLayers = (side: string) => layers.map((layer, index) => layer.camera === side ? renderLayer(layer, index) : null);
   const viewport = useRef<HTMLDivElement>(null);
   const leftCamera = useRef<HTMLDivElement>(null);
@@ -231,7 +234,7 @@ export default function ProjectedHomeLayout({ layout, artRoot, theme, animationS
       data-motion-layer={layer.motion ? index : undefined} src={source} alt={layer.label ?? ''} draggable={false} />;
   }
 
-  return <div ref={viewport} className="event-persona-viewport" role="region" aria-label={`${theme.name} home screen`}>
+  return <div ref={viewport} className="event-persona-viewport" role="region" aria-label={text('home.screen', { theme: theme.name })}>
     <div className="event-persona-layout" style={{ width: layout.width, height: layout.height, transform: `scale(${scale})` }}>
       <div className="event-persona-camera" data-camera="front">{cameraLayers('front')}</div>
       <div ref={leftCamera} className="event-persona-camera" data-camera="left">{cameraLayers('left')}</div>

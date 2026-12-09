@@ -4,7 +4,10 @@ import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import PageMeta from '@/components/layout/PageMeta';
 import { regionalEvents, regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
-import { eventReleaseTiming, isReleaseEstimate, timingQualifier } from '@/lib/time/releaseTiming';
+import { eventReleaseTiming, isReleaseEstimate } from '@/lib/time/releaseTiming';
+import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { SCHEDULE_TEXT } from '@/components/schedule/strings';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useReleaseTable } from '@/lib/content/context';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
@@ -50,7 +53,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import StickyControls from '@/components/ui/StickyControls';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import StyledSelect from '@/components/ui/StyledSelect';
-import { renderMonthValue, steadyValue } from '@/components/schedule/CalendarMonthValue';
+import { monthNames, monthValueRenderer, steadyValue } from '@/components/schedule/CalendarMonthValue';
 import CalendarSubscription from '@/components/schedule/CalendarSubscription';
 import { getEventColor } from '@/lib/schedule/eventColors';
 import { parsePrices, formatPrices } from '@/lib/skins/skinPrice';
@@ -63,9 +66,9 @@ import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const CollabArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
 
-function scheduleTimingLabel(event: ScheduleEvent | undefined): string | null {
+function scheduleTimingLabel(event: ScheduleEvent | undefined, qualifier: ReturnType<typeof useTimingQualifier>): string | null {
   if (!event || event.externalGame) return null;
-  return timingQualifier(eventReleaseTiming(event.global, !!(event.cn.dateRange || event.cn.releaseDate)));
+  return qualifier(eventReleaseTiming(event.global, !!(event.cn.dateRange || event.cn.releaseDate)));
 }
 
 interface Props {
@@ -108,11 +111,8 @@ function parseSingleDate(s: string): Date | null {
   return new Date(Number(y), Number(m) - 1, Number(d));
 }
 
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
+/** Sunday to Saturday, the grid's columns, in `locale` ("Sun", "日"). 1 Nov 2026 is a Sunday. */
+const weekdayNames = (locale: string) => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(Date.UTC(2026, 10, 1 + i)));
 
 function ScheduleRowLink({ name, bannerName, onOpen, children }: { name: string; modeId?: string; bannerName?: string; onOpen: () => void; children: ReactNode }) {
   return bannerName
@@ -234,8 +234,15 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     return Array.from(ys).sort((a, b) => a - b);
   }, [events, externalEvents, today, year]);
   const steadyYear = useMemo(() => steadyValue(years.map(String)), [years]);
+  const text = useSiteText(SCHEDULE_TEXT);
+  const qualifier = useTimingQualifier();
+  const locale = useSiteLocale();
+  const months = useMemo(() => monthNames(locale), [locale]);
+  const renderMonthValue = useMemo(() => monthValueRenderer(months), [months]);
+  const weekdays = useMemo(() => weekdayNames(locale), [locale]);
 
   const monthGrid = useMemo(() => generateMonths(new Date(year, month, 1), 1)[0], [year, month]);
+  const monthLabel = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(year, month, 1));
 
   const barSources: WeekEventSource[] = useMemo(() => scheduleBarSources(
     showOtherGames ? externalEvents : [],
@@ -362,15 +369,15 @@ export default function SchedulePage({ events: globalEvents, operators: exported
 
   return (
     <>
-      <PageMeta title={view === 'calendar' ? 'Schedule calendar' : 'Schedule'} description="The Arknights Global schedule: current and upcoming events, headhunting banners, reruns and maintenance." path="/schedule" />
+      <PageMeta title={view === 'calendar' ? text('page.titleCalendar') : text('page.title')} description="The Arknights Global schedule: current and upcoming events, headhunting banners, reruns and maintenance." path="/schedule" />
 
       {/* The view is picked from the header's Schedule menu (Events, Calendar: lib/nav/navLinks.ts),
           not from tabs here (the owner, 2026-10-29); the title says which one is showing. Both
           views sit in the one 1040px frame: the calendar used main-wide (1320px), so the page
           changed width with the view. */}
       <PageHeader
-        eyebrow="Rhodes Island // Schedule"
-        title={view === 'calendar' ? 'Calendar' : 'Events'}
+        eyebrow={text('page.eyebrow')}
+        title={view === 'calendar' ? text('page.calendar') : text('page.events')}
       />
       {syncOpen && <CalendarSubscription server={server} birthdays={showBirthdays} collabs={view === 'calendar' ? showOtherGames : undefined} onClose={() => setSyncOpen(false)} />}
 
@@ -386,11 +393,11 @@ export default function SchedulePage({ events: globalEvents, operators: exported
             from the tab row clamped the page 51px up at 1440. */}
         <div ref={viewHold.ref} style={viewHold.style}>
         <div id="schedule-events" hidden={view !== 'events'}>
-          <section className="op-section" aria-label="Event listings">
+          <section className="op-section" aria-label={text('list.label')}>
             <StickyControls className="schedule-events-controls">
               <SegmentedControl<'upcoming' | 'past'>
-                label="Event period"
-                options={[{ value: 'upcoming', label: 'Upcoming' }, { value: 'past', label: 'Past' }]}
+                label={text('list.period')}
+                options={[{ value: 'upcoming', label: text('list.upcoming') }, { value: 'past', label: text('list.past') }]}
                 value={showPast ? 'past' : 'upcoming'}
                 onChange={period => {
                   viewHold.capture();
@@ -398,8 +405,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                   void router.replace({ pathname: '/schedule', query: period === 'past' ? { past: '1' } : {} }, undefined, { shallow: true, scroll: false });
                 }}
               />
-              <button type="button" className="ghost" aria-label="Sync calendar / .ics" aria-haspopup="dialog" onClick={() => setSyncOpen(true)}>Sync<span className="schedule-sync-detail"> calendar / .ics</span></button>
-              <p className="hint">{showPast ? `${pastEvents.length} events · newest first` : `${eventRows.length} events · soonest first`}</p>
+              <button type="button" className="ghost" aria-label={text('list.syncLabel')} aria-haspopup="dialog" onClick={() => setSyncOpen(true)}>{text('list.sync')}<span className="schedule-sync-detail">{text('list.syncDetail')}</span></button>
+              <p className="hint">{showPast ? text('list.countPast', { count: pastEvents.length }) : text('list.countUpcoming', { count: eventRows.length })}</p>
             </StickyControls>
           {showPast ? <>
             {pastEvents.length ? <>
@@ -412,10 +419,10 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 </div>; })}
               </div>
               <LoadOnScroll shown={Math.min(pastVisible, pastEvents.length)} total={pastEvents.length} onMore={() => setPastVisible(count => count + 24)} />
-            </> : <p className="hint">No past events with confirmed dates are available for this server.</p>}
+            </> : <p className="hint">{text('list.noPast')}</p>}
           </> : eventRows.length === 0 ? (
             <div className="waiting-box">
-              <h2>No ongoing or upcoming events right now</h2>
+              <h2>{text('list.noUpcoming')}</h2>
             </div>
           ) : (
             /* One compact grid row per event: art | name and dates (and the rate-up) |
@@ -429,13 +436,13 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     <div className="events-row-poster-wrap">
                       {poster
                         ? <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
-                        : <span className="art-placeholder" aria-hidden="true">No art</span>}
-                      {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? 'LAUNCH' : 'LIVE'}</span>}
+                        : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}
+                      {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? text('list.launch') : text('list.live')}</span>}
                     </div>
                     <div className="events-row-info">
                       <span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
                       <span className="events-row-date">
-                        {[`${e.modeId ? 'Launch: ' : ''}${e.dateRange}`, timingQualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? 'Permanent' : null].filter(Boolean).join(' · ')}
+                        {[e.modeId ? text('list.launchDate', { date: e.dateRange }) : e.dateRange, qualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? text('list.permanent') : null].filter(Boolean).join(' · ')}
                       </span>
                       {e.featuredOperators.length > 0 && (
                         <div className="events-row-ops">
@@ -456,7 +463,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                   </ScheduleRowLink>
                   {e.pullBannerName && (
                     <Link prefetch={false} className="ghost btn-sm events-row-plan" href={{ pathname: "/pull-planner", query: { banner: e.pullBannerName } }}>
-                      Plan pulls
+                      {text('list.planPulls')}
                     </Link>
                   )}
                 </div>
@@ -484,7 +491,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               type="button"
               className="ghost btn-icon"
               onClick={goPrevMonth}
-              aria-label="Previous month"
+              aria-label={text('calendar.previous')}
             >
               <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M12 4 L6 10 L12 16" strokeLinecap="round" strokeLinejoin="round" />
@@ -499,17 +506,17 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 before only a hover said so. */}
             <span className="cal-head-title">
               <StyledSelect
-                label="Month"
+                label={text('calendar.month')}
                 size="title"
                 className="cal-pick-month"
                 menuMinWidth={180}
                 value={String(month)}
                 onChange={(value) => setMonth(Number(value))}
-                options={MONTH_NAMES.map((name, i) => ({ value: String(i), label: name }))}
+                options={months.long.map((name, i) => ({ value: String(i), label: name }))}
                 renderValue={renderMonthValue}
               />
               <StyledSelect
-                label="Year"
+                label={text('calendar.year')}
                 size="title"
                 className="cal-pick-year"
                 menuMinWidth={120}
@@ -524,7 +531,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               type="button"
               className="ghost btn-icon"
               onClick={goNextMonth}
-              aria-label="Next month"
+              aria-label={text('calendar.next')}
             >
               <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M8 4 L14 10 L8 16" strokeLinecap="round" strokeLinejoin="round" />
@@ -538,7 +545,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
             <span className="cal-today-slot">
               {(month !== today.month || year !== today.year) && (
                 <button type="button" className="ghost btn-sm cal-today" onClick={goToday}>
-                  Today
+                  {text('calendar.today')}
                 </button>
               )}
             </span>
@@ -546,24 +553,24 @@ export default function SchedulePage({ events: globalEvents, operators: exported
 
           {/* What the grid shows, on the other end of the same line: these say what is
               drawn, not where you are, so they belong apart from the date controls. */}
-          <div className="cal-head-shows" role="group" aria-label="Calendar controls">
-            <button type="button" className="ghost" aria-haspopup="dialog" onClick={() => setSyncOpen(true)}>Sync calendar / .ics</button>
+          <div className="cal-head-shows" role="group" aria-label={text('calendar.controls')}>
+            <button type="button" className="ghost" aria-haspopup="dialog" onClick={() => setSyncOpen(true)}>{text('calendar.sync')}</button>
             <button
               type="button"
               className="filter-chip"
               aria-pressed={showOfficialEvents}
               onClick={() => setShowOfficialEvents((v) => !v)}
             >
-              Events
+              {text('calendar.events')}
             </button>
             <button
               type="button"
               className="filter-chip"
               aria-pressed={showOtherGames}
-              title="Arknights collaborations hosted in other games"
+              title={text('calendar.collabsTitle')}
               onClick={() => setShowOtherGames((v) => !v)}
             >
-              External collabs
+              {text('calendar.collabs')}
             </button>
             <button
               type="button"
@@ -571,7 +578,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               aria-pressed={showBirthdays}
               onClick={() => setShowBirthdays((v) => !v)}
             >
-              Birthdays
+              {text('calendar.birthdays')}
             </button>
           </div>
         </div>
@@ -581,14 +588,14 @@ export default function SchedulePage({ events: globalEvents, operators: exported
             <div className="timeline-month timeline-month-large">
               {/* The header above says which month this is, so the grid does not repeat
                   it. Kept for screen readers, which read the grid on its own. */}
-              <h2 className="visually-hidden">{monthGrid.label}</h2>
+              <h2 className="visually-hidden">{monthLabel}</h2>
               <div className="timeline-weekday-row timeline-weekday-row-large">
-                {WEEKDAY_LABELS.map((w) => (
+                {weekdays.map((w) => (
                   <span key={w}>{w}</span>
                 ))}
               </div>
 
-              <div className="timeline-week-stack" tabIndex={0} role="region" aria-label={`${monthGrid.label} calendar weeks`}>
+              <div className="timeline-week-stack" tabIndex={0} role="region" aria-label={text('calendar.weeks', { month: monthLabel })}>
                 {monthGrid.weeks.map((week, wi) => {
                   const bars = computeWeekBars(week, barSources);
                   const laneCount = Math.max(1, bars.reduce((max, b) => Math.max(max, b.lane + 1), 0));
@@ -620,10 +627,10 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                                         key={b.name}
                                         href={operatorHref(b.name, null)}
                                         className="birthday-icon"
-                                        title={`${b.name}'s birthday`}
+                                        title={text('calendar.birthday', { operator: officialNames.operatorName(b.name) })}
                                       >
                                         {op && (
-                                          <Image src={getOperatorIconPath(op)} alt={b.name} className="birthday-portrait" width={26} height={26} />
+                                          <Image src={getOperatorIconPath(op)} alt={officialNames.operatorName(b.name)} className="birthday-portrait" width={26} height={26} />
                                         )}
                                       </Link>
                                     );
@@ -669,7 +676,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                             }}
                             onClick={event => openEvent(eventByName.get(bar.key)!, event.currentTarget)}
                           >
-                            {[`${eventByName.get(bar.key)?.externalGame ? '[Collab] ' : ''}${(eventByName.get(bar.key) && ownRow(eventByName.get(bar.key)!)?.name) ?? bar.name}`, scheduleTimingLabel(eventByName.get(bar.key))].filter(Boolean).join(' · ')}
+                            {[(name => eventByName.get(bar.key)?.externalGame ? text('calendar.collabTag', { name }) : name)((eventByName.get(bar.key) && ownRow(eventByName.get(bar.key)!)?.name) ?? bar.name), scheduleTimingLabel(eventByName.get(bar.key), qualifier)].filter(Boolean).join(' · ')}
                           </button>
                         );
                       })}
@@ -690,13 +697,13 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               drawer can animate both ways; closed, it is visibility: hidden, which takes it
               out of the tab order and the accessibility tree. */}
           {selectedEvent && <div className="schedule-panel-scrim" aria-hidden="true" />}
-          <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? ownDisplay?.name ?? displayEvent.name : 'Event'}>
+          <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? ownDisplay?.name ?? displayEvent.name : text('panel.event')}>
             {displayEvent && (
               <div>
                 <div className="schedule-panel-artwork" key={displayEvent.name}>
-                  <XButton ref={closeRef} className="schedule-panel-close-btn" onClick={closePanel} label="Close" />
+                  <XButton ref={closeRef} className="schedule-panel-close-btn" onClick={closePanel} label={text('panel.close')} />
                   {displayEvent.externalGame && displayEvent.poster ? (
-                    <button className="btn-bare schedule-panel-artwork-link" type="button" aria-label={`Enlarge ${displayEvent.name} artwork`} onClick={() => setCollabArt({ image: displayEvent.poster!, name: displayEvent.name })}>
+                    <button className="btn-bare schedule-panel-artwork-link" type="button" aria-label={text('panel.enlarge', { event: displayEvent.name })} onClick={() => setCollabArt({ image: displayEvent.poster!, name: displayEvent.name })}>
                       <Image src={displayEvent.poster} alt="" width={1600} height={900} className="schedule-panel-poster" />
                     </button>
                   ) : displayEvent.modeId && displayEvent.poster ? (
@@ -710,22 +717,22 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     {eventKind && <p className="hint">{eventKind}</p>}
                     <h2 className="entity-title schedule-panel-title" lang={ownDisplay?.name ? official.lang : undefined}>{ownDisplay?.name ?? eventTitle(displayEvent.name)}</h2>
                     {displayEvent.externalGame ? <>
-                      <p className="hint">[Confirmed] · External game collaboration · {displayEvent.externalGame.region}</p>
-                      <p>{displayEvent.externalGame.launchOnly ? displayEvent.global.dateRange?.split('–')[0] : displayEvent.global.dateRange}{displayEvent.externalGame.launchOnly ? ' · Release day' : ' · Availability period'}</p>
-                      <a href={displayEvent.externalGame.source} target="_blank" rel="noopener noreferrer" className="ghost btn-sm schedule-panel-event-link">Official announcement ↗</a>
+                      <p className="hint">{text('panel.collab', { region: displayEvent.externalGame.region })}</p>
+                      <p>{displayEvent.externalGame.launchOnly ? text('panel.releaseDay', { dates: displayEvent.global.dateRange?.split('–')[0] ?? '' }) : text('panel.availability', { dates: displayEvent.global.dateRange ?? '' })}</p>
+                      <a href={displayEvent.externalGame.source} target="_blank" rel="noopener noreferrer" className="ghost btn-sm schedule-panel-event-link">{text('panel.announcement')}</a>
                     </> : displayEvent.modeId ? <>
-                      <p className="hint">{[`Launch: ${displayEvent.global.releaseDate}`, scheduleTimingLabel(displayEvent), 'Permanent mode'].filter(Boolean).join(' · ')}</p>
+                      <p className="hint">{[text('panel.launch', { date: displayEvent.global.releaseDate ?? '' }), scheduleTimingLabel(displayEvent, qualifier), text('panel.permanentMode')].filter(Boolean).join(' · ')}</p>
                       {displayEvent.global.note && <p className="hint">{displayEvent.global.note}</p>}
-                      <p className="hint">CN launch: {displayEvent.cn.releaseDate}. Available permanently after launch.</p>
-                      <Link prefetch={false} href={`/events/${encodeURIComponent(displayEvent.name)}`} className="ghost btn-sm schedule-panel-event-link">Event page</Link>
-                      {displayEvent.cn.timingSource && <a href={displayEvent.cn.timingSource} target="_blank" rel="noopener noreferrer" className="ghost btn-sm schedule-panel-event-link">CN game data</a>}
+                      <p className="hint">{text('panel.cnLaunch', { date: displayEvent.cn.releaseDate ?? '' })}</p>
+                      <Link prefetch={false} href={`/events/${encodeURIComponent(displayEvent.name)}`} className="ghost btn-sm schedule-panel-event-link">{text('panel.eventPage')}</Link>
+                      {displayEvent.cn.timingSource && <a href={displayEvent.cn.timingSource} target="_blank" rel="noopener noreferrer" className="ghost btn-sm schedule-panel-event-link">{text('panel.cnData')}</a>}
                     </> : (
                       <div className="schedule-panel-meta">
                         <div>
                           <p className="hint">{displayEvent.global.dateRange ?? displayEvent.global.note}</p>
-                          {displayEvent.global.dateRange && scheduleTimingLabel(displayEvent) && <p className="hint">{scheduleTimingLabel(displayEvent)}</p>}
+                          {displayEvent.global.dateRange && scheduleTimingLabel(displayEvent, qualifier) && <p className="hint">{scheduleTimingLabel(displayEvent, qualifier)}</p>}
                         </div>
-                        <Link prefetch={false} href={displayEvent.bannerName ? { pathname: "/gacha-simulator", query: { banner: displayEvent.bannerName } } : `/events/${encodeURIComponent(displayEvent.name)}`} className="ghost btn-sm schedule-panel-event-link">{displayEvent.bannerName ? 'Banner page' : 'Event page'}</Link>
+                        <Link prefetch={false} href={displayEvent.bannerName ? { pathname: "/gacha-simulator", query: { banner: displayEvent.bannerName } } : `/events/${encodeURIComponent(displayEvent.name)}`} className="ghost btn-sm schedule-panel-event-link">{displayEvent.bannerName ? text('panel.bannerPage') : text('panel.eventPage')}</Link>
                       </div>
                     )}
                   </div>
@@ -734,10 +741,10 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     {panelBanner && (isLineupPending(panelBanner) || panelFeatured.length > 0) && (
                       <section className="schedule-panel-section">
                         <div className="schedule-panel-section-head">
-                          <h2 className="section-title">Featured operators</h2>
+                          <h2 className="section-title">{text('panel.featured')}</h2>
                           {pullBannerLinks[panelBanner.name.toLowerCase()] && !isLineupPending(panelBanner) && (
                             <p className="hint"><Link prefetch={false} href={{ pathname: "/pull-planner", query: { banner: pullBannerLinks[panelBanner.name.toLowerCase()] } }}>
-                              Add to Pull Planner
+                              {text('panel.addToPlanner')}
                             </Link></p>
                           )}
                         </div>
@@ -745,10 +752,11 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                           <div className="schedule-panel-pullable-row">
                             {panelFeatured.map(({ name, rarity }) => {
                               const op = operatorByName.get(name);
+                              const shown = officialNames.operator(name);
                               return (
                                 <Link prefetch={false} key={name} href={operatorHref(name, null)} className="schedule-panel-pullable-op">
                                   {op ? <Image src={getOperatorIconPath(op)} alt="" width={40} height={40} className={`tier-${rarity}`} /> : <span>{rarity}★</span>}
-                                  <span>{name}</span>
+                                  <span lang={shown ? officialNames.lang : undefined}>{shown ?? name}</span>
                                 </Link>
                               );
                             })}
@@ -758,17 +766,17 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     )}
 
                     {!displayEvent.bannerName && <section className="schedule-panel-section">
-                      <SkinShelf key={displayEvent.name} newestOnly={showNewestOnly} label={`Skins for ${displayEvent.name}`} skins={panelSkins}
-                        active={!!selectedEvent && !activeSkin && !showAllSkins} onOpen={setActiveSkin} empty="No matched skins for this event."
+                      <SkinShelf key={displayEvent.name} newestOnly={showNewestOnly} label={text('panel.skinsFor', { event: ownDisplay?.name ?? displayEvent.name })} skins={panelSkins}
+                        active={!!selectedEvent && !activeSkin && !showAllSkins} onOpen={setActiveSkin} empty={text('panel.noSkins')}
                         actions={<>
-                          {fashionReviewSkins.length > 0 && <button type="button" className="filter-chip" aria-pressed={showNewestOnly} onClick={() => setShowNewestOnly(value => !value)}>Newest only</button>}
-                          {panelSkins.length > 0 && <button type="button" className="ghost btn-sm" onClick={() => { setShowAllVisibleCount(20); setShowAllSkins(true); }}>Show All</button>}
+                          {fashionReviewSkins.length > 0 && <button type="button" className="filter-chip" aria-pressed={showNewestOnly} onClick={() => setShowNewestOnly(value => !value)}>{text('panel.newestOnly')}</button>}
+                          {panelSkins.length > 0 && <button type="button" className="ghost btn-sm" onClick={() => { setShowAllVisibleCount(20); setShowAllSkins(true); }}>{text('panel.showAll')}</button>}
                         </>} />
                     </section>}
 
                     {panelMaterials && panelMaterials.length > 0 && (
                       <>
-                        <h3 className="schedule-panel-subheading">Materials to Farm</h3>
+                        <h3 className="schedule-panel-subheading">{text('panel.materials')}</h3>
                         <div className="schedule-panel-materials-row">
                           {panelMaterials.map((m) => (
                             <Image key={m} src={`/material-icons/${m}.webp`} alt={m} title={m} className="schedule-panel-material-icon" width={48} height={48} />
@@ -779,8 +787,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
 
                     {!displayEvent.modeId && !displayEvent.bannerName && <>
                       <div className="schedule-panel-section schedule-panel-section-head">
-                        <h3 className="schedule-panel-subheading">Pulls Needed</h3>
-                        <p className="hint">{displayEvent.pullsNeeded || 'Not available yet.'}</p>
+                        <h3 className="schedule-panel-subheading">{text('panel.pulls')}</h3>
+                        <p className="hint">{displayEvent.pullsNeeded || text('panel.pullsLater')}</p>
                       </div>
                     </>}
 
@@ -794,14 +802,14 @@ export default function SchedulePage({ events: globalEvents, operators: exported
       {showAllSkins && (
         <ModalDialog
           className="schedule-show-all-modal"
-          ariaLabel={`${displayEvent?.name ?? 'Event'} — All Skins`}
+          ariaLabel={text('panel.allSkins', { event: displayEvent?.name ?? text('panel.event') })}
           dismissible={!activeSkin}
           onClose={() => setShowAllSkins(false)}
         >
           <button type="button" className="back-btn" onClick={() => setShowAllSkins(false)}>
-            ‹ Back
+            {text('panel.back')}
           </button>
-          <h2 style={{ marginBottom: 12 }}>{ownDisplay?.name ?? displayEvent?.name} — All Skins</h2>
+          <h2 style={{ marginBottom: 12 }}>{text('panel.allSkins', { event: ownDisplay?.name ?? displayEvent?.name ?? '' })}</h2>
           <div className="schedule-show-all-grid">
             {panelSkins.slice(0, showAllVisibleCount).map((s) => {
               const prices = parsePrices(s.howToObtain);
@@ -827,7 +835,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
           onPrev={canCycle ? () => setActiveSkin(panelSkins[(idx - 1 + panelSkins.length) % panelSkins.length]) : undefined}
           onNext={canCycle ? () => setActiveSkin(panelSkins[(idx + 1) % panelSkins.length]) : undefined}
           positionLabel={canCycle ? `${idx + 1} / ${panelSkins.length}` : undefined}
-          footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(activeSkin.name)}`}>View in outfit gallery</Link>} />;
+          footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(activeSkin.name)}`}>{text('panel.gallery')}</Link>} />;
       })()}
 
     </>

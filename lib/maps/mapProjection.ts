@@ -23,16 +23,21 @@ export function getEventStatus(startTime: string, endTime: string | undefined, n
   return 'ended';
 }
 
-export function formatCountdown(startTime: string, now: number): string {
+/** The time until `startTime` as whole days and hours, hours and minutes, or minutes: the
+ *  short form a pin or a list row shows. Null once it has started. The words are the
+ *  page's (COMMON_TEXT countdown.short.*, through useShortCountdown). */
+export type CountdownParts = { days: number; hours: number } | { hours: number; minutes: number } | { minutes: number };
+export function countdownParts(startTime: string, now: number): CountdownParts | null {
   const diffMs = new Date(startTime).getTime() - now;
-  if (diffMs <= 0) return 'Starting now';
+  if (diffMs <= 0) return null;
 
   const totalSeconds = Math.floor(diffMs / 1000);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
 
-  if (days > 0) return `${days}d ${hours}h`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
+  if (days > 0) return { days, hours };
+  if (hours > 0) return { hours, minutes };
+  return { minutes };
 }
+

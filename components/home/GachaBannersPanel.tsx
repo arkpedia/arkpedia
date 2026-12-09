@@ -5,7 +5,7 @@ import CountdownTimer from '../ui/CountdownTimer';
 import { GachaBannerWithWindow } from '@/lib/home/frontPageContent';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { windowCountdown } from '@/lib/schedule/gameWindow';
-import { formatCountdown } from '@/lib/maps/mapProjection';
+import { useShortCountdown } from '@/components/ui/useShortCountdown';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
@@ -21,16 +21,17 @@ interface Props {
   now: number;
 }
 
-type BannerState = { kind: 'live' } | { kind: 'upcoming'; startsIn: string } | null;
+type BannerState = { kind: 'live' } | { kind: 'upcoming'; startsIn: string; startsInShort: string } | null;
 
 /** Where a banner stands at `clock`. Live is isBannerLive, the test /gacha's LIVE NOW badge
  *  uses; "Starts in" is windowCountdown's label, the one CountdownTimer shows under the
- *  poster; the time left is formatCountdown's, the map tooltip's ("20d 5h", "5h 12m"). Over
+ *  poster; the time left is useShortCountdown's, the map tooltip's ("20d 5h", "5h 12m"). Over
  *  (a tab left open past a banner's end) is neither. */
-function bannerState(banner: GachaBannerWithWindow, clock: number): BannerState {
+function bannerState(banner: GachaBannerWithWindow, clock: number, countdown: ReturnType<typeof useShortCountdown>): BannerState {
   if (isBannerLive(banner, clock)) return { kind: 'live' };
   if (windowCountdown(banner.start, banner.end, new Date(clock)).label !== 'Starts in') return null;
-  return { kind: 'upcoming', startsIn: formatCountdown(banner.start.toISOString(), clock) };
+  const start = banner.start.toISOString();
+  return { kind: 'upcoming', startsIn: countdown(start, clock, 'full'), startsInShort: countdown(start, clock, 'largest') };
 }
 
 /** The site's one live badge (.badge-live) and its amber "Starts in" twin (.badge-upcoming),
@@ -40,7 +41,7 @@ function StateBadge({ state, compact = false }: { state: BannerState; compact?: 
   const t = useSiteText(HOME_TEXT);
   if (!state) return null;
   if (state.kind === 'live') return <span className="badge-live">{t('banners.live')}</span>;
-  return <span className="badge-upcoming">{compact ? t('banners.in', { time: state.startsIn.split(' ')[0] }) : t('banners.startsIn', { time: state.startsIn })}</span>;
+  return <span className="badge-upcoming">{compact ? t('banners.in', { time: state.startsInShort }) : t('banners.startsIn', { time: state.startsIn })}</span>;
 }
 
 /** The thumbnail's accessible name: the banner, and whether it is live or when it opens. */
@@ -54,6 +55,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
   // after mount, re-read each minute and on focus (a tab left open sees a banner open or end),
   // as /gacha reads it for its LIVE NOW.
   const clock = useReaderClock(now, { tickMs: 60_000, onFocus: true });
+  const countdown = useShortCountdown();
   const t = useSiteText(HOME_TEXT);
   // A banner's official name and art in the reader's language, for a banner that is the same on
   // every server (lib/i18n/officialMaterial.ts): a Standard, Kernel or Joint Operation pool keeps
@@ -84,7 +86,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
           {shownArt(active)
             ? <Image src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} />
             : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
-          <StateBadge state={bannerState(active, clock)} />
+          <StateBadge state={bannerState(active, clock, countdown)} />
         </Link>
         <div className="front-gacha-info">
           <span className="front-gacha-name" lang={official.banner(active.name)?.name ? official.lang : undefined}>{shownName(active)}</span>
@@ -95,7 +97,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
       {banners.length > 1 && (
         <div className="front-gacha-thumbs">
           {banners.map((b, i) => {
-            const state = bannerState(b, clock);
+            const state = bannerState(b, clock, countdown);
             return (
               <button
                 type="button"

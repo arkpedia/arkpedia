@@ -134,6 +134,7 @@ __pycache__/
 # Tables the Worker reads from its static files (scripts/build/ship-tables.mjs).
 /public/_tables/
 /public/_guide-drafts/
+/public/_starter-packs/
 
 # Generated CCB workspace catalogue
 /public/_ccb/

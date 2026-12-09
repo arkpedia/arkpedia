@@ -4,7 +4,6 @@ export interface BannerOperator {
   name: string;
   rarity: 6 | 5 | 4;
 }
-export const RETURNING_LIMITED_NOTE = 'Increased chance within the off-banner 6★ pool.';
 const LINEUP_PENDING = 'Lineup to be confirmed.';
 
 /** What a banner whose lineup is pending says in its place: the rate-ups the official CN

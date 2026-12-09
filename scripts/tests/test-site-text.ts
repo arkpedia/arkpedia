@@ -5,6 +5,11 @@ import { SITE_TEXT, siteMessages } from '../../lib/i18n/catalogues';
 import { defineText, formatMessage, messagePlaceholders, parseMessage, sourceHash, translationProblem } from '../../lib/i18n/siteText';
 // @ts-expect-error A plain script: its count is the same one `--write` commits.
 import { countInlineText, COUNT_FILE, inlineText } from '../audits/count-inline-text.mjs';
+import { rewardLabelMessage } from '../../components/events/useRewardLabel';
+import { EVENT_TEXT } from '../../components/events/strings';
+import { ROWS } from '../../lib/events/rewardSummary';
+import { EVENTS_STORE, TABLE_REWARD_LABEL } from '../../lib/events/tableRewards';
+import { ALL_TAB, EXTRA_TABS } from '../../lib/events/rewardTabs';
 
 test('a message fills its placeholders and picks a plural by the language\'s own rule', () => {
   assert.equal(formatMessage('Showing {server} times. Click for {next}', { server: 'Global', next: 'JP' }, 'en'), 'Showing Global times. Click for JP');
@@ -66,9 +71,10 @@ test('every catalogue has its own feature name, and every message an address of 
 test('a folder moved onto the text layer keeps no inline text, and the committed count is real', () => {
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
-  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes', 'components/pulls', 'components/gacha'];
-  /** Pages whose own text is all on the layer, in a folder (pages/) that is not. */
-  const MOVED_PAGES = ['pages/pull-planner.tsx', 'pages/gacha-simulator.tsx', 'pages/reward-tracker.tsx'];
+  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes',
+    'components/events', 'components/schedule', 'components/pulls', 'components/gacha'];
+  /** Pages are counted together under `pages`, so a moved page is checked on its own. */
+  const MOVED_PAGES = ['pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx', 'pages/reward-tracker.tsx'];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
   for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
   for (const page of MOVED_PAGES) assert.deepEqual(inlineText(page), [], `${page} has inline text again: node scripts/audits/count-inline-text.mjs --list ${page}`);
@@ -91,5 +97,32 @@ test('an icon never takes its picture from translated text', () => {
     }
   };
   for (const root of ['components', 'pages']) walk(root);
+  assert.deepEqual(offenders, []);
+});
+
+test('every reward row, tab and source the reward code names has a message', () => {
+  // The reward code keys rows and tabs by English words (lib/events/rewardSummary.ts ROWS,
+  // TABLE_REWARD_LABEL): one without a message would stay English on a translated page.
+  const labels = [...ROWS, ...Object.values(TABLE_REWARD_LABEL).filter((label): label is string => !!label), EVENTS_STORE, ALL_TAB, EXTRA_TABS.notices];
+  for (const label of labels) {
+    const message = rewardLabelMessage(label);
+    assert.ok(message, `${label} has no message in components/events/useRewardLabel.ts`);
+    assert.ok(Object.hasOwn(EVENT_TEXT.messages, message.key), `${label}: ${message.key} is not in EVENT_TEXT`);
+  }
+});
+
+test('a page on the text layer words how sure a date is through useTimingQualifier', () => {
+  // lib/time/releaseTiming.ts timingQualifier returns English: a moved page using it would show
+  // "Estimated" inside a translated page.
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const at = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(at);
+      else if (/\.tsx?$/.test(entry.name) && /\btimingQualifier\b/.test(fs.readFileSync(at, 'utf8'))) offenders.push(at);
+    }
+  };
+  for (const root of ['components/events', 'components/schedule', 'components/home']) walk(root);
+  for (const page of ['pages/events/[slug].tsx', 'pages/schedule.tsx']) if (/\btimingQualifier\b/.test(fs.readFileSync(page, 'utf8'))) offenders.push(page);
   assert.deepEqual(offenders, []);
 });

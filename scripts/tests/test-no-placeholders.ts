@@ -9,8 +9,9 @@ import { test } from 'node:test';
  * and /gacha's tutorial fallback each said only that, and each was found by reading
  * the rendered page, not by any check. This fails when one comes back.
  *
- * It reads the code the reader can be shown: every .tsx under pages/ and components/,
- * with comments removed, so a comment that explains why a placeholder went is fine.
+ * It reads the code the reader can be shown: every .tsx under pages/ and components/, and
+ * each feature's text catalogue (strings.ts, where the page text sits since it moved onto the
+ * text layer), with comments removed, so a comment that explains why a placeholder went is fine.
  *
  * The last panels (/community's Art and Cosplayer panels and /music's playlists note) went
  * with the media and community migration. Hide a panel until it has content instead of
@@ -19,7 +20,7 @@ import { test } from 'node:test';
  * under a portrait that has no video yet, beside the ones that do (asked for by the user,
  * 2026-10-13; the tickets are lib/selectors/videosComingSoon.ts).
  */
-const ALLOWED: Record<string, number> = { 'components/events/RewardDetails.tsx': 1 };
+const ALLOWED: Record<string, number> = { 'components/events/strings.ts': 1 };
 
 const PLACEHOLDER = /coming soon/gi;
 const root = join(__dirname, '..', '..');
@@ -29,7 +30,7 @@ function walk(dir: string): string[] {
   for (const name of readdirSync(join(root, dir))) {
     const path = join(dir, name);
     if (statSync(join(root, path)).isDirectory()) out.push(...walk(path));
-    else if (name.endsWith('.tsx')) out.push(path);
+    else if (name.endsWith('.tsx') || name === 'strings.ts') out.push(path);
   }
   return out;
 }
