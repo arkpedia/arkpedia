@@ -23,6 +23,7 @@ import { defaultPollSettings, type PollSettings } from '@/lib/polls/settings';
 import { PREVIEW_ORIGIN } from '@/lib/release-queue/types';
 import type { AdminSummary, SummaryFeedRow } from '@/lib/dashboard/summary';
 import type { ShopReviewStatus } from '@/lib/skin-shop-review/model';
+import { parseStreamSafeChange, type StreamSafeEdit } from '@/lib/dashboard/musicStreamSafe';
 
 const campaign: SponsorCampaign = {
   id: 'lootbar-violet-orchid', sponsor: 'LootBar', status: 'active', url: 'https://www.lootbar.com/shop/kukkikaze',
@@ -178,6 +179,8 @@ function createSampleRequest(): typeof fetch {
   let polls: PollSettings[] = defaultPollSettings();
   const guides = new Map<string, GuideDocument>();
   let roster: GuideRosterRow[] | null = null;
+  // Stream-safe verdicts kept in this tab only: the Music tab's sample (no database here).
+  const musicEdits = new Map<string, StreamSafeEdit>();
   const maintenance: MaintenanceStatus = {
     published: SAMPLE_PUBLISHED_SHA,
     checkedAt: new Date().toISOString(),
@@ -397,6 +400,18 @@ function createSampleRequest(): typeof fetch {
       return Response.json(storyMapStatus());
     }
     if (url.pathname === '/api/dashboard/skin-shop-review') return skinShopReviewDemo(init);
+    if (url.pathname === '/api/dashboard/music') {
+      if (init?.method === 'POST') {
+        const change = parseStreamSafeChange(JSON.parse(String(init.body)));
+        if (!change) return Response.json({ error: 'Choose a song and a Stream-safe setting.' }, { status: 400 });
+        const existing = musicEdits.get(change.trackId);
+        if ((existing?.revision ?? 0) !== change.revision) return Response.json({ error: 'Another editor changed this song. Reload and try again.' }, { status: 409 });
+        const saved: StreamSafeEdit = { ...change, revision: change.revision + 1, editor: 'Sample editor', updatedAt: new Date().toISOString() };
+        musicEdits.set(change.trackId, saved);
+        return Response.json({ ...saved, refreshed: true });
+      }
+      return Response.json({ edits: [...musicEdits.values()] });
+    }
     if (url.pathname === '/api/dashboard/site-updates') {
       if (init?.method === 'POST') {
         const command = JSON.parse(String(init.body)) as { action: string; id: string | null; revision: number; content: UpdateContent };

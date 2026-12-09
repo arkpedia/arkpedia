@@ -6,7 +6,7 @@ export type AdminImpact = 'instant' | 'minutes' | 'staged';
 export type AdminViewKey =
   | 'overview'
   | 'queue' | 'announcements' | 'maintenance'
-  | 'guides' | 'videos' | 'skin-planner' | 'offline-events'
+  | 'guides' | 'videos' | 'music' | 'skin-planner' | 'offline-events'
   | 'polls'
   | 'menu' | 'unlisted' | 'languages'
   | 'campaigns' | 'rotation' | 'recent';
@@ -46,6 +46,8 @@ export const ADMIN_VIEWS: readonly AdminView[] = [
     icon: svg(<><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>) },
   { key: 'videos', group: 'Content', label: 'Videos', tab: 'videos', impact: 'instant',
     icon: svg(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9 5 3-5 3V9Z" /></>) },
+  { key: 'music', group: 'Content', label: 'Music', tab: 'music', impact: 'minutes',
+    icon: svg(<><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>) },
   { key: 'skin-planner', group: 'Content', label: 'Skin planner', tab: 'releases', view: 'skin-planner', impact: 'instant',
     icon: svg(<><path d="M12 7a2 2 0 1 1 2-2" /><path d="M12 7v2l9 6a1 1 0 0 1-.6 1.8H3.600a1 1 0 0 1-.6-1.800l9-6" /></>) },
   { key: 'offline-events', group: 'Content', label: 'Offline events', tab: 'releases', view: 'offline-events', impact: 'instant',
@@ -94,7 +96,7 @@ export function resolveAdminView(query: Query): AdminViewKey {
     return view === 'announcements' || view === 'skin-planner' || view === 'offline-events' ? view : 'queue';
   }
   if (tab === 'navigation') return view === 'unlisted' ? 'unlisted' : 'menu';
-  if (tab === 'guides' || tab === 'videos' || tab === 'polls' || tab === 'maintenance' || tab === 'languages'
+  if (tab === 'guides' || tab === 'videos' || tab === 'music' || tab === 'polls' || tab === 'maintenance' || tab === 'languages'
     || tab === 'campaigns' || tab === 'rotation' || tab === 'recent') return tab;
   return one(query.history) ? 'campaigns' : 'overview';
 }

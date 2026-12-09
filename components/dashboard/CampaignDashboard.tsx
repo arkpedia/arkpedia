@@ -20,6 +20,7 @@ const SiteUpdates = dynamic(() => import('@/components/dashboard/SiteUpdates'), 
 const OfflineEvents = dynamic(() => import('@/components/dashboard/OfflineEvents'), { ssr: false });
 const SiteLanguages = dynamic(() => import('@/components/dashboard/SiteLanguages'), { ssr: false });
 const AdminOverview = dynamic(() => import('@/components/dashboard/AdminOverview'), { ssr: false });
+const MusicMetadata = dynamic(() => import('@/components/dashboard/MusicMetadata'), { ssr: false });
 
 export interface DashboardProps { catalog: Catalog | null; historyId?: string; sample?: boolean; sampleReleases?: ReleaseQueueClient }
 
@@ -81,6 +82,9 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     </div>
     <div {...adminPanelProps('videos')} hidden={!shown('videos')}>
       {kept('videos') && inRelease(videos)}
+    </div>
+    <div {...adminPanelProps('music')} hidden={!shown('music')}>
+      {kept('music') && inRelease(<MusicMetadata />)}
     </div>
     <div {...adminPanelProps('skin-planner')} hidden={!shown('skin-planner')}>
       {shown('skin-planner') && inRelease(<SkinShopReview sample={sample} />)}

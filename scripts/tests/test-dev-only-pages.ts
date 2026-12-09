@@ -110,6 +110,8 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/music-audio/[id].ts': 'lib/music/audioElement.ts',
   // The site search's YouTube and Twitch rows, loaded through its shared fetch (fetchSiteSearch).
   'pages/api/search-feeds.ts': 'lib/search/siteSearch.ts',
+  // The editors' Stream-safe verdicts, which the player loads once Stream-safe is on.
+  'pages/api/music/stream-safe.ts': 'lib/music/streamSafeOverrides.ts',
   // The private request wrapper also runs the browser-local Admin Preview.
   'pages/api/dashboard/maintenance.ts': 'components/dashboard/PageMaintenance.tsx',
   'pages/api/dashboard/story-map-refresh.ts': 'lib/dashboard/storyMapRefresh.ts',
@@ -119,6 +121,7 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/dashboard/skin-shop-review.ts': 'components/dashboard/SkinShopReview.tsx',
   'pages/api/dashboard/summary.ts': 'components/dashboard/admin/AdminSummary.tsx',
   'pages/api/dashboard/videos.ts': 'components/dashboard/VideoPlacements.tsx',
+  'pages/api/dashboard/music.ts': 'components/dashboard/MusicMetadata.tsx',
   'pages/api/dashboard/offline-events.ts': 'components/dashboard/OfflineEvents.tsx',
   'pages/api/dashboard/navigation.ts': 'components/dashboard/NavigationEditor.tsx',
   'pages/api/dashboard/languages.ts': 'components/dashboard/SiteLanguages.tsx',

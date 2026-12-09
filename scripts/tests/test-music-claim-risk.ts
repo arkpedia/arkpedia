@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasMusicClaimRisk } from '../../lib/music/claimRisk';
+import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk } from '../../lib/music/claimRisk';
 import { songAllowed, refilterQueue } from '../../lib/music/songFilter';
 import { loadMusicCatalogue, projectMusicCatalogue } from '../../lib/music/musicCatalogue';
 import { getAllSongsFull, getMonsterSirenOnlySongs } from '../../lib/music/albumsData';
 
-const safe = { excludeCopyrighted: true, includeEndfield: true };
+const safe = { excludeCopyrighted: true, includeEndfield: true, streamSafe: BUILT_IN_RULES_ONLY };
 
 test('artist exclusions recognize credited aliases without matching other artists', () => {
   for (const artist of ['Yuki Hayashi', ' YUKI\u00a0HAYASHI ', 'Hayashi Yūki', '林 ゆうき', 'MSR, Yuki Hayashi', 'MSR & Yuki Hayashi']) {
@@ -13,12 +13,12 @@ test('artist exclusions recognize credited aliases without matching other artist
     assert.equal(songAllowed({ ...safe, excludeCopyrighted: false }, { artist }), true, artist);
   }
   for (const artist of ['Adam Gubman', 'Sarah Kang', 'BaoUner', 'Yuki Hayashida', 'Not Yuki Hayashi']) {
-    assert.equal(hasMusicClaimRisk({ artist }), false, artist);
+    assert.equal(hasMusicClaimRisk({ artist }, BUILT_IN_RULES_ONLY), false, artist);
   }
-  assert.equal(hasMusicClaimRisk({ composer: 'Yuki Hayashi' }), true);
-  assert.equal(hasMusicClaimRisk({ credits: [{ names: ['Yuki Hayashi'] }] }), true);
-  assert.equal(hasMusicClaimRisk({ copyright: true, artist: 'Another artist' }), true);
-  assert.equal(hasMusicClaimRisk({}), false);
+  assert.equal(hasMusicClaimRisk({ composer: 'Yuki Hayashi' }, BUILT_IN_RULES_ONLY), true);
+  assert.equal(hasMusicClaimRisk({ credits: [{ names: ['Yuki Hayashi'] }] }, BUILT_IN_RULES_ONLY), true);
+  assert.equal(hasMusicClaimRisk({ copyright: true, artist: 'Another artist' }, BUILT_IN_RULES_ONLY), true);
+  assert.equal(hasMusicClaimRisk({}, BUILT_IN_RULES_ONLY), false);
 });
 
 test('reported recordings are excluded through catalogue generation while Magic Theorem stays available', () => {
@@ -61,11 +61,11 @@ test('old releases and deployment fallbacks gain the artist flag before entering
 
 test('existing excluded performers and reported Adele recordings inherit exclusions', async () => {
   for (const name of ['DJ Okawari','Ai Ninomiya','Kaori Sawada','Low Roar','Stephanie','AIYUE','Rina','Mili','ZOEE']) {
-    assert.equal(hasMusicClaimRisk({artist:name}),true,name);
-    assert.equal(hasMusicClaimRisk({credits:[{names:[name]}]}),true,name);
+    assert.equal(hasMusicClaimRisk({artist:name}, BUILT_IN_RULES_ONLY),true,name);
+    assert.equal(hasMusicClaimRisk({credits:[{names:[name]}]}, BUILT_IN_RULES_ONLY),true,name);
     assert.equal(songAllowed({...safe,excludeCopyrighted:false},{artist:name}),true);
   }
-  for(const name of ['Kirara Magic','Obadiah Brown-Beach','Elvin Shen','Sarah Kang','Adam Gubman','Rina Other'])assert.equal(hasMusicClaimRisk({artist:name}),false,name);
+  for(const name of ['Kirara Magic','Obadiah Brown-Beach','Elvin Shen','Sarah Kang','Adam Gubman','Rina Other'])assert.equal(hasMusicClaimRisk({artist:name}, BUILT_IN_RULES_ONLY),false,name);
   const misty=getAllSongsFull().filter(song=>['048708','306816','880333'].includes(song.songId));
   assert.equal(misty.length,3);assert.ok(misty.every(song=>song.copyright));
   const old=await loadMusicCatalogue('/old.json',undefined,async()=>({ok:true,status:200,json:async()=>({songs:misty.map(song=>({videoId:song.videoId,cid:song.songId,title:song.title,artist:song.artist}))})}));
@@ -77,13 +77,13 @@ test('existing excluded performers and reported Adele recordings inherit exclusi
 test('requested crossover artists are excluded in mixed credits and published catalogues', async () => {
   const artists=['ReoNa','STARSET','Steve Aoki','Yellow Claw','RUNN','MONKEY MAJIK','Mili','ZOEE'];
   for(const artist of artists){
-    assert.equal(hasMusicClaimRisk({artist:artist.toLowerCase()}),true,artist);
-    assert.equal(hasMusicClaimRisk({credits:[{names:[artist]}]}),true,artist);
+    assert.equal(hasMusicClaimRisk({artist:artist.toLowerCase()}, BUILT_IN_RULES_ONLY),true,artist);
+    assert.equal(hasMusicClaimRisk({credits:[{names:[artist]}]}, BUILT_IN_RULES_ONLY),true,artist);
     assert.equal(songAllowed({...safe,excludeCopyrighted:false},{artist}),true,artist);
   }
-  assert.equal(hasMusicClaimRisk({artist:'Steve Aoki / Yellow Claw / RUNN'}),true);
-  assert.equal(hasMusicClaimRisk({artist:'Yellow Claw feat. RUNN'}),true);
-  assert.equal(hasMusicClaimRisk({artist:'Running Wild'}),false);
+  assert.equal(hasMusicClaimRisk({artist:'Steve Aoki / Yellow Claw / RUNN'}, BUILT_IN_RULES_ONLY),true);
+  assert.equal(hasMusicClaimRisk({artist:'Yellow Claw feat. RUNN'}, BUILT_IN_RULES_ONLY),true);
+  assert.equal(hasMusicClaimRisk({artist:'Running Wild'}, BUILT_IN_RULES_ONLY),false);
   const loaded=await loadMusicCatalogue('/old.json',undefined,async()=>({ok:true,status:200,json:async()=>({songs:artists.map((artist,i)=>({cid:String(910000+i),title:artist,artist}))})}));
   assert.ok(loaded.filter(song=>artists.includes(song.title)).every(song=>!songAllowed(safe,song)));
 });

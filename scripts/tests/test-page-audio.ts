@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { BUILT_IN_RULES_ONLY } from '../../lib/music/claimRisk';
 import test from 'node:test';
 import { eventMusicId, HOME_MUSIC_CID } from '../../lib/music/pageMusic';
 import { pageMusicTable } from '../../lib/music/pageMusicServer';
@@ -40,7 +41,7 @@ test('crossover recordings have no invented MSR IDs, respect stream-safe and do 
   const { songAllowed } = await import('../../lib/music/songFilter');
   const songs = withCrossoverPageMusic([]);
   assert.deepEqual(songs.map(song => song.id), ['p1fEV6QbCww', 'ADn4S1ajMAI']);
-  assert.ok(songs.every(song => !song.cid && !songAllowed({ excludeCopyrighted: true, includeEndfield: false }, song)));
+  assert.ok(songs.every(song => !song.cid && !songAllowed({ excludeCopyrighted: true, includeEndfield: false, streamSafe: BUILT_IN_RULES_ONLY }, song)));
   const newer = { ...songs[0], title: 'Updated title' };
   assert.deepEqual(withCrossoverPageMusic([newer]), [newer, songs[1]]);
 });

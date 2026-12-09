@@ -47,7 +47,7 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
   const text = useSiteText(MUSIC_TEXT);
   const router = useRouter();
   const contentUrl = useContentUrl();
-  const { excludeCopyrighted, includeEndfield, favorites, playPlaylist } = useMusicPlayer();
+  const { excludeCopyrighted, streamSafe, includeEndfield, favorites, playPlaylist } = useMusicPlayer();
   const [songs, setSongs] = useState<MusicCatalogueSong[] | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -84,14 +84,14 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
   // An Endfield song answers to the game's name too ("endfield"), under its title, album and artist.
   const index = useMemo(() => createSongIndex(songs ?? [], song => ({ ...song, extra: gameSearchNames(song.game) })), [songs]);
   // The reader's settings hide the same songs here as in the queue (lib/music/songFilter.ts).
-  const found = useMemo(() => index.search(search).filter(song => songAllowed({ excludeCopyrighted, includeEndfield: true }, song)
-    && (scope === 'all' || favorites.has(song.id))), [index, search, excludeCopyrighted, scope, favorites]);
+  const found = useMemo(() => index.search(search).filter(song => songAllowed({ excludeCopyrighted, includeEndfield: true, streamSafe }, song)
+    && (scope === 'all' || favorites.has(song.id))), [index, search, excludeCopyrighted, streamSafe, scope, favorites]);
   const matches = useMemo(() => {
-    const playable = found.filter(song => songAllowed({ excludeCopyrighted, includeEndfield }, song));
+    const playable = found.filter(song => songAllowed({ excludeCopyrighted, includeEndfield, streamSafe }, song));
     if (!playlistId) return playable;
     const byId = new Map(playable.map(song => [song.id, song]));
     return playlist?.tracks.flatMap(id => byId.get(id) ?? []) ?? [];
-  }, [found, excludeCopyrighted, includeEndfield, playlistId, playlist]);
+  }, [found, excludeCopyrighted, includeEndfield, streamSafe, playlistId, playlist]);
   const name = playlistId ? playlist?.name ?? 'Saved playlist' : scope === 'favorites' ? 'Favourites' : 'Library';
   // A site word is worded for the reader (and kept as a kind in the queue's source); a saved playlist's own name is not.
   const kind = playlistId ? (!playlist ? 'savedPlaylist' as const : playlist.id === FAVORITES_PLAYLIST_ID ? 'favourites' as const : undefined)
@@ -108,7 +108,7 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
   // Endfield songs the search found while Endfield music is off: said, with a way to include them.
   const hiddenEndfield = search.trim() && !playlistId ? found.length - matches.length : 0;
   useEffect(() => { setVisible(50); }, [search, excludeCopyrighted, includeEndfield, scope]);
-  const total = songs ? songs.filter(song => songAllowed({ excludeCopyrighted, includeEndfield }, song)
+  const total = songs ? songs.filter(song => songAllowed({ excludeCopyrighted, includeEndfield, streamSafe }, song)
     && (scope === 'all' || favorites.has(song.id))).length : null;
   return <section className={'music-queue-panel music-library' + (playlistId ? ' music-saved-collection' : '')} aria-labelledby="music-library-heading">
     <div className="music-song-list-heading">

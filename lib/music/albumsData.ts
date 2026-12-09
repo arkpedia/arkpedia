@@ -10,7 +10,7 @@ import albumsData from '@/data/albums.json';
 // Siren's: every album there says game "endfield". Guarded like albums.json (next.config.js).
 import endfieldAlbumsData from '@/data/endfield-albums.json';
 import { msrTrackId } from './trackId';
-import { hasMusicClaimRisk } from './claimRisk';
+import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk } from './claimRisk';
 import type { MusicGame } from './songFilter';
 import { findSongVersion, isInstrumentalVersion } from './songVersions';
 
@@ -228,7 +228,8 @@ function flattenSongs(albums: readonly RawAlbum[], include: (song: RawSong) => b
         albumName: album.albumAltName || album.albumName,
         albumOriginalName: album.albumName,
         coverPath,
-        copyright: hasMusicClaimRisk({ songId: song.songId, videoId: song.videoId, copyright: song.copyright === 'yes', credits: song.credits }),
+        // The rules' verdict; the editors' are applied over it wherever a list is filtered (songFilter.ts).
+        copyright: hasMusicClaimRisk({ songId: song.songId, videoId: song.videoId, copyright: song.copyright === 'yes', credits: song.credits }, BUILT_IN_RULES_ONLY),
         length: song.length || '',
         lyricFilename,
         ...(source && isInstrumentalVersion(versionedSong(song)) ? { lyricTrackId: source.videoId || msrTrackId(source.songId) } : {}),

@@ -24,7 +24,7 @@ const PAGE_SIZE = 50;
 export default function MusicQueue({ shown, close }: { shown: boolean; close?: ReactNode }) {
   const text = useSiteText(MUSIC_TEXT);
   const {
-    queue, queueIndex, queueLoading, excludeCopyrighted, includeEndfield, shuffle, shuffleOrder, shufflePosition, videoId, favorites, queued, queueSource, queueView, history, playHistory, libraryTracks, repeatMode,
+    queue, queueIndex, queueLoading, excludeCopyrighted, streamSafe, includeEndfield, shuffle, shuffleOrder, shufflePosition, videoId, favorites, queued, queueSource, queueView, history, playHistory, libraryTracks, repeatMode,
     canUndoClear, playQueueIndex, reorderQueue, reorderShuffleOrder, moveQueueItemToTop, removeFromQueue, toggleFavorite, noAutoplay, toggleNoAutoplay, clearQueue,
     undoClearQueue, autoplay, autoplayTracks, autoplayVideoId, currentTrack, setAutoplay, queueSong, playNow,
   } = useMusicPlayer();
@@ -65,7 +65,7 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
 
   const tracksById = useMemo(() => new Map(libraryTracks.map(track => [track.id, track])), [libraryTracks]);
   const heard = history.tracks.map((id, position) => ({ track: tracksById.get(id), position }));
-  const forward = heard.slice(history.position + 1).filter(entry => entry.track && songAllowed({ excludeCopyrighted, includeEndfield }, entry.track));
+  const forward = heard.slice(history.position + 1).filter(entry => entry.track && songAllowed({ excludeCopyrighted, includeEndfield, streamSafe }, entry.track));
   const lastForward = forward.at(-1)?.track;
   const frontier = lastForward ? displayList.findIndex(entry => entry.song.id === lastForward.id) : playingBoundary;
   const boundary = lastForward && frontier < 0 ? displayList.length - 1 : frontier;
