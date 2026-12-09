@@ -43,3 +43,14 @@ test('every kind a Stronghold helper returns has its words', () => {
   for (const tier of ['I', 'II', 'III', 'IV']) assert.ok(`tip.tier.${tier}` in messages, tier);
   for (const id of ['star-1', 'star-2', 'locked', 'unlocked']) assert.ok(`tip.${id.replace('-', '')}` in messages, id);
 });
+
+test('record names reach the reader through the display hook, never as raw keys', () => {
+  const source = fs.readFileSync('components/gamemodes/StrongholdCompanion.tsx', 'utf8');
+  // A record name printed as a label, or handed to a message as its name.
+  const raw = [
+    ...source.matchAll(/className="gm-co-(?:labelname|threatname)">\{(?!names\.)[^}]*\}/g),
+    ...[...source.matchAll(/\btr\('[\w.]+', \{([^}]*)\}/g)].flatMap((call) =>
+      [...call[1].matchAll(/\b(?:operator|copier|alliance|core|boss|pool|leader): (?!names\.)[^,]+/g)]),
+  ].map((m) => m[0]);
+  assert.deepEqual(raw, [], 'wrap each in names.operator / names.alliance / names.pool / names.boss / names.strategy (useStrongholdNames)');
+});

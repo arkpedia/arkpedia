@@ -34,6 +34,7 @@ import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
    module because _document needs it too, before the first paint; see the file. */
 import { COMPANION_PAGE, COMPANION_POPOUT } from '@/lib/gamemodes/companionRoute';
 import CompanionScrollRow from '@/components/gamemodes/CompanionScrollRow';
+import { useStrongholdNames } from '@/components/gamemodes/useStrongholdNames';
 import { useWakeLock } from '@/lib/hooks/useWakeLock';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 
@@ -531,6 +532,7 @@ function DrawnPool({ pool, needs, said, icon, still }: {
 export default function StrongholdCompanion({ data, picker, standalone }: Props) {
   const { bands: OPENING } = useReleaseTable<{ bands: OpeningBand[] }>('stronghold-opening');
   const tr = useSiteText(STRONGHOLD_TEXT);
+  const names = useStrongholdNames();
   const { lang: siteLang } = useContext(SiteTextContext);
   const locale = useSiteLocale();
   /** Names joined the reader's way: "Kjerag and Yan". */
@@ -753,7 +755,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         try { window.localStorage?.setItem('gm-co-got', JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      setMarkSaid(got.includes(name) ? tr('face.unmarked', { operator: name }) : tr('face.marked', { operator: name }));
+      setMarkSaid(got.includes(name) ? tr('face.unmarked', { operator: names.operator(name) }) : tr('face.marked', { operator: names.operator(name) }));
     });
   };
 
@@ -1952,11 +1954,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         className={`gm-co-actwho gm-co-face${mine ? ' got' : ''}${coreLink ? ' gm-co-corelink' : ''}${extra ? ` ${extra}` : ''}`}
         aria-pressed={mine}
         aria-label={[
-          tr('face.tier', { operator: op.operator, tier: op.tier }),
-          allianceGlyphs(op, within).length ? andList(allianceGlyphs(op, within)) : tr('face.noAlliance'),
+          tr('face.tier', { operator: names.operator(op.operator), tier: op.tier }),
+          allianceGlyphs(op, within).length ? andList(allianceGlyphs(op, within).map(names.alliance)) : tr('face.noAlliance'),
           commitUnits.has(op.operator) ? tr('face.commit') : praised.has(op.operator) ? tr('face.recommended') : null,
-          pairedWith ? tr('face.copiedBy', { operator: pairedWith.op.operator }) : null,
-          coreLink ? tr('face.feeding', { core: coreLink }) : null,
+          pairedWith ? tr('face.copiedBy', { operator: names.operator(pairedWith.op.operator) }) : null,
+          coreLink ? tr('face.feeding', { core: names.alliance(coreLink) }) : null,
           mine ? tr('face.got') : null,
         ].filter(Boolean).join(tr('face.join')) + (traitOf(op) ? `. ${traitOf(op).replace(/\n/g, '. ')}` : '')}
         onClick={(e) => { e.stopPropagation(); toggleGot(op.operator); }}
@@ -1967,7 +1969,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
            aria-label below keeps the full description: a screen reader has none
            of the visual context this tooltip is free to assume. */
         title={traitOf(op)
-          || [tr('face.summary', { operator: op.operator, tier: op.tier }), ...allianceGlyphs(op, within)].join(' · ')}
+          || [tr('face.summary', { operator: names.operator(op.operator), tier: op.tier }), ...allianceGlyphs(op, within).map(names.alliance)].join(' · ')}
       >
         <Badge name={op.operator} icon={op.icon} />
         <i className="gm-co-acttier">{op.tier}</i>
@@ -2075,8 +2077,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     const only = !newPlayerMode && filterAlliance === p.alliance;
     const said = [
       p.operators_to_activate != null
-        ? tr('ally.countOf', { alliance: p.alliance, count: n, needed: p.operators_to_activate })
-        : tr('ally.count', { alliance: p.alliance, count: n }),
+        ? tr('ally.countOf', { alliance: names.alliance(p.alliance), count: n, needed: p.operators_to_activate })
+        : tr('ally.count', { alliance: names.alliance(p.alliance), count: n }),
       lit ? tr('ally.active') : null,
       isLockedIn(p.alliance) ? tr('ally.committed') : null,
       advised ? tr('ally.advised') : null,
@@ -2090,7 +2092,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         aria-pressed={newPlayerMode ? picked : only}
         aria-label={[said, only ? tr('ally.onlyThis') : null, picked ? tr('ally.picked') : null].filter(Boolean).join(tr('ally.join'))}
         title={newPlayerMode
-          ? (picked ? tr('ally.unpick', { alliance: p.alliance }) : tr('ally.pick', { alliance: p.alliance }))
+          ? (picked ? tr('ally.unpick', { alliance: names.alliance(p.alliance) }) : tr('ally.pick', { alliance: names.alliance(p.alliance) }))
           : [said, only ? tr('ally.showAll') : tr('ally.showOnly')].join(tr('ally.join'))}
         onClick={() => withShift(() => {
           if (newPlayerMode) {
@@ -2876,7 +2878,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                         : [...ps, g.group].slice(0, poolCap))))}
                     >
                       <Badge name={poolTail(g.group)} icon={faceOf(g)} />
-                      <span className="gm-co-threatname">{poolTail(g.group)}</span>
+                      <span className="gm-co-threatname">{names.pool(poolTail(g.group))}</span>
                       {/* No "Needs anti-air" here. Setup is where you say what you
                           DREW, and what a pool demands is not a thing you can answer
                           by picking differently. Printed at the moment of choosing
@@ -2910,8 +2912,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                       type="button"
                       className={`gm-co-boss${on ? ' on' : ''}`}
                       aria-pressed={on}
-                      aria-label={tr('setup.bossLabel', { boss: b.name, hp: hpShort(b.hp.standard) })}
-                      title={tr('setup.bossTitle', { boss: b.name, hp: hpShort(b.hp.standard) })}
+                      aria-label={tr('setup.bossLabel', { boss: names.boss(b.name), hp: hpShort(b.hp.standard) })}
+                      title={tr('setup.bossTitle', { boss: names.boss(b.name), hp: hpShort(b.hp.standard) })}
                       onClick={() => withShift(() => setBoss(on ? null : b.name))}
                     >
                       <Badge name={b.name} icon={b.icon} />
@@ -2965,13 +2967,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                           disabled={!on && full}
                           onClick={() => toggleBanAlliance(a.alliance)}
                           title={on
-                            ? tr('setup.allow', { alliance: a.alliance, count: n })
+                            ? tr('setup.allow', { alliance: names.alliance(a.alliance), count: n })
                             : full
                               ? tr(kind === 'Core' ? 'setup.capCores' : 'setup.capAddOns', { count: cap })
-                              : tr('setup.ban', { alliance: a.alliance, count: n })}
+                              : tr('setup.ban', { alliance: names.alliance(a.alliance), count: n })}
                         >
                           <Badge name={a.alliance} icon={a.icon} />
-                          {a.alliance}
+                          {names.alliance(a.alliance)}
                         </button>
                       );
                     })}
@@ -2991,7 +2993,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                     face they hit is the strategy they meant, which only the name can
                     give them. The tile is marked as well, but this is what is READ. */}
                 <em className={strategy ? 'set' : undefined}>
-                  {strategy ? leaderName(strategy) : tr('setup.none')}
+                  {strategy ? names.strategy(leaderName(strategy)) : tr('setup.none')}
                 </em>
               </h2>
               <p className="gm-co-stepsay">{trTip('setup.strategySay')}</p>
@@ -3022,11 +3024,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                          The restriction is said in WORDS as well as in red, because a
                          colour alone is a message a colour-blind reader never gets. */
                       aria-label={dead.length
-                        ? tr('setup.deadLabel', { leader: leaderName(st.leader), alliances: andList(dead) })
-                        : leaderName(st.leader)}
+                        ? tr('setup.deadLabel', { leader: names.strategy(leaderName(st.leader)), alliances: andList(dead.map(names.alliance)) })
+                        : names.strategy(leaderName(st.leader))}
                       title={dead.length
-                        ? tr('setup.deadTitle', { leader: leaderName(st.leader), alliances: andList(dead) })
-                        : `${leaderName(st.leader)} — ${st.effect.split('\n')[0]}`}
+                        ? tr('setup.deadTitle', { leader: names.strategy(leaderName(st.leader)), alliances: andList(dead.map(names.alliance)) })
+                        : `${names.strategy(leaderName(st.leader))} — ${st.effect.split('\n')[0]}`}
                     >
                       <Badge name={leaderName(st.leader)} icon={st.icon ?? null} />
                     </button>
@@ -3401,7 +3403,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   type="button"
                   className="gm-co-ally gm-co-return"
                   onClick={() => withShift(() => setFilterAlliance(null))}
-                  title={tr('control.returnTitle', { alliance: filterAlliance })}
+                  title={tr('control.returnTitle', { alliance: names.alliance(filterAlliance) })}
                 >
                   {trTip('button.return')}
                 </button>
@@ -3461,20 +3463,20 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       {threats.length > 0 && (
         <div className="gm-co-threats gm-co-drawn" style={vt('block', 'threats')}>
           {threats.map((t) => (
-            <DrawnPool key={t.group} pool={t.pool} needs={t.needs && tr(`needs.${t.needs}`)} said={t.needs ? tr('needs.said', { pool: t.pool, needs: tr(`needs.${t.needs}`) }) : t.pool} icon={t.icon} still={stillMotion} />
+            <DrawnPool key={t.group} pool={names.pool(t.pool)} needs={t.needs && tr(`needs.${t.needs}`)} said={t.needs ? tr('needs.said', { pool: names.pool(t.pool), needs: tr(`needs.${t.needs}`) }) : names.pool(t.pool)} icon={t.icon} still={stillMotion} />
           ))}
           {/* Beside the pools, because it is the same kind of fact: what this run has
               to beat. Only once it has been recorded, so a run that skipped setup is
               not told about a boss it never named. */}
           {bossNow && (
-            <div className="gm-co-threat on gm-co-bosstile" title={tr('boss.title', { boss: bossNow.name, hp: hpShort(bossNow.hp.standard) })}>
+            <div className="gm-co-threat on gm-co-bosstile" title={tr('boss.title', { boss: names.boss(bossNow.name), hp: hpShort(bossNow.hp.standard) })}>
               {/* The face alone. The pools beside it are turning a name over into a
                   need, and a fourth tile printing a number held still next to that was
                   the only thing in the row asking to be read rather than recognised.
                   Name and HP are on the tooltip, and said once for a screen reader. */}
               <Badge name={bossNow.name} icon={bossNow.icon} />
               <span className="visually-hidden">
-                {tr('boss.label', { boss: bossNow.name, hp: hpShort(bossNow.hp.standard) })}
+                {tr('boss.label', { boss: names.boss(bossNow.name), hp: hpShort(bossNow.hp.standard) })}
               </span>
             </div>
           )}
@@ -3553,7 +3555,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   hand-drawn spacing, and the gap does it now. Keeping both left
                   each part a dot's width from its own left edge, which is what
                   stopped the line looking aligned. */}
-              <span className="gm-co-labelname">{a}</span>
+              <span className="gm-co-labelname">{names.alliance(a)}</span>
               <em>{isCore ? tr('kind.coreLower') : tr('kind.addOnLower')}</em>
               {restricted && (
                 <span className="gm-co-restricted" title={tr('block.restrictedTitle')}>
@@ -3636,15 +3638,15 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 return (
                   <span key={op.operator} className="gm-co-facewrap">
                     {opFace(op, 'gm-co-member', badge, a,
-                      cop && pair ? { op: cop, why: tr('copier.why', { copier: pair.c.operator, why: tr(`copier.${pair.c.does}`) }) } : undefined,
+                      cop && pair ? { op: cop, why: tr('copier.why', { copier: names.operator(pair.c.operator), why: tr(`copier.${pair.c.does}`) }) } : undefined,
                       ISOMORPH_FACE_TARGETS[a]?.[op.operator])}
                     {cop && pair && (
                     <button
                       type="button"
                       className={`gm-co-facepair${got.includes(cop.operator) ? ' got' : ''}`}
                       aria-pressed={got.includes(cop.operator)}
-                      aria-label={[tr('copier.label', { copier: cop.operator, operator: op.operator }), got.includes(cop.operator) ? tr('face.got') : null].filter(Boolean).join(tr('face.join'))}
-                      title={tr('copier.title', { copier: cop.operator, why: tr(`copier.${pair.c.does}`) })}
+                      aria-label={[tr('copier.label', { copier: names.operator(cop.operator), operator: names.operator(op.operator) }), got.includes(cop.operator) ? tr('face.got') : null].filter(Boolean).join(tr('face.join'))}
+                      title={tr('copier.title', { copier: names.operator(cop.operator), why: tr(`copier.${pair.c.does}`) })}
                       onClick={(e) => { e.stopPropagation(); toggleGot(cop.operator); }}
                     >
                       <Badge name={cop.operator} icon={cop.icon} />
@@ -3706,7 +3708,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 <div key={pairAlliance} className="gm-co-pairing">
                   <span className="gm-co-label gm-co-pairinglabel">
                     {pairMeta && <Badge name={pairAlliance} icon={pairMeta.icon} />}
-                    <span className="gm-co-labelname">{pairAlliance}</span>
+                    <span className="gm-co-labelname">{names.alliance(pairAlliance)}</span>
                     {activationOnly && <em>{tr('block.activationEnough')}</em>}
                     {isomorphBadge(pairAlliance)}
                   </span>
@@ -3756,7 +3758,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                         <span className="gm-co-label gm-co-pairinglabel">
                           <em>{tr('block.goodWith')}</em>
                           <Badge name={c.alliance} icon={c.icon} />
-                          <span className="gm-co-labelname">{c.alliance}</span>
+                          <span className="gm-co-labelname">{names.alliance(c.alliance)}</span>
                           {isomorphBadge(c.alliance)}
                         </span>
                         <div className="gm-co-roster">
