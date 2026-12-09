@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   archetypeItemId, ARKNIGHTS_OPERATOR_KINDS, artItemId, baseSkillItemId, catalogueItems, defaultKindsForGame,
   efBossItemId, efCharStoryItemId, efGamemodeItemId, efMapItemId, efMusicItemId, efOperatorItemId, efPatchItemId, efStoryItemId,
-  enemyItemId, eventItemId, factionItemId, gameFromKinds, gamemodeItemId, isWideKind, kindGame, mergeTierCatalogue, missingTierCatalogueKeys, npcItemId,
+  enemyItemId, ensureGameRarities, eventItemId, factionItemId, gameFromKinds, gamemodeItemId, isWideKind, kindGame, makerEyebrow, mergeTierCatalogue, missingTierCatalogueKeys, npcItemId,
   operatorItemId, skillItemId, skinItemId, storyItemId, TIER_KINDS, tileAspect, WIDE_KINDS, type TierCatalogue, type TierItem, type TierKind,
 } from '../../lib/tier-list/catalogue';
 import { isModeMark, isSvgMark, isWideTile, tileWidthForHeight } from '../../components/community/tierTile';
@@ -450,4 +450,19 @@ test('wide tile helpers detect mode-marks and wrap mixed square and 16:9 tiles c
   assert.equal(narrow.length, 1);
   assert.deepEqual([narrow[0].items[0].width, narrow[0].items[0].height], [128, 72]);
   assert.deepEqual(layoutTileLines([], 90, 300, 6), []);
+});
+
+test('ensureGameRarities prevents empty operator pools on game switch and makerEyebrow swaps organization prefix', () => {
+  // Switching to Endfield preserves active 6/5/4 rarities, and restores [6, 5, 4] when none are active.
+  assert.deepEqual(ensureGameRarities('endfield', [6, 5]), [6, 5]);
+  assert.deepEqual(ensureGameRarities('endfield', []), [6, 5, 4]);
+  assert.deepEqual(ensureGameRarities('endfield', [3, 2, 1]), [6, 5, 4]);
+  // Switching to Arknights preserves active rarities, and restores [6, 5] when empty.
+  assert.deepEqual(ensureGameRarities('arknights', [6, 4]), [6, 4]);
+  assert.deepEqual(ensureGameRarities('arknights', []), [6, 5]);
+
+  // Eyebrow swaps only the organization prefix while preserving localized section labels.
+  assert.equal(makerEyebrow('Rhodes Island // Community', 'arknights'), 'Rhodes Island // Community');
+  assert.equal(makerEyebrow('Rhodes Island // Community', 'endfield'), 'Endfield Industries // Community');
+  assert.equal(makerEyebrow('ロドス・アイランド // コミュニティ', 'endfield'), 'Endfield Industries // コミュニティ');
 });

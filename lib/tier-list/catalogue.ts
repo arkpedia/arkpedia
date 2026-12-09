@@ -45,6 +45,21 @@ export const ENDFIELD_RARITIES: readonly number[] = [6, 5, 4];
 export const kindGame = (kind: TierKind): TierGame => (ENDFIELD_KINDS.has(kind) ? 'endfield' : 'arknights');
 export const defaultKindsForGame = (game: TierGame): TierKind[] => (game === 'endfield' ? ['efOperators'] : ['icons']);
 export const gameFromKinds = (kinds: readonly TierKind[]): TierGame => (kinds.length > 0 && kinds.every((k) => ENDFIELD_KINDS.has(k)) ? 'endfield' : 'arknights');
+
+/** Ensure switching games never leaves the default operator filter with zero active rarities. */
+export function ensureGameRarities(game: TierGame, rarities: readonly number[]): number[] {
+  if (game === 'endfield') {
+    return rarities.some((r) => ENDFIELD_RARITIES.includes(r)) ? [...rarities] : [...ENDFIELD_RARITIES];
+  }
+  return rarities.some((r) => TIER_RARITIES.includes(r)) ? [...rarities] : [6, 5];
+}
+
+/** Swap the organization prefix of a localized eyebrow when Endfield is active, preserving the trailing section label. */
+export function makerEyebrow(eyebrow: string, game: TierGame): string {
+  if (game !== 'endfield') return eyebrow;
+  const sep = eyebrow.indexOf(' // ');
+  return sep >= 0 ? `Endfield Industries${eyebrow.slice(sep)}` : 'Endfield Industries // Community';
+}
 /** The promotion art the asset repository holds, by its file label. The game draws no
  *  separate Elite 1 illustration, so there is none to offer. */
 export const TIER_ART_STAGES = ['Base', 'Elite 2'] as const;

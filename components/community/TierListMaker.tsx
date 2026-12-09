@@ -3,7 +3,7 @@ import ImportDialog from '@/components/account/ImportDialog';
 import XButton from '@/components/ui/XButton';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { matchesSearch } from '@/lib/search/searchNormalize';
-import { catalogueItems, type TierCatalogue } from '@/lib/tier-list/catalogue';
+import { catalogueItems, defaultKindsForGame, ensureGameRarities, type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
 import { quizPool, scoreQuiz, type QuizScore } from '@/lib/tier-list/quiz';
 import { decodeTierList, encodeTierList, SHARE_PARAM, sharePayload, type SharedTierList, type ShareMode } from '@/lib/tier-list/share';
 import { addRow, clearRows, defaultTierList, deleteRow, labelInk, moveRow, placeItems, poolItems, returnToPool, ROW_COLORS, setZoom, toggleKind, toggleRarity, updateRow, MAX_LABEL, MAX_TITLE, type TierListState, type TierRow } from '@/lib/tier-list/state';
@@ -11,7 +11,7 @@ import { useTierList, writeTierList } from '@/lib/tier-list/store';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import ShareLinkDialog from './ShareLinkDialog';
 import TierListShareImage from './TierListShareImage';
-import { KindFilters, PoolWindow, Tile, TileControls } from './makerParts';
+import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMakerGame } from './makerParts';
 import { useTierDrag, type TierDrop } from './useTierDrag';
 import styles from './TierList.module.css';
 
@@ -90,7 +90,7 @@ function useShownTierList() {
   return { state: shared?.state ?? saved, update, shared, broken, dismissBroken: () => setBroken(false), leave };
 }
 
-export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue }) {
+export default function TierListMaker({ catalogue, onGameChange }: { catalogue: TierCatalogue; onGameChange?: (game: TierGame) => void }) {
   const T = useTierListStrings();
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
@@ -117,6 +117,15 @@ export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue 
     }, [update]),
   });
 
+  const handleGameSwitch = useCallback((next: TierGame) => {
+    update((current) => ({
+      ...current,
+      kinds: defaultKindsForGame(next),
+      rarities: ensureGameRarities(next, current.rarities),
+    }));
+  }, [update]);
+  const { game, sweep, switchGame, clearSweep } = useMakerGame(state.kinds, onGameChange, handleGameSwitch);
+
   const quiz = shared?.mode === 'quiz' ? shared.solution ?? null : null;
   const pool = useMemo(() => (quiz ? quizPool(items, state, quiz) : poolItems(items, state)), [items, state, quiz]);
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
@@ -142,10 +151,10 @@ export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue 
       )}
 
       {/* A quiz sets its own pool. */}
-      {!quiz && <KindFilters rarities={state.rarities} kinds={state.kinds}
+      {!quiz && <KindFilters game={game} rarities={state.rarities} kinds={state.kinds}
+        onGame={switchGame}
         onRarity={(rarity, on) => update((current) => toggleRarity(current, rarity, on))}
-        onKind={(kind, on) => update((current) => toggleKind(current, kind, on))}
-        onKinds={(kinds) => update((current) => ({ ...current, kinds }))} />}
+        onKind={(kind, on) => update((current) => toggleKind(current, kind, on))} />}
 
       <section className="op-section" aria-labelledby="tier-board">
         <h2 id="tier-board">{T.boardHeading}</h2>
@@ -207,6 +216,7 @@ export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue 
 
       <PoolWindow items={shown} query={query} onQuery={setQuery} detached={detached} onDetached={setDetached} empty={empty} floorKey="tier-list-pool" />
 
+      {sweep && <GameSwitchOverlay game={sweep.game} seq={sweep.seq} onDone={clearSweep} />}
       <div ref={ghost} className={styles.ghost} hidden aria-hidden="true"><span data-art /><span data-count hidden /></div>
       <div ref={mark} className={styles.mark} hidden aria-hidden="true" />
 
