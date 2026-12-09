@@ -74,7 +74,7 @@ test('a saved closing instant survives schedule pruning without discarding manua
   assert.equal(goalsAtBannerEnd(migrated, [{ ...banner, end: '2026-11-01', endAt: undefined }])[0].bannerEndAt, undefined, 'a rescheduled day cannot retain the former closing instant');
   const [row] = planBudgets(retained, [], new Date(closing), () => 100);
   assert.equal(row.paid, 0);
-  assert.match(row.issue!, /has passed/);
+  assert.equal(row.issue, 'expired');
   assert.equal(row.goal.pulls, 80);
   assert.equal(row.goal.ticketUsed, true);
   assert.deepEqual(row.goal.targets, [{ name: 'A', copies: 2 }]);

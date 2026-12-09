@@ -9,6 +9,8 @@ import {
   type IncomeSettings,
 } from '@/lib/pulls/incomeSettings';
 import { dailyRecruitAverage, DEFAULT_DAILY_RECRUITS } from '@/lib/pulls/recruitmentCertificates';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { PULLS_TEXT } from './strings';
 
 const ICON_RECRUIT = '/material-icons/Recruitment%20Permit.webp';
 const ICON_YELLOW = '/material-icons/Distinction%20Certificate.webp';
@@ -54,17 +56,6 @@ interface Props {
   walletLocked?: boolean;
 }
 
-const RATE_MODE_OPTIONS = [
-  { value: 'fixed' as const, label: 'Daily' },
-  { value: 'range' as const, label: 'Range' },
-];
-
-const TIER1_OPTIONS = [
-  { value: 0 as GreenTier1Pulls, label: '0' },
-  { value: 1 as GreenTier1Pulls, label: '1' },
-  { value: 2 as GreenTier1Pulls, label: '2' },
-  { value: 3 as GreenTier1Pulls, label: 'All (3)' },
-];
 
 export default function CertShopPanel({
   settings,
@@ -81,6 +72,17 @@ export default function CertShopPanel({
   imported,
   walletLocked = false,
 }: Props) {
+  const text = useSiteText(PULLS_TEXT);
+  const rateModeOptions = [
+    { value: 'fixed' as const, label: text('cert.rateDaily') },
+    { value: 'range' as const, label: text('cert.rateRange') },
+  ];
+  const tier1Options = [
+    { value: 0 as GreenTier1Pulls, label: '0' },
+    { value: 1 as GreenTier1Pulls, label: '1' },
+    { value: 2 as GreenTier1Pulls, label: '2' },
+    { value: 3 as GreenTier1Pulls, label: text('cert.tier1All') },
+  ];
   const daily = settings.recruitmentDaily ?? { min: DEFAULT_DAILY_RECRUITS };
   const mode: 'fixed' | 'range' = daily.max !== undefined ? 'range' : 'fixed';
   const yellowEnabled = !!settings.certificates;
@@ -91,10 +93,10 @@ export default function CertShopPanel({
   const tier3 = settings.greenTier3Pulls ?? 0;
 
   const greenFlowParts = [
-    greenSummary.recruitedTotal > 0 ? `+${formatNumber(greenSummary.recruitedTotal)} rec` : null,
-    greenSummary.earnedTotal > 0 ? `+${formatNumber(greenSummary.earnedTotal)} banners` : null,
-    greenSummary.weeklyTotal > 0 ? `+${formatNumber(greenSummary.weeklyTotal)} wk` : null,
-    greenEnabled ? `${formatNumber(greenSummary.left)} left` : null,
+    greenSummary.recruitedTotal > 0 ? text('cert.flow.recruits', { count: formatNumber(greenSummary.recruitedTotal) }) : null,
+    greenSummary.earnedTotal > 0 ? text('cert.flow.banners', { count: formatNumber(greenSummary.earnedTotal) }) : null,
+    greenSummary.weeklyTotal > 0 ? text('cert.flow.weekly', { count: formatNumber(greenSummary.weeklyTotal) }) : null,
+    greenEnabled ? text('cert.flow.left', { count: formatNumber(greenSummary.left) }) : null,
   ].filter((part): part is string => part !== null);
 
   const rate = (value: number) => Math.max(0, Math.min(100_000, value));
@@ -122,12 +124,12 @@ export default function CertShopPanel({
   }
 
   return (
-    <div className={styles.certPanel} role="region" aria-label="Certificate shops">
+    <div className={styles.certPanel} role="region" aria-label={text('cert.shops')}>
       <div className={styles.certRecruitBar}>
         <div className={styles.certRecruitInputs}>
           <span className={styles.certRecruitLabel}>
             <ContentImg src={ICON_RECRUIT} alt="" width={20} height={20} />
-            <span>Daily recruits</span>
+            <span>{text('cert.dailyRecruits')}</span>
           </span>
           {mode === 'fixed' ? (
             <NumberInput
@@ -135,7 +137,7 @@ export default function CertShopPanel({
               min="0"
               max="100000"
               step="any"
-              aria-label="Recruits per day"
+              aria-label={text('cert.perDay')}
               value={daily.min}
               onChange={e => setDaily(rate(e.target.valueAsNumber))}
             />
@@ -146,7 +148,7 @@ export default function CertShopPanel({
                 min="0"
                 max="100000"
                 step="any"
-                aria-label="Minimum per day"
+                aria-label={text('cert.minPerDay')}
                 value={daily.min}
                 onChange={e => changeBound('min', e.target.valueAsNumber)}
                 onBlur={e => changeBound('min', e.target.valueAsNumber, true)}
@@ -158,7 +160,7 @@ export default function CertShopPanel({
                 min="0"
                 max="100000"
                 step="any"
-                aria-label="Maximum per day"
+                aria-label={text('cert.maxPerDay')}
                 value={daily.max ?? daily.min}
                 onChange={e => changeBound('max', e.target.valueAsNumber)}
                 onBlur={e => changeBound('max', e.target.valueAsNumber, true)}
@@ -167,45 +169,45 @@ export default function CertShopPanel({
             </span>
           )}
           <SegmentedControl
-            label="Recruitment rate mode"
+            label={text('cert.rateMode')}
             value={mode}
             onChange={selectMode}
-            options={RATE_MODE_OPTIONS}
+            options={rateModeOptions}
           />
         </div>
         <div className={styles.certRecruitPreview}>
-          <span className={styles.certInlineStat} title="Estimated Yellow certs from daily recruitment over 30 days">
+          <span className={styles.certInlineStat} title={text('cert.yellow.estimate')}>
             +<ContentImg src={ICON_YELLOW} alt="" width={16} height={16} />~{formatNumber(monthlyRecruitYellow)}
           </span>
           <span aria-hidden="true">·</span>
-          <span className={styles.certInlineStat} title="Estimated Green certs from daily recruitment over 30 days">
+          <span className={styles.certInlineStat} title={text('cert.green.estimate')}>
             +<ContentImg src={ICON_GREEN} alt="" width={16} height={16} />~{formatNumber(monthlyRecruitGreen)}
           </span>
-          <span className={styles.certDim}>/30d</span>
-          {imported && <span className={styles.certBadge}>Imported roster</span>}
+          <span className={styles.certDim}>{text('cert.per30d')}</span>
+          {imported && <span className={styles.certBadge}>{text('cert.importedRoster')}</span>}
         </div>
       </div>
 
       <div className={styles.certColumns}>
-        <div className={styles.certColumn} role="region" aria-label="Yellow cert shop">
+        <div className={styles.certColumn} role="region" aria-label={text('cert.yellow.shop')}>
           <div className={styles.certHead}>
             <div className={styles.certHeadTitle}>
               <ContentImg src={ICON_YELLOW} alt="" width={22} height={22} />
-              <span className={styles.certName}>Yellow</span>
-              <InfoPopover label="How Yellow cert shop works">
-                <p><strong>Income:</strong> Held + daily recruits + planned non-Kernel pulls ({imported ? 'uses imported roster' : 'assumes pot-6 4★ + featured 5★ dupes'}).</p>
-                <p><strong>Monthly reset:</strong> 1st of each server month (04:00); unused certs carry over.</p>
-                <p><strong>Tiers:</strong> Default waits for 258 certs → 38 pulls. Manual override caps: 10 / 28 / 68 / 138 / 258.</p>
+              <span className={styles.certName}>{text('cert.yellow.name')}</span>
+              <InfoPopover label={text('cert.yellow.about')}>
+                <p><strong>{text('cert.about.income')}</strong> {imported ? text('cert.yellow.incomeImported') : text('cert.yellow.income')}</p>
+                <p><strong>{text('cert.about.reset')}</strong> {text('cert.about.resetText')}</p>
+                <p><strong>{text('cert.about.tiers')}</strong> {text('cert.yellow.tiers')}</p>
               </InfoPopover>
             </div>
             <label className="check">
               <input
                 type="checkbox"
                 checked={yellowEnabled}
-                aria-label="Include Yellow cert shop"
+                aria-label={text('cert.yellow.include')}
                 onChange={e => onChange({ ...settings, certificates: e.target.checked })}
               />
-              On
+              {text('cert.on')}
             </label>
           </div>
 
@@ -214,17 +216,17 @@ export default function CertShopPanel({
               <span className={styles.certPullTotal}>
                 +<ContentImg src={ICON_PERMIT} alt="" width={18} height={18} />
                 <strong>{yellowEnabled ? formatNumber(yellowSummary.pulls) : '0'}</strong>
-                <span>pulls</span>
+                <span>{text('cert.pulls')}</span>
               </span>
               <span className={styles.certFlow}>
                 <span className={styles.certInlineStat}>
                   <ContentImg src={ICON_YELLOW} alt="" width={15} height={15} />
                   {formatNumber(yellowHeld)}
                 </span>
-                {yellowSummary.recruitedTotal > 0 && <> · +{formatNumber(yellowSummary.recruitedTotal)} rec</>}
-                {yellowSummary.earnedTotal > 0 && <> · +{formatNumber(yellowSummary.earnedTotal)} banners</>}
+                {yellowSummary.recruitedTotal > 0 && <> · {text('cert.flow.recruits', { count: formatNumber(yellowSummary.recruitedTotal) })}</>}
+                {yellowSummary.earnedTotal > 0 && <> · {text('cert.flow.banners', { count: formatNumber(yellowSummary.earnedTotal) })}</>}
                 {yellowEnabled && !isManualYellow && yellowSummary.pulls > 0 && <> · {Math.floor(yellowSummary.pulls / 38)}×38</>}
-                {yellowEnabled && <> · {formatNumber(yellowSummary.left)} left</>}
+                {yellowEnabled && <> · {text('cert.flow.left', { count: formatNumber(yellowSummary.left) })}</>}
               </span>
             </div>
 
@@ -235,13 +237,13 @@ export default function CertShopPanel({
                   checked={!!settings.yellowBoughtThisMonth}
                   onChange={e => onChange({ ...settings, yellowBoughtThisMonth: e.target.checked })}
                 />
-                Bought this month
+                {text('cert.boughtThisMonth')}
               </label>
-              <span className={styles.certBadge}>{isManualYellow ? 'Manual caps' : 'Wait for 258'}</span>
+              <span className={styles.certBadge}>{isManualYellow ? text('cert.yellow.manualCaps') : text('cert.yellow.wait')}</span>
             </div>
 
             <details className={styles.certOverride}>
-              <summary>Manual override{isManualYellow ? ' · active' : ''}</summary>
+              <summary>{isManualYellow ? text('cert.yellow.overrideActive') : text('cert.yellow.override')}</summary>
               <div className={styles.certOverrideBody}>
                 <label className="check">
                   <input
@@ -249,7 +251,7 @@ export default function CertShopPanel({
                     checked={isManualYellow}
                     onChange={e => onChange({ ...settings, yellowCertMode: e.target.checked ? 'manual' : 'auto' })}
                   />
-                  Custom monthly budgets
+                  {text('cert.yellow.custom')}
                 </label>
                 {isManualYellow ? (
                   <div className="pulls-cert-months">
@@ -263,18 +265,18 @@ export default function CertShopPanel({
                             max="258"
                             step="1"
                             disabled={skipped}
-                            title={skipped ? 'Already bought this month' : undefined}
-                            aria-label={`Yellow cert spending ${row.month}`}
+                            title={skipped ? text('cert.yellow.alreadyBought') : undefined}
+                            aria-label={text('cert.yellow.spending', { month: row.month })}
                             value={certSpending[row.month] ?? 0}
                             onChange={e => onCertSpendingChange(row.month, Math.max(0, Math.min(258, Math.floor(Number(e.target.value) || 0))))}
                           />
                           <span>
-                            {row.earned > 0 && <>~{row.earned} banner · </>}
-                            {row.recruited > 0 && <>~{row.recruited} rec · </>}
-                            {skipped ? 'bought this month' : (
+                            {row.earned > 0 && <>{text('cert.month.banner', { count: row.earned })} · </>}
+                            {row.recruited > 0 && <>{text('cert.month.recruits', { count: row.recruited })} · </>}
+                            {skipped ? text('cert.month.bought') : (
                               <>
-                                {row.spent} certs → {row.pulls} pulls
-                                {row.short ? ` · ${row.short} certs short` : ''}
+                                {text('cert.month.spent', { certs: row.spent, pulls: row.pulls })}
+                                {row.short ? ` · ${text('cert.month.short', { count: row.short })}` : ''}
                               </>
                             )}
                           </span>
@@ -283,32 +285,32 @@ export default function CertShopPanel({
                     })}
                   </div>
                 ) : (
-                  <p className="hint">Auto mode waits until 258 certs, then buys 38 pulls once per month.</p>
+                  <p className="hint">{text('cert.yellow.auto')}</p>
                 )}
               </div>
             </details>
           </div>
         </div>
 
-        <div className={styles.certColumn} role="region" aria-label="Green cert shop">
+        <div className={styles.certColumn} role="region" aria-label={text('cert.green.shop')}>
           <div className={styles.certHead}>
             <div className={styles.certHeadTitle}>
               <ContentImg src={ICON_GREEN} alt="" width={22} height={22} />
-              <span className={styles.certName}>Green</span>
-              <InfoPopover label="How Green cert shop works">
-                <p><strong>Income:</strong> Held + daily recruits + all planned pulls (incl. Kernel) + weekly (+20/wk). {imported ? 'Uses imported potentials.' : 'Assumes pot-6 3★/4★ (~19/pull, ~14/recruit).'}</p>
-                <p><strong>Monthly reset:</strong> 1st of each server month (04:00); unused certs carry over.</p>
-                <p><strong>Tiers:</strong> T1: 600 Orundum + 2 Permits (720, or 1,490 to clear Tier 1). T2: +2 Permits @ 450 (2,390 total; 7,700 clear). T3: 50 → 30 Orundum (1,000/pull).</p>
+              <span className={styles.certName}>{text('cert.green.name')}</span>
+              <InfoPopover label={text('cert.green.about')}>
+                <p><strong>{text('cert.about.income')}</strong> {imported ? text('cert.green.incomeImported') : text('cert.green.income')}</p>
+                <p><strong>{text('cert.about.reset')}</strong> {text('cert.about.resetText')}</p>
+                <p><strong>{text('cert.about.tiers')}</strong> {text('cert.green.tiers')}</p>
               </InfoPopover>
             </div>
             <label className="check">
               <input
                 type="checkbox"
                 checked={greenEnabled}
-                aria-label="Include Green cert shop"
+                aria-label={text('cert.green.include')}
                 onChange={e => onChange({ ...settings, greenCertificates: e.target.checked })}
               />
-              On
+              {text('cert.on')}
             </label>
           </div>
 
@@ -317,7 +319,7 @@ export default function CertShopPanel({
               <span className={styles.certPullTotal}>
                 +<ContentImg src={ICON_PERMIT} alt="" width={18} height={18} />
                 <strong>{greenEnabled ? formatNumber(greenSummary.pulls) : '0'}</strong>
-                <span>pulls</span>
+                <span>{text('cert.pulls')}</span>
               </span>
               {greenFlowParts.length > 0 && (
                 <span className={styles.certFlow}>{greenFlowParts.join(' · ')}</span>
@@ -331,7 +333,7 @@ export default function CertShopPanel({
                   type="text"
                   inputMode="numeric"
                   className={`number-input ${styles.certHeldField}`}
-                  aria-label="Green certs"
+                  aria-label={text('cert.green.held')}
                   placeholder="0"
                   value={greenCerts}
                   readOnly={walletLocked}
@@ -339,7 +341,7 @@ export default function CertShopPanel({
                   onClick={e => e.currentTarget.select()}
                   onChange={e => /^\d{0,8}$/.test(e.target.value) && Number(e.target.value) <= 10_000_000 && onGreenCertsChange(e.target.value)}
                 />
-                <span className={styles.certDim}>held</span>
+                <span className={styles.certDim}>{text('cert.heldUnit')}</span>
               </label>
               <label className="check">
                 <input
@@ -347,30 +349,30 @@ export default function CertShopPanel({
                   checked={!!settings.greenBoughtThisMonth}
                   onChange={e => onChange({ ...settings, greenBoughtThisMonth: e.target.checked })}
                 />
-                Bought this month
+                {text('cert.boughtThisMonth')}
               </label>
             </div>
 
             <div className={styles.certTiers}>
               <div className={styles.certTierRow}>
-                <span className={styles.certTierLabel}>Tier 1</span>
+                <span className={styles.certTierLabel}>{text('cert.tier1')}</span>
                 <SegmentedControl
-                  label="Green cert Tier 1 pulls"
+                  label={text('cert.tier1Pulls')}
                   value={tier1}
                   onChange={value => onChange({
                     ...settings,
                     greenTier1Pulls: value,
                     ...(value < 3 ? { greenTier2: false, greenTier3Pulls: 0 } : {}),
                   })}
-                  options={TIER1_OPTIONS}
+                  options={tier1Options}
                 />
                 <span className={styles.certTierMeta}>
-                  {tier1 === 0 ? 'Off' : (
+                  {tier1 === 0 ? text('cert.off') : (
                     <>
                       <ContentImg src={ICON_ORUNDUM} alt="" width={15} height={15} />600
                       {tier1 >= 2 && <> + <ContentImg src={ICON_PERMIT} alt="" width={15} height={15} />{tier1 - 1}</>}
                       {' · '}
-                      {tier1 === 1 ? '240' : tier1 === 2 ? '480' : tier2 ? '1,490 clear' : '720'}
+                      {tier1 === 1 ? '240' : tier1 === 2 ? '480' : tier2 ? text('cert.tier1Clear') : '720'}
                     </>
                   )}
                 </span>
@@ -388,10 +390,10 @@ export default function CertShopPanel({
                         ...(!e.target.checked ? { greenTier3Pulls: 0 } : {}),
                       })}
                     />
-                    Tier 2
+                    {text('cert.tier2')}
                   </label>
                   <span className={styles.certTierMeta}>
-                    +<ContentImg src={ICON_PERMIT} alt="" width={15} height={15} />2 · 2,390 total
+                    +<ContentImg src={ICON_PERMIT} alt="" width={15} height={15} />2 · {text('cert.tier2Total')}
                   </span>
                 </div>
               )}
@@ -399,23 +401,23 @@ export default function CertShopPanel({
               {tier1 === 3 && tier2 && (
                 <div className={styles.certTierRow}>
                   <label className={styles.certTier3Label}>
-                    <span>Tier 3</span>
+                    <span>{text('cert.tier3')}</span>
                     <NumberInput
                       className={`number-input ${styles.certSmallInput}`}
                       min="0"
                       max="999"
                       step="1"
-                      aria-label="Green cert Tier 3 pulls per month"
+                      aria-label={text('cert.tier3Pulls')}
                       value={tier3}
                       onChange={e => onChange({
                         ...settings,
                         greenTier3Pulls: Math.max(0, Math.min(999, Math.floor(e.target.valueAsNumber || 0))),
                       })}
                     />
-                    <span className={styles.certDim}>/mo</span>
+                    <span className={styles.certDim}>{text('cert.perMonth')}</span>
                   </label>
                   <span className={styles.certTierMeta}>
-                    +<ContentImg src={ICON_ORUNDUM} alt="" width={15} height={15} />600 · <ContentImg src={ICON_GREEN} alt="" width={15} height={15} />1,000/pull after 9,190
+                    +<ContentImg src={ICON_ORUNDUM} alt="" width={15} height={15} />600 · <ContentImg src={ICON_GREEN} alt="" width={15} height={15} />{text('cert.tier3Meta')}
                   </span>
                 </div>
               )}

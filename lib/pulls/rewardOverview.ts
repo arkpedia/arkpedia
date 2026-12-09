@@ -14,14 +14,16 @@ export function stageRewardSanity(stages: readonly string[] | undefined, costs: 
   return total;
 }
 
-/** Unknown snapshots/requirements must not be presented as a locked stage. */
-export function paradoxAvailability(stage: FirstClear, roster?: Roster): { ready: boolean | null; label: string } {
-  if (!stage.operatorId || !stage.unlock || !roster) return { ready: null, label: 'Import your account to check availability' };
+/** Unknown snapshots/requirements must not be presented as a locked stage. What the page says
+ *  is its own (components/pulls/strings.ts `past.paradox.*`): `owned` false is an operator the
+ *  roster lacks, `unlock` the promotion and level the stage asks for; no `unlock` means the
+ *  roster or the requirement is unknown. */
+export function paradoxAvailability(stage: FirstClear, roster?: Roster): { ready: boolean | null; owned?: boolean; unlock?: { elite: number; level: number } } {
+  if (!stage.operatorId || !stage.unlock || !roster) return { ready: null };
   const owned = roster[stage.name.split(' · ')[0]] ?? roster[stage.operatorId];
   const { elite, level } = stage.unlock;
-  const requirement = `E${elite} Lv.${level}`;
-  return !owned ? { ready: false, label: `Operator not owned · Requires ${requirement}` }
-    : { ready: owned.elite > elite || owned.elite === elite && owned.level >= level, label: `Requires ${requirement}` };
+  return !owned ? { ready: false, owned: false, unlock: { elite, level } }
+    : { ready: owned.elite > elite || owned.elite === elite && owned.level >= level, owned: true, unlock: { elite, level } };
 }
 
 /** One successful clear per unfinished reward stage. No retries, farming or unlock costs. */

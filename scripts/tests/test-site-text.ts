@@ -4,7 +4,7 @@ import test from 'node:test';
 import { SITE_TEXT, siteMessages } from '../../lib/i18n/catalogues';
 import { defineText, formatMessage, messagePlaceholders, parseMessage, sourceHash, translationProblem } from '../../lib/i18n/siteText';
 // @ts-expect-error A plain script: its count is the same one `--write` commits.
-import { countInlineText, COUNT_FILE } from '../audits/count-inline-text.mjs';
+import { countInlineText, COUNT_FILE, inlineText } from '../audits/count-inline-text.mjs';
 
 test('a message fills its placeholders and picks a plural by the language\'s own rule', () => {
   assert.equal(formatMessage('Showing {server} times. Click for {next}', { server: 'Global', next: 'JP' }, 'en'), 'Showing Global times. Click for JP');
@@ -66,9 +66,12 @@ test('every catalogue has its own feature name, and every message an address of 
 test('a folder moved onto the text layer keeps no inline text, and the committed count is real', () => {
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
-  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes'];
+  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes', 'components/pulls', 'components/gacha'];
+  /** Pages whose own text is all on the layer, in a folder (pages/) that is not. */
+  const MOVED_PAGES = ['pages/pull-planner.tsx', 'pages/gacha-simulator.tsx', 'pages/reward-tracker.tsx'];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
   for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
+  for (const page of MOVED_PAGES) assert.deepEqual(inlineText(page), [], `${page} has inline text again: node scripts/audits/count-inline-text.mjs --list ${page}`);
   const committed = JSON.parse(fs.readFileSync(COUNT_FILE, 'utf8')) as typeof fresh;
   for (const folder of MOVED) assert.equal(committed.byFolder[folder], undefined);
   // Admin shows this number as what cannot be translated yet. It may lag a feature or two,

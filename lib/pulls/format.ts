@@ -10,12 +10,15 @@
  * scripts/tests/test-pulls-format.ts fails when pages/pull-planner.tsx or a file under
  * components/pulls or lib/pulls formats a number or date anywhere but here. */
 
-import { timingQualifier } from '@/lib/time/releaseTiming';
+import type { ReleaseTiming } from '@/lib/time/releaseTiming';
 import type { UpcomingBanner } from './pulls';
 
-export function pullTimingLabel(banner: UpcomingBanner | null | undefined, includeConfirmed = false): string | null {
+/** How sure a banner's dates are, as a kind the page words (components/pulls/strings.ts
+ *  `timing.*`): none for confirmed dates unless `includeConfirmed` asks to say so. */
+export function pullTiming(banner: UpcomingBanner | null | undefined, includeConfirmed = false): ReleaseTiming | null {
   if (!banner) return null;
-  return timingQualifier(banner.releaseTiming ?? (banner.datesEstimated ? 'estimated' : 'confirmed')) ?? (includeConfirmed ? 'Confirmed' : null);
+  const timing = banner.releaseTiming ?? (banner.datesEstimated ? 'estimated' : 'confirmed');
+  return timing === 'confirmed' && !includeConfirmed ? null : timing;
 }
 
 const NUMBER_LOCALE = 'en-US';
