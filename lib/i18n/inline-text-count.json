@@ -1,5 +1,5 @@
 {
-  "total": 4394,
+  "total": 4285,
   "byFolder": {
     "components/account": 277,
     "components/account-import": 77,
@@ -10,7 +10,6 @@
     "components/farming": 1,
     "components/friends": 98,
     "components/gacha": 73,
-    "components/gamemodes": 100,
     "components/matrix": 2,
     "components/minigames": 39,
     "components/music": 215,
@@ -28,6 +27,6 @@
     "components/techniques": 16,
     "components/trends": 148,
     "components/ui": 30,
-    "pages": 1745
+    "pages": 1736
   }
 }

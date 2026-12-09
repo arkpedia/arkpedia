@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { build } from 'esbuild';
 import { SHIPPED_TABLES, readShippedTable } from '../../lib/content/shippedTable';
-import { SHIPPED, shipTables } from '../build/ship-tables.mjs';
+import { GUIDE_DRAFTS, SHIPPED, shipTables } from '../build/ship-tables.mjs';
+import { guideDrafts, guideSources } from '../../lib/i18n/guideDraftPacks';
 
 /* The Worker reads these tables from its static files rather than compiling them into handler.mjs
    (lib/content/shippedTable.ts): regional-schedules.json was 3.45 MB of a 20.48 MB bundle. */
@@ -34,12 +36,35 @@ test('a shipped table is read from data/ where it is on disk, and from the stati
 
 test('the build copies exactly the tables the reader names into public/_tables, which git ignores', () => {
   assert.deepEqual([...SHIPPED].sort(), [...SHIPPED_TABLES].sort());
-  const root = tempRoot(Object.fromEntries(SHIPPED.map(file=>[`data/${file}`,file==='regional-schedules.json'?'{"version":1,"servers":{}}':'[]'])));
-  assert.deepEqual(shipTables(root), SHIPPED.map(file=>`public/_tables/${file}`));
+  const root = tempRoot({...Object.fromEntries(SHIPPED.map(file=>[`data/${file}`,file==='regional-schedules.json'?'{"version":1,"servers":{}}':'[]'])),
+    [`${GUIDE_DRAFTS}/ja.json`]:'{"char_002_amiya":{}}', [`${GUIDE_DRAFTS}/sources.json`]:'{}', [`${GUIDE_DRAFTS}/README.md`]:'not json'});
+  assert.deepEqual(shipTables(root), [...SHIPPED.map(file=>`public/_tables/${file}`), 'public/_guide-drafts/ja.json', 'public/_guide-drafts/sources.json']);
+  assert.equal(fs.readFileSync(path.join(root, 'public/_guide-drafts/ja.json'), 'utf8'), '{"char_002_amiya":{}}');
   assert.equal(fs.readFileSync(path.join(root, 'public/_tables/regional-schedules.json'), 'utf8'), '{"version":1,"servers":{}}');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   for(const builder of ['build-operator-search.ts','build-community-stage-catalogue.ts'])assert.ok(pkg.scripts['generate:public'].indexOf(builder)<pkg.scripts['generate:public'].indexOf('ship-tables.mjs'),'generate catalogues before shipping them');
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_tables/'));
+  assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_guide-drafts/'));
+});
+
+test("the guides' AI drafts are read from disk where they are, from the static files on the Worker, and never compiled in", async () => {
+  const asked: string[] = [];
+  const assets = { fetch: async (request: Request) => { asked.push(new URL(request.url).pathname); return new Response('{"from":"assets"}', { status: 200 }); } };
+  const onDisk = tempRoot({ [`${GUIDE_DRAFTS}/ja.json`]: '{"from":"disk"}' });
+  assert.deepEqual(await guideDrafts('ja', { root: onDisk, assets }), { from: 'disk' });
+  assert.deepEqual(asked, []);
+  const worker = tempRoot({});
+  assert.deepEqual(await guideDrafts('ja', { root: worker, assets }), { from: 'assets' });
+  assert.deepEqual(await guideSources({ root: worker, assets }), { from: 'assets' });
+  assert.deepEqual(asked, ['/_guide-drafts/ja.json', '/_guide-drafts/sources.json']);
+  assert.equal(await guideDrafts('xx', { root: worker, assets }), null, 'a language with no drafts asks nothing');
+  await assert.rejects(guideDrafts('ko', { root: worker, assets: { fetch: async () => new Response('', { status: 404 }) } }), /HTTP 404/, 'a draft the Worker cannot read is an error, not an empty guide');
+  const result = await build({ entryPoints: ['lib/i18n/guideDraftPacks.ts', 'lib/i18n/guideReader.ts'], bundle: true, write: false,
+    outdir: '.cache/shipped-table-test', platform: 'node', format: 'esm', packages: 'external', metafile: true });
+  assert.ok(!Object.keys(result.metafile!.inputs).some(file => file.includes('guide-drafts/')), 'the drafts stay out of handler.mjs');
+  // A page's own modules are compiled for the server too (pages router), so no code may import them.
+  const importers = spawnSync('git', ['grep', '-lE', String.raw`(import\(|from ).*guide-drafts/`, '--', 'components', 'lib', 'pages'], { encoding: 'utf8' }).stdout.trim();
+  assert.equal(importers, '', `read the drafts through guideDraftPacks.ts or /_guide-drafts/, never import them: ${importers}`);
 });
 
 test("the Worker's build leaves the regional table out of the server code", () => {
@@ -68,7 +93,7 @@ test('event rewards remain intact through build copying and the Worker ASSETS fa
     events: { collab: { packs: [{ source: 'CN', offers: [{ name: 'Preview pack', contents: [{ name: 'Orundum', count: 600 }] }] }] } },
   };
   const bytes = JSON.stringify(rewards);
-  const root = tempRoot(Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-rewards.json' ? bytes : '[]'])));
+  const root = tempRoot({...Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-rewards.json' ? bytes : '[]'])), [`${GUIDE_DRAFTS}/sources.json`]: '{}'});
   shipTables(root);
   const copied = fs.readFileSync(path.join(root, 'public/_tables/event-rewards.json'), 'utf8');
   assert.equal(copied, bytes);
@@ -86,7 +111,7 @@ test('event rewards remain intact through build copying and the Worker ASSETS fa
 test('event store fallbacks read the same shipped records instead of bundling the catalogue', async () => {
   const stores = { events: { collab: { region: 'CN', stores: [] } } };
   const bytes = JSON.stringify(stores);
-  const root = tempRoot(Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-stores.json' ? bytes : '[]'])));
+  const root = tempRoot({...Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-stores.json' ? bytes : '[]'])), [`${GUIDE_DRAFTS}/sources.json`]: '{}'});
   shipTables(root);
   assert.equal(fs.readFileSync(path.join(root, 'public/_tables/event-stores.json'), 'utf8'), bytes);
   fs.rmSync(path.join(root, 'data'), { recursive: true });

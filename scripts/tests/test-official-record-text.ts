@@ -182,3 +182,51 @@ test('the operator page and the quick preview print record text through the look
   }
   assert.deepEqual([...RECORD_TEXT_LANGUAGES], ['ja', 'ko', 'zh-CN'], 'only the languages a client prints');
 });
+
+/* The game's own keyword links in a client's text: kept by place, explained in that language. */
+const LINKED = {
+  ...AAK,
+  talents: [{ name: '混合薬物弾', rows: ['敵を<スタン>させ、侵蝕損傷を与える', '自身のHPを14%回復'] }],
+  trait: 'HPが徐々に減少\n攻撃時に敵をスタンさせる',
+  links: {
+    'talents/0/rows/0': '3:3:ba.stun 10:4:ba.dt.erosion',
+    trait: '15:3:ba.stun',
+    // Stale or broken links are dropped: past the end, an unknown term, an overlap.
+    'skills/0/levels/0': '0:99:ba.stun',
+    'skills/0/levels/1': '0:2:ba.none 0:2:ba.stun 1:2:ba.stun',
+  },
+  terms: {
+    'ba.stun': { name: 'スタン', description: '移動、ブロック、攻撃およびスキル発動不可' },
+    'ba.dt.erosion': { name: '侵蝕損傷', description: '防御力-100', enemies: '5000の元素ダメージ' },
+  },
+};
+
+test('a client\'s keyword links reach the text they were made for, and nothing else', () => {
+  const linked = recordTextFiles({ ...SOURCE, text: { ...SOURCE.text, ja: { Aak: LINKED } } } as unknown as OfficialRecordTextSource, 'ja').get('char_225_haak')!;
+  const lookups = recordTextLookups(linked);
+  const row = lookups.talentRow(0, 0, 'English row');
+  assert.equal(row, '敵を<スタン>させ、侵蝕損傷を与える');
+  assert.deepEqual(lookups.marks(row), { lang: 'ja', marks: [
+    { start: 3, length: 3, term: 'ba.stun', name: 'スタン', description: '移動、ブロック、攻撃およびスキル発動不可' },
+    { start: 10, length: 4, term: 'ba.dt.erosion', name: '侵蝕損傷', description: '防御力-100', enemies: '5000の元素ダメージ' },
+  ] });
+  assert.equal(row.slice(10, 14), '侵蝕損傷');
+  assert.equal(row.slice(3, 6), 'スタン');
+  // A trait printed line by line finds its line's links.
+  assert.deepEqual(lookups.marks('攻撃時に敵をスタンさせる')?.marks.map(mark => [mark.start, mark.term]), [[6, 'ba.stun']]);
+  assert.equal(lookups.marks(lookups.skillLevel(0, 0, '')), null, 'a link past the end is dropped');
+  assert.deepEqual(lookups.marks(lookups.skillLevel(0, 1, ''))?.marks.map(mark => [mark.start, mark.length]), [[0, 2]], 'an unknown term and an overlap are dropped');
+  // The record's English, and a file with no links, have no marks: the English keywords explain them.
+  assert.equal(lookups.marks('English row'), null);
+  assert.equal(recordTextLookups(file()).marks('攻撃速度+30'), null);
+  assert.equal(recordTextLookups(null).marks('anything'), null);
+});
+
+test('every page that shows record text passes its links to the keywords', () => {
+  for (const file of ['pages/operators/[name].tsx', 'components/operators/OperatorPreview.tsx']) {
+    const source = fs.readFileSync(file, 'utf8');
+    assert.match(source, /<CombatKeywords keywords=\{[^}]+\} marks=\{recordText\.marks\}>/, `${file}: CombatKeywords takes recordText.marks`);
+    // A translated base skill keeps its keywords: printed through CombatText, never as bare text.
+    assert.doesNotMatch(source, /: (shown|recordText\.baseSkill\([^)]*\))\.description\}/, `${file}: a translated base skill prints through CombatText`);
+  }
+});

@@ -169,6 +169,8 @@ function sampleFeed(now: number): SummaryFeedRow[] {
 function createSampleRequest(): typeof fetch {
   let videos: ReturnType<typeof import('@/components/dashboard/videoPlacementsDemo').createVideoPlacementsDemo> | undefined;
   let languages: ReturnType<typeof import('@/components/dashboard/siteLanguagesDemo').createSiteLanguagesDemo> | undefined;
+  let guideText: ReturnType<typeof import('@/components/dashboard/guideTextDemo').createGuideTextDemo> | undefined;
+  const guideIds = new Map<string, string>();
   let navigation: NavigationSettings = { layout: defaultNavigation, revision: 0 };
   const visibility = new Map<PageVisibilitySetting['id'], PageVisibilitySetting>(
     (Object.keys(managedPages) as ManagedPage[]).map(id => [id, defaultPageVisibility(id)]),
@@ -270,6 +272,20 @@ function createSampleRequest(): typeof fetch {
     if (url.pathname === '/api/dashboard/languages') {
       languages ??= (await import('@/components/dashboard/siteLanguagesDemo')).createSiteLanguagesDemo();
       return languages(url, init);
+    }
+    if (url.pathname === '/api/dashboard/guide-text') {
+      // The guide as this tab has it (edits included), with the operator's game id from its page.
+      guideText ??= (await import('@/components/dashboard/guideTextDemo')).createGuideTextDemo(async name => {
+        let doc = guides.get(name);
+        if (!doc) { doc = await loadSampleGuide(name); guides.set(name, doc); }
+        let id = guideIds.get(name);
+        if (!id) {
+          id = (await publicPageProps<{ operator?: Operator }>(operatorHref(name, null)))?.operator?.internalName ?? '';
+          if (id) guideIds.set(name, id);
+        }
+        return id ? { id, fields: doc.fields } : null;
+      });
+      return guideText(url, init);
     }
     if (url.pathname === '/api/dashboard/videos') {
       videos ??= (await import('@/components/dashboard/videoPlacementsDemo')).createVideoPlacementsDemo();

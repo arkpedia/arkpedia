@@ -71,7 +71,7 @@ test('every catalogue has its own feature name, and every message an address of 
 test('a folder moved onto the text layer keeps no inline text, and the committed count is real', () => {
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
-  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison',
+  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes',
     'components/events', 'components/schedule'];
   /** Pages are counted together under `pages`, so a moved page is checked on its own. */
   const MOVED_PAGES = ['pages/events/[slug].tsx', 'pages/schedule.tsx'];

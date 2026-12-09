@@ -7,6 +7,7 @@ import type { EditorialGuideEntry } from '@/lib/dashboard/operatorGuide';
 import { withOperatorGuides } from '@/lib/dashboard/operatorGuideStore';
 import { hasMasteryPriority, masteryPriorityGroups } from '@/lib/operators/skillRecommendation';
 import { MasteryPriorityGrid, RecommendationBadge } from '@/components/operators/MasteryPriorities';
+import { useGuideText } from '@/lib/i18n/useGuideText';
 import PageMeta from '@/components/layout/PageMeta';
 import { operatorJsonLd } from '@/lib/seo/structuredData';
 import BaseSkillText from '@/components/operators/BaseSkillText';
@@ -622,6 +623,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const skillCost = useMemo(() => getSkillCost(operator), [operator]);
   const priorityGuideGroups = useMemo(() => masteryPriorityGroups(skillList,
     index => skillList[index].icon || getSkillIconPath(operator.name, skillList[index].name)), [skillList, operator.name]);
+  // The written explanations in the reader's language, where a translation of the very English shown exists.
+  const guideText = useGuideText(operator.internalName, skillList.some(skill => skill.recommendation?.some(entry => entry.explanation?.trim())));
 
   if (operator.stats?.phases.length) availableSections.push({ key: 'stats', label: text('section.stats') });
   if (skillList.length > 0) availableSections.push({ key: 'skills', label: text('section.skills') });
@@ -923,7 +926,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const metaImage = appearances[0]?.fullPath ?? null;
   const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
   return (
-    <CombatKeywords keywords={operator.combatKeywords}>
+    <CombatKeywords keywords={operator.combatKeywords} marks={recordText.marks}>
       <PageMeta title={operator.name} description={metaDescription} path={metaPath} image={metaImage}
         jsonLd={operatorJsonLd({ name: operator.name, description: metaDescription, path: metaPath, image: metaPicture })} />
       {/* The frame is the viewport under the nav: the header, then the workspace
@@ -1247,7 +1250,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
             {priorityGuideGroups.length > 0 && (
               <section id="operator-mastery" data-operator-section="mastery" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
                 <h2>{text('section.masteryPriorities')}</h2>
-                <MasteryPriorityGrid groups={priorityGuideGroups} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} onPickSkill={setActiveSkillIndex} />
+                <MasteryPriorityGrid groups={priorityGuideGroups} skillNames={skillList.map((skill, index) => recordText.skillName(index, skill.name))} guideText={guideText} onPickSkill={setActiveSkillIndex} />
               </section>
             )}
 
@@ -1396,7 +1399,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             </p>
                           </div>
                         </div>
-                        <p>{shown.description === bs.description ? <BaseSkillText text={bs.description} keywords={bs.keywords} /> : shown.description}</p>
+                        {shown.description === bs.description ? <p><BaseSkillText text={bs.description} keywords={bs.keywords} /></p>
+                          : <p lang={recordText.lang ?? undefined}><CombatText text={shown.description} /></p>}
                       </div>
                     );
                   })}

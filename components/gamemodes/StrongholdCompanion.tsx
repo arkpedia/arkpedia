@@ -1,20 +1,22 @@
-import { LANGUAGES, STATE_TIPS, TIER_TIPS, bt, setupText, tipText } from './strongholdCompanionText';
+import { LANGUAGES, pickerLanguage, pickerText } from './strongholdCompanionText';
+import { STRONGHOLD_TEXT, type StrongholdMessage } from './strings';
 import Link from 'next/link';
 import { useReleaseTable } from '@/lib/content/context';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { formatMessage, SOURCE_LANGUAGE, type TextParams } from '@/lib/i18n/siteText';
+import { SiteTextContext, useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { flushSync } from 'react-dom';
 import {
   StrongholdData,
   StrongholdEnemyGroup,
   StrongholdOperator,
 } from '@/lib/gamemodes/stronghold';
-import { POOL_NEEDS, poolTail } from '@/lib/gamemodes/plannerNeeds';
+import { poolNeed, poolTail } from '@/lib/gamemodes/plannerNeeds';
 import { byTier, nudgeFor } from '@/lib/gamemodes/strongholdPlaybook';
 import { Badge } from '@/components/gamemodes/StrongholdIcons';
 import {
   COPIERS,
   FREE_CHOICE,
-  GUIDE,
   ISOMORPH_CHOICE,
   ISOMORPH_ITEM,
   NEW_PLAYER_EXTRA_ACCESS,
@@ -32,9 +34,12 @@ import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
    module because _document needs it too, before the first paint; see the file. */
 import { COMPANION_PAGE, COMPANION_POPOUT } from '@/lib/gamemodes/companionRoute';
 import CompanionScrollRow from '@/components/gamemodes/CompanionScrollRow';
+import { useStrongholdNames } from '@/components/gamemodes/useStrongholdNames';
 import { useWakeLock } from '@/lib/hooks/useWakeLock';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 
+/** The item an Isomorph pair is, by its name in the season's data (a record name, not text). */
+const ISOMORPH = 'Damazti Isomorph';
 const LANGUAGE_OPTIONS: readonly SelectOption[] = LANGUAGES.map((l) => ({ value: l.code, label: l.name }));
 
 /**
@@ -221,41 +226,68 @@ const BOARD_WIDE = /\ball operators\b/i;
  * it closely enough to earn their own full roster in the same bundle, not
  * just a name-drop in the sentence -- only for the Cores where kukki called
  * out one or two alliances specifically; the rest name several in passing
- * without singling any one out for its own roster.
+ * without singling any one out for its own roster. The words are in strings.ts
+ * (tip.core.*).
  */
-const CORE_TIPS: Record<string, { text: string; pairings?: string[] }> = {
+const CORE_TIPS: Record<string, { tip: StrongholdMessage; pairings?: string[] }> = {
   Yan: {
-    text: 'Yan relies on continuously getting units, which would need a lot of funds. Investor, Marvel and Foresight are great pairings for this. Arcane is a good late-game pairing. Consider Damazti Cluster and Arcane Arts Circle on Blaze the Igniting Spark or Yu.',
+    tip: 'tip.core.yan',
     pairings: ['Investor', 'Marvel', 'Foresight', 'Arcane'],
   },
   Sargon: {
-    text: 'Sargon farms stacks via skill activations especially Philae, Gavial the Invincible and Titi. Precision is naturally triggered from Titi and Passenger, while Swift is extremely popular to boost skill activations.',
+    tip: 'tip.core.sargon',
     pairings: ['Swift', 'Precision'],
   },
   Victoria: {
-    text: 'Victoria wants multiple tiers and items. Getting a variety of units is ideal. Foresight and Marvel are great pairings for Victoria to buy units and items more aggressively. Precision is a good late-game pairing. Consider Damazti Cluster and Precision Scope on Vina Victoria, Horn, Blaze the Igniting Spark and Mint. Agile is a consideration to enjoy higher ATK and higher speed.',
+    tip: 'tip.core.victoria',
     pairings: ['Foresight', 'Marvel', 'Precision', 'Agile'],
   },
   Laterano: {
-    text: 'Laterano relies on exhaustion on ammunition especially with Mostima. Precision can naturally occur in Laterano, while Agile is a consideration to make units exhaust bullets quicker. Durable may be considered for extra health due to the fragility of Laterano units.',
+    tip: 'tip.core.laterano',
     pairings: ['Precision', 'Agile', 'Durable'],
   },
   'Ægir': {
-    text: 'Ægir relies on consumption of others to stack hard. Resilient, Raid and Durable are good add-ons to consider.',
+    tip: 'tip.core.aegir',
     pairings: ['Resilient', 'Raid', 'Durable'],
   },
   Siracusa: {
-    text: 'Siracusa relies on refreshes to stack. Marvel can naturally occur in Siracusa. Once attaining Aroma and Angelina, hunt for free refreshes to stack more. Swift, Raid and Foresight are additional considerations.',
+    tip: 'tip.core.siracusa',
     pairings: ['Marvel', 'Swift', 'Raid', 'Foresight'],
   },
   Kazimierz: {
-    text: 'Kazimierz relies on multiple deployments. Raid is almost vital for Kazimierz due to Blemishine and Nearl the Radiant Knight, Resilient is a considerable add-on.',
+    tip: 'tip.core.kazimierz',
     pairings: ['Raid', 'Resilient'],
   },
   Kjerag: {
-    text: 'Kjerag relies on freezing within range and also obtaining more units. Swift can naturally occur in Kjerag. Agile is a strong consideration for faster freezing. Investor, Foresight, Arcane are additional considerations for the team.',
+    tip: 'tip.core.kjerag',
     pairings: ['Swift', 'Agile', 'Investor', 'Foresight', 'Arcane'],
   },
+};
+
+/**
+ * The things that are true about a run whatever you build: the Guide panel.
+ *
+ * Kept apart from the tier bands because it is a different kind of knowledge: the
+ * bands answer "which of these six", and this answers "what is this mode actually
+ * about". Read once and then occasionally re-read, which is why it lives behind a tab
+ * rather than on the screen. kukki's words, in strings.ts (guide.*).
+ */
+const GUIDE: {
+  solo: { head?: StrongholdMessage; text: StrongholdMessage }[];
+  coop: { head?: StrongholdMessage; text: StrongholdMessage }[];
+  rounds: { at: string; steps: StrongholdMessage[] }[];
+} = {
+  solo: [{ head: 'guide.livesHead', text: 'guide.lives' }, { text: 'guide.reposition' }],
+  coop: [{ head: 'guide.livesHead', text: 'guide.livesCoop' }, { head: 'guide.poolHead', text: 'guide.pool' }, { text: 'guide.reposition' }],
+  rounds: [
+    { at: '1', steps: ['guide.round1'] },
+    { at: '2', steps: ['guide.round2a', 'guide.round2b'] },
+    { at: '3', steps: ['guide.round3'] },
+    { at: '4-5', steps: ['guide.round4a', 'guide.round4b', 'guide.round4c', 'guide.round4d'] },
+    { at: '6-8', steps: ['guide.round6a', 'guide.round6b', 'guide.round6c', 'guide.round6d'] },
+    { at: '8-11', steps: ['guide.round8a', 'guide.round8b'] },
+    { at: '10-15', steps: ['guide.round10'] },
+  ],
 };
 
 /**
@@ -344,13 +376,15 @@ function faceOf(group: StrongholdEnemyGroup) {
  * width changes with the window -- this is the only way to actually point
  * at it rather than approximate where it usually sits.
  */
-function OnboardingHint({ targetRef, containerRef, text, onDismiss, zoom, language }: {
+function OnboardingHint({ targetRef, containerRef, text, onDismiss, zoom, gotIt, dismissLabel }: {
   targetRef: React.RefObject<HTMLElement | null>;
   containerRef: React.RefObject<HTMLElement | null>;
   text: string;
   onDismiss: () => void;
   zoom: number;
-  language: string;
+  /** The card's button and the scrim's name, in the reader's words. */
+  gotIt: string;
+  dismissLabel: string;
 }) {
   const [rect, setRect] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   useEffect(() => {
@@ -418,7 +452,7 @@ function OnboardingHint({ targetRef, containerRef, text, onDismiss, zoom, langua
   const arrowOffset = Math.min(Math.max(targetCenterX - cardLeftEdge, 14), halfCard * 2 - 14);
   return (
     <div className="gm-co-hintlayer">
-      <button type="button" className="gm-co-hintscrim" aria-label="Dismiss hint" onClick={onDismiss} />
+      <button type="button" className="gm-co-hintscrim" aria-label={dismissLabel} onClick={onDismiss} />
       <div
         className="gm-co-hintspot"
         style={{
@@ -436,14 +470,15 @@ function OnboardingHint({ targetRef, containerRef, text, onDismiss, zoom, langua
       >
         <span className="gm-co-hintarrow" aria-hidden="true" style={{ left: arrowOffset / z }} />
         <p>{text}</p>
-        <button type="button" onClick={onDismiss}>{bt(language, 'gotIt', 'Got it')}</button>
+        <button type="button" onClick={onDismiss}>{gotIt}</button>
       </div>
     </div>
   );
 }
 
-function DrawnPool({ pool, needs, icon, still }: {
-  pool: string; needs: string | null; icon: string | null; still: boolean;
+function DrawnPool({ pool, needs, said, icon, still }: {
+  /** `needs` is the worded need, and `said` the whole tile for a screen reader. */
+  pool: string; needs: string | null; said: string; icon: string | null; still: boolean;
 }) {
   const [hovering, setHovering] = useState(false);
   const [showNeed, setShowNeed] = useState(false);
@@ -478,7 +513,7 @@ function DrawnPool({ pool, needs, icon, still }: {
         {displayName}
       </span>
       {still && needs && <span className="gm-co-needs">{needs}</span>}
-      <span className="visually-hidden">{needs ? `${pool}. ${needs}` : pool}</span>
+      <span className="visually-hidden">{said}</span>
     </div>
   );
 }
@@ -496,6 +531,14 @@ function DrawnPool({ pool, needs, icon, still }: {
  */
 export default function StrongholdCompanion({ data, picker, standalone }: Props) {
   const { bands: OPENING } = useReleaseTable<{ bands: OpeningBand[] }>('stronghold-opening');
+  const tr = useSiteText(STRONGHOLD_TEXT);
+  const names = useStrongholdNames();
+  const { lang: siteLang } = useContext(SiteTextContext);
+  const locale = useSiteLocale();
+  /** Names joined the reader's way: "Kjerag and Yan". */
+  const andList = useCallback((items: string[]) => {
+    try { return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items); } catch { return items.join(', '); }
+  }, [locale]);
   const [pools, setPools] = useState<string[]>([]);
   /**
    * Alliances ruled out for this run, which is the unit a player actually thinks in.
@@ -712,7 +755,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         try { window.localStorage?.setItem('gm-co-got', JSON.stringify(next)); } catch { /* ignore */ }
         return next;
       });
-      setMarkSaid(got.includes(name) ? `${name} unmarked` : `${name} marked as got`);
+      setMarkSaid(got.includes(name) ? tr('face.unmarked', { operator: names.operator(name) }) : tr('face.marked', { operator: names.operator(name) }));
     });
   };
 
@@ -1052,8 +1095,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
 
   /** Which language the tip system reads in -- a preference, not part of
    *  the run, same as tipsEnabled/overlays: its own localStorage key, read
-   *  after mount, and Reset never touches it. */
-  const [language, setLanguage] = useState('en');
+   *  after mount, and Reset never touches it. Null until the reader picks one:
+   *  the companion then reads in the site's language (strongholdCompanionText.ts). */
+  const [chosenLanguage, setChosenLanguage] = useState<string | null>(null);
+  const language = chosenLanguage ?? pickerLanguage(siteLang);
   /* Looked up once for the two pickers that show it. Both used to run this find()
      themselves and both printed the full name; the trigger is a code and a chevron
      now, so the name has somewhere else to be -- the accessible name and the
@@ -1062,13 +1107,22 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
   useEffect(() => {
     try {
       const saved = window.localStorage?.getItem('gm-co-lang');
-      if (saved && LANGUAGES.some((l) => l.code === saved)) setLanguage(saved);
+      if (saved && LANGUAGES.some((l) => l.code === saved)) setChosenLanguage(saved);
     } catch { /* private mode */ }
   }, []);
   const chooseLanguage = (code: string) => {
-    setLanguage(code);
+    setChosenLanguage(code);
     try { window.localStorage?.setItem('gm-co-lang', code); } catch { /* ignore */ }
   };
+  /** The tips, the setup sentences and the button labels: the picker's own tables where the
+   *  reader picked a language the site is not showing (English where a table has no entry),
+   *  the site's text otherwise. */
+  const ownTables = chosenLanguage !== null && chosenLanguage !== pickerLanguage(siteLang);
+  const trTip = useCallback((key: StrongholdMessage, params?: TextParams) => {
+    if (!ownTables) return tr(key, params);
+    const own = pickerText(language, key);
+    return formatMessage(own ?? STRONGHOLD_TEXT.messages[key], params, own ? language : SOURCE_LANGUAGE);
+  }, [ownTables, tr, language]);
 
   const [zoom, setZoom] = useState(1);
   /**
@@ -1129,7 +1183,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         type="button"
         onClick={() => sizeBy(-0.1)}
         disabled={zoom <= ZOOM_MIN}
-        aria-label="Smaller"
+        aria-label={tr('control.smaller')}
       >
         &minus;
       </button>
@@ -1140,7 +1194,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         className="gm-co-sizenow"
         onClick={() => sizeBy(zoomHome - zoom)}
         disabled={zoom === zoomHome}
-        title="Back to the default size"
+        title={tr('control.defaultSize')}
       >
         {Math.round(zoom * 100)}%
       </button>
@@ -1148,7 +1202,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         type="button"
         onClick={() => sizeBy(0.1)}
         disabled={zoom >= ZOOM_MAX}
-        aria-label="Bigger"
+        aria-label={tr('control.bigger')}
       >
         +
       </button>
@@ -1245,7 +1299,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       group,
       pool: poolTail(group),
       icon: g ? faceOf(g) : null,
-      needs: POOL_NEEDS[poolTail(group)] ?? null,
+      needs: poolNeed(poolTail(group)),
     };
   }), [pools, data.enemyGroups]);
 
@@ -1848,8 +1902,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         role="button"
         tabIndex={0}
         title={isoCount > 0
-          ? `${isoCount} Damazti Isomorph pair${isoCount > 1 ? 's' : ''} equipped — click to remove`
-          : `Damazti Isomorph + ${ISOMORPH_ITEM[allianceName]} — click to mark one equipped`}
+          ? tr('isomorph.equipped', { count: isoCount })
+          : tr('isomorph.mark', { item: ISOMORPH_ITEM[allianceName] })}
         onClick={() => {
           setIsomorphCounts((c) => ({ ...c, [allianceName]: c[allianceName] ? 0 : 1 }));
           dismissLockedCoreTips();
@@ -1862,8 +1916,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           }
         }}
       >
-        <span className="gm-co-isoitem" role="img" aria-label="Damazti Isomorph">
-          <Badge name="Damazti Isomorph" icon={itemByName.get('Damazti Isomorph')?.icon ?? null} />
+        <span className="gm-co-isoitem" role="img" aria-label={ISOMORPH}>
+          <Badge name={ISOMORPH} icon={itemByName.get(ISOMORPH)?.icon ?? null} />
         </span>
         <b className="gm-co-plus" aria-hidden="true">+</b>
         <span className="gm-co-isoitem" role="img" aria-label={ISOMORPH_ITEM[allianceName]}>
@@ -1877,7 +1931,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               e.stopPropagation();
               setIsomorphCounts((c) => ({ ...c, [allianceName]: Math.min(3, (c[allianceName] ?? 1) + 1) }));
             }}
-            title="One more Isomorph pair equipped (maximum x3)"
+            title={tr('isomorph.more')}
           >
             x{isoCount}
           </button>
@@ -1899,7 +1953,14 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         type="button"
         className={`gm-co-actwho gm-co-face${mine ? ' got' : ''}${coreLink ? ' gm-co-corelink' : ''}${extra ? ` ${extra}` : ''}`}
         aria-pressed={mine}
-        aria-label={`${op.operator}, Tier ${op.tier}, ${allianceGlyphs(op, within).join(' and ') || 'no alliance'}${commitUnits.has(op.operator) ? ', commit unit' : praised.has(op.operator) ? ', recommended' : ''}${pairedWith ? `, copied by ${pairedWith.op.operator}` : ''}${coreLink ? `, feeding the committed core ${coreLink}` : ''}${mine ? ', got' : ''}${traitOf(op) ? `. ${traitOf(op).replace(/\n/g, '. ')}` : ''}`}
+        aria-label={[
+          tr('face.tier', { operator: names.operator(op.operator), tier: op.tier }),
+          allianceGlyphs(op, within).length ? andList(allianceGlyphs(op, within).map(names.alliance)) : tr('face.noAlliance'),
+          commitUnits.has(op.operator) ? tr('face.commit') : praised.has(op.operator) ? tr('face.recommended') : null,
+          pairedWith ? tr('face.copiedBy', { operator: names.operator(pairedWith.op.operator) }) : null,
+          coreLink ? tr('face.feeding', { core: names.alliance(coreLink) }) : null,
+          mine ? tr('face.got') : null,
+        ].filter(Boolean).join(tr('face.join')) + (traitOf(op) ? `. ${traitOf(op).replace(/\n/g, '. ')}` : '')}
         onClick={(e) => { e.stopPropagation(); toggleGot(op.operator); }}
         /* The trait, not a restatement of the portrait. Name, tier, alliances and
            marks are all already ON the face, so the hover was reading them back,
@@ -1908,7 +1969,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
            aria-label below keeps the full description: a screen reader has none
            of the visual context this tooltip is free to assume. */
         title={traitOf(op)
-          || `${op.operator} · Tier ${op.tier}${allianceGlyphs(op, within).length ? ` · ${allianceGlyphs(op, within).join(' · ')}` : ''}`}
+          || [tr('face.summary', { operator: names.operator(op.operator), tier: op.tier }), ...allianceGlyphs(op, within).map(names.alliance)].join(' · ')}
       >
         <Badge name={op.operator} icon={op.icon} />
         <i className="gm-co-acttier">{op.tier}</i>
@@ -2015,22 +2076,24 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     const picked = newPlayerMode && newPlayerCores.includes(p.alliance);
     const only = !newPlayerMode && filterAlliance === p.alliance;
     const said = [
-      `${p.alliance} · ${n}${p.operators_to_activate != null ? ` of ${p.operators_to_activate}` : ''}`,
-      lit ? 'active' : null,
-      isLockedIn(p.alliance) ? 'committed' : null,
-      advised ? 'advised add-on' : null,
-      out ? 'banned' : null,
-    ].filter(Boolean).join(' · ');
+      p.operators_to_activate != null
+        ? tr('ally.countOf', { alliance: names.alliance(p.alliance), count: n, needed: p.operators_to_activate })
+        : tr('ally.count', { alliance: names.alliance(p.alliance), count: n }),
+      lit ? tr('ally.active') : null,
+      isLockedIn(p.alliance) ? tr('ally.committed') : null,
+      advised ? tr('ally.advised') : null,
+      out ? tr('ally.banned') : null,
+    ].filter(Boolean).join(tr('ally.join'));
     return (
       <button
         key={p.alliance}
         type="button"
         className={`gm-co-ally${lit ? ' lit' : ''}${outCore ? ' out' : ''}${out && !outCore ? ' out-soft' : ''}${only ? ' only' : ''}${quiet ? ' quiet' : ''}${dimmed || greyed ? ' dimmed' : ''}${picked ? ' picked' : ''}${status ? ` ${status}` : ''}`}
         aria-pressed={newPlayerMode ? picked : only}
-        aria-label={`${said}${only ? ' · showing only this' : ''}${picked ? ' · picked' : ''}`}
+        aria-label={[said, only ? tr('ally.onlyThis') : null, picked ? tr('ally.picked') : null].filter(Boolean).join(tr('ally.join'))}
         title={newPlayerMode
-          ? (picked ? `${p.alliance} — press to un-pick` : `${p.alliance} — press to pick (up to three)`)
-          : `${said}${only ? ' · showing only this — press to show all' : ' · press to show only this'}`}
+          ? (picked ? tr('ally.unpick', { alliance: names.alliance(p.alliance) }) : tr('ally.pick', { alliance: names.alliance(p.alliance) }))
+          : [said, only ? tr('ally.showAll') : tr('ally.showOnly')].join(tr('ally.join'))}
         onClick={() => withShift(() => {
           if (newPlayerMode) {
             /* Cores only -- an add-on chip does nothing here, same as the tier
@@ -2671,12 +2734,12 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     if (stars.length >= 2) id = 'star-2';
     else if (stars.length === 1) id = settled.includes(stars[0]) ? 'locked' : 'star-1';
     else if (coreOnBoard.some((a) => (counts.get(a) ?? 0) >= 3)) id = 'unlocked';
+    // The key is what a dismissal is stored under (tier-III, star-1): it outlives the wording.
     const key = id ?? `tier-${OPENING[band].tier}`;
-    const fallback = id ? STATE_TIPS[id] : TIER_TIPS[OPENING[band].tier];
-    const text = fallback ? tipText(language, key, fallback) : null;
-    if (!text) return null;
-    return { key, text };
-  }, [building, kindOf, isLockedIn, settled, strip, counts, band, language, OPENING]);
+    const message = (id ? `tip.${id.replace('-', '')}` : `tip.tier.${OPENING[band].tier}`) as StrongholdMessage;
+    if (!(message in STRONGHOLD_TEXT.messages)) return null;
+    return { key, text: trTip(message) };
+  }, [building, kindOf, isLockedIn, settled, strip, counts, band, trTip, OPENING]);
   const tip = useMemo(
     () => (tipNow && !dismissedTips.includes(tipNow.key) ? tipNow : null),
     [tipNow, dismissedTips],
@@ -2724,11 +2787,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           type="button"
           className="gm-co-strip"
           onClick={toggleCollapsed}
-          title="Open it back up"
+          title={tr('control.openUp')}
         >
           <span className="gm-co-stripmark" aria-hidden="true">&#9662;</span>
           <span className="gm-co-stripwho">
-            {building.length ? building.join(' · ') : 'Stronghold'}
+            {building.length ? building.join(' · ') : tr('strip.empty')}
           </span>
           <span className="gm-co-striptier">{OPENING[band].tier}</span>
         </button>
@@ -2749,7 +2812,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         <div className="gm-co-setup" id="gm-co-setuppanel" style={vt('panel', 'setup')}>
           <div className="gm-co-steptop">
             <span className="gm-co-stepof">
-              Step {step + 1} of 3
+              {tr('setup.step', { step: step + 1 })}
               {/* Quiet, and only here: setup is the one screen with room for it, and a
                   version number is of no use during a run. */}
               <b className="gm-co-version">{COMPANION_VERSION}</b>
@@ -2765,10 +2828,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 control elsewhere. */}
             <span
               className="gm-co-langbox"
-              title={`Reading in ${currentLanguage?.name ?? 'English'} \u2014 read this step in another language`}
+              title={tr('control.stepLanguageTitle', { language: currentLanguage?.name ?? 'English' })}
             >
               <StyledSelect
-                label={`Language: ${currentLanguage?.name ?? 'English'}`}
+                label={tr('control.stepLanguage', { language: currentLanguage?.name ?? 'English' })}
                 options={LANGUAGE_OPTIONS}
                 value={language}
                 onChange={chooseLanguage}
@@ -2791,13 +2854,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           {step === 0 && (
             <div className="gm-co-step">
               <h2 className="gm-co-stephead" ref={headRef} tabIndex={-1}>
-                Enemy groups
+                {tr('setup.pools')}
                 <em className={pools.length >= 2 ? 'set' : undefined}>
-                  {pools.length ? `${pools.length} selected` : 'none selected'}
+                  {pools.length ? tr('setup.selected', { count: pools.length }) : tr('setup.none')}
                 </em>
               </h2>
               <p className="gm-co-stepsay">
-                {setupText(language, 'pools', 'Select the 2 (solo simulation) or 3 (team simulation) enemy groups that appear in your run.')}
+                {trTip('setup.poolsSay')}
               </p>
               <div className="gm-co-threats">
                 {data.enemyGroups.map((g) => {
@@ -2815,7 +2878,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                         : [...ps, g.group].slice(0, poolCap))))}
                     >
                       <Badge name={poolTail(g.group)} icon={faceOf(g)} />
-                      <span className="gm-co-threatname">{poolTail(g.group)}</span>
+                      <span className="gm-co-threatname">{names.pool(poolTail(g.group))}</span>
                       {/* No "Needs anti-air" here. Setup is where you say what you
                           DREW, and what a pool demands is not a thing you can answer
                           by picking differently. Printed at the moment of choosing
@@ -2832,8 +2895,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   mid-run. Every openable boss sits at round 14, so a run meets exactly
                   one and picking it here is recording a fact, not a plan. */}
               <h3 className="gm-co-substep">
-                Boss
-                <em className={boss ? 'set' : undefined}>{boss ?? 'none selected'}</em>
+                {tr('setup.boss')}
+                <em className={boss ? 'set' : undefined}>{boss ?? tr('setup.none')}</em>
               </h3>
               {/* Faces only. Boss names run to "'Samivilinn,' the Resolution of the Very
                   North", and in a window people keep deliberately narrow that wrapped
@@ -2849,8 +2912,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                       type="button"
                       className={`gm-co-boss${on ? ' on' : ''}`}
                       aria-pressed={on}
-                      aria-label={`${b.name}, ${hpShort(b.hp.standard)} HP`}
-                      title={`${b.name} — ${hpShort(b.hp.standard)} HP`}
+                      aria-label={tr('setup.bossLabel', { boss: names.boss(b.name), hp: hpShort(b.hp.standard) })}
+                      title={tr('setup.bossTitle', { boss: names.boss(b.name), hp: hpShort(b.hp.standard) })}
                       onClick={() => withShift(() => setBoss(on ? null : b.name))}
                     >
                       <Badge name={b.name} icon={b.icon} />
@@ -2864,20 +2927,17 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           {step === 1 && (
             <div className="gm-co-step">
               <h2 className="gm-co-stephead" ref={headRef} tabIndex={-1}>
-                Restricted alliances
+                {tr('setup.bans')}
                 <em className={bannedAlliances.length ? 'set' : undefined}>
-                  {bannedAlliances.length ? `${bannedAlliances.length} restricted` : 'none'}
+                  {bannedAlliances.length ? tr('setup.restricted', { count: bannedAlliances.length }) : tr('setup.noBans')}
                 </em>
               </h2>
               <p className="gm-co-stepsay">
                 {(() => {
-                  const raw = setupText(
-                    language,
-                    'bans',
-                    'Select the alliances that are restricted. You can come back to this during the run \u2014 the {{SETUP}} button reopens on this step.',
-                  );
-                  const [pre, post] = raw.split('{{SETUP}}');
-                  return <>{pre}<b>Setup</b>{post}</>;
+                  /* The Setup button's own label, in bold where the sentence names it: a
+                     marker goes in as the placeholder and the sentence is cut there. */
+                  const [pre, post] = trTip('setup.bansSay', { setup: '\u0000' }).split('\u0000');
+                  return <>{pre}<b>{trTip('button.setup')}</b>{post}</>;
                 })()}
               </p>
               {(['Core', 'Add-on'] as const).map((kind) => {
@@ -2891,7 +2951,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                       as a row of dead buttons with no number anywhere has been told
                       "no" without being told why. */}
                   <span className="gm-picklabel">
-                    {kind}
+                    {kind === 'Core' ? tr('kind.core') : tr('kind.addOn')}
                     <b className={full ? 'full' : undefined}>{used}/{cap}</b>
                   </span>
                   <span className="gm-picks">
@@ -2907,13 +2967,13 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                           disabled={!on && full}
                           onClick={() => toggleBanAlliance(a.alliance)}
                           title={on
-                            ? `Allow ${a.alliance} again (${n} operators come back)`
+                            ? tr('setup.allow', { alliance: names.alliance(a.alliance), count: n })
                             : full
-                              ? `A run can restrict ${cap} ${kind === 'Core' ? 'cores' : 'add-ons'}; allow one back first`
-                              : `Ban ${a.alliance} (${n} more operators drop out)`}
+                              ? tr(kind === 'Core' ? 'setup.capCores' : 'setup.capAddOns', { count: cap })
+                              : tr('setup.ban', { alliance: names.alliance(a.alliance), count: n })}
                         >
                           <Badge name={a.alliance} icon={a.icon} />
-                          {a.alliance}
+                          {names.alliance(a.alliance)}
                         </button>
                       );
                     })}
@@ -2927,16 +2987,16 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           {step === 2 && (
             <div className="gm-co-step">
               <h2 className="gm-co-stephead" ref={headRef} tabIndex={-1}>
-                Strategy
+                {tr('setup.strategy')}
                 {/* The name, not a tick. Thirty-six faces is a wall, and the one thing
                     a player wants back from a press into it is confirmation that the
                     face they hit is the strategy they meant, which only the name can
                     give them. The tile is marked as well, but this is what is READ. */}
                 <em className={strategy ? 'set' : undefined}>
-                  {strategy ? leaderName(strategy) : 'none selected'}
+                  {strategy ? names.strategy(leaderName(strategy)) : tr('setup.none')}
                 </em>
               </h2>
-              <p className="gm-co-stepsay">{setupText(language, 'strategy', 'Select the strategy you are using.')}</p>
+              <p className="gm-co-stepsay">{trTip('setup.strategySay')}</p>
               <div className="gm-picks gm-co-strats">
                 {/* Data order, untouched: the file lists the 36 exactly as the game's own
                     strategy screen draws them, Warfarin first and Touch last, seven
@@ -2964,11 +3024,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                          The restriction is said in WORDS as well as in red, because a
                          colour alone is a message a colour-blind reader never gets. */
                       aria-label={dead.length
-                        ? `${leaderName(st.leader)}, favours ${dead.join(' and ')}, which you restricted`
-                        : leaderName(st.leader)}
+                        ? tr('setup.deadLabel', { leader: names.strategy(leaderName(st.leader)), alliances: andList(dead.map(names.alliance)) })
+                        : names.strategy(leaderName(st.leader))}
                       title={dead.length
-                        ? `${leaderName(st.leader)} — favours ${dead.join(' and ')}, which you restricted`
-                        : `${leaderName(st.leader)} — ${st.effect.split('\n')[0]}`}
+                        ? tr('setup.deadTitle', { leader: names.strategy(leaderName(st.leader)), alliances: andList(dead.map(names.alliance)) })
+                        : `${names.strategy(leaderName(st.leader))} — ${st.effect.split('\n')[0]}`}
                     >
                       <Badge name={leaderName(st.leader)} icon={st.icon ?? null} />
                     </button>
@@ -2988,7 +3048,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               disabled={step === 0}
               onClick={() => withShift(() => setStep((n) => Math.max(0, n - 1)))}
             >
-              &lsaquo; Back
+              {tr('setup.back')}
             </button>
             {/* Only where the primary button is "Next". On the last step the primary
                 IS leaving, so a Skip beside it would be two buttons doing one thing. */}
@@ -2997,9 +3057,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 type="button"
                 className="gm-co-stepskip"
                 onClick={leaveSetup}
-                title="Go straight to the run — Setup reopens whenever you want it"
+                title={tr('setup.skipTitle')}
               >
-                Skip
+                {tr('setup.skip')}
               </button>
             )}
             {step < 2 ? (
@@ -3012,11 +3072,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                    are allowed to be nothing, so neither of those holds the door. */
                 disabled={step === 0 && pools.length < 2}
                 title={step === 0 && pools.length < 2
-                  ? 'Select the 2 or 3 enemy groups in your run first'
+                  ? tr('setup.needPools')
                   : undefined}
                 onClick={() => withShift(() => setStep((n) => n + 1))}
               >
-                Next &rsaquo;
+                {tr('setup.next')}
               </button>
             ) : (
               <button
@@ -3026,7 +3086,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               >
                 {/* A run with marks on it is one you are already in, and "Start run"
                     over the top of it reads as an offer to throw it away. */}
-                {got.length ? `${bt(language, 'backToRun', 'Back to run')} ›` : `${bt(language, 'startRun', 'Start run')} ›`}
+                {got.length ? `${trTip('button.backToRun')} ›` : `${trTip('button.startRun')} ›`}
               </button>
             )}
           </div>
@@ -3055,9 +3115,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             aria-expanded={guideOpen}
             aria-controls="gm-co-guidepanel"
             onClick={() => withShift(() => { setGuideOpen((v) => !v); setSetupOpen(false); })}
-            title="How the mode itself is played"
+            title={tr('control.guideTitle')}
           >
-            {bt(language, 'guide', 'Guide')}
+            {trTip('button.guide')}
           </button>
           {/* Setup and Reset live in this row rather than in a full-width bar of
               their own. Neither is a control of the RUN, since setup is settled before
@@ -3085,7 +3145,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               setGuideOpen(false);
             })}
           >
-            {bt(language, 'setup', 'Setup')}
+            {trTip('button.setup')}
           </button>
           {/* A second, simpler front door beside Setup's: drops the Level I-VI shop
               entirely and narrows the board to just the star operators of up to two
@@ -3102,10 +3162,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               setGuideOpen(false);
             })}
             title={newPlayerMode
-              ? 'Back to the full tool'
-              : 'A simpler starting point: pick up to three core alliances and see just their star operators'}
+              ? tr('control.newPlayerOn')
+              : tr('control.newPlayerOff')}
           >
-            {bt(language, 'newPlayer', 'New Player')}
+            {trTip('button.newPlayer')}
           </button>
           {/* Back on the right, under Collapse. It was exiled to the far left when a
               single misclick could throw the run away. Now a wipe takes an armed
@@ -3132,10 +3192,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             }}
             onBlur={disarmReset}
             title={resetArmed
-              ? 'Press again to clear the run'
-              : 'Clear the run and start a new one'}
+              ? tr('control.resetArmed')
+              : tr('control.resetTitle')}
           >
-            {resetArmed ? bt(language, 'resetSure', 'Sure? Reset all') : bt(language, 'reset', 'Reset')}
+            {resetArmed ? trTip('button.resetSure') : trTip('button.reset')}
           </button>
           <span className="gm-co-modes">
             {/* Only when there is a window to shrink. Inline, the page has no strip to
@@ -3145,9 +3205,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 type="button"
                 className="gm-co-banbtn gm-co-minbtn"
                 onClick={toggleCollapsed}
-                title="Shrink to a strip"
+                title={tr('control.collapseTitle')}
               >
-                {bt(language, 'collapse', 'Collapse')}
+                {trTip('button.collapse')}
               </button>
             )}
           </span>
@@ -3167,12 +3227,12 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             className="gm-co-footbtn"
             disabled={!tipNow || !dismissedTips.includes(tipNow.key)}
             onClick={() => withShift(reopenTip)}
-            title="Show the current tip again"
+            title={tr('control.showTipTitle')}
           >
             {/* "Tips" until the switch beside it dropped its ON/OFF suffix, at which
                 point there were two buttons in one row both reading Tips. This one
                 replays a dismissed tip; that one decides whether any tip shows. */}
-            {bt(language, 'showTip', 'Show Tip')}
+            {trTip('button.showTip')}
           </button>
           {/* The master switch, beside the Tips button rather than folded into it --
               that one brings a single dismissed tip back; this one decides whether
@@ -3190,9 +3250,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             onClick={() => withShift(toggleTipsEnabled)}
             /* The words live here now that the label is colour alone. aria-pressed
                carries the state properly; this is for anyone hovering. */
-            title={tipsEnabled ? 'Tips are on — turn them off' : 'Tips are off — turn them on'}
+            title={tipsEnabled ? tr('control.tipsOn') : tr('control.tipsOff')}
           >
-            {bt(language, 'tips', 'Tips')}
+            {trTip('button.tips')}
           </button>
           {/* Was fixed over the bottom-right corner of the run. Moved in here beside
               the other two standing preferences -- a switch you set once and forget
@@ -3211,12 +3271,12 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                was the widest thing in a row that has to fit a phone, and the row is the
                only place the shorter one is ambiguous -- these are the only icons this
                screen has a switch for. A screen reader still hears which. */
-            aria-label="Alliance icons"
+            aria-label={tr('control.icons')}
             title={overlays
-              ? 'Alliance icons are on — hide the sigils and combos over the portraits'
-              : 'Alliance icons are off — show the sigils and combos over the portraits'}
+              ? tr('control.iconsOn')
+              : tr('control.iconsOff')}
           >
-            {bt(language, 'icons', 'Icons')}
+            {trTip('button.icons')}
           </button>
           {/* Third of the standing preferences, beside its own kind. The descriptions
               are several lines under every alliance on screen, which is what a reader
@@ -3229,10 +3289,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             aria-pressed={descriptions}
             onClick={() => withShift(toggleDescriptions)}
             title={descriptions
-              ? 'Descriptions are on — hide what each alliance does'
-              : 'Descriptions are off — show what each alliance does'}
+              ? tr('control.descriptionsOn')
+              : tr('control.descriptionsOff')}
           >
-            {bt(language, 'descriptions', 'Descriptions')}
+            {trTip('button.descriptions')}
           </button>
           {/* Pushed to the right end of the row -- the three preferences to its
               left are read left to right in the order you'd reach for them, and
@@ -3240,10 +3300,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               Reset+Collapse sit apart from row one's more frequent presses. */}
           <span
             className="gm-co-langbox gm-co-langpush"
-            title={`Tips are in ${currentLanguage?.name ?? 'English'} \u2014 view them in another language`}
+            title={tr('control.tipLanguageTitle', { language: currentLanguage?.name ?? 'English' })}
           >
             <StyledSelect
-              label={`Tip language: ${currentLanguage?.name ?? 'English'}`}
+              label={tr('control.tipLanguage', { language: currentLanguage?.name ?? 'English' })}
               options={LANGUAGE_OPTIONS}
               value={language}
               onChange={chooseLanguage}
@@ -3274,11 +3334,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                  stale beside whichever tier was actually selected. The word is the
                  cheaper answer. It labels the numeral in place, and stacking the two
                  halves gives it the width to sit in. */
-              aria-label={`LVL ${b.tier}, rounds ${b.rounds}`}
-              title={`LVL ${b.tier} — rounds ${b.rounds}`}
+              aria-label={tr('band.label', { tier: b.tier, rounds: b.rounds })}
+              title={tr('band.title', { tier: b.tier, rounds: b.rounds })}
               onClick={() => withShift(() => setBand(i))}
             >
-              <b>LVL {b.tier}</b>
+              <b>{tr('band.level', { tier: b.tier })}</b>
               {/* Just the numbers. Six of these share the width four used to have, and
                   the word "rounds" was the part that did not fit. */}
               <em>{b.rounds}</em>
@@ -3309,7 +3369,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 and the chips' own 0/3 and 0/2 hint at it, but neither NAMES them, and
                 Core vs add-on is the distinction the whole run turns on. Same two
                 words the ban step's labels use, so the two screens agree. */}
-            <span className="gm-co-allylabel">Core</span>
+            <span className="gm-co-allylabel">{tr('kind.core')}</span>
             {/* The fade says there is more, the rail says how much more and where in
                 it you are, and the rail can be dragged. Two arrow buttons used to do
                 the last of those and nothing else; they were 14px targets either side
@@ -3329,7 +3389,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             and the Core row above already covers that on its own. */}
         {!newPlayerMode && (stripAll.length > 0 || filterAlliance) && (
           <div className="gm-co-allys">
-            <span className="gm-co-allylabel">Add-on</span>
+            <span className="gm-co-allylabel">{tr('kind.addOn')}</span>
             <CompanionScrollRow className="gm-co-addonrow">
               {stripAll.map(({ p, quiet }) => allyChip(p, quiet))}
               {/* Rightmost, and only while something is actually open -- closing what
@@ -3343,9 +3403,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   type="button"
                   className="gm-co-ally gm-co-return"
                   onClick={() => withShift(() => setFilterAlliance(null))}
-                  title={`Close ${filterAlliance} and show the Tier shelf again`}
+                  title={tr('control.returnTitle', { alliance: names.alliance(filterAlliance) })}
                 >
-                  {bt(language, 'return', 'Return')}
+                  {trTip('button.return')}
                 </button>
               )}
             </CompanionScrollRow>
@@ -3374,23 +3434,23 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 aria-pressed={guideCoop === c}
                 onClick={() => setGuideCoop(c)}
               >
-                {c ? 'Co-op' : 'Solo'}
+                {c ? tr('guide.coop') : tr('guide.solo')}
               </button>
             ))}
           </div>
           {(guideCoop ? GUIDE.coop : GUIDE.solo).map((n) => (
             <p key={n.text} className="gm-co-guidenote">
-              {n.head && <b>{n.head}</b>}
-              {n.text}
+              {n.head && <b>{tr(n.head)}</b>}
+              {tr(n.text)}
             </p>
           ))}
-          <span className="gm-co-label">Round by round</span>
+          <span className="gm-co-label">{tr('guide.roundByRound')}</span>
           <ul className="gm-co-guiderounds">
             {GUIDE.rounds.map((r) => (
               <li key={r.at}>
                 <span className="gm-co-guideat">{r.at}</span>
                 <span className="gm-co-guidesteps">
-                  {r.steps.map((t) => <em key={t}>{t}</em>)}
+                  {r.steps.map((t) => <em key={t}>{tr(t)}</em>)}
                 </span>
               </li>
             ))}
@@ -3403,20 +3463,20 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
       {threats.length > 0 && (
         <div className="gm-co-threats gm-co-drawn" style={vt('block', 'threats')}>
           {threats.map((t) => (
-            <DrawnPool key={t.group} pool={t.pool} needs={t.needs} icon={t.icon} still={stillMotion} />
+            <DrawnPool key={t.group} pool={names.pool(t.pool)} needs={t.needs && tr(`needs.${t.needs}`)} said={t.needs ? tr('needs.said', { pool: names.pool(t.pool), needs: tr(`needs.${t.needs}`) }) : names.pool(t.pool)} icon={t.icon} still={stillMotion} />
           ))}
           {/* Beside the pools, because it is the same kind of fact: what this run has
               to beat. Only once it has been recorded, so a run that skipped setup is
               not told about a boss it never named. */}
           {bossNow && (
-            <div className="gm-co-threat on gm-co-bosstile" title={`${bossNow.name} — ${hpShort(bossNow.hp.standard)} HP`}>
+            <div className="gm-co-threat on gm-co-bosstile" title={tr('boss.title', { boss: names.boss(bossNow.name), hp: hpShort(bossNow.hp.standard) })}>
               {/* The face alone. The pools beside it are turning a name over into a
                   need, and a fourth tile printing a number held still next to that was
                   the only thing in the row asking to be read rather than recognised.
                   Name and HP are on the tooltip, and said once for a screen reader. */}
               <Badge name={bossNow.name} icon={bossNow.icon} />
               <span className="visually-hidden">
-                {`Boss: ${bossNow.name}, ${hpShort(bossNow.hp.standard)} HP`}
+                {tr('boss.label', { boss: names.boss(bossNow.name), hp: hpShort(bossNow.hp.standard) })}
               </span>
             </div>
           )}
@@ -3481,14 +3541,12 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
         return (
           <div key={a} className={`gm-co-block gm-co-bundle${restricted ? ' restricted' : ''}`} style={vt('bundle', a)}>
             {tipsEnabled && isCore && CORE_TIPS[a] && !dismissedCoreTips.includes(a) && (
-              <p className="gm-co-tip gm-co-coretip" role="note">{CORE_TIPS[a].text}</p>
+              <p className="gm-co-tip gm-co-coretip" role="note">{trTip(CORE_TIPS[a].tip)}</p>
             )}
             {tipsEnabled && isCore && ISOMORPH_ITEM[a] && !dismissedIsoTips.includes(a)
               && n >= secondMilestone(a) - 1 && (
               <p className="gm-co-tip gm-co-isotip" role="note">
-                If you have equipped someone with the Damazti Isomorph Pair, click the pair to
-                activate it. Click the x1/x2 counter to raise it further or click the pair again
-                to remove it.
+                {trTip('isomorph.tip')}
               </p>
             )}
             <span className="gm-co-label">
@@ -3497,11 +3555,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   hand-drawn spacing, and the gap does it now. Keeping both left
                   each part a dot's width from its own left edge, which is what
                   stopped the line looking aligned. */}
-              <span className="gm-co-labelname">{a}</span>
-              <em>{isCore ? 'core' : 'add-on'}</em>
+              <span className="gm-co-labelname">{names.alliance(a)}</span>
+              <em>{isCore ? tr('kind.coreLower') : tr('kind.addOnLower')}</em>
               {restricted && (
-                <span className="gm-co-restricted" title="Restricted this run — these are the members you can still reach through another alliance">
-                  Restricted
+                <span className="gm-co-restricted" title={tr('block.restrictedTitle')}>
+                  {tr('block.restricted')}
                 </span>
               )}
               <b>{n}{need != null ? `/${need}` : ''}</b>
@@ -3534,14 +3592,14 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   >
                     {c.when && <b>{c.when}</b>}
                     {c.text}
-                    {c.scales && <em>scales with stacks</em>}
+                    {c.scales && <em>{tr('block.scales')}</em>}
                   </span>
                 ))}
               </p>
             )}
             {sellOff && (
               <p className="gm-co-sell" role="status">
-                Sell these off &mdash; {settled.join(' + ')} is the run now.
+                {tr('block.sellOff', { cores: settled.join(' + ') })}
               </p>
             )}
             {/* One face per member, flat. The copier that reads a member rides that
@@ -3580,15 +3638,15 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 return (
                   <span key={op.operator} className="gm-co-facewrap">
                     {opFace(op, 'gm-co-member', badge, a,
-                      cop && pair ? { op: cop, why: `${pair.c.operator} ${pair.c.why}` } : undefined,
+                      cop && pair ? { op: cop, why: tr('copier.why', { copier: names.operator(pair.c.operator), why: tr(`copier.${pair.c.does}`) }) } : undefined,
                       ISOMORPH_FACE_TARGETS[a]?.[op.operator])}
                     {cop && pair && (
                     <button
                       type="button"
                       className={`gm-co-facepair${got.includes(cop.operator) ? ' got' : ''}`}
                       aria-pressed={got.includes(cop.operator)}
-                      aria-label={`${cop.operator}, copies ${op.operator}${got.includes(cop.operator) ? ', got' : ''}`}
-                      title={`${cop.operator} — ${pair.c.why}`}
+                      aria-label={[tr('copier.label', { copier: names.operator(cop.operator), operator: names.operator(op.operator) }), got.includes(cop.operator) ? tr('face.got') : null].filter(Boolean).join(tr('face.join'))}
+                      title={tr('copier.title', { copier: names.operator(cop.operator), why: tr(`copier.${pair.c.does}`) })}
                       onClick={(e) => { e.stopPropagation(); toggleGot(cop.operator); }}
                     >
                       <Badge name={cop.operator} icon={cop.icon} />
@@ -3650,8 +3708,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 <div key={pairAlliance} className="gm-co-pairing">
                   <span className="gm-co-label gm-co-pairinglabel">
                     {pairMeta && <Badge name={pairAlliance} icon={pairMeta.icon} />}
-                    <span className="gm-co-labelname">{pairAlliance}</span>
-                    {activationOnly && <em>Activation is Enough</em>}
+                    <span className="gm-co-labelname">{names.alliance(pairAlliance)}</span>
+                    {activationOnly && <em>{tr('block.activationEnough')}</em>}
                     {isomorphBadge(pairAlliance)}
                   </span>
                   <div className="gm-co-roster">
@@ -3698,9 +3756,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                     return (
                       <div key={c.alliance} className="gm-co-pairing">
                         <span className="gm-co-label gm-co-pairinglabel">
-                          <em>Good With</em>
+                          <em>{tr('block.goodWith')}</em>
                           <Badge name={c.alliance} icon={c.icon} />
-                          <span className="gm-co-labelname">{c.alliance}</span>
+                          <span className="gm-co-labelname">{names.alliance(c.alliance)}</span>
                           {isomorphBadge(c.alliance)}
                         </span>
                         <div className="gm-co-roster">
@@ -3742,7 +3800,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               the tags below it cannot. */}
           <div className="gm-co-acts">
             <div className="gm-co-act">
-              <span className="gm-co-acttag">Helps any alliance</span>
+              <span className="gm-co-acttag">{tr('block.helpsAny')}</span>
               <span className="gm-co-actbody">
                 <span className="gm-co-actfaces">
                   {/* No extra class, ever -- specifically never the core-lock
@@ -3780,8 +3838,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           <div className="gm-co-act" style={vt('act', 'the-shelf')}>
             <p className="gm-co-tip" role="status">
               {newPlayerCores.length === 0
-                ? 'If you\u2019re a new player, it would be ideal to pick core alliances to play and switch around when you\u2019re done playing them. Try choosing up to three now. The tool will then advise who you should borrow.'
-                : 'The first 20 highlighted are who you should borrow, the rest are not possible unless you have available slots.'}
+                ? tr('newPlayer.start')
+                : tr('newPlayer.borrow')}
             </p>
             {newPlayerCores.length > 0 && (
               <span className="gm-co-actbody">
@@ -3792,7 +3850,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             )}
             {newPlayerOverflow > 0 && (
               <p className="gm-co-newplayer-overflow">
-                +{newPlayerOverflow} more beyond the first {NEW_PLAYER_CAP}, greyed out above.
+                {tr('newPlayer.overflow', { count: newPlayerOverflow, cap: NEW_PLAYER_CAP })}
               </p>
             )}
           </div>
@@ -3810,7 +3868,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 aria-pressed={!fillerView}
                 onClick={() => withShift(() => setFillerView(false))}
               >
-                {bt(language, 'recommended', 'Recommended')}
+                {trTip('button.recommended')}
               </button>
               <button
                 type="button"
@@ -3818,7 +3876,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 aria-pressed={fillerView}
                 onClick={() => withShift(() => setFillerView(true))}
               >
-                {bt(language, 'filler', 'Filler')}
+                {trTip('button.filler')}
               </button>
             </span>
             <span className="gm-co-actbody">
@@ -3853,10 +3911,10 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 type="button"
                 className={`gm-co-tierbtn gm-co-ownedbtn${ownedOpen ? ' current' : ''}`}
                 aria-pressed={ownedOpen}
-                aria-label={ownedOpen ? 'Hide owned operators' : 'Show every operator marked so far'}
+                aria-label={ownedOpen ? tr('control.hideOwned') : tr('control.showOwned')}
                 onClick={() => withShift(toggleOwned)}
               >
-                {bt(language, 'owned', 'Owned')}
+                {trTip('button.owned')}
               </button>
               <span className="gm-co-tierpick">
                 {view.tiers.map((t) => (
@@ -3865,7 +3923,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                     type="button"
                     className={`gm-co-tierbtn${!ownedOpen && t === shownTier ? ' current' : ''}`}
                     aria-pressed={!ownedOpen && t === shownTier}
-                    aria-label={`Show LVL ${t}`}
+                    aria-label={tr('control.showLevel', { tier: t })}
                     onClick={() => withShift(() => { setOwnedOpen(false); setTierPick(t); })}
                   >
                     {t}
@@ -3906,8 +3964,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           targetRef={tipsBtnRef}
           containerRef={rootRef}
           zoom={zoom}
-          language={language}
-          text="If you feel confident from here, you can turn off tips from now on."
+          gotIt={trTip('button.gotIt')}
+          dismissLabel={tr('control.dismissHint')}
+          text={tr('hint.tips')}
           onDismiss={() => dismissHint('tips')}
         />
       )}
@@ -3916,8 +3975,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           targetRef={descBtnRef}
           containerRef={rootRef}
           zoom={zoom}
-          language={language}
-          text="Descriptions can bloat up the interface of this helper, turn it off when you're ready to stop seeing it."
+          gotIt={trTip('button.gotIt')}
+          dismissLabel={tr('control.dismissHint')}
+          text={tr('hint.descriptions')}
           onDismiss={() => dismissHint('descriptions')}
         />
       )}
@@ -3942,8 +4002,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
     <>
       {mode === 'page' ? (
         <Link prefetch={false} href={COMPANION_PAGE} className="gm-toplanner">
-          <b>Stronghold Companion ›</b>
-          <em>A small companion app that keeps track of your run and recommends operators, from Kukkikaze&rsquo;s own experience of the mode.</em>
+          <b>{tr('launch.name')} ›</b>
+          <em>{tr('launch.about')}</em>
         </Link>
       ) : (
         /* Two ways to open it, offered rather than chosen.
@@ -3963,11 +4023,11 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
           <span className="gm-co-launchsay">
             {/* What KIND of thing this is. It sits on a page of reference tables and is
                 the one item on it that DOES something. */}
-            <b><span className="gm-co-launchkind">Tool</span>Stronghold Companion</b>
+            <b><span className="gm-co-launchkind">{tr('launch.kind')}</span>{tr('launch.name')}</b>
           {/* "Open the companion" named a thing nobody had met. This says what it is
               FOR, and whose opinion it is. The picks are a playbook, not a solver, and
               a reader should know that before taking one. */}
-          <em>A small companion app that keeps track of your run and recommends operators, from Kukkikaze&rsquo;s own experience of the mode.</em>
+          <em>{tr('launch.about')}</em>
           </span>
           <span className="gm-co-launchrow">
             {mode === 'pip' && (
@@ -3981,7 +4041,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                    What says it is OPEN is `current` on the card and this button's own
                    label turning to Close, neither of which was ever the fill. */
                 className={`gm-co-launchbtn${pip.isOpen ? ' current' : ''}`}
-                title="Picture-in-Picture: a small window the system keeps above the game, so it stays readable while you play."
+                title={tr('launch.pipTitle')}
                 onClick={() => {
                   if (pip.isOpen) { pip.close(); return; }
                   /* This press is the launch: the window opens clean, on Step 1,
@@ -3995,7 +4055,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   pip.open();
                 }}
               >
-                {pip.isOpen ? 'Close' : (
+                {pip.isOpen ? tr('launch.close') : (
                   <>
                     {/* A small pane resting over a larger one: the window that sits on
                         top of what you are doing. */}
@@ -4003,7 +4063,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                       <rect x="0.9" y="0.9" width="14.2" height="12.2" rx="1.4" opacity="0.55" />
                       <rect x="7.6" y="6.6" width="7" height="5.9" rx="1.1" fill="currentColor" fillOpacity="0.22" />
                     </svg>
-                    On top
+                    {tr('launch.onTop')}
                   </>
                 )}
               </button>
@@ -4011,7 +4071,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
             <button
               type="button"
               className="gm-co-launchbtn"
-              title="An ordinary browser tab, which you can drag to another screen. It will not stay above the game."
+              title={tr('launch.tabTitle')}
               onClick={openTab}
             >
               {/* A window with a tab riding its top edge: the browser you already have,
@@ -4020,22 +4080,24 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                 <rect x="0.9" y="4.2" width="16.2" height="8.9" rx="1.3" opacity="0.55" />
                 <path d="M8.7 4.2 V2.2 a1.1 1.1 0 0 1 1.1 -1.1 H15.4 a1.1 1.1 0 0 1 1.1 1.1 V4.2" fill="currentColor" fillOpacity="0.22" />
               </svg>
-              New tab
+              {tr('launch.newTab')}
             </button>
           </span>
         </div>
       )}
       {mode === 'tab' && (
-        <p className="hint gm-co-away">Always-on-top is unavailable in this browser.</p>
+        <p className="hint gm-co-away">{tr('launch.unavailable')}</p>
       )}
       {/* role=status: the error appears in answer to a press whose focus stays on
           the button, so without a live region the refusal is silent. */}
-      {pip.error && <p className="hint gm-co-away gm-co-failed" role="status">{pip.error}</p>}
+      {pip.failure && <p className="hint gm-co-away gm-co-failed" role="status">
+        {pip.failure.kind === 'unsupported' ? tr('launch.unavailable') : tr('launch.failed', { detail: pip.failure.detail })}
+      </p>}
       {pip.isOpen && (
         /* The one thing a player has to know. The window is drawn by this page, so
            the page closing takes it with it. */
         <p className="hint gm-co-away gm-co-failed">
-          Leave this tab open &mdash; the companion is drawn by it.
+          {tr('launch.keepOpen')}
         </p>
       )}
       <PipWindow host={pip.host}>{pip.isOpen ? screen : null}</PipWindow>

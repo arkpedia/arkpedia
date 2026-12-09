@@ -72,6 +72,9 @@ export const OPERATOR_TEXT = defineText('operators', 'Operators', {
   'voiceLanguage.german': 'German',
   'voiceLanguage.french': 'French',
   'modules.effect.newTrait': 'New trait',
+  // A game term's explanation when it works both ways (Corrosion on an enemy, and on an operator).
+  'keywords.againstEnemies': 'Against enemies: {text}',
+  'keywords.onAllies': 'On allies: {text}',
   'modules.effect.traitImproved': 'Trait improved',
   'modules.effect.newTalent': 'New talent: {name}',
   'modules.effect.talentImproved': '{name} improved',

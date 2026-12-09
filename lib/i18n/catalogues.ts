@@ -6,6 +6,7 @@ import { NAV_TEXT } from '@/lib/nav/strings';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { EVENT_TEXT } from '@/components/events/strings';
 import { SCHEDULE_TEXT } from '@/components/schedule/strings';
+import { STRONGHOLD_TEXT } from '@/components/gamemodes/strings';
 import { sourceHash, textKey, type TextCatalogue } from './siteText';
 
 /**
@@ -13,7 +14,7 @@ import { sourceHash, textKey, type TextCatalogue } from './siteText';
  * its text onto the layer adds its catalogue here: this list is what a language is
  * translated from, and what the translated share is counted against.
  */
-export const SITE_TEXT: readonly TextCatalogue[] = [CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, OPERATOR_TEXT, CCB_TEXT, SCHEDULE_TEXT, EVENT_TEXT];
+export const SITE_TEXT: readonly TextCatalogue[] = [CHROME_TEXT, NAV_TEXT, COMMON_TEXT, HOME_TEXT, OPERATOR_TEXT, CCB_TEXT, STRONGHOLD_TEXT, SCHEDULE_TEXT, EVENT_TEXT];
 
 export interface SiteMessage { key: string; feature: string; english: string; hash: string }
 
