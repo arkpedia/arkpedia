@@ -13,6 +13,11 @@ import { withContentPage } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';
 import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTables';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useNoticeText } from '@/components/community/notice';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { FRIENDS_TEXT } from '@/components/friends/strings';
+import { friendsNotice, friendsSaid, type FriendsNotice } from '@/components/friends/friendsNotice';
 
 interface Props {operators?:FriendOperator[];skins:FriendSkin[]}
 export default function PublicFriendPage({operators,skins}:Props) {
@@ -20,17 +25,18 @@ export default function PublicFriendPage({operators,skins}:Props) {
   const id=router.isReady&&typeof router.query.id==='string'?router.query.id:null;
   const catalogue=useMemo(()=>operators??friendOperators(map,[]),[operators,map]);
   const {record,error,retry}=useSharedFriend(id,true),friends=useSharedFriends(false);
-  const [message,setMessage]=useState('');
+  const [message,setMessage]=useState<FriendsNotice|null>(null);
+  const text=useSiteText(FRIENDS_TEXT),say=useNoticeText(FRIENDS_TEXT);
   const importedAt=record?.profile?.account.importedAt;
   return <>
-    <PageMeta title={record?`${record.player.friendTag} · Shared profile`:'Shared profile'} description="An explicitly shared Arknights profile, collection and recorded builds." path="/friends/profile" noindex />
-    <PageHeader eyebrow="Rhodes Island // Following" title={record?.player.friendTag??'Shared profile'} sub={importedAt&&<>Last imported <time dateTime={importedAt}>{new Date(importedAt).toLocaleDateString(undefined,{dateStyle:'medium'})}</time></>}
-      actions={<><Link className="btn btn-sm" href="/account?panel=following">Following</Link>
-        {record?.followingAllowed&&id&&<button type="button" className="btn-sm" disabled={friends.ids.includes(id)} onClick={()=>{try{friends.add(id);setMessage('Following this player in this browser.');}catch(reason){setMessage(reason instanceof Error?reason.message:'This browser could not follow this player.');}}}>{friends.ids.includes(id)?'Following':'Follow'}</button>}
+    <PageMeta title={record?text('profile.titleNamed',{tag:record.player.friendTag}):text('profile.title')} description={text('page.description')} path="/friends/profile" noindex />
+    <PageHeader eyebrow={text('page.eyebrow')} title={record?.player.friendTag??text('profile.title')} sub={importedAt&&<>{withSlots(text('page.imported',{date:slot('date')}),{date:<time dateTime={importedAt}>{new Date(importedAt).toLocaleDateString(undefined,{dateStyle:'medium'})}</time>})}</>}
+      actions={<><Link className="btn btn-sm" href="/account?panel=following">{text('page.following')}</Link>
+        {record?.followingAllowed&&id&&<button type="button" className="btn-sm" disabled={friends.ids.includes(id)} onClick={()=>{try{friends.add(id);setMessage({key:'page.followed'});}catch(reason){setMessage(friendsNotice(reason,'find.followFailed'));}}}>{friends.ids.includes(id)?text('page.following'):text('page.follow')}</button>}
       </>} />
     <main>
-      {record?<SharedProfileContent record={record} operators={catalogue} skins={skins} standalone />:error?<div className="waiting-box"><h2>Profile unavailable</h2><p role="alert">{error}</p><button type="button" className="btn-sm" onClick={retry}>Retry</button></div>:router.isReady&&!isFriendLinkId(id)?<div className="waiting-box"><h2>Choose a shared profile link</h2><p>Find a player in Following, or open the profile link they shared with you.</p></div>:<p role="status">Checking shared profile…</p>}
-      {message&&<p role="status">{message}</p>}
+      {record?<SharedProfileContent record={record} operators={catalogue} skins={skins} standalone />:error?<div className="waiting-box"><h2>{text('page.unavailable')}</h2><p role="alert">{say(friendsSaid(error))}</p><button type="button" className="btn-sm" onClick={retry}>{text('profile.retry')}</button></div>:router.isReady&&!isFriendLinkId(id)?<div className="waiting-box"><h2>{text('page.chooseTitle')}</h2><p>{text('page.choose')}</p></div>:<p role="status">{text('profile.checking')}</p>}
+      {message&&<p role="status">{say(message)}</p>}
     </main>
   </>;
 }
