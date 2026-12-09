@@ -76,11 +76,14 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
   const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes',
-    'components/events', 'components/schedule', 'components/pulls', 'components/gacha', 'components/community'];
+    'components/events', 'components/schedule', 'components/pulls', 'components/gacha', 'components/community',
+    'components/music', 'components/music-guesser', 'components/minigames'];
   /** Pages are counted together under `pages`, so a moved page is checked on its own. */
   const MOVED_PAGES = ['pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx', 'pages/reward-tracker.tsx',
     ...['statistics', 'support-units', 'projects'].map(page => `pages/community/${page}.tsx`),
-    ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`)];
+    ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`),
+    ...['index', 'discover', '[albumId]'].map(page => `pages/music/${page}.tsx`),
+    ...['index', 'operator-guesser', 'music-guesser', 'stage-guesser', 'recruitment-guesser', 'color-palette'].map(page => `pages/games/${page}.tsx`)];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
   for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
   for (const page of MOVED_PAGES) assert.deepEqual(inlineText(page), [], `${page} has inline text again: node scripts/audits/count-inline-text.mjs --list ${page}`);

@@ -30,6 +30,10 @@ import { queuePanelHref } from '@/lib/music/queuePanelHref';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { findSongVersion, isInstrumentalVersion } from '@/lib/music/songVersions';
 import { stripLyricCredits } from '@/lib/music/lyricCredits';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { sourceName } from '@/components/music/sourceName';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 interface Props {
   songLookup: SongModalLookupEntry[];
@@ -85,6 +89,7 @@ function fetchLyricsFor(url: string): Promise<LyricLine[]> {
 }
 
 export default function MusicPage({ songLookup }: Props) {
+  const text = useSiteText(MUSIC_TEXT);
   const contentUrl = useContentUrl();
   const {
     ready,
@@ -213,7 +218,7 @@ export default function MusicPage({ songLookup }: Props) {
     return () => { cancelled = true; };
   }, [lyricUrl]);
 
-  const catalogTitle = currentTrack?.title || title || 'Nothing playing yet';
+  const catalogTitle = currentTrack?.title || title || text('transport.nothingPlaying');
   const { displayName: nowPlayingName, fading: titleFading } = useCrossFadeTitle(catalogTitle, currentTrack?.altTitle);
 
   // Screen-reader announcement when the track changes -- the visible title swap is purely
@@ -230,21 +235,21 @@ export default function MusicPage({ songLookup }: Props) {
     }
     if (announcedVideoIdRef.current !== videoId) {
       announcedVideoIdRef.current = videoId;
-      setNowPlayingAnnouncement(`Now playing: ${catalogTitle}`);
+      setNowPlayingAnnouncement(catalogTitle);
     }
   }, [videoId, catalogTitle]);
 
   return (
     <>
-      <PageMeta title={`${view === 'library' ? 'Library' : 'Now playing'} · Music`} description="The Arknights music player: Monster Siren Records albums, lyrics, playlists and a queue." path="/music" />
+      <PageMeta title={text('page.title', { view: text(view === 'library' ? 'source.library' : 'queue.nowPlaying') })} description={text('page.description')} path="/music" />
 
       <MusicHeader current={view} favourites={router.query.scope === 'favorites'} open={musicMenuOpen} onOpen={() => setMusicMenuOpen(value => !value)} />
       <main className="music-player-page" data-lyrics-expanded={lyricsExpanded || undefined}>
         <MusicNav current={view} open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={songLookup} onClose={returnFocus} /><div className="music-nav-settings" onChange={() => setMusicMenuOpen(false)}><MusicGameSetting /></div></>}</MusicNav>
         <div className="music-workspace-content">
-        {view === 'player' && <h2 className="section-title music-workspace-title">Now playing</h2>}
+        {view === 'player' && <h2 className="section-title music-workspace-title">{text('queue.nowPlaying')}</h2>}
         <div className="visually-hidden" aria-live="polite">
-          {nowPlayingAnnouncement}
+          {nowPlayingAnnouncement && text('player.nowPlaying', { title: nowPlayingAnnouncement })}
         </div>
         {/* The music views in one place (the Anti-Page Jump rule's swap in place): Now playing
             always lays out and sets the place's height, hidden and inert while Library lies
@@ -266,7 +271,7 @@ export default function MusicPage({ songLookup }: Props) {
                   <span className="music-now-playing-cover-fallback">♪</span>
                 )}
               </div>
-              {watchUrl && <a className="music-watch-link" href={watchUrl} target="_blank" rel="noreferrer">Watch on YouTube <ExternalLinkIcon /></a>}
+              {watchUrl && <a className="music-watch-link" href={watchUrl} target="_blank" rel="noreferrer">{text('page.watchOnYouTube')} <ExternalLinkIcon /></a>}
 
             </div>
 
@@ -274,12 +279,12 @@ export default function MusicPage({ songLookup }: Props) {
               <div className="music-now-playing-title-row">
                 <h2>
                   <span className={titleFading ? 'music-crossfade-text fading' : 'music-crossfade-text'}>
-                    {ready ? nowPlayingName : 'Loading…'}
+                    {ready ? nowPlayingName : text('transport.loading')}
                   </span>
                 </h2>
               </div>
-              {albumName && <div className="music-detail-reference">Album · <Link href={fromNowPlaying(albumHref)}>{albumName}</Link></div>}
-              {queueSource && queueSource.href !== albumHref && <div className="music-detail-reference">Playing from <Link href={fromNowPlaying(queueSource.href)}>{queueSource.name}</Link></div>}
+              {albumName && <div className="music-detail-reference">{withSlots(text('page.album', { album: slot('album') }), { album: <Link href={fromNowPlaying(albumHref)}>{albumName}</Link> })}</div>}
+              {queueSource && queueSource.href !== albumHref && <div className="music-detail-reference">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link href={fromNowPlaying(queueSource.href)}>{sourceName(queueSource, text)}</Link> })}</div>}
               <div className="music-now-playing-credits">
                 {currentDetail?.credits && currentDetail.credits.length > 0 ? (
                   currentDetail.credits.map((c) => (
@@ -295,13 +300,13 @@ export default function MusicPage({ songLookup }: Props) {
                      credits FOR, and "not available" read as a failed load on a
                      page that had simply not been asked for anything yet. */
                   <span className="hint">
-                    {videoId ? 'No credit information available.' : 'Pick a track to see its credits.'}
+                    {text(videoId ? 'page.noCredits' : 'page.pickForCredits')}
                   </span>
                 )}
               </div>
               {alternateVersion && <button type="button" className="ghost btn-sm music-version-switch" disabled={!ready} onClick={switchVersion}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4" /></svg>
-                {alternateVersion.label}
+                {text(alternateVersion.fromStart ? `version.${alternateVersion.to}.fromStart` : `version.${alternateVersion.to}`)}
               </button>}
             </div>
 

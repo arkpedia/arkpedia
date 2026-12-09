@@ -1,5 +1,6 @@
 import { MUSIC_FAVORITES_KEY, readMusicFavorites } from './musicFavorites';
 import { isStoredTrackId } from './trackId';
+import { SaidError } from '@/lib/i18n/said';
 
 /** Portable Arkpedia playlists: stable track ids (YouTube video ids, or msr:<cid> for a song that
  *  plays from Monster Siren, lib/music/trackId.ts) in the reader's chosen order. */
@@ -10,9 +11,12 @@ export const FAVORITES_PLAYLIST_NAME = 'Favourites';
 export const isFavoritesPlaylistName = (name: string) => /^(favourites|favorites)$/i.test(name.trim());
 export const MAX_PLAYLIST_BYTES = 2 * 1024 * 1024;
 export interface MusicPlaylist { id: string; name: string; tracks: string[] }
+/** Why a playlist or a playlist file was refused, which the page words (components/music/strings.ts
+ *  `playlistError.<kind>`); the error's message stays English for the account backup's own report. */
+export type PlaylistProblem = 'tooMany' | 'invalid' | 'tooManySongs' | 'tooLarge' | 'notJson' | 'unsupported' | 'unsavable' | 'missing' | 'favorites';
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 export function validatePlaylists(value: unknown): MusicPlaylist[] {
-  if (!Array.isArray(value) || value.length > 200) throw new Error('A playlist file can hold up to 200 playlists.');
+  if (!Array.isArray(value) || value.length > 200) throw new SaidError<PlaylistProblem>('tooMany', 'A playlist file can hold up to 200 playlists.');
   const ids = new Set<string>();
   let total = 0;
   return value.map(item => {
@@ -20,20 +24,20 @@ export function validatePlaylists(value: unknown): MusicPlaylist[] {
       || typeof item.name !== 'string' || !item.name.trim() || item.name.length > 100
       || !Array.isArray(item.tracks) || item.tracks.length > 5000
       || !item.tracks.every(isStoredTrackId)) {
-      throw new Error('This file contains an invalid playlist.');
+      throw new SaidError<PlaylistProblem>('invalid', 'This file contains an invalid playlist.');
     }
     total += item.tracks.length;
-    if (total > 50000) throw new Error('Save up to 50,000 songs across your playlists.');
+    if (total > 50000) throw new SaidError<PlaylistProblem>('tooManySongs', 'Save up to 50,000 songs across your playlists.');
     ids.add(item.id);
     return { id: item.id, name: item.name.trim(), tracks: [...new Set(item.tracks as string[])] };
   });
 }
 export function parsePlaylistFile(text: string): MusicPlaylist[] {
-  if (text.length > MAX_PLAYLIST_BYTES) throw new Error('Choose a playlist file smaller than 2 MB.');
+  if (text.length > MAX_PLAYLIST_BYTES) throw new SaidError<PlaylistProblem>('tooLarge', 'Choose a playlist file smaller than 2 MB.');
   let value: unknown;
-  try { value = JSON.parse(text); } catch { throw new Error('Choose an Arkpedia playlist JSON file.'); }
+  try { value = JSON.parse(text); } catch { throw new SaidError<PlaylistProblem>('notJson', 'Choose an Arkpedia playlist JSON file.'); }
   if (!object(value) || value.kind !== 'arkpedia-music-playlists' || value.version !== 1) {
-    throw new Error('This is not a supported Arkpedia playlist file.');
+    throw new SaidError<PlaylistProblem>('unsupported', 'This is not a supported Arkpedia playlist file.');
   }
   return validatePlaylists(value.playlists);
 }
@@ -71,8 +75,8 @@ export function writePlaylists(storage: Pick<Storage, 'getItem' | 'setItem'>, ne
 }
 /** Append to selected playlists without reordering tracks or adding duplicates. */
 export function addSongToPlaylists(existing: MusicPlaylist[], selected: string[], videoId: string): MusicPlaylist[] {
-  if (!isStoredTrackId(videoId)) throw new Error('This song could not be saved.');
-  if (selected.some(id => !existing.some(p => p.id === id))) throw new Error('A selected playlist no longer exists. Choose another playlist.');
+  if (!isStoredTrackId(videoId)) throw new SaidError<PlaylistProblem>('unsavable', 'This song could not be saved.');
+  if (selected.some(id => !existing.some(p => p.id === id))) throw new SaidError<PlaylistProblem>('missing', 'A selected playlist no longer exists. Choose another playlist.');
   const ids = new Set(selected);
   return validatePlaylists(existing.map(p => ids.has(p.id) && !p.tracks.includes(videoId) ? { ...p, tracks: [...p.tracks, videoId] } : p));
 }

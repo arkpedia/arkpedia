@@ -15,6 +15,8 @@ import { MSR_LABEL } from '@/lib/music/songArt';
 import { minimizeMusicPlayer, playerIsVisible, usePlayerVisibility } from '@/lib/music/playerVisibility';
 import EventMusicNowPlaying from './EventMusicNowPlaying';
 import { songTitle } from '@/lib/music/musicPolish';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 
 /** How long a queue action's notice stays up; Clear queue's, with its Undo, a little longer. */
@@ -36,6 +38,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   lyricsExpanded?: boolean;
   onToggleLyrics?: () => void;
 }) {
+  const text = useSiteText(MUSIC_TEXT);
   const {
     ready, starting, buffering, isPlaying, title, videoId, volume, shuffle, repeatMode, favorites,
     currentTrack, upcomingTrack, nowPlayingCover, nowPlayingArtist, excludeCopyrighted, notice, togglePlay, nextTrack, prevTrack, toggleShuffle, cycleRepeat, setVolumeLevel, toggleMute,
@@ -47,7 +50,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   const visible = playerIsVisible(usePlayerVisibility(), onMusicPage, Boolean(videoId) && (isPlaying || starting || buffering));
   const panelOpen = isQueuePanelOpen(router);
   const queueHref = queuePanelHref(router, !panelOpen);
-  const queueLabel = panelOpen ? 'Close queue' : 'Queue';
+  const queueLabel = text(panelOpen ? 'queuePanel.close' : 'nav.queue');
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement;
@@ -97,16 +100,16 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
     <div className="music-transport-song">
       <Link href={wide && !videoId ? MUSIC_VIEW_HREF.library : MUSIC_VIEW_HREF.player} shallow={onFullPlayer} scroll={false} prefetch={false}
         className="btn-bare music-transport-song-link" aria-current={view === 'player' ? 'page' : undefined}
-        aria-label={videoId ? `Now playing: ${catalogTitle}${artist ? `, ${artist}` : ''}. Open Now playing` : wide ? 'Choose a song in Library' : 'Open Now playing'}>
+        aria-label={videoId ? (artist ? text('transport.nowPlayingBy', { title: catalogTitle, artist }) : text('transport.nowPlaying', { title: catalogTitle })) : text(wide ? 'transport.chooseInLibrary' : 'transport.openNowPlaying')}>
         <span className="music-transport-cover" aria-hidden="true">
           {cover !== undefined ? <AlbumCover coverPath={cover} size={40} className="music-transport-cover-art" /> : <TransportIcon name="note" size={20} />}
         </span>
         <span className="music-transport-song-text">
           <span className={`music-transport-song-title music-crossfade-text${fading ? ' fading' : ''}`}>
-            {videoId ? displayName : ready || !starting ? 'Nothing playing yet' : 'Loading…'}
+            {videoId ? displayName : text(ready || !starting ? 'transport.nothingPlaying' : 'transport.loading')}
           </span>
           <span className="music-transport-song-sub">
-            {videoId ? (artist ?? MSR_LABEL) : wide ? 'Choose a song in Library' : 'Pick a song in Library or Discover'}
+            {videoId ? (artist ?? MSR_LABEL) : text(wide ? 'transport.chooseInLibrary' : 'transport.pickSong')}
           </span>
         </span>
       </Link>
@@ -116,15 +119,16 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   // Loading (the player starting, or a song not yet heard) shows the loading look and never
   // Pause; the player's own start-up cannot be pressed, a loading song can, to stop it.
   const busy = starting || buffering;
+  const nextTip = upcomingTrack ? text('transport.nextTitle', { title: songTitle(upcomingTrack.title, upcomingTrack.altTitle) }) : text('transport.nextShort');
   const play = (
     <button type="button" className={busy ? 'primary music-play-btn loading' : 'primary music-play-btn'} onClick={togglePlay}
-      disabled={starting} aria-label={busy ? 'Starting…' : isPlaying ? 'Pause' : 'Play'} title={buffering && !starting ? 'Starting… Press to stop' : undefined}>
+      disabled={starting} aria-label={text(busy ? 'transport.starting' : isPlaying ? 'transport.pause' : 'transport.play')} title={buffering && !starting ? text('transport.startingStop') : undefined}>
       <TransportIcon name={busy ? 'loading' : isPlaying ? 'pause' : 'play'} />
     </button>
   );
   const favorite = (
     <button type="button" className="filter-chip btn-icon music-fav-btn music-song-favorite music-transport-fav-phone" disabled={!videoId} aria-pressed={isFav}
-      aria-label="Favourite" title={isFav ? 'Unfavourite' : 'Favourite'} onClick={() => videoId && toggleFavorite(videoId)}><TransportIcon name="heart" /></button>
+      aria-label={text('action.favourite')} title={text(isFav ? 'action.unfavourite' : 'action.favourite')} onClick={() => videoId && toggleFavorite(videoId)}><TransportIcon name="heart" /></button>
   );
   const queueLink = (
     <Link id="music-transport-queue" aria-haspopup="dialog"
@@ -136,27 +140,27 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
     </Link>
   );
 
-  const shuffleButton = <button type="button" className="filter-chip music-shuffle-btn" onClick={toggleShuffle} aria-pressed={shuffle} aria-label="Shuffle" title="Shuffle"><TransportIcon name="shuffle" /></button>;
+  const shuffleButton = <button type="button" className="filter-chip music-shuffle-btn" onClick={toggleShuffle} aria-pressed={shuffle} aria-label={text('transport.shuffle')} title={text('transport.shuffle')}><TransportIcon name="shuffle" /></button>;
   const repeatButton = <button type="button" className="filter-chip music-repeat-btn" onClick={cycleRepeat} aria-pressed={repeatMode !== 'off'}
-            aria-label={`Repeat: ${repeatMode}`} title={`Repeat: ${repeatMode}`}><TransportIcon name="repeat" />{repeatMode === 'one' && <span className="music-repeat-one-badge">1</span>}</button>;
+            aria-label={text(`transport.repeat.${repeatMode}`)} title={text(`transport.repeat.${repeatMode}`)}><TransportIcon name="repeat" />{repeatMode === 'one' && <span className="music-repeat-one-badge">1</span>}</button>;
   const blockButton = <button type="button" className="ghost filter-chip btn-icon music-dislike-btn" disabled={!videoId} aria-pressed={Boolean(videoId) && noAutoplay.has(videoId)}
-    aria-label="Don't autoplay this song" title={videoId && noAutoplay.has(videoId) ? 'Let autoplay play it' : "Don't autoplay"}
+    aria-label={text('transport.noAutoplaySong')} title={text(videoId && noAutoplay.has(videoId) ? 'action.letAutoplay' : 'action.noAutoplay')}
     onClick={() => videoId && toggleNoAutoplay(videoId)}><TransportIcon name="noAutoplay" /></button>;
   const safeButton = <button type="button" className="filter-chip btn-icon music-stream-safe-btn" onClick={() => setExcludeCopyrighted(!excludeCopyrighted)}
-    aria-pressed={excludeCopyrighted} aria-label="Stream-safe: hide copyrighted songs" title="Stream-safe"><TransportIcon name="streamSafe" /></button>;
+    aria-pressed={excludeCopyrighted} aria-label={text('transport.streamSafeLabel')} title={text('transport.streamSafe')}><TransportIcon name="streamSafe" /></button>;
   if (!visible) return null;
   return (
-    <div ref={barRef} className="music-player-bottombar" role="region" aria-label="Player" data-minimizable={!onMusicPage || undefined} data-empty={!videoId || undefined}
+    <div ref={barRef} className="music-player-bottombar" role="region" aria-label={text('transport.region')} data-minimizable={!onMusicPage || undefined} data-empty={!videoId || undefined}
       onKeyDown={event => {
         if (onMusicPage || event.key !== 'Escape' || event.defaultPrevented || panelOpen || (event.target as Element).closest('[role="dialog"]')) return;
         event.stopPropagation(); minimizeMusicPlayer();
       }}>
       <div className="music-transport-notice" role="status">
         {notice && <>
-          <span>{notice.text}</span>
+          <span>{text(`notice.${notice.key}`, { ...notice.params, title: notice.params?.title ?? text('player.thisSong') })}</span>
           {notice.playback ? null : notice.undo
-            ? <button type="button" className="ghost btn-sm" onClick={() => { undoClearQueue(); }}>Undo</button>
-            : !panelOpen && <Link href={queuePanelHref(router)} shallow scroll={false} prefetch={false} className="ghost btn-sm" onClick={dismissNotice}>View queue</Link>}
+            ? <button type="button" className="ghost btn-sm" onClick={() => { undoClearQueue(); }}>{text('notice.undo')}</button>
+            : !panelOpen && <Link href={queuePanelHref(router)} shallow scroll={false} prefetch={false} className="ghost btn-sm" onClick={dismissNotice}>{text('notice.viewQueue')}</Link>}
         </>}
       </div>
       <EventMusicNowPlaying />
@@ -164,8 +168,8 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
         {wide && favorite}
         {wide && blockButton}
         {showLyrics && (!wide && view === 'player' && onToggleLyrics ? <button type="button"
-          className="ghost filter-chip music-list-btn music-lyrics-link" aria-label="Lyrics"
-          title={lyricsExpanded ? 'Collapse lyrics' : 'Expand lyrics'} aria-pressed={Boolean(lyricsExpanded)}
+          className="ghost filter-chip music-list-btn music-lyrics-link" aria-label={text('lyrics.label')}
+          title={text(lyricsExpanded ? 'transport.collapseLyrics' : 'transport.expandLyrics')} aria-pressed={Boolean(lyricsExpanded)}
           aria-expanded={Boolean(lyricsExpanded)} aria-controls="music-lyrics" onClick={onToggleLyrics}><TransportIcon name="lyrics" /></button>
           : <Link href="/music?view=player#music-lyrics" shallow={onFullPlayer}
           onClick={event => {
@@ -173,18 +177,18 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
             const lyrics = document.getElementById('music-lyrics');
             if (lyrics) { event.preventDefault(); lyrics.focus(); lyrics.scrollIntoView({ block: 'center' }); }
           }} prefetch={false}
-          className="ghost filter-chip music-list-btn music-lyrics-link" aria-label="Lyrics" title="Lyrics"><TransportIcon name="lyrics" /></Link>)}
+          className="ghost filter-chip music-list-btn music-lyrics-link" aria-label={text('lyrics.label')} title={text('lyrics.label')}><TransportIcon name="lyrics" /></Link>)}
         {!wide && queueLink}</div>
       <SeekBar className="music-player-bottombar-seek" />
       <div className="music-player-bottombar-controls">
         <div className="music-transport-left music-transport-buttons">
           {!wide && <PlayerMoreMenu />}
         </div>
-        <div className="music-transport-playback music-transport-buttons" aria-label="Playback controls">
+        <div className="music-transport-playback music-transport-buttons" aria-label={text('transport.controls')}>
           {wide && shuffleButton}
-          <button type="button" className="music-prev-btn" onClick={prevTrack} aria-label="Previous track"><TransportIcon name="prev" /></button>
+          <button type="button" className="music-prev-btn" onClick={prevTrack} aria-label={text('transport.previous')}><TransportIcon name="prev" /></button>
           {play}
-          <button type="button" className="music-next-btn" onClick={nextTrack} aria-label="Next track" title={upcomingTrack ? `Next: ${songTitle(upcomingTrack.title, upcomingTrack.altTitle)}` : 'Next'} data-tip={upcomingTrack ? `Next: ${songTitle(upcomingTrack.title, upcomingTrack.altTitle)}` : 'Next'}><TransportIcon name="next" /></button>
+          <button type="button" className="music-next-btn" onClick={nextTrack} aria-label={text('transport.next')} title={nextTip} data-tip={nextTip}><TransportIcon name="next" /></button>
           {wide && repeatButton}
         </div>
         <div className="music-transport-right music-transport-buttons">

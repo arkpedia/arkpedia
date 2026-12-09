@@ -6,6 +6,8 @@ import SongPlaylistPicker from './SongPlaylistPicker';
 import TransportIcon from './TransportIcons';
 import XButton from '@/components/ui/XButton';
 import { songTitle } from '@/lib/music/musicPolish';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 /**
  * Every song list's row: Discover's results, the Library (all songs and favourites), the Queue
@@ -81,6 +83,7 @@ function ActionButton({ label, tip, icon, onClick, pressed, toggleClass = 'music
 }
 
 export default function SongRow({ song, marker, active = false, current = false, queued = false, disabled = false, onPlay, actions = {}, drag, data, detail }: SongRowProps) {
+  const text = useSiteText(MUSIC_TEXT);
   const title = songTitle(song.title, song.altTitle);
   // The second line: artist · album. On a wide screen the album has its own column instead, so
   // the line keeps only what remains.
@@ -104,19 +107,19 @@ export default function SongRow({ song, marker, active = false, current = false,
   const menu = !disabled && (favorite || noAutoplay || playlist || playNow || playNext || addToQueue || remove || reorder);
   return <div className={classes} data-song-id={song.id} {...Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [`data-${key}`, value]))}
     draggable={drag ? !drag.locked : undefined} onDragStart={drag && !drag.locked ? drag.onDragStart : undefined} onDragEnd={drag?.onDragEnd}>
-    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled} title={title} aria-label={disabled ? title : active ? `${title}, playing now` : `Play ${title} now`} onClick={onPlay}>{body}</button>
-    {queued && !active && <span className="music-song-row-badge">Queued</span>}
+    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled} title={title} aria-label={disabled ? title : active ? text('row.playingNow', { title }) : text('row.play', { title })} onClick={onPlay}>{body}</button>
+    {queued && !active && <span className="music-song-row-badge">{text('row.queued')}</span>}
     {menu && <div className="music-song-row-actions music-song-desktop-actions">
-      {playNext && <ActionButton label={`Play next: ${title}`} tip="Play next" icon="playNext" onClick={playNext} />}
-      {addToQueue && <ActionButton label={`Add to queue: ${title}`} tip="Add to queue" icon="addToQueue" onClick={addToQueue} />}
-      {favorite && <ActionButton label={`Favourite: ${title}`} tip={favorite.on ? 'Unfavourite' : 'Favourite'} icon="heart" pressed={favorite.on} onClick={favorite.toggle} />}
-      {noAutoplay && <ActionButton label={`Don't autoplay: ${title}`} tip={noAutoplay.on ? 'Let autoplay play it' : "Don't autoplay"} icon="noAutoplay" pressed={noAutoplay.on} toggleClass="music-song-no-autoplay" onClick={noAutoplay.toggle} />}
+      {playNext && <ActionButton label={text('row.playNext', { title })} tip={text('action.playNext')} icon="playNext" onClick={playNext} />}
+      {addToQueue && <ActionButton label={text('row.addToQueue', { title })} tip={text('action.addToQueue')} icon="addToQueue" onClick={addToQueue} />}
+      {favorite && <ActionButton label={text('row.favourite', { title })} tip={text(favorite.on ? 'action.unfavourite' : 'action.favourite')} icon="heart" pressed={favorite.on} onClick={favorite.toggle} />}
+      {noAutoplay && <ActionButton label={text('row.noAutoplay', { title })} tip={text(noAutoplay.on ? 'action.letAutoplay' : 'action.noAutoplay')} icon="noAutoplay" pressed={noAutoplay.on} toggleClass="music-song-no-autoplay" onClick={noAutoplay.toggle} />}
       {playlist && <SongPlaylistPicker row song={{ id: song.id, title }} />}
       {/* Remove is the site's × (XButton), as every remove/close icon is (tests/browser/x-buttons). */}
-      {remove && <XButton label={`${remove.label}: ${title}`} data-tip={remove.label} onClick={remove.run} />}
+      {remove && <XButton label={text('row.remove', { action: remove.label, title })} data-tip={remove.label} onClick={remove.run} />}
     </div>}
     {menu && <div className="music-song-row-actions music-song-mobile-actions">
-      {favorite && <ActionButton label={`Favourite: ${title}`} tip={favorite.on ? 'Unfavourite' : 'Favourite'} icon="heart" pressed={favorite.on} onClick={favorite.toggle} />}
+      {favorite && <ActionButton label={text('row.favourite', { title })} tip={text(favorite.on ? 'action.unfavourite' : 'action.favourite')} icon="heart" pressed={favorite.on} onClick={favorite.toggle} />}
       <SongActionsMenu song={{ id: song.id, title }} isActive={current || active}
         onPlayNow={playNow} onQueueNext={reorder ? undefined : playNext} onQueueLast={addToQueue}
         canMoveUp={reorder?.canUp} canMoveDown={reorder?.canDown} onMoveUp={reorder?.up} onMoveDown={reorder?.down}
@@ -125,7 +128,7 @@ export default function SongRow({ song, marker, active = false, current = false,
     </div>}
     {drag && (drag.locked
       ? <span className="music-song-row-handle music-song-row-handle-spacer" aria-hidden="true" />
-      : <ReorderHandle className="music-song-row-handle music-queue-drag-handle" aria-label={`Reorder ${title}`} data-tip="Drag to reorder"
+      : <ReorderHandle className="music-song-row-handle music-queue-drag-handle" aria-label={text('row.reorder', { title })} data-tip={text('row.dragToReorder')}
         onPointerDown={drag.onPointerDown} onMoveUp={reorder?.canUp ? reorder.up : undefined} onMoveDown={reorder?.canDown ? reorder.down : undefined} />)}
   </div>;
 }

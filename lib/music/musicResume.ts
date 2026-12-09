@@ -27,10 +27,18 @@ export const MUSIC_RESUME_MAX_AGE_MS = 3 * 60 * 1000;
 
 const REPEAT_MODES = ['off', 'one', 'all'] as const;
 
+/** What a queue's source is, so the page can word it; `name` keeps the English for records without it. */
+export const MUSIC_SOURCE_KINDS = ['library', 'favourites', 'savedPlaylist', 'discover', 'mostLiked'] as const;
+export type MusicSourceKind = typeof MUSIC_SOURCE_KINDS[number];
+
 export interface MusicSource {
   name: string;
   href: string;
   playlistId?: string;
+  /** Set when the name is a site word, not a record: the page words it. */
+  kind?: MusicSourceKind;
+  /** The search typed after a site word, or the chart's source for mostLiked. */
+  detail?: string;
 }
 
 export interface ListeningHistory {
@@ -132,7 +140,9 @@ export function parseMusicResume(raw: string | null): MusicResumeState | null {
   const history = value.history as Partial<ListeningHistory> | undefined;
   return {
     ...(source && typeof source.name === 'string' && typeof source.href === 'string' && /^\/music(?:\/discover)?(?:\?|$)/.test(source.href)
-      ? { source: { name: source.name, href: source.href, ...(typeof source.playlistId === 'string' ? { playlistId: source.playlistId } : {}) } } : {}),
+      ? { source: { name: source.name, href: source.href, ...(typeof source.playlistId === 'string' ? { playlistId: source.playlistId } : {}),
+        ...(MUSIC_SOURCE_KINDS.includes(source.kind as never) ? { kind: source.kind } : {}),
+        ...(typeof source.detail === 'string' && source.detail.length <= 500 ? { detail: source.detail } : {}) } } : {}),
     ...(history && isIdList(history.tracks) && isCount(history.position) && history.position < history.tracks.length
       ? { history: { tracks: history.tracks, position: history.position } } : {}),
     // Optional and only a label: a malformed list is dropped on its own, not the whole record.

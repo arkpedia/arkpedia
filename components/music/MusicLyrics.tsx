@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import type { LyricLine } from '@/lib/music/albumsDataServer';
 import { useMusicPlayback } from '@/lib/music/musicPlayerContext';
 import { formatSeconds } from '@/lib/ui/formatSeconds';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 /**
  * The Now playing view's lyrics (pages/music/index.tsx): the line being sung is marked and kept
@@ -17,6 +19,7 @@ export default function MusicLyrics({ lyrics, loading, shown, playing, expanded 
   shown: boolean;
   expanded?: boolean;
 }) {
+  const text = useSiteText(MUSIC_TEXT);
   const { currentTime, seeking, readPlaybackTime, handleSeekChange, handleSeekCommit } = useMusicPlayback();
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -86,9 +89,9 @@ export default function MusicLyrics({ lyrics, loading, shown, playing, expanded 
   }
 
   return (
-    <div ref={panelRef} id="music-lyrics" className="music-lyrics-scroll" tabIndex={0} role="region" aria-label="Lyrics" onWheel={handleLyricsScroll} onTouchStart={handleLyricsScroll} onKeyDown={event => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) handleLyricsScroll(); }}>
+    <div ref={panelRef} id="music-lyrics" className="music-lyrics-scroll" tabIndex={0} role="region" aria-label={text('lyrics.label')} onWheel={handleLyricsScroll} onTouchStart={handleLyricsScroll} onKeyDown={event => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) handleLyricsScroll(); }}>
       {loading ? (
-        <p className="hint">Loading lyrics…</p>
+        <p className="hint">{text('lyrics.loading')}</p>
       ) : lyrics.length > 0 ? (
         lyrics.map((line, i) => (
           <p
@@ -97,7 +100,7 @@ export default function MusicLyrics({ lyrics, loading, shown, playing, expanded 
             className={i === activeLineIndex ? 'music-lyric-line active' : 'music-lyric-line'}
           >
             {timedLyrics ? <button type="button" className="btn-bare music-lyric-seek"
-              aria-label={`Seek to ${formatSeconds(line.time)}: ${line.text}`}
+              aria-label={text('lyrics.seek', { time: formatSeconds(line.time), line: line.text })}
               aria-current={i === activeLineIndex ? 'true' : undefined}
               onClick={() => { handleSeekChange(line.time); handleSeekCommit(line.time); }}>
               {line.text}
@@ -105,7 +108,7 @@ export default function MusicLyrics({ lyrics, loading, shown, playing, expanded 
           </p>
         ))
       ) : (
-        <p className="hint">Lyrics couldn&apos;t be loaded.</p>
+        <p className="hint">{text('lyrics.failed')}</p>
       )}
     </div>
   );

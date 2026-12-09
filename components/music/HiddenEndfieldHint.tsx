@@ -1,4 +1,6 @@
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 /**
  * What a search found and the Endfield music setting hides (lib/music/songFilter.ts): how many
@@ -7,12 +9,13 @@ import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
  * finding nothing.
  */
 export default function HiddenEndfieldHint({ count, kind = 'song' }: { count: number; kind?: 'song' | 'album' | 'artist' }) {
+  const text = useSiteText(MUSIC_TEXT);
   const { setIncludeEndfield } = useMusicPlayer();
   if (count <= 0) return null;
   return (
     <p className="hint music-hidden-endfield-hint" role="status">
-      {count} Arknights: Endfield {kind}{count === 1 ? '' : 's'} {count === 1 ? 'matches' : 'match'}, hidden while Endfield music is off.{' '}
-      <button type="button" className="ghost btn-sm" onClick={() => setIncludeEndfield(true)}>Include Endfield music</button>
+      {text(`hiddenEndfield.${kind}`, { count })}{' '}
+      <button type="button" className="ghost btn-sm" onClick={() => setIncludeEndfield(true)}>{text('hiddenEndfield.include')}</button>
     </p>
   );
 }

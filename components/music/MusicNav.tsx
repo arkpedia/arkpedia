@@ -8,6 +8,8 @@ import { useAnchoredPopover } from '@/components/ui/useAnchoredPopover';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import TransportIcon from './TransportIcons';
 import { queuePlaybackPositions } from '@/lib/music/musicPolish';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 export type MusicView = 'discover' | 'library' | 'player' | 'queue';
 
@@ -28,10 +30,11 @@ export const MUSIC_VIEW_HREF: Record<MusicView, string> = {
  * address. Shallow links within /music, so the player and its audio carry on untouched.
  */
 export default function MusicNav({ current, children, open, onOpenChange }: { current: MusicView; children?: ReactNode | ((returnFocus: () => void) => ReactNode); open: boolean; onOpenChange: (open: boolean) => void }) {
+  const text = useSiteText(MUSIC_TEXT);
   const router = useRouter();
   const mobile = useMediaQuery('(max-width: 999px)');
   const trigger = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => { trigger.current = document.querySelector<HTMLButtonElement>('[aria-label="Music menu"]'); });
+  useEffect(() => { trigger.current = document.querySelector<HTMLButtonElement>('[data-music-menu]'); });
   useEffect(() => { if (!mobile) onOpenChange(false); }, [mobile, onOpenChange]);
   const { queue, queueIndex, videoId, autoplayVideoId, queued, shuffle, shuffleOrder, shufflePosition, favorites } = useMusicPlayer();
   const panelOpen = isQueuePanelOpen(router);
@@ -42,30 +45,30 @@ export default function MusicNav({ current, children, open, onOpenChange }: { cu
   const upcoming = Math.max(0, order.length - boundary - 1);
   // Count the upcoming sections only; Played earlier stays history during library autoplay.
   const items: { view: MusicView; label: string; count?: number }[] = [
-    { view: 'discover', label: 'Discover' },
-    { view: 'library', label: 'Library' },
-    { view: 'player', label: 'Now playing' },
-    { view: 'queue', label: 'Queue', count: upcoming || undefined },
+    { view: 'discover', label: text('nav.discover') },
+    { view: 'library', label: text('nav.library') },
+    { view: 'player', label: text('nav.player') },
+    { view: 'queue', label: text('nav.queue'), count: upcoming || undefined },
   ];
   const sidebar = (
     <aside className="music-workspace-rail">
-      <span className="music-workspace-label">Sound archive</span>
-      <nav className="music-nav" aria-label="Music" onClick={event => { if ((event.target as HTMLElement).closest('a')) onOpenChange(false); }}>
+      <span className="music-workspace-label">{text('nav.soundArchive')}</span>
+      <nav className="music-nav" aria-label={text('nav.music')} onClick={event => { if ((event.target as HTMLElement).closest('a')) onOpenChange(false); }}>
         {items.map(({ view, label, count }) => (
           <Link key={view} href={view === 'queue' ? queuePanelHref(router) : MUSIC_VIEW_HREF[view]} prefetch={false} shallow={view === 'queue' || (view !== 'discover' && current !== 'discover')} scroll={false}
             className="music-workspace-link" aria-current={(panelOpen ? view === 'queue' : view === current && !favouritesSelected) ? 'page' : undefined}>
             <TransportIcon name={view === 'discover' ? 'note' : view === 'library' ? 'library' : view === 'queue' ? 'queue' : 'nowPlaying'} />
             <span>{label}</span>
-            {count !== undefined && <span className="music-workspace-count"><span className="visually-hidden">, </span>{count}<span className="visually-hidden"> chosen songs next</span></span>}
+            {count !== undefined && <span className="music-workspace-count"><span className="visually-hidden">, </span>{count}<span className="visually-hidden">{text('nav.chosenNext')}</span></span>}
           </Link>
         ))}
         <Link href="/music?view=library&scope=favorites" prefetch={false} shallow={current !== 'discover'} scroll={false}
           className="music-workspace-link" aria-current={favouritesSelected && !panelOpen ? 'page' : undefined}>
-          <TransportIcon name="heart" /><span>Favourites</span>
+          <TransportIcon name="heart" /><span>{text('nav.favourites')}</span>
           <span className="music-workspace-count" aria-hidden="true">{favorites.size || ''}</span>
         </Link>
       </nav>
-      <div className="music-workspace-collection" onClickCapture={event => { if ((event.target as HTMLElement).closest('.music-workspace-link')) onOpenChange(false); }}><span className="music-workspace-label">Your collection</span>{typeof children === 'function' ? children(() => { if (mobile) trigger.current?.focus({ preventScroll: true }); }) : children}</div>
+      <div className="music-workspace-collection" onClickCapture={event => { if ((event.target as HTMLElement).closest('.music-workspace-link')) onOpenChange(false); }}><span className="music-workspace-label">{text('nav.collection')}</span>{typeof children === 'function' ? children(() => { if (mobile) trigger.current?.focus({ preventScroll: true }); }) : children}</div>
     </aside>
   );
   return <>
@@ -76,10 +79,11 @@ export default function MusicNav({ current, children, open, onOpenChange }: { cu
 function MusicDropdown({ open, onOpenChange, trigger, children }: {
   open: boolean; onOpenChange: (open: boolean) => void; trigger: React.RefObject<HTMLButtonElement | null>; children: ReactNode;
 }) {
+  const text = useSiteText(MUSIC_TEXT);
   const { menuRef, menuStyle } = useAnchoredPopover(260, 'end', { open, onOpenChange, buttonRef: trigger, closeOnRouteChange: false });
   useEffect(() => { if (open) menuRef.current?.focus({ preventScroll: true }); }, [open, menuRef]);
   return createPortal(<div ref={menuRef} id="music-navigation-dropdown" className="music-song-playlists-popover music-nav-dropdown" style={menuStyle}
-    hidden={!open} role="dialog" aria-label="Music" tabIndex={-1}
+    hidden={!open} role="dialog" aria-label={text('nav.music')} tabIndex={-1}
     onBlur={event => { const next = event.relatedTarget as Node | null; if (next && !event.currentTarget.contains(next) && !trigger.current?.contains(next)) onOpenChange(false); }}>
     {children}
   </div>, document.body);
