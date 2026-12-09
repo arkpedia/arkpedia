@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { SITE_TEXT, siteMessages } from '../../lib/i18n/catalogues';
+import path from 'node:path';
+import { SITE_TEXT, shippedSiteText, siteMessages } from '../../lib/i18n/catalogues';
 import { defineText, formatMessage, messagePlaceholders, parseMessage, sourceHash, translationProblem } from '../../lib/i18n/siteText';
 // @ts-expect-error A plain script: its count is the same one `--write` commits.
 import { countInlineText, COUNT_FILE, inlineText } from '../audits/count-inline-text.mjs';
@@ -191,3 +192,67 @@ test('the database and story pages word a name the code also keeps in English th
   // A credits group without a message would show its English title on a translated page.
   for (const group of CREDIT_GROUPS) assert.equal(INFO_TEXT.messages[`credits.group.${group.id}` as keyof typeof INFO_TEXT.messages], group.title, group.id);
 });
+
+/** The files `file` imports for their values (not `import type`), resolved like the app's build. */
+function valueImports(file: string): string[] {
+  const source = fs.readFileSync(file, 'utf8');
+  const specifiers = [
+    ...[...source.matchAll(/^\s*(?:import|export)\s+(?!type\b)[^;'"]*?\bfrom\s+['"]([^'"]+)['"]/gm)].map(match => match[1]),
+    ...[...source.matchAll(/^\s*import\s+['"]([^'"]+)['"]/gm)].map(match => match[1]),
+    ...[...source.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)].map(match => match[1]),
+  ];
+  return specifiers.flatMap(specifier => {
+    const base = specifier.startsWith('@/') ? specifier.slice(2) : specifier.startsWith('.') ? path.join(path.dirname(file), specifier) : null;
+    if (base === null) return [];
+    const found = ['', '.ts', '.tsx', '.js', '.mjs', '/index.ts', '/index.tsx'].map(end => base + end)
+      .find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+    return found && /\.(tsx?|m?js)$/.test(found) ? [path.normalize(found)] : [];
+  });
+}
+
+/** Every file `from` reaches through value imports, and the path to each. */
+function reach(from: string): Map<string, string[]> {
+  const seen = new Map<string, string[]>([[path.normalize(from), [path.normalize(from)]]]);
+  const queue = [path.normalize(from)];
+  while (queue.length) {
+    const file = queue.shift()!;
+    for (const next of valueImports(file)) {
+      if (seen.has(next)) continue;
+      seen.set(next, [...seen.get(file)!, next]);
+      queue.push(next);
+    }
+  }
+  return seen;
+}
+
+test('no API route imports the catalogues: they read the English the build shipped', () => {
+  // Next compiles API routes apart from pages, so a catalogue an API route reaches is bundled into
+  // the Worker a second time (lib/i18n/shippedSiteText.ts): 0.47 MB on 2026-12-09.
+  const CATALOGUES = path.normalize('lib/i18n/catalogues.ts');
+  // The walk itself finds a known importer, so a clean result below means something.
+  assert.ok(reach('components/dashboard/siteLanguagesDemo.ts').has(CATALOGUES), 'the import walk no longer finds the catalogues from a known importer');
+  const routes: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (/\.(tsx?|m?js)$/.test(entry.name)) routes.push(file);
+    }
+  };
+  walk('pages/api');
+  assert.ok(routes.length > 20, `only ${routes.length} API routes found`);
+  for (const route of routes) {
+    const via = reach(route).get(CATALOGUES);
+    assert.equal(via, undefined, `${route} reaches the catalogues: ${via?.join(' → ')}. Read readSiteText() (lib/i18n/shippedSiteText.ts) instead.`);
+  }
+});
+
+test('the shipped English is the catalogues, and the build writes it', () => {
+  const shipped = shippedSiteText();
+  assert.deepEqual(shipped.messages, siteMessages());
+  assert.deepEqual(shipped.features.map(({ feature }) => feature), SITE_TEXT.map(({ feature }) => feature));
+  const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts as Record<string, string>;
+  assert.match(scripts['generate:public'], /npx tsx scripts\/build\/build-site-text\.ts/);
+  assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_site-text/'));
+});
+

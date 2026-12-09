@@ -1,6 +1,6 @@
 import { completeNavigation, type NavigationLayout } from '@/lib/nav/navigationSettings';
 import { navGroupKey, navItemKey } from '@/lib/nav/strings';
-import { siteMessages, type SiteMessage } from './catalogues';
+import type { SiteMessage } from './catalogues';
 import { LANGUAGE_CODE } from './languages';
 import { SOURCE_LANGUAGE, sourceHash, textKey, translationProblem } from './siteText';
 
@@ -74,9 +74,11 @@ export function languageProgress(messages: readonly SiteMessage[], rows: readonl
 export const translatedShare = (progress: LanguageProgress) => (progress.total ? (progress.reviewed + progress.unchecked) / progress.total : 0);
 
 /** The messages as they stand now. A menu name or destination the owner renamed in Menu
- *  layout is the English a translation is held against, not the built-in label. */
-export function effectiveMessages(navigation?: NavigationLayout | null): SiteMessage[] {
-  const messages = siteMessages();
+ *  layout is the English a translation is held against, not the built-in label, and is marked
+ *  `renamed`. `builtIn` is the catalogues' own: siteMessages() where the catalogues are
+ *  imported, readSiteText() in an API route (lib/i18n/shippedSiteText.ts). */
+export function effectiveMessages(builtIn: readonly SiteMessage[], navigation: NavigationLayout | null): SiteMessage[] {
+  const messages = [...builtIn];
   if (!navigation) return messages;
   const layout = completeNavigation(navigation);
   const renamed = new Map<string, string>([
@@ -85,7 +87,7 @@ export function effectiveMessages(navigation?: NavigationLayout | null): SiteMes
   ]);
   return messages.map(message => {
     const english = renamed.get(message.key);
-    return english === undefined || english === message.english ? message : { ...message, english, hash: sourceHash(english) };
+    return english === undefined || english === message.english ? message : { ...message, english, hash: sourceHash(english), renamed: true as const };
   });
 }
 

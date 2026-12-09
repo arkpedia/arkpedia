@@ -1,4 +1,4 @@
-import { SITE_TEXT } from '@/lib/i18n/catalogues';
+import { SITE_TEXT, siteMessages } from '@/lib/i18n/catalogues';
 import inlineText from '@/lib/i18n/inline-text-count.json';
 import { aiFillCount, applyEdits, effectiveMessages, languageRows, languageSummary, plannedEdits, plannedImport, validLanguage,
   type IncomingEdit, type LanguageDetail, type LanguagesAnswer, type SiteLanguage, type StoredTranslation, type TranslationEdit } from '@/lib/i18n/languageModel';
@@ -23,7 +23,7 @@ const bundled = async (code: string) => (STARTER_LANGUAGES.includes(code) ? ship
 /** `load` reads one AI translation. A browser spec passes its own, since it runs this store
  *  outside the bundler, where a JSON file is not imported this way. */
 export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<string, string> | undefined> = bundled): (url: URL, init?: RequestInit) => Promise<Response> {
-  const messages = effectiveMessages();
+  const messages = effectiveMessages(siteMessages(), null);
   const hashes = new Map(messages.map(message => [message.key, message.hash]));
   const areas = Object.entries(inlineText.byFolder as Record<string, number>).map(([area, count]) => ({ area, count })).sort((a, b) => b.count - a.count);
   const frame = { available: true, messages: messages.length, inline: inlineText.total, areas, features: SITE_TEXT.map(({ feature, title }) => ({ feature, title })) };

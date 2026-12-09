@@ -132,7 +132,7 @@ test('the store adds, edits and removes a language, and readers are sent only wh
     assert.equal((await readLanguagePack(db, 'ja', ['live']))?.messages['nav:group.database'], 'データベース');
     const renamed = { ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) };
     sqlite.prepare('UPDATE navigation_settings SET layout = ?, revision = 1 WHERE id = 1').run(JSON.stringify(renamed));
-    const current = await currentMessages(db);
+    const current = await currentMessages(db, siteMessages());
     assert.equal(current.find(message => message.key === 'nav:group.database')?.english, 'Archive');
     assert.equal((await readLanguagePack(db, 'ja', ['live']))?.messages['nav:group.database'], undefined);
     assert.equal(languageRows(current, await readTranslations(db, 'ja')).find(row => row.key === 'nav:group.database')?.state, 'outdated');
@@ -192,7 +192,7 @@ test('every shipped AI translation fits its English, and a missing one is only u
   assert.deepEqual(await starterEdits('xx', messages), []);
   assert.equal(await starterLanguagePack('pl', messages), null);
   // A renamed menu is English the shipped text was not made from: it is left for a person.
-  const renamed = effectiveMessages({ ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) });
+  const renamed = effectiveMessages(siteMessages(), { ...defaultNavigation, groups: defaultNavigation.groups.map(group => (group.id === 'database' ? { ...group, label: 'Archive' } : group)) });
   assert.equal(renamed.find(message => message.key === 'nav:group.database')?.hash, sourceHash('Archive'));
   for (const code of STARTER_LANGUAGES) {
     const edits = await starterEdits(code, renamed);

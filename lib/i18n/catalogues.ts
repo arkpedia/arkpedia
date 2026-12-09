@@ -40,6 +40,7 @@ import { WORLD_TEXT } from '@/components/world/strings';
 import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
 import { INFO_TEXT } from '@/components/info/strings';
 import { sourceHash, textKey, type TextCatalogue } from './siteText';
+import type { ShippedSiteText } from './shippedSiteText';
 
 /**
  * Every catalogue on the text layer, in the order Admin lists them. A feature that moves
@@ -54,10 +55,18 @@ export const SITE_TEXT: readonly TextCatalogue[] = [
   GAMES_TEXT, MUSIC_GUESSER_TEXT, SITE_UPDATES_TEXT, SKINS_TEXT, STAGES_TEXT, ENEMIES_TEXT, TECHNIQUES_TEXT, STORY_TEXT,
   WORLD_TEXT, GAME_MODES_TEXT, INFO_TEXT];
 
-export interface SiteMessage { key: string; feature: string; english: string; hash: string }
+/** `renamed`: the owner renamed this menu name or destination in Menu layout, so `english` is
+ *  theirs, not the catalogue's (lib/i18n/languageModel.ts, effectiveMessages). */
+export interface SiteMessage { key: string; feature: string; english: string; hash: string; renamed?: true }
 
 /** The catalogues as one flat list of messages by address. */
 export function siteMessages(catalogues: readonly TextCatalogue[] = SITE_TEXT): SiteMessage[] {
   return catalogues.flatMap(catalogue => Object.entries(catalogue.messages).map(([key, english]) => (
     { key: textKey(catalogue.feature, key), feature: catalogue.feature, english, hash: sourceHash(english) })));
+}
+
+/** What the build ships for the API routes (lib/i18n/shippedSiteText.ts): the messages and
+ *  Admin's feature list, so no API route imports this file. */
+export function shippedSiteText(): ShippedSiteText {
+  return { features: SITE_TEXT.map(({ feature, title }) => ({ feature, title })), messages: siteMessages() };
 }

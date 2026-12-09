@@ -11,6 +11,13 @@ Each language catches up on its own, and nothing waits for a translation.
   `useSiteText(CATALOGUE)`.
   - Messages use `{name}` placeholders and `{count, plural, one {…} other {…}}`.
   - Every catalogue is listed in `SITE_TEXT` (`lib/i18n/catalogues.ts`).
+- **API routes never import the catalogues.** Next compiles API routes apart from pages, so an
+  imported catalogue lands in the Worker bundle twice. A route reads the English with
+  `readSiteText()` (`lib/i18n/shippedSiteText.ts`) instead.
+  - The build writes that file as `public/_site-text/en.json` (`generate:public`).
+  - In development, run `npx tsx scripts/build/build-site-text.ts` after changing a catalogue,
+    so Admin and the language endpoints see the new English.
+  - `scripts/tests/test-site-text.ts` fails if any route reaches `lib/i18n/catalogues.ts`.
 - **AI translations:** `lib/i18n/starter/<lang>.json`, flat `feature:key` → text.
   - They are served as static files (`_starter-packs/`), never imported into a page.
   - Admin → Languages lays them under a language with "Fill from the AI translation".

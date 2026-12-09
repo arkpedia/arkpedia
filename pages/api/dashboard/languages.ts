@@ -1,24 +1,26 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
-import { SITE_TEXT } from '@/lib/i18n/catalogues';
 import inlineText from '@/lib/i18n/inline-text-count.json';
 import { aiFillCount, LANGUAGE_STATUSES, languageRows, languageSummary, plannedEdits, plannedImport, validLanguage,
   type IncomingEdit, type LanguageDetail, type LanguagesAnswer, type SiteLanguage } from '@/lib/i18n/languageModel';
 import { addLanguage, currentMessages, languagesMissing, readAllTranslations, readLanguage, readLanguages, readTranslations,
   removeLanguage, saveTranslations, updateLanguage } from '@/lib/i18n/languageStore';
+import { readSiteText } from '@/lib/i18n/shippedSiteText';
 import { starterEdits, starterEntries } from '@/lib/i18n/starterPacks';
 import type { D1Database } from '@cloudflare/workers-types';
 
 const areas = Object.entries(inlineText.byFolder as Record<string, number>).map(([area, count]) => ({ area, count })).sort((a, b) => b.count - a.count);
-const frame = { messages: 0, inline: inlineText.total, areas, features: SITE_TEXT.map(({ feature, title }) => ({ feature, title })) };
+const frame = { messages: 0, inline: inlineText.total, areas };
+/** The catalogues' English as shipped (lib/i18n/shippedSiteText.ts): this route never imports them. */
+const messagesNow = async (db: D1Database) => currentMessages(db, (await readSiteText()).messages);
 
 async function list(db: D1Database): Promise<LanguagesAnswer> {
-  const [languages, text, messages] = await Promise.all([readLanguages(db), readAllTranslations(db), currentMessages(db)]);
-  return { ...frame, available: true, messages: messages.length, languages: languages.map(language => languageSummary(language, messages, text.get(language.code) ?? [])) };
+  const [languages, text, messages, { features }] = await Promise.all([readLanguages(db), readAllTranslations(db), messagesNow(db), readSiteText()]);
+  return { ...frame, features, available: true, messages: messages.length, languages: languages.map(language => languageSummary(language, messages, text.get(language.code) ?? [])) };
 }
 
 async function detail(db: D1Database, code: string): Promise<LanguageDetail | null> {
-  const [language, rows, messages] = await Promise.all([readLanguage(db, code), readTranslations(db, code), currentMessages(db)]);
+  const [language, rows, messages] = await Promise.all([readLanguage(db, code), readTranslations(db, code), messagesNow(db)]);
   if (!language) return null;
   return { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows), aiFill: aiFillCount(messages, rows, await starterEntries(code, messages)) };
 }
@@ -50,7 +52,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     if (!acceptDashboardWrite(env, req, res)) return;
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const messages = await currentMessages(db);
+    const messages = await messagesNow(db);
     const hashes = new Map(messages.map(message => [message.key, message.hash]));
 
     if (body.action === 'add') {
@@ -108,7 +110,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: 'Unknown change.' });
   } catch (error) {
     // Before migration 0043 the view explains itself instead of failing.
-    if (languagesMissing(error)) return req.method === 'GET' ? res.json({ ...frame, available: false, languages: [] } satisfies LanguagesAnswer) : res.status(503).json({ error: 'The language tables are not in this database yet.' });
+    if (languagesMissing(error)) return req.method === 'GET' ? res.json({ ...frame, features: (await readSiteText().catch(() => null))?.features ?? [], available: false, languages: [] } satisfies LanguagesAnswer) : res.status(503).json({ error: 'The language tables are not in this database yet.' });
     return res.status(503).json({ error: 'Language storage is unavailable.' });
   }
 }

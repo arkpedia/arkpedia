@@ -1,4 +1,4 @@
-import { siteMessages, type SiteMessage } from './catalogues';
+import type { SiteMessage } from './catalogues';
 import { editProblem, packVersion, type LanguagePack, type TranslationEdit } from './languageModel';
 import { KNOWN_LANGUAGES, STARTER_LANGUAGES } from './languages';
 import { readShippedFile } from '../content/shippedTable';
@@ -23,9 +23,8 @@ export async function starterEdits(code: string, messages: readonly SiteMessage[
   const pack = await starterPack(code);
   if (!pack) return [];
   const known = new Map(messages.map(message => [message.key, message]));
-  const shipped = new Map(siteMessages().map(message => [message.key, message.hash]));
   return Object.entries(pack).map(([key, value]): TranslationEdit => ({ key, value, reviewed: false, origin: 'ai' }))
-    .filter(edit => known.get(edit.key)?.hash === shipped.get(edit.key) && !editProblem(known, edit));
+    .filter(edit => known.has(edit.key) && !known.get(edit.key)!.renamed && !editProblem(known, edit));
 }
 
 /** A starter pack as an import: what "fill what is missing" lays under a language that already
