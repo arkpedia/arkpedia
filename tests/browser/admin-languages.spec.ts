@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { createSiteLanguagesDemo } from '../../components/dashboard/siteLanguagesDemo';
-import { translatedShare, type LanguageProgress, type LanguagesAnswer } from '../../lib/i18n/languageModel';
+import { translatedShare, type LanguageDetail, type LanguageProgress, type LanguagesAnswer } from '../../lib/i18n/languageModel';
 import { adminNotices, expectAdminView, openAdmin } from './admin-shell';
 
 // The Languages view on the real Admin route. Its one endpoint is answered by the sample's
@@ -21,10 +21,15 @@ async function open(page: Page) {
   await expect(page.locator('[data-language="ja"]')).toBeVisible();
   // How far a language is in the store right now. The figures move whenever text joins the
   // layer, so what the view must show is read from the store, never written down here.
-  return async (code: string): Promise<LanguageProgress> => {
+  const progress = async (code: string): Promise<LanguageProgress> => {
     const answer = await (await languages(new URL('http://admin.test/api/dashboard/languages'))).json() as LanguagesAnswer;
     return answer.languages.find(language => language.code === code)!.progress;
   };
+  // How many messages "Fill from the AI translation" would write now. The shipped packs may
+  // lag the English, so a language can lack text no fill can give it yet.
+  progress.fill = async (code: string): Promise<number> =>
+    ((await (await languages(new URL(`http://admin.test/api/dashboard/languages?language=${code}`))).json()) as LanguageDetail).aiFill;
+  return progress;
 }
 // A share as the view prints it (components/dashboard/SiteLanguages.tsx `percent`).
 const percent = (share: number) => `${share > 0 && share < 0.01 ? '<1' : share < 1 && share > 0.99 ? 99 : Math.round(share * 100)}%`;
@@ -38,9 +43,9 @@ const rows = (page: Page) => page.locator('ul[aria-label^="Translation"] > li, u
 test('a language shows how far it is, by state and by part of the site', async ({ page }) => {
   const progress = await open(page);
   const japanese = await progress('ja');
-  expect([japanese.missing, japanese.outdated]).toEqual([0, 0]);
+  expect(japanese.outdated).toBe(0);
   expect(japanese.reviewed).toBeGreaterThan(0);
-  await expect(detail(page, 'ja')).toContainText(/100%\s*translated/);
+  await expect(detail(page, 'ja')).toContainText(translated(japanese));
   await expect(detail(page, 'ja')).toContainText(checked(japanese));
   await card(page, 'Français').click();
   const french = detail(page, 'fr');
@@ -96,19 +101,24 @@ test('what a language still lacks is filled from the AI translation in one actio
   await card(page, 'Français').click();
   const french = detail(page, 'fr');
   const before = await progress('fr');
+  const adds = await progress.fill('fr');
+  expect(adds).toBeGreaterThan(0);
   const fill = french.getByRole('button', { name: 'Fill from the AI translation' });
   await fill.click();
-  await expect.poll(() => adminNotices(page)).toContain(`${before.missing + before.outdated} translations added from the AI translation · French`);
-  await expect(chip(page, 'missing')).toContainText('0');
-  await expect(chip(page, 'outdated')).toContainText('0');
-  await expect(french).toContainText(/100%\s*translated/);
-  // Nothing a person checked was touched, and what was added waits to be checked.
+  await expect.poll(() => adminNotices(page)).toContain(`${adds} translations added from the AI translation · French`);
+  // What the pack does not have yet stays missing; the outdated lines it has are replaced.
   const after = await progress('fr');
-  expect([after.reviewed, after.unchecked]).toEqual([before.reviewed, before.total - before.reviewed]);
+  expect(after.outdated).toBe(0);
+  await expect(chip(page, 'missing')).toContainText(String(after.missing));
+  await expect(chip(page, 'outdated')).toContainText('0');
+  await expect(french).toContainText(translated(after));
+  // Nothing a person checked was touched, and what was added waits to be checked.
+  expect([after.reviewed, after.unchecked]).toEqual([before.reviewed, before.unchecked + adds]);
   await expect(french).toContainText(checked(after));
   // With nothing left to fill the action is not offered.
   await expect(fill).toHaveCount(0);
-  // A fully translated language never showed it.
+  // A language the pack has nothing more for never showed it.
+  expect(await progress.fill('ja')).toBe(0);
   await card(page, '日本語').click();
   await expect(detail(page, 'ja').getByRole('button', { name: 'Fill from the AI translation' })).toHaveCount(0);
 });
@@ -121,18 +131,19 @@ test('a language is added from the AI translation, checked in one go, made live 
   await add.getByRole('option', { name: /^Chinese \(Simplified\)/ }).click();
   await add.getByRole('button', { name: 'Add language', exact: true }).click();
   const chinese = detail(page, 'zh-CN');
-  await expect(chinese).toContainText(/100%\s*translated/);
+  await expect(chinese).toContainText(translated(await progress('zh-CN')));
   await expect(chinese).toContainText(/0%\s*checked/);
   await expect(chinese.getByRole('radio', { name: 'Hidden' })).toHaveAttribute('aria-checked', 'true');
   // Going live with text nobody has read asks first, and says how much.
   await chinese.getByRole('radio', { name: 'Live' }).click();
   const confirm = page.getByRole('dialog', { name: 'Make Chinese (Simplified) live?' });
-  await expect(confirm).toContainText(`${(await progress('zh-CN')).total} strings are translated but not checked by a person`);
+  await expect(confirm).toContainText(`${(await progress('zh-CN')).unchecked} strings are translated but not checked by a person`);
   await confirm.getByRole('button', { name: 'Cancel' }).click();
   await expect(chinese.getByRole('radio', { name: 'Hidden' })).toHaveAttribute('aria-checked', 'true');
   await chinese.getByRole('button', { name: /^Tick all shown as checked/ }).click();
   await chinese.getByRole('button', { name: 'Save translations' }).click();
-  await expect(chinese).toContainText(/100%\s*checked/);
+  await expect.poll(async () => (await progress('zh-CN')).unchecked).toBe(0);
+  await expect(chinese).toContainText(checked(await progress('zh-CN')));
   // Fully checked, it still asks, since every reader is offered it at once; the warning is gone.
   await chinese.getByRole('radio', { name: 'Live' }).click();
   await expect(confirm).toContainText('Every reader will be offered it in Settings at once.');

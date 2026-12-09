@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
 import { SITE_TEXT } from '@/lib/i18n/catalogues';
 import inlineText from '@/lib/i18n/inline-text-count.json';
-import { LANGUAGE_STATUSES, languageRows, languageSummary, plannedEdits, plannedImport, validLanguage,
+import { aiFillCount, LANGUAGE_STATUSES, languageRows, languageSummary, plannedEdits, plannedImport, validLanguage,
   type IncomingEdit, type LanguageDetail, type LanguagesAnswer, type SiteLanguage } from '@/lib/i18n/languageModel';
 import { addLanguage, currentMessages, languagesMissing, readAllTranslations, readLanguage, readLanguages, readTranslations,
   removeLanguage, saveTranslations, updateLanguage } from '@/lib/i18n/languageStore';
@@ -19,7 +19,8 @@ async function list(db: D1Database): Promise<LanguagesAnswer> {
 
 async function detail(db: D1Database, code: string): Promise<LanguageDetail | null> {
   const [language, rows, messages] = await Promise.all([readLanguage(db, code), readTranslations(db, code), currentMessages(db)]);
-  return language ? { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows) } : null;
+  if (!language) return null;
+  return { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows), aiFill: aiFillCount(messages, rows, await starterEntries(code, messages)) };
 }
 
 const MAX_EDITS = 500;
