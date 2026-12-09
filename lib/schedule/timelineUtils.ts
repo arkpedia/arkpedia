@@ -7,7 +7,6 @@ export interface DayCell {
 export interface MonthGrid {
   year: number;
   month: number; // 0-11
-  label: string;
   weeks: DayCell[][];
 }
 
@@ -55,7 +54,6 @@ export function generateMonths(start: Date, count: number): MonthGrid[] {
     months.push({
       year,
       month,
-      label: firstOfMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       weeks,
     });
 

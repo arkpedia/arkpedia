@@ -10,6 +10,9 @@ import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';
 import { packCosmeticPreview, type CosmeticEventExtras, type CosmeticPack, type CosmeticPreview } from '@/lib/events/cosmeticPreviews';
+import { withNodes } from '@/lib/i18n/messageNodes';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 export { packDay } from '@/lib/events/packDay';
 const PackArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
 const EventDormPreview = dynamic(() => import('./EventDormPreview'), { ssr: false });
@@ -28,13 +31,15 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
   onPreviewOpenChange?: (open: boolean) => void;
 }) {
   const [opened, setOpened] = useState<{ image: string; name: string } | null>(null);
+  const text = useSiteText(EVENT_TEXT);
+  const locale = useSiteLocale();
   const copy = (pack: CosmeticPack, source: string) => <>
     {pack.imagePath && pack.artworkLayout !== 'promo' && <Image className="event-pack-card-image" src={pack.imagePath} alt="" width={112} height={84} />}
     <span className="event-pack-card-copy">
       <span className="event-pack-card-name">{pack.name}</span>
-      {pack.start && <span className="event-pack-window">{packDay(pack.start, { region: pack.region })}{pack.end ? ` – ${packDay(pack.end, { exclusiveEnd: true, region: pack.region })}` : ''}</span>}
+      {pack.start && <span className="event-pack-window">{packDay(pack.start, locale, { region: pack.region })}{pack.end ? ` – ${packDay(pack.end, locale, { exclusiveEnd: true, region: pack.region })}` : ''}</span>}
       <span className="event-pack-preview">{pack.contents.slice(0, 2).map(item => `${item.name} ×${item.count.toLocaleString('en-US')}`).join(' · ')}</span>
-      <span className="event-pack-more">{(pack.cosmeticPreview ?? packCosmeticPreview(pack.name, source, pack.contents)) ? 'View contents and preview ↗' : 'View contents ↗'}</span>
+      <span className="event-pack-more">{(pack.cosmeticPreview ?? packCosmeticPreview(pack.name, source, pack.contents)) ? text('packs.viewPreview') : text('packs.view')}</span>
     </span>
   </>;
   return <>
@@ -54,7 +59,7 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
           else offers.push({ image, packs: [pack] });
         }
         return <div key={group.title + group.source} className="event-extras-group">
-          {group.region === 'CN' && <p className="hint"><strong>CN packs</strong> · Global packs have not been announced yet. These are the CN offers, artwork and sale dates; Global availability, contents and prices may differ.</p>}
+          {group.region === 'CN' && <p className="hint"><strong>{text('packs.cn')}</strong>{text('packs.cnNote')}</p>}
           <div className="event-pack-offers">
             {offers.map((offer, index) => {
               const single = !!offer.image && offer.packs.length === 1;
@@ -64,14 +69,14 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
                 return cosmetic ? [cosmetic] : [];
               });
               const art = offer.image && <ContentImg className="event-pack-promo-image" src={offer.image}
-                alt={`Official promotional artwork for ${name}`} width={1560} height={500} />;
+                alt={text('packs.promoAlt', { pack: name })} width={1560} height={500} />;
               return <div key={index} className={single ? 'panel event-pack-offer' : 'event-pack-offer-wide'}>
                 {art && (cosmetics.length === 1
                   ? <HomeCosmeticPreview preview={cosmetics[0]} artwork={art} card onOpenChange={onPreviewOpenChange} />
                   : <button type="button" className="btn-bare event-pack-promo-view" aria-haspopup="dialog"
-                    aria-label={`Enlarge official artwork: ${name}`} onClick={() => setOpened({ image: offer.image!, name })}>
+                    aria-label={text('packs.enlarge', { pack: name })} onClick={() => setOpened({ image: offer.image!, name })}>
                     {art}
-                    <span className="event-pack-art-action" aria-hidden="true">Enlarge ⤢</span>
+                    <span className="event-pack-art-action" aria-hidden="true">{text('packs.enlargeAction')}</span>
                   </button>)}
                 <div className="event-pack-cards">
                   {offer.packs.map(pack => <PackButton key={pack.name} pack={pack} source={group.source} framed={!single}>{copy(pack, group.source)}</PackButton>)}
@@ -79,7 +84,7 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
               </div>;
             })}
           </div>
-          <p className="hint">{group.region === 'CN' ? 'CN pack information' : 'Pack information'}: <a href={group.source} target="_blank" rel="noopener noreferrer">source announcement</a>. Prices differ by region.</p>
+          <p className="hint">{withNodes(params => text(group.region === 'CN' ? 'packs.infoCn' : 'packs.info', params), { source: <a href={group.source} target="_blank" rel="noopener noreferrer">{text('packs.source')}</a> })}</p>
         </div>;
       })}
     </div>
@@ -89,6 +94,7 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
 
 export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furniture']; chibis?: DormOperatorChibi[] }) {
   const [hydrated, setHydrated] = useState(false);
+  const text = useSiteText(EVENT_TEXT);
   useEffect(() => { setHydrated(true); }, []);
   return (
     <div className="event-extras">
@@ -113,7 +119,7 @@ export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furni
                     {set.imagePath ? (
                       <Image
                         src={set.imagePath}
-                        alt={`${set.title} in-game shop artwork`}
+                        alt={text('dorm.shopArt', { title: set.title })}
                         fill
                         sizes="(max-width: 960px) 100vw, 900px"
                         style={{ objectFit: 'cover' }}
@@ -128,9 +134,9 @@ export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furni
             {set.description && <p className="event-furniture-description hint">{set.description}</p>}
             <details className="event-furniture-details">
               <summary className="event-furniture-details-summary">
-                <span className="event-furniture-details-title">Furniture pieces ({set.pieces.length})</span>
+                <span className="event-furniture-details-title">{text('furniture.pieces', { count: set.pieces.length })}</span>
                 <span className="event-furniture-details-meta">
-                  {totalAmbience > 0 && <span>+{totalAmbience.toLocaleString('en-US')} Ambience</span>}
+                  {totalAmbience > 0 && <span>{text('furniture.ambience', { count: totalAmbience.toLocaleString('en-US') })}</span>}
                   <svg className="event-furniture-details-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M6 9l6 6 6-6" />
                   </svg>
@@ -144,7 +150,7 @@ export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furni
                     )}
                     <div className="event-furniture-piece-copy">
                       <span className="event-furniture-piece-name">{piece.name}</span>
-                      <span className="event-furniture-piece-meta">{[piece.obtain, piece.comfort != null ? `+${piece.comfort} Ambience` : null].filter(Boolean).join(' · ')}</span>
+                      <span className="event-furniture-piece-meta">{[piece.obtain, piece.comfort != null ? text('furniture.ambience', { count: piece.comfort }) : null].filter(Boolean).join(' · ')}</span>
                     </div>
                   </li>
                 ))}
@@ -158,13 +164,14 @@ export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furni
 }
 
 export function EventNotices({ notices }: { notices: EventExtras['notices'] }) {
+  const text = useSiteText(EVENT_TEXT);
   return (
     <div className="event-extras">
       {notices.map((notice) => (
         <article key={notice.title + notice.source} className="panel event-notice">
           <h3>{notice.title}</h3>
           {notice.lines.map((line, i) => <p key={i}>{line}</p>)}
-          <p className="hint"><a href={notice.source} target="_blank" rel="noopener noreferrer">Official announcement</a></p>
+          <p className="hint"><a href={notice.source} target="_blank" rel="noopener noreferrer">{text('notice.official')}</a></p>
         </article>
       ))}
     </div>
@@ -219,13 +226,14 @@ const SERVER_LABEL = { jp: 'JP', kr: 'KR' } as const;
 /** A JP or KR board item, in English: the site's own name for what it is about (its event or
  *  banner), never the board's Japanese or Korean title, and an English label for the link. */
 function RegionalBoardItem({ item, server }: { item: EventExtras['board'][number]; server: 'jp' | 'kr' }) {
-  const label = `Official ${SERVER_LABEL[server]} notice`;
+  const text = useSiteText(EVENT_TEXT);
+  const label = text('news.regionalNotice', { server: SERVER_LABEL[server] });
   return (
     <article className="panel event-notice event-news-board-item">
       {item.image && <ContentImg className="event-news-board-art" src={item.image} alt={item.name ?? label} />}
       <h3>{item.name ?? label}</h3>
       <p className="hint">
-        {newsDay(item.shown) ? `Shown from ${newsDay(item.shown)}.` : null}
+        {newsDay(item.shown) ? text('news.shownFrom', { date: newsDay(item.shown)! }) : null}
         {item.source && <>{' '}<a href={item.source} target="_blank" rel="noopener noreferrer">{label}</a></>}
       </p>
     </article>
@@ -244,6 +252,7 @@ function RegionalBoardItem({ item, server }: { item: EventExtras['board'][number
  *  follows (data-own-jp / data-own-kr say which servers have their own). */
 export function EventNews({ news, board }: { news: EventExtras['news']; board: EventExtras['board'] }) {
   // Each announcement once, above its sections: the date it was published and a link to it.
+  const text = useSiteText(EVENT_TEXT);
   const posts = [...new Map(news.map((section) => [section.source, section])).entries()];
   // A release from before the servers were told apart has only Global's, with no server.
   const globalBoard = board.filter((item) => (item.server ?? 'en') === 'en');
@@ -256,28 +265,28 @@ export function EventNews({ news, board }: { news: EventExtras['news']; board: E
         <div key={server} className="event-news-server" data-server={server}>
           {items.length > 0 ? (
             <div className="event-news-post">
-              <p className="hint event-news-from">On the {SERVER_LABEL[server]} in-game notice board.</p>
+              <p className="hint event-news-from">{text('news.regionalBoard', { server: SERVER_LABEL[server] })}</p>
               <div className="event-news-board">
                 {items.map((item) => <RegionalBoardItem key={item.title + item.shown + item.source + item.image} item={item} server={server} />)}
               </div>
             </div>
           ) : (
-            <p className="hint event-news-from">The {SERVER_LABEL[server]} in-game notice board has shown nothing for this event yet. Global&apos;s news follows.</p>
+            <p className="hint event-news-from">{text('news.regionalEmpty', { server: SERVER_LABEL[server] })}</p>
           )}
         </div>
       ))}
       <div className="event-news-server" data-server="en">
         {globalBoard.length > 0 && (
           <div className="event-news-post">
-            <p className="hint event-news-from">On the in-game notice board.</p>
+            <p className="hint event-news-from">{text('news.board')}</p>
             <div className="event-news-board">
               {globalBoard.map((item) => (
                 <article key={item.title + item.image} className="panel event-notice event-news-board-item">
                   {item.image && <ContentImg className="event-news-board-art" src={item.image} alt={item.title} />}
                   <h3>{item.title}</h3>
                   <p className="hint">
-                    {newsDay(item.shown) ? `Shown from ${newsDay(item.shown)}.` : null}
-                    {item.source && <>{' '}<a href={item.source} target="_blank" rel="noopener noreferrer">In-game notice</a></>}
+                    {newsDay(item.shown) ? text('news.shownFrom', { date: newsDay(item.shown)! }) : null}
+                    {item.source && <>{' '}<a href={item.source} target="_blank" rel="noopener noreferrer">{text('news.inGame')}</a></>}
                   </p>
                 </article>
               ))}
@@ -287,8 +296,8 @@ export function EventNews({ news, board }: { news: EventExtras['news']; board: E
         {posts.map(([source, first]) => (
           <div key={source} className="event-news-post">
             <p className="hint event-news-from">
-              {newsDay(first.published) ? `From the official announcement of ${newsDay(first.published)}. ` : 'From the official announcement. '}
-              <a href={source} target="_blank" rel="noopener noreferrer">Read it on arknights.global</a>
+              {newsDay(first.published) ? text('news.fromOn', { date: newsDay(first.published)! }) : text('news.from')}{' '}
+              <a href={source} target="_blank" rel="noopener noreferrer">{text('news.read')}</a>
             </p>
             {first.postArt && <ContentImg className="event-news-art" src={first.postArt} alt="" />}
             {news.filter((section) => section.source === source).map((section) => (
@@ -311,11 +320,12 @@ export interface LoginDetails {
 }
 
 export function EventLoginDays({ details }: { details: LoginDetails }) {
+  const text = useSiteText(EVENT_TEXT);
   return <>
     {details.description && <p className="hint">{details.description}</p>}
     <div className="event-login-days">
       {details.days.map((items, index) => <div key={index} className="panel event-login-day">
-        <h4>Day {index + 1}</h4>
+        <h4>{text('rewards.day', { day: index + 1 })}</h4>
         <div className="event-reward-totals">{items.map(item => <RewardTile key={item.name} {...item} />)}</div>
       </div>)}
     </div>

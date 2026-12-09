@@ -3,6 +3,8 @@ import dynamic from 'next/dynamic';
 import Image from '@/components/content/ContentImage';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 import {
   chibiActivities,
   chibiIdleAnimation,
@@ -126,6 +128,7 @@ export default function EventBannerChibiLounge({
   onStatusChange?: (hint: string | null) => void;
 }) {
   const officialNames = useOfficialRecordNames();
+  const text = useSiteText(EVENT_TEXT);
   const containerRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -273,7 +276,7 @@ export default function EventBannerChibiLounge({
     const anims = animationsRef.current[name] ?? [];
     const tap = chooseChibiTap(anims, false, Math.random, true);
     const isTrust = tap ? tap.activity === 'trust-tap' : Math.random() < 0.5;
-    const nextHint = `${name}: ${isTrust ? 'Trust tap' : 'Tap'}`;
+    const nextHint = text(isTrust ? 'dorm.trustTap' : 'dorm.tap', { operator: officialNames.operatorName(name) });
     setStatusHint(nextHint);
     onStatusChange?.(nextHint);
     if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
@@ -304,7 +307,7 @@ export default function EventBannerChibiLounge({
           : a
       )));
     }, holdMs);
-  }, [clearRevertTimer, onStatusChange]);
+  }, [clearRevertTimer, officialNames, onStatusChange, text]);
 
   if (visibleChibis.length === 0) return null;
 
@@ -313,7 +316,7 @@ export default function EventBannerChibiLounge({
       className={`event-banner-chibi-stage${layout === 'lounge' ? '' : ' is-compact'}`}
       data-many={visibleChibis.length > 3 ? 'true' : undefined}
       role="region"
-      aria-label="Event operator chibis"
+      aria-label={text('chibis.region')}
     >
       <div className="event-banner-chibi-horizon" aria-hidden="true" />
       {visibleChibis.map((op) => {
@@ -342,7 +345,7 @@ export default function EventBannerChibiLounge({
                   type="button"
                   className="btn-bare event-dorm-chibi-fallback"
                   onClick={() => handleTap(op.name)}
-                  aria-label={`${officialNames.operatorName(op.name)} chibi — tap to interact`}
+                  aria-label={text('chibis.label', { operator: officialNames.operatorName(op.name) })}
                 >
                   <Image src={op.iconPath} alt="" width={52} height={52} className={`tier-${op.rarity}`} />
                 </button>
@@ -369,7 +372,7 @@ export default function EventBannerChibiLounge({
               ))}
             </div>
             {layout === 'paired' ? (
-              <span className="event-banner-chibi-label" aria-live="polite">{statusHint ?? 'Tap to interact'}</span>
+              <span className="event-banner-chibi-label" aria-live="polite">{statusHint ?? text('chibis.tap')}</span>
             ) : <span className="event-banner-chibi-label" lang={officialNames.operator(op.name) ? officialNames.lang : undefined}>{officialNames.operatorName(op.name)}</span>}
           </div>
         );
@@ -388,9 +391,9 @@ export default function EventBannerChibiLounge({
   return (
     <div ref={containerRef} className={`event-detail-lineup event-banner-chibis ${className}`.trim()}>
       <h4>
-        Chibis
+        {text('chibis.title')}
         <span className="event-banner-chibis-hint" aria-live="polite">
-          {statusHint ?? 'Tap to interact'}
+          {statusHint ?? text('chibis.tap')}
         </span>
       </h4>
       {stage}

@@ -10,6 +10,18 @@ export const COMMON_TEXT = defineText('common', 'Shared labels', {
   'countdown.days': '{days}d {hours}h {minutes}m',
   'countdown.hours': '{hours}h {minutes}m {seconds}s',
   'countdown.minutes': '{minutes}m {seconds}s',
+  'countdown.short.days': '{days}d {hours}h',
+  'countdown.short.hours': '{hours}h {minutes}m',
+  'countdown.short.daysOnly': '{days}d',
+  'countdown.short.hoursOnly': '{hours}h',
+  'countdown.short.minutes': '{minutes}m',
+  'countdown.short.now': 'Starting now',
+
+  // How sure a date is: shown beside an event's, a banner's or an outfit's dates.
+  'timing.datamined': 'Datamined',
+  'timing.cn-estimate': 'CN-based estimate',
+  'timing.estimated': 'Estimated',
+  'timing.global-fallback': 'Global dates',
 
   'server.en': 'Global',
   'server.jp': 'Japan',

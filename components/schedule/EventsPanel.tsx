@@ -15,6 +15,7 @@ import type { GameServer } from '@/lib/time/servers.mjs';
 import EventStartTimesDialog from './EventStartTimesDialog';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from '@/components/home/strings';
+import { SCHEDULE_TEXT } from './strings';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 
 const SLIDE_INTERVAL_MS = 8000;
@@ -149,6 +150,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
 function BroadcastSlide({group,now,showArtwork}:{group:BroadcastGroup;now:number;showArtwork:boolean}) {
   const broadcast=group.primary;
   const t=useSiteText(HOME_TEXT);
+  const say=useSiteText(SCHEDULE_TEXT);
   return <>
     <a href={broadcast.url} target="_blank" rel="noopener noreferrer" className="front-events-main">
       <div className="front-events-poster-wrap">
@@ -156,7 +158,7 @@ function BroadcastSlide({group,now,showArtwork}:{group:BroadcastGroup;now:number
       </div>
       <div className="front-events-info">
         <span className={broadcast.status==='live'?'badge-live':'badge-upcoming'}>{t(broadcast.status==='live'?'broadcast.live':Date.parse(broadcast.startsAt)<=now?'broadcast.soon':'broadcast.upcoming')}</span>
-        <span className="front-events-name">{broadcast.game==='endfield'?'Endfield':'Arknights'} · {BROADCAST_REGIONS[broadcast.region]} — {broadcast.title} <ExternalLinkIcon /></span>
+        <span className="front-events-name">{say(broadcast.game==='endfield'?'game.endfield':'game.arknights')} · {BROADCAST_REGIONS[broadcast.region]} — {broadcast.title} <ExternalLinkIcon /></span>
         <LocalTime iso={broadcast.startsAt} precision="minute" />
         {broadcast.status==='upcoming'&&Date.parse(broadcast.startsAt)>now&&<CountdownTimer target={new Date(broadcast.startsAt)} label={t('broadcast.startsIn')} />}
       </div>

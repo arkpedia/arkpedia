@@ -1,19 +1,20 @@
 export type EventSectionKey = 'overview' | 'banner' | 'furniture' | 'rewards' | 'skins' | 'packs' | 'news' | 'pvs';
 
-// Events only expose sections with content. Furniture sits directly after Operators.
-export const EVENT_SECTIONS: readonly { key: EventSectionKey; label: string }[] = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'banner', label: 'Operators' },
-  { key: 'furniture', label: 'Furniture' },
-  { key: 'rewards', label: 'Rewards' },
-  { key: 'skins', label: 'Skins' },
-  { key: 'packs', label: 'Packs' },
+// Events only expose sections with content. Furniture sits directly after Operators. Each is
+// named in the reader's language by components/events/strings.ts `section.<key>`.
+export const EVENT_SECTIONS: readonly { key: EventSectionKey }[] = [
+  { key: 'overview' },
+  { key: 'banner' },
+  { key: 'furniture' },
+  { key: 'rewards' },
+  { key: 'skins' },
+  { key: 'packs' },
   /* The rest of the event's official announcement: a Sanity limit raised, a recruitment pool, a
      store's redeemables, a Kernel Locating banner (build-event-rewards.mjs `news`). */
-  { key: 'news', label: 'News' },
+  { key: 'news' },
   /* The event's PVs and the official videos made for it, from official channels
      (YouTube for Global, Bilibili for CN-only events): a thumbnail each until the reader presses play. */
-  { key: 'pvs', label: 'PVs' },
+  { key: 'pvs' },
 ];
 
 const SKINS_SECTION_INDEX = EVENT_SECTIONS.findIndex(({ key }) => key === 'skins');
