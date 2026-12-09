@@ -84,7 +84,7 @@ test('changes are checked before they reach the database', () => {
 test('saves reject stale revisions and readers see only the verdicts that are set', async () => {
   const sqlite = new DatabaseSync(':memory:');
   try {
-    sqlite.exec(readFileSync('migrations/accounts/0042_music_stream_safe.sql', 'utf8'));
+    sqlite.exec(readFileSync('migrations/accounts/0046_music_stream_safe.sql', 'utf8'));
     const statement = (sql: string, values: (string | number | null)[] = []) => ({
       all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
       first: async () => sqlite.prepare(sql).get(...values) ?? null,

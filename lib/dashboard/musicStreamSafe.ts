@@ -3,7 +3,7 @@ import { isStreamSafeVerdict, STREAM_SAFE_NOTE_MAX } from '../music/streamSafeOv
 import { isStoredTrackId } from '../music/trackId';
 
 /**
- * The admin Music tab's Stream-safe verdicts (migrations/accounts/0042_music_stream_safe.sql).
+ * The admin Music tab's Stream-safe verdicts (migrations/accounts/0046_music_stream_safe.sql).
  * Editors read every row with its note; readers get only id -> verdict
  * (pages/api/music/stream-safe.ts). A verdict of null is "follow the built-in rules".
  */

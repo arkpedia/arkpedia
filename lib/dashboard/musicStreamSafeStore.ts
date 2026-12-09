@@ -4,7 +4,7 @@ import { isStreamSafeVerdict } from '../music/streamSafeOverrides';
 import { dashboardDatabase, dashboardEnv } from './access';
 import type { StreamSafeChange, StreamSafeEdit } from './musicStreamSafe';
 
-/* The table behind the admin Music tab (migrations/accounts/0042_music_stream_safe.sql). Server
+/* The table behind the admin Music tab (migrations/accounts/0046_music_stream_safe.sql). Server
    only; the shapes and the request check are in ./musicStreamSafe, which the tab imports. */
 
 type Row = { track_id: string; verdict: string | null; note: string; revision: number; editor: string; updated_at: string };
