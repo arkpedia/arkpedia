@@ -5,6 +5,9 @@ import { markDocument, sameDocument } from './youtube-stub';
 for (const theme of ['dark', 'light']) {
   test(`settings, local profile and history remain accessible without cloud accounts (${theme})`, async ({ page }, info) => {
     await readOnly(page);
+    // A dialog's Close button once handed its click event to AccountActions' close, which threw.
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
     await page.route('**/api/cloud-account', route => route.fulfill({ status: 503, json: { unavailable: true } }));
     await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
     await page.goto('/schedule?past=1');
@@ -31,6 +34,7 @@ for (const theme of ['dark', 'light']) {
     expect(await sameDocument(page)).toBe(true);
     await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
     await expect(settings).toBeFocused();
+    expect(errors).toEqual([]);
     await expect(page).toHaveURL(/schedule\?past=1$/);
     expect(await page.evaluate(() => window.scrollY)).toBe(beforeScroll);
     await settings.click();
