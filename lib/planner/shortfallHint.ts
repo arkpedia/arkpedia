@@ -1,9 +1,10 @@
 import type { Formula } from './craft';
 import type { Source } from './sources';
+import type { Phrase, PlannerKey } from './phrase';
 
 /**
  * The sentence under the planner's shortfall cards (components/planner/ShortfallList.tsx),
- * worked out from what the cards show.
+ * worked out from what the cards show, as a phrase the page words.
  *
  * It said "None of these can be made at the bench, so every one of them is a run or a
  * shop." whenever no short material had a recipe the resolver walks -- which was wrong
@@ -28,21 +29,26 @@ export interface ShortfallHintTools {
   sourceFor: (name: string) => Pick<Source, 'kind'>;
 }
 
-/** LMD, EXP or both still short once no material is. */
+/** LMD, EXP or both still short once no material is: a kind, worded by the page. */
 export type MoneyShort = 'LMD' | 'EXP' | 'LMD and EXP' | null;
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+const MONEY_ONLY: Record<NonNullable<MoneyShort>, PlannerKey> = { LMD: 'hint.onlyLmd', EXP: 'hint.onlyExp', 'LMD and EXP': 'hint.onlyLmdExp' };
+
 /** "a", "a or b", "a, b or c". */
-const either = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}`);
+function either(words: Phrase[]): Phrase {
+  if (words.length === 1) return words[0];
+  if (words.length === 2) return { key: 'hint.either2', params: { a: words[0], b: words[1] } };
+  return { key: 'hint.either3', params: { a: words[0], b: words[1], c: words[2] } };
+}
 
 /** What a run of short materials with no bench recipe comes down to: runs, shops, or
- *  a material the site has no source for (SOURCE_LABELS.unknown, "Elsewhere"). */
-function routes(rows: { name: string }[], tools: ShortfallHintTools, one: boolean): string {
+ *  a material the site has no source for (its card's "Elsewhere"). */
+function routes(rows: { name: string }[], tools: ShortfallHintTools, one: boolean): Phrase {
   const kinds = new Set(rows.map((r) => tools.sourceFor(r.name).kind));
-  const words: string[] = [];
-  if (kinds.has('farm')) words.push(one ? 'a run' : 'runs');
-  if (kinds.has('certificate') || kinds.has('event')) words.push(one ? 'a shop' : 'shops');
-  if (kinds.has('unknown')) words.push('found elsewhere');
+  const words: Phrase[] = [];
+  if (kinds.has('farm')) words.push({ key: one ? 'hint.aRun' : 'hint.runs' });
+  if (kinds.has('certificate') || kinds.has('event')) words.push({ key: one ? 'hint.aShop' : 'hint.shops' });
+  if (kinds.has('unknown')) words.push({ key: 'hint.elsewhere' });
   return either(words);
 }
 
@@ -51,9 +57,9 @@ export function shortfallHint(
   depot: Readonly<Record<string, number>>,
   money: MoneyShort,
   tools: ShortfallHintTools,
-): string {
+): Phrase {
   const total = shortRows.length;
-  if (!total) return `Only ${money ?? 'LMD'} left to cover — no material is short.`;
+  if (!total) return { key: MONEY_ONLY[money ?? 'LMD'] };
 
   const craftable = shortRows.filter((r) => tools.isDeclarable(r.name));
   /* "Craftable but blocked one level down" is the case the expandable recipe exists for,
@@ -65,12 +71,8 @@ export function shortfallHint(
     const runs = Math.max(1, Math.ceil(r.short / Math.max(1, recipe.count)));
     return recipe.costs.some((c) => c.name !== 'LMD' && (depot[c.name] || 0) < c.count * runs);
   });
-  if (blockedDown.length) {
-    return `${blockedDown.length} of the ${total} short ${plural(blockedDown.length, 'is', 'are')} craftable but blocked one level down — open a material to see its recipe.`;
-  }
-  if (craftable.length) {
-    return `${craftable.length} of the ${total} short can be made at the bench right now — open a material to see its recipe.`;
-  }
+  if (blockedDown.length) return { key: 'hint.blockedDown', params: { count: blockedDown.length, total } };
+  if (craftable.length) return { key: 'hint.benchNow', params: { count: craftable.length, total } };
 
   /* Made in the base, by the reader: no stage drops it, and its recipe is one the
      resolver will not walk -- what its card calls "Factory" or "Workshop" (sourceFor
@@ -78,14 +80,13 @@ export function shortfallHint(
   const bench = (r: { name: string }) => ['factory', 'workshop'].includes(tools.sourceFor(r.name).kind);
   const byHand = shortRows.filter(bench);
   const rest = shortRows.filter((r) => !bench(r));
-  if (!byHand.length) {
-    return `None of these can be made at the bench, so every one of them is ${routes(rest, tools, true)}.`;
-  }
-  const rooms = [...new Set(byHand.map((r) => (tools.sourceFor(r.name).kind === 'factory' ? 'Factory' : 'Workshop')))].sort();
-  const where = rooms.map((room) => `the ${room}`).join(' or ');
+  if (!byHand.length) return { key: 'hint.noBench', params: { routes: routes(rest, tools, true) } };
+  const rooms = new Set(byHand.map((r) => tools.sourceFor(r.name).kind));
+  const where: Phrase = { key: rooms.size === 2 ? 'hint.inBoth' : rooms.has('factory') ? 'hint.inFactory' : 'hint.inWorkshop' };
   const n = byHand.length;
-  const lead = n === 1 ? byHand[0].name : n === total ? (n === 2 ? 'Both' : `All ${n}`) : `${n} of the ${total} short`;
-  const made = `${lead} ${plural(n, 'is', 'are')} made in ${where} by ${plural(n, 'a recipe', 'recipes')} the planner will not follow for you — open ${plural(n, 'it', 'one')} to see ${plural(n, 'the recipe', 'its recipe')}.`;
+  const made: Phrase = n === 1 ? { key: 'hint.madeOne', params: { name: byHand[0].name, where } }
+    : n === total ? (n === 2 ? { key: 'hint.madeBoth', params: { where } } : { key: 'hint.madeAll', params: { count: n, where } })
+      : { key: 'hint.madeSome', params: { count: n, total, where } };
   if (!rest.length) return made;
-  return `${made} The other ${rest.length === 1 ? 'one is' : `${rest.length} are`} ${routes(rest, tools, rest.length === 1)}.`;
+  return { key: 'hint.madeAndRest', params: { made, rest: { key: 'hint.rest', params: { count: rest.length, routes: routes(rest, tools, rest.length === 1) } } } };
 }

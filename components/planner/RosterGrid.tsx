@@ -11,6 +11,7 @@ import type { Roster } from '@/lib/planner/roster';
 import SearchInput from '@/components/ui/SearchInput';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
+import { usePlannerText } from './usePlannerText';
 
 /**
  * Every operator, as a face.
@@ -54,10 +55,10 @@ export const NO_FILTERS: RosterFilters = { query: '', className: null, rarity: n
 /** "E2 Lv60 SL7" -- the three axes a face has room for. Masteries and modules
  *  are the editor's to show; here the line says how far along you have told
  *  the site this operator is, which is what you are checking as you scroll. */
-function tileState(roster: Roster, name: string): string | null {
+function tileState(roster: Roster, name: string, t: ReturnType<typeof usePlannerText>['t']): string | null {
   const owned = roster[name];
   if (!owned) return null;
-  return `E${owned.elite} Lv${owned.level} SL${owned.skillLevel}`;
+  return t('roster.state', { elite: owned.elite, level: owned.level, skill: owned.skillLevel });
 }
 
 export function RosterGrid({
@@ -96,6 +97,7 @@ export function RosterGrid({
   onOpen: (name: string, order: string[]) => void;
   searchRef?: React.RefObject<HTMLInputElement | null>;
 }) {
+  const { t } = usePlannerText();
   const { query, className: classFilter, rarity: rarityFilter, owned: ownedFilter } = filters;
   const set = (patch: Partial<RosterFilters>) => onFilters({ ...filters, ...patch });
   const tileRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -149,15 +151,15 @@ export function RosterGrid({
         <SearchInput
           inputRef={searchRef}
           className="wizard-search"
-          label="Search operators"
-          placeholder="Search every operator..."
+          label={t('roster.search')}
+          placeholder={t('roster.searchPlaceholder')}
           value={query}
           onChange={(value) => set({ query: value })}
         />
         {/* Independent filters, each pressed again to let go: .filter-chip with
             aria-pressed, not the primary/ghost pair (--teal-fill is for actions). */}
         <div className="roster-filters">
-          <span className="wizard-filter-group" role="group" aria-label="Class">
+          <span className="wizard-filter-group" role="group" aria-label={t('roster.class')}>
             {classes.map((c) => {
               const icon = getClassIconPath(c);
               return (
@@ -175,7 +177,7 @@ export function RosterGrid({
               );
             })}
           </span>
-          <span className="wizard-filter-group" role="group" aria-label="Rarity">
+          <span className="wizard-filter-group" role="group" aria-label={t('roster.rarity')}>
             {rarities.map((r) => (
               <button
                 type="button"
@@ -189,14 +191,14 @@ export function RosterGrid({
             ))}
           </span>
           {mode === 'roster' ? (
-            <span className="wizard-filter-group" role="group" aria-label="Ownership">
+            <span className="wizard-filter-group" role="group" aria-label={t('roster.ownership')}>
               <button
                 type="button"
                 className="filter-chip"
                 aria-pressed={ownedFilter === 'owned'}
                 onClick={() => set({ owned: ownedFilter === 'owned' ? 'all' : 'owned' })}
               >
-                Owned
+                {t('roster.owned')}
               </button>
               <button
                 type="button"
@@ -204,7 +206,7 @@ export function RosterGrid({
                 aria-pressed={ownedFilter === 'unowned'}
                 onClick={() => set({ owned: ownedFilter === 'unowned' ? 'all' : 'unowned' })}
               >
-                Not owned
+                {t('roster.notOwned')}
               </button>
             </span>
           ) : (
@@ -218,15 +220,15 @@ export function RosterGrid({
               onClick={() => set({ owned: ownedFilter === 'all' ? 'owned' : 'all' })}
             >
               <span aria-hidden="true">{ownedFilter === 'all' ? '\u2713' : '+'}</span>
-              Add a new operator
+              {t('roster.addNew')}
             </button>
           )}
           <span className="hint plan-hint roster-filters-count">
             {/* Derived from the tiles, both halves of it. */}
-            {filtered ? `${shown.length} of ${operators.length} shown · ` : ''}{ownedCount} owned
+            {filtered ? t('roster.countFiltered', { shown: shown.length, count: operators.length, owned: ownedCount }) : t('roster.count', { owned: ownedCount })}
           </span>
           {mode === 'goal' && ownedFilter === 'owned' && (
-            <span className="visually-hidden">Showing only operators you own.</span>
+            <span className="visually-hidden">{t('roster.onlyOwned')}</span>
           )}
         </div>
       </div>
@@ -234,16 +236,15 @@ export function RosterGrid({
       <div className="wizard-body">
         {shown.length === 0 ? (
           <p className="hint plan-hint">
-            {searchLoading ? 'Loading operators…' : query.trim()
-              ? <>Nothing matches &ldquo;{query}&rdquo;{mode === 'goal' && ownedFilter === 'owned' ? ' among the operators you own — press Add a new operator to reach the rest' : ''}.</>
-              : mode === 'goal' && ownedFilter === 'owned'
-                ? 'You have not recorded any operators yet. Press Add a new operator, or fill in Your roster first.'
-                : 'Nothing matches these filters.'}
+            {searchLoading ? t('roster.loading') : query.trim()
+              ? t(mode === 'goal' && ownedFilter === 'owned' ? 'roster.noMatchOwned' : 'roster.noMatch', { query })
+              : t(mode === 'goal' && ownedFilter === 'owned' ? 'roster.noneRecorded' : 'roster.noFilterMatch')}
           </p>
         ) : (
           <div className="roster-tiles">
             {shown.map((op) => {
-              const state = tileState(roster, op.name);
+              const state = tileState(roster, op.name, t);
+              const who = op.cnOnly ? t('roster.tileCn', { name: op.name }) : op.name;
               const planned = inPlan.has(op.name);
               return (
                 <button
@@ -251,8 +252,8 @@ export function RosterGrid({
                   key={op.name}
                   ref={(el) => { if (el) tileRefs.current.set(op.name, el); else tileRefs.current.delete(op.name); }}
                   className={`btn-bare roster-tile${state ? ' owned' : ''}${planned ? ' planned' : ''}`}
-                  aria-label={`${op.name}${op.cnOnly ? ' (CN only)' : ''} — ${state ? `owned, ${state}` : 'not owned'}${planned ? ', in the plan' : ''}`}
-                  title={`${op.name}${op.cnOnly ? ' · CN only' : ''}${planned ? ' · in the plan' : ''}`}
+                  aria-label={t(planned ? 'roster.tilePlanned' : 'roster.tile', { who, status: state ? t('roster.tileOwned', { state }) : t('roster.tileNotOwned') })}
+                  title={op.cnOnly || planned ? t(op.cnOnly && planned ? 'roster.titleCnPlanned' : op.cnOnly ? 'roster.titleCn' : 'roster.titlePlanned', { name: op.name }) : op.name}
                   onClick={() => onOpen(op.name, order)}
                 >
                   <span className="roster-tile-face">
@@ -265,7 +266,7 @@ export function RosterGrid({
                       The dimming carries the state to the eye; the aria-label
                       carries it in words. */}
                   {/* Not on Global yet (plannerOperators): says CN on the line an unowned tile leaves empty. */}
-                  <i>{state ? <PlannerStateLabel label={state} /> : op.cnOnly ? 'CN' : ' '}</i>
+                  <i>{state ? <PlannerStateLabel label={state} /> : op.cnOnly ? t('roster.cn') : ' '}</i>
                 </button>
               );
             })}

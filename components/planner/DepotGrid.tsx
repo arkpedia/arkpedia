@@ -7,6 +7,8 @@ import { matchesSearch } from '@/lib/search/searchNormalize';
 import type { CostGroup } from '@/lib/operators/operatorTypes';
 import type { Depot } from '@/lib/planner/depot';
 import { MaterialIcon } from './MaterialIcon';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { usePlannerText } from './usePlannerText';
 
 /**
  * What you own, and what the plan wants of it.
@@ -25,12 +27,7 @@ import { MaterialIcon } from './MaterialIcon';
 
 export type DepotSort = 'ingame' | 'az' | 'tier' | 'needed';
 
-const SORTS: [DepotSort, string][] = [
-  ['ingame', 'Game order'],
-  ['az', 'A–Z'],
-  ['tier', 'By tier'],
-  ['needed', 'Only what I need'],
-];
+const SORTS: DepotSort[] = ['ingame', 'az', 'tier', 'needed'];
 
 /** Held against wanted, for one material. `need` 0 means the plan never names it. */
 interface Held {
@@ -59,6 +56,7 @@ function DepotTile({
   changed: boolean;
   onChange: (name: string, next: number) => void;
 }) {
+  const { t } = usePlannerText();
   const set = (next: number) => onChange(item.name, Math.max(0, next));
   return (
     <div
@@ -71,7 +69,7 @@ function DepotTile({
            field than a tier-3 material ever will. */
         (item.have >= 100000 || item.need >= 100000 ? ' wide' : '')
       }
-      title={`${item.name} — click to add one, right-click to remove one`}
+      title={t('depot.tileTitle', { name: item.name })}
       onClick={() => set(item.have + 1)}
       /* Without preventDefault the browser's own menu opens over the tile you
          just decremented. */
@@ -84,7 +82,7 @@ function DepotTile({
             The number is what the plan WANTS, not what is missing: the field
             beside it already says what you have, and two subtractions in one
             tile is one too many to do in your head. */}
-        {item.need > 0 && <span className="want">Plan wants {item.need.toLocaleString()}</span>}
+        {item.need > 0 && <span className="want">{t('depot.wants', { count: item.need.toLocaleString() })}</span>}
       </span>
       {/* Clicks inside the stepper stop here: the shoulders have their own
           handlers and the field wants focus, not an increment. Right-click
@@ -100,7 +98,7 @@ function DepotTile({
         <button
           type="button"
           tabIndex={-1}
-          aria-label={`One fewer ${item.name}`}
+          aria-label={t('recipe.fewer', { name: item.name })}
           disabled={item.have <= 0}
           onClick={() => set(item.have - 1)}
         >
@@ -122,7 +120,7 @@ function DepotTile({
         <button
           type="button"
           tabIndex={-1}
-          aria-label={`One more ${item.name}`}
+          aria-label={t('recipe.more', { name: item.name })}
           onClick={() => set(item.have + 1)}
         >
           +
@@ -146,6 +144,7 @@ export function DepotGrid({
   depot: Depot;
   onChange: (name: string, next: number) => void;
 }) {
+  const { t } = usePlannerText();
   const [sort, setSort] = useState<DepotSort>('ingame');
   const [query, setQuery] = useState('');
   /* The game's own depot order, from the release's item sortIds (usePlannerContent). */
@@ -241,27 +240,26 @@ export function DepotGrid({
       <div className="planner-depot-controls">
         <SearchInput
           className="planner-depot-filter"
-          label="Find a material by name"
-          placeholder="Find an item..."
+          label={t('depot.find')}
+          placeholder={t('depot.findPlaceholder')}
           value={query}
           onChange={setQuery}
         />
         {/* Pick one arrangement: the site's SegmentedControl (it was a strip of
             underline .tab buttons with the page's own metrics). */}
         <SegmentedControl<DepotSort>
-          label="Arrange the depot"
+          label={t('depot.arrange')}
           className="planner-depot-views"
           value={sort}
           onChange={setSort}
-          options={SORTS.map(([id, label]) => ({ value: id, label }))}
+          options={SORTS.map((id) => ({ value: id, label: t(`depot.sort.${id}`) }))}
         />
       </div>
 
       <div className="key-hint">
-        <b>Keyboard</b>
+        <b>{t('depot.keyboard')}</b>
         <span>
-          <kbd>Tab</kbd> steps to the next item in the same order &middot; type the number
-          &middot; <kbd>Tab</kbd> again. Leave a box empty and it stays at zero.
+          {withSlots(t('depot.keys', { tab: slot('tab') }), { tab: <kbd>Tab</kbd> })}
         </span>
       </div>
 
@@ -271,7 +269,7 @@ export function DepotGrid({
             <div key={g.tag} className="planner-depot-group open">
               <div className="planner-depot-grouphead">
                 <span className="label-tag planner-depot-grouptag">{g.tag}</span>
-                <span className="hint plan-hint">{g.items.filter((i) => i.have > 0).length} of {g.items.length} held</span>
+                <span className="hint plan-hint">{t('depot.groupHeld', { held: g.items.filter((i) => i.have > 0).length, count: g.items.length })}</span>
               </div>
               <div className="depot-grid">
                 {g.items.map((item) => (
@@ -290,9 +288,7 @@ export function DepotGrid({
 
         {!shown.length && (
           <p className="hint plan-hint">
-            {sort === 'needed'
-              ? 'Nothing is planned yet, so nothing is needed. Add an operator above, or switch to Game order to fill the depot in.'
-              : `Nothing matches “${query}”.`}
+            {sort === 'needed' ? t('depot.nothingNeeded') : t('depot.noMatch', { query })}
           </p>
         )}
         {floor.spacer}

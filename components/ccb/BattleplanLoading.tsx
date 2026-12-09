@@ -18,11 +18,12 @@ export default function BattleplanLoading({
   matrixSummary?: MatrixOverviewSummary | null;
 }) {
   const t = useSiteText(CCB_TEXT);
+  const m = useSiteText(MATRIX_TEXT);
   const { lang } = useContext(SiteTextContext);
   const matrixMode = mode === 'matrix';
-  const loadingText = matrixMode ? MATRIX_TEXT.loading : t('loading');
-  const errorText = matrixMode ? MATRIX_TEXT.loadError : t('loadError');
-  const intro = matrixMode ? MATRIX_TEXT.description : t('description');
+  const loadingText = matrixMode ? m('loading') : t('loading');
+  const errorText = matrixMode ? m('loadError') : t('loadError');
+  const intro = matrixMode ? m('description') : t('description');
 
   return <main className={styles.workspace}>
     <div className={`panel ${styles.loading}`}>
@@ -46,7 +47,7 @@ export default function BattleplanLoading({
           <ul className={styles.list}>
             {matrixSummary.batches.map(batch => (
               <li key={batch.number} className={styles.row}>
-                <strong className={styles.name}>{MATRIX_TEXT.batch(batch.number)}</strong>
+                <strong className={styles.name}>{m('batch', { number: batch.number })}</strong>
                 <span className={styles.meta}>{batch.stages.join(' · ')}</span>
               </li>
             ))}

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { recommendation as scoreRecommendation, combinedRecommendation, ratingPoints, pointLabel, rankByRecommendation, DEFAULT_SELECTOR_PREFERENCES, selectorCoverage as coverage, isSuperMeta as superMeta, type SelectorCandidate } from '../../lib/selectors/scoring';
+import { recommendation as scoreRecommendation, combinedRecommendation, ratingPoints, pointLabel, rankByRecommendation, wordScore, DEFAULT_SELECTOR_PREFERENCES, selectorCoverage as coverage, isSuperMeta as superMeta, type ScoreLine, type SelectorCandidate } from '../../lib/selectors/scoring';
+import { SELECTORS_TEXT } from '../../components/selectors/strings';
+import { formatMessage } from '../../lib/i18n/siteText';
 import { buildSelectorCatalogue, damageTypes, hasTalentReveal, isSelectorCardVisible } from '../../lib/selectors/catalogue';
 import snapshot from '../../data/selector-catalogue.json';
 import { getAllOperators } from '../../lib/operators/operators';
@@ -35,7 +37,7 @@ test('missing author doubles community points without doubling other bonuses', (
   for (const [value, points] of [[6.0,-1.5],[6.3,0],[6.4,.5],[6.7,2],[7.1,4]]) {
     const op = { ...candidate, kukkikaze: null, community: value };
     const score = recommendation(op, [op], null);
-    assert.deepEqual(score.lines[0], { label: 'Community rating ×2 (no Kukkikaze rating)', points });
+    assert.deepEqual(score.lines[0], { kind: 'communityOnly', points });
     assert.equal(score.total, points + .5);
     assert.equal(score.complete, true);
   }
@@ -47,7 +49,7 @@ test('Nasti uses the community-only fallback without filling her author rating',
   const nasti = snapshot.candidates.find(op => op.name === 'Nasti')!;
   assert.equal(nasti.kukkikaze, null);
   const score = recommendation(nasti, snapshot.candidates, null);
-  assert.deepEqual(score.lines[0], { label: 'Community rating ×2 (no Kukkikaze rating)', points: 1.5 });
+  assert.deepEqual(score.lines[0], { kind: 'communityOnly', points: 1.5 });
   assert.equal(score.complete, true);
 });
 test('account coverage defaults use exact six-star roster ownership', () => {
@@ -167,7 +169,7 @@ test('only base-talent invisibility reveal earns one quarter point', () => {
   const reveal = { ...candidate, talentReveal: true };
   const base = recommendation(candidate, [candidate], null);
   assert.equal(recommendation(reveal, [reveal], null).total, base.total + .25);
-  assert.equal(recommendation({ ...reveal, kukkikaze: null }, [reveal], null).lines.find(l => l.label === 'Invisibility reveal talent')?.points, .25);
+  assert.equal(recommendation({ ...reveal, kukkikaze: null }, [reveal], null).lines.find(l => l.kind === 'reveal')?.points, .25);
   assert.deepEqual(buildSelectorCatalogue().candidates.filter(op => op.talentReveal).map(op => op.name).sort(), ['Ines', 'SilverAsh']);
 });
 
@@ -177,10 +179,10 @@ test('personalization overrides coverage without needing an account and never ad
   const manual = { ...DEFAULT_SELECTOR_PREFERENCES, subSkills: true, arts: true, trueDamage: true, gameDestroyer: true, reveal: true };
   const score = recommendation(op, [op], null, manual);
   assert.equal(score.total, base.total + 2.3);
-  assert.equal(score.lines.find(l => l.label.includes('sub priority'))?.points, .3);
-  assert.equal(score.lines.filter(l => l.label === 'Invisibility reveal talent').length, 1);
+  assert.equal(score.lines.find(l => l.kind === 'subSkills')?.points, .3);
+  assert.equal(score.lines.filter(l => l.kind === 'reveal').length, 1);
   assert.equal(recommendation(op, [op], null, { ...manual, reveal: false }).total, score.total - .25);
-  assert.equal(recommendation(op, [op], [op.name]).lines.some(l => l.label === 'Invisibility reveal talent'), false);
+  assert.equal(recommendation(op, [op], [op.name]).lines.some(l => l.kind === 'reveal'), false);
   assert.equal(recommendation(op, [op], [op.name], manual).total, score.total);
   const unknown = { ...candidate, name: 'Unknown', id: 'unknown', kukkikaze: null };
   assert.equal(selectorCoverage([unknown], [unknown.name]).gameDestroyer, null);
@@ -199,7 +201,7 @@ test('explicit super-meta members earn coverage below 7.0 and block coverage whe
     const manual = recommendation(op, snapshot.candidates, null, { ...DEFAULT_SELECTOR_PREFERENCES, gameDestroyer: true });
     assert.equal(manual.total, base.total + 1, name);
     assert.equal(selectorCoverage(snapshot.candidates, [name]).gameDestroyer, false, name);
-    assert.equal(recommendation(op, snapshot.candidates, [name]).lines.some(line => line.label.startsWith('Super-meta coverage')), false, name);
+    assert.equal(recommendation(op, snapshot.candidates, [name]).lines.some(line => line.kind === 'superMeta'), false, name);
   }
   for (const name of ['Eyjafjalla', 'Exusiai', 'Chongyue', 'SilverAsh']) {
     assert.equal(isSuperMeta(snapshot.candidates.find(op => op.name === name)!), false, name);
@@ -255,4 +257,15 @@ test('beginner pool and newcomer pools are complete and sum all three personaliz
     }
     assert.equal(combinedRecommendation(pools[0].operators, { ...scores, Ascalon: { ...scores.Ascalon, complete: false } }).complete, false);
   }
+});
+test('score breakdown lines word as before in English', () => {
+  const word = (line: ScoreLine) => formatMessage(SELECTORS_TEXT.messages[`line.${line.kind}`], { count: line.count ?? 0 }, 'en');
+  const op = { ...candidate, kukkikaze: null, community: 6.7, mainSkills: 2, subSkills: 1, talentReveal: true, arts: true, trueDamage: true, isModule: true, raModule: true };
+  const score = wordScore(recommendation(op, [op], [], { ...DEFAULT_SELECTOR_PREFERENCES, likesIS: true, likesRA: true }), word);
+  assert.deepEqual(score.lines.map(line => line.label), ['Community rating ×2 (no Kukkikaze rating)', '2 main priority skills', '1 sub priority skill',
+    'Integrated Strategies module', 'Reclamation Algorithm module', 'Invisibility reveal talent', 'Arts coverage: lacking Arts dealers', 'True damage coverage: lacking True damage dealers']);
+  assert.equal(word({ kind: 'mainSkills', count: 1, points: .5 }), '1 main priority skill');
+  assert.equal(word({ kind: 'subSkills', count: 0, points: 0 }), '0 sub priority skills');
+  assert.equal(word({ kind: 'kukkikazeOnly', points: 0 }), 'Kukkikaze rating ×2 (no community rating)');
+  assert.equal(word({ kind: 'superMeta', points: 1 }), 'Super-meta coverage: lacking a super-meta operator');
 });

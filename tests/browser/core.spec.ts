@@ -300,7 +300,7 @@ test('operator search and planner entry are usable', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-// OPERA_POPOUT_NOTICE in components/recruitment/RecruitmentTool.tsx.
+// window.opera in components/recruitment/strings.ts (RECRUITMENT_TEXT).
 const OPERA_NOTICE = 'Opera GX pop-outs do not stay on top of other windows. Use another browser for Always on Top.';
 
 test('Opera GX without Document PiP opens a regular recruitment window and says it will not stay on top', async ({ page }, testInfo) => {
