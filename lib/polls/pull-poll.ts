@@ -86,7 +86,8 @@ export function setBannerChoice(ballot: Ballot, banner: PollBanner, choice: stri
   return constrainOwned({ ...ballot, [banner.id]: Object.fromEntries((banner.operators.length?banner.operators:[BANNER_INTENT]).map(name => [name, choice==='pull'?pullWant(banner,name):want])) },owned);
 }
 export type Stamp = 'pull'|'maybe'|'skip'|'owned'|'custom'|'dolphin'|'whale'|'levi';
-export const STAMP_LABELS:Record<Stamp,string>={pull:'Pulling!',maybe:'Tempted…',skip:'Skipped',owned:'Owned',custom:'Picky',dolphin:'Dolphin',whale:'Whale!',levi:'Leviathan!!'};
+/** Every stamp, in the order the share image reads their styles. The page words each one (POLLS_TEXT `stamp.*`). */
+export const STAMPS:readonly Stamp[]=['pull','maybe','skip','owned','custom','dolphin','whale','levi'];
 export function stampKey(choices:Record<string,Want>|undefined,banner:PollBanner,portraits:Record<string,PollPortrait>,owned:OwnedPotentials={}):Stamp|''{
   const verdict=bannerChoice(choices,banner,owned);if(!verdict)return '';
   if(pullIntent(choices)==='maybe')return 'maybe';
@@ -100,9 +101,11 @@ export function stampKey(choices:Record<string,Want>|undefined,banner:PollBanner
   }
   return tier===3?'levi':tier===2?'whale':tier===1?'dolphin':verdict as Stamp;
 }
-export function walletMood(ballot:Ballot,owned:OwnedPotentials={}):string{
+export type WalletMood='untouched'|'fine'|'nervous'|'danger'|'never'|'beached'|'landship';
+/** How heavy a ballot is on the wallet, by the copies it plans beyond those owned. The page words it (POLLS_TEXT `mood.*`). */
+export function walletMood(ballot:Ballot,owned:OwnedPotentials={}):WalletMood{
   const copies=Object.values(ballot).flatMap(Object.entries).reduce((sum,[name,w])=>sum+Math.max(0,w-(owned[name]??0)),0);
-  return copies===0?'Wallet status: untouched':copies<=3?'Wallet status: fine, probably':copies<=7?'Wallet status: nervous':copies<=12?'Wallet status: in danger':copies<=20?'Orundum? Never heard of it':copies<=30?'Wallet status: beached whale':'Selling the landship for pulls';
+  return copies===0?'untouched':copies<=3?'fine':copies<=7?'nervous':copies<=12?'danger':copies<=20?'never':copies<=30?'beached':'landship';
 }
 // Older result snapshots omit the Owned count.
 export interface PollBannerResult {id:string;answers:number;pull:number;maybe:number;skip:number;owned?:number}

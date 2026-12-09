@@ -1,10 +1,9 @@
 {
-  "total": 3747,
+  "total": 3190,
   "byFolder": {
     "components/account": 277,
     "components/account-import": 77,
     "components/base": 130,
-    "components/community": 363,
     "components/dps": 186,
     "components/enemies": 61,
     "components/farming": 1,
@@ -25,6 +24,6 @@
     "components/techniques": 16,
     "components/trends": 148,
     "components/ui": 30,
-    "pages": 1492
+    "pages": 1298
   }
 }

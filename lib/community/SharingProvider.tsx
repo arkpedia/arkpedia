@@ -5,16 +5,21 @@ import { makeFriendFile, shareableRoster } from '@/lib/account/friendFile';
 import { readRoster } from '@/lib/planner/roster';
 import { useAccount, useOtherAccounts } from '@/lib/account/accountStore';
 import { COMMUNITY_OFF, communitySnapshot, type CommunityChoices, type CommunityState } from './model';
+import { SaidError, saidOf, type Said } from '@/lib/i18n/said';
+
+/** Why sharing failed: the server's words, a failed read or write, or no imported game account. */
+type SharingKind = 'updateFailed' | 'readFailed' | 'importFirst';
+export type SharingError = Said<SharingKind>;
 
 interface Sharing {
-  state:CommunityState|null; busy:boolean; error:string;
+  state:CommunityState|null; busy:boolean; error:SharingError|null;
   save:(choices:CommunityChoices)=>Promise<boolean>; stop:()=>Promise<boolean>; refresh:()=>Promise<void>;
 }
 const Context=createContext<Sharing|null>(null);
 export const useCommunitySharing=()=>{const value=useContext(Context);if(!value)throw Error('Missing community sharing provider');return value;};
 export default function SharingProvider({children}:{children:ReactNode}){
   const {remote}=useCloudSync(),account=useAccount(),others=useOtherAccounts(),owner=remote?.user.id??null;
-  const [state,setState]=useState<CommunityState|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [state,setState]=useState<CommunityState|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState<SharingError|null>(null);
   const [loadedFor,setLoadedFor]=useState<string|null>(null);
   const activeState=loadedFor===owner?state:null;
   const accountIdentity=`${owner}:${account?.server}:${account?.profile?.uid}:${account?.importedAt}`;
@@ -23,25 +28,25 @@ export default function SharingProvider({children}:{children:ReactNode}){
   ownerRef.current=owner;current.current=activeState;
   const request=useCallback(async(method:string,body?:unknown)=>{
     const response=await fetch('/api/community/sharing',{method,credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});
-    const data=await response.json();if(!response.ok)throw Error(data.error??'Community sharing could not update.');return data as CommunityState;
+    const data=await response.json();if(!response.ok)throw data.error!=null?Error(data.error):new SaidError('updateFailed','Community sharing could not update.');return data as CommunityState;
   },[]);
   const acceptState=useCallback((data:CommunityState)=>{
     setState(previous=>previous&&previous.revision>data.revision?previous:data);
   },[]);
   const refresh=useCallback(async()=>{
     const identity=ownerRef.current;if(!identity)return;
-    try{const data=await request('GET');if(ownerRef.current===identity){acceptState(data);setLoadedFor(identity);setError('');}}
-    catch(e){if(ownerRef.current===identity)setError(e instanceof Error?e.message:'Could not read community choices.');}
+    try{const data=await request('GET');if(ownerRef.current===identity){acceptState(data);setLoadedFor(identity);setError(null);}}
+    catch(e){if(ownerRef.current===identity)setError(saidOf<SharingKind>(e,'readFailed'));}
   },[request,acceptState]);
-  useEffect(()=>{setState(null);setLoadedFor(null);setError('');seen.current='';void refresh();},[owner,refresh]);
+  useEffect(()=>{setState(null);setLoadedFor(null);setError(null);seen.current='';void refresh();},[owner,refresh]);
   useEffect(()=>{const focus=()=>void refresh();window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus);},[refresh]);
   async function write(choices:CommunityChoices,action:'consent'|'refresh'='consent'){
     const identity=ownerRef.current,previous=current.current,capture=accountIdentity;
     if(!identity||!previous||inflight.current)return false;
     const off=!choices.stats&&!choices.shareTag&&!choices.openRequests&&!choices.allowFollowing&&!choices.profileLink;
     const withdrawing=Object.entries(choices).every(([key,value])=>!value||previous[key as keyof CommunityChoices])&&Object.entries(choices).some(([key,value])=>!value&&previous[key as keyof CommunityChoices]);
-    if(!off&&!account&&!withdrawing){setError('Import your game account before sharing.');return false;}
-    inflight.current=true;setBusy(true);setError('');
+    if(!off&&!account&&!withdrawing){setError({kind:'importFirst'});return false;}
+    inflight.current=true;setBusy(true);setError(null);
     try{
       const publishProfile=account&&choices.profileLink&&!withdrawing&&(action==='consent'||choices.profileAutoUpdate)&&
         (!previous.profileLink||account.importedAt!==previous.profileImportedAt);
@@ -54,7 +59,7 @@ export default function SharingProvider({children}:{children:ReactNode}){
       // The saved choices still apply to the signed-in owner if another import arrived during the write.
       acceptState(data);
       return importedIdentity.current===capture;
-    }catch(e){if(ownerRef.current===identity)setError(e instanceof Error?e.message:'Community sharing could not update.');return false;}
+    }catch(e){if(ownerRef.current===identity)setError(saidOf<SharingKind>(e,'updateFailed'));return false;}
     finally{inflight.current=false;setBusy(false);}
   }
   // An import can refresh an existing opt-in, never create consent or change game identity.

@@ -7,6 +7,9 @@ import Image, { ApplicationImage, ContentArt } from '@/components/content/Conten
 import InfoPopover from '@/components/ui/InfoPopover';
 import dynamic from 'next/dynamic';
 import type { ChibiModel } from '@/lib/operators/chibi';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { withNodes } from '@/lib/i18n/messageNodes';
+import { COMMUNITY_TEXT } from '@/components/community/strings';
 const DesktopChibisArt = dynamic(() => import('@/components/community/DesktopChibisArt'), { ssr: false });
 
 
@@ -15,15 +18,16 @@ interface CommunityProject { id: string; category: string; name: string; descrip
 
 export default function CommunityProjectsPage({ chibis }: { chibis: { name: string; model: ChibiModel }[] }) {
   const record = useReleaseTable<{ projects: CommunityProject[] }>('community-projects');
+  const text = useSiteText(COMMUNITY_TEXT);
   const projects = record.projects.map(project => ({ ...project, href: project.href ?? project.wiki!, platform: project.platform ?? new URL(project.wiki!).hostname }));
   return <>
-    <PageMeta title="Community projects" description="Fan-made Arknights tools, wikis, games, story readers and desktop companions." path="/community/projects" />
-    <PageHeader eyebrow="Rhodes Island // Community projects" title="Community projects" sub={<>Tools, wikis, games and more from the Arknights community. <InfoPopover label="About community projects"><p>These independent fan projects are maintained by their own creators. External sites and downloads have their own privacy information, terms and support.</p></InfoPopover></>} />
+    <PageMeta title={text('projects.metaTitle')} description={text('projects.metaDescription')} path="/community/projects" />
+    <PageHeader eyebrow={text('projects.eyebrow')} title={text('projects.title')} sub={<>{text('projects.sub')} <InfoPopover label={text('projects.aboutLabel')}><p>{text('projects.about')}</p></InfoPopover></>} />
     <main>
       <div className="community-projects-grid">
         {projects.map(project => <article className="panel community-project" key={project.id} aria-labelledby={`project-${project.id}`}>
           {(project.id === 'chibis' || project.mark || project.art || project.logo) && <a href={project.href} target="_blank" rel="noopener noreferrer" className={`community-project-art community-project-art-${project.id}`} aria-label={project.action}>
-            {project.logo ? <ApplicationImage className="community-project-logo" asset={{ repository: 'arkpedia-image-assets', revision: PROJECT_ART.revision, path: project.logo }} width={640} height={400} alt="" sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw" /> : project.mark ? <span className="community-project-game" aria-hidden="true"><ContentArt src={project.mark} className="community-project-game-mark" /><span>Stronghold<br />Protocol</span></span> : project.art ? <Image src={project.art} alt="" width={640} height={400} sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw" />
+            {project.logo ? <ApplicationImage className="community-project-logo" asset={{ repository: 'arkpedia-image-assets', revision: PROJECT_ART.revision, path: project.logo }} width={640} height={400} alt="" sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw" /> : project.mark ? <span className="community-project-game" aria-hidden="true"><ContentArt src={project.mark} className="community-project-game-mark" /><span>{withNodes(params => text('projects.strongholdMark', params), { lineBreak: <br /> })}</span></span> : project.art ? <Image src={project.art} alt="" width={640} height={400} sizes="(max-width: 720px) 100vw, (max-width: 1100px) 50vw, 33vw" />
               : <DesktopChibisArt models={chibis} />}
           </a>}
           <div className="community-project-copy">
@@ -33,7 +37,7 @@ export default function CommunityProjectsPage({ chibis }: { chibis: { name: stri
             <span className="community-project-platform">{project.platform}</span>
             <div className="community-project-actions">
               <a className="primary btn-sm" href={project.href} target="_blank" rel="noopener noreferrer">{project.action} ↗</a>
-              {project.source && <a className="ghost btn-sm" href={project.source} target="_blank" rel="noopener noreferrer">GitHub ↗</a>}
+              {project.source && <a className="ghost btn-sm" href={project.source} target="_blank" rel="noopener noreferrer">{text('projects.source')}</a>}
             </div>
           </div>
         </article>)}

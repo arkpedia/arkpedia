@@ -26,6 +26,13 @@ import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTabl
 import type { FriendOperator } from '@/lib/account/friendCatalogue';
 import styles from '@/components/community/Community.module.css';
 import SupportAvailability from '@/components/community/SupportAvailability';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { COMMUNITY_TEXT } from '@/components/community/strings';
+import { useNoticeText, type Notice } from '@/components/community/notice';
+
+type CommunityNotice = Notice<keyof typeof COMMUNITY_TEXT.messages>;
 
 interface Props {operators:FriendOperator[]}
 export default function SupportUnits({operators}:Props){
@@ -33,11 +40,12 @@ export default function SupportUnits({operators}:Props){
   const [tag,setTag]=useQueryState('tag');
   const [minLevel,setMinLevel]=useQueryState('minLevel','1'),[maxLevel,setMaxLevel]=useQueryState('maxLevel','90');
   const router=useRouter();
+  const text=useSiteText(COMMUNITY_TEXT),common=useSiteText(COMMON_TEXT),say=useNoticeText(COMMUNITY_TEXT),names=useOfficialRecordNames();
   const [filtersReady,setFiltersReady]=useState(false);
   // Query hooks apply URL filters in an effect. Fetch only after that render, so
   // a fast default response cannot expose an unfiltered support before hydration.
   useEffect(()=>{if(router.isReady)setFiltersReady(true);},[router.isReady]);
-  const [rows,setRows]=useState<SupportPlayer[]>([]),[next,setNext]=useState<number|null>(null),[cursor,setCursor]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[retry,setRetry]=useState(0),[copied,setCopied]=useState('');
+  const [rows,setRows]=useState<SupportPlayer[]>([]),[next,setNext]=useState<number|null>(null),[cursor,setCursor]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState<CommunityNotice|null>(null),[retry,setRetry]=useState(0),[copied,setCopied]=useState<CommunityNotice|null>(null);
   const [preview,setPreview]=useState<SupportPlayer|null>(null);
   const closePreview=useCallback(()=>setPreview(null),[]);
   const map=useReleaseTable<GameAccountMap>('game-account-map');
@@ -51,57 +59,57 @@ export default function SupportUnits({operators}:Props){
   useEffect(()=>{
     if(!filtersReady)return;
     const controller=new AbortController();
-    if(query.trim()&&!selected){setBusy(false);setRows([]);setError('Choose an operator from the suggestions.');setNext(null);return;}
-    if(!minLevel||!maxLevel||!Number.isInteger(Number(minLevel))||!Number.isInteger(Number(maxLevel))||Number(minLevel)<1||Number(maxLevel)>90||Number(minLevel)>Number(maxLevel)){setBusy(false);setRows([]);setNext(null);setError('Choose a level range from 1 to 90, with minimum no higher than maximum.');return;}
-    setBusy(true);setError('');
-    const timer=setTimeout(()=>{void fetch(`/api/community/supports?${filters}&cursor=${cursor}`,{signal:controller.signal,cache:'no-store'}).then(async response=>{const body=await response.json();if(!response.ok)throw Error(body.error);if(controller.signal.aborted)return;setRows(previous=>cursor?[...previous,...body.listings]:body.listings);setNext(body.next);}).catch(e=>{if(!controller.signal.aborted){setRows([]);setNext(null);setError(e.message??'Support listings could not load.');}}).finally(()=>{if(!controller.signal.aborted)setBusy(false);});},250);
+    if(query.trim()&&!selected){setBusy(false);setRows([]);setError({key:'supports.chooseOperator'});setNext(null);return;}
+    if(!minLevel||!maxLevel||!Number.isInteger(Number(minLevel))||!Number.isInteger(Number(maxLevel))||Number(minLevel)<1||Number(maxLevel)>90||Number(minLevel)>Number(maxLevel)){setBusy(false);setRows([]);setNext(null);setError({key:'supports.levelRange'});return;}
+    setBusy(true);setError(null);
+    const timer=setTimeout(()=>{void fetch(`/api/community/supports?${filters}&cursor=${cursor}`,{signal:controller.signal,cache:'no-store'}).then(async response=>{const body=await response.json();if(!response.ok)throw Error(body.error);if(controller.signal.aborted)return;setRows(previous=>cursor?[...previous,...body.listings]:body.listings);setNext(body.next);}).catch(e=>{if(!controller.signal.aborted){setRows([]);setNext(null);const message=e?.message;setError(message==null?{key:'supports.loadFailed'}:message?{text:message}:null);}}).finally(()=>{if(!controller.signal.aborted)setBusy(false);});},250);
     return()=>{clearTimeout(timer);controller.abort();};
   },[filtersReady,filters,cursor,retry,query,selected,minLevel,maxLevel]);
   const reset=()=>{hold.capture();setQuery('');setTag('');setServer('en');setElite('');setSkill('');setMastery('');setMinLevel('1');setMaxLevel('90');};
-  const active=[...Object.entries({server:server!=='en'?SERVERS[server as keyof typeof SERVERS]?.label:'',elite:elite!==''?`E${elite}`:'',skill:skill?`Skill ${skill}`:'',mastery:mastery!==''?`M${mastery}`:'',levels:minLevel!=='1'||maxLevel!=='90'?`Level ${minLevel}–${maxLevel}`:''})].filter(([,v])=>v).map(([key,label])=>({key,label,remove:()=>{hold.capture();if(key==='operator')setQuery('');if(key==='server')setServer('en');if(key==='elite')setElite('');if(key==='skill')setSkill('');if(key==='mastery')setMastery('');if(key==='levels'){setMinLevel('1');setMaxLevel('90');}}}));
+  const active=[...Object.entries({server:server!=='en'&&Object.hasOwn(SERVERS,server)?common(`server.${server as keyof typeof SERVERS}`):'',elite:elite!==''?text('supports.tag.elite',{level:elite}):'',skill:skill?text('supports.tag.skill',{number:skill}):'',mastery:mastery!==''?text('supports.tag.mastery',{rank:mastery}):'',levels:minLevel!=='1'||maxLevel!=='90'?text('supports.tag.levels',{min:minLevel,max:maxLevel}):''})].filter(([,v])=>v).map(([key,label])=>({key,label,remove:()=>{hold.capture();if(key==='operator')setQuery('');if(key==='server')setServer('en');if(key==='elite')setElite('');if(key==='skill')setSkill('');if(key==='mastery')setMastery('');if(key==='levels'){setMinLevel('1');setMaxLevel('90');}}}));
   return <>
-    <PageMeta title="Find support units" description="Find opted-in players with equipped support units and open friend slots." path="/community/support-units" noindex />
-    <PageHeader eyebrow="Rhodes Island // Community" title="Find support units" sub="Equipped supports from players accepting friend requests."
+    <PageMeta title={text('supports.metaTitle')} description={text('supports.metaDescription')} path="/community/support-units" noindex />
+    <PageHeader eyebrow={text('supports.eyebrow')} title={text('supports.title')} sub={text('supports.sub')}
       stickyActions actions={<div className={`${styles.filters} ${styles.supportToolbar}`}>
-        <div className={styles.supportSearches}><SearchInput label="Operator or in-game tag" value={tag} onChange={value=>{hold.capture();setTag(value);}} placeholder="Search an operator or in-game tag…" suggestions={choices} getKey={op=>op.name} renderSuggestion={op=><span>{op.name}</span>} onPick={op=>{hold.capture();setQuery(op.name);setTag('');}} suggestLabel="Matching support operators" />
+        <div className={styles.supportSearches}><SearchInput label={text('supports.search')} value={tag} onChange={value=>{hold.capture();setTag(value);}} placeholder={text('supports.searchPlaceholder')} suggestions={choices} getKey={op=>op.name} renderSuggestion={op=><span>{names.operatorName(op.name)}</span>} onPick={op=>{hold.capture();setQuery(op.name);setTag('');}} suggestLabel={text('supports.suggestions')} />
         </div>
-        {selected&&<span className="filter-tag">{selected.name}<XButton dense label={`Remove operator: ${selected.name}`} onClick={()=>{hold.capture();setQuery('');}} /></span>}
+        {selected&&<span className="filter-tag">{names.operatorName(selected.name)}<XButton dense label={text('supports.removeOperator',{name:names.operatorName(selected.name)})} onClick={()=>{hold.capture();setQuery('');}} /></span>}
         <FilterSheet controlsClassName={styles.filters} hold={hold} active={active} onReset={reset} controls={<div className={styles.filters}>
-          <StyledSelect label="Support server" value={server} onChange={value=>{hold.capture();setServer(value);}} options={Object.entries(SERVERS).map(([value,s])=>({value,label:s.label}))} />
-          <StyledSelect label="Promotion" value={elite} onChange={value=>{hold.capture();setElite(value);}} options={[{value:'',label:'Any promotion'},...[0,1,2].map(v=>({value:String(v),label:`E${v}`}))]} />
-          <div className={styles.range}><label htmlFor="support-min">Level</label><input className="number-input" id="support-min" aria-label="Minimum level" type="number" min={1} max={90} value={minLevel} onChange={e=>{hold.capture();setMinLevel(e.target.value);}} /><span>–</span><input className="number-input" aria-label="Maximum level" type="number" min={1} max={90} value={maxLevel} onChange={e=>{hold.capture();setMaxLevel(e.target.value);}} /></div>
-          <StyledSelect label="Selected support skill" value={skill} onChange={value=>{hold.capture();setSkill(value);}} options={[{value:'',label:'Any skill'},...[1,2,3].map(v=>({value:String(v),label:`Skill ${v}`}))]} />
-          <StyledSelect label="Selected skill mastery" value={mastery} onChange={value=>{hold.capture();setMastery(value);}} options={[{value:'',label:'Any mastery'},...[0,1,2,3].map(v=>({value:String(v),label:v?`M${v}`:'No mastery'}))]} />
-          <button type="button" className="ghost btn-sm filter-reset-inline" onClick={reset}>Reset filters</button>
+          <StyledSelect label={text('supports.server')} value={server} onChange={value=>{hold.capture();setServer(value);}} options={(Object.keys(SERVERS) as (keyof typeof SERVERS)[]).map(value=>({value,label:common(`server.${value}`)}))} />
+          <StyledSelect label={text('supports.promotion')} value={elite} onChange={value=>{hold.capture();setElite(value);}} options={[{value:'',label:text('supports.anyPromotion')},...[0,1,2].map(v=>({value:String(v),label:text('supports.tag.elite',{level:v})}))]} />
+          <div className={styles.range}><label htmlFor="support-min">{text('supports.level')}</label><input className="number-input" id="support-min" aria-label={text('supports.minLevel')} type="number" min={1} max={90} value={minLevel} onChange={e=>{hold.capture();setMinLevel(e.target.value);}} /><span>–</span><input className="number-input" aria-label={text('supports.maxLevel')} type="number" min={1} max={90} value={maxLevel} onChange={e=>{hold.capture();setMaxLevel(e.target.value);}} /></div>
+          <StyledSelect label={text('supports.skill')} value={skill} onChange={value=>{hold.capture();setSkill(value);}} options={[{value:'',label:text('supports.anySkill')},...[1,2,3].map(v=>({value:String(v),label:text('supports.tag.skill',{number:v})}))]} />
+          <StyledSelect label={text('supports.mastery')} value={mastery} onChange={value=>{hold.capture();setMastery(value);}} options={[{value:'',label:text('supports.anyMastery')},...[0,1,2,3].map(v=>({value:String(v),label:v?text('supports.tag.mastery',{rank:v}):text('supports.noMastery')}))]} />
+          <button type="button" className="ghost btn-sm filter-reset-inline" onClick={reset}>{text('supports.resetFilters')}</button>
         </div>} />
       </div>} />
     <main>
-      <div className="account-shortcuts reading-copy"><span>Imports from the last 7 days · open slots</span>
-        <InfoPopover label="About finding supports"><p>Search a friend tag directly, or select an operator from the suggestions. After selecting an operator, you can type a friend tag to narrow those results. These are the three operators currently equipped as support, not a player’s full roster. Mastery filters match the selected support skill exactly, so No mastery and M1 can find less-developed builds. Unknown mastery does not match those filters.</p><p>Slots and builds are self-reported import snapshots and can change in-game. A listing does not prove ownership or reserve a friend slot. Use the friend tag in Arknights on the matching server; Arkpedia does not send requests for you.</p><p>After checking in-game, signed-in members can report Friend list full or Has room. One report per member counts across all of that player’s supports. Reports count for 24 hours; at least three full reports, outnumbering Has room reports, temporarily hide a listing. A new import clears old reports. Reports are observations, not verified availability.</p><p>Choose Saving &amp; sharing in Account settings to share or withdraw your own listing. Private cloud saves do not opt you in.</p></InfoPopover>
-        <Link href="/account?settings=community">Share my supports</Link>
+      <div className="account-shortcuts reading-copy"><span>{text('supports.recent')}</span>
+        <InfoPopover label={text('supports.aboutLabel')}><p>{text('supports.about1')}</p><p>{text('supports.about2')}</p><p>{text('supports.about3')}</p><p>{text('supports.about4')}</p></InfoPopover>
+        <Link href="/account?settings=community">{text('supports.share')}</Link>
       </div>
-      <p role="status">{busy?'Checking support units…':`${rows.length} player${rows.length===1?'':'s'}${next!==null?' · more available':''}`}</p>
-      {error?<p role="alert">{error} <button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!busy&&!rows.length?<div className="waiting-box"><h2>No matching support units</h2><p>Try another operator, in-game tag, server or build range. New community sharing starts empty until players opt in.</p></div>:null}
+      <p role="status">{busy?text('supports.checking'):text(next!==null?'supports.playersMore':'supports.players',{count:rows.length})}</p>
+      {error?<p role="alert">{say(error)} <button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('supports.retry')}</button></p>:!busy&&!rows.length?<div className="waiting-box"><h2>{text('supports.noneTitle')}</h2><p>{text('supports.noneHint')}</p></div>:null}
       <div className={styles.results} ref={hold.ref} style={hold.style}>
         {rows.map(row=>{
           const appearance=row.appearance,card=appearance?.nameCard??'nc_rhodes_default',variants=map.nameCardVariants?.[card];
           const strip=`${card}-strip${variants?`-${Math.min(appearance?.nameCardVariant??0,variants-1)}`:''}`;
           return <FriendCard key={row.id} name={row.friendTag}
           avatar={avatarSources(appearance??{},map.chars,new Map())[0]} background={profileArtPath('profile-namecards',strip)}
-          metadata={<><span className="hint">{SERVERS[row.server].label}{appearance?.level?` · Level ${appearance.level}`:""} · {row.slots} open slots</span>{appearance&&<span className="hint">{appearance.operators} operators · {appearance.skins} skins</span>}<span className="hint">Imported {new Date(row.importedAt).toLocaleDateString()}</span></>}
-          onProfile={()=>setPreview(row)} profileLabel={`View ${row.friendTag} support units`}
+          metadata={<><span className="hint">{appearance?.level?text('supports.card.levelSlots',{server:common(`server.${row.server}`),level:appearance.level,slots:row.slots}):text('supports.card.slots',{server:common(`server.${row.server}`),slots:row.slots})}</span>{appearance&&<span className="hint">{text('supports.card.counts',{operators:appearance.operators,skins:appearance.skins})}</span>}<span className="hint">{text('supports.card.imported',{date:new Date(row.importedAt).toLocaleDateString()})}</span></>}
+          onProfile={()=>setPreview(row)} profileLabel={text('supports.viewProfile',{tag:row.friendTag})}
           supports={<FriendSupports map={map} units={supportUnits(row)} />}
           actions={<>
-          <button type="button" className="ghost btn-sm" aria-label={`Copy friend tag ${row.friendTag}`} onClick={()=>void navigator.clipboard.writeText(row.friendTag).then(()=>setCopied(`${row.friendTag} copied`)).catch(()=>setCopied('Select the displayed friend tag to copy it.'))}>Copy tag</button>
+          <button type="button" className="ghost btn-sm" aria-label={text('supports.copyTagLabel',{tag:row.friendTag})} onClick={()=>void navigator.clipboard.writeText(row.friendTag).then(()=>setCopied({key:'supports.copied',params:{tag:row.friendTag}})).catch(()=>setCopied({key:'supports.copyFailed'}))}>{text('supports.copyTag')}</button>
           <SupportAvailability row={row} onReport={result=>{
             const listing=row.id.split(':')[0];
             setRows(previous=>result.hidden?previous.filter(r=>r.id.split(':')[0]!==listing):previous.map(r=>r.id.split(':')[0]===listing?{...r,fullReports:result.fullReports,openReports:result.openReports}:r));
-            if(result.hidden)setCopied('Listing hidden after recent full friend-list reports.');
+            if(result.hidden)setCopied({key:'supports.hidden'});
           }} />
         </>} />;})}
       </div>
       {next!==null&&!busy&&!error&&<LoadOnScroll shown={rows.length} total={rows.length+1} onMore={()=>setCursor(next)} />}
-      <p role="status">{copied}</p>
+      <p role="status">{say(copied)}</p>
     </main>
     {preview&&<FriendSupportDetails name={preview.friendTag} units={supportUnits(preview)} map={map} operators={operators} onClose={closePreview} />}
   </>;

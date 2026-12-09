@@ -16,10 +16,10 @@ import {
 import { CHART_PARAM, decodeChart, encodeChart, type ChartShareMode, type SharedChart } from '@/lib/tier-list/chartShare';
 import { chartQuizPool, scoreChartQuiz, type QuizScore } from '@/lib/tier-list/quiz';
 import { useChart, writeChart } from '@/lib/tier-list/chartStore';
-import { CHART_STRINGS as C } from '@/lib/tier-list/chartStrings';
+import { CHART_STRINGS } from '@/lib/tier-list/chartStrings';
+import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { sharePayload } from '@/lib/tier-list/share';
 import { clampZoom, labelInk } from '@/lib/tier-list/state';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
 import ChartShareImage from './ChartShareImage';
 import { KindFilters, PoolWindow, Tile, TileControls } from './makerParts';
 import ShareLinkDialog from './ShareLinkDialog';
@@ -29,10 +29,9 @@ import styles from './TierList.module.css';
 
 type Change = (state: ChartState) => ChartState;
 const CELL = 'cell:';
-const CELL_VERDICTS = { right: C.quizRight, wrong: C.quizWrong };
 const BINGO_SIZES = Array.from({ length: BINGO_SIZE.max - BINGO_SIZE.min + 1 }, (_, index) => {
   const size = BINGO_SIZE.min + index;
-  return { value: String(size), label: C.bingoDimensions(size) };
+  return { value: String(size), label: CHART_STRINGS.bingoDimensions(size) };
 });
 
 /** The chart on screen and the one way to change it: the reader's saved chart, or one opened
@@ -69,6 +68,8 @@ function useShownChart() {
 }
 
 export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) {
+  const T = useTierListStrings(), C = useChartStrings();
+  const cellVerdicts = useMemo(() => ({ right: C.quizRight, wrong: C.quizWrong }), [C]);
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const { state, update, shared, broken, dismissBroken, leave } = useShownChart();
@@ -254,7 +255,7 @@ export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) 
                         data-ink={labelInk(color)} data-text-only={textOnly ? '' : undefined} data-custom-color={cell.color ? '' : undefined}
                         data-row={textOnly ? rowTarget : undefined}>
                         {!textOnly && <div className={styles.cellItems} data-row={rowTarget} role="group" aria-label={C.cellItems(label, row, col)}>
-                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} verdicts={CELL_VERDICTS} />)}
+                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} verdicts={cellVerdicts} />)}
                         </div>}
                         {showLabels && <div className={textOnly ? styles.bingoPrompt : styles.cellBar}>
                           {bingo

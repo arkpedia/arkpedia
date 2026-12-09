@@ -3,7 +3,7 @@ import ImportDialog from '@/components/account/ImportDialog';
 import { useContentUrl } from '@/lib/content/context';
 import type { TierItem } from '@/lib/tier-list/catalogue';
 import { labelInk, type TierListState } from '@/lib/tier-list/state';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
+import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { drawTile, fitText, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
 import { tileImage } from './tierTile';
 import styles from './TierList.module.css';
@@ -24,6 +24,10 @@ const TILE = 88;
  * a picture that does not arrive is drawn as its name, and the image is still made.
  */
 export default function TierListShareImage({ state: initial, byId, onClose }: { state: TierListState; byId: ReadonlyMap<string, TierItem>; onClose: () => void }) {
+  const T = useTierListStrings();
+  // The drawing effect redraws on an explicit retry only; it reads the words through a ref.
+  const words = useRef(T);
+  words.current = T;
   const [state] = useState(initial);
   const canvas = useRef<HTMLCanvasElement>(null);
   const url = useContentUrl();
@@ -34,12 +38,13 @@ export default function TierListShareImage({ state: initial, byId, onClose }: { 
   const officialNames = useOfficialRecordNames();
   // The saved image names what the page names: official names in the reader's language.
   const rows = state.rows.map((row) => ({ ...row, items: row.items.flatMap((id) => byId.get(id) ?? []).map((item) => ({ ...item, ...officialTileText(item, officialNames) })) }));
-  const description = rows.map((row, i) => `${T.rowName(row.label, i + 1)}: ${row.items.map((item) => item.name).join(', ') || T.imageEmptyRow}`).join('. ');
+  const description = rows.map((row, i) => T.imageRow(row.label, i + 1, row.items.map((item) => item.name).join(', '))).join('. ');
 
   useEffect(() => {
     const abort = new AbortController();
     let disposed = false;
     setReady(false);
+    const T = words.current;
     setMessage(T.imagePreparing);
     void (async () => {
       await loadCanvasFonts();

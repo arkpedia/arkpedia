@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import ImportDialog from '@/components/account/ImportDialog';
 import { LONG_LINK_CHARS, MAX_SHARE_CHARS } from '@/lib/tier-list/share';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
+import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import styles from './TierList.module.css';
 
 export interface ShareLinkMode { id: string; title: string; body: string; needsItems: boolean }
@@ -12,6 +12,7 @@ export interface ShareLinkMode { id: string; title: string; body: string; needsI
  * refused permission) the link is shown to copy by hand.
  */
 export default function ShareLinkDialog({ title, param, note, modes, hasItems, encode, onClose }: { title: string; param: string; note: string; modes: readonly ShareLinkMode[]; hasItems: boolean; encode: (mode: string) => Promise<string>; onClose: () => void }) {
+  const T = useTierListStrings();
   const [message, setMessage] = useState(note);
   const [manual, setManual] = useState('');
 
@@ -26,7 +27,7 @@ export default function ShareLinkDialog({ title, param, note, modes, hasItems, e
     } catch { setMessage(T.linkFailed); return; }
     try {
       await navigator.clipboard.writeText(address);
-      setMessage(`${mode.title}: ${address.length > LONG_LINK_CHARS ? T.linkCopiedLong : T.linkCopied}`);
+      setMessage(address.length > LONG_LINK_CHARS ? T.linkCopiedLong(mode.title) : T.linkCopied(mode.title));
     } catch {
       setManual(address);
       setMessage(T.linkManual);
@@ -44,7 +45,7 @@ export default function ShareLinkDialog({ title, param, note, modes, hasItems, e
                 <h3 className="entity-title entity-title-xs">{mode.title}</h3>
                 <p>{mode.body}</p>
               </div>
-              <button type="button" className="ghost" disabled={blocked} title={blocked ? T.linkEmpty : undefined} aria-label={`${T.copyLink}: ${mode.title}`} onClick={() => void copy(mode)}>{T.copyLink}</button>
+              <button type="button" className="ghost" disabled={blocked} title={blocked ? T.linkEmpty : undefined} aria-label={T.copyLinkMode(mode.title)} onClick={() => void copy(mode)}>{T.copyLink}</button>
             </li>
           );
         })}

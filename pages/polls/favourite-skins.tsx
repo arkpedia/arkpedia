@@ -23,16 +23,20 @@ import type {PollSkin} from '@/lib/polls/skin-poll';
 import {useSkinRatingResults,useSkinRatings} from '@/lib/polls/useSkinRatings';
 import styles from '@/components/community/SkinRatings.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { withNodes } from '@/lib/i18n/messageNodes';
+import { POLLS_TEXT } from '@/components/community/strings';
 
 interface Props {skins:PollSkin[]}
 const defaults={q:'',view:'vote',rated:'all',ratedOrder:'desc',tierSize:'full',skin:'',group:'skins',display:'podium',resultsQ:'',sort:'score',order:'desc',weighted:'on',detail:''};
-const options=Array.from({length:10},(_,i)=>({value:i+1,label:String(i+1),ariaLabel:`${i+1} out of 10`}));
+const scores=Array.from({length:10},(_,i)=>i+1);
 export default function FavouriteSkins(props:Props){
   const {remote,status}=useCloudSync();
   return <PollGate id="favourite-skins">{policy => <SkinRatings policy={policy} key={remote?.user.id??'guest'} {...props} owner={remote?.user.id??null} accountLoading={status==='loading'}/>}</PollGate>;
 }
 function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPoll;owner:string|null;accountLoading:boolean}){
-  const officialNames = useOfficialRecordNames();
+  const officialNames = useOfficialRecordNames(), text = useSiteText(POLLS_TEXT);
+  const options=scores.map(score=>({value:score,label:String(score),ariaLabel:text('drip.outOf',{score})}));
   const toolbar=useRef<HTMLDivElement>(null);
   const tiers=useRef<HTMLDivElement>(null);
   const tierOpener=useRef<{id:string;button:HTMLButtonElement}|null>(null);
@@ -91,68 +95,68 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
   };
   const skinCard=(skin:PollSkin)=>{
     const score=saved.get(skin.id)?.rating;
-    const status=pending.has(skin.id)?'Saving…':failures[skin.id]?'Not saved':tierList?null:score!=null?`Your rating ${score}/10`:'Rate this skin';
+    const status=pending.has(skin.id)?text('drip.saving'):failures[skin.id]?text('drip.notSaved'):tierList?null:score!=null?text('drip.yours',{score}):text('drip.rateThis');
     return <button type="button" key={skin.id} className={`pick-card pick-card-picture ${styles.skin}`}
       data-skin-id={tierList?skin.id:undefined} onClick={event=>{
         tierOpener.current=tierList?{id:skin.id,button:event.currentTarget}:null;
         set({skin:skin.id});
-      }} aria-haspopup="dialog" aria-label={`Rate ${officialNames.outfitName({ name: skin.name, model: skin.operator })} by ${officialNames.operatorName(skin.operator)}`}>
-      <div className={styles.art}>{skin.image?<ResponsiveSkinArtwork src={skin.image} alt="" width={220} height={220} sizes={imageSizes}/>:<span className={`art-placeholder ${styles.missing}`}>Artwork unavailable</span>}</div>
+      }} aria-haspopup="dialog" aria-label={text('drip.rateLabel',{outfit:officialNames.outfitName({ name: skin.name, model: skin.operator }),operator:officialNames.operatorName(skin.operator)})}>
+      <div className={styles.art}>{skin.image?<ResponsiveSkinArtwork src={skin.image} alt="" width={220} height={220} sizes={imageSizes}/>:<span className={`art-placeholder ${styles.missing}`}>{text('drip.artUnavailable')}</span>}</div>
       <span className={styles.skinCopy}><strong>{officialNames.outfitName({ name: skin.name, model: skin.operator })}</strong><small>{officialNames.operatorName(skin.operator)}</small>{status&&<span className={styles.ownRating}>{status}</span>}</span>
     </button>;
   };
   return <>
-    <PageMeta title="Arkpedia Drip Awards — test poll" description="Rate Arknights skins from 1 to 10, save your progress and explore the community ranking." path="/polls/favourite-skins"/>
-    <PageHeader slim back={{href:'/polls',label:'Community polls'}} eyebrow="Rhodes Island // Community Polls" title="Arkpedia Drip Awards" sub="A very serious poll, for serious poll testing"/>
+    <PageMeta title={text('drip.metaTitle')} description={text('drip.metaDescription')} path="/polls/favourite-skins"/>
+    <PageHeader slim back={{href:'/polls',label:text('gate.back')}} eyebrow={text('gate.eyebrow')} title={text('name.favourite-skins')} sub={text('drip.subtitle')}/>
     <main>
       {policy.open && <PollTiming poll={policy}/>}
-      {policy.open && filters.view === 'results' && !policy.results && <p className="notice">Results are hidden. Voting is open.</p>}
-      {!policy.open && <p className="notice">Voting is closed.</p>}
-      {policy.open && policy.results && <Tabs label="Poll sections" id="skin-poll" value={results?'results':'vote'} onChange={view=>change({view,skin:''})} options={[{value:'vote',label:'Rate skins'},{value:'results',label:'Live ranking'}]}/>}
+      {policy.open && filters.view === 'results' && !policy.results && <p className="notice">{text('page.resultsHidden')}</p>}
+      {!policy.open && <p className="notice">{text('page.closed')}</p>}
+      {policy.open && policy.results && <Tabs label={text('drip.sections')} id="skin-poll" value={results?'results':'vote'} onChange={view=>change({view,skin:''})} options={[{value:'vote',label:text('drip.rate')},{value:'results',label:text('drip.live')}]}/>}
       <div ref={hold.ref} style={hold.style}>
         <section {...(policy.results && policy.open ? tabPanelProps('skin-poll','vote') : {})} hidden={results} className={styles.ratePanel}>
-          <div className={styles.intro}><p>Rate any outfit from 1 to 10. Each rating saves automatically, so you can come back whenever you like.</p>
-            {!owner&&!accountLoading&&<Link className="ghost btn-sm" href="?settings=profile">Sign in to Arkpedia to rate skins</Link>}
+          <div className={styles.intro}><p>{text('drip.intro')}</p>
+            {!owner&&!accountLoading&&<Link className="ghost btn-sm" href="?settings=profile">{text('drip.signIn')}</Link>}
           </div>
-          <div className={styles.toolbar} ref={toolbar}><SearchInput label="Search by operator or skin name" placeholder="Search operator or skin name…" value={filters.q} onChange={q=>change({q})}/>
-            {owner&&<SegmentedControl label="Show skins" value={filters.rated} onChange={rated=>change({rated})} options={[{value:'all',label:'All'},{value:'unrated',label:'Unrated'},{value:'rated',label:'Rated'}]}/>}
+          <div className={styles.toolbar} ref={toolbar}><SearchInput label={text('drip.searchLabel')} placeholder={text('drip.searchPlaceholder')} value={filters.q} onChange={q=>change({q})}/>
+            {owner&&<SegmentedControl label={text('drip.show')} value={filters.rated} onChange={rated=>change({rated})} options={[{value:'all',label:text('drip.all')},{value:'unrated',label:text('drip.unrated')},{value:'rated',label:text('drip.rated')}]}/>}
           </div>
           <div className={styles.progress}>
-            <span className="hint">{filtered.length.toLocaleString('en-US')} skins</span>
-            <span className="hint" role="status">{accountLoading?'Checking sign-in…':owner?!ready?'Loading saved ratings…':`${rated} / ${skins.length} rated${pending.size?' · Saving…':Object.keys(failures).length?' · Some ratings need attention':' · Saved to your account'}`:'Sign in to save your ratings'}</span>
+            <span className="hint">{text('drip.skinsCount',{count:filtered.length.toLocaleString('en-US')})}</span>
+            <span className="hint" role="status">{accountLoading?text('drip.checking'):owner?!ready?text('drip.loadingSaved'):text(pending.size?'drip.progressSaving':Object.keys(failures).length?'drip.progressAttention':'drip.progressSaved',{rated,total:skins.length}):text('drip.signInToSave')}</span>
             {owner&&<div className={styles.tierOptions} inert={!tierList}>
-              <SegmentedControl label="Rating order" value={ratedOrder} onChange={ratedOrder=>change({ratedOrder})} options={[{value:'desc',label:'Highest first'},{value:'asc',label:'Lowest first'}]}/>
+              <SegmentedControl label={text('drip.order')} value={ratedOrder} onChange={ratedOrder=>change({ratedOrder})} options={[{value:'desc',label:text('drip.highest')},{value:'asc',label:text('drip.lowest')}]}/>
               <label className="check">
-                <input type="checkbox" aria-label="Compact tier list" checked={compact} onChange={event=>change({tierSize:event.target.checked?'compact':'full'})}/>
-                <span>Compact<span className={styles.compactSuffix}> tier list</span></span>
+                <input type="checkbox" aria-label={text('drip.compactLabel')} checked={compact} onChange={event=>change({tierSize:event.target.checked?'compact':'full'})}/>
+                <span>{text('drip.compact')}<span className={styles.compactSuffix}>{text('drip.compactSuffix')}</span></span>
               </label>
             </div>}
           </div>
-          {error&&<p className="notice notice-danger" role="status">{error} <button className="ghost btn-sm" onClick={()=>void retry()}>Retry</button></p>}
-          {tierList?<div className={styles.ratedTiers} ref={tiers} role="group" aria-label="Your ratings tier list">
-            {[...groups].map(([score,entries])=><section className={styles.tier} key={score} aria-label={`Your rating ${score} out of 10`}>
+          {error&&<p className="notice notice-danger" role="status">{'kind' in error?text(`ratingsError.${error.kind}`):error.text} <button className="ghost btn-sm" onClick={()=>void retry()}>{text('drip.retry')}</button></p>}
+          {tierList?<div className={styles.ratedTiers} ref={tiers} role="group" aria-label={text('drip.yourTiers')}>
+            {[...groups].map(([score,entries])=><section className={styles.tier} key={score} aria-label={text('drip.yourTier',{score})}>
               <div className={styles.tierScore} aria-hidden="true">{score}/10</div>
               <div className={styles.catalogue} data-compact={compact||undefined}>{entries.map(skinCard)}</div>
             </section>)}
           </div>:<div className={styles.catalogue}>{visible.map(skinCard)}</div>}
-          {!filtered.length&&(!tierList||ready)&&<p className="notice" role="status">{tierList&&!rated?'You haven’t rated any skins yet.':filters.rated==='unrated'&&!filters.q?'You’ve rated every skin in this view. Come back when there are more!':'No skins match these filters.'}</p>}
+          {!filtered.length&&(!tierList||ready)&&<p className="notice" role="status">{tierList&&!rated?text('drip.noneRated'):filters.rated==='unrated'&&!filters.q?text('drip.allRated'):text('drip.noMatch')}</p>}
           <LoadOnScroll shown={Math.min(shown,filtered.length)} total={filtered.length} onMore={()=>setShown(n=>n+30)}/>
         </section>
         <section {...(policy.results && policy.open ? tabPanelProps('skin-poll','results') : {})} hidden={!results} className={styles.results}>
           {results&&<SkinRatingResults ownRatings={owner&&ready?saved:null} skins={skins} result={ranking.result} error={ranking.error} onRetry={ranking.retry} filters={filters} onChange={patch=>{hold.capture();set(patch);}}/>}
         </section>
       </div>
-      {!results&&selected&&<ImportDialog title={officialNames.outfitName({ name: selected.name, model: selected.operator })} className={styles.ratingDialog} dismissible={!zooming} onClose={closeSkin} actions={!zooming&&<button className="ghost btn-sm" onClick={closeSkin}>Back to skins</button>}>
-        <div className={styles.ratingLayout} inert={zooming}><div className={styles.selectedArt}>{selected.image&&<button type="button" className="btn-bare skin-detail-art-button" aria-label={`View full artwork of ${selected.name}`} onClick={()=>setZooming(true)}><ResponsiveSkinArtwork src={selected.image} alt={selected.name} width={400} height={400} sizes="(max-width: 720px) 80vw, 440px"/><span className="skin-detail-expand" aria-hidden="true">View full artwork ↗</span></button>}{!selected.image&&<span className={`art-placeholder ${styles.missing}`}>Artwork unavailable</span>}</div>
-          <div className={styles.ratingEditor}><p className="entity-title entity-title-sm entity-title-name">{officialNames.operatorName(selected.operator)}</p><div className={styles.ratingHeading}><p className={styles.ratingPrompt}>Your rating <strong>{displayRating(selected.id)===null?'—':`${displayRating(selected.id)}/10`}</strong></p>{owner&&<button className="ghost btn-sm" aria-label="Clear my rating" disabled={!ready||displayRating(selected.id)===null||pending.has(selected.id)||!!failures[selected.id]?.current} onClick={()=>vote(selected.id,null)}>Clear</button>}</div>
-            {owner?<><SegmentedControl label="Rate this skin from 1 to 10" className={styles.ratingChoices} value={displayRating(selected.id)??0} onChange={rating=>vote(selected.id,rating)} options={options.map(option=>({...option,disabled:!ready||pending.has(selected.id)}))}/>
-              <p className={`hint ${styles.ratingStatus}`} role="status">{pending.has(selected.id)?'Saving your rating…':!ready?'Loading saved rating…':failures[selected.id]?'Not saved':saved.has(selected.id)?saved.get(selected.id)!.rating===null?'Rating cleared.':'Saved to your account.':'Choose a rating.'}</p>
-              {failures[selected.id]&&<div className="notice notice-danger" role="status"><p>{failures[selected.id].message}</p>{failures[selected.id].profile&&<Link className="ghost btn-sm" href="?settings=profile">Complete your profile</Link>}{failures[selected.id].current?<button className="ghost btn-sm" onClick={()=>reloadSaved(selected.id)}>Reload saved rating</button>:<button className="ghost btn-sm" onClick={()=>vote(selected.id,displayRating(selected.id))}>Retry saving</button>}</div>}
-            </>:accountLoading?<p role="status">Checking sign-in…</p>:<><p className="hint">Sign in to save your ratings and continue on another visit.</p><Link className="primary btn-sm" href="?settings=profile">Sign in to Arkpedia to rate skins</Link></>}
-            <div className={styles.navigation}><button className="ghost btn-sm" disabled={filtered.findIndex(skin=>skin.id===selected.id)<=0} onClick={()=>navigate(-1)}>Previous skin</button><button className="ghost btn-sm" disabled={!filtered.length||filtered.findIndex(skin=>skin.id===selected.id)===filtered.length-1} onClick={()=>navigate(1)}>Next skin</button></div>
+      {!results&&selected&&<ImportDialog title={officialNames.outfitName({ name: selected.name, model: selected.operator })} className={styles.ratingDialog} dismissible={!zooming} onClose={closeSkin} actions={!zooming&&<button className="ghost btn-sm" onClick={closeSkin}>{text('drip.backToSkins')}</button>}>
+        <div className={styles.ratingLayout} inert={zooming}><div className={styles.selectedArt}>{selected.image&&<button type="button" className="btn-bare skin-detail-art-button" aria-label={text('drip.viewArt',{name:officialNames.outfitName({ name: selected.name, model: selected.operator })})} onClick={()=>setZooming(true)}><ResponsiveSkinArtwork src={selected.image} alt={officialNames.outfitName({ name: selected.name, model: selected.operator })} width={400} height={400} sizes="(max-width: 720px) 80vw, 440px"/><span className="skin-detail-expand" aria-hidden="true">{text('drip.viewFull')}</span></button>}{!selected.image&&<span className={`art-placeholder ${styles.missing}`}>{text('drip.artUnavailable')}</span>}</div>
+          <div className={styles.ratingEditor}><p className="entity-title entity-title-sm entity-title-name">{officialNames.operatorName(selected.operator)}</p><div className={styles.ratingHeading}><p className={styles.ratingPrompt}>{withNodes(params=>text('drip.yourRating',params),{score:<strong>{displayRating(selected.id)===null?'—':`${displayRating(selected.id)}/10`}</strong>})}</p>{owner&&<button className="ghost btn-sm" aria-label={text('drip.clearLabel')} disabled={!ready||displayRating(selected.id)===null||pending.has(selected.id)||!!failures[selected.id]?.current} onClick={()=>vote(selected.id,null)}>{text('drip.clear')}</button>}</div>
+            {owner?<><SegmentedControl label={text('drip.rateRange')} className={styles.ratingChoices} value={displayRating(selected.id)??0} onChange={rating=>vote(selected.id,rating)} options={options.map(option=>({...option,disabled:!ready||pending.has(selected.id)}))}/>
+              <p className={`hint ${styles.ratingStatus}`} role="status">{pending.has(selected.id)?text('drip.savingYours'):!ready?text('drip.loadingSavedOne'):failures[selected.id]?text('drip.notSaved'):saved.has(selected.id)?saved.get(selected.id)!.rating===null?text('drip.cleared'):text('drip.savedAccount'):text('drip.choose')}</p>
+              {failures[selected.id]&&<div className="notice notice-danger" role="status"><p>{(said=>'kind' in said?text(`ratingFailure.${said.kind}`):said.text)(failures[selected.id].said)}</p>{failures[selected.id].profile&&<Link className="ghost btn-sm" href="?settings=profile">{text('drip.completeProfile')}</Link>}{failures[selected.id].current?<button className="ghost btn-sm" onClick={()=>reloadSaved(selected.id)}>{text('drip.reload')}</button>:<button className="ghost btn-sm" onClick={()=>vote(selected.id,displayRating(selected.id))}>{text('drip.retrySaving')}</button>}</div>}
+            </>:accountLoading?<p role="status">{text('drip.checking')}</p>:<><p className="hint">{text('drip.signInContinue')}</p><Link className="primary btn-sm" href="?settings=profile">{text('drip.signIn')}</Link></>}
+            <div className={styles.navigation}><button className="ghost btn-sm" disabled={filtered.findIndex(skin=>skin.id===selected.id)<=0} onClick={()=>navigate(-1)}>{text('drip.previous')}</button><button className="ghost btn-sm" disabled={!filtered.length||filtered.findIndex(skin=>skin.id===selected.id)===filtered.length-1} onClick={()=>navigate(1)}>{text('drip.next')}</button></div>
           </div>
         </div>
-        {zooming&&selected.image&&(()=>{const idx=filtered.findIndex(skin=>skin.id===selected.id);const canPrev=idx>0;const canNext=idx>=0&&idx<filtered.length-1;return <SkinZoomOverlay image={selected.image} name={selected.name} voiceOperator={selected.operator} dynamic={selected.dynamic??null} alternate={selected.alternate??null} onPrev={canPrev?()=>navigate(-1):undefined} onNext={canNext?()=>navigate(1):undefined} positionLabel={idx>=0&&filtered.length>1?`${idx+1} / ${filtered.length}`:undefined} closeLabel="Back to rating" onClose={()=>setZooming(false)}/>;})()}
+        {zooming&&selected.image&&(()=>{const idx=filtered.findIndex(skin=>skin.id===selected.id);const canPrev=idx>0;const canNext=idx>=0&&idx<filtered.length-1;return <SkinZoomOverlay image={selected.image} name={officialNames.outfitName({ name: selected.name, model: selected.operator })} voiceOperator={selected.operator} dynamic={selected.dynamic??null} alternate={selected.alternate??null} onPrev={canPrev?()=>navigate(-1):undefined} onNext={canNext?()=>navigate(1):undefined} positionLabel={idx>=0&&filtered.length>1?`${idx+1} / ${filtered.length}`:undefined} closeLabel={text('drip.backToRating')} onClose={()=>setZooming(false)}/>;})()}
       </ImportDialog>}
     </main>
   </>;

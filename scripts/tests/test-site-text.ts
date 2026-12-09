@@ -10,6 +10,10 @@ import { EVENT_TEXT } from '../../components/events/strings';
 import { ROWS } from '../../lib/events/rewardSummary';
 import { EVENTS_STORE, TABLE_REWARD_LABEL } from '../../lib/events/tableRewards';
 import { ALL_TAB, EXTRA_TABS } from '../../lib/events/rewardTabs';
+import { COMMUNITY_TEXT, POLLS_TEXT } from '../../components/community/strings';
+import { pollNames } from '../../lib/polls/settings';
+import { resultChoices } from '../../lib/polls/pull-poll-share';
+import { VIDEO_TOPICS } from '../../lib/music/youtubeDiscovery';
 
 test('a message fills its placeholders and picks a plural by the language\'s own rule', () => {
   assert.equal(formatMessage('Showing {server} times. Click for {next}', { server: 'Global', next: 'JP' }, 'en'), 'Showing Global times. Click for JP');
@@ -72,9 +76,11 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
   const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes',
-    'components/events', 'components/schedule', 'components/pulls', 'components/gacha'];
+    'components/events', 'components/schedule', 'components/pulls', 'components/gacha', 'components/community'];
   /** Pages are counted together under `pages`, so a moved page is checked on its own. */
-  const MOVED_PAGES = ['pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx', 'pages/reward-tracker.tsx'];
+  const MOVED_PAGES = ['pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx', 'pages/reward-tracker.tsx',
+    ...['statistics', 'support-units', 'projects'].map(page => `pages/community/${page}.tsx`),
+    ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`)];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
   for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
   for (const page of MOVED_PAGES) assert.deepEqual(inlineText(page), [], `${page} has inline text again: node scripts/audits/count-inline-text.mjs --list ${page}`);
@@ -125,4 +131,14 @@ test('a page on the text layer words how sure a date is through useTimingQualifi
   for (const root of ['components/events', 'components/schedule', 'components/home']) walk(root);
   for (const page of ['pages/events/[slug].tsx', 'pages/schedule.tsx']) if (/\btimingQualifier\b/.test(fs.readFileSync(page, 'utf8'))) offenders.push(page);
   assert.deepEqual(offenders, []);
+});
+
+test('the community words a record or answer the code also names in English the same way', () => {
+  // Admin and the stored results still use these English names (lib/polls/settings.ts, the
+  // result rows, the video topics); the page words them by id, so the two must not drift.
+  for (const [id, name] of Object.entries(pollNames)) assert.equal(POLLS_TEXT.messages[`name.${id}` as keyof typeof POLLS_TEXT.messages], name, id);
+  for (const { choice, label } of resultChoices({ id: 'banner', answers: 4, pull: 1, maybe: 1, skip: 1, owned: 1 })) {
+    assert.equal(POLLS_TEXT.messages[`choice.${choice}`], label, choice);
+  }
+  for (const { value, label } of VIDEO_TOPICS) assert.equal(COMMUNITY_TEXT.messages[`videos.topic.${value}`], label, value);
 });
