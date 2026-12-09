@@ -76,10 +76,11 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
   const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes',
-    'components/events', 'components/schedule', 'components/pulls', 'components/gacha', 'components/community', 'components/trends'];
+    'components/events', 'components/schedule', 'components/pulls', 'components/gacha', 'components/community', 'components/trends',
+    'components/dps'];
   /** Pages are counted together under `pages`, so a moved page is checked on its own. */
   const MOVED_PAGES = ['pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx', 'pages/reward-tracker.tsx',
-    'pages/tools/trends.tsx',
+    'pages/tools/trends.tsx', 'pages/dps-calculator.tsx',
     ...['statistics', 'support-units', 'projects'].map(page => `pages/community/${page}.tsx`),
     ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`)];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };

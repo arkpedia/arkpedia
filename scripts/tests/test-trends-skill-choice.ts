@@ -162,8 +162,9 @@ test('the page words the default skill and the Highest option as the English hel
   const say = (key: keyof typeof TRENDS_TEXT.messages, params?: Record<string, string | number>) => formatMessage(TRENDS_TEXT.messages[key], params, 'en');
   for (const choice of [{ slot: 3, reason: 'community', share: 75.4 }, { slot: 3, reason: 'community' }, { slot: 1, reason: 'account' },
     { slot: 1, reason: 'only' }, { slot: 2, reason: 'fallback' }, { slot: 0, reason: 'none' }] as const) {
-    const worded = choice.reason === 'community' && 'share' in choice
-      ? say('operator.default.communityShare', { share: Math.round(choice.share) }) : say(`operator.default.${choice.reason}`);
+    const share = 'share' in choice ? choice.share : undefined;
+    const worded = choice.reason === 'community' && share !== undefined
+      ? say('operator.default.communityShare', { share: Math.round(share) }) : say(`operator.default.${choice.reason}`);
     assert.equal(worded, defaultSkillReason(choice), choice.reason);
   }
   const rosterAxes = AXES.filter(option => `sort.${option.value}` in OPERATOR_TEXT.messages);

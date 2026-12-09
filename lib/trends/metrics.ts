@@ -1,5 +1,6 @@
 import { calculate, createBuild, normalize, selectedModule, type Build, type Profile, type Target } from '@/lib/dps/calculator';
 import { damagePerActivation } from '@/lib/dps/damageTimeline';
+import type { ModelText } from '@/lib/dps/strings';
 import { healingMeasures } from '@/lib/dps/healing';
 import {
   effectiveRosterStat, nextRosterBirthday, rosterCommunityValue, rosterStatBonuses, ROSTER_COMMUNITY_SORTS,
@@ -172,14 +173,14 @@ export interface TrendPoint {
   operator: TrendsOperator;
   x: TrendValue;
   y: TrendValue;
-  skill?: { slot: number; name: string; icon?: string; archive: boolean; note: string; rank?: number;
+  skill?: { slot: number; name: string; icon?: string; archive: boolean; note: ModelText[]; rank?: number;
     /** What the plotted skill value assumes: "max stacks", "later activation", "doubled". */
     assumes?: string[];
     /** Why this skill: the reader chose it, it is the operator's default, or it gives the highest value. */
     source?: 'chosen' | 'default' | 'highest' };
   /** The stat values without a skill, when a skill changes one of them. */
   plain?: { x: number; y: number };
-  healing?: { directHps: number; regenerationHps: number; note: string };
+  healing?: { directHps: number; regenerationHps: number; note: ModelText[] };
 }
 
 type Measurements = Partial<Record<CombatAxis, TrendValue>>;
@@ -212,9 +213,9 @@ function combatValues(build: Build, target: Target, allies: number, axes: Axis[]
   const healing = heals?.hps != null && heals.regenerationRate > 0 ? {
     directHps: heals.hps - heals.regenerationRate,
     regenerationHps: heals.regenerationRate,
-    note: result.healing?.note ?? '',
+    note: result.healing?.note ?? [],
   } : undefined;
-  return { values, note: result.healing?.note || result.note, healing };
+  return { values, note: result.healing?.note.length ? result.healing.note : result.note, healing };
 }
 
 /** The skills a build has unlocked, by slot. */
@@ -338,7 +339,7 @@ export function trendPoints(operators: TrendsOperator[], profiles: Profile[], sc
       const xv = withSkill(x, plainX, changes), yv = withSkill(y, plainY, changes);
       return { operator, x: xv, y: yv, healing: skillHealing ? active?.healing : base?.healing,
         ...((xv.value !== plainX.value || yv.value !== plainY.value) && { plain: { x: plainX.value, y: plainY.value } }),
-        skill: { slot, name: entry.name, icon: entry.icon, archive: !!entry.useArchiveAction, note: active?.note ?? '', rank: selected.rank,
+        skill: { slot, name: entry.name, icon: entry.icon, archive: !!entry.useArchiveAction, note: active?.note ?? [], rank: selected.rank,
           ...(statAxes && { assumes: [...new Set(axes.flatMap(axis => usesSkillStats(axis) ? changes[axis]?.assumes ?? [] : []))] }),
           source } };
     }

@@ -9,6 +9,8 @@ import type { Profile } from '@/lib/dps/calculator';
 import { normalizeForSearch } from '@/lib/search/searchNormalize';
 import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useDpsWords } from './words';
 import css from './Dps.module.css';
 
 export interface SearchChoice {
@@ -40,6 +42,8 @@ export default function BuildSearch({
   operators?: boolean;
 }) {
   const [query, setQuery] = useState('');
+  const { t } = useDpsWords();
+  const { branchName } = useOfficialRecordNames();
   const { aliases } = useOperatorSearchCatalogue(operators && !!query.trim());
   const index = useMemo(
     () =>
@@ -85,9 +89,10 @@ export default function BuildSearch({
       suggestions={matches}
       suggestOnEmpty
       getKey={(item) => item.id}
-      suggestLabel={label + ' results'}
-      emptyText="No matches"
-      describeSuggestion={item => item.rarity ? [item.rarity + '-star', item.subclass].filter(Boolean).join(', ') : undefined}
+      suggestLabel={t('search.results', { label })}
+      emptyText={t('search.empty')}
+      describeSuggestion={item => !item.rarity ? undefined : item.subclass
+        ? t('search.describe.branch', { rarity: item.rarity, branch: branchName(item.subclass) }) : t('search.describe', { rarity: item.rarity })}
       renderSuggestion={(item) => {
         const branchIcon = getBranchIconPath(item.subclass);
         return <>
@@ -96,8 +101,8 @@ export default function BuildSearch({
             <span>{item.name}{item.detail && <> <small>{item.detail}</small></>}</span>
             {item.rarity && <small className={css.searchMeta} aria-hidden="true">
               <Rarity n={rarityLevel(item.rarity)} />
-              {branchIcon && <OperatorGameIcon label={item.subclass!} src={branchIcon} size={14} />}
-              {item.subclass}
+              {branchIcon && <OperatorGameIcon label={branchName(item.subclass!)} src={branchIcon} size={14} />}
+              {item.subclass && branchName(item.subclass)}
             </small>}
           </span>
         </>;

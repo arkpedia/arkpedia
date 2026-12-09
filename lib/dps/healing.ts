@@ -1,4 +1,5 @@
 import type { Build, Profile } from './calculator';
+import { say, type ModelText } from './strings';
 
 export interface HealingOutput {
   direct: {
@@ -15,9 +16,9 @@ export interface HealingOutput {
   mist?: { amount: number; stacks: number; duration: number };
   elemental?: { ratio: number; aura: number };
   support?: { maxHp: number; injuryReduction: number };
-  conditional: { label: string; amount: number } | null;
+  conditional: { label: ModelText; amount: number } | null;
   hps: number | null;
-  note: string;
+  note: ModelText[];
 }
 
 type Coefficients = Record<string, number>;
@@ -62,12 +63,12 @@ export function healingOutput(
   let support: HealingOutput['support'];
   let regeneration = 0;
   let conditional: HealingOutput['conditional'] = null;
-  let note = '';
+  let note: ModelText[] = [];
 
   if (operator === 'skadi2' && build.skill !== 3) {
     const key = 'attack@atk_to_hp_recovery_ratio';
     regeneration = atk * (skill[key] ?? trait[key] ?? 0);
-    note = 'One ally in Skadi’s or her Seaborn’s range. Overlapping ranges share the same regeneration.';
+    note = [say('heal.skadi2')];
   } else if (operator === 'haruka') {
     if (build.skill > 0) {
       direct = {
@@ -75,11 +76,10 @@ export function healingOutput(
         interval,
         targets: trait['attack@max_target_heal'] + (skill['attack@max_target_heal_add'] ?? 0),
       };
-      if (build.skill === 2) note = (build.firstHealingCast ? 'First activation.' : 'Second activation onward. The skill stays active.')
-        + ' The Arts hit after healing depends on HP actually restored.';
+      if (build.skill === 2) note = [say(build.firstHealingCast ? 'heal.haruka.first' : 'heal.haruka.later'), say('heal.haruka.arts')];
     }
     if (secondTalent.heal_scale > 0) {
-      conditional = { amount: atk * secondTalent.heal_scale, label: 'Healing when a bubble pops' };
+      conditional = { amount: atk * secondTalent.heal_scale, label: say('heal.haruka.bubble') };
     }
   } else if (operator === 'monstr' && trait['attack@chain.max_target'] > 0) {
     const usesReconstruction = build.skill === 2 && !!firstTalent.cnt;
@@ -91,9 +91,7 @@ export function healingOutput(
       bounceAmounts: Array.from({ length: targets - 1 }, (_, i) => atk * scale ** Math.max(0, i + 2 - fullStrength)),
       ...(usesReconstruction && { echoDelay: 0.6 }),
     };
-    note = usesReconstruction
-      ? 'Assumes Reconstruction is deployed next to Mon3tr and both chains can reach the same allies. Per heal shows one chain. HPS and total include both chains. Reconstruction’s own healing is excluded.'
-      : 'Assumes the chain starts on an ally. Healing falls off on each bounce.';
+    note = [say(usesReconstruction ? 'heal.monstr.reconstruction' : 'heal.monstr.chain')];
   } else if (operator === 'agoat2' && trait.ep_heal_ratio > 0) {
     const multiplier = skill.talent_scale ?? 1;
     if (secondTalent.max_hp) support = {
@@ -101,15 +99,15 @@ export function healingOutput(
     };
     if (build.skill === 2 && skill.barrier_duration > 0) {
       cast = { amount: atk, barrier: { amount: atk * skill['agoat2_s_2[shield].atk_scale'], duration: skill.barrier_duration } };
-      note = 'Instant group heal with one shared Elemental Injury barrier.';
+      note = [say('heal.agoat2.barrier')];
     } else {
       const repeats = build.skill === 3 ? 5 : undefined;
       direct = { amount: atk * (skill['attack@heal_scale'] ?? 1), interval,
         targets: repeats ?? (build.skill === 1 ? 2 : 1), ...(repeats && { repeats }) };
       if (firstTalent.max_stack_cnt) mist = { amount: atk * firstTalent.heal_scale, stacks: firstTalent.max_stack_cnt, duration: firstTalent.duration };
       elemental = { ratio: trait.ep_heal_ratio, aura: atk * (skill['agoat2_s_1[aura].ep_heal_ratio'] ?? 0) };
-      note = repeats ? 'Per heal sums all five pulses. The same eligible allies share each sequence.' : '';
-      if (mist) note = [note, 'HPS includes sustained Replenishing Mist on the allies reached.'].filter(Boolean).join(' ');
+      note = repeats ? [say('heal.agoat2.pulses')] : [];
+      if (mist) note = [...note, say('heal.agoat2.mist')];
     }
   } else if (operator === 'lumen') {
     const cleanse = build.skill === 3 && skill['attack@trigger_time'] > 0 && build.healingTargetHasStatus;
@@ -118,9 +116,7 @@ export function healingOutput(
       amount: atk * rangeScale * (cleanse ? skill.heal_scale : 1), interval, targets: 1,
       ...(cleanse && { ammo: skill['attack@trigger_time'] }),
     };
-    if (build.skill === 3) note = cleanse
-      ? `Each heal cleanses a status and spends one of ${direct.ammo} ammo. Quick Fix heals are excluded.`
-      : 'Ordinary heals spend no ammo. The skill stays active until cancelled or the ammo is spent. Quick Fix heals are excluded.';
+    if (build.skill === 3) note = [cleanse ? say('heal.lumen.cleanse', { ammo: direct.ammo! }) : say('heal.lumen.ordinary')];
   } else if (character.basicAttack === 'Healing' || character.branch === 'physician' || character.branch === 'ringhealer') {
     const talent = operator === 'susuro' && build.lowCostHealingTarget ? firstTalent.heal_scale ?? 1 : 1;
     const moduleMultiplier = operator === 'susuro' && build.healingTargetBelowHalf ? moduleTrait.heal_scale ?? 1 : 1;

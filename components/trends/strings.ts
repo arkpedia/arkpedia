@@ -274,5 +274,3 @@ export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'enemies.help.4': 'Attack range and attack type follow the handbook. An enemy that attacks both ways matches Melee and Ranged.',
   'enemies.help.5': 'Select an enemy and choose Exclude to take it off the plot, such as a joke enemy with 100 million HP. Excluded enemies are listed under the chart, where you can put them back.',
 });
-
-export type TrendsKey = keyof typeof TRENDS_TEXT.messages;
