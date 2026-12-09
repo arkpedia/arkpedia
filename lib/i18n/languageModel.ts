@@ -157,7 +157,14 @@ export interface LanguageRow {
   editor: string | null;
   updatedAt: string | null;
 }
-export interface LanguageDetail { language: LanguageSummary; rows: LanguageRow[] }
+/** `aiFill`: how many messages "Fill from the AI translation" would add or replace now. The
+ *  shipped AI packs may lag the English, so a language can lack text no pack has yet: Admin
+ *  offers the action only while it would do something. */
+export interface LanguageDetail { language: LanguageSummary; rows: LanguageRow[]; aiFill: number }
+
+/** What a fill from a shipped AI pack would write: none where no pack is shipped. */
+export const aiFillCount = (messages: readonly SiteMessage[], stored: readonly StoredTranslation[], entries: Readonly<Record<string, unknown>> | null): number =>
+  (entries ? plannedImport(messages, stored, entries, 'ai').edits.length : 0);
 
 export const languageSummary = (language: SiteLanguage, messages: readonly SiteMessage[], rows: readonly StoredTranslation[]): LanguageSummary =>
   ({ ...language, progress: languageProgress(messages, rows) });
