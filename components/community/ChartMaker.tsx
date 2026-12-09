@@ -23,7 +23,7 @@ import { clampZoom, labelInk } from '@/lib/tier-list/state';
 import ChartShareImage from './ChartShareImage';
 import { KindFilters, PoolWindow, Tile, TileControls } from './makerParts';
 import ShareLinkDialog from './ShareLinkDialog';
-import { tileImage } from './tierTile';
+import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useTierDrag, type TierDrop } from './useTierDrag';
 import styles from './TierList.module.css';
 
@@ -239,7 +239,18 @@ export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) 
                         data-text-only={placedItems.length ? undefined : ''} data-free={free ? '' : undefined}
                         onClick={() => update(current => toggleBingoMark(current, index))}>
                         {placedItems.length > 0 && <span className={styles.bingoPlayArt}>
-                          {placedItems.map(item => <ContentImg key={item.id} src={tileImage(item)} alt="" width={64} height={64} />)}
+                          {placedItems.map(item => (
+                            <ContentImg
+                              key={item.id}
+                              src={tileImage(item)}
+                              alt=""
+                              width={isWideTile(item) ? 114 : 64}
+                              height={64}
+                              data-wide={isWideTile(item) ? '' : undefined}
+                              data-mode-mark={isModeMark(item) ? '' : undefined}
+                              data-svg-mark={isSvgMark(item) ? '' : undefined}
+                            />
+                          ))}
                         </span>}
                         {prompt && <span className={styles.bingoPlayLabel}>{prompt}</span>}
                       </button>;

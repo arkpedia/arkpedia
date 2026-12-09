@@ -5,8 +5,8 @@ import type { TierItem } from '@/lib/tier-list/catalogue';
 import { AXIS_ENDS, AXIS_OF, BINGO_MARK_COLOR, BINGO_SIZE, cellLabelColor, chartGrid, chartTitle, isBingoFreeCell, type ChartState } from '@/lib/tier-list/chart';
 import { labelInk } from '@/lib/tier-list/state';
 import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStrings';
-import { drawTile, fitText, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
-import { tileImage } from './tierTile';
+import { drawTile, fitText, layoutTileLines, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
+import { tileImage, tileWidthForHeight } from './tierTile';
 import styles from './TierList.module.css';
 
 const WIDTH = 1200;
@@ -94,10 +94,16 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
       const compactBingo = bingo && cols > BINGO_SIZE.default;
       const labelHeight = bingo ? compactBingo ? 40 : 58 : state.showCellLabels ? 34 : 0;
       const size = Math.min(tile, cellWidth - GAP * 2 - (compactBingo ? labelHeight : 0));
-      const perLine = Math.max(1, Math.floor((cellWidth - GAP) / (size + GAP)));
+      const cellInnerWidth = Math.max(1, cellWidth - GAP * 2);
+      const cellLayouts = cells.map((cell) => layoutTileLines(cell.items, size, cellInnerWidth, GAP));
+      const cellContentHeight = (lines: ReturnType<typeof layoutTileLines>) => (
+        lines.length ? lines.reduce((sum, line) => sum + line.height + GAP, -GAP) : 0
+      );
       const rowHeights = Array.from({ length: rows }, (_, row) => Math.max(
         bingo ? cellWidth : (rowHeaders[row]?.length ?? 0) * HEADER_LINE + 12,
-        ...cells.slice(row * cols, (row + 1) * cols).map((cell) => Math.max(bingo ? 0 : 1, Math.ceil(cell.items.length / perLine)) * (size + GAP) + GAP + labelHeight),
+        ...cellLayouts.slice(row * cols, (row + 1) * cols).map((lines) => (
+          (lines.length ? cellContentHeight(lines) : bingo ? 0 : size) + GAP * 2 + labelHeight
+        )),
       ));
       const body = state.kind !== 'axes' ? columnHeaderHeight + rowHeights.reduce((sum, h) => sum + h + GAP, 0) : inner;
       const height = head + body + foot;
@@ -150,12 +156,15 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
               continue;
             }
             // Tiles centred in the cell, line by line.
-            const tileHeight = Math.ceil(cell.items.length / perLine) * (size + GAP) - GAP;
-            const tileTop = bingo ? y + (h - labelHeight - tileHeight) / 2 : y + GAP;
-            cell.items.forEach((item, i) => {
-              const line = Math.floor(i / perLine), inLine = Math.min(perLine, cell.items.length - line * perLine);
-              const left = x + (cellWidth - (inLine * (size + GAP) - GAP)) / 2;
-              drawTile(c, item, images.get(tileImage(item)), left + (i % perLine) * (size + GAP), tileTop + line * (size + GAP), size, state.names, inks);
+            const lines = cellLayouts[index];
+            const tileHeight = cellContentHeight(lines);
+            let lineTop = bingo ? y + (h - labelHeight - tileHeight) / 2 : y + GAP;
+            lines.forEach((line) => {
+              const left = x + (cellWidth - line.width) / 2;
+              line.items.forEach((entry) => {
+                drawTile(c, entry.item, images.get(tileImage(entry.item)), left + entry.x, lineTop, entry.height, state.names, inks, entry.width);
+              });
+              lineTop += line.height + GAP;
             });
             // The label bar, in the reader's colour or the cell's accent, with ink picked for it.
             if (labelHeight > 0) {
@@ -183,7 +192,10 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
         if (state.lines.horizontal) { c.moveTo(x0, y0 + mid); c.lineTo(x0 + side, y0 + mid); }
         c.stroke();
         c.save(); c.beginPath(); c.rect(x0, y0, side, side); c.clip();
-        for (const point of points) drawTile(c, point.item, images.get(tileImage(point.item)), x0 + point.x * side - tile / 2, y0 + point.y * side - tile / 2, tile, state.names, inks);
+        for (const point of points) {
+          const w = tileWidthForHeight(point.item, tile);
+          drawTile(c, point.item, images.get(tileImage(point.item)), x0 + point.x * side - w / 2, y0 + point.y * side - tile / 2, tile, state.names, inks, w);
+        }
         c.restore();
         c.font = '700 26px Rajdhani'; c.fillStyle = ink('--text-bright'); c.textAlign = 'center';
         // Top and bottom read across; left and right read along their edge, turned to face the plane.

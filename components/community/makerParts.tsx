@@ -9,7 +9,7 @@ import {
 } from '@/lib/tier-list/catalogue';
 import { ZOOM } from '@/lib/tier-list/state';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
-import { tileImage } from './tierTile';
+import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useOfficialRecordNames, type OfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import styles from './TierList.module.css';
 
@@ -43,9 +43,22 @@ export const Tile = memo(function Tile({ item: record, mark, style, verdicts }: 
   // A tier list's marks unless the maker names its own (a chart's cells).
   const said = verdicts ?? { right: T.quizRight, wrong: T.quizWrong };
   const name = mark ? T.tileMarked(item.name, said[mark]) : item.name;
+  const wide = isWideTile(item);
   return (
-    <div className={styles.tile} data-item={item.id} data-kind={item.kind} data-svg-mark={item.image.endsWith('.svg') ? '' : undefined} data-mark={mark} role="img" aria-label={name} title={item.name} style={style}>
-      <ContentImg src={tileImage(item)} alt="" width={64} height={64} draggable={false} />
+    <div
+      className={styles.tile}
+      data-item={item.id}
+      data-kind={item.kind}
+      data-wide={wide ? '' : undefined}
+      data-mode-mark={isModeMark(item) ? '' : undefined}
+      data-svg-mark={isSvgMark(item) ? '' : undefined}
+      data-mark={mark}
+      role="img"
+      aria-label={name}
+      title={item.name}
+      style={style}
+    >
+      <ContentImg src={tileImage(item)} alt="" width={wide ? 114 : 64} height={64} draggable={false} />
       <span className={styles.plate} aria-hidden="true"><span>{item.label}</span>{item.sub && <span>{item.sub}</span>}</span>
     </div>
   );
@@ -184,6 +197,7 @@ export function PoolWindow({ items, query, onQuery, detached, onDetached, empty,
   const poolPlace = usePoolPlace();
   const T = useTierListStrings(), hint = ownHint ?? T.hint;
   const poolStyle = detached && poolPlace.place ? ({ '--pool-x': `${poolPlace.place.x}px`, '--pool-y': `${poolPlace.place.y}px` } as CSSProperties) : undefined;
+  const hasWide = items.some(isWideTile);
   return (
     <div ref={dock.ref}>
       <section ref={poolPlace.box} className={`${detached ? 'panel ' : 'op-section '}${styles.pool}`} data-pool-window="" data-detached={detached ? '' : undefined} data-moved={detached && poolPlace.place ? '' : undefined} style={poolStyle} aria-labelledby="tier-pool">
@@ -196,7 +210,7 @@ export function PoolWindow({ items, query, onQuery, detached, onDetached, empty,
           </button>
         </div>
         <p className={`hint ${styles.status}`}>{hint}</p>
-        <div className={styles.poolItems} data-pool-list="" role="group" aria-label={T.poolHeading}>
+        <div className={styles.poolItems} data-pool-list="" data-has-wide={hasWide ? '' : undefined} role="group" aria-label={T.poolHeading}>
           {items.length ? items.map((item) => <Tile key={item.id} item={item} />) : <p className={`hint ${styles.poolEmpty}`}>{empty}</p>}
         </div>
       </section>
