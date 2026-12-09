@@ -81,7 +81,7 @@ export function KindFilters({ rarities, kinds, onRarity, onKind, onKinds }: { ra
     <section className="op-section" aria-labelledby="tier-setup">
       <h2 id="tier-setup">{T.setupHeading}</h2>
       <div className={`panel ${styles.setup}`}>
-        <span className="label-tag" id="tier-game">{T.gameGroup}</span>
+        <span className={`label-tag ${styles.setupGameLabel}`} id="tier-game">{T.gameGroup}</span>
         <div className={styles.setupGame}>
           <SegmentedControl label={T.gameGroup} value={game} onChange={switchGame} options={TIER_GAMES.map((g) => ({ value: g, label: T.games[g] }))} />
         </div>
