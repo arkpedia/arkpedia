@@ -117,8 +117,13 @@ export function useTierDrag({ root, ghost, mark, carried, onDrop }: Options): { 
       host.setAttribute('data-dragging-any', '');
       const box = ghost.current;
       if (box) {
-        const source = host.querySelector<HTMLImageElement>(`[data-item="${CSS.escape(id)}"] img`);
+        const sourceTile = host.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"]`);
+        const source = sourceTile?.querySelector<HTMLImageElement>('img');
         const picture = box.querySelector<HTMLElement>('[data-art]');
+        for (const attr of ['data-kind', 'data-wide', 'data-mode-mark', 'data-svg-mark'] as const) {
+          const val = sourceTile?.getAttribute(attr);
+          if (val !== null && val !== undefined) box.setAttribute(attr, val); else box.removeAttribute(attr);
+        }
         // A copy of the tile's own picture: already loaded, so the ghost never waits for art.
         if (picture && source) picture.replaceChildren(source.cloneNode());
         const count = box.querySelector<HTMLElement>('[data-count]');
@@ -143,7 +148,10 @@ export function useTierDrag({ root, ghost, mark, carried, onDrop }: Options): { 
       clearDrop();
       marked().forEach((el) => el.removeAttribute('data-dragging'));
       host.removeAttribute('data-dragging-any');
-      if (ghost.current) ghost.current.hidden = true;
+      if (ghost.current) {
+        ghost.current.hidden = true;
+        for (const attr of ['data-kind', 'data-wide', 'data-mode-mark', 'data-svg-mark'] as const) ghost.current.removeAttribute(attr);
+      }
       // The click that ends a mouse drag lands after pointerup: keep the flag one task longer.
       window.setTimeout(() => { dragged.current = false; }, 0);
       if (drop && target) live.current.onDrop(ids, target);

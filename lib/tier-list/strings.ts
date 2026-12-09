@@ -17,6 +17,8 @@ export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   gameGroup: 'Game',
   'games.arknights': 'Arknights',
   'games.endfield': 'Endfield',
+  'gameSweep.arknights': 'RHODES ISLAND // PRTS',
+  'gameSweep.endfield': 'ENDFIELD INDUSTRIES // LINK',
   rarityGroup: 'Rarity',
   rarityName: '{stars}-star',
   'kinds.icons': 'Icons',
@@ -191,6 +193,7 @@ type Say = (key: keyof typeof TIER_LIST_TEXT.messages, params?: TextParams) => s
 export function tierListStrings(text: Say) {
   const kinds = (prefix: 'kinds' | 'kindNames') => Object.fromEntries(TIER_KINDS.map(kind => [kind, text(`${prefix}.${kind}`)])) as Record<TierKind, string>;
   const games = Object.fromEntries(TIER_GAMES.map(game => [game, text(`games.${game}`)])) as Record<TierGame, string>;
+  const gameSweep = Object.fromEntries(TIER_GAMES.map(game => [game, text(`gameSweep.${game}`)])) as Record<TierGame, string>;
   /** A row's own name where it has a label, else its place (1-based). */
   const row = (labelled: Parameters<Say>[0], numbered: Parameters<Say>[0]) => (label: string, n: number, params: TextParams = {}) =>
     (label.trim() ? text(labelled, { ...params, label: label.trim() }) : text(numbered, { ...params, n }));
@@ -204,6 +207,7 @@ export function tierListStrings(text: Say) {
     setupHeading: text('setupHeading'),
     gameGroup: text('gameGroup'),
     games,
+    gameSweep,
     rarityGroup: text('rarityGroup'),
     rarity: (n: number) => `${n}★`,
     rarityName: (n: number) => text('rarityName', { stars: n }),
