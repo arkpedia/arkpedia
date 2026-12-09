@@ -16,6 +16,9 @@ import { LazyOperatorPreview } from '@/components/operators/LazyOperatorPreview'
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import StyledSelect from '@/components/ui/StyledSelect';
 import styles from './CloudAccountPanel.module.css';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { ACCOUNT_TEXT } from './strings';
 
 /*
  * The Account page's Pull History: what the imports have kept of the reader's headhunting, read
@@ -34,7 +37,7 @@ const percent = (part: number, total: number) => (total ? `${((part / total) * 1
 const SESSIONS_PAGE = 20;
 
 export default function PullHistory({ account, map }: { account: AccountRecord | null; map: GameAccountMap }) {
-  const archives = usePullArchives(), sync = useCloudSync();
+  const archives = usePullArchives(), sync = useCloudSync(), text = useSiteText(ACCOUNT_TEXT);
   const [selected, setSelected] = useState('');
   // A record an older build wrote (or a backup of one, just restored) still carries its rows:
   // they move into the archive once, and the record keeps its read status.
@@ -50,20 +53,20 @@ export default function PullHistory({ account, map }: { account: AccountRecord |
   }, [archives, account, selected, current]);
   const remote = sync.remote?.archives?.find(entry => archive && archiveKey(entry) === archiveKey(archive));
   const cloudCount = remote?.history.rows.length ?? 0;
-  const storageLabel = !sync.remote?.historySync ? 'Browser only'
-    : sync.status === 'error' ? 'Cloud saving needs attention'
-      : sync.remote.paused ? 'Cloud saving paused' : 'Cloud saving on';
+  const storageLabel = text(!sync.remote?.historySync ? 'pulls.browserOnly'
+    : sync.status === 'error' ? 'pulls.cloudAttention'
+      : sync.remote.paused ? 'pulls.cloudPaused' : 'pulls.cloudOn');
   return <>
     <div className={styles.archiveSummary}>
-      {archives.length > 1 && <StyledSelect label="Pull archive account" value={archive ? archiveKey(archive) : ''} onChange={setSelected}
-        options={archives.map(entry => ({ value: archiveKey(entry), label: `${entry.doctor ?? 'Doctor'} · ${entry.server.toUpperCase()} · ${entry.uid === 'unknown' ? 'legacy import (UID unavailable)' : `UID ${entry.uid}`}` }))} />}
+      {archives.length > 1 && <StyledSelect label={text('pulls.archiveAccount')} value={archive ? archiveKey(archive) : ''} onChange={setSelected}
+        options={archives.map(entry => ({ value: archiveKey(entry), label: text(entry.uid === 'unknown' ? 'pulls.archiveOptionLegacy' : 'pulls.archiveOption', { name: entry.doctor ?? text('doctor'), server: entry.server.toUpperCase(), uid: entry.uid }) }))} />}
       {archive && status && <>
-        <p role="status">{status.count.toLocaleString('en-US')} {status.count === 1 ? 'pull' : 'pulls'} archived{status.oldest ? ` · oldest ${day(status.oldest)}` : ''} · <span className="account-pulls-storage">{storageLabel}.
-        <InfoPopover label="Pull archive details"><p>{status.readAt ? `Last imported ${DAY.format(new Date(status.readAt))}.` : 'History has not been imported yet.'} {sync.remote?.historySync
-          ? `${cloudCount.toLocaleString('en-US')} ${cloudCount === 1 ? 'pull' : 'pulls'} saved to cloud${sync.remote.paused ? ' · cloud saving paused' : ''}.`
-          : 'Cloud pull-history saving is off. This archive is stored in this browser.'}</p>
-        {remote?.savedAt && <p>Last saved to cloud <LocalTime iso={remote.savedAt} precision="minute" />.</p>}
-        <p>Import regularly before Yostar’s 90-day window expires. Arkpedia keeps older archived pulls; it cannot recover pulls that expired before they were imported.</p></InfoPopover></span></p>
+        <p role="status">{withSlots(text(status.oldest ? 'pulls.archivedOldest' : 'pulls.archived', { count: status.count, shown: status.count.toLocaleString('en-US'), date: status.oldest ? day(status.oldest) : '', storage: slot('storage') }), { storage: <span className="account-pulls-storage">{text('pulls.storage', { storage: storageLabel })}
+        <InfoPopover label={text('pulls.details')}><p>{status.readAt ? text('pulls.lastImported', { date: DAY.format(new Date(status.readAt)) }) : text('pulls.notImported')} {sync.remote?.historySync
+          ? text(sync.remote.paused ? 'pulls.inCloudPaused' : 'pulls.inCloud', { count: cloudCount, shown: cloudCount.toLocaleString('en-US') })
+          : text('pulls.cloudOff')}</p>
+        {remote?.savedAt && <p>{withSlots(text('pulls.lastSaved', { time: slot('time') }), { time: <LocalTime iso={remote.savedAt} precision="minute" /> })}</p>}
+        <p>{text('pulls.importRegularly')}</p></InfoPopover></span> })}</p>
       </>}
     </div>
     <PullHistoryDetails key={archive ? archiveKey(archive) : account?.server ?? 'empty'} imported={!!account} history={archive?.history ?? null} read={read} map={map} />
@@ -77,17 +80,17 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
-  const listId = useId();
+  const listId = useId(), text = useSiteText(ACCOUNT_TEXT);
   const view = useMemo(() => {
     if (!history?.rows.length) return null;
     const labels = pullLabels(history, map);
     return { ...labels, counts: rarityCounts(history.rows, labels.rarity), banners: bannerPulls(history.rows, labels.rarity) };
   }, [history, map]);
 
-  if (!imported && !history) return <p className="hint">No account imported yet: use Import / export above, and the pulls Yostar keeps come with it.</p>;
-  if (!history && !read) return <p className="hint">Import again to add your pull history: this account was imported before Arkpedia read it.</p>;
-  const note = read?.error ? <p className="hint">The last import could not read your pull history ({read.error}).{history?.rows.length ? ' What earlier imports kept is below.' : ''}</p> : null;
-  if (!view || !history) return <>{note ?? <p className="hint">No pulls in the last 90 days.</p>}</>;
+  if (!imported && !history) return <p className="hint">{text('pulls.noAccount')}</p>;
+  if (!history && !read) return <p className="hint">{text('pulls.importAgain')}</p>;
+  const note = read?.error ? <p className="hint">{text(history?.rows.length ? 'pulls.readFailedKept' : 'pulls.readFailed', { error: read.error })}</p> : null;
+  if (!view || !history) return <>{note ?? <p className="hint">{text('pulls.none')}</p>}</>;
 
   const { bannerName } = view;
   const operator = (row: PullRecord) => ({ name: view.operatorName(row), rarity: view.rarity(row), known: !!map.chars[row.char] });
@@ -103,7 +106,7 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
     </span>;
     const src = getOperatorIconPath(op);
     return <button key={key} type="button" className="btn-bare account-pulls-op rarity-frame lift" data-rarity={op.rarity} title={op.name}
-      aria-haspopup="dialog" aria-label={`${op.name}: operator preview`} onClick={() => setPreview({ name: op.name, icon: src, rarity: op.rarity })}>
+      aria-haspopup="dialog" aria-label={text('pulls.preview', { operator: op.name })} onClick={() => setPreview({ name: op.name, icon: src, rarity: op.rarity })}>
       <Image src={src} alt="" width={size} height={size} />
     </button>;
   };
@@ -114,24 +117,24 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
     <>
       {note}
       <dl className="account-pulls-stats">
-        <div className="panel"><dt className="label-tag">Pulls</dt><dd>{counts.total.toLocaleString('en-US')}</dd></div>
+        <div className="panel"><dt className="label-tag">{text('pulls.total')}</dt><dd>{counts.total.toLocaleString('en-US')}</dd></div>
         <div className="panel"><dt className="label-tag">6★</dt><dd className="rarity-6">{counts.six} <small>{percent(counts.six, counts.total)}</small></dd></div>
         <div className="panel"><dt className="label-tag">5★</dt><dd className="rarity-5">{counts.five} <small>{percent(counts.five, counts.total)}</small></dd></div>
-        <div className="panel"><dt className="label-tag">Since</dt><dd>{day(oldest)}</dd></div>
+        <div className="panel"><dt className="label-tag">{text('pulls.since')}</dt><dd>{day(oldest)}</dd></div>
       </dl>
 
-      <h3>By banner</h3>
+      <h3>{text('pulls.byBanner')}</h3>
       <ul className="account-pulls-banners">
         {view.banners.map((banner) => (
           <li key={banner.pool} className="account-pulls-banner panel">
             <div className="account-pulls-banner-head">
               <span className="account-pulls-banner-name">{bannerName(banner.pool)}</span>
               <span className="account-pulls-banner-meta">
-                {banner.pulls.toLocaleString('en-US')} {banner.pulls === 1 ? 'pull' : 'pulls'}
-                {' · '}{banner.six.length ? `${banner.sinceSix} since the last 6★` : 'no 6★ yet'}
+                {text('pulls.bannerPulls', { count: banner.pulls, shown: banner.pulls.toLocaleString('en-US') })}
+                {' · '}{banner.six.length ? text('pulls.sinceSix', { count: banner.sinceSix }) : text('pulls.noSix')}
                 {' · '}{day(banner.first) === day(banner.last) ? day(banner.last) : `${day(banner.first)} – ${day(banner.last)}`}
               </span>
-              <button type="button" className="ghost btn-sm" aria-label={`Export ${bannerName(banner.pool)} CSV`} onClick={() => downloadBlob(new Blob([pullHistoryCsv({ ...history, rows: history.rows.filter(row => row.pool === banner.pool) }, map)], { type: 'text/csv;charset=utf-8' }), `arkpedia-pulls-${banner.pool.replace(/[^a-z0-9_-]/gi, '_')}.csv`)}>Export CSV</button>
+              <button type="button" className="ghost btn-sm" aria-label={text('pulls.exportBanner', { banner: bannerName(banner.pool) })} onClick={() => downloadBlob(new Blob([pullHistoryCsv({ ...history, rows: history.rows.filter(row => row.pool === banner.pool) }, map)], { type: 'text/csv;charset=utf-8' }), `arkpedia-pulls-${banner.pool.replace(/[^a-z0-9_-]/gi, '_')}.csv`)}>{text('pulls.exportCsv')}</button>
             </div>
             {banner.six.length + banner.five.length > 0 && (
               <div className="account-pulls-ops">
@@ -144,14 +147,14 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
       </ul>
 
       <div className="account-pulls-list-head">
-        <h3><button type="button" className="ghost btn-sm" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}><span aria-hidden="true">{open ? '▾' : '▸'}</span> Every pull</button></h3>
-        <button type="button" className="ghost btn-sm" onClick={exportCsv} title="One row per pull, for a spreadsheet or a chart">Export CSV</button>
+        <h3><button type="button" className="ghost btn-sm" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}><span aria-hidden="true">{open ? '▾' : '▸'}</span> {text('pulls.every')}</button></h3>
+        <button type="button" className="ghost btn-sm" onClick={exportCsv} title={text('pulls.exportTitle')}>{text('pulls.exportCsv')}</button>
       </div>
       <div id={listId}>
         {open && <PullSessions rows={history.rows} bannerName={bannerName} icon={icon} />}
       </div>
       <p className="hint">
-        Pulls sharing a timestamp are grouped as one batch. Their original order within that batch may be unavailable.
+        {text('pulls.batches')}
       </p>
       {preview && <LazyOperatorPreview key={preview.name} item={preview} onClose={closePreview} nativeModal />}
     </>

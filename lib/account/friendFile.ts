@@ -2,6 +2,10 @@ import { parseAccount, type AccountRecord, type AccountProfile } from './account
 import { parseRosterExport, type Roster } from '@/lib/planner/roster';
 import { MAX_IMPORT_BYTES, isSafeKey } from '@/lib/planner/untrusted';
 import { parseMedalCollection } from './medals';
+import { SaidError } from '@/lib/i18n/said';
+
+/** Why a friend file could not be read or written: the Following tab words each (FRIENDS_TEXT `file.*`). */
+export type FriendFileKind = 'buildsUnreadable' | 'tooLarge' | 'notJson' | 'notExport' | 'damaged';
 
 export const FRIEND_STORAGE_KEY = 'arkpediaFriend';
 export const FRIENDS_STORAGE_KEY = 'arkpediaFriends:v1';
@@ -62,19 +66,19 @@ export function makeFriendFile(account: AccountRecord, roster: Roster, now = new
   const shared = publicAccount(account);
   const owned = new Set(shared.operators);
   const builds = parseRosterExport(JSON.stringify(roster));
-  if (!builds) throw new Error('The operator build data could not be read.');
+  if (!builds) throw new SaidError<FriendFileKind>('buildsUnreadable', 'The operator build data could not be read.');
   return { kind: FRIEND_KIND, version: 1, exportedAt: now.toISOString(), account: shared,
     roster: Object.fromEntries(Object.entries(builds).filter(([name]) => owned.has(name))) };
 }
 
 export function parseFriendFile(raw: string): FriendFile {
-  if (raw.length > MAX_IMPORT_BYTES) throw new Error('Choose a friend file smaller than 4 MB.');
+  if (raw.length > MAX_IMPORT_BYTES) throw new SaidError<FriendFileKind>('tooLarge', 'Choose a friend file smaller than 4 MB.');
   let value: Partial<FriendFile>;
-  try { value = JSON.parse(raw); } catch { throw new Error('That file is not valid JSON.'); }
-  if (!value || value.kind !== FRIEND_KIND || value.version !== 1) throw new Error('Choose an account exported from Import a Friend.');
+  try { value = JSON.parse(raw); } catch { throw new SaidError<FriendFileKind>('notJson', 'That file is not valid JSON.'); }
+  if (!value || value.kind !== FRIEND_KIND || value.version !== 1) throw new SaidError<FriendFileKind>('notExport', 'Choose an account exported from Import a Friend.');
   const account = parseAccount(JSON.stringify(value.account));
   const roster = parseRosterExport(JSON.stringify(value.roster));
-  if (!account || !date(account.importedAt) || !date(value.exportedAt) || !roster) throw new Error('That friend file is incomplete or damaged.');
+  if (!account || !date(account.importedAt) || !date(value.exportedAt) || !roster) throw new SaidError<FriendFileKind>('damaged', 'That friend file is incomplete or damaged.');
   return makeFriendFile(account, roster, new Date(value.exportedAt!));
 }
 

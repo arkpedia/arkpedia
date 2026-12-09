@@ -10,6 +10,12 @@
 import { parseAccount, type AccountRecord } from './accountStore';
 import { parsePullHistory, type PullHistory, type PullRecord } from './pulls';
 import type { ServerId } from '@/lib/account-import/yostar';
+import { SaidError } from '@/lib/i18n/said';
+
+/** Why the pull archive could not be read, by kind (the account page words each: components/account). */
+export type ArchiveKind = 'archives.invalidAccounts' | 'archives.needsUid' | 'archives.invalidRows' | 'archives.ownership' | 'archives.unreadable';
+/** Thrown with one of the kinds above; its text stays the English, which the API sends back. */
+export class ArchiveError extends SaidError<ArchiveKind> {}
 
 export const PULL_ARCHIVE_KEY = 'arkpediaPullArchives';
 export const PULL_ARCHIVE_EVENT = 'arkpedia:pull-archives';
@@ -35,12 +41,12 @@ export function unionPullHistory(left: PullHistory, right: PullHistory): PullHis
 }
 
 export function parsePullArchives(value: unknown): PullArchive[] {
-  if (!Array.isArray(value) || value.length > 64) throw new Error('Invalid pull archive accounts.');
+  if (!Array.isArray(value) || value.length > 64) throw new ArchiveError('archives.invalidAccounts', 'Invalid pull archive accounts.');
   const result: PullArchive[] = [];
   for (const entry of value) {
-    if (!entry || !['en', 'jp', 'kr'].includes(entry.server) || typeof entry.uid !== 'string' || !/^(?:\d{1,32}|unknown)$/.test(entry.uid)) throw new Error('Pull archives require an imported game UID and server.');
+    if (!entry || !['en', 'jp', 'kr'].includes(entry.server) || typeof entry.uid !== 'string' || !/^(?:\d{1,32}|unknown)$/.test(entry.uid)) throw new ArchiveError('archives.needsUid', 'Pull archives require an imported game UID and server.');
     const history = parsePullHistory(entry.history);
-    if (!history || history.rows.length !== entry.history.rows.length) throw new Error('Invalid pull archive rows.');
+    if (!history || history.rows.length !== entry.history.rows.length) throw new ArchiveError('archives.invalidRows', 'Invalid pull archive rows.');
     result.push({ server: entry.server, uid: entry.uid, doctor: typeof entry.doctor === 'string' ? entry.doctor.slice(0, 100) : null, history });
   }
   return mergePullArchives([], result);

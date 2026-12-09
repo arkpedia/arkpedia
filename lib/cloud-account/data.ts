@@ -8,6 +8,12 @@ import { SETTINGS_KEY, parseSettings } from '@/lib/settings/siteSettings';
 import { CLOUD_RESTORED_EVENT } from './events';
 import { THEME_COLOR } from '@/lib/nav/themeColor';
 import { PULL_ARCHIVE_KEY } from '@/lib/account/pullArchive';
+import { SaidError } from '@/lib/i18n/said';
+
+/** Why a save could not be read or sent, by kind (the account page words each: components/account). */
+export type CloudDataKind = 'save.nested' | 'save.credentials' | 'save.invalidReward' | 'save.invalid' | 'save.tooLarge' | 'save.unsupportedField' | 'save.gamePermission' | 'save.personalPermission' | 'save.invalidSection' | 'save.unreadable';
+/** Thrown with one of the kinds above; its text stays the English, which the API sends back. */
+export class CloudDataError extends SaidError<CloudDataKind> {}
 
 export type CloudData = Record<string, unknown>;
 export const MAX_CLOUD_BYTES = 900_000;
@@ -33,11 +39,11 @@ function object(value: unknown): value is Record<string, unknown> {
 // Defense in depth for unexpected credential fields in a supported data object.
 // Provider identity/session records use a different API and database schema.
 export function assertNoCredentials(value: unknown, depth = 0): void {
-  if (depth > 35) throw new Error('Saved data is nested too deeply.');
+  if (depth > 35) throw new CloudDataError('save.nested', 'Saved data is nested too deeply.');
   if (!value || typeof value !== 'object') return;
   for (const [key, item] of Object.entries(value)) {
     if (/^(?:email|emailCode|codeToken|authToken|accessToken|refreshToken|idToken|token|password|secret|deviceId|authorization|cookie|__proto__|constructor|prototype)$/i.test(key)) {
-      throw new Error('Sign-in credentials are not accepted in cloud saves.');
+      throw new CloudDataError('save.credentials', 'Sign-in credentials are not accepted in cloud saves.');
     }
     assertNoCredentials(item, depth + 1);
   }
@@ -56,7 +62,7 @@ function personalProjection(key: string, value: unknown): unknown {
   }
   if (key === PAST_PROGRESS_KEY) {
     const progress = parsePastProgress(JSON.stringify(value));
-    if (!progress) throw new Error('Invalid reward progress.');
+    if (!progress) throw new CloudDataError('save.invalidReward', 'Invalid reward progress.');
     const importedKeys = new Set(progress.importedDoneKeys ?? []), importedEvents = new Set(progress.importedDoneEvents ?? []);
     // Older snapshots with no provenance cannot safely distinguish manual/imported ticks.
     return { doneKeys: progress.ticksFrom && !progress.importedDoneKeys ? [] : progress.doneKeys.filter(k => !importedKeys.has(k)),
@@ -68,16 +74,16 @@ function personalProjection(key: string, value: unknown): unknown {
 
 /** Validate everything before accepting any write. Unknown stores fail closed. */
 export function validateCloudData(input: unknown, gameSync: boolean, personalSync = true): CloudData {
-  if (!object(input)) throw new Error('Invalid cloud save.');
-  if (new TextEncoder().encode(JSON.stringify(input)).length > MAX_CLOUD_BYTES) throw new Error('Cloud saves currently support up to 900 KB. Export a backup before reducing your saved data.');
+  if (!object(input)) throw new CloudDataError('save.invalid', 'Invalid cloud save.');
+  if (new TextEncoder().encode(JSON.stringify(input)).length > MAX_CLOUD_BYTES) throw new CloudDataError('save.tooLarge', 'Cloud saves currently support up to 900 KB. Export a backup before reducing your saved data.');
   assertNoCredentials(input);
   const output: CloudData = {};
   for (const [key, value] of Object.entries(input)) {
-    if (!CLOUD_KEYS.includes(key)) throw new Error('Unsupported cloud-save field.');
-    if (GAME_KEYS.has(key) && !gameSync) throw new Error('Saving imported game data requires your permission.');
-    if (!GAME_KEYS.has(key) && !personalSync) throw new Error('Saving personal data requires your permission.');
+    if (!CLOUD_KEYS.includes(key)) throw new CloudDataError('save.unsupportedField', 'Unsupported cloud-save field.');
+    if (GAME_KEYS.has(key) && !gameSync) throw new CloudDataError('save.gamePermission', 'Saving imported game data requires your permission.');
+    if (!GAME_KEYS.has(key) && !personalSync) throw new CloudDataError('save.personalPermission', 'Saving personal data requires your permission.');
     const store = BACKUP_STORES.find(s => s.key === key);
-    if (store ? !store.valid(JSON.stringify(value), value) : !preferences[key]?.(value)) throw new Error('A saved section is invalid. Export your browser data and check it before syncing.');
+    if (store ? !store.valid(JSON.stringify(value), value) : !preferences[key]?.(value)) throw new CloudDataError('save.invalidSection', 'A saved section is invalid. Export your browser data and check it before syncing.');
     let clean = value;
     if (key === ACCOUNT_STORAGE_KEY) clean = parseAccount(JSON.stringify(value));
     else if (key === OTHER_ACCOUNTS_KEY) clean = parseOtherAccounts(JSON.stringify(value));
@@ -118,7 +124,7 @@ export function collectCloudData(storage: Pick<Storage, 'getItem'>, gameSync: bo
     catch {
       // Several existing preferences use plain localStorage strings.
       if (key === 'theme' || key === 'arkpedia-site-server') data[key] = raw;
-      else throw new Error('A browser save could not be read. Export your data before syncing.');
+      else throw new CloudDataError('save.unreadable', 'A browser save could not be read. Export your data before syncing.');
     }
   }
   return validateCloudData(data, gameSync, personalSync);

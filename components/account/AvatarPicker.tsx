@@ -7,11 +7,25 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { AVATAR_CATALOGUE, avatarCatalogue, saveProfileAvatar, useProfileAvatar } from '@/lib/account/profileAvatar';
 import { useContentUrl } from '@/lib/content/context';
+import { useNoticeText } from '@/components/community/notice';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { ACCOUNT_TEXT } from './strings';
+import { accountNotice, type AccountNotice } from './accountNotice';
 
-const group = (id: string) => /^(one|two|three|four|five|six)-star-icons\//.test(id) ? 'Operators'
-  : id.startsWith('enemies-icons/') ? 'Enemies' : /^(faction-icons|alliance-icons|nation-marks)\//.test(id) ? 'Factions'
-  : id.startsWith('base-skill-icons/') ? 'Base Skill' : /^(item-icons|material-icons)\//.test(id) ? 'Items' : 'Others';
-const facilityOrder = ['Factory', 'Trading Post', 'Power Plant', 'Control Center', 'Reception Room', 'Office', 'Workshop', 'Training Room', 'Dormitory', 'Other base skills'];
+const GROUPS = ['operators', 'enemies', 'factions', 'baseSkill', 'items', 'others', 'all'] as const;
+type Group = typeof GROUPS[number];
+const group = (id: string): Group => /^(one|two|three|four|five|six)-star-icons\//.test(id) ? 'operators'
+  : id.startsWith('enemies-icons/') ? 'enemies' : /^(faction-icons|alliance-icons|nation-marks)\//.test(id) ? 'factions'
+  : id.startsWith('base-skill-icons/') ? 'baseSkill' : /^(item-icons|material-icons)\//.test(id) ? 'items' : 'others';
+/** The base facilities in the game's order, by the name the icon catalogue gives each (a record
+ *  key), and the message that says it. An icon with no facility is listed last. */
+const FACILITIES = {
+  'Factory': 'factory', 'Trading Post': 'tradingPost', 'Power Plant': 'powerPlant', 'Control Center': 'controlCenter',
+  'Reception Room': 'receptionRoom', 'Office': 'office', 'Workshop': 'workshop', 'Training Room': 'trainingRoom',
+  'Dormitory': 'dormitory', 'Other base skills': 'other',
+} as const;
+const OTHER_FACILITY = 'Other base skills';
+const facilityOrder: string[] = Object.keys(FACILITIES);
 /** `head`: what heads the picker (the current picture and its title), kept on screen with the controls. */
 export default function AvatarPicker({ head }: { head?: ReactNode }) {
   const selected = useProfileAvatar();
@@ -20,42 +34,43 @@ export default function AvatarPicker({ head }: { head?: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const disabled = saving || sync.status === 'loading' || (account && !sync.remote?.profile);
-  const [icons, setIcons] = useState<string[]>([]), [search, setSearch] = useState(''), [category, setCategory] = useState('Operators');
-  const [limit, setLimit] = useState(60), [message, setMessage] = useState('');
+  const [icons, setIcons] = useState<string[]>([]), [search, setSearch] = useState(''), [category, setCategory] = useState<Group>('operators');
+  const [limit, setLimit] = useState(60), [message, setMessage] = useState<AccountNotice | null>(null);
+  const text = useSiteText(ACCOUNT_TEXT), notice = useNoticeText(ACCOUNT_TEXT);
   const [facilities, setFacilities] = useState<Record<string, string>>({});
   const catalogueUrl = useContentUrl()(AVATAR_CATALOGUE);
-  useEffect(() => { let live = true; void avatarCatalogue(catalogueUrl).then(catalogue => { if (live) { setIcons(catalogue.icons); setFacilities(catalogue.facilities); } }).catch(() => { if (live) setMessage('Icons could not load. Close and reopen your profile to retry.'); }); return () => { live = false; }; }, [catalogueUrl]);
+  useEffect(() => { let live = true; void avatarCatalogue(catalogueUrl).then(catalogue => { if (live) { setIcons(catalogue.icons); setFacilities(catalogue.facilities); } }).catch(() => { if (live) setMessage({ key: 'avatar.loadFailed' }); }); return () => { live = false; }; }, [catalogueUrl]);
   const matches = useMemo(() => {
-    const result = icons.filter(id => (category === 'All icons' || group(id) === category) && id.toLowerCase().includes(search.toLowerCase()));
-    return category === 'Base Skill' ? result.sort((a, b) => facilityOrder.indexOf(facilities[a] ?? 'Other base skills') - facilityOrder.indexOf(facilities[b] ?? 'Other base skills') || a.localeCompare(b, 'en')) : result;
+    const result = icons.filter(id => (category === 'all' || group(id) === category) && id.toLowerCase().includes(search.toLowerCase()));
+    return category === 'baseSkill' ? result.sort((a, b) => facilityOrder.indexOf(facilities[a] ?? OTHER_FACILITY) - facilityOrder.indexOf(facilities[b] ?? OTHER_FACILITY) || a.localeCompare(b, 'en')) : result;
   }, [icons, category, search, facilities]);
   const visible = matches.slice(0, limit);
-  const sections = category === 'Base Skill' ? facilityOrder.map(label => ({ label, icons: visible.filter(id => facilities[id] === label) })).filter(section => section.icons.length)
-    : [{ label: '', icons: visible }];
+  const sections = category === 'baseSkill' ? facilityOrder.map(facility => ({ facility, label: text(`avatar.facility.${FACILITIES[facility as keyof typeof FACILITIES]}`), icons: visible.filter(id => facilities[id] === facility) })).filter(section => section.icons.length)
+    : [{ facility: '', label: '', icons: visible }];
   const choose = async (id: string | null) => {
     if (disabled) return;
-    setSaving(true); setFailed(false); setMessage('Saving picture…');
+    setSaving(true); setFailed(false); setMessage({ key: 'avatar.saving' });
     try {
       if (account) await sync.saveAvatar(id);
       else await saveProfileAvatar(id, catalogueUrl);
-      setMessage(account ? 'Profile picture saved to your account.' : 'Profile picture saved in this browser.');
-    } catch (error) { setFailed(true); setMessage(error instanceof Error ? error.message : 'Could not save the picture. Try again.'); }
+      setMessage({ key: account ? 'avatar.savedAccount' : 'avatar.savedBrowser' });
+    } catch (error) { setFailed(true); setMessage(accountNotice(error, 'avatar.saveFailed')); }
     finally { setSaving(false); }
   };
-  return <section className="avatar-picker" aria-label="Profile picture">
+  return <section className="avatar-picker" aria-label={text('avatar.region')}>
     {/* The heading, the note and the controls stay at the top of the dialog while the
         icons scroll under them (styles/core/account-navigation.css .avatar-picker-head). */}
     <div className="avatar-picker-head">
     {head}
-    <div className={styles.description}><p role={failed ? 'alert' : 'status'}>{message || (account ? 'Choose your Arkpedia profile picture.' : 'Choose a picture for this browser.')}</p><InfoPopover label="About your profile picture"><p>{account ? 'Your picture saves when you select it and follows your Arkpedia login across devices, even with cloud saving paused. It does not change your in-game or Google/Discord picture.' : 'This picture stays on this browser. Sign in and select a picture to save it to an Arkpedia account.'}</p></InfoPopover></div>
+    <div className={styles.description}><p role={failed ? 'alert' : 'status'}>{notice(message) || text(account ? 'avatar.chooseAccount' : 'avatar.chooseBrowser')}</p><InfoPopover label={text('avatar.aboutLabel')}><p>{text(account ? 'avatar.aboutAccount' : 'avatar.aboutBrowser')}</p></InfoPopover></div>
     <div className="avatar-picker-controls">
-      <StyledSelect label="Icon category" value={category} onChange={value => { setCategory(value); setLimit(60); }} options={['Operators', 'Enemies', 'Factions', 'Base Skill', 'Items', 'Others', 'All icons'].map(value => ({ value, label: value }))} />
-      <input aria-label="Search profile icons" placeholder="Search icons…" type="search" value={search} onChange={event => { setSearch(event.target.value); setLimit(60); }} />
-      <button type="button" className="ghost btn-sm" disabled={disabled} onClick={() => void choose(null)}>Use default</button>
+      <StyledSelect label={text('avatar.category')} value={category} onChange={value => { setCategory(value as Group); setLimit(60); }} options={GROUPS.map(value => ({ value, label: text(`avatar.category.${value}`) }))} />
+      <input aria-label={text('avatar.search')} placeholder={text('avatar.searchPlaceholder')} type="search" value={search} onChange={event => { setSearch(event.target.value); setLimit(60); }} />
+      <button type="button" className="ghost btn-sm" disabled={disabled} onClick={() => void choose(null)}>{text('avatar.default')}</button>
     </div>
     </div>
-    <p className="hint">{icons.length ? `${matches.length.toLocaleString()} ${matches.length === 1 ? 'icon' : 'icons'}` : 'Loading icons…'}</p>
-    {sections.map(section => <section className="avatar-picker-facility" key={section.label} aria-label={section.label || undefined}>
+    <p className="hint">{icons.length ? text('avatar.count', { count: matches.length, shown: matches.length.toLocaleString() }) : text('avatar.loading')}</p>
+    {sections.map(section => <section className="avatar-picker-facility" key={section.facility} aria-label={section.label || undefined}>
       {section.label && <h4>{section.label}</h4>}
       <div className="avatar-picker-grid">{section.icons.map(id => <button type="button" className="avatar-choice" disabled={disabled} key={id} aria-pressed={selected === id} aria-label={id.split('/').pop()!.replace(/\.(webp|png)$/, '')} title={id.split('/').pop()} onClick={() => void choose(id)}><ProfileIcon id={id} size={48} /></button>)}</div>
     </section>)}

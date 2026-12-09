@@ -1,17 +1,23 @@
 import { isServerId, type ServerId } from '@/lib/account-import/yostar';
+import { SaidError } from '@/lib/i18n/said';
+
+/** Why a username will not do, by kind (the account page words each: components/account). */
+export type UsernameKind = 'username.missing' | 'username.length' | 'username.characters' | 'username.reserved';
+/** Thrown with one of the kinds above; its text stays the English, which the API sends back. */
+export class UsernameError extends SaidError<UsernameKind> {}
 
 export interface AccountProfile { username: string; friendTag: string | null; friendServer: ServerId | null; avatarId?: string | null }
 const RESERVED = new Set(['admin', 'administrator', 'moderator', 'support', 'arkpedia', 'system']);
 
 export function normalizeUsername(value: unknown): { username: string; key: string } {
-  if (typeof value !== 'string') throw new Error('Enter a username.');
+  if (typeof value !== 'string') throw new UsernameError('username.missing', 'Enter a username.');
   const username = value.normalize('NFKC').trim().replace(/ +/g, ' ');
-  if ([...username].length < 3 || [...username].length > 40) throw new Error('Use 3–40 characters.');
+  if ([...username].length < 3 || [...username].length > 40) throw new UsernameError('username.length', 'Use 3–40 characters.');
   if (!/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._-]*(?:#[0-9]{1,8})?$/u.test(username)) {
-    throw new Error('Use letters, numbers, spaces, dots, underscores or hyphens. A #number can go at the end.');
+    throw new UsernameError('username.characters', 'Use letters, numbers, spaces, dots, underscores or hyphens. A #number can go at the end.');
   }
   const key = username.toLowerCase();
-  if (RESERVED.has(key.split('#')[0])) throw new Error('That username is reserved. Choose another.');
+  if (RESERVED.has(key.split('#')[0])) throw new UsernameError('username.reserved', 'That username is reserved. Choose another.');
   return { username, key };
 }
 

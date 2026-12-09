@@ -79,6 +79,7 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
     'components/events', 'components/schedule', 'components/pulls', 'components/gacha', 'components/community',
     'components/base', 'components/planner', 'components/farming', 'components/recruitment', 'components/selectors',
     'components/matrix', 'components/trends', 'components/dps'];
+    'components/account', 'components/account-import', 'components/friends', 'components/privacy'];
   /** Pages are counted together under `pages`, so a moved page is checked on its own. */
   const MOVED_PAGES = [
     'pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx',
@@ -86,7 +87,8 @@ test('a folder moved onto the text layer keeps no inline text, and the committed
     'pages/operator-planner.tsx', 'pages/farming.tsx', 'pages/recruitment.tsx', 'pages/recruitment/popout.tsx',
     'pages/selector-tickets.tsx', 'pages/skin-planner.tsx', 'pages/tools/trends.tsx', 'pages/dps-calculator.tsx',
     ...['statistics', 'support-units', 'projects'].map(page => `pages/community/${page}.tsx`),
-    ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`)];
+    ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`),
+    'pages/account.tsx', 'pages/friends.tsx', 'pages/friends/profile.tsx', 'pages/privacy.tsx', 'pages/cookies.tsx', 'pages/support.tsx'];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
   for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
   for (const page of MOVED_PAGES) assert.deepEqual(inlineText(page), [], `${page} has inline text again: node scripts/audits/count-inline-text.mjs --list ${page}`);
