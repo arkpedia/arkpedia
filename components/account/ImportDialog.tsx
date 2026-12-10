@@ -18,12 +18,20 @@ export default function ImportDialog({ title, titleLang, children, onClose, clas
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
-    ref.current?.showModal();
+    const dialog = ref.current;
+    dialog?.showModal();
+    /* showModal() focuses the first control it finds, which is the header's × (or an
+       action beside it), and Chromium draws that in the focus ring whenever the open was
+       not a click -- a deep link (/story?chapter=main_0) opened it in a teal box. The box
+       takes focus instead: Escape still closes it, a screen reader still hears its title,
+       and the first Tab reaches the ×, ringed for the keyboard. A body control the browser
+       picked (a dialog with no header controls) keeps its focus. */
+    if (dialog?.querySelector('header')?.contains(document.activeElement)) dialog.focus({ preventScroll: true });
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = overflow; previous?.focus(); };
   }, []);
   return (
-    <dialog ref={ref} className={`account-dialog${className ? ` ${className}` : ''}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); event.stopPropagation(); if (dismissible) onClose(); }} onClick={(event) => {
+    <dialog ref={ref} tabIndex={-1} className={`account-dialog${className ? ` ${className}` : ''}`} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); event.stopPropagation(); if (dismissible) onClose(); }} onClick={(event) => {
       if (!dismissible || event.target !== event.currentTarget) return;
       const box = event.currentTarget.getBoundingClientRect();
       if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();

@@ -186,7 +186,14 @@ export function tabAlign({ tolerance }: TabAlignOptions): TabAlignOffence[] {
     // border, with its label the padding in.
     const isTab = items[0].matches('[role="tab"], .tab');
     const drawn = isTab ? extent(items[0]) : null;
-    const first = drawn ? new DOMRect(drawn.l, firstBox.top, firstBox.right - drawn.l, firstBox.height) : firstBox;
+    // Compare the first item at the scroll origin even when the active tab has been
+    // revealed farther along the strip. The current scroll offset is intentional.
+    const first = new DOMRect(
+      (drawn?.l ?? firstBox.left) + group.scrollLeft,
+      firstBox.top,
+      drawn ? firstBox.right - drawn.l : firstBox.width,
+      firstBox.height,
+    );
     const overlaps = (r: DOMRect) => Math.min(r.bottom, first.bottom) - Math.max(r.top, first.top) > 0;
 
     // Leads its line? Nothing drawn to its left on the same line...
