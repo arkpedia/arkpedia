@@ -29,7 +29,8 @@ test('list content mounts in batches; full search, category counts and portraits
   await page.getByRole('combobox', { name: 'Story category' }).click();
   const options = page.getByRole('option');
   await expect(options).toHaveText([`All categories (${total})`, ...STORY_CATEGORIES.map(([id, label]) => `${label} (${id === 'manga' ? mapData.manga.length : libraryData.entries.filter(entry => entry.category === id).length})`)]);
-  await page.getByRole('option', { name: 'Operator Records (372)', exact: true }).click();
+  // The count is the data's, not a number written here: the next data pin moves it.
+  await page.getByRole('option', { name: /^Operator Records \(\d+\)$/ }).click();
   await expect(cards).toHaveCount(48);
   await page.getByRole('searchbox', { name: 'Search stories' }).fill('Ling');
   const ling = cards.filter({ hasText: /^Ling \[/ }).first();
