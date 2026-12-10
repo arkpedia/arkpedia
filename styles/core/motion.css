@@ -779,3 +779,11 @@
   .artwork-page [role="tabpanel"][data-panel-in] { animation: none; }
   @keyframes panel-in { from { opacity: 0; } }
 }
+
+/* --- Not found: the brackets close in on the number ------------------------------------
+   /404 and /500 (components/errors/ErrorScreen.tsx) frame their status in the Operator
+   Guesser's corner brackets; on arrival they close in from a little wider, once. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-error-frame] svg { animation: error-frame-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards; }
+  @keyframes error-frame-in { from { opacity: 0; scale: 1.25 1.35; } }
+}

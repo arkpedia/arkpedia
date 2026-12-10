@@ -1,168 +1,64 @@
-/* /404 & /500: Rhodes Island terminal diagnostic error screens. */
+/* /404 and /500 (components/errors/ErrorScreen.tsx): the status number framed in the
+   Operator Guesser's corner brackets beside what to do, then where to carry on from.
+   Its 64px numeral (52px on a phone) is off the type scale on purpose: the one number the
+   page is about, accepted in the style audit baseline. */
 
-.diagnosticPanel {
+.lost {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 24px;
-  padding: 24px;
+  grid-template-columns: 200px minmax(0, 1fr);
   align-items: center;
+  gap: 32px;
+  padding: 28px;
 }
 
-.codeTile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 22px 16px;
-  background: var(--well);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-frame);
-  text-align: center;
-}
-
-.codeEyebrow {
-  font: 600 11px/1.3 var(--font-body);
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-
-.codeNumber {
-  font: 700 30px/1 var(--font-display);
-  letter-spacing: 0.06em;
-  color: var(--text-bright);
-}
-
-.statusTag {
-  font: 600 11px/1.3 var(--font-body);
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  padding: 3px 8px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line-soft);
-  background: var(--panel-dim);
-  color: var(--amber);
-}
-
-.statusFault {
-  color: var(--danger);
-  border-color: var(--danger-dim);
-  background: var(--danger-dim);
-}
-
-.diagnosticBody {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-
-.diagnosticLead {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--text);
-  max-width: 64ch;
-}
-
-.telemetryRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  padding: 10px 14px;
-  background: var(--well);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-}
-
-.telemetryItem {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  font: 500 11px/1.4 var(--font-body);
-}
-
-.telemetryKey {
-  color: var(--text-faint);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.telemetryVal {
-  color: var(--text-dim);
-}
-
-.routeGrid {
+.status {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.routeCard {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px 18px;
-  background: var(--panel-grad);
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-frame);
-  text-decoration: none;
-  color: var(--text);
-  min-width: 0;
-}
-
-.routeCard:hover,
-.routeCard:focus-visible {
-  border-color: var(--teal);
-}
-
-.routeTag {
-  font: 600 11px/1.3 var(--font-body);
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
-
-.routeTitle {
-  font: 700 18px/1.2 var(--font-display);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--text-bright);
-}
-
-.routeCard:hover .routeTitle,
-.routeCard:focus-visible .routeTitle {
+  place-items: center;
+  height: 132px;
   color: var(--teal);
 }
+.status svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.status span {
+  font: 700 64px/1 var(--font-display);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-bright);
+}
 
-.routeDesc {
+.body { display: grid; gap: 18px; justify-items: start; min-width: 0; }
+.lead { margin: 0; max-width: 60ch; font-size: 15px; line-height: 1.6; color: var(--text); }
+
+.routes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
   margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-dim);
+  padding: 0;
+  list-style: none;
 }
-
-@media (max-width: 900px) {
-  .routeGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title arrow" "desc arrow";
+  align-items: center;
+  gap: 4px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text);
+  text-decoration: none;
 }
+.routeTitle { grid-area: title; font: 700 18px/1.2 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-bright); }
+.routeDesc { grid-area: desc; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.routeArrow { grid-area: arrow; color: var(--text-faint); }
+.route:hover .routeTitle,
+.route:focus-visible .routeTitle,
+.route:hover .routeArrow,
+.route:focus-visible .routeArrow { color: var(--teal); }
 
-@media (max-width: 640px) {
-  .diagnosticPanel {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 18px;
-    gap: 16px;
-  }
-
-  .codeTile {
-    flex-direction: row;
-    justify-content: space-between;
-    padding: 14px 16px;
-  }
-
-  .routeGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+@media (max-width: 720px) {
+  .lost { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 22px 18px; }
+  .status { width: 180px; height: 112px; }
+  .status span { font-size: 52px; }
+  .routes { grid-template-columns: minmax(0, 1fr); }
 }
