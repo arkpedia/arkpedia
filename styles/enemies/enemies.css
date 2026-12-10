@@ -909,7 +909,9 @@ h4.enemy-section-head {
 }
 .enemy-appear-trigger:hover { border-color: var(--teal); color: var(--teal); }
 .enemy-appear-trigger-name { min-width: 0; overflow-wrap: anywhere; }
-.enemy-appear-caret { flex: none; margin-left: auto; color: var(--teal); font-size: 10px; }
+/* The chevron is StyledSelect's own svg (ChevronGlyph), in its teal: placed at the
+   trigger's end, nothing drawn here. */
+.enemy-appear-caret { flex: none; margin-left: auto; color: var(--teal); }
 
 /* Fixed, with left/top/width/maxHeight set by the component. Absolute meant the
    nearest scrolling ancestor clipped it, which cost 283px of the list when this

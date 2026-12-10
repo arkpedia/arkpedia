@@ -348,7 +348,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
             </div>}
             {status.voiceLanguages.length > 0 && <StyledSelect className="scrim-control" label={t('zoom.voiceLanguage')} value={status.voiceLanguage ?? ''}
               options={status.voiceLanguages} onChange={setVoiceLanguage}
-              renderValue={option => <>{t('zoom.voice', { language: option.label })}</>} />}
+              renderValue={option => t('zoom.voice', { language: option.label })} />}
             {/* Soundtracks and authored voice actions share the sound preference. */}
             {status.sound && (
               <>

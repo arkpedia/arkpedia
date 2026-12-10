@@ -34,6 +34,7 @@ import { skinDynamicArt } from '@/lib/skins/dynamicArt';
 import { withSkinDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialSkinText } from '@/lib/i18n/useOfficialSkinText';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { matchesSearch, searchRelevance } from '@/lib/search/searchNormalize';
 
@@ -57,6 +58,9 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   // The game's own names in the reader's language, on the cards only: search, links and the
   // address keep the English name.
   const official = useOfficialRecordNames();
+  // Each series' official name, as the filter's label only: its value, the address and the
+  // search keep the site's English series.
+  const ownText = useOfficialSkinText();
   const { t, acquisition } = useSkinText();
   const qualifier = useTimingQualifier();
   const locale = useSiteLocale();
@@ -234,7 +238,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   const hold = useSwitchHold('skins');
   const wishlistOn = wishlistOnly === '1' || selectedSeries === 'WISHLIST';
   const activeFilters: ActiveFilter[] = [
-    ...(selectedSeries && selectedSeries !== 'WISHLIST' ? [{ key: 'series', label: selectedSeries, remove: () => setSelectedSeries(null) }] : []),
+    ...(selectedSeries && selectedSeries !== 'WISHLIST' ? [{ key: 'series', label: ownText.series(selectedSeries) ?? selectedSeries, lang: ownText.series(selectedSeries) ? ownText.lang : undefined, remove: () => setSelectedSeries(null) }] : []),
     ...(availabilityFilter ? [{ key: 'availability', label: availabilityOptions.find(o => o.value === availabilityFilter)?.label ?? availabilityFilter, remove: () => setAvailabilityFilter('') }] : []),
     ...(account && owned !== 'all' ? [{ key: 'owned', label: owned === 'owned' ? t('gallery.chip.owned') : t('gallery.chip.notOwned'), remove: () => setOwned('all') }] : []),
     ...(wishlistOn ? [{ key: 'wishlist', label: t('gallery.chip.wishlist'), remove: () => { if (selectedSeries === 'WISHLIST') setSelectedSeries(null); setWishlistOnly(''); } }] : []),
@@ -270,7 +274,9 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
             <FilterSheet controlsClassName="skins-controls" active={activeFilters} onReset={resetFilters} hold={hold} controls={<>
             <StyledSelect label={t('gallery.series')} placeholder={t('gallery.allSeries')}
               value={selectedSeries === 'WISHLIST' ? '' : seriesOptions.find(series => seriesKey(series) === seriesKey(selectedSeries)) ?? selectedSeries ?? ''}
-              options={[{ value: '', label: t('gallery.allSeries') }, ...seriesOptions.map(series => ({ value: series, label: series }))]}
+              options={[{ value: '', label: t('gallery.allSeries') }, ...seriesOptions.map(series => ({ value: series, label: ownText.series(series) ?? series }))]}
+              renderOption={option => <span lang={ownText.series(option.value) ? ownText.lang : undefined}>{option.label}</span>}
+              renderValue={option => <span lang={ownText.series(option.value) ? ownText.lang : undefined}>{option.label}</span>}
               onChange={value => setSelectedSeries(value || null)} />
             <StyledSelect label={t('gallery.sort')} value={availabilityFilter === 'upcoming' ? 'upcoming' : sortByAvailableDate ? 'available' : ''}
               options={availabilityFilter === 'upcoming' ? [{value: 'upcoming', label: t('gallery.sort.upcoming')}] : sortOptions} disabled={availabilityFilter === 'upcoming'}
