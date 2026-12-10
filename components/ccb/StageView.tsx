@@ -44,7 +44,10 @@ export default function StageView({ slug, tileLegend, rules, note, embedded = fa
   const inherited = useContext(ContentTablesContext);
   const tables = useMemo(() => ({ ...inherited, 'stage-tile-legend': tileLegend }), [inherited, tileLegend]);
   const [detail, setDetail] = useState<StageDetailData | null>(() => stageDetailResolved.get(url) ?? null);
-  const [failed, setFailed] = useState(false);
+  /* 'missing' when the file answered 404 (no stage view is published for this battlefield);
+     'error' when it did not arrive, which Try again fetches once more. */
+  const [failed, setFailed] = useState<'missing' | 'error' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   // The panel reads the clock for what is running today; this view opens in the browser only.
   const [now] = useState(() => Date.now());
   useEffect(() => {
@@ -52,19 +55,24 @@ export default function StageView({ slug, tileLegend, rules, note, embedded = fa
     const cached = stageDetailResolved.get(url);
     if (cached) {
       setDetail(cached);
-      setFailed(false);
+      setFailed(null);
       return () => { active = false; };
     }
     setDetail(null);
-    setFailed(false);
+    setFailed(null);
     loadStageDetail(url)
       .then((data: StageDetailData) => { if (active) setDetail(data); })
-      .catch(() => { if (active) setFailed(true); });
+      .catch((error: unknown) => { if (active) setFailed(error instanceof Error && error.message === '404' ? 'missing' : 'error'); });
     return () => { active = false; };
-  }, [url]);
+  }, [url, attempt]);
   return <>
     {note && <p className="hint">{note}</p>}
     {detail ? <ContentTablesContext.Provider value={tables}><StageDetailPanel key={detail.stage.slug} {...detail} now={now} rules={rules} embedded={embedded} /></ContentTablesContext.Provider>
-      : <p className="hint">{failed ? t('stage.viewFailed') : t('stage.viewLoading')}</p>}
+      : failed === 'error'
+        ? <div className="notice notice-danger stage-load-error" role="alert">
+            <p>{t('stage.viewError')}</p>
+            <button type="button" className="ghost btn-sm" onClick={() => setAttempt(n => n + 1)}>{t('retry')}</button>
+          </div>
+        : <p className="hint">{failed === 'missing' ? t('stage.viewFailed') : t('stage.viewLoading')}</p>}
   </>;
 }

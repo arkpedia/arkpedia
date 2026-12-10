@@ -83,6 +83,8 @@ export const CCB_TEXT = defineText('ccb', 'Contingency Contract', {
   'stage.changePrefix': 'Change ',
   'stage.viewLoading': 'Loading the stage…',
   'stage.viewFailed': 'The stage view for this battlefield is not published yet.',
+  // The file is there but did not arrive (offline, a server error): a Try again sits beside it.
+  'stage.viewError': 'The stage view could not be loaded.',
 
   'map.view': 'Map view',
   'map.schematic': 'Schematic',
