@@ -184,7 +184,6 @@
   "home:ticker.annihilation": "Аннигиляция закончится через {time}",
   "home:ticker.sss": "SSS закончится через {time}",
   "home:ticker.sssSeason": "Сезон SSS закончится через {time}",
-  "home:ticker.chips": "{classes} — доступно прямо сейчас!",
   "home:ticker.days": "{count, plural, one {# день} few {# дня} many {# дней} other {# дня}}",
   "home:ticker.hours": "{count, plural, one {# час} few {# часа} many {# часов} other {# часа}}",
   "home:ticker.minutes": "{count, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}",

@@ -202,7 +202,6 @@
   "home:ticker.annihilation": "Annihilation berakhir dalam {time}",
   "home:ticker.sss": "SSS berakhir dalam {time}",
   "home:ticker.sssSeason": "Musim SSS berakhir dalam {time}",
-  "home:ticker.chips": "{classes} tersedia sekarang!",
   "home:ticker.days": "{count, plural, other {# hari}}",
   "home:ticker.hours": "{count, plural, other {# jam}}",
   "home:ticker.minutes": "{count, plural, other {# menit}}",

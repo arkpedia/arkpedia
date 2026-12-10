@@ -6,13 +6,19 @@ export { getNextDailyReset } from '@/lib/time/servers.mjs';
 
 const WEEKDAY = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 } as const;
 
+type ResourceSupplyKey = 'lmd' | 'exp' | 'buildingMaterials' | 'skillSummaries' | 'purchaseCertificates';
+
 export interface Reminder {
   id: string;
   /** The reminder in English. */
   text: string;
   /** The same in pieces, for the ticker to say in the reader's language
    *  (components/home/strings.ts, `ticker.*`). */
-  say?: { kind: 'annihilation' | 'sss' | 'sssSeason'; remaining: Remaining } | { kind: 'chips'; classes: string[] };
+  say?:
+    | { kind: 'annihilation' | 'sss' | 'sssSeason'; remaining: Remaining }
+    | { kind: 'chips'; classes: string[] }
+    | { kind: 'resources'; resources: ResourceSupplyKey[] }
+    | { kind: 'allResources' };
 }
 /** A time left in the one unit the ticker names it in. */
 export type Remaining = { unit: 'days' | 'hours' | 'minutes'; count: number } | { unit: 'underMinute' };
@@ -80,7 +86,7 @@ export function remaining(ms: number): Remaining {
 const CHIP_SCHEDULE: { classes: [string, string]; days: number[] }[] = [
   { classes: ['Medic', 'Defender'], days: [WEEKDAY.MON, WEEKDAY.THU, WEEKDAY.FRI, WEEKDAY.SUN] },
   { classes: ['Caster', 'Sniper'], days: [WEEKDAY.MON, WEEKDAY.TUE, WEEKDAY.FRI, WEEKDAY.SAT] },
-  { classes: ['Vanguard', 'Support'], days: [WEEKDAY.WED, WEEKDAY.THU, WEEKDAY.SAT, WEEKDAY.SUN] },
+  { classes: ['Vanguard', 'Supporter'], days: [WEEKDAY.WED, WEEKDAY.THU, WEEKDAY.SAT, WEEKDAY.SUN] },
   { classes: ['Guard', 'Specialist'], days: [WEEKDAY.TUE, WEEKDAY.WED, WEEKDAY.SAT, WEEKDAY.SUN] },
 ];
 
@@ -90,9 +96,17 @@ const CANONICAL_CLASS_ORDER = [
   'Caster',
   'Sniper',
   'Vanguard',
-  'Support',
+  'Supporter',
   'Guard',
   'Specialist',
+];
+
+const RESOURCE_SCHEDULE: { id: string; key: ResourceSupplyKey; label: string; days: number[] }[] = [
+  { id: 'weekly_9', key: 'lmd', label: 'LMD', days: [WEEKDAY.TUE, WEEKDAY.THU, WEEKDAY.SAT, WEEKDAY.SUN] },
+  { id: 'weekly_7', key: 'exp', label: 'EXP', days: [WEEKDAY.SUN, WEEKDAY.MON, WEEKDAY.TUE, WEEKDAY.WED, WEEKDAY.THU, WEEKDAY.FRI, WEEKDAY.SAT] },
+  { id: 'weekly_8', key: 'buildingMaterials', label: 'Building Materials', days: [WEEKDAY.MON, WEEKDAY.WED, WEEKDAY.FRI, WEEKDAY.SAT] },
+  { id: 'weekly_6', key: 'skillSummaries', label: 'Skill Summaries', days: [WEEKDAY.TUE, WEEKDAY.WED, WEEKDAY.FRI, WEEKDAY.SUN] },
+  { id: 'weekly_5', key: 'purchaseCertificates', label: 'Purchase Certificates', days: [WEEKDAY.MON, WEEKDAY.THU, WEEKDAY.SAT, WEEKDAY.SUN] },
 ];
 
 /** The selected server's daily-reset weekday, independent of the host clock. */
@@ -110,6 +124,20 @@ export function getCurrentlyAvailableChipClasses(now: Date, server: GameServer =
     }
   }
   return CANONICAL_CLASS_ORDER.filter((c) => active.has(c));
+}
+
+export function getCurrentlyAvailableResources(
+  now: Date,
+  server: GameServer = 'en',
+  schedule?: RegionalSchedule,
+): { id: string; key: ResourceSupplyKey; label: string }[] {
+  const windowDay = getCurrentResetWindowWeekday(now, server);
+  const nowMs = now.getTime();
+  return RESOURCE_SCHEDULE.filter((entry) => {
+    const hasScheduleData = Boolean(schedule?.weekly?.[entry.id])
+      || Boolean(schedule?.forceOpen?.some((w) => w.contentIds.includes(entry.id) && Date.parse(w.startAt) <= nowMs && nowMs < Date.parse(w.endAt)));
+    return hasScheduleData ? supplyOpen(entry.id, nowMs, schedule, server) : entry.days.includes(windowDay);
+  }).map(({ id, key, label }) => ({ id, key, label }));
 }
 
 /** What the ticker says at `now`, counting SSS down to the release's cycle. */
@@ -130,8 +158,16 @@ export function getActiveReminders(now: Date, sssCycle: SssCycle, server: GameSe
   }
 
   const availableClasses = getCurrentlyAvailableChipClasses(now, server, schedule);
-  if (availableClasses.length > 0) {
-    reminders.push({ id: 'chips', text: `${availableClasses.join(', ')} available right now!`, say: { kind: 'chips', classes: availableClasses } });
+  const availableResources = getCurrentlyAvailableResources(now, server, schedule);
+  if (availableClasses.length === CANONICAL_CLASS_ORDER.length && availableResources.length === RESOURCE_SCHEDULE.length) {
+    reminders.push({ id: 'allResources', text: 'All Resource stages are open', say: { kind: 'allResources' } });
+  } else {
+    if (availableClasses.length > 0) {
+      reminders.push({ id: 'chips', text: `Chips Available: ${availableClasses.join(', ')}`, say: { kind: 'chips', classes: availableClasses } });
+    }
+    if (availableResources.length > 0) {
+      reminders.push({ id: 'resources', text: `Resources Available: ${availableResources.map((r) => r.label).join(', ')}`, say: { kind: 'resources', resources: availableResources.map((r) => r.key) } });
+    }
   }
 
   return reminders;
