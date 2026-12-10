@@ -205,24 +205,27 @@ export default function OptimizerPage() {
         title={t('optimizer.title')}
         sub={t('optimizer.sub')}
         actions={isLocal ? (
-          <>
+          // The whole-base optimizer's run controls: the site's text input, one control height.
+          <div className="whole-base-run-group">
             <input
               type="password"
+              className="text-input whole-base-passcode"
               placeholder={t('lab.passcode')}
+              aria-label={t('lab.passcode')}
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
-              style={{ marginLeft: 'auto' }}
             />
-            <button type="button" className="primary" onClick={runOptimizer} disabled={running}>
+            <button type="button" className="primary btn-sm" onClick={runOptimizer} disabled={running}>
               {running ? t('lab.running') : t('lab.run')}
             </button>
-          </>
+          </div>
         ) : undefined}
       />
 
       <main className="main-wide">
-        {loading && <p>{t('lab.loading')}</p>}
-        {error && !results && <p className="sub">{error}</p>}
+        {/* The whole-base optimizer's notices: a status while loading, the API's message when there is nothing yet. */}
+        {loading && <div className="notice" role="status">{t('lab.loading')}</div>}
+        {error && !results && <div className="notice" role="status">{error}</div>}
         {results && (
           <ResultsDisplay
             results={results}

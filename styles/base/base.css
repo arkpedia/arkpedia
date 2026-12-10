@@ -1673,6 +1673,9 @@
 .base-editor-idle { padding: 22px; background: var(--panel); border: 1px dashed var(--line); border-radius: var(--radius-frame); }
 .base-editor-idle h2 { font-family: var(--font-display); margin: 0 0 8px; }
 .base-editor-idle p { font-size: 13px; line-height: 1.7; margin: 0 0 16px; }
+/* Phones stack the room panel's search and "Place at" row (shared.css, 900px); both
+   start at the panel's left edge instead of the row centring under the search. */
+@media (max-width: 900px) { .base-room-panel-controls { align-items: flex-start; } }
 @media (max-width: 1150px) { .base-command-workspace { grid-template-columns: minmax(0, 1fr); } .base-editor-idle { display: none; } }
 
 /* Five resting operators fit the dorm tile without pushing the whole floor down. */
@@ -1936,13 +1939,15 @@
 @media (max-width: 720px) {
   .whole-base-run-group { margin-left: 0; width: 100%; }
   .whole-base-passcode { flex: 1 1 140px; width: auto; }
-  .whole-base-totals-grid { grid-template-columns: minmax(0, 1fr); }
-  .whole-base-total-cell + .whole-base-total-cell { border-left: none; border-top: 1px solid var(--line-soft); }
+  /* The comparison's column heads wrap, so all four columns fit a phone without a sideways scroll. */
+  .whole-base-compare-panel .whole-base-room-table th,
+  .whole-base-compare-panel .whole-base-room-table th.whole-base-num { white-space: normal; }
   .whole-base-room-table { font-size: 12px; }
   .whole-base-room-table th,
   .whole-base-room-table td { padding: 8px 10px; }
   .whole-base-room-cell { white-space: normal; }
   .whole-base-room-table td.whole-base-num { white-space: normal; }
-  .whole-base-unit { display: block; font-size: 10px; }
+  /* The unit under its value; the comparison's "Same" cell is the td itself and stays a table cell. */
+  span.whole-base-unit { display: block; font-size: 10px; }
   .whole-base-meta-label { min-width: 0; }
 }

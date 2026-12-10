@@ -687,7 +687,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                 </details>
               )}
               {(enemy || targetInput !== initialTarget) && (
-                <button type="button" className="ghost btn-sm" onClick={() => { setEnemy(null); setTarget(initialTarget); }}>
+                <button type="button" className={`ghost btn-sm ${css.resetTarget}`} onClick={() => { setEnemy(null); setTarget(initialTarget); }}>
                   {t('target.reset')}
                 </button>
               )}

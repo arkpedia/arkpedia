@@ -264,6 +264,23 @@
 .chartSettings {
   margin-block: 10px;
 }
+/* A disclosure inside a panel reads as a control label (the voice of Measure and DEF),
+   not as a second heading under the panel's own. */
+.chartSettings > summary {
+  width: fit-content;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.chartSettings > summary:hover {
+  color: var(--text-bright);
+}
+/* Reset target sits under the DEF/RES fields with the panel's field gap, not touching them. */
+.resetTarget {
+  margin-top: 12px;
+}
 .chartSettings .controls {
   align-items: end;
   margin-block-start: 8px;

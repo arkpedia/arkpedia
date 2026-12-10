@@ -118,7 +118,8 @@
 }
 
 .panel {
-  padding: 16px 20px;
+  /* The control groups' 14px inset, so the plot's text starts on their left edge. */
+  padding: 16px 14px;
 }
 
 /* Points the reader took off the plot (ExcludedList), under the chart. */
