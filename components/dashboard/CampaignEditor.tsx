@@ -138,7 +138,7 @@ function ArtworkField({ title, art, fallback, shape, change, upload, clear, clea
       {preview?.image && <ArtworkPreview art={preview} shape={shape} />}
       {!preview?.image && empty && <p className="sub">{empty}</p>}
       {!art.image && fallback?.image && <small>Using page artwork</small>}
-      <label>Image (600 KiB max)<input className={styles.fileInput} type="file" accept="image/png,image/jpeg,image/webp"
+      <label>Image (600 KiB max)<input type="file" accept="image/png,image/jpeg,image/webp"
         onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file); }} /></label>
       {art.image && <label>Image description<input type="text" required value={art.alt} onChange={e => change(e.target.value)} /></label>}
       {clear && art.image && <button className="btn btn-sm" type="button" onClick={clear}>{clearLabel ?? 'Use page artwork on mobile'}</button>}

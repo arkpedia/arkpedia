@@ -1,7 +1,11 @@
 /* Admin's frame: sidebar and workspace. The music player is fixed over the bottom of every
-   page, so the shell keeps the room under its last row that it always has. */
+   page, so the shell keeps the room under its last row that it always has.
+   The sidebar sits INSIDE the site frame, not beside it: the sidebar's first letter lines
+   up with the wordmark and the title, the workspace ends where the nav ends (84-1356 at
+   1440, like every page). It was --frame-max plus the sidebar, which ran 60px past the
+   nav on both sides. tests/browser/admin-frame.spec.ts holds every view to it. */
 .shell { padding-bottom: 5.5rem; }
-.frame { box-sizing: border-box; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: var(--page-gutter); max-width: calc(var(--frame-max) + 15rem); margin-inline: auto; padding-inline: var(--page-gutter); }
+.frame { box-sizing: border-box; display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: var(--page-gutter); max-width: var(--frame-max); margin-inline: auto; padding-inline: var(--page-gutter); }
 
 /* The sidebar follows the editor down a long view; a short window scrolls it in place. */
 .sidebar { position: sticky; top: calc(var(--nav-h, 60px) + 12px); max-height: calc(100dvh - var(--nav-h, 60px) - 24px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 6px 0 12px; }
@@ -55,8 +59,12 @@
    column and the frame supplies the side gutters. */
 .shell .panel > * { max-width: none; }
 /* A view whose root is itself a card keeps the card's own inset. */
-.shell .panel > :not(:global(.panel)) { padding-inline: 0; }
-.banner { box-sizing: border-box; max-width: calc(var(--frame-max) + 15rem); margin: 0 auto var(--heading-gap); padding-inline: var(--page-gutter); }
+.shell .panel > :not(:global(.panel)) { padding-inline: 0; padding-block-start: 0; }
+/* Every view starts 24px under the top bar's hairline, as a page's first content starts
+   24px under its header's: the views brought their own top spacing (0 to 31px). */
+.panel { padding-block-start: 24px; }
+.shell .panel > *, .shell .panel > * > :first-child { margin-block-start: 0; }
+.banner { box-sizing: border-box; max-width: var(--frame-max); margin: 0 auto var(--heading-gap); padding-inline: var(--page-gutter); }
 .banner > p { margin: 0; }
 
 .drawerOverlay { justify-content: flex-start; align-items: stretch; padding: 0; }

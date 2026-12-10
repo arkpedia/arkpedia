@@ -8,6 +8,8 @@
 .customInput { flex: 1 1 18rem; min-width: 0; min-height: var(--control-h); box-sizing: border-box; font-family: var(--font-mono); font-size: 0.86rem; }
 .chips { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .chip { font-family: var(--font-mono); font-size: 0.76rem; }
+/* A path is case-sensitive data: shown in capitals it is a different address. */
+.chip.chip { letter-spacing: 0; text-transform: none; }
 .resultBanner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); }
 .resultLink { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px; }
 .sweepBox { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); }

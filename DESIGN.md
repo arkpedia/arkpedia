@@ -616,6 +616,7 @@ a real representative record; empty tools need a populated state as well as the 
 | Statistics | `/polls/power-scale` | Charts and sortable tables; data colors retain meaning |
 | Information | `/search`, `/credits`, `/support`, `/whats-new` | Search rows or readable sections; support options remain purposeful action panels |
 | System/development | `/404`, `/500`, `/dev`, `/dev/ui` | Same header/control system; UI gallery documents reusable primitives |
+| Admin | `/dashboard/campaigns`, `/admin-preview` | The sidebar and workspace share the site frame (the sidebar inside it, never beside it); every view starts 24px under the top bar's hairline. The census cannot reach these routes, so `tests/browser/admin-frame.spec.ts` measures each view |
 
 ### Navigation and account surfaces
 
