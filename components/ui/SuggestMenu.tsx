@@ -66,7 +66,7 @@ export default function SuggestMenu<T>({
   const press = useRef<{ row: number; pointer: number; x: number; y: number } | null>(null);
   return (
     <div id={id} role="listbox" aria-label={label}
-      className={`${styles.menu} ${styles.suggest}${upward ? ` ${styles.suggestUp}` : ''}`}>
+      className={`${styles.menu} ${styles.suggest}${upward ? ` ${styles.suggestUp}` : ''}`} data-menu-pop={upward ? 'up' : ''}>
       {items.length === 0 && empty ? <div className={styles.empty} role="presentation">{empty}</div> : null}
       {items.map((item, index) => {
         const description = describeItem?.(item);

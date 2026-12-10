@@ -77,6 +77,21 @@ export function tabPanelProps(id: string, value: string | number) {
   return { id: panelId(id, value), role: 'tabpanel' as const, 'aria-labelledby': tabId(id, value) };
 }
 
+/** Marks the panel a reader just chose so it fades in (motion.css, [data-panel-in]). Called
+ *  from a layout effect, after React has put the new panel in and before the browser paints
+ *  it, so the panel is never drawn once at full strength before its fade. Only a choice does
+ *  it: a panel that comes with its page arrives with the page. The mark goes when the fade
+ *  ends; under reduced motion nothing animates and nothing is marked. */
+function revealPanel(id: string) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const panel = document.getElementById(id);
+  if (!panel) return;
+  panel.removeAttribute('data-panel-in');
+  void panel.offsetWidth;
+  panel.setAttribute('data-panel-in', '');
+  panel.addEventListener('animationend', () => panel.removeAttribute('data-panel-in'), { once: true });
+}
+
 /**
  * Tabs: one of N panels shown in place. A real tablist (role="tablist", role="tab",
  * aria-selected, aria-controls), with a roving tabindex -- the strip is one Tab stop,
@@ -106,6 +121,13 @@ export default function Tabs<V extends string | number>({
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const list = useRef<HTMLDivElement | null>(null);
   const bar = useRef<HTMLSpanElement | null>(null);
+  // The value a reader just chose, until its panel has been marked to fade in.
+  const chosen = useRef<V | null>(null);
+  useClientLayoutEffect(() => {
+    if (chosen.current === null || chosen.current !== value) return;
+    chosen.current = null;
+    revealPanel(panelId(id, value));
+  }, [id, value]);
   const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
   const current = options.findIndex((o) => o.value === value);
   // The one tab in the Tab order: the current one, or the first enabled one when the
@@ -121,7 +143,10 @@ export default function Tabs<V extends string | number>({
     const option = options[index];
     if (!option || option.disabled) return;
     if (fromKeyboard) refs.current[index]?.focus();
-    if (option.value !== value) onChange(option.value);
+    if (option.value !== value) {
+      chosen.current = option.value;
+      onChange(option.value);
+    }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!enabled.length) return;

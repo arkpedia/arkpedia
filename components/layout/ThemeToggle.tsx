@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Image from '@/components/content/ContentImage';
 import { THEME_COLOR } from '@/lib/nav/themeColor';
 import { CLOUD_RESTORED_EVENT } from '@/lib/cloud-account/events';
@@ -8,6 +9,7 @@ import { CHROME_TEXT } from './strings';
 export default function ThemeToggle({ menu = false }: { menu?: boolean }) {
   const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
   const t = useSiteText(CHROME_TEXT);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const read = () => setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
@@ -16,7 +18,27 @@ export default function ThemeToggle({ menu = false }: { menu?: boolean }) {
     return () => window.removeEventListener(CLOUD_RESTORED_EVENT, read);
   }, []);
 
+  /* The new theme opens out of the button as a circle (motion.css, theme-reveal): a View
+     Transition holds the old page still while the new one is drawn over it. Where the
+     browser has none, or the reader asked for less motion, the theme simply changes. */
   function toggle() {
+    const doc = document as Document & { startViewTransition?: (update: () => void) => { finished: Promise<unknown> } };
+    if (!doc.startViewTransition || !button.current || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      apply();
+      return;
+    }
+    const box = button.current.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const root = document.documentElement;
+    root.style.setProperty('--theme-x', `${x}px`);
+    root.style.setProperty('--theme-y', `${y}px`);
+    root.style.setProperty('--theme-r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`);
+    root.setAttribute('data-theme-switch', '');
+    doc.startViewTransition(() => flushSync(apply)).finished.finally(() => root.removeAttribute('data-theme-switch'));
+  }
+
+  function apply() {
     const next = theme === 'light' ? 'dark' : 'light';
     setTheme(next);
     if (next === 'light') {
@@ -45,6 +67,7 @@ export default function ThemeToggle({ menu = false }: { menu?: boolean }) {
     <button
       type="button"
       className={menu ? 'theme-toggle theme-toggle-menu btn-bare site-nav-popitem' : 'theme-toggle'}
+      ref={button}
       onClick={toggle}
       aria-label={theme === 'light' ? t('theme.toDark') : t('theme.toLight')}
       title={theme === 'light' ? t('theme.toDark') : t('theme.toLight')}

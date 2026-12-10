@@ -290,7 +290,7 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
         }
       } : undefined}
       onBlur={multiple ? event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node) && event.relatedTarget !== triggerRef.current) setOpen(false); } : undefined}
-      className={styles.menu} style={position ?? { visibility: 'hidden' }}>
+      className={styles.menu} data-menu-pop style={position ?? { visibility: 'hidden' }}>
       {runs.map((run, r) => run.group
         ? <div key={`${run.group}-${r}`} role="group" aria-labelledby={`${listId}-g${r}`} className={styles.groupRun}>
             <div id={`${listId}-g${r}`} role="presentation" className={styles.group}>{run.group}</div>

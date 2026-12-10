@@ -344,8 +344,10 @@ export function reducedMotionStops(root) {
 /** { found: string[], motionFile: string[] }: the motion declarations outside motion.css
  *  (as `path: selector { prop }`, `path: @keyframes name`, `path: style.prop`), and what
  *  in motion.css breaks its two rules. */
-/* The properties motion.css may animate: paint only, never a box's size or place. */
-const PAINT_ONLY = /^(transform|translate|scale|rotate|opacity|box-shadow|filter|color|background-color|border(-(top|right|bottom|left))?-color|outline-color|fill|stroke|text-decoration-color)$/;
+/* The properties motion.css may animate: paint only, never a box's size or place. clip-path
+   is paint too: it hides part of what a box draws and leaves the box as it is (a page's
+   title drawn in, the theme's circle reveal). */
+const PAINT_ONLY = /^(transform|translate|scale|rotate|opacity|box-shadow|filter|clip-path|color|background-color|border(-(top|right|bottom|left))?-color|outline-color|fill|stroke|text-decoration-color)$/;
 
 /* The motion that does move a box, by motion.css rule and property, each with who asked and
  * why. Nothing else may: an entry here is a decision, not a ratchet, and one that no longer
@@ -384,7 +386,7 @@ export function motionFindings(root) {
         // one page per kind of motion instead of loading every page twice each way.
         for (const prop of animatedProps(b)) {
           if (LAYOUT_MOTION.has(`${where}|${prop}`)) { layoutSeen.add(`${where}|${prop}`); continue; }
-          if (!PAINT_ONLY.test(prop)) motionFile.push(`${path}: ${where} animates ${prop}, which moves the layout (only transform, translate, scale, rotate, opacity, box-shadow, filter and colours)`);
+          if (!PAINT_ONLY.test(prop)) motionFile.push(`${path}: ${where} animates ${prop}, which moves the layout (only transform, translate, scale, rotate, opacity, box-shadow, filter, clip-path and colours)`);
         }
         continue;
       }

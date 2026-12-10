@@ -711,3 +711,71 @@
     100% { opacity: 0; transform: translateX(-24px) scale(0.98); }
   }
 }
+
+/* --- Lively (owner, 2026-12-10): the site's moments of arrival -------------------------
+   "Quiet polish" gave the controls their feedback; this gives the things that arrive theirs,
+   each in the one way its job needs. Clip-path, transform, scale, translate and opacity only:
+   no layout box changes, and every one ends on the element's own resting state.
+
+   The one authored moment is a page's arrival. While the next page loads, a teal line runs
+   along the top of the window (RouteProgress.tsx, nav.css); when it is in, its title is drawn
+   left to right in the section headings' teal and cools to its own ink, as the game's
+   terminal readouts do. Only the title: the page is readable the moment it lands. The event
+   pages keep the entrance they already have. */
+@media (prefers-reduced-motion: no-preference) {
+  .route-progress[data-state="loading"] { transition: transform 9s cubic-bezier(0.08, 0.9, 0.2, 1); }
+  .route-progress[data-state="done"] { transition: transform 0.24s var(--ease), opacity 0.26s ease 0.2s; }
+
+  /* Only on arriving from another page of the site: RouteProgress holds data-route-arrival
+     on the root from the click until the title has been drawn. A page opened from outside
+     is simply there. */
+  :root[data-route-arrival] :where(.page-header) h1:not([data-route-left]) { animation: title-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  :root[data-route-arrival] .artwork-page .page-header h1 { animation: none; }
+  @keyframes title-draw {
+    from { clip-path: inset(0 100% 0 0); color: var(--teal); }
+    40% { color: var(--teal); }
+  }
+
+  /* The theme opens out of the Suzuran button (ThemeToggle.tsx sets the circle's centre and
+     reach). The old page holds still under it; the bars give up their own layers for the
+     moment so they change with the page instead of over it. */
+  :root[data-theme-switch] :is(.site-nav, .mobile-nav-bar) { view-transition-name: none; }
+  /* The circle uncovers the new theme as it is, not mid-way through every control's own
+     colour transition (150ms on each button, chip and field). */
+  :root[data-theme-switch] :is(*, *::before, *::after) { transition: none !important; }
+  :root[data-theme-switch]::view-transition-old(root) { animation: none; }
+  :root[data-theme-switch]::view-transition-new(root) {
+    animation: theme-reveal 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    mix-blend-mode: normal;
+  }
+  @keyframes theme-reveal {
+    from { clip-path: circle(0 at var(--theme-x) var(--theme-y)); }
+    to { clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y)); }
+  }
+
+  /* What opens over the page comes from where it was asked for. A dialog rises a little over
+     a ground that darkens; a popover or a menu drops from its trigger (rises, when it opens
+     upward). Opening is felt; closing is instant, as leaving should be. `translate` and
+     `scale`, not `transform`, so a box positioned with a transform keeps it. */
+  dialog.modal-overlay[open] > .modal-box,
+  dialog:is(.account-dialog, .pulls-help-dialog, .event-details-dialog)[open]:not(.filter-sheet),
+  .record-dialog { animation: overlay-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+  dialog.modal-overlay[open]::backdrop,
+  dialog:is(.account-dialog, .pulls-help-dialog, .event-details-dialog, .operator-preview-dialog)[open]:not(.filter-sheet)::backdrop,
+  .record-dialog-back { animation: overlay-ground 0.18s ease; }
+  .action-popover:not(.site-nav-pop),
+  .record-popover,
+  [data-menu-pop] { animation: pop-drop 0.14s cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-menu-pop="up"] { animation-name: pop-lift; }
+  @keyframes overlay-rise { from { opacity: 0; translate: 0 10px; scale: 0.985; } }
+  @keyframes overlay-ground { from { opacity: 0; } }
+  @keyframes pop-drop { from { opacity: 0; translate: 0 -4px; } }
+  @keyframes pop-lift { from { opacity: 0; translate: 0 4px; } }
+
+  /* A tab's panel fades in when the reader chooses it (Tabs.tsx marks it data-panel-in), in
+     place: it does not move, so the strip and everything under it stay where they are. A
+     panel that comes with its page arrives with the page, unfaded. */
+  [role="tabpanel"][data-panel-in] { animation: panel-in 0.2s ease; }
+  .artwork-page [role="tabpanel"][data-panel-in] { animation: none; }
+  @keyframes panel-in { from { opacity: 0; } }
+}

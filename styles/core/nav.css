@@ -21,6 +21,25 @@
   view-transition-name: site-nav;
 }
 ::view-transition-group(site-nav) { z-index: 50; }
+/* The loading line (components/layout/RouteProgress.tsx): across the top of the window,
+   over the bar, while the next page loads. Its movement is in motion.css; without it the
+   line stands at nine-tenths while loading and is gone otherwise. */
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 2px;
+  background: var(--teal);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+.route-progress[data-state="loading"] { transform: scaleX(0.9); opacity: 1; }
+.route-progress[data-state="done"] { transform: scaleX(1); opacity: 0; }
+body.gm-popout .route-progress { display: none; }
 /* Held to the same 1040px the page content uses, and centred with it. A full-width bar
    (menus beside the brand, controls at the window's far edge) was built and tried on
    2026-10-19; the owner kept this one. */

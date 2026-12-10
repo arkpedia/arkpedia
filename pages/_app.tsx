@@ -84,6 +84,7 @@ import '@/styles/account/account.css';
    the primitives and cards above already declare, which it restates with its own. */
 import '@/styles/core/motion.css';
 import SiteNav from '@/components/layout/Sitenav';
+import RouteProgress from '@/components/layout/RouteProgress';
 import AccountActions from '@/components/account/AccountActions';
 import EventEntranceProvider from '@/components/events/EventEntranceProvider';
 import SharingProvider from '@/lib/community/SharingProvider';
@@ -224,6 +225,7 @@ function SiteApp({ Component, pageProps }: AppProps) {
           first paint; a body class set from an effect would have flashed the wrong one.
           Pages that set nothing get undefined and the bar they always had. */}
       {!hideSiteChrome && <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />}
+      {!hideSiteChrome && <RouteProgress />}
       {!hideSiteChrome && <ReplayDownloadBar />}
       <PageContent siteChrome={!hideSiteChrome}>
         <Component key={cloudRestoreVersion} {...pageProps} />
