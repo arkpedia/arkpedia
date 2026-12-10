@@ -9,18 +9,22 @@ import { STORY_CATEGORIES, type StoryLibraryEntry } from '@/lib/story/storyLibra
 import type { StoryMap } from '@/lib/story/storyMap';
 import type { ChapterOpener } from './StoryMapView';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useStoryWords } from './useStoryWords';
 
 export default function StoryLibrary({ entries, map, chapters }: { entries: StoryLibraryEntry[]; map: StoryMap; chapters: ChapterOpener }) {
   const [query, setQuery] = useQueryState('q');
   const [category, setCategory] = useQueryState('category');
   const { t } = useStoryWords();
+  const officialStories = useOfficialStoryTitles();
+  const officialNames = useOfficialRecordNames();
   const pictures = useMemo(() => new Map(map.elements.flatMap(element => element.type === 'picture' && element.link?.story && element.image ? [[element.link.story, element.image]] : [])), [map]);
   const all = useMemo(() => [...entries, ...(map.manga ?? []).map(comic => ({ id: comic.id, title: comic.title, url: comic.url, category: 'manga' as const }))], [entries, map]);
   const images = useMemo(() => new Map([...pictures, ...(map.manga ?? []).flatMap(comic => comic.image ? [[comic.id, comic.image] as const] : [])]), [pictures, map]);
   const options = [{ value: '', label: t('library.allCategories', { count: all.length }) }, ...STORY_CATEGORIES.map(([value]) => ({ value, label: t('library.categoryCount', { category: t(`category.${value}`), count: all.filter(entry => entry.category === value).length }) }))];
-  const needle = query.trim().toLocaleLowerCase();
-  const groups = STORY_CATEGORIES.filter(([id]) => !category || category === id).map(([id]) => ({ id, title: t(`category.${id}`), entries: all.filter(entry => entry.category === id && (!needle || `${entry.title} ${entry.id}`.toLocaleLowerCase().includes(needle))) }));
+  const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase();
+  const needle = normalize(query.trim());
+  const groups = STORY_CATEGORIES.filter(([id]) => !category || category === id).map(([id]) => ({ id, title: t(`category.${id}`), entries: all.filter(entry => entry.category === id && (!needle || normalize(`${entry.title} ${entry.id} ${entry.category === 'manga' ? '' : officialStories.group(entry.id) ?? officialNames.eventName(entry.title)}`).includes(needle))) }));
   const count = groups.reduce((sum, group) => sum + group.entries.length, 0);
   return <div className="story-library">
     <StickyControls className="story-library-tools">
@@ -42,6 +46,7 @@ function StoryResults({ groups: source, count, images, chapters }: {
 }) {
   const officialNames = useOfficialRecordNames();
   const words = useStoryWords();
+  const officialStories = useOfficialStoryTitles();
   const [visible, setVisible] = useState(BATCH);
   let offset = 0;
   const groups = source.map(group => {
@@ -53,6 +58,7 @@ function StoryResults({ groups: source, count, images, chapters }: {
         <h3 id={`story-category-${group.id}`}>{group.title} <span className="hint">{group.entries.length}</span></h3>
         <ul className="story-list">
           {group.entries.slice(0, visible - group.offset).map(entry => {
+            const title = entry.category === 'manga' ? undefined : officialStories.group(entry.id);
             const popup = entry.category !== 'manga' && chapters.has(entry.id);
             const image = entry.image ?? (images.get(entry.id) ? `/${images.get(entry.id)}` : undefined);
             const read = popup && chapters.isRead?.(entry.id);
@@ -66,7 +72,7 @@ function StoryResults({ groups: source, count, images, chapters }: {
                 event.preventDefault(); chapters.open(entry.id);
               }}>
               {image && <ContentImg src={image} alt="" width={44} height={54} />}
-              <span className="story-list-title">{entry.category === 'manga' ? entry.title : officialNames.eventName(entry.title)}{!popup && <span aria-label={words.t('library.newTab')}>↗</span>}</span>
+              <span className="story-list-title"><span lang={title ? officialStories.lang : undefined}>{title ?? (entry.category === 'manga' ? entry.title : officialNames.eventName(entry.title))}</span>{!popup && <span aria-label={words.t('library.newTab')}>↗</span>}</span>
               {popup && <span className="story-list-progress">{progress && words.progress(progress)}</span>}
             </a></li>;
           })}
