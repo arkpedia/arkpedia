@@ -877,8 +877,11 @@ export default function EventDetailPage({
                           <Image
                             src={shownBannerImage}
                             alt={ownBanner?.name ?? bannerName}
-                            width={1560}
-                            height={500}
+                            // The box the art will fill before it arrives: the usual 1024x559 banner,
+                            // or the wide CN one this page already expects. A fixed 1560x500 grew the
+                            // page by 75-150px when a standard banner loaded, under the reader.
+                            width={wideBanner ? 1560 : 1024}
+                            height={wideBanner ? 500 : 559}
                             sizes={usePanoramicLayout ? '(max-width: 1200px) 100vw, 1152px' : '(max-width: 960px) 100vw, 680px'}
                             className="event-detail-banner-art-img"
                             onLoad={(e) => {
