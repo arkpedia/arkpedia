@@ -26,12 +26,12 @@ const SEARCH_EXAMPLES = ['Skadi', 'Mlynar', '1-7', 'Il Siracusano', 'Monster Sir
 
 /** The archives offered before a query; `id` names the INFO_TEXT `search.dir.<id>` title and description. */
 const SEARCH_DIRECTORY = [
-  { code: '01', id: 'operators', href: '/operators' },
-  { code: '02', id: 'stages', href: '/stages' },
-  { code: '03', id: 'enemies', href: '/enemies' },
-  { code: '04', id: 'schedule', href: '/schedule' },
-  { code: '05', id: 'outfits', href: '/skins' },
-  { code: '06', id: 'music', href: '/music' },
+  { id: 'operators', href: '/operators' },
+  { id: 'stages', href: '/stages' },
+  { id: 'enemies', href: '/enemies' },
+  { id: 'schedule', href: '/schedule' },
+  { id: 'outfits', href: '/skins' },
+  { id: 'music', href: '/music' },
 ] as const;
 
 /**
@@ -165,11 +165,9 @@ export default function SearchPage() {
                   {visibleDirectory.map((item) => (
                     <li key={item.href}>
                       <Link prefetch={false} href={item.href} className="site-search-dir-card">
-                        <span className="site-search-dir-head">
-                          <span className="site-search-dir-code">{item.code}</span>
-                          <span className="site-search-dir-title">{t(`search.dir.${item.id}.title`)}</span>
-                        </span>
+                        <span className="site-search-dir-title">{t(`search.dir.${item.id}.title`)}</span>
                         <span className="site-search-dir-desc">{t(`search.dir.${item.id}.desc`)}</span>
+                        <span className="site-search-dir-arrow" aria-hidden="true">→</span>
                       </Link>
                     </li>
                   ))}

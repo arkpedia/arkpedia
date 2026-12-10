@@ -238,53 +238,41 @@
 }
 .site-search-directory-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 0 32px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* A place to browse: its name over what it holds, an arrow at the end. Plain rows, the
+   same as the 404's list, where they were six numbered cards (01 to 06). */
 .site-search-dir-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 12px 14px;
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-frame);
-  background: var(--panel-grad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title arrow" "desc arrow";
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
   color: var(--text);
   text-decoration: none;
 }
-.site-search-dir-card:hover,
-.site-search-dir-card:focus-visible {
-  border-color: var(--teal);
-  background: var(--row-grad-hi);
-}
-.site-search-dir-head {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.site-search-dir-code {
-  font: 600 11px/1 var(--font-mono);
-  letter-spacing: 0.06em;
-  color: var(--text-faint);
-}
 .site-search-dir-title {
+  grid-area: title;
   font: 700 15px/1.2 var(--font-display);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-bright);
 }
-.site-search-dir-card:hover .site-search-dir-title,
-.site-search-dir-card:focus-visible .site-search-dir-title { color: var(--teal); }
 .site-search-dir-desc {
+  grid-area: desc;
   font-size: 12px;
   line-height: 1.45;
   color: var(--text-dim);
 }
+.site-search-dir-arrow { grid-area: arrow; color: var(--text-faint); }
+.site-search-dir-card:hover :is(.site-search-dir-title, .site-search-dir-arrow),
+.site-search-dir-card:focus-visible :is(.site-search-dir-title, .site-search-dir-arrow) { color: var(--teal); }
 /* A chip that navigates rather than filters: the .filter-chip primitive is a button
    with aria-pressed, this is a link to ?s=, so it carries the chip's look and none of
    its state. Its own class keeps the audit's chip rules pointed at the real thing. */
