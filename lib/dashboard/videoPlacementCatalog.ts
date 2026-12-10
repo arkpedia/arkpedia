@@ -71,7 +71,7 @@ export async function findVideoTarget(id: unknown): Promise<CatalogTarget | unde
   return targets.find(t => t.id === id);
 }
 
-export function publicTarget({ id, scope, label }: VideoTarget): VideoTarget { return { id, scope, label }; }
+export function publicTarget({ id, scope, label, path }: CatalogTarget): VideoTarget { return { id, scope, label, path }; }
 
 function fromYoutube(video: YouTubeVideo, kind: string): VideoValue {
   return { videoId: video.videoId, title: video.title, creator: video.channelLabel, kind,
@@ -113,12 +113,12 @@ export async function videoDocument(target: CatalogTarget, db: D1Database): Prom
     known.add(value.videoId);
     const edit = editById.get(value.videoId);
     baseRows.push(edit
-      ? { ...edit.value, revision: edit.revision, customized: true, removed: edit.removed }
-      : { ...value, revision: 0, customized: false, removed: false });
+      ? { ...edit.value, revision: edit.revision, customized: true, removed: edit.removed, imported: true }
+      : { ...value, revision: 0, customized: false, removed: false, imported: true });
   }
   const additions: VideoRow[] = edits
     .filter(edit => !known.has(edit.value.videoId))
-    .map(edit => ({ ...edit.value, revision: edit.revision, customized: true, removed: edit.removed }));
+    .map(edit => ({ ...edit.value, revision: edit.revision, customized: true, removed: edit.removed, imported: false }));
   const combined = [...additions, ...baseRows];
   const active = applyVideoOrder(combined.filter(row => !row.removed), order?.videoIds, row => row.videoId);
   const removed = combined.filter(row => row.removed);

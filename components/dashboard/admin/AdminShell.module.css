@@ -29,9 +29,27 @@
 .topBar { display: flex; align-items: center; gap: 12px; min-height: var(--control-h); padding-block: 4px 12px; border-bottom: 1px solid var(--line-soft); }
 .crumb { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 0; font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
 .crumb strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; color: var(--text-bright); }
-.topBarEnd { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; }
+.topBarEnd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.jumpButton { display: inline-flex; align-items: center; gap: 6px; }
+.jumpButton svg { width: 15px; height: 15px; }
+.jumpKbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--well); font-family: var(--font-mono); font-size: 0.68rem; line-height: 1.3; color: var(--text-dim); }
+.liveLink { display: inline-flex; align-items: center; gap: 6px; }
 .drawerButton { display: none; gap: 8px; }
 .drawerButton svg { width: 18px; height: 18px; }
+
+/* Quick-jump command palette modal. */
+.palette { width: min(100%, 34rem); display: grid; gap: 10px; padding: 14px; }
+.paletteHead { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.paletteSearchIcon { flex: none; width: 18px; height: 18px; color: var(--text-faint); }
+.paletteInput { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--text-bright); font-size: 0.95rem; outline: none; }
+.paletteList { display: grid; gap: 2px; max-height: min(52vh, 22rem); overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.paletteItem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control-h); padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--text-dim); text-align: left; cursor: pointer; }
+.paletteItem[data-active], .paletteItem:hover { border-color: var(--line); background: var(--teal-dim); color: var(--text-bright); }
+.paletteLabel { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paletteGroup { flex: none; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
+.paletteEmpty { padding: 18px 10px; text-align: center; color: var(--text-dim); font-size: 0.88rem; }
+.paletteFoot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0; padding-top: 8px; border-top: 1px solid var(--line-soft); font-family: var(--font-mono); font-size: 0.68rem; color: var(--text-faint); }
+.paletteFoot kbd { margin-inline-end: 3px; padding: 1px 4px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--well); color: var(--text-dim); }
 
 /* The views were laid out for a full-width page: inside the workspace they fill the
    column and the frame supplies the side gutters. */
@@ -55,4 +73,5 @@
 @media (max-width: 560px) {
   .topBar { flex-wrap: wrap; }
   .crumb { order: 1; flex: 1 0 100%; }
+  .jumpKbd, .liveLinkText { display: none; }
 }

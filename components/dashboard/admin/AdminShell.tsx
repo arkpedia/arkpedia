@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import ModalDialog from '@/components/ui/ModalDialog';
 import PageHeader from '@/components/ui/PageHeader';
 import XButton from '@/components/ui/XButton';
+import { publicSiteOrigin } from '../DashboardRequest';
 import { ImpactBadge } from './AdminKit';
 import { AdminNotificationBell, AdminNotificationsProvider } from './AdminNotifications';
 import { AdminSummaryProvider, adminBadges, useAdminSummary } from './AdminSummary';
@@ -15,6 +17,9 @@ interface AdminShellProps {
   /** The path the sidebar's links point at: `/dashboard/campaigns`, or the sample's. */
   pathname: string;
   onSelect: (key: AdminViewKey) => void;
+  /** Optional query-level navigation for deep-linked quick actions (e.g. `?tab=videos&section=channels`). */
+  onNavigate?: (query: Record<string, string>) => void;
+  sample?: boolean;
   /** Shown above the workspace: the sample's notice. */
   banner?: ReactNode;
   children: ReactNode;
@@ -91,13 +96,112 @@ function AdminNav({ current, pathname, place, onPick }: { current: AdminViewKey;
  * never shorter than the window, so the document cannot end above that position and the
  * browser has nothing to clamp (the Anti-Page Jump rule).
  */
-export default function AdminShell({ title, current, pathname, onSelect, banner, children }: AdminShellProps) {
+interface PaletteEntry {
+  id: string;
+  label: string;
+  group: string;
+  keywords: string;
+  icon: ReactNode;
+  run: () => void;
+}
+
+function CommandPalette({ onClose, entries }: { onClose: () => void; entries: readonly PaletteEntry[] }) {
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const filtered = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return entries;
+    return entries.filter(entry => {
+      const haystack = `${entry.label} ${entry.group} ${entry.keywords}`.toLowerCase();
+      return terms.every(term => haystack.includes(term));
+    });
+  }, [entries, query]);
+
+  const clampedIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : 0;
+
+  function onKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (filtered.length) setActiveIndex(i => (i + 1) % filtered.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (filtered.length) setActiveIndex(i => (i - 1 + filtered.length) % filtered.length);
+    } else if (event.key === 'Enter' && filtered[clampedIndex]) {
+      event.preventDefault();
+      const target = filtered[clampedIndex];
+      onClose();
+      target.run();
+    }
+  }
+
+  return <ModalDialog ariaLabel="Quick jump" className={styles.palette} onClose={onClose} initialFocusRef={inputRef}>
+    <div className={styles.paletteHead}>
+      <svg className={styles.paletteSearchIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        ref={inputRef}
+        type="text"
+        className={styles.paletteInput}
+        placeholder="Jump to a section or action…"
+        aria-label="Filter Admin sections and actions"
+        aria-controls="admin-palette-list"
+        value={query}
+        onChange={e => { setQuery(e.target.value); setActiveIndex(0); }}
+        onKeyDown={onKeyDown}
+      />
+      <XButton label="Close quick jump" onClick={onClose} />
+    </div>
+    <ul id="admin-palette-list" className={styles.paletteList} aria-label="Matching sections and actions">
+      {filtered.length ? filtered.map((entry, idx) => (
+        <li key={entry.id} id={`admin-palette-${entry.id}`}>
+          <button
+            type="button"
+            className={styles.paletteItem}
+            data-active={idx === clampedIndex || undefined}
+            aria-current={idx === clampedIndex ? 'true' : undefined}
+            onMouseEnter={() => setActiveIndex(idx)}
+            onClick={() => { onClose(); entry.run(); }}
+          >
+            <span className={styles.linkIcon}>{entry.icon}</span>
+            <span className={styles.paletteLabel}>{entry.label}</span>
+            <span className={styles.paletteGroup}>{entry.group}</span>
+          </button>
+        </li>
+      )) : <li className={styles.paletteEmpty}>No matching sections or actions.</li>}
+    </ul>
+    <p className={styles.paletteFoot}>
+      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+      <span><kbd>Enter</kbd> open</span>
+      <span><kbd>Esc</kbd> close</span>
+    </p>
+  </ModalDialog>;
+}
+
+export default function AdminShell({ title, current, pathname, onSelect, onNavigate, sample = false, banner, children }: AdminShellProps) {
   const [drawer, setDrawer] = useState(false);
+  const [palette, setPalette] = useState(false);
   const frame = useRef<HTMLDivElement | null>(null);
   const view = adminView(current);
+  const siteOrigin = publicSiteOrigin(sample);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setDrawer(false);
+        setPalette(openNow => !openNow);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const open = useCallback((key: AdminViewKey) => {
     setDrawer(false);
+    setPalette(false);
     if (key === current) return;
     const top = frame.current?.getBoundingClientRect().top ?? 0;
     const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 60;
@@ -110,6 +214,57 @@ export default function AdminShell({ title, current, pathname, onSelect, banner,
     open(key);
   };
   const links = useMemo<ViewLinks>(() => ({ open, href: key => `${pathname}?${new URLSearchParams(adminViewQuery(key))}` }), [open, pathname]);
+
+  const paletteEntries = useMemo<PaletteEntry[]>(() => {
+    const quickActions: PaletteEntry[] = [
+      {
+        id: 'action-refresh-page',
+        label: 'Refresh a public page',
+        group: 'Quick action',
+        keywords: 'maintenance cache revalidate clear',
+        icon: adminView('maintenance').icon,
+        run: () => open('maintenance'),
+      },
+      {
+        id: 'action-youtube-channels',
+        label: 'Manage monitored YouTube channels',
+        group: 'Quick action',
+        keywords: 'youtube channels creators rss feed videos',
+        icon: adminView('videos').icon,
+        run: () => {
+          setDrawer(false);
+          setPalette(false);
+          if (onNavigate) onNavigate({ tab: 'videos', section: 'channels' });
+          else open('videos');
+        },
+      },
+      {
+        id: 'action-release-queue',
+        label: 'Open Release queue',
+        group: 'Quick action',
+        keywords: 'publish deploy build staging production',
+        icon: adminView('queue').icon,
+        run: () => open('queue'),
+      },
+      {
+        id: 'action-live-site',
+        label: 'Open live site',
+        group: 'Quick action',
+        keywords: 'arkpedia public website external',
+        icon: <ExternalLinkIcon />,
+        run: () => { window.open(siteOrigin, '_blank', 'noopener,noreferrer'); },
+      },
+    ];
+    const viewEntries: PaletteEntry[] = ADMIN_VIEWS.map(item => ({
+      id: `view-${item.key}`,
+      label: item.label,
+      group: item.group,
+      keywords: `${item.key} ${item.tab} ${item.view ?? ''}`,
+      icon: item.icon,
+      run: () => open(item.key),
+    }));
+    return [...quickActions, ...viewEntries];
+  }, [onNavigate, open, siteOrigin]);
 
   return <AdminNotificationsProvider>
     <AdminSummaryProvider current={current}>
@@ -134,6 +289,17 @@ export default function AdminShell({ title, current, pathname, onSelect, banner,
                 <strong data-admin-current>{view.label}</strong>
               </p>
               <div className={styles.topBarEnd}>
+                <button type="button" className={`ghost btn-sm ${styles.jumpButton}`} aria-haspopup="dialog" onClick={() => setPalette(true)}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                  </svg>
+                  <span className={styles.jumpLabel}>Jump</span>
+                  <kbd className={styles.jumpKbd}>⌘K</kbd>
+                </button>
+                <a className={`ghost btn-sm ${styles.liveLink}`} href={siteOrigin} target="_blank" rel="noopener noreferrer">
+                  <span className={styles.liveLinkText}>Open live site</span>
+                  <ExternalLinkIcon />
+                </a>
                 {view.impact && <ImpactBadge impact={view.impact} />}
                 <AdminNotificationBell />
               </div>
@@ -141,6 +307,7 @@ export default function AdminShell({ title, current, pathname, onSelect, banner,
             {children}
           </div>
         </div>
+        {palette && <CommandPalette entries={paletteEntries} onClose={() => setPalette(false)} />}
         {drawer && <ModalDialog ariaLabel="Admin sections" overlayClassName={styles.drawerOverlay} className={styles.drawer} onClose={() => setDrawer(false)}>
           <div data-admin-drawer>
           <div className={styles.drawerHead}>

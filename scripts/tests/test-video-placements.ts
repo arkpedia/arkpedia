@@ -5,8 +5,8 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import { applyVideoEdits, parseVideoLink, validVideoValue, type VideoDocument, type VideoValue } from '../../lib/dashboard/videoPlacements';
-import { placementChanges, placementOrderChange, VideoChangeError } from '../../lib/dashboard/videoPlacementChange';
-import { readVideoEdits, readVideoOrder, saveVideoEdits, saveVideoOrder } from '../../lib/dashboard/videoPlacementStore';
+import { placementChanges, placementOrderChange, placementResetOrderChange, placementRevertChange, VideoChangeError } from '../../lib/dashboard/videoPlacementChange';
+import { deleteVideoEdit, deleteVideoOrder, readVideoEdits, readVideoOrder, saveVideoEdits, saveVideoOrder } from '../../lib/dashboard/videoPlacementStore';
 import { createVideoPlacementsDemo } from '../../components/dashboard/videoPlacementsDemo';
 
 const value: VideoValue = { videoId: 'abcdefghijk', title: 'First guide', creator: 'Guide maker', kind: 'guides', startSeconds: 83 };
@@ -154,4 +154,56 @@ test('admin preview demo persists reorders and rejects stale revisions', async (
     body: JSON.stringify({ action: 'reorder', target: 'community', revision: 0, videoIds: reorderedIds }),
   });
   assert.equal(staleRes.status, 409);
+
+  // Reset custom order restores revision 0 and default order.
+  const resetRes = demo(new URL('https://admin.example/api/dashboard/videos'), {
+    method: 'POST',
+    body: JSON.stringify({ action: 'reset-order', target: 'community', revision: 1 }),
+  });
+  assert.equal(resetRes.status, 200);
+  const afterReset = await demo(new URL('https://admin.example/api/dashboard/videos?target=community')).json() as VideoDocument;
+  assert.equal(afterReset.orderRevision, 0);
+});
+
+test('video reset-order and revert-to-default validate revisions and delete D1 rows cleanly', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  const db = { prepare: (sql: string) => ({
+    bind: (...args: (number | string)[]) => ({
+      run: async () => ({ meta: sqlite.prepare(sql).run(...args) }),
+      all: async () => ({ results: sqlite.prepare(sql).all(...args) }),
+    }),
+  }) } as unknown as D1Database;
+  try {
+    sqlite.exec(readFileSync('migrations/accounts/0041_video_placements.sql', 'utf8'));
+    sqlite.exec(readFileSync('migrations/accounts/0045_video_placement_order.sql', 'utf8'));
+
+    assert.equal(await saveVideoOrder(db, ccb.id, [value.videoId], 0, 'editor'), true);
+    const docWithOrder: VideoDocument = {
+      target: ccb,
+      orderRevision: 1,
+      rows: [
+        { ...value, revision: 1, customized: true, removed: false, imported: true },
+        { ...value, videoId: 'adminOnly01', revision: 1, customized: true, removed: false, imported: false },
+      ],
+    };
+    assert.throws(() => placementResetOrderChange({ action: 'reset-order', revision: 0 }, docWithOrder),
+      (e: unknown) => e instanceof VideoChangeError && e.status === 400);
+    assert.throws(() => placementResetOrderChange({ action: 'reset-order', revision: 2 }, docWithOrder),
+      (e: unknown) => e instanceof VideoChangeError && e.status === 409);
+    const reset = placementResetOrderChange({ action: 'reset-order', revision: 1 }, docWithOrder);
+    assert.equal(await deleteVideoOrder(db, ccb.id, reset.revision), true);
+    assert.equal(await readVideoOrder(db, ccb.id), null);
+
+    // Revert rejects admin-only videos and stale revisions, succeeds on customized imported rows.
+    assert.throws(() => placementRevertChange({ action: 'revert', videoId: 'adminOnly01', revision: 1 }, docWithOrder),
+      (e: unknown) => e instanceof VideoChangeError && e.status === 400);
+    assert.throws(() => placementRevertChange({ action: 'revert', videoId: value.videoId, revision: 2 }, docWithOrder),
+      (e: unknown) => e instanceof VideoChangeError && e.status === 409);
+
+    assert.equal(await saveVideoEdits(db, [{ target: ccb.id, value, revision: 0, removed: false }], 'editor'), true);
+    const revert = placementRevertChange({ action: 'revert', videoId: value.videoId, revision: 1 }, docWithOrder);
+    assert.equal(await deleteVideoEdit(db, ccb.id, revert.videoId, 99), false);
+    assert.equal(await deleteVideoEdit(db, ccb.id, revert.videoId, revert.revision), true);
+    assert.deepEqual(await readVideoEdits(db, ccb.id), []);
+  } finally { sqlite.close(); }
 });

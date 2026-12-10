@@ -10,7 +10,7 @@ import { isRotationSlot, rotationLabels } from '@/lib/sponsors/rotation';
 import { campaignLabel } from './CampaignEditor';
 import { publicSiteOrigin, readDashboardJson, useDashboardRequest } from './DashboardRequest';
 import { createAdminClient, type ReleaseQueueClient } from './ReleaseQueue';
-import { ADMIN_ICON, EmptyState, IconAction, Skeleton, StatusPill, StepTrack, type PillTone, type TrackStep } from './admin/AdminKit';
+import { ADMIN_ICON, EmptyState, IconAction, ShortHash, Skeleton, StatusPill, StepTrack, type PillTone, type TrackStep } from './admin/AdminKit';
 import { useLatestNotice } from './admin/AdminNotifications';
 import { AdminViewLink } from './admin/AdminShell';
 import { useAdminSummary } from './admin/AdminSummary';
@@ -330,12 +330,12 @@ export default function AdminOverview({ active, sample = false, releases, campai
             <p className={styles.cardTitle}>{live.title}</p>
             <p className={styles.meta}>
               <span>{TEXT.live.pullRequest(live.pullRequest)}</span>
-              <code title={live.source}>{live.source.slice(0, 12)}</code>
+              <ShortHash hash={live.source} />
               {live.updatedAt && <time dateTime={new Date(live.updatedAt).toISOString()}>{stamp(live.updatedAt)}</time>}
             </p>
           </div>
             : data?.liveSource ? <div className={styles.cardBody}>
-              <p className={styles.cardTitle}>{TEXT.live.commit} <code title={data.liveSource}>{data.liveSource.slice(0, 12)}</code></p>
+              <p className={styles.cardTitle}>{TEXT.live.commit} <ShortHash hash={data.liveSource} /></p>
               <p className="sub">{TEXT.live.outside}</p>
             </div>
               : <p className="sub">{queue.state === 'unavailable' ? queueMissing : TEXT.live.unknown}</p>}

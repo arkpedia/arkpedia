@@ -1,0 +1,32 @@
+.root { display: grid; gap: var(--heading-gap); min-width: 0; }
+.card { display: grid; gap: 12px; min-width: 0; padding: var(--card-inset); }
+.card h3, .card p { margin: 0; }
+.head { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.head > :first-child { flex: 1 1 20rem; min-width: 0; }
+.head button svg { width: 15px; height: 15px; }
+.addForm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.addInput { flex: 1 1 18rem; min-width: 0; min-height: var(--control-h); box-sizing: border-box; }
+.previewBox { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.previewHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.previewMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.channelIdLink { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-dim); }
+.previewForm { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+.labelField { flex: 1 1 14rem; display: grid; gap: 4px; min-width: 0; }
+.labelField input { width: 100%; min-width: 0; min-height: var(--control-h); box-sizing: border-box; }
+.previewVideos { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.previewVideo { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.88rem; }
+.previewVideo a { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.filters { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.filters > :first-child { flex: 1 1 16rem; max-width: 32rem; }
+.rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); }
+.row[data-removed] { opacity: 0.65; }
+.rowInfo { display: grid; gap: 4px; min-width: 0; flex: 1 1 16rem; }
+.rowTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
+.rowTitle a { display: inline-flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
+.idCode { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-faint); }
+.badges { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.rowActions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.dialog { width: min(100%, 34rem); display: grid; gap: 12px; }
+.editForm { display: grid; gap: 10px; }
+.dialogActions { display: flex; align-items: center; gap: 8px; }

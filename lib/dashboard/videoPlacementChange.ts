@@ -55,3 +55,33 @@ export function placementOrderChange(body: Record<string, unknown>, doc: VideoDo
   }
   return { videoIds, revision };
 }
+
+export function placementResetOrderChange(body: Record<string, unknown>, doc: VideoDocument): { revision: number } {
+  const { action, revision } = body;
+  if (action !== 'reset-order' || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision <= 0) {
+    throw new VideoChangeError(400, 'No custom video order to reset.');
+  }
+  if (revision !== (doc.orderRevision ?? 0)) {
+    throw new VideoChangeError(409, 'Another editor changed the video order. Reload to continue.');
+  }
+  return { revision };
+}
+
+export function placementRevertChange(body: Record<string, unknown>, doc: VideoDocument): { videoId: string; revision: number } {
+  const { action, videoId, revision } = body;
+  if (action !== 'revert' || typeof videoId !== 'string' || !/^[\w-]{11}$/.test(videoId)
+      || typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision <= 0) {
+    throw new VideoChangeError(400, 'Check the video to revert.');
+  }
+  const row = doc.rows.find(item => item.videoId === videoId);
+  if (!row || !row.customized) {
+    throw new VideoChangeError(409, 'This video has no Admin override to revert.');
+  }
+  if (row.imported === false) {
+    throw new VideoChangeError(400, 'Only imported videos can be reverted to default. Remove this video instead.');
+  }
+  if (row.revision !== revision) {
+    throw new VideoChangeError(409, 'Another editor changed this placement. Reload to continue.');
+  }
+  return { videoId, revision };
+}
