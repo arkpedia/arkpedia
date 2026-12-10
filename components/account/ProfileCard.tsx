@@ -10,6 +10,7 @@ import { toServerTime } from '@/lib/time/servers.mjs';
 import type { AccountRecord, SupportUnit } from '@/lib/account/accountStore';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { ACCOUNT_TEXT } from './strings';
 
 /*
@@ -159,6 +160,7 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
   const [fullLength, setFullLength] = useState(false);
   const [medalsOpen, setMedalsOpen] = useState(false);
   const text = useSiteText(ACCOUNT_TEXT);
+  const official = useOfficialRecordNames();
   const doctor = account.doctor ?? text('doctor');
   // Every operator the Global game has, Amiya once: what the game's percentage divides by.
   const globalOperators = useMemo(() => Object.values(map.chars).filter((char) => char.global && !char.formOf).length, [map]);
@@ -295,8 +297,9 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
               {map.nations.map((nation) => {
                 const { total = 0, missing = [] } = nations.get(nation) ?? {};
                 const complete = total > 0 && missing.length === 0;
-                const label = missing.length ? text('card.nationMissing', { nation, hired: total - missing.length, total, missing: missing.join(text('card.join')) })
-                  : text('card.nation', { nation, hired: total - missing.length, total });
+                const name = official.factionName(nation);
+                const progress = { nation: name, hired: total - missing.length, total };
+                const label = missing.length ? text('card.nationMissing', { ...progress, missing: missing.join(text('card.join')) }) : text('card.nation', progress);
                 return (
                   <CollectionLink key={nation} onClick={onOperators} href={`/operators?faction=${encodeURIComponent(ROSTER_FACTION[nation] ?? nation)}${complete ? '' : '&owned=missing'}`}
                     className={`account-card-nation${complete ? ' is-complete' : ''}`} title={label} aria-label={label}>
