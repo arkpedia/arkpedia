@@ -68,6 +68,10 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'community.dot.stream': 'Show Twitch stream',
   'community.dot.video': 'Show YouTube video',
   'community.dot.event': 'Show community event',
+  'community.eventKind.official': 'Offline event',
+  'community.eventKind.collab': 'Offline event · Collab',
+  'community.eventKind.guest': 'Offline event · Guest',
+  'community.eventKind.fan': 'Offline event · Fan',
   'community.slide': 'Show slide {slide} of {total}',
 
   'community.relevant.event': 'Current event · {name}',

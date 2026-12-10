@@ -151,8 +151,15 @@ export default function CommunityFader({ videos, now, context, event, showHeader
     );
     return (
       <Link prefetch={false} className="front-community-item" href="/world?section=offline">
+        {/* Offline events carry no art: the frame keeps the slide's height (a shorter slide
+            would move the dots under the pointer) and says where and what the event is. */}
         <div className="front-community-thumb-wrap front-community-event-thumb">
+          <svg className="front-community-event-pin" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
+            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+            <circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
           <span className="front-community-event-country">{active.data.country}</span>
+          <span className="front-community-event-kind">{t(`community.eventKind.${active.data.kind ?? 'official'}`)}</span>
         </div>
         <p className="front-community-title">{active.data.name}</p>
         <p className="hint">{formatEventWindow(locale, active.data.startTime, active.data.endTime, zone)}</p>
