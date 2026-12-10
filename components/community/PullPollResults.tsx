@@ -43,7 +43,7 @@ export default function PullPollResults({banners,portraits,ballot,detailed=false
       <button className="ghost btn-sm" disabled={!answered.length} onClick={()=>setExportOpen(true)} aria-haspopup="dialog">{text('results.export')}</button>
     </div>
     {exportOpen&&result&&<PullPollShareImage banners={banners} results={result} initialDetailed={detailed} portraits={portraits} onClose={()=>setExportOpen(false)}/>}
-    {error&&<p className="notice notice-danger" role="status">{'kind' in error?text(`resultsError.${error.kind}`):error.text} <button className="ghost btn-sm" onClick={retry}>{text('results.retry')}</button></p>}
+    {error&&<p className={`notice notice-danger ${styles.noticeAction}`} role="status"><span>{'kind' in error?text(`resultsError.${error.kind}`):error.text}</span><button className="ghost btn-sm" onClick={retry}>{text('results.retry')}</button></p>}
     {result&&result.ballots===0&&<p className="notice">{text(endfield?'results.emptyPlayer':'results.emptyDoctor')}</p>}
     {detailed&&!endfield&&result&&result.ballots>0&&<div className={styles.resultHighlights}>
       {most&&<div className={styles.resultHighlight}><OperatorTile name={most.name} portraits={portraits}/><div><span className="label-tag">{text('results.mostWanted')}</span><strong>{operatorName(most.name)}</strong><span className="hint">{text('results.wantCopy',{percent:percent(most.want,most.answers)})}</span></div></div>}

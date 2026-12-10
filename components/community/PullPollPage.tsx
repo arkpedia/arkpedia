@@ -263,7 +263,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
         </div>}
         {storageError&&<p className="notice notice-danger" role="alert">{say(storageError)}</p>}
         {notice&&<p className="notice" role="status">{say(notice)}</p>}
-        {error&&<p className="notice notice-danger" role="alert">{text('page.errorDraft',{error:say(error)})} <button className="ghost btn-sm" onClick={()=>{setReady(false);setError(null);setReload(value=>value+1);}}>{text('page.refresh')}</button></p>}
+        {error&&<p className={`notice notice-danger ${styles.noticeAction}`} role="alert"><span>{text('page.errorDraft',{error:say(error)})}</span><button className="ghost btn-sm" onClick={()=>{setReady(false);setError(null);setReload(value=>value+1);}}>{text('page.refresh')}</button></p>}
         <div ref={hold.ref} style={hold.style} className={styles.banners}>
           {visible.map((banner,index)=>{const choices=ballot[banner.id],verdict=bannerChoice(choices,banner,owned),pullSelected=pullIntent(choices)==='pull',open=!!expanded[banner.id];return <article key={banner.id} className={`${styles.banner} poll-banner-surface`} data-artwork-only={banner.artwork ? true : undefined} data-verdict={verdict} aria-label={officialNames.bannerName(banner.name)}>
             <BannerArt banner={banner} choices={choices} portraits={portraits} owned={owned}/>

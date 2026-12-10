@@ -5,6 +5,11 @@
 .orderLabel { display:inline; }
 .filters { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .sample { display:flex; align-items:center; gap:8px; margin-bottom:18px; min-height:24px; }
+/* A notice with its own action (Retry): the words, and the button at the end of the line, as on
+   the support finder's. Inline, the button sat in the sentence and wrapped into it on a phone. */
+.noticeAction { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+/* Manage community sharing, under the cards: the grid's own gap above it rather than touching them. */
+.manageSharing { margin-top:20px; }
 .cards { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch; }
 .cards[data-stats-section="battles"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
 /* The totals band: one height in every state, so the data arriving or the tab changing never
@@ -79,13 +84,14 @@
   .orderArrow { display:inline; }
   .orderLabel { display:none; }
   /* A phone: the three totals share the width in one row, the caption sits under them at the
-     left, and the illustration stands behind the right half, fainter, so the numbers read over it. */
+     left, and the illustration stands at the right beside it, fainter, below the totals: at full
+     height it ran behind the third total's label, which then read over art. */
   .hero { grid-template-columns:minmax(0,1fr); align-content:space-between; height:168px; padding:var(--card-inset); }
   .heroStats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 10px; }
   .heroStat + .heroStat { padding-left:10px; }
   .heroNumber { font-size:26px; }
   .heroLabel { font-size:10px; letter-spacing:0.04em; }
-  .heroArt { top:auto; bottom:-10%; width:190px; height:100%; right:-16%; opacity:0.4; }
+  .heroArt { top:auto; bottom:-10%; width:190px; height:66%; right:-16%; opacity:0.4; }
   .heroCaption { grid-column:1; align-self:end; justify-self:start; padding:6px 10px; text-align:left; }
   .cardArt { width:58%; }
   .bar { left:var(--stats-label-offset,38px); }

@@ -35,10 +35,12 @@
 .showcase img { width:100%; height:100%; object-fit:cover; }
 .showcase figure:nth-child(3) img { object-position:65% center; }
 .ratingFacts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0; padding:14px 0; background:var(--panel-dim); border-top:1px solid var(--line); text-align:center; }
-.ratingFacts > div { padding:0 16px; min-width:0; }
+.ratingFacts > div { display:flex; flex-direction:column; padding:0 16px; min-width:0; }
 .ratingFacts > div + div { border-left:1px solid var(--line-soft); }
 .ratingFacts dt { font-family:var(--font-mono); font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-faint); }
-.ratingFacts dd { margin:4px 0 0; font-family:var(--font-display); font-size:18px; font-weight:700; line-height:1.2; color:var(--text-bright); font-variant-numeric:tabular-nums; }
+/* Each fact is a column with its value at the foot, so the three values share one line when a
+   label wraps to two on a phone. */
+.ratingFacts dd { margin:auto 0 0; padding-top:4px; font-family:var(--font-display); font-size:18px; font-weight:700; line-height:1.2; color:var(--text-bright); font-variant-numeric:tabular-nums; }
 .closedCard { display:flex; align-items:center; justify-content:space-between; gap:var(--card-inset); flex-wrap:wrap; padding:16px 24px; }
 .closedCard h3, .closedCard p { margin:4px 0; }
 .previous { min-width:0; margin-top:calc(var(--section-gap) - var(--heading-gap)); }
@@ -82,6 +84,10 @@
   .previous { margin-top:calc(var(--section-gap) - 16px); }
   .featureBody { grid-template-columns:minmax(0,1fr); }
   .showcase { grid-row:1; height:196px; padding:14px 12px 6px; }
+  /* With no leaders to show (they failed to load, or nobody has rated yet), the note follows the
+     copy at its own height instead of opening the card with a 196px box around one line. */
+  .showcase[data-empty] { grid-row:auto; height:auto; padding:0 16px 20px; }
+  .showcase[data-empty] .emptyLeaders { justify-self:stretch; }
   .copy { padding:16px 16px 20px; }
   .title { margin-top:8px; }
   .subtitle { max-width:none; }

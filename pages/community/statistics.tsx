@@ -76,7 +76,7 @@ export default function CommunityStatistics({operators}:Props){
     <SegmentedControl label={text('statistics.mode')} value={relative?'relative':'absolute'} onChange={mode=>{hold.capture();set({mode,metric:selected?.value??filters.metric});}} options={[{value:'absolute',label:text('statistics.absolute')},{value:'relative',label:text('statistics.relative')}]}/>
   </div>;
   const sample=<span className="hint">{data?selected?.value==='clears'?text('statistics.sample.clears',{contributors:(data.clearContributors??0).toLocaleString('en-US'),counters:(data.clearRecords??0).toLocaleString('en-US')}):battle?text('statistics.sample.battles',{contributors:data.replayContributors.toLocaleString('en-US'),runs:data.replays.toLocaleString('en-US')}):text('statistics.sample.roster',{contributors:data.contributors.toLocaleString('en-US')}):error?text('statistics.sample.unavailable'):text('statistics.sample.loading')}{data?.source==='production-snapshot'?text('statistics.sample.productionSnapshot'):''}{data?.source==='daily-snapshot'&&data.capturedAt&&<>{withNodes(params=>text('statistics.sample.updated',params),{time:<LocalTime iso={data.capturedAt} precision="minute"/>})}</>}</span>;
-  const unavailable=error?<p className="notice notice-danger" role="status">{say(error)} <button className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('statistics.retry')}</button></p>:!data?<p role="status">{text('statistics.loading')}</p>:(selected?.value==='clears'?data.stageClears:selected?.value==='stage-coverage'?data.stageCoverage:battle?data.battles:data.roster)==null?<p className="notice" role="status">{text(battle?filters.stage?'statistics.waiting.battleStage':'statistics.waiting.battleRegion':'statistics.waiting.roster',{count:COMMUNITY_MIN_SAMPLE})}</p>:null;
+  const unavailable=error?<p className={`notice notice-danger ${styles.noticeAction}`} role="status"><span>{say(error)}</span><button className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('statistics.retry')}</button></p>:!data?<p role="status">{text('statistics.loading')}</p>:(selected?.value==='clears'?data.stageClears:selected?.value==='stage-coverage'?data.stageCoverage:battle?data.battles:data.roster)==null?<p className="notice" role="status">{text(battle?filters.stage?'statistics.waiting.battleStage':'statistics.waiting.battleRegion':'statistics.waiting.roster',{count:COMMUNITY_MIN_SAMPLE})}</p>:null;
   return <>
     <PageMeta title={text('statistics.metaTitle')} description={text('statistics.metaDescription')} path="/community/statistics"/>
     <PageHeader eyebrow={text('statistics.eyebrow')} slim title={text('statistics.title')} sub={text('statistics.sub')} stickyActions actions={<div className={styles.pageControls}>
@@ -106,7 +106,7 @@ export default function CommunityStatistics({operators}:Props){
           </button>
         </li>;})}</ul>}
       </section>
-      <section className="op-section"><Link className="ghost btn-sm" href="?settings=community">{text('statistics.manage')}</Link></section>
+      <section className={`op-section ${styles.manageSharing}`}><Link className="ghost btn-sm" href="?settings=community">{text('statistics.manage')}</Link></section>
     </main>
     {selected&&<StatisticsLeaderboard key={selected.value} metric={selected} rows={rankings.get(selected.value)??[]} query={filters.q} onQuery={q=>set({q})} onClose={()=>set({metric:'',section:battle?'battles':'roster',mode:relative?'relative':'absolute',q:''})} controls={tools} sample={sample} unavailable={unavailable}/>}
   </>;

@@ -84,7 +84,7 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
             </div>
             <p className={`hint ${styles.access}`}>{text('index.accountRequired')}</p>
           </div>
-          {drip.results && <div className={styles.showcase} role="group" aria-label={text('index.leaders')}>{leaders.length?<LeaderFigures leaders={leaders}/>:<p className={`hint ${styles.emptyLeaders}`} role="status">{error?text('index.leadersUnavailable'):result?text('index.noRatings'):text('index.loadingLeaders')}</p>}</div>}
+          {drip.results && <div className={styles.showcase} data-empty={!leaders.length&&(error||result)?'':undefined} role="group" aria-label={text('index.leaders')}>{leaders.length?<LeaderFigures leaders={leaders}/>:<p className={`hint ${styles.emptyLeaders}`} role="status">{error?text('index.leadersUnavailable'):result?text('index.noRatings'):text('index.loadingLeaders')}</p>}</div>}
         </div>
         <dl className={styles.ratingFacts} aria-label={text('index.howSkins')}>
           <div><dt>{text('index.scale')}</dt><dd>1–10</dd></div><div><dt>{text('index.noLimit')}</dt><dd>{text('index.anySkin')}</dd></div><div><dt>{text('index.progress')}</dt><dd>{text('index.anyTime')}</dd></div>

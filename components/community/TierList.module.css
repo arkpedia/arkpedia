@@ -77,6 +77,9 @@
 .search { flex:1 1 180px; min-width:0; max-width:320px; margin-left:auto; }
 .pin { flex:none; }
 .status { margin:0 0 8px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+/* Pinned under the board the hint has the page's width to wrap in, and on a phone one line cut it
+   off mid-sentence. It is fixed text, so wrapping never moves anything after the first paint. */
+.pool:not([data-detached]) .status { white-space:normal; }
 .poolItems { display:grid; grid-template-columns:repeat(auto-fill,var(--tile)); grid-auto-rows:var(--tile); justify-content:space-between; align-content:start; gap:4px; box-sizing:border-box; height:clamp(240px,44vh,480px); padding:4px; overflow-y:auto; overscroll-behavior:contain; background:var(--well); border:1px solid var(--line-soft); border-radius:var(--radius); }
 .poolItems[data-has-wide] { display:flex; flex-wrap:wrap; align-content:flex-start; justify-content:flex-start; }
 .poolEmpty { grid-column:1/-1; margin:0; padding:24px 16px; text-align:center; }

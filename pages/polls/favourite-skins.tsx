@@ -132,7 +132,7 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
               </label>
             </div>}
           </div>
-          {error&&<p className="notice notice-danger" role="status">{'kind' in error?text(`ratingsError.${error.kind}`):error.text} <button className="ghost btn-sm" onClick={()=>void retry()}>{text('drip.retry')}</button></p>}
+          {error&&<p className={`notice notice-danger ${styles.noticeAction}`} role="status"><span>{'kind' in error?text(`ratingsError.${error.kind}`):error.text}</span><button className="ghost btn-sm" onClick={()=>void retry()}>{text('drip.retry')}</button></p>}
           {tierList?<div className={styles.ratedTiers} ref={tiers} role="group" aria-label={text('drip.yourTiers')}>
             {[...groups].map(([score,entries])=><section className={styles.tier} key={score} aria-label={text('drip.yourTier',{score})}>
               <div className={styles.tierScore} aria-hidden="true">{score}/10</div>

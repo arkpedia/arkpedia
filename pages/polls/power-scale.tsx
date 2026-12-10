@@ -85,7 +85,7 @@ function Results({ iconMap }: Props) {
     <>
       <PageMeta title={text('power.metaTitle')} description={text('power.metaDescription')} path="/results" />
 
-      <PageHeader back={{href:'/polls',label:text('gate.back')}} eyebrow={text('power.eyebrow')} title={text('power.title')} />
+      <PageHeader slim back={{href:'/polls',label:text('gate.back')}} eyebrow={text('power.eyebrow')} title={text('power.title')} />
 
       <main className="results-page">
         <div className="results-toolbar">

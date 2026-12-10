@@ -13,6 +13,9 @@
 .sync > span { flex:1; min-width:220px; }
 .sync strong { margin-right:6px; color:var(--text-bright); }
 .syncIcon { font-size:18px; color:var(--text-dim); }
+/* A notice with its own action (Refresh entry): the words, then the button at the end of the line,
+   rather than the button set inside the sentence. */
+.noticeAction { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
 .sync[data-linked="true"] .syncIcon { color:var(--teal); }
 .banners { display:grid; gap:10px; margin-top:10px; }
 .banner { display:grid; grid-template-columns:232px minmax(0,1fr) auto; min-width:0; }

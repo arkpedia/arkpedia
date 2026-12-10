@@ -89,7 +89,7 @@ export default function CookiesPage() {
                   {text(ready ? (analytics ? 'cookies.status.on' : 'cookies.status.off') : 'cookies.status.loading')}
                 </span>
               </div>
-              <p>
+              <p className={styles.choiceAbout}>
                 {text('cookies.analyticsAbout')}
               </p>
             </div>
@@ -109,7 +109,7 @@ export default function CookiesPage() {
                   {text(ready ? (externalMedia ? 'cookies.status.on' : 'cookies.status.off') : 'cookies.status.loading')}
                 </span>
               </div>
-              <p>
+              <p className={styles.choiceAbout}>
                 {text('cookies.mediaAbout')}
               </p>
               <div className={styles.subChoiceWell}>

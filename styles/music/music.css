@@ -544,7 +544,7 @@ body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + 76p
 /* Featured artists: one card per artist, name over song count, most songs first
    (lib/music/artistCredits.ts). A fixed-width card in the preview row; with Show all, a
    grid that fills the frame, under a filter for finding a name among a hundred. */
-.music-discover-artist-card { display: flex; flex-direction: column; flex-shrink: 0; align-items: flex-start; justify-content: center; gap: 3px; width: 180px; min-height: 58px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: var(--radius-control); background: var(--panel-grad); color: var(--text); text-align: left; cursor: pointer; }
+.music-discover-artist-card { display: flex; flex-direction: column; flex-shrink: 0; align-items: flex-start; justify-content: center; gap: 3px; width: 180px; min-height: 58px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: var(--radius-control); background: var(--panel-grad); color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
 .music-discover-artist-card:hover,
 .music-discover-artist-card:focus-visible { border-color: var(--teal); }
 .music-discover-artist-name { max-width: 100%; overflow: hidden; color: var(--text-bright); font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
@@ -839,6 +839,12 @@ body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + 76p
 
 .music-nav { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .music-workspace-collection { border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; padding: 20px 0 0 12px; }
+/* Playlists is a <button>: the site's button rule centres its icon and label, which set them
+   about 20px right of the links above it (the dropdown already starts them at the edge). */
+.music-workspace-collection > button { justify-content: flex-start; }
+/* The header is a compact grid that the Sponsored slot stretches to its 125px floor, and the
+   stretched rows put the title about 17px lower than every other page's. */
+.music-page-header.page-header-compact { align-content: start; }
 
 .music-workspace-content { min-width: 0; }
 .music-workspace-content > .music-view-hint { margin: 12px 0 24px; }

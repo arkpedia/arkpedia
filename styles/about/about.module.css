@@ -1,4 +1,6 @@
-/* /about (pages/about.tsx): structured Rhodes Island dossier cards inside InformationLayout. */
+/* /about (pages/about.tsx): structured Rhodes Island dossier cards inside InformationLayout.
+   The card copy rules are written parent > child: core's `.information-section p` (margin
+   0 0 18px, line-height 1.8) outranks a single class and left an empty band under each card. */
 
 .rosterGrid,
 .contactGrid {
@@ -34,7 +36,7 @@
   color: var(--text-bright);
 }
 
-.personNote {
+.personCard > .personNote {
   margin: 2px 0 0;
   font-size: 13px;
   line-height: 1.5;
@@ -47,7 +49,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 12px 16px;
+  padding: 12px 18px;   /* the cards' 18px inline, so its label starts on their labels' line */
 }
 
 .repoMeta {
@@ -76,7 +78,7 @@
 }
 
 .disclaimerNote {
-  padding: 14px 16px;
+  padding: 14px 18px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-frame);
   background: var(--well);
@@ -92,7 +94,7 @@
   color: var(--text-faint);
 }
 
-.disclaimerText {
+.disclaimerNote > .disclaimerText {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
@@ -105,7 +107,7 @@
   color: var(--text-bright);
 }
 
-.contactHint {
+.contactCard > .contactHint {
   margin: 2px 0 0;
   font-size: 12px;
   line-height: 1.5;

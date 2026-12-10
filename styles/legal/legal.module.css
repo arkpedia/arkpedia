@@ -1,4 +1,6 @@
-/* /privacy & /cookies: structured Rhodes Island legal dossiers inside InformationLayout. */
+/* /privacy & /cookies: structured Rhodes Island legal dossiers inside InformationLayout.
+   Copy inside a card is styled parent > child: core's `.information-section p` / `dl`
+   (margin 0 0 18px / 24px 0, line-height 1.8) outranks a single class. */
 
 .metaStrip {
   display: flex;
@@ -38,7 +40,7 @@
   color: var(--text-faint);
 }
 
-.summaryCopy {
+.summaryCard > .summaryCopy {
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
@@ -79,7 +81,7 @@
   color: var(--teal);
 }
 
-.cardHint {
+.contactCard > .cardHint {
   margin: 2px 0 0;
   font-size: 12px;
   line-height: 1.5;
@@ -168,11 +170,26 @@
 
 .importGrid .calloutWell {
   margin-top: 0;
+  padding: 16px 18px;
+}
+
+/* The well's label sits where the relay panel's does, beside it in the row. */
+.importGrid .calloutLabel {
+  margin-bottom: 0;
+}
+
+.importGrid .calloutWell p {
+  margin-top: 6px;
 }
 
 .securityPanel {
   padding: 16px 18px;
   min-width: 0;
+}
+
+/* A block, as the well's label beside it is: inline, it sat in a body-height line box ~6px lower. */
+.securityPanel > .eyebrowTag {
+  display: block;
 }
 
 .securityPanel p {
@@ -246,6 +263,13 @@
 }
 
 /* /cookies interactive choice enhancements */
+/* A choice's description: the size of the cards' copy on /privacy, under its checkbox label
+   rather than larger than it. */
+.choiceHead + .choiceAbout {
+  font-size: 13px;
+  line-height: 1.65;
+}
+
 .choiceHead {
   display: flex;
   align-items: center;
@@ -293,7 +317,7 @@
   overflow: hidden;
 }
 
-.storageList {
+.storagePanel > .storageList {
   margin: 0;
 }
 
