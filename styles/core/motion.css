@@ -4,8 +4,9 @@
    prefers-reduced-motion: no-preference, so a reader who asked for less motion gets
    none of it: the page is the same, still (docs/development/ui-primitives.md, rule 23).
 
-   What moves, and only ever by transform or opacity -- nothing here changes a layout
-   box, so no motion can move the page (tests/browser/motion.spec.ts):
+   What moves, and only ever by paint (transform, opacity, filter, clip-path, colour) --
+   nothing here changes a layout box, so no motion can move the page
+   (tests/browser/motion.spec.ts). From quiet polish:
      - picture cards and pressable tiles rise 3px on a soft shadow under the pointer
        (hover-capable pointers only) and on keyboard focus;
      - buttons, chips and tabs give a little (scale .97) while pressed;
@@ -13,6 +14,8 @@
      - an image that arrives after the page is running fades in (lib/ui/imageArrival.ts);
      - music overlays rise or glide into place when opened;
      - the LIVE badge's dot blinks.
+   And from "Lively" (owner, 2026-12-10), the blocks at the end of this file: moments that
+   answer something the reader did (docs/development/ui-primitives.md, rule 23).
    The static half of the option -- the panels' soft depth (--shadow-panel), the dot
    itself -- is paint, not motion, and lives with the primitives in arkpedia-theme.css
    and the family stylesheets, so reduced motion keeps it.
@@ -778,6 +781,78 @@
   [role="tabpanel"][data-panel-in] { animation: panel-in 0.2s ease; }
   .artwork-page [role="tabpanel"][data-panel-in] { animation: none; }
   @keyframes panel-in { from { opacity: 0; } }
+}
+
+/* --- Games (owner, 2026-12-10): a guess gets an answer -----------------------------------
+   The guessing games (pages/games, components/minigames/guessMotion.ts says which hook is
+   which). A wrong answer shakes the field and flashes once as it joins the list; a clue
+   or a found answer is drawn in from its top edge; a counter's new value drops into place;
+   a round's tags and swatches are dealt one by one; and a win brings the answer into
+   focus, where giving up or running out simply shows it. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-guess-shake] { animation: guess-shake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+  @keyframes guess-shake {
+    15% { translate: -6px 0; }
+    35% { translate: 5px 0; }
+    55% { translate: -3px 0; }
+    75% { translate: 2px 0; }
+  }
+  [data-guess-wrong] { animation: guess-wrong 0.9s ease-out; }
+  @keyframes guess-wrong {
+    from { background-color: color-mix(in srgb, var(--danger) 26%, transparent); color: var(--danger); }
+  }
+  [data-guess-new] { animation: guess-new 0.42s cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes guess-new {
+    from { clip-path: inset(0 0 100% 0); opacity: 0.4; }
+  }
+  [data-guess-count] { animation: guess-count 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes guess-count { from { opacity: 0; translate: 0 -0.4em; } }
+  [data-guess-deal] > * { animation: guess-deal 0.36s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  [data-guess-deal] > :nth-child(2) { animation-delay: 60ms; }
+  [data-guess-deal] > :nth-child(3) { animation-delay: 120ms; }
+  [data-guess-deal] > :nth-child(4) { animation-delay: 180ms; }
+  [data-guess-deal] > :nth-child(5) { animation-delay: 240ms; }
+  [data-guess-deal] > :nth-child(n + 6) { animation-delay: 280ms; }
+  @keyframes guess-deal { from { opacity: 0; translate: 0 -8px; } }
+  [data-guess-result] { animation: panel-in 0.24s ease; }
+  /* The win: the answer's picture comes out of a blur into focus, its name is drawn in. */
+  [data-guess-result="won"] img { animation: guess-focus 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-guess-result="won"] :is(h2, h3, strong):first-of-type { animation: title-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.12s backwards; }
+  @keyframes guess-focus { from { filter: blur(10px) saturate(0.2) brightness(1.4); scale: 1.06; } }
+}
+
+/* --- Pick and show: a list beside its record ---------------------------------------------
+   The enemy handbook and the stage browser show the record picked from the list beside it.
+   Each record is keyed on its slug, so a new pick mounts a new one: it fades in where the
+   last one stood, and the enemy's portrait settles into its frame. Nothing moves the
+   column. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-detail-swap] > * { animation: panel-in 0.24s ease; }
+  [data-detail-swap] .enemy-hero-icon img { animation: detail-portrait 0.42s cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes detail-portrait { from { opacity: 0; scale: 0.9; } }
+}
+
+/* --- Music: the playing song's bars move while sound plays --------------------------------
+   SongRow draws three still bars on the current song's art; MusicPlayer marks the root
+   while it plays, and only then do they run. Paused, they hold where they were. */
+@media (prefers-reduced-motion: no-preference) {
+  .music-eq > span { animation: music-eq 0.9s ease-in-out infinite alternate paused; }
+  .music-eq > span:nth-child(2) { animation-duration: 0.7s; animation-delay: -0.3s; }
+  .music-eq > span:nth-child(3) { animation-duration: 1.1s; animation-delay: -0.6s; }
+  :root[data-music-playing] .music-eq > span { animation-play-state: running; }
+  @keyframes music-eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+}
+
+/* --- Keep it: turning on a favourite or a wishlist star ------------------------------------
+   The icon gives one small pop as it turns on (replayMotion from the click); turning it off
+   is just the colour going. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-press-pop] > :is(svg, span:first-child) { animation: press-pop 0.38s ease-out; }
+  @keyframes press-pop {
+    from { scale: 0.6; }
+    45% { scale: 1.22; }
+    to { scale: 1; }
+  }
 }
 
 /* --- Games hub: each card's drawing plays a beat of its game -------------------------------

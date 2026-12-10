@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { replayMotion } from '@/lib/ui/replayMotion';
 import { XGlyph } from './XButton';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
@@ -77,20 +78,6 @@ export function tabPanelProps(id: string, value: string | number) {
   return { id: panelId(id, value), role: 'tabpanel' as const, 'aria-labelledby': tabId(id, value) };
 }
 
-/** Marks the panel a reader just chose so it fades in (motion.css, [data-panel-in]). Called
- *  from a layout effect, after React has put the new panel in and before the browser paints
- *  it, so the panel is never drawn once at full strength before its fade. Only a choice does
- *  it: a panel that comes with its page arrives with the page. The mark goes when the fade
- *  ends; under reduced motion nothing animates and nothing is marked. */
-function revealPanel(id: string) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const panel = document.getElementById(id);
-  if (!panel) return;
-  panel.removeAttribute('data-panel-in');
-  void panel.offsetWidth;
-  panel.setAttribute('data-panel-in', '');
-  panel.addEventListener('animationend', () => panel.removeAttribute('data-panel-in'), { once: true });
-}
 
 /**
  * Tabs: one of N panels shown in place. A real tablist (role="tablist", role="tab",
@@ -126,7 +113,10 @@ export default function Tabs<V extends string | number>({
   useClientLayoutEffect(() => {
     if (chosen.current === null || chosen.current !== value) return;
     chosen.current = null;
-    revealPanel(panelId(id, value));
+    // The panel the reader chose fades in (motion.css, [data-panel-in]). Marked here, after
+    // React has put it in and before the browser paints it, so it is never drawn once at full
+    // strength first. A panel that comes with its page is never marked: it arrives with the page.
+    replayMotion(document.getElementById(panelId(id, value)), 'data-panel-in');
   }, [id, value]);
   const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
   const current = options.findIndex((o) => o.value === value);

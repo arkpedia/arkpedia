@@ -8,6 +8,7 @@ import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import GameLinks from '@/components/minigames/GameLinks';
+import { shakeGuessField } from '@/components/minigames/guessMotion';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
@@ -112,6 +113,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
     const next = guessStage(round, equivalent ? target.slug : slug, target.slug);
     if (next.status !== 'playing') setTyping(false);
     setRound(next);
+    if (next !== round && next.wrong.length > round.wrong.length) shakeGuessField(roundRef.current);
     if ((next.hints > round.hints && round.hints === 0) || next.status !== 'playing') setMapView('image');
     const code = String(bySlug.get(slug)?.code);
     setNotice(next === round ? { key: 'stage.alreadyTried' }
@@ -173,22 +175,22 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
           <div className={styles.playColumn}>
             {playing ? <>
               <div className={styles.attempts} aria-label={text('stage.remainingLabel', { count: STAGE_MISTAKES - round.wrong.length })}>
-                <strong>{STAGE_MISTAKES - round.wrong.length}</strong><span>{text('stage.remaining')}</span>
+                <strong key={round.wrong.length} data-guess-count>{STAGE_MISTAKES - round.wrong.length}</strong><span>{text('stage.remaining')}</span>
               </div>
               <StageAnswer key={roundNumber} stages={answers} onGuess={guess} onTypingChange={setTyping} mode={searchMode} onModeChange={setSearchMode} />
               <p className={styles.notice} role="status">{noticeText || text('stage.anyStage')}</p>
-              {round.wrong.length > 0 && <ul className={common.wrong} aria-label={text('feedback.incorrect')}>{round.wrong.map((slug) => <li key={slug}>{bySlug.get(slug)?.code}</li>)}</ul>}
+              {round.wrong.length > 0 && <ul className={common.wrong} aria-label={text('feedback.incorrect')}>{round.wrong.map((slug) => <li key={slug} data-guess-wrong>{bySlug.get(slug)?.code}</li>)}</ul>}
               <div className={styles.hintControl}>
                 <button type="button" disabled={round.hints >= STAGE_HINTS} onClick={() => { setRound(revealStageHint(round)); if (round.hints === 0) setMapView('image'); setNotice({ key: 'stage.hintRevealed', hint: round.hints }); }}>{round.hints < STAGE_HINTS ? text('stage.revealHint', { hint: text(HINT_NAMES[round.hints]) }) : text('stage.allHints')}</button>
                 <small>{round.hints < STAGE_HINTS ? text('stage.unlocksAfter', { hint: text(HINT_NAMES[round.hints]), count: STAGE_HINT_AT[round.hints] }) : text('stage.bothHints')}</small>
               </div>
-            </> : <div className={styles.answer} role="status">
+            </> : <div className={styles.answer} role="status" data-guess-result={round.status}>
               {notice?.key === 'stage.accepted' && <p>{noticeText}</p>}<strong className={styles.code}>{target.code}</strong><h3>{target.name}</h3>
               <p>{round.status === 'won' ? text('stage.found', { wrong: round.wrong.length, hints: round.hints }) : text(round.status === 'lost' ? 'stage.lost' : 'stage.revealed')}</p>
               <Link href={`/stages/browse?s=${encodeURIComponent(target.slug)}`} prefetch={false} className="btn">{text('stage.explore')}</Link>
             </div>}
             <div className={styles.hints} aria-label={text('stage.hints')} aria-live="polite">
-              {hintsShown >= 2 && <section><h3>{text('stage.hint.source')}</h3><p>{target.source}</p></section>}
+              {hintsShown >= 2 && <section data-guess-new><h3>{text('stage.hint.source')}</h3><p>{target.source}</p></section>}
             </div>
           </div>
         </div>

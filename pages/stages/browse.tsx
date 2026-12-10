@@ -218,7 +218,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
           <StageList typeCounts={typeCounts} now={now} selectedSlug={slug} />
           {/* The detail column's cell, holding the height the last stage had while
               the reader is down the page (useStageSwitchFloor). */}
-          <div className="stage-detail-slot" ref={switchFloor.ref} style={switchFloor.style}>
+          <div className="stage-detail-slot" ref={switchFloor.ref} style={switchFloor.style} data-detail-swap>
             {detail ? (
               /* Keyed on the slug so the panel's own state -- playback, open
                  cards, the variant toggle -- starts fresh for each stage. */

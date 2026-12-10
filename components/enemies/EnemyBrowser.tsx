@@ -406,7 +406,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
           {shown.length === 0 && <p className="hint enemy-grid-empty">{t('browser.none')}</p>}
         </div>
 
-        <div className="enemy-detail-pane" ref={detailRef}>
+        <div className="enemy-detail-pane" ref={detailRef} data-detail-swap>
           {children}
         </div>
       </div>

@@ -11,6 +11,7 @@ import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { shakeGuessField } from '@/components/minigames/guessMotion';
 import { getAllOperators } from '@/lib/operators/operators';
 import { isOperatorReleased, operatorRelease } from '@/lib/operators/operatorAvailability';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
@@ -225,6 +226,8 @@ export default function GuesserPage({ operators, skins }: Props) {
 
     const nextWrong = [...wrongGuesses, guessName];
     setWrongGuesses(nextWrong);
+    // The field gives a short shake: that name is not the one (guessMotion.ts).
+    shakeGuessField(roundRef.current);
 
     if (nextWrong.length >= maxGuesses) {
       setStatus('lost');
@@ -400,12 +403,12 @@ export default function GuesserPage({ operators, skins }: Props) {
             <aside className={styles.answerPanel} ref={answerFieldRef} aria-label={text('operator.yourAnswer')}>
               <div role="status" className={styles.roundStatus}>
                 <span>{text(isOver ? 'operator.guessesUsed' : 'operator.guessesRemaining')}</span>
-                <strong className={remaining <= 2 && !isOver ? styles.lastAttempts : undefined}>{isOver ? wrongCount + (status === 'won' ? 1 : 0) : remaining}<small>{text('operator.outOf', { count: maxGuesses })}</small></strong>
+                <strong key={isOver ? 'over' : remaining} data-guess-count className={remaining <= 2 && !isOver ? styles.lastAttempts : undefined}>{isOver ? wrongCount + (status === 'won' ? 1 : 0) : remaining}<small>{text('operator.outOf', { count: maxGuesses })}</small></strong>
               </div>
               {!isOver && (
                 <>
                   <div className={styles.identity}><UnknownOperator /><div><h2>{text('operator.whoIsIt')}</h2><p>{text('operator.chooseToGuess')}</p></div></div>
-                  <form className={styles.guessForm} onSubmit={(e) => { e.preventDefault(); if (candidate) submitGuess(candidate.name); }}>
+                  <form className={styles.guessForm} data-guess-field onSubmit={(e) => { e.preventDefault(); if (candidate) submitGuess(candidate.name); }}>
                     <label htmlFor="guesser-input">{text('answer.label')}</label>
                     <SearchInput id="guesser-input" inputRef={inputRef} label={text('answer.label')} name="guess" value={input} onChange={setInput}
                       placeholder={text('operator.placeholder')}
@@ -418,7 +421,7 @@ export default function GuesserPage({ operators, skins }: Props) {
               )}
               <div role="status">
                 {isOver && (
-                  <div className={styles.result} data-outcome={status}>
+                  <div className={styles.result} data-outcome={status} data-guess-result={status}>
                     <p className={styles.resultHeading}>{text(status === 'won' ? 'operator.identified' : status === 'lost' ? 'operator.outOfGuesses' : 'operator.answerRevealed')}</p>
                     <Link prefetch={false} href={operatorHref(target.name, null)} className={styles.answerCard}>
                       <Image className={target.rarity ? `tier-${rarityLevel(target.rarity)}` : undefined} src={getOperatorIconPath(target)} alt="" width={88} height={88} />
@@ -432,7 +435,7 @@ export default function GuesserPage({ operators, skins }: Props) {
               <div className={styles.history} data-empty={wrongCount === 0}>
                 <h3>{text('operator.previous')}{wrongCount > 0 && <span>{wrongCount}</span>}</h3>
                 <div role="status">
-                  {wrongGuesses.length > 0 ? <ol>{wrongGuesses.map((name, i) => <li key={`${i}-${name}`}><span>{name}</span><span aria-label={text('operator.incorrect')}>×</span></li>)}</ol> : <p>{text('operator.noGuesses')}</p>}
+                  {wrongGuesses.length > 0 ? <ol>{wrongGuesses.map((name, i) => <li key={`${i}-${name}`} data-guess-wrong><span>{name}</span><span aria-label={text('operator.incorrect')}>×</span></li>)}</ol> : <p>{text('operator.noGuesses')}</p>}
                 </div>
               </div>
               {!isOver && <button type="button" className={`ghost ${styles.giveUp}`} onClick={giveUp}>{text('operator.giveUp')}</button>}
@@ -466,7 +469,7 @@ function HintCard({ hint, onZoom, text }: { hint: Hint; onZoom: (image: { src: s
   const value = hint.value === NOT_AVAILABLE ? text('hint.notAvailable')
     : hint.obtain ? hint.obtain.map((method) => (method.kind === 'welfare' ? text('obtain.welfare', { unlock: method.unlock }) : text(`obtain.${method.kind}`))).join(', ')
     : hint.value;
-  return <article className={styles.hintCard}>
+  return <article className={styles.hintCard} data-guess-new>
     <h3>{label}</h3>
     {hint.isImage ? <button type="button" className={`btn-bare ${styles.imageHint}`} onClick={() => onZoom({ src: hint.value, type: hint.type })} aria-label={text('operator.enlarge', { hint: label })}><Image src={hint.value} alt={label} width={56} height={56} /><span>{text('operator.enlargeIcon')}</span></button> : <p>{value}</p>}
   </article>;

@@ -146,6 +146,8 @@
   .btn-bare.skin-nav-arrow { display: none; }
 }
 .skin-detail-wishlist { min-width: 120px; }
+/* The star is a box of its own so it can pop when the outfit is wishlisted (motion.css). */
+.skin-detail-wishlist > span:first-child { display: inline-block; }
 @media (max-width: 480px) {
   .skin-detail-wishlist { min-width: 0; }
 }

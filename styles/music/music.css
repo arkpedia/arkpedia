@@ -344,6 +344,13 @@ body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + 76p
 .music-song-row-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
 .music-song-row-cover.music-album-cover-placeholder { display: flex; align-items: center; justify-content: center; color: var(--text-faint); font-size: 15px; }
 .music-song-row-playing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / .45); color: var(--teal); }
+/* The playing song's level bars: three teal bars standing at different heights, which
+   motion.css sets moving while sound plays. */
+.music-eq { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+.music-eq > span { width: 3px; height: 100%; background: currentColor; transform-origin: bottom; }
+.music-eq > span:nth-child(1) { transform: scaleY(.55); }
+.music-eq > span:nth-child(2) { transform: scaleY(1); }
+.music-eq > span:nth-child(3) { transform: scaleY(.7); }
 .music-song-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .music-song-row-title { overflow: hidden; color: var(--text-bright); font-size: 13px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .music-song-row-sub { overflow: hidden; color: var(--text-dim); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }

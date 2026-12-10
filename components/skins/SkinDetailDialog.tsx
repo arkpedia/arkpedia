@@ -1,3 +1,4 @@
+import { replayMotion } from '@/lib/ui/replayMotion';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { operatorHref } from '@/lib/operators/operatorHref';
@@ -87,7 +88,7 @@ export default function SkinDetailDialog({ skin, onClose, onPrev, onNext, positi
           </button>
         </div>
       ) : positionLabel ? <span className="skin-nav-position" aria-live="polite">{positionLabel}</span> : null}
-      {wishlist && <button type="button" className="filter-chip skin-detail-wishlist" aria-pressed={wishlist.wished} disabled={wishlist.owned} onClick={wishlist.toggle}>
+      {wishlist && <button type="button" className="filter-chip skin-detail-wishlist" aria-pressed={wishlist.wished} disabled={wishlist.owned} onClick={(event) => { if (!wishlist.wished) replayMotion(event.currentTarget, 'data-press-pop', { keyframes: 'press-pop' }); wishlist.toggle(); }}>
         <span aria-hidden="true">{wishlist.owned ? '✓' : wishlist.wished ? '★' : '☆'}</span>{' '}<span>{wishlist.owned ? t('detail.owned') : wishlist.wished ? t('detail.wishlisted') : t('detail.wishlist')}</span>
       </button>}
     </div>

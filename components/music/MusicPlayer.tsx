@@ -35,6 +35,14 @@ export default function MusicPlayer() {
   // A manual minimize overrides subsequent songs until the reader opens it again.
   useEffect(() => { if (active && mode === 'auto') openMusicPlayer(); }, [active, mode]);
 
+  // Whether sound is coming out, on the root, so the playing song's row can show its level
+  // bars moving (motion.css) without every row listening to the player.
+  const { isPlaying } = useMusicPlayer();
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-music-playing', isPlaying);
+    return () => document.documentElement.removeAttribute('data-music-playing');
+  }, [isPlaying]);
+
   /** The song a screen reader hears has started, worded when shown. */
   const [announcement, setAnnouncement] = useState('');
   const announcedTrack = useRef<string | null>(null);
