@@ -31,9 +31,9 @@
   background: var(--bg);
   border-bottom: 1px solid var(--line-soft);
 }
-/* The section tabs are components/ui/Tabs (.tabs / .tab), wrapping rather than
-   scrolling -- on a phone two rows beat a rail hiding four. While a search is typed
-   each tab carries its hit count. */
+/* The section tabs are components/ui/Tabs (.tabs / .tab). On a phone they are one row
+   that scrolls sideways, with a fade at the end that has more (arkpedia-theme.css); they
+   wrapped to two rows before. While a search is typed each tab carries its hit count. */
 
 /* --- the pickers ----------------------------------------------------------- */
 
