@@ -7,7 +7,6 @@ export {
   mergeYouTubeChannels,
   parseChannelInput,
   type ManagedYouTubeChannel,
-  type ParsedChannelInput,
   type YouTubeChannelEdit,
 } from './youtubeChannels';
 

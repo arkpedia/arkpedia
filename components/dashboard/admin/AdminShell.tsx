@@ -293,7 +293,7 @@ export default function AdminShell({ title, current, pathname, onSelect, onNavig
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
                   </svg>
-                  <span className={styles.jumpLabel}>Jump</span>
+                  <span>Jump</span>
                   <kbd className={styles.jumpKbd}>⌘K</kbd>
                 </button>
                 <a className={`ghost btn-sm ${styles.liveLink}`} href={siteOrigin} target="_blank" rel="noopener noreferrer">
