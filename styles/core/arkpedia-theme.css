@@ -1098,6 +1098,11 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 .poll-stamp[data-stamp="dolphin"] { transform:rotate(-6deg); }
 .poll-stamp[data-stamp="whale"] { font-size:22px; transform:rotate(-10deg); }
 .poll-stamp[data-stamp="levi"] { font-size:26px; border-width:3px; transform:rotate(-12deg); transform-origin:bottom left; }
+/* The stamp a finished plan or list earns (components/ui/DoneStamp): the verdict stamp's
+   shape, in the green that means "done" (the Admin step track's, the release badge's),
+   leading the sentence that says it. Its landing is data-stamp-arrive in motion.css. */
+.done-stamp { flex: none; display: inline-block; padding: 1px 8px; border: 2px solid currentColor; border-radius: var(--radius-frame); transform: rotate(-6deg); color: var(--cat-green); font: 700 18px/1.1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; }
+:is(.planner-covered, .pulls-past-claimed) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .poll-choice-group { display:inline-flex; isolation:isolate; }
 .poll-choice-group > button { position:relative; min-height:var(--control-h); min-width:36px; padding:0 12px; margin-left:-1px; border:1px solid var(--control-border); border-radius:0; background:var(--panel-2); color:var(--text-dim); font-family:var(--font-display); font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
 .poll-choice-group > button:first-child { margin-left:0; border-radius:var(--radius) 0 0 var(--radius); }

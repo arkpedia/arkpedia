@@ -82,6 +82,8 @@ export const PLANNER_TEXT = defineText('planner', 'Operator Planner', {
   'need.toBuy': 'to buy',
   'need.have': 'have',
   'need.covered': 'covered',
+  // The stamp beside need.nothingShort when the depot covers the whole plan.
+  'need.stamp': 'Covered',
   'need.showRecipe': '{name}: show its recipe',
   'need.hideRecipe': '{name}: hide its recipe',
   'need.buying': 'Buying {count}: the {currency}s it costs are listed as their own card',

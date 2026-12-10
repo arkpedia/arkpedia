@@ -527,6 +527,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .poll-stamp { animation:poll-stamp-arrive var(--dur-2) var(--ease) both; }
   @keyframes poll-stamp-arrive { from { scale:1.5; opacity:0; } to { scale:1; opacity:1; } }
+  /* A finished plan or list (components/ui/DoneStamp): the verdict stamp's landing, once,
+     when the reader's own edit finished it. */
+  [data-stamp-arrive] { animation: poll-stamp-arrive var(--dur-2) var(--ease) both; }
 }
 
 /* Holographic Combat Matrix: choosing a stage re-projects its board as a hologram that fails to hold at first

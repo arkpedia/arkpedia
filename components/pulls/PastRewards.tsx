@@ -3,6 +3,7 @@ import InfoPopover from '@/components/ui/InfoPopover';
 import { paradoxAvailability, stageRewardSanity } from '@/lib/pulls/rewardOverview';
 import type { Roster } from '@/lib/planner/roster';
 import { RewardAmount } from './RewardAmount';
+import { DoneStamp, useStampArrival } from '@/components/ui/DoneStamp';
 import { useLayoutEffect, useRef, useState } from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -121,7 +122,9 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
     const staged = group.id === 'story' || group.id === 'events';
     return <>
       <div className="pulls-eventlist-acts"><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), true)}>{text('claims.all')}</button><button type="button" className="ghost btn-sm" onClick={() => setCompleted(group, group.items.map((item) => item.id), false)}>{text('claims.none')}</button></div>
-      {!items.length && <p className="hint pulls-past-empty">{show === 'claimed' ? text('past.noneClaimed') : text('past.allClaimed')}</p>}
+      {show === 'claimed'
+        ? !items.length && <p className="hint pulls-past-empty">{text('past.noneClaimed')}</p>
+        : <AllClaimed done={!items.length} stamped={show === 'unclaimed' && group.items.length > 0} subject={`${group.id}|${show}`} text={text('past.allClaimed')} stamp={text('past.stamp')} />}
       {/* One row each: the tick (the .check primitive), and for a chapter or event a button
           that names the stages left. */}
       <ul className="pulls-past-list" aria-label={text('claims.listLabel', { group: group.name })}>{items.slice(0, limits[group.id] ?? 30).map((item) => {
@@ -160,4 +163,13 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
           {body(group)}
         </details>)}
   </div>;
+}
+
+/** "Everything here is claimed", with the stamp when the Unclaimed list has emptied. Its own
+ *  component so each group keeps what it showed last: ticking the last reward lands the
+ *  stamp, opening a list that is already empty only shows it. */
+function AllClaimed({ done, stamped, subject, text, stamp }: { done: boolean; stamped: boolean; subject: string; text: string; stamp: string }) {
+  const ref = useStampArrival(done && stamped, subject);
+  if (!done) return null;
+  return <p className="hint pulls-past-empty pulls-past-claimed">{stamped && <DoneStamp ref={ref}>{stamp}</DoneStamp>}{text}</p>;
 }

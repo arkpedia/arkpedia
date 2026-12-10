@@ -462,6 +462,8 @@ export const PULLS_TEXT = defineText('pulls', 'Pull planner and Reward Tracker',
   'past.certs': '{count} yellow certs',
   'past.noneClaimed': 'Nothing claimed here yet.',
   'past.allClaimed': 'Everything here is claimed.',
+  // The stamp beside past.allClaimed when the reader has ticked the last one.
+  'past.stamp': 'Claimed',
   'past.sanityUnknown': 'Sanity unknown',
   'past.sanityMissing': 'Some stage costs are missing',
   // An opened chapter or event: the stages left by their codes ({stages}, a list). {skipped} is
