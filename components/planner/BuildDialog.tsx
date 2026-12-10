@@ -8,6 +8,7 @@ import { compactBadge } from '@/lib/planner/format';
 import { goalPhrase, type Goal } from '@/lib/planner/goals';
 import type { Phrase } from '@/lib/planner/phrase';
 import { usePlannerText } from './usePlannerText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import XButton from '@/components/ui/XButton';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import ModalDialog from '@/components/ui/ModalDialog';
@@ -78,11 +79,12 @@ function leadIcon(goal: Goal, cost: CostGroup, held: (name: string) => boolean):
  *  that get shortened. */
 function CostChip({ name, count, held }: { name: string; count: number; held: boolean }) {
   const { t } = usePlannerText();
+  const shown = useOfficialRecordNames().itemName(name);
   const icon = held ? getMaterialIconPath(name) : null;
   return (
-    <span className="cost-chip" title={t('build.chip', { count: Math.ceil(count).toLocaleString(), name })}>
+    <span className="cost-chip" title={t('build.chip', { count: Math.ceil(count).toLocaleString(), name: shown })}>
       {icon
-        ? <Image src={icon} alt={name} width={34} height={34} />
+        ? <Image src={icon} alt={shown} width={34} height={34} />
         /* EXP is a number an operator needs rather than a thing you hold, so it
            has no icon and gets its name instead. */
         : <span className="cost-chip-noart">{name === 'EXP' ? t('build.exp') : name.slice(0, 3)}</span>}

@@ -202,7 +202,6 @@
   "home:ticker.annihilation": "Tiêu diệt kết thúc sau {time}",
   "home:ticker.sss": "SSS kết thúc sau {time}",
   "home:ticker.sssSeason": "Mùa SSS kết thúc sau {time}",
-  "home:ticker.chips": "Đang mở chip {classes}!",
   "home:ticker.days": "{count, plural, other {# ngày}}",
   "home:ticker.hours": "{count, plural, other {# giờ}}",
   "home:ticker.minutes": "{count, plural, other {# phút}}",

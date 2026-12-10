@@ -779,7 +779,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                         <h3 className="schedule-panel-subheading">{text('panel.materials')}</h3>
                         <div className="schedule-panel-materials-row">
                           {panelMaterials.map((m) => (
-                            <Image key={m} src={`/material-icons/${m}.webp`} alt={m} title={m} className="schedule-panel-material-icon" width={48} height={48} />
+                            <Image key={m} src={`/material-icons/${m}.webp`} alt={officialNames.itemName(m)} title={officialNames.itemName(m)} className="schedule-panel-material-icon" width={48} height={48} />
                           ))}
                         </div>
                       </>

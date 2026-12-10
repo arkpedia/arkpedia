@@ -22,6 +22,7 @@ import { describeStage } from '@/lib/stages/stageText';
 import { useOfficialStageText, useStageDescription } from '@/lib/i18n/useOfficialStageText';
 import XButton from '@/components/ui/XButton';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
+import { RewardName } from '@/components/content/ItemName';
 import { fetchAsset, useAssetUrl } from '@/lib/assets/assetRetry';
 
 /**
@@ -1453,7 +1454,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                             <span className="stage-drop-icon blank" aria-hidden="true" />
                           )}
                           <span className="stage-drop-text">
-                            <span className="stage-drop-name">{d.item.name}</span>
+                            <span className="stage-drop-name"><RewardName name={d.item.name} /></span>
                             <span className="stage-drop-sub">{d.rarity || ''}</span>
                           </span>
                         </div>

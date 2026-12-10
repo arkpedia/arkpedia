@@ -184,7 +184,6 @@
   "home:ticker.annihilation": "섬멸 작전 종료까지 {time}",
   "home:ticker.sss": "보안 파견 종료까지 {time}",
   "home:ticker.sssSeason": "보안 파견 시즌 종료까지 {time}",
-  "home:ticker.chips": "{classes} 지금 개방 중!",
   "home:ticker.days": "{count, plural, other {#일}}",
   "home:ticker.hours": "{count, plural, other {#시간}}",
   "home:ticker.minutes": "{count, plural, other {#분}}",

@@ -175,8 +175,8 @@ export function RewardClick({ name, className, children }: { name: string; class
   const details = useContext(Details);
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
-  // An operator given as a reward reads its official name; the key stays the English name.
-  const shown = officialNames.operatorName(name);
+  // An operator or item given as a reward reads its official name; the key stays the English name.
+  const shown = officialNames.rewardName(name);
   const ticket = details?.tickets[name];
   if (!ticket) return <span className={className} title={shown}>{children}</span>;
   return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={shown} aria-label={text('details.selectable', { name: shown })} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;
