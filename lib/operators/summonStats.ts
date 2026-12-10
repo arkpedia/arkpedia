@@ -1,4 +1,4 @@
-export interface Summon { id: string; name: string; phases: { maxLevel: number; frames: { level: number; stats: Record<string, number> }[] }[] }
+export interface Summon { id: string; name: string; description?: string; phases: { maxLevel: number; frames: { level: number; stats: Record<string, number> }[] }[] }
 export function summonStats(summon: Summon, elite: number, level: number) {
   const phase = summon.phases[Math.min(elite, summon.phases.length - 1)];
   if (!phase) return {};
