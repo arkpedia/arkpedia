@@ -597,6 +597,8 @@ test.describe('/schedule calendar', () => {
     await page.goto('/schedule?view=calendar');
     const grid = page.locator('.timeline-month-large');
     const box = () => grid.evaluate((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; });
+    // The grid is in the document before it is laid out: measured then, it read 0 to 0 on CI.
+    await expect(grid).toBeVisible();
     const before = await box();
     const main = await page.locator('main').evaluate((el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { left: Math.round(r.left + parseFloat(s.paddingLeft)), right: Math.round(r.right - parseFloat(s.paddingRight)) }; });
     expect(before, 'the grid fills main').toEqual(main);
