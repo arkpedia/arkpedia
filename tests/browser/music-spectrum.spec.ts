@@ -74,8 +74,23 @@ async function monitorSpeaker(page: Page) {
   });
 }
 
+// The player's audio debug panel, on but hidden and out of the pointer's way: its event log
+// (plays, pauses, the engine's handoffs) goes into a failure's message. On CI the sixth switch
+// once left nothing at the speaker (#347, #348; never locally, even at 8x CPU throttle).
+async function recordAudioEvents(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('arkpediaAudioDebug', '1');
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = '[data-audio-debug] { visibility: hidden !important; pointer-events: none !important; }';
+      document.head.append(style);
+    });
+  });
+}
+
 for (const first of ['vocal', 'instrumental']) {
   test(`returning to the initial ${first} recording preserves its output level`, async ({ page }) => {
+    await recordAudioEvents(page);
     await monitorSpeaker(page);
     await stubYouTube(page, 'allow', { dataSaver: false });
     await stubMonsterSiren(page);
@@ -113,7 +128,15 @@ for (const first of ['vocal', 'instrumental']) {
 }
 
 async function expectOnlyActiveSpeaker(page: Page) {
-  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'musicSpeakerState'))).toEqual({ activeOnly: true, maxConnections: 1, count: 1 });
+  try {
+    await expect.poll(() => page.evaluate(() => Reflect.get(window, 'musicSpeakerState'))).toEqual({ activeOnly: true, maxConnections: 1, count: 1 });
+  } catch (error) {
+    const events = await page.locator('[data-audio-debug]').evaluate(panel => [
+      ...Array.from(panel.querySelectorAll('dl > div'), row => `${row.querySelector('dt')?.textContent}: ${row.querySelector('dd')?.textContent}`),
+      ...Array.from(panel.querySelectorAll('ol > li'), item => item.textContent ?? ''),
+    ].join('\n')).catch(() => '(no audio debug panel)');
+    throw new Error(`${(error as Error).message}\n\nAudio debug panel:\n${events}`);
+  }
 }
 
 for (const delayed of [false, true]) {
