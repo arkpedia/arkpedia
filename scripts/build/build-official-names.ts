@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { OFFICIAL_NAME_LANGUAGES, officialNameSlice, officialNamesPath, type OfficialNamesSource, type SiteOutfit } from '../../lib/i18n/officialRecordNames';
+import { OFFICIAL_NAME_LANGUAGES, officialNameSlice, officialNamesPath, officialRecordsPath, officialRecordsSlice, type OfficialNamesSource, type SiteOutfit } from '../../lib/i18n/officialRecordNames';
 import type { RegionalSchedules } from '../../lib/time/regional';
 
-// One file per official language, /official-names-<lang>.json, from arkpedia-data's
+// Two files per official language, /official-names-<lang>.json and the enemies' and stages'
+// /official-names-<lang>-records.json, from arkpedia-data's
 // data/official-names.json (lib/i18n/officialRecordNames.ts). scripts/content/export.mjs
 // publishes them in the release; prebuild and predev write the deployment's own fail-safe copy.
 // Data that has no names file yet (a pin from before the import stage) writes empty files, and
@@ -26,5 +27,9 @@ for (const lang of OFFICIAL_NAME_LANGUAGES) {
   const slice = officialNameSlice(names, lang, siteOutfits, regional);
   const destination = path.join(root, 'public', officialNamesPath(lang));
   fs.writeFileSync(destination, `${JSON.stringify(slice)}\n`);
-  console.log(`Wrote ${lang} official names (${Object.keys(slice.operators).length} operators, ${Object.keys(slice.outfits).length} outfits, ${Object.keys(slice.branches).length} branches, ${Object.keys(slice.events ?? {}).length} events, ${Object.keys(slice.banners ?? {}).length} banners) to ${destination}`);
+  console.log(`Wrote ${lang} official names (${Object.keys(slice.operators).length} operators, ${Object.keys(slice.outfits).length} outfits, ${Object.keys(slice.branches).length} branches, ${Object.keys(slice.items ?? {}).length} materials, ${Object.keys(slice.events ?? {}).length} events, ${Object.keys(slice.banners ?? {}).length} banners) to ${destination}`);
+  const records = officialRecordsSlice(names, lang);
+  const recordsDestination = path.join(root, 'public', officialRecordsPath(lang));
+  fs.writeFileSync(recordsDestination, `${JSON.stringify(records)}\n`);
+  console.log(`Wrote ${lang} enemy and stage names (${Object.keys(records.enemies).length} enemies, ${Object.keys(records.stages).length} stages) to ${recordsDestination}`);
 }
