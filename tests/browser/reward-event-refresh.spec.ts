@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './request-diagnostics';
 
 for (const theme of ['dark','light']) {
   test(`reward cards and sanity amounts use canonical routes (${theme})`, async ({page}, info) => {

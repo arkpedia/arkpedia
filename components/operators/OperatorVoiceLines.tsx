@@ -15,6 +15,7 @@ import styles from './OperatorVoiceLines.module.css';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
 import { useVoiceLanguageName } from './useVoiceLanguageName';
+import type { OperatorStoryLookups, StoryVoiceLine } from '@/lib/i18n/useOperatorStory';
 
 
 function PlayIcon({ paused }: { paused: boolean }) {
@@ -59,7 +60,7 @@ function preferredPackOf(voice: OperatorVoiceSet) {
 const SET_SEPARATOR = '::';
 
 
-function visibleLines(lines: OperatorVoiceLine[], category: string, query: string) {
+function visibleLines<L extends OperatorVoiceLine>(lines: L[], category: string, query: string): L[] {
   const needle = query.trim().toLocaleLowerCase();
   return lines.filter(line => {
     if (category !== 'all' && line.category !== category) return false;
@@ -98,7 +99,9 @@ type HeldPlace = {
   end?: number;
 };
 
-export default function OperatorVoiceLines({ data, packRequest }: { data: OperatorVoiceData; packRequest?: { id: string; request: number } }) {
+/** `story` prints each line's title and text in the reader's client's words where they paired
+ *  (useOperatorStory); search reads the words shown. */
+export default function OperatorVoiceLines({ data, packRequest, story }: { data: OperatorVoiceData; packRequest?: { id: string; request: number }; story: OperatorStoryLookups }) {
   const contentUrl = useContentUrl();
   const preferredPack = preferredPackOf(data);
   const skinVoices = data.skinVoices ?? [];
@@ -187,7 +190,8 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
   }, []);
 
   const activeSet = skinVoices.find(set => set.id === setId) ?? null;
-  const voice: OperatorVoiceSet = activeSet ?? data;
+  const shownSet: OperatorVoiceSet = activeSet ?? data;
+  const voice: Omit<OperatorVoiceSet, 'lines'> & { lines: StoryVoiceLine[] } = useMemo(() => ({ ...shownSet, lines: story.voiceLines(activeSet?.id ?? null, shownSet.lines) }), [shownSet, activeSet, story]);
   const pack = voice.packs.find(item => item.id === packId) ?? preferredPackOf(voice);
   const selected = voice.lines.find(line => line.id === selectedId) ?? voice.lines[0];
   const selectedHasRecording = hasRecording(selected, pack);
@@ -320,7 +324,8 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
     const nextSetId = at < 0 ? null : value.slice(0, at);
     const nextPackId = at < 0 ? value : value.slice(at + SET_SEPARATOR.length);
     if (nextSetId !== setId) {
-      const next = skinVoices.find(set => set.id === nextSetId) ?? data;
+      const nextSet = skinVoices.find(set => set.id === nextSetId) ?? data;
+      const next = { ...nextSet, lines: story.voiceLines(nextSetId, nextSet.lines) };
       const nextCategory = category === 'unused' && !next.lines.some(line => line.status === 'unused') ? 'all' : category;
       heldPlace.current = holdPlace(next, nextCategory);
       // The same line in the other voice, where it has one.
@@ -455,7 +460,7 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
           <PlayIcon paused={!playing} />
         </button>
         <div className={styles.nowPlaying}>
-          <strong>{selected?.title ?? text('voice.select')}</strong>
+          <strong lang={selected?.lang}>{selected?.title ?? text('voice.select')}</strong>
           <span className={styles.playerStatus} data-error={!!playerMessage || undefined} aria-live="polite" title={playerMessage || undefined}>
             {playerMessage || (pack && activeSet ? `${language} · ${activeSet.label}` : pack && language) || text('voice.noneSelected')}
           </span>
@@ -509,11 +514,11 @@ export default function OperatorVoiceLines({ data, packRequest }: { data: Operat
                 </button>
                 <div className={styles.lineCopy}>
                   <div className={styles.lineTitle}>
-                    <strong>{line.title}</strong>
+                    <strong lang={line.lang}>{line.title}</strong>
                     {line.status === 'unused' && <span className={styles.unused}>{text('voice.unused')}</span>}
                     {line.unlock && <span className={styles.unlock}>{line.unlock}</span>}
                   </div>
-                  <p lang={voice.textLocale}>{line.text ? renderGameText(line.text) : text('voice.noTranscript')}</p>
+                  <p lang={line.lang ?? voice.textLocale}>{line.text ? renderGameText(line.text) : text('voice.noTranscript')}</p>
                 </div>
               </li>
             );
