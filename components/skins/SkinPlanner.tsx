@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useReadout } from '@/lib/ui/useReadout';
 import SkinZoomOverlay from './SkinZoomOverlay';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
@@ -117,6 +118,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   const ownedPlanned = plannedSkins.length - toBuy.length;
   const missing = ids.filter((id) => !byId.has(id));
   const cost = toBuy.reduce((sum, skin) => sum + skin.op, 0);
+  const costRef = useReadout<HTMLSpanElement>(cost);
   const extra = budget?.extraOP ?? 0;
   const purchases = useMemo(() => skinPurchasePlan(toBuy, shops, extra), [toBuy, shops, extra]);
   const undatedCost = purchases.unscheduled.reduce((sum, skin) => sum + skin.op, 0);
@@ -269,7 +271,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
             <span>{t('planner.toBuy')}</span>
             <strong className="skin-plan-op-value">
               <ContentImg src="/material-icons/Originite%20Prime.webp" alt="" width="20" height="20" />
-              <span>{cost} <small>{t('planner.opUnit')}</small></span>
+              <span><span ref={costRef}>{cost}</span> <small>{t('planner.opUnit')}</small></span>
             </strong>
           </div>
           {undatedCost > 0 && <div><span>{t('planner.undatedCost')}</span><strong>{t('planner.op', { op: undatedCost })}</strong></div>}

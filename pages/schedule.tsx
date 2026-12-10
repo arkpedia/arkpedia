@@ -17,7 +17,8 @@ import { getPullSchedule } from '@/lib/pulls/schedule';
 import { useRouter } from 'next/router';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, CSSProperties, type ReactNode } from 'react';
+import { replayMotion } from '@/lib/ui/replayMotion';
 import { generateMonths, computeWeekBars, WeekEventSource } from '@/lib/schedule/timelineUtils';
 import { getAllEvents, fillMissingModeLaunches } from '@/lib/schedule/schedule';
 import { modeReleaseRow } from '@/lib/schedule/modeReleases';
@@ -346,7 +347,22 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     };
   }, [selectedName, activeSkin, collabArt, showAllSkins]);
 
+  // The month the reader steps to wipes in from the side they stepped towards; a month or
+  // year picked from the menus, or Today, fades (motion.css, [data-month-step]). Set by the
+  // handler, played from the layout effect once the new month is in the page.
+  const monthStep = useRef<'next' | 'prev' | 'jump'>('jump');
+  const weekStackRef = useRef<HTMLDivElement | null>(null);
+  const shownMonth = useRef(`${year}-${month}`);
+  useLayoutEffect(() => {
+    const now = `${year}-${month}`;
+    if (shownMonth.current === now) return;
+    shownMonth.current = now;
+    replayMotion(weekStackRef.current, 'data-month-step', { value: monthStep.current });
+    monthStep.current = 'jump';
+  }, [year, month]);
+
   function goPrevMonth() {
+    monthStep.current = 'prev';
     if (month === 0) {
       setYear((y) => y - 1);
       setMonth(11);
@@ -355,6 +371,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
     }
   }
   function goNextMonth() {
+    monthStep.current = 'next';
     if (month === 11) {
       setYear((y) => y + 1);
       setMonth(0);
@@ -602,7 +619,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 ))}
               </div>
 
-              <div className="timeline-week-stack" tabIndex={0} role="region" aria-label={text('calendar.weeks', { month: monthLabel })}>
+              <div ref={weekStackRef} className="timeline-week-stack" tabIndex={0} role="region" aria-label={text('calendar.weeks', { month: monthLabel })}>
                 {monthGrid.weeks.map((week, wi) => {
                   const bars = computeWeekBars(week, barSources);
                   const laneCount = Math.max(1, bars.reduce((max, b) => Math.max(max, b.lane + 1), 0));

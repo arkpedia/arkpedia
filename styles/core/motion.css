@@ -838,6 +838,31 @@
   @keyframes detail-portrait { from { opacity: 0.4; scale: 0.92; } }
 }
 
+/* --- Readouts: what the reader's action changed re-prints ---------------------------------
+   The planners and calculators answer with figures, and the terminal prints the new one:
+   the goal odds when a calculation the reader asked for lands, a skin plan's Originite
+   Prime, a plan's total sanity (lib/ui/useReadout.ts marks
+   only the digits, never the icon, unit or label beside them). A recruitment result the
+   reader's new tag brought in rises into the list while the ones already there stay put,
+   and the calendar's month wipes in from the side the reader stepped towards (a month
+   picked from the menu, or Today, fades). None of it plays on a page's own load: each
+   waits for a press on this page (lib/ui/readerInput.ts). Opacity and clip-path on the
+   boxes the position specs measure; a translate only on the digits and inside a row. */
+@media (prefers-reduced-motion: no-preference) {
+  /* From part-way, never from blank: a total that changes on every click must not blink. */
+  [data-readout] { animation: readout-print 0.26s var(--ease-land); }
+  @keyframes readout-print { from { opacity: 0.4; translate: 0 -0.25em; } }
+  .recruit-combo-row[data-enter] { animation: panel-in var(--dur-2) ease backwards; }
+  .recruit-combo-row[data-enter] > * { animation: readout-rise var(--dur-2) var(--ease-land) backwards; }
+  @keyframes readout-rise { from { translate: 0 6px; } }
+  [data-month-step] { animation: detail-swap 0.24s var(--ease); }
+  [data-month-step="next"] { animation: month-step-next 0.32s var(--ease-land); }
+  [data-month-step="prev"] { animation: month-step-prev 0.32s var(--ease-land); }
+  /* Both ends are inset(), so the edge travels; `none` would not interpolate and would snap. */
+  @keyframes month-step-next { from { clip-path: inset(0 0 0 22%); opacity: 0.5; } to { clip-path: inset(0); } }
+  @keyframes month-step-prev { from { clip-path: inset(0 22% 0 0); opacity: 0.5; } to { clip-path: inset(0); } }
+}
+
 /* --- Music: the playing song's bars move while sound plays --------------------------------
    SongRow draws three still bars on the current song's art; MusicPlayer marks the root
    while it plays, and only then do they run. Paused, they hold where they were. */

@@ -95,6 +95,7 @@ import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
 import type { PageWithMobileNav } from '@/lib/nav/mobileNavOverride';
 import { watchImageArrivals } from '@/lib/ui/imageArrival';
+import { watchReaderInput } from '@/lib/ui/readerInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { watchBrowserDataReset } from '@/lib/account/resetData';
@@ -140,6 +141,8 @@ function SiteApp({ Component, pageProps }: AppProps) {
   // Images that arrive from here on fade in (lib/ui/imageArrival.ts); an effect, so only
   // once the app has hydrated: what was already loaded, or already drawing, is simply shown.
   useEffect(() => watchImageArrivals(document), []);
+  // Motion that answers the reader plays only after a press on this page (lib/ui/readerInput.ts).
+  useEffect(() => watchReaderInput(), []);
   // The pages this tab has shown, for a detail page's Back (lib/nav/pageTrail.ts).
   const router = useRouter();
   const isDashboardRoute = router.pathname.startsWith('/dashboard/');

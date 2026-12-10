@@ -5,6 +5,7 @@ import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { readerActedSinceArrival } from '@/lib/ui/readerInput';
 import PipWindow, { isOperaBrowser, pipSupported, usePipWindow } from '@/components/ui/PipWindow';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import PageHeader from '@/components/ui/PageHeader';
@@ -420,12 +421,15 @@ const ComboGroup=memo(function ComboGroup({ title, combos, hideTwoStars, onPrevi
 function ComboRow({ combo, hideTwoStars, onPreview, tagLabel }: { tagLabel: (tag: string) => string; combo: TagCombo; hideTwoStars: boolean; onPreview: (operator: RecruitableOperator) => void }) {
   const t = useSiteText(RECRUITMENT_TEXT);
   const { colorClass } = getComboRarityInfo(combo.operators);
+  // A result the reader's new tag brought in rises into the list; the ones already there stay
+  // still. Decided once, as the row mounts (motion.css, [data-enter]).
+  const [entering] = useState(() => readerActedSinceArrival());
   const sorted = combo.operators.filter((operator) => !hideTwoStars || operator.rarity !== 2).sort((a, b) => (a.rarity || 0) - (b.rarity || 0));
   const rarities = sorted.map((operator) => operator.rarity).filter((rarity): rarity is number => rarity != null);
   const min = Math.min(...rarities);
   const max = Math.max(...rarities);
   return (
-    <div className={`recruit-combo-row ${colorClass}`}>
+    <div className={`recruit-combo-row ${colorClass}`} data-enter={entering || undefined}>
       <div className="recruit-combo-summary">
         <div className="recruit-combo-tags">
           {combo.tags.map((tag, index) => <span key={tag}>{index > 0 && <span className="recruit-combo-plus">+</span>}{tagLabel(tag)}</span>)}
