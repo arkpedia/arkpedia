@@ -1010,9 +1010,6 @@ a.primary:where(:has(~ :is(button, a).ghost)),
   margin-bottom: 10px;
 }
 
-@media (max-width: 640px) {
-  .timeline-pill { font-size: 8px; }
-}
 @media (max-width: 720px) {
   .series-filter-row {
     flex-wrap: nowrap;

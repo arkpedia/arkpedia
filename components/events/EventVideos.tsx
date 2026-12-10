@@ -118,6 +118,9 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
               )}
             </div>
             <figcaption className="event-video-copy">
+              <a className="event-video-title" href={watchUrl} target="_blank" rel="noopener noreferrer">
+                {video.title}{bilibili ? ' ↗' : ''}
+              </a>
               <span className="event-video-meta">
                 {label}
                 {video.creator ? ` · ${video.creator}` : ''}
@@ -127,9 +130,6 @@ export function EventVideos({ videos, run, className = '' }: { videos: EventVide
                 {mixed ? ` · ${text(`video.run.${video.run ?? run}`)}` : ''}
                 {video.published ? ` · ${packDay(video.published, locale)}` : ''}
               </span>
-              <a className="event-video-title" href={watchUrl} target="_blank" rel="noopener noreferrer">
-                {video.title}{bilibili ? ' ↗' : ''}
-              </a>
             </figcaption>
           </figure>
         );
