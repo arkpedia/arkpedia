@@ -13,6 +13,7 @@ import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { combinedRecommendation, pointLabel, rankByRecommendation, type Recommendation } from '@/lib/selectors/scoring';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import { EVENT_TEXT } from './strings';
 
 export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
@@ -31,6 +32,7 @@ const Details = createContext<{ tickets: Record<string, ResolvedTicket>; open: (
 export function RewardDetailsProvider({ tickets, children, recommendations, recommendationNote, recommendationSettings, onPreviewOpenChange }: { tickets: Record<string, ResolvedTicket>; children: ReactNode; recommendations?: Record<string, Recommendation>; recommendationNote?: string; recommendationSettings?: ReactNode; onPreviewOpenChange?: (open: boolean) => void }) {
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
+  const copy = useRecordEditorialText('record-selectors');
   const locale = useSiteLocale();
   const [stack, setStack] = useState<Detail[]>([]);
   const [showSettings, setShowSettings] = useState(false);
@@ -44,6 +46,8 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
   const heading = useRef<HTMLHeadingElement>(null);
   const active = stack[stack.length - 1];
   const ticket = active && 'ticket' in active ? active.ticket : undefined;
+  const description = ticket ? copy(active.name, 'description', ticket.description) : null;
+  const note = ticket?.note ? copy(active.name, 'note', ticket.note) : null;
   const operators = useMemo(() => rankByRecommendation(ticket?.operators ?? [], recommendations), [ticket, recommendations]);
   const cosmetic = active && 'pack' in active ? (active.pack.cosmeticPreview ?? packCosmeticPreview(active.pack.name, active.source, active.pack.contents)) : undefined;
   const pack = active && 'pack' in active ? active.pack : undefined;
@@ -147,8 +151,8 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
               )}
             </p>
           )}
-          <p>{active.ticket.description}</p>
-          {active.ticket.note && <p className="hint">{active.ticket.note}</p>}
+          <p lang={description?.lang}>{description?.text}</p>
+          {note && <p className="hint" lang={note.lang}>{note.text}</p>}
           {recommendationNote && <p className="hint">{recommendationNote}</p>}
           {active.ticket.pools ? [...active.ticket.pools].sort((a, b) => recommendations ? combinedRecommendation(b.operators, recommendations).total - combinedRecommendation(a.operators, recommendations).total : 0).map(pool => {
             const score = recommendations ? combinedRecommendation(pool.operators, recommendations) : null;

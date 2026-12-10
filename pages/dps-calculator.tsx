@@ -35,6 +35,7 @@ import { targetControls } from '@/lib/dps/controls';
 import { damageBasis, dpsLabel } from '@/lib/dps/damageLabels';
 import { elementText, say } from '@/lib/dps/strings';
 import { useDpsWords } from '@/components/dps/words';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import css from '@/components/dps/Dps.module.css';
 
 const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i);
@@ -486,6 +487,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
     ? targetInput : { ...targetInput, burst: 'None' }, [targetInput, capabilities]);
   const baselineId = builds.some(build => build.id === baselineChoice) ? baselineChoice! : builds[0]?.id;
   const enemyLevel = enemy?.levels.find(row => row.level === level);
+  const editorialText = useRecordEditorialText('record-dps');
+  const defenseNote = enemyLevel?.defenseNote ? editorialText('defenses', 'note', enemyLevel.defenseNote) : null;
   const enemyForm = enemyLevel?.forms?.find(form => form.id === formId);
   const enemyName = enemy ? [enemy.name, enemy.code, t('target.level', { level })].filter(Boolean).join(' · ') : t('target.custom');
   const targetName = enemyForm ? enemyName + ' · ' + enemyForm.name : enemyName;
@@ -654,7 +657,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                   </label>
                 ))}
               </div>
-              {enemyLevel?.defenseNote && <small>{enemyLevel.defenseNote}</small>}
+              {defenseNote && <small lang={defenseNote.lang}>{defenseNote.text}</small>}
               {(capabilities.bursts.length > 0 || capabilities.buildup) && (
                 <details className={css.chartSettings}>
                   <summary>{t('target.scenario')}</summary>
@@ -702,7 +705,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                 {hasModeledSource ? <ComparisonPlot
                   timelineRef={timelineRef}
                   targetName={targetName}
-                  targetNote={enemyLevel?.defenseNote}
+                  targetNote={defenseNote?.text}
                   damageEnemy={damageEnemy}
                   enemyAttackInterval={enemyLevel?.attackInterval}
                   builds={builds}

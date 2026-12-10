@@ -66,6 +66,16 @@ export async function readPublishedContentPageProps<P extends object>(route: str
   return loaded ? await readPageProps(loaded, route) as P | null : null;
 }
 
+/** Read a release's small, generated public JSON through its manifest. */
+export async function readPublishedPublicJson<T>(loaded: Loaded, name: string, maxBytes: number): Promise<T | null> {
+  const file = loaded.manifest.files[name];
+  if (!file || file.path !== `public/${name}` || !SHA.test(file.sha256)
+    || !Number.isSafeInteger(file.bytes) || file.bytes <= 0 || file.bytes > maxBytes) return null;
+  const bytes = await read(`${loaded.context.baseUrl}/${contentFileUrlPath(file.path)}`, file.bytes);
+  if (bytes.length !== file.bytes || digest(bytes) !== file.sha256) throw new Error('Content public file checksum mismatch');
+  return JSON.parse(bytes.toString()) as T;
+}
+
 /** The pointer branch this site reads (scripts/content/channel.mjs): live, or dev-live on
  *  arkpedia-dev, whose releases dev's code compiles. Inlined at build (next.config.js env)
  *  from what Deploy sets for the deployment's branch. The rule is content-channel.cjs's

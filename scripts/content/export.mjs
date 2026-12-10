@@ -72,6 +72,7 @@ for (const script of [
   ['scripts/build/build-music-catalogue.ts'],
   // After the stage and enemy builders: it indexes the files they write.
   ['scripts/build/build-site-search.ts'],
+  ['scripts/build/build-record-editorial-text.ts'],
   // Each official language's operator, outfit and branch names (lib/i18n/officialRecordNames.ts).
   ['scripts/build/build-official-names.ts'],
   // Each official language's record text, one file per operator (lib/i18n/officialRecordText.ts).
@@ -97,7 +98,8 @@ for (const name of fs.readdirSync(release).filter(name => name.startsWith('entri
 }
 function walk(dir) { return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]); }
 const files = {};
-const publicFiles = walk('public').filter(file => /^public\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text)\/.+\.json$/.test(file)
+const publicFiles = walk('public').filter(file => file === 'public/editorial-record-text.json'
+  || /^public\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text)\/.+\.json$/.test(file)
   || /^public\/(?:stages-index|enemies-index|operator-deploy|operator-search|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN)(?:-records)?)\.json$/.test(file));
 for (const file of publicFiles.sort()) {
   const bytes = fs.readFileSync(file);

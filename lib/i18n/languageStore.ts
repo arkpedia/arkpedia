@@ -1,5 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { readNavigation } from '@/lib/nav/navigationStore';
+import { cachedCampaignSettings } from '@/lib/dashboard/campaignStore';
+import { sponsorEditorialMessages } from './recordEditorialText';
 import type { SiteMessage } from './catalogues';
 import { readSiteText } from './shippedSiteText';
 import { effectiveMessages, packVersion, readerPack, type LanguagePack, type LanguageStatus, type LiveLanguage, type SiteLanguage, type StoredTranslation, type TranslationEdit } from './languageModel';
@@ -41,8 +43,17 @@ export async function readAllTranslations(db: D1Database): Promise<Map<string, S
 /** The messages as they stand, with the owner's menu names where Menu layout renamed them.
  *  `builtIn`: see effectiveMessages (lib/i18n/languageModel.ts). */
 export async function currentMessages(db: D1Database, builtIn: readonly SiteMessage[]): Promise<SiteMessage[]> {
-  const navigation = await readNavigation(db).catch(() => null);
-  return effectiveMessages(builtIn, navigation?.revision ? navigation.layout : null);
+  const [navigation, campaigns] = await Promise.all([
+    readNavigation(db).catch(() => null),
+    cachedCampaignSettings(db).catch(() => null),
+  ]);
+  const edited = sponsorEditorialMessages(campaigns?.edits.flatMap(edit => edit.campaign ? [edit.campaign] : []) ?? []);
+  const messages = effectiveMessages(builtIn, navigation?.revision ? navigation.layout : null);
+  const known = new Set(messages.map(row => row.key));
+  for (const row of edited) {
+    if (!known.has(row.key)) { messages.push(row); known.add(row.key); }
+  }
+  return messages;
 }
 
 const upsert = (db: D1Database, code: string, edit: TranslationEdit, hash: string, actor: string, at: string) => (edit.value === null

@@ -14,7 +14,9 @@ import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
 import { formatMessage, messagePlaceholders, sourceHash } from '../../lib/i18n/siteText';
 import { draftProblem, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
-import { SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
+import { readSiteText, SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
+
+process.env.ARKPEDIA_CONTENT_DISABLED = '1';
 
 // The store and the endpoints read the English from public/_site-text/en.json, which
 // generate:public writes. Check's validation job runs npm test before prebuild, so write it here
@@ -241,6 +243,7 @@ test('every shipped AI translation can be said: plurals resolve and nothing is l
  * token, here signed by a key made for the test and served as the issuer's key set.
  */
 test('the endpoints add a language from the AI text, save, publish, fill and remove it, and refuse a stranger', async () => {
+  const totalMessages = (await readSiteText()).messages.length;
   const { exportJWK, generateKeyPair, SignJWT } = await import('jose');
   const { default: languages } = await import('../../pages/api/dashboard/languages');
   const { default: siteText } = await import('../../pages/api/site-text');
@@ -278,7 +281,7 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     assert.equal((await post({ action: 'add', ...japanese }, { ...signed, origin })).status, 415);
 
     const empty = await call(languages as Handler, 'GET', {}, undefined, signed);
-    assert.deepEqual([empty.status, empty.body.available, empty.body.languages, empty.body.messages], [200, true, [], messages.length]);
+    assert.deepEqual([empty.status, empty.body.available, empty.body.languages, empty.body.messages], [200, true, [], totalMessages]);
 
     // The AI packs may lag the English (text moves onto the layer first), so what a starter
     // fill lays down is what each pack holds, not every message.
@@ -327,11 +330,11 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
     // Text added to the layer after a language was made: one action lays the shipped AI
     // translation under what is missing, and leaves a translation that stands alone.
     const korean = await post({ action: 'add', code: 'ko', name: 'Korean', nativeName: '한국어' });
-    assert.deepEqual([korean.status, korean.body.language.progress.missing], [201, messages.length]);
+    assert.deepEqual([korean.status, korean.body.language.progress.missing], [201, totalMessages]);
     await post({ action: 'save', code: 'ko', edits: [{ key, value: '손으로 쓴 번역', reviewed: true }] });
     const filled = await post({ action: 'fill', code: 'ko' });
     assert.deepEqual([filled.status, filled.body.stored, filled.body.kept, filled.body.refused.length], [200, koHeld - 1, 1, 0]);
-    assert.deepEqual([filled.body.language.progress.missing, filled.body.language.progress.reviewed, filled.body.language.progress.unchecked], [messages.length - koHeld, 1, koHeld - 1]);
+    assert.deepEqual([filled.body.language.progress.missing, filled.body.language.progress.reviewed, filled.body.language.progress.unchecked], [totalMessages - koHeld, 1, koHeld - 1]);
     assert.equal(filled.body.rows.find((row: { key: string }) => row.key === key).value, '손으로 쓴 번역');
     const again = await post({ action: 'fill', code: 'ko' });
     assert.deepEqual([again.status, again.body.stored, again.body.kept], [200, 0, koHeld]);
