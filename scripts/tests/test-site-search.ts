@@ -5,7 +5,7 @@ import { releaseRoutes } from '../../lib/routes/catalogue.cjs';
 import { contentUrl } from '../../lib/content/urls';
 import {
   SITE_SEARCH_FEEDS_PATH, SITE_SEARCH_KIND_LABEL, SITE_SEARCH_PATH, loadSiteSearch, loadSiteSearchFeeds, searchSite, siteSearchHref,
-  siteSearchIcon, siteSearchJump, siteSearchLabel, siteSearchOffSite, type SiteSearchEntry,
+  siteSearchIcon, siteSearchJump, siteSearchLabel, siteSearchOffSite, siteSearchSub, withOfficialNames, type SiteSearchEntry, type SiteSearchOfficialNames,
 } from '../../lib/search/siteSearch';
 import { buildSiteSearchEntries, buildSiteSearchFeedEntries, type SiteSearchFeeds, type SiteSearchSources } from '../../lib/search/siteSearchIndex';
 import { channels as YOUTUBE_CHANNELS } from '../../data/youtube-creators.json';
@@ -277,4 +277,76 @@ test('the export writes the index after the stage and enemy builders whose files
   assert.ok(at('build-site-search.ts') > at('build-stage-details.ts') && at('build-site-search.ts') > at('build-enemy-details.mjs'));
   const generate = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts['generate:public'] as string;
   assert.ok(generate.indexOf('build-site-search.ts') > generate.indexOf('build-stage-details.ts'), 'prebuild and predev write the deployment copy');
+});
+
+/* A Japanese reader's names, as the official-names files give them: real client names. */
+const JA: SiteSearchOfficialNames = {
+  lang: 'ja',
+  operator: name => ({ Amiya: 'アーミヤ', 'Amiya (Guard)': 'アーミヤ', Jessica: 'ジェシカ', Blitz: 'Blitz' } as Record<string, string>)[name] ?? null,
+  event: name => ({ 'Act or Die': '傀影と猩紅孤鉆' } as Record<string, string>)[name] ?? null,
+  enemy: slug => ({ slug: 'オリジムシ', slug_b: 'オリジムシα' } as Record<string, string>)[slug ?? ''] ?? null,
+  stage: slug => ({ '1-7': '暴君' } as Record<string, string>)[slug ?? ''] ?? null,
+};
+const OFFICIAL_ROWS: SiteSearchEntry[] = [
+  op('Amiya', ['Amiya (Guard)']),
+  op('Amiya (Guard)', ['Amiya']),
+  op('Jessica'),
+  op('Blitz'),
+  { kind: 'event', title: 'Act or Die', href: '/events/Act%20or%20Die' },
+  { kind: 'stage', title: '1-7', href: '/stages/browse?s=1-7', sub: 'Episode 01', terms: ['The Dawn Will Come'] },
+  { kind: 'enemy', title: 'Originium Slug', href: '/enemies?e=slug', sub: 'B1' },
+  { kind: 'enemy', title: 'Originium Slug α', href: '/enemies?e=slug_b', sub: 'B2' },
+  { kind: 'song', title: 'Jessica', href: '/music?song=jessica' },
+];
+
+test('a reader of an official language finds and reads the game\'s own names; the link and icon stay English', () => {
+  const rows = withOfficialNames(OFFICIAL_ROWS, JA);
+  const find = (q: string) => searchSite(rows, q).map(r => `${r.entry.kind}:${r.entry.title}`);
+  assert.deepEqual(find('オリジムシ').slice(0, 2), ['enemy:Originium Slug', 'enemy:Originium Slug α']);
+  assert.deepEqual(find('暴君'), ['stage:1-7']);
+  assert.deepEqual(find('傀影'), ['event:Act or Die']);
+  // The name the row prints ranks as its title: the operator before a song of the same English name.
+  assert.deepEqual(find('ジェシカ'), ['operator:Jessica']);
+  assert.equal(siteSearchJump(searchSite(rows, 'ジェシカ'))?.href, '/operators/Jessica', 'an exact official name jumps');
+  // English still finds every row.
+  assert.deepEqual(find('originium slug').slice(0, 2), ['enemy:Originium Slug', 'enemy:Originium Slug α']);
+  const slug = rows.find(r => r.title === 'Originium Slug')!;
+  assert.deepEqual(slug.official, { name: 'オリジムシ', lang: 'ja' });
+  assert.equal(siteSearchLabel(slug), 'オリジムシ');
+  assert.equal(siteSearchIcon(slug), '/enemies-icons/Originium Slug.webp');
+  assert.equal(slug.href, '/enemies?e=slug');
+  // Under an official name the English title is the second line, so the forms the game names
+  // alike are told apart; a row with a second line of its own keeps it.
+  assert.deepEqual(rows.filter(r => r.kind === 'operator' && r.title.startsWith('Amiya')).map(r => [siteSearchLabel(r), siteSearchSub(r)]),
+    [['アーミヤ', 'Amiya'], ['アーミヤ', 'Amiya (Guard)']]);
+  assert.equal(siteSearchSub(slug), 'B1');
+  assert.equal(siteSearchSub(OFFICIAL_ROWS[2]), undefined, 'an English reader\'s row has no second line it did not have');
+  // A stage prints its code, then its name in the reader's language.
+  assert.equal(siteSearchLabel(rows.find(r => r.kind === 'stage')!), '1-7 暴君');
+  // A name equal to the English title (Blitz is Blitz in Japan) adds nothing, and a song has no official name.
+  // One that is already a wiki alias still prints, and ranks as the title: 阿米娅 is Amiya before the song 阿米娅.
+  const zh = withOfficialNames([op('Amiya', ['阿米娅']), { kind: 'song', title: '阿米娅', href: '/music?song=amiya' }], { ...JA, lang: 'zh-CN', operator: name => (name === 'Amiya' ? '阿米娅' : null) });
+  assert.equal(siteSearchLabel(zh[0]), '阿米娅');
+  assert.deepEqual(searchSite(zh, '阿米娅').map(r => r.entry.kind), ['operator', 'song']);
+  assert.equal(rows.find(r => r.title === 'Blitz')!.official, undefined);
+  assert.equal(rows.find(r => r.kind === 'song')!.official, undefined);
+  // English readers' rows are the index's own.
+  const none: SiteSearchOfficialNames = { lang: 'en', operator: () => null, event: () => null, enemy: () => null, stage: () => null };
+  assert.deepEqual(withOfficialNames(OFFICIAL_ROWS, none), OFFICIAL_ROWS);
+});
+
+test('official names match as a reader types them: half-width kana, a prefix, Hangul, two Chinese characters', () => {
+  const rows = withOfficialNames(OFFICIAL_ROWS, JA);
+  const first = (q: string) => searchSite(rows, q)[0]?.entry.title ?? null;
+  assert.equal(first('ｵﾘｼﾞﾑｼ'), 'Originium Slug', 'half-width katakana, dakuten and all');
+  assert.equal(first('オリジ'), 'Originium Slug');
+  assert.equal(first('ア－ミヤ'), null, 'a different character is not a typo of a four-letter name');
+  const ko = withOfficialNames(OFFICIAL_ROWS, { ...JA, lang: 'ko', enemy: slug => (slug === 'slug' ? '원석충' : null), operator: () => null, event: () => null, stage: () => null });
+  assert.equal(searchSite(ko, '원석충')[0]?.entry.title, 'Originium Slug');
+  assert.equal(searchSite(ko, '원석')[0]?.entry.title, 'Originium Slug', 'a prefix of whole syllables');
+  const zh = withOfficialNames(OFFICIAL_ROWS, { ...JA, lang: 'zh-CN', enemy: slug => (slug === 'slug' ? '源石虫' : null), operator: name => (name === 'Amiya' ? '阿米娅' : null), event: () => null, stage: () => null });
+  assert.equal(searchSite(zh, '源石')[0]?.entry.title, 'Originium Slug');
+  // Two characters take no typo: 源虫 is not 源石虫.
+  assert.deepEqual(searchSite(zh, '源虫').map(r => r.entry.title), []);
+  assert.equal(searchSite(zh, '阿米娅')[0]?.entry.title, 'Amiya');
 });

@@ -7,7 +7,8 @@ import { execFileSync } from 'node:child_process';
 import { contentUrl } from '../../lib/content/urls';
 import { officialRelevanceName } from '../../lib/music/youtubeRelevance';
 import {
-  fullOrShortName, loadOfficialNames, officialNameLanguage, officialNameSlice, officialNamesPath, OFFICIAL_NAME_LANGUAGES, type OfficialNamesSource,
+  fullOrShortName, loadOfficialNames, loadOfficialRecords, officialNameLanguage, officialNameSlice, officialNamesPath, officialRecordsPath, officialRecordsSlice,
+  OFFICIAL_NAME_LANGUAGES, type OfficialNamesSource,
 } from '../../lib/i18n/officialRecordNames';
 import type { RegionalSchedules } from '../../lib/time/regional';
 
@@ -23,6 +24,10 @@ const SOURCE: OfficialNamesSource = {
   },
   outfits: { 'char_002_amiya@winter#1': { name: 'Winter Holiday', model: 'Amiya', ja: '冬の休日', ko: '겨울 휴가', 'zh-CN': '寒假' } },
   branches: { Marksman: { id: 'fastshot', ja: '速射手', ko: '명사수', 'zh-CN': '速射手' } },
+  // Enemies and stages by the site's slug, materials by the site's name (2026-12 stage).
+  enemies: { originium_slug: { id: 'enemy_1007_slime', ja: 'オリジムシ', ko: '원석충', 'zh-CN': '源石虫' }, cn_only: { id: 'enemy_9001_cn', 'zh-CN': '新敌人' } },
+  items: { 'Orirock Cube': { id: '30012', ja: '初級源岩', ko: '원암 큐브', 'zh-CN': '固源岩' } },
+  stages: { '1-7': { id: 'main_01-07', ja: '暴君', ko: '폭군', 'zh-CN': '暴君' } },
 };
 /* The site's own outfit records (data/skins.json): its English name for an outfit can differ from the client's. */
 const SITE_OUTFITS = [{ name: 'Winter Holiday Nya', model: 'Amiya', skinId: 'char_002_amiya@winter#1' }, { name: 'No Id', model: 'Amiya' }];
@@ -51,6 +56,7 @@ test('only the languages with an official client have names, and each reads its 
     // that carry no skin id.
     outfitNames: { 'Amiya / Winter Holiday Nya': '冬の休日' },
     branches: { Marksman: '速射手' },
+    items: { 'Orirock Cube': '初級源岩' },
     // The same event on JP, by its activity id; a limited banner, which is one banner everywhere.
     events: { '[Side Story] Code of Brawl': '喧騒の掟', '[Rerun] Code of Brawl Rerun': '喧騒の掟・復刻' },
     banners: { '[Limited] Lunar Feast': '月夜の宴' },
@@ -63,10 +69,26 @@ test('only the languages with an official client have names, and each reads its 
 });
 
 test('no names file is empty slices, and a file of another shape fails the build', () => {
-  assert.deepEqual(officialNameSlice(null, 'ko', SITE_OUTFITS, null), { version: 1, lang: 'ko', operators: {}, outfits: {}, outfitNames: {}, branches: {}, events: {}, banners: {} });
-  for (const broken of [{}, { version: 2, operators: {}, outfits: {}, branches: {} }, { version: 1, operators: [], outfits: {}, branches: {} }]) {
+  assert.deepEqual(officialNameSlice(null, 'ko', SITE_OUTFITS, null), { version: 1, lang: 'ko', operators: {}, outfits: {}, outfitNames: {}, branches: {}, items: {}, events: {}, banners: {} });
+  for (const broken of [{}, { version: 2, operators: {}, outfits: {}, branches: {} }, { version: 1, operators: [], outfits: {}, branches: {} },
+    { version: 1, operators: {}, outfits: {}, branches: {}, stages: [] }]) {
     assert.throws(() => officialNameSlice(broken as unknown as OfficialNamesSource, 'ja', SITE_OUTFITS, REGIONAL), /official-names\.json is not/);
   }
+});
+
+test('enemy and stage names are a second file per language, by slug, and a file from before them has none', () => {
+  assert.deepEqual(officialRecordsSlice(SOURCE, 'ja'), { version: 1, lang: 'ja', enemies: { originium_slug: 'オリジムシ' }, stages: { '1-7': '暴君' } });
+  assert.deepEqual(officialRecordsSlice(SOURCE, 'zh-CN').enemies, { originium_slug: '源石虫', cn_only: '新敌人' });
+  // The game ids stay in the data; the first file carries neither enemies nor stages.
+  assert.ok(!JSON.stringify(officialRecordsSlice(SOURCE, 'ko')).includes('enemy_1007_slime'));
+  const first = officialNameSlice(SOURCE, 'ja', SITE_OUTFITS, REGIONAL) as unknown as Record<string, unknown>;
+  assert.equal(first.enemies, undefined); assert.equal(first.stages, undefined);
+  // A names file from before the stage named them: none, and the site prints English.
+  const older: OfficialNamesSource = { version: 1, operators: SOURCE.operators, outfits: SOURCE.outfits, branches: SOURCE.branches };
+  assert.deepEqual(officialRecordsSlice(older, 'ja'), { version: 1, lang: 'ja', enemies: {}, stages: {} });
+  assert.deepEqual(officialNameSlice(older, 'ja', SITE_OUTFITS, null).items, {});
+  assert.deepEqual(officialRecordsSlice(null, 'ko'), { version: 1, lang: 'ko', enemies: {}, stages: {} });
+  assert.equal(officialRecordsPath('ja'), '/official-names-ja-records.json');
 });
 
 test('event and banner names follow the regional rules: same record, one banner everywhere, a server per language', () => {
@@ -112,6 +134,7 @@ test('the builder writes one file per language, empty while the data has no name
     fs.writeFileSync(path.join(root, 'data/regional-schedules.json'), JSON.stringify(REGIONAL));
     run();
     for (const lang of OFFICIAL_NAME_LANGUAGES) assert.deepEqual(read(lang), officialNameSlice(SOURCE, lang, SITE_OUTFITS, REGIONAL));
+    for (const lang of OFFICIAL_NAME_LANGUAGES) assert.deepEqual(read(`${lang}-records`), officialRecordsSlice(SOURCE, lang));
     assert.equal(read('ja').events['[Side Story] Code of Brawl'], '喧騒の掟');
     fs.writeFileSync(path.join(root, 'data/regional-schedules.json'), JSON.stringify({ version: 1 }));
     assert.throws(run, 'a regional table of another shape fails the build');
@@ -166,4 +189,24 @@ test('a video\'s reason names its event, operator or outfit by the record, in th
   assert.equal(officialRelevanceName({ kind: 'event', name: 'A Flurry to the Flame' }, official), 'A Flurry to the Flame');
   assert.equal(officialRelevanceName({ kind: 'outfit', name: 'Vendela · The Enigma of Roses' }, official), 'Vendela · The Enigma of Roses');
   assert.equal(officialRelevanceName({ kind: 'operator', name: 'Nobody' }, official), 'Nobody');
+});
+
+test('the enemy and stage names are read from the release, then the deployment, then English', async () => {
+  const releaseUrl = `${release.baseUrl}/public/official-names-ja-records.json`;
+  assert.equal(contentUrl(officialRecordsPath('ja'), release), releaseUrl, 'the release publishes the second file too');
+  const slice = officialRecordsSlice(SOURCE, 'ja');
+  const load = async (from: Record<string, unknown>) => {
+    const requests: string[] = [];
+    const found = await loadOfficialRecords(releaseUrl, 'ja', async (asked: string) => {
+      requests.push(asked);
+      const body = from[asked];
+      return body === undefined ? { ok: false, status: 404, json: async () => ({}) } : { ok: true, status: 200, json: async () => body };
+    });
+    return { found, requests };
+  };
+  assert.deepEqual(await load({ [releaseUrl]: slice }), { found: slice, requests: [releaseUrl] });
+  // A release compiled before the file existed, by the app commit then serving production.
+  assert.deepEqual(await load({ '/official-names-ja-records.json': slice }), { found: slice, requests: [releaseUrl, '/official-names-ja-records.json'] });
+  assert.equal((await load({ [releaseUrl]: officialRecordsSlice(SOURCE, 'ko') })).found, null, 'another language\'s file is not this one');
+  assert.equal((await load({ [releaseUrl]: { version: 1, lang: 'ja', enemies: [] } })).found, null);
 });
