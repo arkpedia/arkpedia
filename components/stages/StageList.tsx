@@ -13,6 +13,8 @@ import { matchesSearch, searchRelevance } from '@/lib/search/searchNormalize';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import SearchInput from '@/components/ui/SearchInput';
 import { fetchAsset } from '@/lib/assets/assetRetry';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames, useOfficialStageText } from '@/lib/i18n/useOfficialStageText';
 
 /** One choice in the rail's filters: a chapter or event has a code column
  *  ("EP 04"), a stage type does not. */
@@ -21,6 +23,8 @@ interface PickerOption {
   /** Short code shown in its own column, e.g. "EP 04". May be empty. */
   code: string;
   name: string;
+  /** The name in the reader's language, and that language, where the game has one; display only. */
+  shown?: { name: string; lang: string | undefined };
   count: number | null;
 }
 
@@ -31,7 +35,7 @@ interface PickerGroup {
   options: PickerOption[];
 }
 
-type RailOption = SelectOption & { code: string; name: string };
+type RailOption = SelectOption & { code: string; name: string; shown?: PickerOption['shown'] };
 
 /**
  * The rail's two filters, on the site's one dropdown (components/ui/StyledSelect).
@@ -53,13 +57,14 @@ function RailFilter({ label, value, groups, onChange }: {
     group: g.label || undefined,
     code: o.code,
     name: o.name,
+    shown: o.shown,
   }))), [groups]);
   /** The widest code decides the column, so every name starts in one place. */
   const codeWidth = useMemo(() => options.reduce((w, o) => Math.max(w, o.code.length), 0), [options]);
   const row = (o: RailOption) => (
     <>
       {codeWidth > 0 && <span className="stage-pick-code" style={{ minWidth: `${codeWidth}ch` }}>{o.code}</span>}
-      <span className="stage-pick-name">{o.name}</span>
+      <span className="stage-pick-name" lang={o.shown?.lang}>{o.shown?.name ?? o.name}</span>
     </>
   );
   return (
@@ -163,6 +168,11 @@ function openingContent(groups: StageGroup[], nowSeconds: number): string {
 export default function StageList({ typeCounts, now, selectedSlug }: Props) {
   const words = useStageText();
   const { t } = words;
+  /* The game's own stage, chapter and storyline names in the reader's language: display only,
+     the search, filters and order keep the English. */
+  const stageNames = useOfficialEnemyStageNames(true);
+  const stageText = useOfficialStageText();
+  const contentName = useOfficialContentNames();
   const contentUrl = useContentUrl();
   // The rows arrive from the index, one fetch for the whole visit rather than 1.98MB
   // per stage opened. Nothing is shipped with the page: it used to carry the first
@@ -484,9 +494,19 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
       id: c.id,
       code: c.label,
       name: c.name,
+      shown: contentName(c.id, c.name),
       count: (filters.type ? c.byType[filters.type] : c.count) || 0,
     });
-    const listed = contentsForType.map((g) => ({ id: g.id, label: g.id.startsWith('kind-') ? words.navKind(g.id.slice(5), g.label) : g.label, options: g.contents.map(toOption) }));
+    /* A storyline's heading: the game's name for the line or act, in the words around it. */
+    const heading = (g: StageGroup) => {
+      if (g.id.startsWith('kind-')) return words.navKind(g.id.slice(5), g.label);
+      const own = stageText.storyline(g.id);
+      if (!own) return g.label;
+      if (g.mainline) return t('navLine.mainline', { act: own });
+      const code = g.label.includes(' -- ') ? g.label.slice(0, g.label.indexOf(' -- ')) : '';
+      return code ? t('navLine.side', { code, name: own }) : own;
+    };
+    const listed = contentsForType.map((g) => ({ id: g.id, label: heading(g), options: g.contents.map(toOption) }));
     // Whatever is on right now, at the top, rather than found by remembering which
     // storyline it belongs to. Reruns count: what matters is that it is playable
     // today. They stay in their storyline too -- this is a shortcut, not a move.
@@ -496,7 +516,7 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
       .sort((a, b) => (b.start || 0) - (a.start || 0));
     if (!live.length) return listed;
     return [{ id: 'current', label: t('list.current'), options: live.map(toOption) }, ...listed];
-  }, [contentsForType, filters.type, clock, words, t]);
+  }, [contentsForType, filters.type, clock, words, t, contentName, stageText]);
 
   const filtered = !!(filters.search || filters.type || filters.content);
 
@@ -576,14 +596,16 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
                     <span className="stage-variant-badge">{words.variant(s.variant)}</span>
                   )}
                 </span>
-                <span className="stage-row-name">{s.name}</span>
+                <span className="stage-row-name" lang={stageNames.stage(s.slug) ? stageNames.lang : undefined}>{stageNames.stage(s.slug) ?? s.name}</span>
                 {/* Which event a stage belongs to is worth a line only while
                     the list spans more than one -- once you have picked a
                     chapter it would repeat on every row. */}
                 {!filters.content && (
                   <span className="stage-row-zone">
                     {s.contentLabel ? `${s.contentLabel} -- ` : ''}
-                    {s.contentName || s.zoneName || words.type(s.stageType)}
+                    {s.contentName
+                      ? <span lang={contentName(s.contentId, s.contentName).lang}>{contentName(s.contentId, s.contentName).name}</span>
+                      : s.zoneName || words.type(s.stageType)}
                   </span>
                 )}
               </span>

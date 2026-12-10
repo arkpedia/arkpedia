@@ -15,6 +15,7 @@ import { getSupplyCards } from '@/lib/stages/terminal';
 import type { SupplyCard } from '@/lib/stages/terminal';
 import { WEEKDAYS } from '@/lib/stages/stageTypes';
 import { useStageText } from '@/components/stages/useStageText';
+import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 import { serverWeekday, serverOffsetLabel, SERVER_TIME } from '@/lib/time/servers.mjs';
 
 /**
@@ -50,6 +51,7 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
   const day = picked ?? today;
   const words = useStageText();
   const { t } = words;
+  const contentName = useOfficialContentNames();
 
   return (
     <>
@@ -107,7 +109,7 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
                 </span>
                 <span className="supply-card-body">
                   <span className="supply-card-code">{card.label}</span>
-                  <span className="supply-card-name">{card.name}</span>
+                  <span className="supply-card-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
                   <span className="supply-card-days">
                     {always ? t('supplies.alwaysOpen') : t('supplies.openOn', { days: card.days.map((d) => words.weekdayShort(d)).join(t('supplies.daysJoin')) })}
                   </span>
