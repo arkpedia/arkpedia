@@ -324,10 +324,16 @@
 .relationGrid a span { min-width: 0; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
 
 @container operatorDetails (max-width: 540px) {
-  .skillMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
-  .skillMetrics > div:nth-child(3) { grid-column: 1; grid-row: 2; }
-  .skillMetrics > div:nth-child(4) { grid-column: 2; grid-row: 2; }
-  .skillMetrics > div:nth-child(5) { grid-column: 3; grid-row: 1; }
+  /* Chips as wide as their words, wrapping whole: three equal columns gave each label
+     64-71px on a 360-390 phone, and "Activation" (72px) broke as "ACTIVATIO / N" under
+     the global overflow-wrap: anywhere. A label now breaks only between words, and a
+     longer one (another language) moves its chip to the next row instead of splitting.
+     Same grouping as before: recovery, activation and duration first, the two SP
+     numbers after (always the five, in that order: pages/operators/[name].tsx). */
+  .skillMetrics { display: flex; flex-wrap: wrap; gap: 10px 8px; }
+  .skillMetrics > div { flex: 1 1 auto; }
+  .skillMetrics > div:nth-child(3), .skillMetrics > div:nth-child(4) { order: 1; }
+  .skillMetrics dt { overflow-wrap: normal; }
   .page :global(.op-base-skill-list) { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
