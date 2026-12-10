@@ -48,6 +48,8 @@ export interface OfficialNameSlice {
    *  a file from before it. */
   outfitNames?: Record<string, string>;
   branches: Record<string, string>;
+  /** Faction names, keyed by the site's English name. Older files may omit them. */
+  factions?: Record<string, string>;
   /** Materials by the site's name ("Orirock Cube"). Absent in a file from before them. */
   items?: Record<string, string>;
   /** Events by the site's (Global's) name, and banners that are one banner on every server. Absent
@@ -62,6 +64,7 @@ export interface OfficialNamesSource {
   operators: Record<string, { id: string } & Partial<Record<OfficialNameLanguage, string>>>;
   outfits: Record<string, { name: string; model: string } & Partial<Record<OfficialNameLanguage, string>>>;
   branches: Record<string, { id: string } & Partial<Record<OfficialNameLanguage, string>>>;
+  factions?: Record<string, { id: string } & Partial<Record<OfficialNameLanguage, string>>>;
   /** Enemies and stages by the site's slug, materials by the site's name. Absent in a file from
    *  before the stage named them. */
   enemies?: Record<string, { id: string } & Partial<Record<OfficialNameLanguage, string>>>;
@@ -98,6 +101,7 @@ export function officialNameSlice(source: OfficialNamesSource | null, lang: Offi
   }
   if (source === null) return slice;
   checkSource(source);
+  if (source.factions) slice.factions = namesIn(source.factions, lang);
   for (const kind of ['operators', 'outfits', 'branches', 'items'] as const) Object.assign(slice[kind]!, namesIn(source[kind], lang));
   for (const outfit of siteOutfits) {
     const official = outfit.skinId && Object.hasOwn(slice.outfits, outfit.skinId) ? slice.outfits[outfit.skinId] : null;
@@ -110,7 +114,7 @@ export function officialNameSlice(source: OfficialNamesSource | null, lang: Offi
  *  kinds the stage added later may be absent, never of another shape. */
 function checkSource(source: OfficialNamesSource) {
   if (!plain(source) || source.version !== 1 || !plain(source.operators) || !plain(source.outfits) || !plain(source.branches)
-    || [source.enemies, source.items, source.stages].some(kind => kind !== undefined && !plain(kind))) {
+    || [source.enemies, source.items, source.stages, source.factions].some(kind => kind !== undefined && !plain(kind))) {
     throw new Error('data/official-names.json is not {"version":1,"operators":{...},"outfits":{...},"branches":{...}}');
   }
 }
@@ -171,6 +175,7 @@ type Fetcher = (input: string, init?: RequestInit) => Promise<Pick<Response, 'ok
 function isSlice(value: unknown, lang: OfficialNameLanguage): value is OfficialNameSlice {
   return plain(value) && value.version === 1 && value.lang === lang && plain(value.operators) && plain(value.outfits) && plain(value.branches)
     && (value.outfitNames === undefined || plain(value.outfitNames)) && (value.items === undefined || plain(value.items))
+    && (value.factions === undefined || plain(value.factions))
     && (value.events === undefined || plain(value.events)) && (value.banners === undefined || plain(value.banners));
 }
 

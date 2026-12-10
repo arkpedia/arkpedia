@@ -156,7 +156,7 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
   const activeFilters: ActiveFilter[] = [
     ...(lang !== 'all' ? [{ key: 'lang', label: lang, remove: () => change({ lang: 'all' }) }] : []),
     ...(credit !== 'all' ? [{ key: 'credit', label: creditLabel(credit), remove: () => change({ credit: 'all' }) }] : []),
-    ...(query.faction !== 'all' ? [{ key: 'faction', label: query.faction, remove: () => change({ faction: 'all' }) }] : []),
+    ...(query.faction !== 'all' ? [{ key: 'faction', label: officialNames.factionName(query.faction), remove: () => change({ faction: 'all' }) }] : []),
     ...(query.rarity !== 'all' ? [{ key: 'rarity', label: `${query.rarity}★`, remove: () => change({ rarity: 'all' }) }] : []),
     ...(query.class !== 'all' ? [{ key: 'class', label: query.class, remove: () => change({ class: 'all' }) }] : []),
     ...(query.server === 'global' || query.server === 'cn' ? [{ key: 'server', label: query.server === 'cn' ? text('credits.server.cn') : text('credits.server.global'), remove: () => change({ server: 'all' }) }] : []),
@@ -228,7 +228,8 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
               : <StyledSelect className="roster-branch" menuMinWidth={200} menuMaxHeight={280} label={text('credits.credit')} value={credit} onChange={value => change({ credit: value })}
                   options={ART_CREDITS.map(value => ({ value, label: creditLabel(value) }))} />}
             <StyledSelect className="roster-faction" menuMinWidth={200} menuMaxHeight={280} label={text('roster.faction')} value={query.faction} onChange={value => change({ faction: value })}
-              options={[{ value: 'all', label: text('roster.allFactions') }, ...factions.map(f => ({ value: f, label: f }))]} />
+              options={[{ value: 'all', label: text('roster.allFactions'), lang: undefined }, ...factions.map(f => ({ value: f, label: officialNames.factionName(f), lang: officialNames.faction(f) ? officialNames.lang : 'en' }))]}
+              renderOption={option => <span lang={option.lang}>{option.label}</span>} renderValue={option => <span lang={option.lang}>{option.label}</span>} />
             <SegmentedControl label={text('credits.server')} value={query.server === 'global' || query.server === 'cn' ? query.server : 'all'} onChange={server => change({ server })}
               options={[{ value: 'all', label: text('credits.server.all') }, { value: 'global', label: text('credits.server.global') }, { value: 'cn', label: text('credits.server.cn') }]} />
           </div>
