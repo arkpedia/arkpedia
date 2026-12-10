@@ -5,6 +5,7 @@ import RecordDialog from '@/components/ui/RecordDialog';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * The enemy handbook's own record, over the page it was opened from: a Stronghold
@@ -32,6 +33,9 @@ export default function EnemyRecord({ slug, name, intro, fieldedLevel = null, on
   const [detail, setDetail] = useState<EnemyDetailData | null>(null);
   const [failed, setFailed] = useState(false);
   const t = useSiteText(ENEMIES_TEXT);
+  // The game's own name in the reader's language, for the dialog's label (display only).
+  const official = useOfficialEnemyStageNames(true).enemy(slug);
+  const label = official ?? name;
   useEffect(() => {
     if (!slug) return;
     let live = true;
@@ -45,15 +49,15 @@ export default function EnemyRecord({ slug, name, intro, fieldedLevel = null, on
   }, [slug, contentUrl]);
 
   return (
-    <RecordDialog label={name} onClose={onClose}>
+    <RecordDialog label={label} onClose={onClose}>
       {/* Before the fetch resolves, not after: the page's own numbers are already here
           and there is no reason to make them wait on a network round trip. */}
       {intro}
       {!slug
-        ? <p className="hint record-dialog-wait">{t('record.none', { name })}</p>
+        ? <p className="hint record-dialog-wait">{t('record.none', { name: label })}</p>
         : detail
           ? <EnemyDetailPanel key={detail.enemy.slug} {...detail} fieldedLevel={fieldedLevel} />
-          : <p className="hint record-dialog-wait">{failed ? t('record.failed', { name }) : t('record.loading')}</p>}
+          : <p className="hint record-dialog-wait">{failed ? t('record.failed', { name: label }) : t('record.loading')}</p>}
     </RecordDialog>
   );
 }

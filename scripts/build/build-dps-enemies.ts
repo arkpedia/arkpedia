@@ -17,6 +17,7 @@ writeFileSync('public/dps-roster.json', JSON.stringify({
   version: calculatorRosterVersion,
   operators: deploymentAllies(),
   enemyIcons: Object.fromEntries(catalogue.flatMap(enemy => enemy.icon ? [[enemy.id, enemy.icon]] : [])),
+  enemySlugs: Object.fromEntries(catalogue.flatMap(enemy => enemy.slug ? [[enemy.id, enemy.slug]] : [])),
 } satisfies CalculatorRoster) + '\n');
 writeFileSync('data/dps-enemy-presets.json', JSON.stringify(targets) + '\n');
 

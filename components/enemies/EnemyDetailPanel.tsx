@@ -20,6 +20,8 @@ import {
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialEnemyText } from '@/lib/i18n/useOfficialEnemyText';
 
 /**
  * One enemy's whole record, drawn the way the handbook draws it.
@@ -194,6 +196,7 @@ function ModuleList({
   note?: React.ReactNode;
 }) {
   const t = useSiteText(ENEMIES_TEXT);
+  const names = useOfficialEnemyStageNames(true);
   if (!entries.length) return null;
   const numbered = (number: number) => t(word === 'Skill' ? 'detail.skill' : 'detail.talent', { number });
   return (
@@ -246,7 +249,7 @@ function ModuleList({
                       <span className="enemy-param" key={k}>
                         <i>{paramKey(k)}</i>
                         {hit ? (
-                          <Link prefetch={false} href={`/enemies?e=${encodeURIComponent(hit.slug)}`}>{hit.name}</Link>
+                          <Link prefetch={false} href={`/enemies?e=${encodeURIComponent(hit.slug)}`} lang={names.enemy(hit.slug) ? names.lang : undefined}>{names.enemy(hit.slug) ?? hit.name}</Link>
                         ) : typeof v === 'number' ? (
                           num(v)
                         ) : (
@@ -285,6 +288,16 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
   const fixedLevel = fieldedIndex >= 0;
   const t = useSiteText(ENEMIES_TEXT);
   const common = useSiteText(COMMON_TEXT);
+  /* The game's own name, race, description and abilities in the reader's language, where its
+     client has them (lib/i18n/officialEnemyText.ts); English otherwise. Display only: what the
+     panel reads facts from (Unblockable, the block count, Silence) stays the English record. */
+  const names = useOfficialEnemyStageNames(true);
+  const official = useOfficialEnemyText(true);
+  const officialName = names.enemy(enemy.slug);
+  const name = officialName ?? enemy.name;
+  const officialRace = official.race(enemy.race);
+  const officialDescription = enemy.flavour_text ? official.description(enemy.slug) : null;
+  const officialLines = official.abilities(enemy.slug, enemy.abilities.length);
   const [levelIndex, setLevelIndex] = useState(fixedLevel ? fieldedIndex : 0);
   const [tab, setTab] = useState<DetailTab>('resistances');
   /* The tabs below swap content of very different heights (nine immunity rows against
@@ -448,7 +461,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
     const ro = row ? new ResizeObserver(fit) : null;
     if (row && ro) ro.observe(row);
     return () => ro?.disconnect();
-  }, [enemy.slug, enemy.name, levelIndex]);
+  }, [enemy.slug, name, levelIndex]);
 
   const [shownSlug, setShownSlug] = useState(enemy.slug);
   if (shownSlug !== enemy.slug) {
@@ -471,7 +484,9 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
   // Four records carry a single "-" ability, which is upstream's placeholder
   // for "this enemy has none" rather than an ability whose text is a dash.
   // Rendering it gives an Abilities section with one empty bullet.
-  const abilities = enemy.abilities.filter((a) => (a.text || '').trim().replace(/^[-—]+$/, ''));
+  const abilities = enemy.abilities
+    .map((a, i) => ({ ...a, shown: officialLines?.[i] ?? a.text, official: !!officialLines }))
+    .filter((a) => (a.text || '').trim().replace(/^[-—]+$/, ''));
 
   // Only the tabs this enemy has anything for -- a blank Abilities pane says less
   // than no tab at all.
@@ -508,10 +523,10 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                 upstream, and letting the line collapse moved the name, the portrait
                 and every stat under it up by a row -- so the whole panel jumped as
                 you clicked between a Sarkaz and a slug. */}
-            <div className="enemy-race">{enemy.race || ''}</div>
+            <div className="enemy-race" lang={officialRace ? official.lang : undefined}>{officialRace ?? enemy.race ?? ''}</div>
             <div className="enemy-hero-name">
               {enemy.index && <span className="enemy-code">{enemy.index}</span>}
-              <h2 ref={nameRef} className={nameSizeClass(enemy.name)}>{enemy.name}</h2>
+              <h2 ref={nameRef} className={nameSizeClass(name)} lang={officialName ? names.lang : undefined}>{name}</h2>
               <span className={`enemy-rank-tag rank-${enemy.rank.toLowerCase()}`}>{enemy.rank}</span>
               {/* The level switch and the life-point cost are grouped, and the group
                   is what carries margin-left:auto. Putting it on the level switch
@@ -602,13 +617,13 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
               {enemy.icon ? (
                 <Image
                   src={enemy.icon}
-                  alt={enemy.name}
+                  alt={name}
                   fill
                   sizes="120px"
                   unoptimized
                 />
               ) : (
-                <span className="fallback">{enemy.name[0]}</span>
+                <span className="fallback">{name[0]}</span>
               )}
             </div>
             <div className="enemy-art-stat">
@@ -661,8 +676,8 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
         {enemy.flavour_text && (
           <details className="enemy-flavour-drop">
             <summary className="enemy-section-head">{t('detail.description')}</summary>
-            <p className="enemy-flavour">
-              <FormattedGameText text={enemy.flavour_text} />
+            <p className="enemy-flavour" lang={officialDescription ? official.lang : undefined}>
+              <FormattedGameText text={officialDescription ?? enemy.flavour_text} />
             </p>
           </details>
         )}
@@ -716,7 +731,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
               {t('detail.range')}
               <span className="enemy-section-aside">{t('detail.rangeTiles', { radius: rangeRadius! })}</span>
             </h3>
-            <EnemyRangeMap radius={rangeRadius!} icon={enemy.icon} name={enemy.name} />
+            <EnemyRangeMap radius={rangeRadius!} icon={enemy.icon} name={name} />
           </section>
         )}
 
@@ -734,6 +749,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
               {abilities.map((a, i) => (
                 <li
                   key={i}
+                  lang={a.official ? official.lang : undefined}
                   className={
                     a.format === 'title'
                       ? 'enemy-ability-title'
@@ -747,7 +763,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                       {STAT_ICONS.silence}
                     </span>
                   )}
-                  <FormattedGameText text={a.text} />
+                  <FormattedGameText text={a.shown} />
                 </li>
               ))}
             </ul>
@@ -821,7 +837,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                     <Link prefetch={false} href={`/stages/browse?s=${encodeURIComponent(stage.slug)}`} className="enemy-appear-stage-code">
                       {stage.code}
                     </Link>
-                    {stage.name && <span className="enemy-appear-stage-name">{stage.name}</span>}
+                    {stage.name && <span className="enemy-appear-stage-name" lang={names.stage(stage.slug) ? names.lang : undefined}>{names.stage(stage.slug) ?? stage.name}</span>}
                     {stage.variant && <span className="enemy-intro-tag">{stage.variant}</span>}
                   </li>
                 ))}

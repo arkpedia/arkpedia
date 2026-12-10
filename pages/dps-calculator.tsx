@@ -1,5 +1,5 @@
 import { withContentPage } from '@/lib/content/server';
-import { Fragment, useMemo, useRef, useState, type RefObject } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import BetaLabel from '@/components/ui/BetaLabel';
 import ActionPopover from '@/components/ui/ActionPopover';
@@ -35,6 +35,7 @@ import { targetControls } from '@/lib/dps/controls';
 import { damageBasis, dpsLabel } from '@/lib/dps/damageLabels';
 import { elementText, say } from '@/lib/dps/strings';
 import { useDpsWords } from '@/components/dps/words';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import css from '@/components/dps/Dps.module.css';
 
 const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i);
@@ -429,10 +430,10 @@ export default function DpsCalculator(props: CalculatorProps) {
         </p>}
         <div ref={hold.ref} style={hold.style}>
           <div {...tabPanelProps(modeId, 'comparison')} hidden={mode !== 'comparison'} className={css.modePanel}>
-            <DamageComparison {...props} profiles={profiles} enemyIcons={roster?.enemyIcons} />
+            <DamageComparison {...props} profiles={profiles} enemyIcons={roster?.enemyIcons} enemySlugs={roster?.enemySlugs} />
           </div>
           <div {...tabPanelProps(modeId, 'survival')} hidden={mode !== 'survival'} className={css.modePanel}>
-            {visitedSurvival && <SurvivalWorkspace profiles={profiles} enemyIcons={roster?.enemyIcons} />}
+            {visitedSurvival && <SurvivalWorkspace profiles={profiles} enemyIcons={roster?.enemyIcons} enemySlugs={roster?.enemySlugs} />}
           </div>
         </div>
       </main>
@@ -440,8 +441,16 @@ export default function DpsCalculator(props: CalculatorProps) {
   );
 }
 
-function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: CalculatorProps & { enemyIcons?: Record<string, string> }) {
+function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enemySlugs }: CalculatorProps & {
+  enemyIcons?: Record<string, string>;
+  /** The roster's slugs by game id, for the enemies' official names; undefined until it arrives. */
+  enemySlugs: Record<string, string> | undefined;
+}) {
   const { t, word, rankLabel } = useDpsWords();
+  // An enemy's own name in the reader's language, by its game id (display only: search still
+  // finds the English name, and the choice is still the id).
+  const enemyNames = useOfficialEnemyStageNames(true);
+  const officialEnemy = useCallback((id: string) => enemyNames.enemy(enemySlugs?.[id]), [enemyNames, enemySlugs]);
   const createBuild = (id: string, number: number) =>
     buildFromProfile(profiles.find((p) => p.id === id)!, number);
   const pickOps = useMemo(
@@ -459,14 +468,15 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
     }
     return enemies.map((e) => ({
       id: e.id,
-      name: e.name,
+      name: officialEnemy(e.id) ?? e.name,
+      aliases: officialEnemy(e.id) ? [e.name] : undefined,
       code: e.code,
       icon: enemyIcons?.[e.id],
       detail: [e.code, word(say(`tier.${e.levels[0].tier}`)), counts.get(e.name + '/' + e.code)! > 1 ? e.id : '']
         .filter(Boolean)
         .join(' · '),
     }));
-  }, [enemies, enemyIcons, word]);
+  }, [enemies, enemyIcons, word, officialEnemy]);
   const [enemy, setEnemy] = useState<EnemyPreset | null>(null);
   const [level, setLevel] = useState(0);
   const [formId, setFormId] = useState<string>();
@@ -487,7 +497,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
   const baselineId = builds.some(build => build.id === baselineChoice) ? baselineChoice! : builds[0]?.id;
   const enemyLevel = enemy?.levels.find(row => row.level === level);
   const enemyForm = enemyLevel?.forms?.find(form => form.id === formId);
-  const enemyName = enemy ? [enemy.name, enemy.code, t('target.level', { level })].filter(Boolean).join(' · ') : t('target.custom');
+  const shownEnemy = enemy ? officialEnemy(enemy.id) ?? enemy.name : null;
+  const enemyName = enemy ? [shownEnemy, enemy.code, t('target.level', { level })].filter(Boolean).join(' · ') : t('target.custom');
   const targetName = enemyForm ? enemyName + ' · ' + enemyForm.name : enemyName;
   const damageEnemy = enemyLevel?.hp
     ? { name: enemyName, hp: enemyLevel.hp, fight: enemyLevel.fight,
@@ -591,7 +602,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
             {(!builds.length || hasDamageSource) && <section className={css.panel}>
               <div className={css.heading}>
                 <h2 className="section-title">{t('target.title')}</h2>
-                {enemy && <strong>{[enemy.name, enemy.code].filter(Boolean).join(' · ')}</strong>}
+                {enemy && <strong lang={officialEnemy(enemy.id) ? enemyNames.lang : undefined}>{[shownEnemy, enemy.code].filter(Boolean).join(' · ')}</strong>}
               </div>
               {enemies.length > 0 && (
                 <BuildSearch
@@ -782,7 +793,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons }: Ca
                       : columns.map((tier) => (
                           <th key={tier}>
                             {enemy
-                              ? t('burst.column.enemy', { enemy: enemy.name, tier: word(say(`tier.${tier}`)), threshold: fmt(burstThreshold({ ...target, tier })) })
+                              ? t('burst.column.enemy', { enemy: shownEnemy ?? enemy.name, tier: word(say(`tier.${tier}`)), threshold: fmt(burstThreshold({ ...target, tier })) })
                               : t('burst.column', { tier: word(say(`tier.${tier}`)), threshold: fmt(burstThreshold({ ...target, tier })) })}
                           </th>
                         ))}

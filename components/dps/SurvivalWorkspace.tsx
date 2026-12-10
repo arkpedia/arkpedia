@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { buildLabel, createBuild, profile, type Build, type Profile } from '@/lib/dps/calculator';
 import { say } from '@/lib/dps/strings';
@@ -12,6 +12,7 @@ import BuildSearch, { operatorChoice } from './BuildSearch';
 import { fmt, Pick } from './ComparisonPlot';
 import SurvivalPlot, { survivalTimeWindows } from './SurvivalPlot';
 import { useDpsWords } from './words';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import css from './Dps.module.css';
 
 interface DefenderBuild {
@@ -140,7 +141,15 @@ function DefenderSettings({ build, update }: { build: DefenderBuild; update: (va
   );
 }
 
-export default function SurvivalWorkspace({ profiles, enemyIcons }: { profiles: Profile[]; enemyIcons?: Record<string, string> }) {
+export default function SurvivalWorkspace({ profiles, enemyIcons, enemySlugs }: {
+  profiles: Profile[];
+  enemyIcons?: Record<string, string>;
+  /** The roster's slugs by game id, for the enemies' official names; undefined until it arrives. */
+  enemySlugs: Record<string, string> | undefined;
+}) {
+  // An enemy's own name in the reader's language, by its game id (display only).
+  const enemyNames = useOfficialEnemyStageNames(true);
+  const officialEnemy = useCallback((id: string) => enemyNames.enemy(enemySlugs?.[id]), [enemyNames, enemySlugs]);
   const { t, word } = useDpsWords();
   const [data, setData] = useState<SurvivalRoster | 'error' | null>(null);
   const [retry, setRetry] = useState(0);
@@ -172,10 +181,10 @@ export default function SurvivalWorkspace({ profiles, enemyIcons }: { profiles: 
     const counts = new Map<string, number>();
     for (const e of roster?.enemies ?? []) counts.set(e.name, (counts.get(e.name) ?? 0) + 1);
     return (roster?.enemies ?? []).map(e => ({
-      id: e.id, name: e.name, code: e.code, icon: enemyIcons?.[e.id],
+      id: e.id, name: officialEnemy(e.id) ?? e.name, aliases: officialEnemy(e.id) ? [e.name] : undefined, code: e.code, icon: enemyIcons?.[e.id],
       detail: [e.code, counts.get(e.name)! > 1 ? e.id : null].filter(Boolean).join(' · '),
     }));
-  }, [roster, enemyIcons]);
+  }, [roster, enemyIcons, officialEnemy]);
   const profileById = useMemo(() => new Map(profiles.map(p => [p.id, p])), [profiles]);
   const operatorChoices = useMemo(() => (roster?.operators ?? [])
     .filter(operator => !healers.some(({ build }) => operator.id.endsWith('_' + build.operator)))
@@ -258,11 +267,11 @@ export default function SurvivalWorkspace({ profiles, enemyIcons }: { profiles: 
                   setPatriotTarget(undefined);
                 }} />
               {enemy && !baseAttack && <div className={css.editor}>
-                <strong>{enemy.name}</strong>
+                <strong lang={officialEnemy(enemy.id) ? enemyNames.lang : undefined}>{officialEnemy(enemy.id) ?? enemy.name}</strong>
                 <small>{t('survival.noIncoming')}</small>
               </div>}
               {enemy && baseAttack && <div className={css.editor}>
-                <strong>{enemy.code ? t('survival.enemyNamed', { name: enemy.name, code: enemy.code }) : enemy.name}</strong>
+                <strong>{enemy.code ? t('survival.enemyNamed', { name: officialEnemy(enemy.id) ?? enemy.name, code: enemy.code }) : officialEnemy(enemy.id) ?? enemy.name}</strong>
                 <small>{[
                   t('survival.enemyLevel', { level: enemyLevel }),
                   t('survival.enemyAtk', { atk: fmt(startingAttack?.atk ?? baseAttack.atk) }),
