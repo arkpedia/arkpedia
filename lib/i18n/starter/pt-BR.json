@@ -768,6 +768,7 @@
   "ccb:stage.changePrefix": "Alterar ",
   "ccb:stage.viewLoading": "Carregando a fase…",
   "ccb:stage.viewFailed": "A visualização da fase deste campo de batalha ainda não foi publicada.",
+  "ccb:stage.viewError": "Não foi possível carregar a visualização da fase.",
   "ccb:map.view": "Visualização do mapa",
   "ccb:map.schematic": "Esquemático",
   "ccb:map.ingame": "Captura do jogo",

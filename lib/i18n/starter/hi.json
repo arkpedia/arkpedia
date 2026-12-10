@@ -768,6 +768,7 @@
   "ccb:stage.changePrefix": "बदलाव ",
   "ccb:stage.viewLoading": "स्टेज लोड हो रहा है…",
   "ccb:stage.viewFailed": "इस युद्धक्षेत्र का स्टेज दृश्य अभी प्रकाशित नहीं है।",
+  "ccb:stage.viewError": "स्टेज व्यू लोड नहीं हो सका।",
   "ccb:map.view": "मैप दृश्य",
   "ccb:map.schematic": "योजनाबद्ध",
   "ccb:map.ingame": "इन-गेम स्क्रीनशॉट",

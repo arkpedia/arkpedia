@@ -273,6 +273,7 @@
   "ccb:stage.changePrefix": "Изменение ",
   "ccb:stage.viewLoading": "Загрузка этапа…",
   "ccb:stage.viewFailed": "Просмотр этапа для этого поля боя ещё не опубликован.",
+  "ccb:stage.viewError": "Не удалось загрузить вид этапа.",
   "ccb:map.view": "Вид карты",
   "ccb:map.schematic": "Схема",
   "ccb:map.ingame": "Скриншот из игры",

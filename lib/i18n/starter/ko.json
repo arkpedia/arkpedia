@@ -273,6 +273,7 @@
   "ccb:stage.changePrefix": "변화 ",
   "ccb:stage.viewLoading": "스테이지 불러오는 중…",
   "ccb:stage.viewFailed": "이 작전 구역의 스테이지 뷰는 아직 공개되지 않았습니다.",
+  "ccb:stage.viewError": "스테이지 뷰를 불러오지 못했습니다.",
   "ccb:map.view": "맵 보기",
   "ccb:map.schematic": "도식",
   "ccb:map.ingame": "인게임 스크린샷",

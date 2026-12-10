@@ -768,6 +768,7 @@
   "ccb:stage.changePrefix": "Tukar ",
   "ccb:stage.viewLoading": "Memuatkan pentas…",
   "ccb:stage.viewFailed": "Paparan pentas untuk medan tempur ini belum diterbitkan lagi.",
+  "ccb:stage.viewError": "Paparan peringkat tidak dapat dimuatkan.",
   "ccb:map.view": "Paparan peta",
   "ccb:map.schematic": "Skematik",
   "ccb:map.ingame": "Tangkapan skrin dalam permainan",

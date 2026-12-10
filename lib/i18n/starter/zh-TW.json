@@ -273,6 +273,7 @@
   "ccb:stage.changePrefix": "變化 ",
   "ccb:stage.viewLoading": "正在載入關卡…",
   "ccb:stage.viewFailed": "該行動地點的關卡檢視尚未發布。",
+  "ccb:stage.viewError": "無法載入關卡視圖。",
   "ccb:map.view": "地圖檢視",
   "ccb:map.schematic": "示意圖",
   "ccb:map.ingame": "遊戲截圖",

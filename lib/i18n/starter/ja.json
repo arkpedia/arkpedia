@@ -273,6 +273,7 @@
   "ccb:stage.changePrefix": "変化 ",
   "ccb:stage.viewLoading": "ステージを読み込み中…",
   "ccb:stage.viewFailed": "この作戦区のステージビューはまだ公開されていません。",
+  "ccb:stage.viewError": "ステージビューを読み込めませんでした。",
   "ccb:map.view": "マップ表示",
   "ccb:map.schematic": "模式図",
   "ccb:map.ingame": "ゲーム内画面",

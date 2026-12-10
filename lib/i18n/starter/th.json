@@ -768,6 +768,7 @@
   "ccb:stage.changePrefix": "เปลี่ยนแปลง ",
   "ccb:stage.viewLoading": "กำลังโหลดด่าน…",
   "ccb:stage.viewFailed": "มุมมองด่านสำหรับสมรภูมินี้ยังไม่เผยแพร่",
+  "ccb:stage.viewError": "ไม่สามารถโหลดมุมมองด่านได้",
   "ccb:map.view": "มุมมองแผนที่",
   "ccb:map.schematic": "แผนผัง",
   "ccb:map.ingame": "ภาพในเกม",

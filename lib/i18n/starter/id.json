@@ -768,6 +768,7 @@
   "ccb:stage.changePrefix": "Ubah ",
   "ccb:stage.viewLoading": "Memuat stage…",
   "ccb:stage.viewFailed": "Tampilan stage untuk medan tempur ini belum dipublikasikan.",
+  "ccb:stage.viewError": "Tampilan stage tidak dapat dimuat.",
   "ccb:map.view": "Tampilan peta",
   "ccb:map.schematic": "Skematik",
   "ccb:map.ingame": "Tangkapan layar dalam game",

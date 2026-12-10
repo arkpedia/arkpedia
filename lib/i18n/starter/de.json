@@ -768,6 +768,7 @@
   "ccb:stage.changePrefix": "Änderung ",
   "ccb:stage.viewLoading": "Stage wird geladen…",
   "ccb:stage.viewFailed": "Die Stage-Ansicht für dieses Schlachtfeld ist noch nicht veröffentlicht.",
+  "ccb:stage.viewError": "Die Stagenansicht konnte nicht geladen werden.",
   "ccb:map.view": "Kartenansicht",
   "ccb:map.schematic": "Schematisch",
   "ccb:map.ingame": "Spiel-Screenshot",

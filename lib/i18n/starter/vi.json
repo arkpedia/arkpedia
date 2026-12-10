@@ -768,6 +768,7 @@
   "ccb:stage.changePrefix": "Đổi ",
   "ccb:stage.viewLoading": "Đang tải màn chơi…",
   "ccb:stage.viewFailed": "Chế độ xem màn chơi cho chiến trường này chưa được công bố.",
+  "ccb:stage.viewError": "Không thể tải chế độ xem màn chơi.",
   "ccb:map.view": "Chế độ xem bản đồ",
   "ccb:map.schematic": "Sơ đồ",
   "ccb:map.ingame": "Ảnh chụp trong game",
