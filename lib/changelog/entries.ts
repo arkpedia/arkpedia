@@ -29,6 +29,7 @@ export interface ChangelogEntry {
   at: string;
   /** A short name for the release, when it has a theme. */
   title?: string;
+  titleLang?: string;
   added?: ChangeItem[];
   changed?: ChangeItem[];
   fixed?: ChangeItem[];

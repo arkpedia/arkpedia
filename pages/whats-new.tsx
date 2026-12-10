@@ -3,7 +3,8 @@ import Link from 'next/link';
 import PageMeta from '@/components/layout/PageMeta';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
-import { CHANGELOG, type ChangelogEntry, type ChangeItem } from '@/lib/changelog/entries';
+import type { ChangelogEntry, ChangeItem } from '@/lib/changelog/entries';
+import { CHANGELOG_KINDS, localizedChangelog } from '@/lib/changelog/strings';
 import { markChangelogSeen } from '@/lib/changelog/seen';
 import { formatInstant } from '@/components/ui/LocalTime';
 import { groupChangelogDays } from '@/lib/changelog/group';
@@ -20,13 +21,11 @@ import { announcementLanguageQuery } from '@/lib/site-updates/translations';
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
    the page it is about. Opening it clears the dot on the nav's What's new. */
 
-const KINDS = ['added', 'changed', 'fixed'] as const;
-
 function Item({ item }: { item: ChangeItem }) {
   return (
     <li>
       {item.href
-        ? <Link prefetch={false} href={canonicalPublicHref(item.href)} className="changelog-item-title">{item.title}<span className="changelog-go" aria-hidden="true"> →</span></Link>
+        ? <Link prefetch={false} href={canonicalPublicHref(item.href)} className="changelog-item-title" lang={item.titleLang}>{item.title}<span className="changelog-go" aria-hidden="true"> →</span></Link>
         : <span className="changelog-item-title" lang={item.titleLang}>{item.title}</span>}
       {item.detail && <span className="changelog-item-detail reading-copy" lang={item.detailLang}><SiteUpdateText text={item.detail} /></span>}
     </li>
@@ -37,7 +36,7 @@ export default function ChangelogPage() {
   // UTC on the server and first client render, then group and label in the same local zone.
   const t = useSiteText(SITE_UPDATES_TEXT);
   const [timeZone, setTimeZone] = useState('UTC');
-  const { lang, preview } = useContext(SiteTextContext);
+  const { lang, preview, pack } = useContext(SiteTextContext);
   const query = announcementLanguageQuery(lang, preview);
   const [updates, setUpdates] = useState<{ query: string; rows: SiteUpdate[] } | null>(null);
   const discovery = usePageDiscovery();
@@ -60,7 +59,7 @@ export default function ChangelogPage() {
     function isListed(item: ChangeItem) {
       return !item.href || pageIsDisclosed(item.href, discovery);
     }
-    const entries = CHANGELOG.map(entry => ({
+    const entries = localizedChangelog(lang, pack).map(entry => ({
       ...entry,
       added: entry.added?.filter(isListed),
       changed: entry.changed?.filter(isListed),
@@ -71,7 +70,7 @@ export default function ChangelogPage() {
       changed: [{ title: update.title, detail: update.body, titleLang: update.titleLang, detailLang: update.bodyLang }],
     }));
     return groupChangelogDays([...entries, ...announcements], timeZone);
-  }, [discovery, query, timeZone, updates]);
+  }, [discovery, lang, pack, query, timeZone, updates]);
   return (
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/changelog" />
@@ -81,9 +80,9 @@ export default function ChangelogPage() {
         {days.map((entry) => (
           <section key={entry.day} className="op-section changelog-entry" aria-labelledby={`changes-${entry.day}`}>
             {/* When it reached the site, in the reader's own time zone. */}
-            <h2 id={`changes-${entry.day}`}><time dateTime={entry.at} title={formatInstant(entry.at, 'minute', timeZone)}>{formatInstant(entry.at, 'day', timeZone)}</time>{entry.title && <span className="hint changelog-title">{entry.title}</span>}</h2>
+            <h2 id={`changes-${entry.day}`}><time dateTime={entry.at} title={formatInstant(entry.at, 'minute', timeZone)}>{formatInstant(entry.at, 'day', timeZone)}</time>{entry.title && <span className="hint changelog-title" lang={entry.titleLang}>{entry.title}</span>}</h2>
             <div className="changelog-groups">
-            {KINDS.map((kind) => entry[kind]?.length ? (
+            {CHANGELOG_KINDS.map((kind) => entry[kind]?.length ? (
               <div key={kind} className={`changelog-group is-${kind}`}>
                 <h3>{t(`kind.${kind}`)}</h3>
                 <ul>{entry[kind]!.map((item, index) => <Item key={`${item.title}-${index}`} item={item} />)}</ul>
