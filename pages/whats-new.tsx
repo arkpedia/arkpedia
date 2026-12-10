@@ -1,7 +1,7 @@
 import { siteTablesStaticProps } from '@/lib/content/server';
 import Link from 'next/link';
 import PageMeta from '@/components/layout/PageMeta';
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import { CHANGELOG, type ChangelogEntry, type ChangeItem } from '@/lib/changelog/entries';
 import { markChangelogSeen } from '@/lib/changelog/seen';
@@ -13,7 +13,8 @@ import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import type { SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateText from '@/components/site-updates/SiteUpdateText';
 import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { announcementLanguageQuery } from '@/lib/site-updates/translations';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
@@ -26,8 +27,8 @@ function Item({ item }: { item: ChangeItem }) {
     <li>
       {item.href
         ? <Link prefetch={false} href={canonicalPublicHref(item.href)} className="changelog-item-title">{item.title}<span className="changelog-go" aria-hidden="true"> →</span></Link>
-        : <span className="changelog-item-title">{item.title}</span>}
-      {item.detail && <span className="changelog-item-detail reading-copy"><SiteUpdateText text={item.detail} /></span>}
+        : <span className="changelog-item-title" lang={item.titleLang}>{item.title}</span>}
+      {item.detail && <span className="changelog-item-detail reading-copy" lang={item.detailLang}><SiteUpdateText text={item.detail} /></span>}
     </li>
   );
 }
@@ -36,19 +37,25 @@ export default function ChangelogPage() {
   // UTC on the server and first client render, then group and label in the same local zone.
   const t = useSiteText(SITE_UPDATES_TEXT);
   const [timeZone, setTimeZone] = useState('UTC');
-  const [updates, setUpdates] = useState<SiteUpdate[]>([]);
+  const { lang, preview } = useContext(SiteTextContext);
+  const query = announcementLanguageQuery(lang, preview);
+  const [updates, setUpdates] = useState<{ query: string; rows: SiteUpdate[] } | null>(null);
   const discovery = usePageDiscovery();
   useEffect(() => {
     setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
     markChangelogSeen();
+  }, []);
+  useEffect(() => {
     const controller = new AbortController();
-    void fetch('/api/site-updates', { signal: controller.signal }).then(async response => {
+    const options = { signal: controller.signal };
+    const response = query ? fetch(`/api/site-updates?${query}`, options) : fetch('/api/site-updates', options);
+    void response.then(async response => {
       if (!response.ok) return;
       const published: unknown = await response.json();
-      if (!controller.signal.aborted && Array.isArray(published)) setUpdates(published);
+      if (!controller.signal.aborted && Array.isArray(published)) setUpdates({ query, rows: published });
     }).catch(() => { /* The built-in changelog stays available. */ });
     return () => controller.abort();
-  }, []);
+  }, [query]);
   const days = useMemo(() => {
     function isListed(item: ChangeItem) {
       return !item.href || pageIsDisclosed(item.href, discovery);
@@ -59,12 +66,12 @@ export default function ChangelogPage() {
       changed: entry.changed?.filter(isListed),
       fixed: entry.fixed?.filter(isListed),
     })).filter(entry => entry.added?.length || entry.changed?.length || entry.fixed?.length);
-    const announcements = updates.map((update): ChangelogEntry => ({
+    const announcements = (updates?.query === query ? updates.rows : []).map((update): ChangelogEntry => ({
       at: new Date(update.publishedAt).toISOString(),
-      changed: [{ title: update.title, detail: update.body }],
+      changed: [{ title: update.title, detail: update.body, titleLang: update.titleLang, detailLang: update.bodyLang }],
     }));
     return groupChangelogDays([...entries, ...announcements], timeZone);
-  }, [discovery, timeZone, updates]);
+  }, [discovery, query, timeZone, updates]);
   return (
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/changelog" />

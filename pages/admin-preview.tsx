@@ -11,6 +11,8 @@ import type { SponsorArtwork, SponsorCampaign } from '@/lib/sponsors/campaigns';
 import type { RotationPlans, RotationSlot, RotationTurn } from '@/lib/sponsors/rotation';
 import type { CampaignRevision } from '@/lib/dashboard/campaignStore';
 import type { UpdateContent, UpdateDraft } from '@/lib/site-updates/types';
+import { announcementEdits, announcementLines, isAnnouncementLanguage } from '@/lib/site-updates/translations';
+import type { ContentTranslation } from '@/lib/i18n/guideText';
 import { dashboardEnv } from '@/lib/dashboard/access';
 import { guideFields, guideOperator, guideRoster, type GuideDocument, type GuideField, type GuideRosterRow, type GuideValue } from '@/lib/dashboard/operatorGuide';
 import { operatorHref } from '@/lib/operators/operatorHref';
@@ -184,6 +186,7 @@ function createSampleRequest(): typeof fetch {
   );
   let polls: PollSettings[] = defaultPollSettings();
   const guides = new Map<string, GuideDocument>();
+  const announcementTranslations = new Map<string, ContentTranslation[]>();
   let roster: GuideRosterRow[] | null = null;
   // Stream-safe verdicts kept in this tab only: the Music tab's sample (no database here).
   const musicEdits = new Map<string, StreamSafeEdit>();
@@ -503,6 +506,22 @@ function createSampleRequest(): typeof fetch {
     if (url.pathname === '/api/dashboard/site-updates') {
       if (init?.method === 'POST') {
         const command = JSON.parse(String(init.body)) as { action: string; id: string | null; revision: number; content: UpdateContent };
+        if (command.action === 'translate') {
+          const { id, revision, language, edits } = JSON.parse(String(init.body));
+          const update = drafts.find(draft => draft.id === id && draft.publishedAt !== null);
+          if (!update || update.revision !== revision || !isAnnouncementLanguage(language)) return Response.json({ error: 'Choose a published announcement and language.' }, { status: 409 });
+          const changes = announcementEdits(id, update, edits);
+          if (!changes) return Response.json({ error: 'Check the translated fields and their lengths.' }, { status: 400 });
+          const key = `${id}:${language}`;
+          const rows = new Map((announcementTranslations.get(key) ?? []).map(row => [row.key, row]));
+          for (const change of changes) {
+            if (change.value === null) rows.delete(change.key);
+            else rows.set(change.key, { ...change, value: change.value });
+          }
+          const saved = [...rows.values()];
+          announcementTranslations.set(key, saved);
+          return Response.json({ lines: announcementLines(update, saved) });
+        }
         if (command.action === 'delete' && command.id) {
           const idx = drafts.findIndex(d => d.id === command.id && d.revision === command.revision && d.publishedAt === null);
           if (idx === -1) return Response.json({ error: 'This draft changed.' }, { status: 409 });
@@ -526,7 +545,13 @@ function createSampleRequest(): typeof fetch {
         return Response.json(next);
       }
       const id = url.searchParams.get('id');
-      return id ? Response.json(drafts.find(draft => draft.id === id) ?? null)
+      const language = url.searchParams.get('language');
+      const draft = drafts.find(row => row.id === id);
+      if (language !== null) {
+        if (draft?.publishedAt == null || !isAnnouncementLanguage(language)) return Response.json({ error: 'Published announcement or language not found.' }, { status: 404 });
+        return Response.json({ lines: announcementLines(draft, announcementTranslations.get(`${id}:${language}`) ?? []) });
+      }
+      return id ? Response.json(draft ?? null)
         : Response.json(drafts.map(({ id, title, publishedAt }) => ({ id, title, publishedAt })));
     }
     if (url.pathname === '/api/dashboard/campaigns') {

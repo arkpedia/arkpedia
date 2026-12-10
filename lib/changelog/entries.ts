@@ -17,6 +17,8 @@ export interface ChangeItem {
   title: string;
   /** One short sentence of what it means for the reader, when the title needs it. */
   detail?: string;
+  titleLang?: string;
+  detailLang?: string;
   /** A page on the site the change is about: the title links to it. */
   href?: string;
 }
