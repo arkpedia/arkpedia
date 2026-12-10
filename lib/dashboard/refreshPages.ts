@@ -74,6 +74,7 @@ export function normalizeRefreshPath(raw: string): string | null {
   if (!normalized || normalized.includes('//')) return null;
 
   const segments = normalized === '/' ? [] : normalized.slice(1).split('/');
+  const decodedSegments: string[] = [];
   for (const segment of segments) {
     if (!segment) return null;
     let decoded: string;
@@ -82,12 +83,20 @@ export function normalizeRefreshPath(raw: string): string | null {
     } catch {
       return null;
     }
-    if (!decoded || decoded === '.' || decoded === '..' || decoded.includes('/') || decoded.includes('\\')) {
+    if (
+      !decoded
+      || decoded === '.'
+      || decoded === '..'
+      || decoded.includes('/')
+      || decoded.includes('\\')
+      || /[\u0000-\u001f\u007f]/.test(decoded)
+    ) {
       return null;
     }
+    decodedSegments.push(decoded);
   }
 
-  if (segments.length > 0 && FORBIDDEN_PREFIXES.has(segments[0].toLowerCase())) {
+  if (decodedSegments.length > 0 && FORBIDDEN_PREFIXES.has(decodedSegments[0].toLowerCase())) {
     return null;
   }
 

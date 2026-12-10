@@ -55,6 +55,11 @@ test('normalizeRefreshPath accepts valid public routes and rejects unsafe or int
     '/admin-preview',
     '/_next/static/chunk.js',
     '/API/health',
+    '/%61pi/dashboard/maintenance',
+    '/%64ashboard/videos',
+    '/%61dmin-preview',
+    '/%5fnext/data/foo',
+    '/operators/%00test',
     '/operators/bad%ZZ',
     '/operators/has space',
   ]) {
