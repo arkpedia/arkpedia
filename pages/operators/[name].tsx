@@ -1234,7 +1234,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   <section className="op-section" aria-label={text('summons.title')}>
                     <details className={pageStyles.mechanics}>
                       <summary>{text('summons.title')}</summary>
-                      <OperatorSummons key={operator.name} summons={summons} />
+                      <OperatorSummons key={operator.name} summons={summons} recordText={recordText} />
                     </details>
                   </section>
                 )}

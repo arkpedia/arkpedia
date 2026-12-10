@@ -1,6 +1,6 @@
 /**
  * Operators' record text in the words the JP, KR and CN game clients print: skills, talents,
- * the trait, potentials, base skills and modules.
+ * the trait, potentials, base skills, modules and summon names and descriptions.
  *
  * arkpedia-data's `official-record-text` import stage writes data/official-record-text.json,
  * pairing every item with the record by game id and writing a client's text only where its
@@ -31,6 +31,8 @@ export interface ModuleStageText { effects: { kind: ModuleEffectKind; name?: str
 export interface RecordTextTerm { name: string; description: string; enemies?: string }
 
 /** One operator's text in one language, as the import stage writes it. Every part is optional. */
+export interface SummonRecordText { name?: string; description?: string }
+
 export interface OperatorRecordText {
   id: string;
   skills?: ({ name?: string; levels: string[] } | null)[];
@@ -39,6 +41,8 @@ export interface OperatorRecordText {
   potentials?: (string | null)[];
   baseSkills?: Record<string, { name: string; description: string }>;
   modules?: Record<string, { name?: string; missions?: string[]; stages?: (ModuleStageText | null)[] }>;
+  /** Display text by concrete token id. No summon mechanics travel in this pack. */
+  summons?: Record<string, SummonRecordText>;
   /** Where the client's text links a term, by the string's place (`skills/0/levels/3`): one
    *  `start:length:term id` per link, space apart, in UTF-16 units. */
   links?: Record<string, string>;
@@ -113,6 +117,9 @@ function isOperatorText(value: unknown): value is OperatorRecordText {
   return plain(value) && typeof value.id === 'string' && list(value.skills) && list(value.talents) && list(value.potentials)
     && (value.trait === undefined || typeof value.trait === 'string' || plain(value.trait))
     && (value.baseSkills === undefined || plain(value.baseSkills)) && (value.modules === undefined || plain(value.modules))
+    && (value.summons === undefined || plain(value.summons) && Object.entries(value.summons).every(([id, token]) =>
+      !!recordTextId(id) && plain(token) && (token.name === undefined || typeof token.name === 'string')
+        && (token.description === undefined || typeof token.description === 'string')))
     && (value.links === undefined || plain(value.links)) && (value.terms === undefined || plain(value.terms));
 }
 
