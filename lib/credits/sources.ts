@@ -29,6 +29,7 @@ export const CREDIT_GROUPS: CreditGroup[] = [
       { name: 'AN-EN-Tags', links: ['https://puppiizsunniiz.github.io/AN-EN-Tags'] },
       { name: 'ArknightsGameResource', links: ['https://github.com/yuanyan3060/ArknightsGameResource'] },
       { name: 'ArknightsResource', links: ['https://github.com/fexli/ArknightsResource'] },
+      { name: 'EndfieldData', links: ['https://github.com/rmxlinux/EndfieldData'] },
       { name: 'Arknights Wiki', links: ['https://arknights.wiki.gg'] },
       { name: 'PRTS Wiki', links: ['https://prts.wiki'] },
       { name: 'Closure Wiki', links: ['https://closure.wiki'] },
