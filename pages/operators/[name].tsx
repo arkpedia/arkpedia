@@ -241,13 +241,14 @@ function sumCostGroups(groups: (CostGroup | null | undefined)[]): CostGroup {
 
 function CostRow({ cost, order, promotion = false }: { cost: CostGroup | null | undefined; order: readonly string[]; promotion?: boolean }) {
   const text = useSiteText(OPERATOR_TEXT);
+  const { itemName } = useOfficialRecordNames();
   if (!cost || cost.length === 0) return <p className="hint">{text('costs.none')}</p>;
   const sorted = sortMaterials(cost, order);
   const renderItem = (item: CostGroup[number], index: number) => {
     const iconPath = getMaterialIconPath(item.name);
     return (
-      <span key={`${item.name}-${index}`} className="op-cost-item" title={item.name}>
-        {iconPath && <Image src={iconPath} alt={item.name} width={36} height={36} />}
+      <span key={`${item.name}-${index}`} className="op-cost-item" title={itemName(item.name)}>
+        {iconPath && <Image src={iconPath} alt={itemName(item.name)} width={36} height={36} />}
         <b>×{item.quantity}</b>
       </span>
     );

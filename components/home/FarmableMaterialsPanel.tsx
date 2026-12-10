@@ -3,6 +3,7 @@ import { activeEventFarming } from '@/lib/farming/eventFarming';
 import type { FarmingMaterial } from '@/lib/farming/farmingTypes';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from './strings';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /** More than one active event may offer the same material. */
 function farmLocationLabel(material: FarmingMaterial): string {
@@ -18,6 +19,7 @@ export default function FarmableMaterialsPanel({
   canFarmEventCurrency: boolean;
 }) {
   const t = useSiteText(HOME_TEXT);
+  const { itemName } = useOfficialRecordNames();
   const materials = activeEventFarming(allMaterials, now);
   if (materials.length === 0) {
     return (
@@ -32,11 +34,11 @@ export default function FarmableMaterialsPanel({
       <h2 className="section-title">{t('farmable.title')}</h2>
       <div className="front-materials-grid">
         {materials.map((m) => (
-          <div className="front-material-item" key={m.name} title={m.name}>
+          <div className="front-material-item" key={m.name} title={itemName(m.name)}>
             {/* Twice the box. These icons are the ringed art, so the material
                 itself occupies only the middle ~two thirds of the frame -- asking
                 for exactly 40px left the object rendered at about 26. */}
-            <Image src={m.icon} alt={m.name} width={80} height={80} quality={85} style={{ width: 40, height: 40 }} />
+            <Image src={m.icon} alt={itemName(m.name)} width={80} height={80} quality={85} style={{ width: 40, height: 40 }} />
             <span>{farmLocationLabel(m)}</span>
           </div>
         ))}

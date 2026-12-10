@@ -17,6 +17,8 @@ import { slot, withSlots } from '@/components/pulls/withSlots';
 const LEGEND = ['eventActive', 'efficient', 'focused', 'alternative'] as const;
 import { FarmingMaterial, FarmingStage, FarmingTier } from '@/lib/farming/farmingTypes';
 import { useReleaseTable } from '@/lib/content/context';
+import ItemName from '@/components/content/ItemName';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { getFarmingWindows } from '@/lib/schedule/materialCountdown';
 import { resolveEventStoreCountdown, resolveMaterialCountdowns, type FarmingWindows, type MaterialCountdown } from '@/lib/schedule/countdownWindows';
 
@@ -143,10 +145,11 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
 }
 
 function MaterialTile({ material, stages, sources }: { material: FarmingMaterial; stages: FarmingStage[]; sources: FarmingSources }) {
+  const shown = useOfficialRecordNames().itemName(material.name);
   return (
-    <div className="farming-tile farming-tile-open" title={material.name}>
-      <Image src={material.icon} alt={material.name} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} style={{ width: 44, height: 44 }} />
-      <p className="farming-material-name-open">{material.name}</p>
+    <div className="farming-tile farming-tile-open" title={shown}>
+      <Image src={material.icon} alt={shown} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} style={{ width: 44, height: 44 }} />
+      <p className="farming-material-name-open"><ItemName name={material.name} /></p>
       <div className="farming-stage-chips">
         {stages.map((s, i) => (
           <span key={i} className="farming-stage-wrap">

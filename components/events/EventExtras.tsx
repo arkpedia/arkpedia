@@ -13,6 +13,7 @@ import { packCosmeticPreview, type CosmeticEventExtras, type CosmeticPack, type 
 import { withNodes } from '@/lib/i18n/messageNodes';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 export { packDay } from '@/lib/events/packDay';
 const PackArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
 const EventDormPreview = dynamic(() => import('./EventDormPreview'), { ssr: false });
@@ -33,12 +34,13 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
   const [opened, setOpened] = useState<{ image: string; name: string } | null>(null);
   const text = useSiteText(EVENT_TEXT);
   const locale = useSiteLocale();
+  const { rewardName } = useOfficialRecordNames();
   const copy = (pack: CosmeticPack, source: string) => <>
     {pack.imagePath && pack.artworkLayout !== 'promo' && <Image className="event-pack-card-image" src={pack.imagePath} alt="" width={112} height={84} />}
     <span className="event-pack-card-copy">
       <span className="event-pack-card-name">{pack.name}</span>
       {pack.start && <span className="event-pack-window">{packDay(pack.start, locale, { region: pack.region })}{pack.end ? ` – ${packDay(pack.end, locale, { exclusiveEnd: true, region: pack.region })}` : ''}</span>}
-      <span className="event-pack-preview">{pack.contents.slice(0, 2).map(item => `${item.name} ×${item.count.toLocaleString('en-US')}`).join(' · ')}</span>
+      <span className="event-pack-preview">{pack.contents.slice(0, 2).map(item => `${rewardName(item.name)} ×${item.count.toLocaleString('en-US')}`).join(' · ')}</span>
       <span className="event-pack-more">{(pack.cosmeticPreview ?? packCosmeticPreview(pack.name, source, pack.contents)) ? text('packs.viewPreview') : text('packs.view')}</span>
     </span>
   </>;

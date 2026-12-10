@@ -24,17 +24,19 @@ import Rarity, { rarityLevel } from "@/components/ui/Rarity";
 import { LazyOperatorPreview } from "@/components/operators/LazyOperatorPreview";
 import type { OperatorPreviewItem } from "@/components/operators/OperatorPreview";
 import { usePlannerText } from "./usePlannerText";
+import { useOfficialRecordNames } from "@/lib/i18n/useOfficialRecordNames";
 
 function Materials({ cost, missingShares }: { cost: CostGroup; missingShares?: Map<string, number> }) {
   /* The release's catalogue order, which the page's props carry (usePlannerContent). */
   const { catalogue } = usePlannerContent();
   const { t } = usePlannerText();
+  const { itemName } = useOfficialRecordNames();
   const shown = missingShares ? cost.map(item => ({ ...item, quantity: Math.round(Number(item.quantity) * (missingShares.get(item.name) ?? 0)) })) : cost;
   const items = sortMaterials(shown.filter((c) => Number(c.quantity) > 0), catalogue.order);
   return items.length ? (
     <ul className="simple-materials">
       {items.map((c) => (
-        <li key={c.name} title={c.name} aria-label={t('simple.materialCount', { name: c.name, count: Math.ceil(Number(c.quantity)).toLocaleString() })}>
+        <li key={c.name} title={itemName(c.name)} aria-label={t('simple.materialCount', { name: itemName(c.name), count: Math.ceil(Number(c.quantity)).toLocaleString() })}>
           {c.name === "EXP" ? (
             <MaterialIcon name="Strategic Battle Record" size={42} />
           ) : (

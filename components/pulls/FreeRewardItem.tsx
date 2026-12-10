@@ -6,12 +6,14 @@ import { formatNumber } from '@/lib/pulls/format';
 import type { FreeReward } from '@/lib/pulls/freeRewards';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from './strings';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 export default function FreeRewardItem({ item, icon }: { item: FreeReward['rewards'][number]; icon?: string }) {
   const id = useId();
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(220);
   const text = useSiteText(PULLS_TEXT);
-  const label = text('free.itemCount', { count: formatNumber(item.count), name: item.name });
+  const { rewardName } = useOfficialRecordNames();
+  const label = text('free.itemCount', { count: formatNumber(item.count), name: rewardName(item.name) });
   if (!icon) return <span className="free-reward-no-art">{label}</span>;
   return <>
     <button type="button" className="btn-bare free-reward-item" ref={buttonRef} aria-label={label} aria-describedby={open ? id : undefined}
