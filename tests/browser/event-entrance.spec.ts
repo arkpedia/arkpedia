@@ -96,7 +96,7 @@ async function record(page: Page, frames = false) {
     const router = () => {
       const events = (window as unknown as { next?: { router?: { events?: { on: (name: string, handler: (...args: never[]) => void) => void } } } }).next?.router?.events;
       if (events) {
-        const note = (what: string, url: unknown, why = '') => log.routes.push(`${Math.round(performance.now())} ${what} ${String(url)}${why ? ` (${why})` : ''}`);
+        const note = (what: string, url: unknown, why = '') => log.routes.push(`${Math.round(performance.now())} ${what} ${String(url)}${why ? ` (${why})` : ''} at ${location.pathname}`);
         events.on('routeChangeStart', (url: unknown) => { log.routeStarts.push(performance.now()); note('start', url); });
         events.on('routeChangeError', (error: unknown, url: unknown) => {
           log.routeErrors.push(performance.now());
@@ -104,6 +104,9 @@ async function record(page: Page, frames = false) {
           note('error', url, `${e?.cancelled ? 'cancelled: ' : ''}${e?.message ?? ''}`);
         });
         events.on('routeChangeComplete', (url: unknown) => note('done', url));
+        events.on('beforeHistoryChange', (url: unknown) => note('history', url));
+        events.on('hashChangeStart', (url: unknown) => note('hash start', url));
+        events.on('hashChangeComplete', (url: unknown) => note('hash done', url));
       }
       else setTimeout(router, 20);
     };
@@ -312,6 +315,23 @@ test('missing entrance assets leave a usable event page', async ({ page }) => {
   await expect(page).toHaveURL(/\/events\//); await unlocked(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText("Masses' Travels");
   await expect(page.locator('.event-page-art img')).not.toHaveAttribute('src', /menu.webp/);
+});
+// Next reports a render that a newer one replaced as a cancelled error naming its page, and a
+// slow page's two renders can both be for the event being entered: that must not end the
+// entrance (it did on CI). A navigation that fails outright still does.
+test('a cancelled render of the event keeps its entrance, a failed navigation ends it', async ({ page }) => {
+  await media(page); const link = await open(page); await link.click();
+  await expect(dialog(page)).toBeVisible();
+  const routeError = (cancelled: boolean) => page.evaluate(([cancelled, path]) => {
+    const events = (window as unknown as { next: { router: { events: { emit: (name: string, ...args: unknown[]) => void } } } }).next.router.events;
+    events.emit('routeChangeError', Object.assign(new Error(cancelled ? 'Cancel rendering route' : 'Failed to load'), { cancelled }), path, { shallow: false });
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }, [cancelled, eventPath] as const);
+  await routeError(true);
+  expect((await entranceLog(page)).phases, 'a cancelled render closed the entrance').not.toContain('closed');
+  await expect(dialog(page)).toBeVisible();
+  await routeError(false);
+  await unlocked(page);
 });
 test('Back and a reduced-motion change cancel an active entrance', async ({ page }) => {
   await media(page); const link = await open(page); await link.click();
