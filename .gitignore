@@ -131,6 +131,8 @@ __pycache__/
 /public/official-names-*.json
 # One file per operator and official language (scripts/build/build-official-record-text.ts).
 /public/record-text/
+# One file per operator and official language (scripts/build/build-official-operator-story.ts).
+/public/operator-story/
 # Tables the Worker reads from its static files (scripts/build/ship-tables.mjs).
 /public/_tables/
 /public/_guide-drafts/

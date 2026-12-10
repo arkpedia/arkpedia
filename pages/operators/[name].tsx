@@ -37,6 +37,7 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { useAppearanceName } from '@/components/operators/useAppearanceName';
 import { moduleEffectKind, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
+import { useOperatorStory } from '@/lib/i18n/useOperatorStory';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -490,6 +491,9 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const appearanceName = useAppearanceName();
   // The record's text in the reader's language where the game's own client prints it; English otherwise.
   const recordText = useOperatorRecordText(operator.internalName);
+  // The profile, basic info, physical exam, files and voice lines, the same way.
+  const story = useOperatorStory(operator.internalName);
+  const profile = operator.review?.official ? story.profile(operator.review.official) : null;
   const text = useSiteText(OPERATOR_TEXT);
   const ownName = official.operator(operator.name);
   const ownBranch = official.branch(operator.branch);
@@ -1091,7 +1095,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 <h2>{text('section.overview')}</h2>
                 <TranslationNote region={operator.sourceRegion} credit={operator.translationCredits?.review ?? operator.translationCredits?.trait} text={[operator.review?.official, operator.trait]} />
                 <div>
-                  {operator.review?.official && <p className={pageStyles.review}>{highlightStats(operator.review.official)}</p>}
+                  {profile && <p className={pageStyles.review} lang={profile.lang}>{highlightStats(profile.text)}</p>}
                   {overviewRanges.length > 0 && <div className={pageStyles.range}><OperatorAttackRange key={operator.internalName ?? operator.name} ranges={overviewRanges} /></div>}
                   {traitLines.length > 0 && <p className={pageStyles.trait}><OperatorTraitLines lines={traitLines} highlight /></p>}
                   <div className="op-sticky-meta op-sticky-tag-row">
@@ -1594,13 +1598,17 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     </div>
                   </div>
 
-                {([['record', operator.characterInfo], ['basicInfo', operator.basicInfo], ['physical', operator.physicalExam]] as const)
-                  .map(([label, block]) => block && (
+                {/* Basic info and the physical exam in the reader's client's words where every row
+                    paired (useOperatorStory); the record's English labels stay the keys. */}
+                {([['record', operator.characterInfo && Object.entries(operator.characterInfo).map(([key, value]) => ({ key, label: key, value, lang: undefined }))],
+                  ['basicInfo', operator.basicInfo && story.info('basicInfo', operator.basicInfo)],
+                  ['physical', operator.physicalExam && story.info('physicalExam', operator.physicalExam)]] as const)
+                  .map(([label, rows]) => rows && (
                     <div key={label} className="op-char-info-block">
                       <h3>{text(`profile.${label}`)}</h3>
-                      {Object.entries(block).map(([k, v]) => (
-                        <p key={k} className={k === 'Auto Recovery' ? 'op-char-info-highlight' : undefined}>
-                          <b>{k}:</b> {v}
+                      {rows.map(row => (
+                        <p key={row.key} lang={row.lang} className={row.key === 'Auto Recovery' ? 'op-char-info-highlight' : undefined}>
+                          <b>{row.label}:</b> {row.value}
                         </p>
                       ))}
                     </div>
@@ -1610,13 +1618,13 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
             {operator.files?.length ? (
               <div id="operator-files" data-operator-section="files" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <OperatorFilesPanel key={`files-${operator.name}`} files={operator.files} />
+                <OperatorFilesPanel key={`files-${operator.name}`} files={operator.files} story={story} />
               </div>
             ) : null}
 
             {voiceData?.lines.length ? (
               <div id="operator-voiceLines" data-operator-section="voiceLines" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <OperatorVoiceLines key={`voices-${operator.internalName}`} data={voiceData} packRequest={voicePackRequest} />
+                <OperatorVoiceLines key={`voices-${operator.internalName}`} data={voiceData} packRequest={voicePackRequest} story={story} />
               </div>
             ) : null}
 
