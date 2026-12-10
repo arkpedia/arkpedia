@@ -184,7 +184,6 @@
   "home:ticker.annihilation": "剿滅作戰將在 {time} 後結束",
   "home:ticker.sss": "保全派駐將在 {time} 後結束",
   "home:ticker.sssSeason": "保全派駐賽季將在 {time} 後結束",
-  "home:ticker.chips": "{classes} 現已開放！",
   "home:ticker.days": "{count, plural, other {#天}}",
   "home:ticker.hours": "{count, plural, other {#小時}}",
   "home:ticker.minutes": "{count, plural, other {#分鐘}}",

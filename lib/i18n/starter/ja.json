@@ -184,7 +184,6 @@
   "home:ticker.annihilation": "殲滅作戦の終了まであと {time}",
   "home:ticker.sss": "保全駐在の終了まであと {time}",
   "home:ticker.sssSeason": "保全駐在シーズンの終了まであと {time}",
-  "home:ticker.chips": "{classes} が現在開放中！",
   "home:ticker.days": "{count, plural, other {#日}}",
   "home:ticker.hours": "{count, plural, other {#時間}}",
   "home:ticker.minutes": "{count, plural, other {#分}}",

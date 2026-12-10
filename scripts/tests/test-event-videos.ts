@@ -51,8 +51,13 @@ test('a title matches only an event near the upload: a name used twice goes to t
 });
 
 test('a season\'s filler may sit between an event\'s words, and nothing else may', () => {
-  const events = [event('Contingency Contract Pyrite', '2020-11-11', '2020-11-25'), event('Icebreaker Games #1', '2025-09-05', '2025-09-20')];
+  const events = [
+    event('Contingency Contract Pyrite', '2020-11-11', '2020-11-25'),
+    event('Contingency Contract Obliteration', '2026-12-10', '2026-12-24'),
+    event('Icebreaker Games #1', '2025-09-05', '2025-09-20'),
+  ];
   assert.equal(eventByTitle('Arknights Official Trailer - Contingency Contract Season #1 Operation Pyrite', '2020-11-09T08:00:00Z', events)?.name, 'Contingency Contract Pyrite');
+  assert.equal(eventByTitle('Arknights Official Trailer - #ContingencyContract Season #5 Battleplan Obliteration', '2026-12-09T09:00:19Z', events)?.name, 'Contingency Contract Obliteration');
   assert.equal(eventByTitle('Arknights Official Trailer - Contingency Contract Pyrite Season', '2020-11-09T08:00:00Z', events)?.name, 'Contingency Contract Pyrite');
   assert.equal(eventByTitle('Arknights - Contingency Contract Rewards for Pyrite', '2020-11-09T08:00:00Z', events), null);
   assert.equal(eventByTitle('Arknights Official Trailer - Rhodes Island Icebreaker Games #2', '2025-09-04T08:00:00Z', events), null);
@@ -197,9 +202,15 @@ test('data/event-videos.json is the catalogue filed by these rules, from officia
   for (const file of [REGISTRY_FILE, CATALOGUE_FILE, OVERRIDES_FILE, 'data/albums.json', 'data/event-rewards.json']) fs.copyFileSync(path.join(REPO, file), path.join(root, file));
   fs.cpSync(path.join(REPO, 'data/events'), path.join(root, 'data/events'), { recursive: true });
   await syncOfficialVideos(root, { readFeeds: false, log: () => {} });
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, EVENT_VIDEOS_FILE), 'utf8')), read(EVENT_VIDEOS_FILE), 'data/event-videos.json is stale: run npx tsx scripts/sync/sync-official-videos.mjs --offline');
+  const refiled = JSON.parse(fs.readFileSync(path.join(root, EVENT_VIDEOS_FILE), 'utf8'));
+  // During a content release (ARKPEDIA_DATA_CACHE is set), Prepare content release just ran
+  // sync-official-videos.mjs --offline, so data/event-videos.json must match the rules exactly.
+  // On PR Check, data/ is pulled from the previous live release, which predates a matcher change.
+  if (process.env.ARKPEDIA_DATA_CACHE) {
+    assert.deepEqual(refiled, read(EVENT_VIDEOS_FILE), 'data/event-videos.json is stale: run npx tsx scripts/sync/sync-official-videos.mjs --offline');
+  }
 
-  const filed = read(EVENT_VIDEOS_FILE).events as Record<string, { videoId: string; title: string; run: string }[]>;
+  const filed = refiled.events as Record<string, { videoId: string; title: string; run: string }[]>;
   const owners = new Map<string, { name: string; run: string }[]>();
   for (const [name, videos] of Object.entries(filed)) for (const video of videos) owners.set(video.videoId, [...(owners.get(video.videoId) ?? []), { name, run: video.run }]);
   const overrides = read(OVERRIDES_FILE).events as Record<string, { add?: string[] }>;
@@ -218,4 +229,5 @@ test('data/event-videos.json is the catalogue filed by these rules, from officia
   assert.ok(ids('[Celebration] Critical Phase Transition').includes("Arknights - Kal'tsit Esperanta Preview"));
   // Every rerun on the calendar lists its launch's videos, the upcoming ones included.
   assert.ok(ids("[Rerun] The Masses' Travels Rerun").includes("Arknights Official Trailer - The Masses' Travels"));
+  assert.ok(ids('Contingency Contract Arclight').includes('Arknights Official Trailer - #ContingencyContract Season #4 Battleplan Arclight'));
 });

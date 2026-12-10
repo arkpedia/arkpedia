@@ -17,9 +17,10 @@ import {
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
 import type { DormSceneData } from './Dorm3DStage';
+import DormPreviewBox from './DormPreviewBox';
 
 const ChibiCanvas = dynamic(() => import('@/components/operators/ChibiCanvas'), { ssr: false });
-const Dorm3DStage = dynamic(() => import('./Dorm3DStage'), { ssr: false });
+const Dorm3DStage = dynamic(() => import('./Dorm3DStage'), { ssr: false, loading: () => <DormPreviewBox /> });
 const DORM_THEMES = new Set<string>(dormScenesConfig.themes);
 
 type HotspotAction = 'sit' | 'sleep' | 'inspect';
@@ -187,6 +188,9 @@ export default function EventDormPreview({
   const contentUrl = useContentUrl();
   const [inView, setInView] = useState(false);
   const [scene3d, setScene3d] = useState<DormSceneData | null>(null);
+  // Once this browser could not draw the 3D room, keep the flat preview: loading the
+  // scene again would swap the room in and out under the reader.
+  const [scene3dUnavailable, setScene3dUnavailable] = useState(false);
   const [showChibis, setShowChibis] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [activeNote, setActiveNote] = useState<string | null>(null);
@@ -195,7 +199,7 @@ export default function EventDormPreview({
   // When a 3D dorm scene has been extracted for this themeId, load it from R2 once scrolled near.
   useEffect(() => {
     setScene3d(null);
-    if (!themeId || !inView || !DORM_THEMES.has(themeId)) return;
+    if (!themeId || !inView || scene3dUnavailable || !DORM_THEMES.has(themeId)) return;
     const abort = new AbortController();
     const url = contentUrl(`${dormScenesConfig.baseUrl}dorm-scenes/${encodeURIComponent(themeId)}/scene.json`);
     fetchAsset(url, { signal: abort.signal })
@@ -207,7 +211,7 @@ export default function EventDormPreview({
       })
       .catch(() => { /* Fall back cleanly to shop-art preview when no 3D scene exists. */ });
     return () => abort.abort();
-  }, [themeId, inView, contentUrl]);
+  }, [themeId, inView, scene3dUnavailable, contentUrl]);
 
   const visibleChibis = useMemo(() => chibis.slice(0, MAX_DORM_CHIBIS), [chibis]);
   const hotspots = useMemo(() => buildDormHotspots(pieces), [pieces]);
@@ -218,7 +222,10 @@ export default function EventDormPreview({
   const markChibiFailed = useCallback((name: string) => {
     setFailedChibis((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
   }, []);
-  const handleSceneUnavailable = useCallback(() => setScene3d(null), []);
+  const handleSceneUnavailable = useCallback(() => {
+    setScene3dUnavailable(true);
+    setScene3d(null);
+  }, []);
 
   useEffect(() => {
     setActors(initialActors(visibleChibis));
