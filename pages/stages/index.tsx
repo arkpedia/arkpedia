@@ -16,7 +16,7 @@ import { StageModeCard } from '@/lib/stages/stageTypes';
 import { STAGES_TEXT } from '@/components/stages/strings';
 import { useStageText } from '@/components/stages/useStageText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 
 /**
  * Terminal: what is open right now, and the two modes that are always open.
@@ -41,7 +41,7 @@ function daysLeft(end: number, from: number): number {
 }
 
 export default function TerminalPage({ candidates: globalCandidates, latestIs, latestRa, isThemes, raSeasons, now }: Props) {
-  const officialNames = useOfficialRecordNames();
+  const contentName = useOfficialContentNames();
   const t = useSiteText(STAGES_TEXT);
   const { server, schedule } = useRegionalTime();
   const candidates = useMemo(() => regionalCards(globalCandidates, schedule, server), [globalCandidates, schedule, server]);
@@ -105,7 +105,7 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
                         {card.ministory && <MinistoryMark />}
                       </span>
                       <span className="terminal-row-text">
-                        <span className="terminal-row-name">{officialNames.eventName(card.name)}</span>
+                        <span className="terminal-row-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
                         <span className="terminal-row-meta">
                           {t('count.stage', { count: card.count })}
                         </span>
@@ -149,7 +149,7 @@ function ended(end: number, server: GameServer): string {
 
 /** The event the board leads with, the way the game leads with it: its art, big. */
 function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live: boolean }) {
-  const officialNames = useOfficialRecordNames();
+  const contentName = useOfficialContentNames();
   const t = useSiteText(STAGES_TEXT);
   const { server } = useRegionalTime();
   return (
@@ -164,7 +164,7 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
         <span className="terminal-lead-kind">
           {card.label ? t(live ? 'home.leadOpenCoded' : 'home.leadRecentCoded', { code: card.label }) : t(live ? 'home.leadOpen' : 'home.leadRecent')}
         </span>
-        <span className="terminal-lead-name">{officialNames.eventName(card.name)}</span>
+        <span className="terminal-lead-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
         <span className="terminal-lead-meta">
           {t('count.stage', { count: card.count })}
           {card.end
@@ -179,7 +179,7 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
 /** One permanent mode: its newest season, and the way into all of them. `kind` is the
  *  mode's content kind, `noun` what its seasons are called. */
 function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: string; count: number; noun: 'theme' | 'season' }) {
-  const officialNames = useOfficialRecordNames();
+  const contentName = useOfficialContentNames();
   const words = useStageText();
   const { t } = words;
   return (
@@ -191,7 +191,7 @@ function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: str
       </span>
       <span className="terminal-mode-text">
         <span className="terminal-mode-kind">{words.mode(kind)}</span>
-        <span className="terminal-mode-name">{officialNames.eventName(card.name)}</span>
+        <span className="terminal-mode-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
         <span className="terminal-mode-meta">{t('home.modeMeta', { count: t(`count.${noun}`, { count }), stages: t('count.stage', { count: card.count }) })}</span>
       </span>
     </Link>

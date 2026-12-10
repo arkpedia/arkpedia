@@ -15,6 +15,8 @@ import { withSlots, slot } from '@/components/pulls/withSlots';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { canonicalUrl } from '@/lib/seo/site';
 import StageDetailPanel, { type StageDetailData } from '@/components/stages/StageDetailPanel';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 
 interface Props {
   typeCounts: Record<string, number>;
@@ -148,6 +150,11 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
   const [detail, setDetail] = useState<StageDetailData | null>(null);
   const [failed, setFailed] = useState(false);
   const switchFloor = useStageSwitchFloor(detail?.stage.slug ?? null);
+  /* The game's own names for the open stage and its chapter, in the reader's language. */
+  const stageNames = useOfficialEnemyStageNames(true);
+  const contentName = useOfficialContentNames();
+  const officialStage = detail ? stageNames.stage(detail.stage.slug) : null;
+  const shownContent = detail?.stage.content?.id ? contentName(detail.stage.content.id, detail.stage.content.name) : null;
 
   useEffect(() => {
     if (!slug) {
@@ -199,7 +206,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
             {withSlots(t('browse.eyebrow', { stages: slot('stages'), content: slot('content') }), {
               stages: <Link prefetch={false} href="/stages">{t('browse.stages')}</Link>,
               content: detail.stage.content?.id ? (
-                <Link prefetch={false} href={`/stages/content/${detail.stage.content.id}`}>{detail.stage.content.name}</Link>
+                <Link prefetch={false} href={`/stages/content/${detail.stage.content.id}`} lang={shownContent?.lang}>{shownContent?.name ?? detail.stage.content.name}</Link>
               ) : (
                 detail.stage.zone?.name || words.type(detail.stage.stage_type)
               ),
@@ -210,7 +217,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
              the way the list rows do, so a page always says what it is. stageTitle()
              puts a real space between code and name: they used to run together as
              "AD-EX-1Dusty Prop Room" for screen readers and copy/paste. */
-          title={<StageTitle code={detail.stage.code} name={detail.stage.name} fallback={detail.stage.slug} lead="code" />}
+          title={<span lang={officialStage ? stageNames.lang : undefined}><StageTitle code={detail.stage.code} name={officialStage ?? detail.stage.name} fallback={detail.stage.slug} lead="code" /></span>}
         />
       ) : (
         <PageHeader slim eyebrow={<>{withSlots(t('browse.eyebrowAll', { stages: slot('stages') }), { stages: <Link prefetch={false} href="/stages">{t('browse.stages')}</Link> })}</>} title={t('browse.heading')} />
