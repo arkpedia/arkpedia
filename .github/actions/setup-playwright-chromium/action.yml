@@ -14,8 +14,22 @@ runs:
       env:
         CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
       run: |
-        if [ "$CACHE_HIT" = "true" ]; then
-          npx playwright install-deps chromium
-        else
-          npx playwright install --with-deps chromium
-        fi
+        install() {
+          if [ "$CACHE_HIT" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+        }
+        if install; then exit 0; fi
+        # Some hosted runners come up with no Ubuntu archive in apt's sources, only
+        # Microsoft's: apt then finds none of Chromium's font packages ("Unable to locate
+        # package fonts-ipafont-gothic"), and a plain retry on the same runner fails the same
+        # way (2026-12-10, twice). Add the archive for this release (a duplicate of one already
+        # there only warns) and try once more.
+        codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+        echo "::warning::Chromium's packages did not install; adding the Ubuntu archive for $codename and retrying"
+        printf 'Types: deb\nURIs: http://archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n\nTypes: deb\nURIs: http://security.ubuntu.com/ubuntu/\nSuites: %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+          "$codename" "$codename" "$codename" | sudo tee /etc/apt/sources.list.d/ubuntu-archive.sources > /dev/null
+        sudo apt-get update
+        install
