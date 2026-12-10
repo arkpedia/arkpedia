@@ -179,7 +179,9 @@
 .obtain b { color: var(--text); font-weight: 500; }
 .range { float: right; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 0 8px 16px; }
 .range small { color: var(--text-dim); font-size: 11px; }
-.facts { display: flex; flex-direction: column; gap: 12px; }
+/* The profile's faction, tag and trait rows. The margin puts the first record heading (Record)
+   as far below them as each later heading sits below the block before it. */
+.facts { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
 .credits { clear: both; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
 .credits h3 { margin-bottom: 12px; }
 .creditGroups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px 24px; }

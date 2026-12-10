@@ -988,12 +988,12 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
               )}
             </div>
 
-            <OperatorChibi key={operator.name} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
+            <OperatorChibi key={`chibi-${operator.name}`} voiceData={voiceData} appearance={shownAppearance?.label ?? 'Base'} onOpen={() => setRotating(false)} models={chibis[shownAppearance?.label ?? ''] ?? null} label={`${operator.name} — ${shownAppearance?.label ?? ''}`} />
             <div className={pageStyles.artworkCaptionRow}>
               <OperatorArtworkCaption operator={operator.name} appearances={appearances} activeIndex={shownIndex} prices={skinObtainByLabel} />
               {epTrack && <button type="button" className="ghost btn-sm" title={epTrack.title} disabled={music.excludeCopyrighted && hasMusicClaimRisk({ id: epTrack.id, copyright: epTrack.copyright }, music.streamSafe)} onClick={() => music.playFirst(epTrack.id)}>{text('page.playEp')}</button>}
             </div>
-            <OperatorAppearancePicker key={operator.name} operator={operator.name} appearances={appearances} activeIndex={activeIndex}
+            <OperatorAppearancePicker key={`picker-${operator.name}`} operator={operator.name} appearances={appearances} activeIndex={activeIndex}
               onSelect={selectAppearance} onWarm={setWarmIndex} rotating={rotating} onRotationChange={setRotating} />
 
 
@@ -1582,11 +1582,11 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     <div className="op-sticky-meta">
                       {/* A trait that changes starts each promotion on its own line under "Trait:". */}
                       <span>
-                        {text('profile.trait')} {traitLines[0]?.stage && <br />}
+                        <b>{text('profile.trait')}</b> {traitLines[0]?.stage && <br />}
                         {traitLines.length ? <OperatorTraitLines lines={traitLines} highlight={false} /> : '—'}
                       </span>
                       <span>
-                        {text('profile.obtain')} {howToObtainDisplay ?? text('page.unknown')}
+                        <b>{text('profile.obtain')}</b> {howToObtainDisplay ?? text('page.unknown')}
                         {releaseLabel && (
                           <span className="op-release-countdown"> ({releaseLabel})</span>
                         )}

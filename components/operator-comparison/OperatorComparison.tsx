@@ -164,7 +164,7 @@ export default function OperatorComparison({ operators }: { operators: Compariso
                 const unit = seconds ? ` ${text('stat.seconds')}` : '';
                 const reference = baseline && rosterStatValue(baseline, key);
                 return <tr key={key}>
-                  <th scope="row"><span aria-hidden="true"><OperatorGameIcon essential={STAT_ICONS[key]} label={text(`stat.${key}`)} size={16} /></span>{text(`stat.${key}`)}</th>
+                  <th scope="row"><span aria-hidden="true"><OperatorGameIcon src={`/stat-icons/${STAT_ICONS[key]}.webp`} label={text(`stat.${key}`)} size={16} /></span>{text(`stat.${key}`)}</th>
                   {columns.map(operator => <StatCell key={operator.name} value={rosterStatValue(operator, key)}
                     baseline={reference} isBaseline={operator === baseline} unit={unit}
                     preference={preference} showDifferences={showDifferences} />)}

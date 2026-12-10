@@ -253,9 +253,11 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
         <div ref={hold.ref} style={hold.style}>
           <div className="credit-summary-bar" aria-live="polite">
             <p className="hint credit-summary">
-              {list.length
+              {/* With nothing at all to show, the panel below says so: the count (0 · 0) stands here,
+                  as on /skins and /obtain-method, rather than the panel's sentence twice. */}
+              {list.length || !unnamed.length
                 ? text(filtered ? 'credits.summaryMatch' : 'credits.summary', { people: people$(list.length), credits: text('credits.operatorCredits', { count: credited }) })
-                : text(unnamed.length ? `credits.noneMatch.${role}` : `credits.noneMatchFilters.${role}`)}
+                : text(`credits.noneMatch.${role}`)}
             </p>
             {filtered && list.length > 0 && (
               <span className="credit-summary-state">{text('credits.filteredView')}</span>
