@@ -21,7 +21,7 @@ import { COMMON_TEXT } from '@/components/ui/strings';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useOfficialEnemyText } from '@/lib/i18n/useOfficialEnemyText';
+import { useOfficialEnemyRaces, useOfficialEnemyText } from '@/lib/i18n/useOfficialEnemyText';
 
 /**
  * One enemy's whole record, drawn the way the handbook draws it.
@@ -292,12 +292,14 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
      client has them (lib/i18n/officialEnemyText.ts); English otherwise. Display only: what the
      panel reads facts from (Unblockable, the block count, Silence) stays the English record. */
   const names = useOfficialEnemyStageNames(true);
-  const official = useOfficialEnemyText(true);
+  // Only this enemy's small file, and the race names only where it has a race.
+  const official = useOfficialEnemyText(enemy.slug);
+  const races = useOfficialEnemyRaces(!!enemy.race);
   const officialName = names.enemy(enemy.slug);
   const name = officialName ?? enemy.name;
-  const officialRace = official.race(enemy.race);
-  const officialDescription = enemy.flavour_text ? official.description(enemy.slug) : null;
-  const officialLines = official.abilities(enemy.slug, enemy.abilities.length);
+  const officialRace = races.race(enemy.race);
+  const officialDescription = enemy.flavour_text ? official.description : null;
+  const officialLines = official.abilities(enemy.abilities.length);
   const [levelIndex, setLevelIndex] = useState(fixedLevel ? fieldedIndex : 0);
   const [tab, setTab] = useState<DetailTab>('resistances');
   /* The tabs below swap content of very different heights (nine immunity rows against
@@ -523,7 +525,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                 upstream, and letting the line collapse moved the name, the portrait
                 and every stat under it up by a row -- so the whole panel jumped as
                 you clicked between a Sarkaz and a slug. */}
-            <div className="enemy-race" lang={officialRace ? official.lang : undefined}>{officialRace ?? enemy.race ?? ''}</div>
+            <div className="enemy-race" lang={officialRace ? races.lang : undefined}>{officialRace ?? enemy.race ?? ''}</div>
             <div className="enemy-hero-name">
               {enemy.index && <span className="enemy-code">{enemy.index}</span>}
               <h2 ref={nameRef} className={nameSizeClass(name)} lang={officialName ? names.lang : undefined}>{name}</h2>

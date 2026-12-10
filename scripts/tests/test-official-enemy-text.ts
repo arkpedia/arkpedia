@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { contentUrl } from '../../lib/content/urls';
-import { loadOfficialEnemyText, officialAbilities, officialEnemyTextPath, officialEnemyTextSlice, type OfficialEnemyTextSource } from '../../lib/i18n/officialEnemyText';
+import { enemyRacesPath, enemyTextPath, enemyTextSlug, loadOfficialEnemyFile, loadOfficialEnemyRaces, officialAbilities, officialEnemyTextFiles, type OfficialEnemyTextSource } from '../../lib/i18n/officialEnemyText';
 import { OFFICIAL_NAME_LANGUAGES } from '../../lib/i18n/officialRecordNames';
 
 const release = { release: 'a'.repeat(64), baseUrl: 'https://example.test/rev/release', assets: {} };
@@ -25,31 +25,36 @@ const SOURCE: OfficialEnemyTextSource = {
   },
 };
 
-test('each language\'s file holds only that client\'s text, by slug and by the English race name', () => {
-  const ja = officialEnemyTextSlice(SOURCE, 'ja');
-  assert.deepEqual(ja, {
-    version: 1, lang: 'ja',
-    enemies: {
-      originium_slug_enemy_1007_slime: { description: '野生の感染生物。' },
-      guard_enemy_2001_guard: { description: '訓練された衛兵。', abilities: ['攻撃が対象をスタンさせる', '<警備塔>の攻撃を受けるとシールドを失う'] },
-    },
-    races: { 'Infected Creature': '感染生物', Sarkaz: 'サルカズ' },
+test('each language has one small file per enemy the client covers, and one of race names', () => {
+  const ja = officialEnemyTextFiles(SOURCE, 'ja');
+  assert.deepEqual([...ja.enemies.keys()], ['originium_slug_enemy_1007_slime', 'guard_enemy_2001_guard']);
+  assert.deepEqual(ja.enemies.get('guard_enemy_2001_guard'), {
+    version: 1, lang: 'ja', slug: 'guard_enemy_2001_guard', description: '訓練された衛兵。', abilities: ['攻撃が対象をスタンさせる', '<警備塔>の攻撃を受けるとシールドを失う'],
   });
-  const ko = officialEnemyTextSlice(SOURCE, 'ko');
-  assert.deepEqual(Object.keys(ko.enemies), ['originium_slug_enemy_1007_slime'], 'KR lacks the guard: English stays');
-  assert.deepEqual(ko.races, { 'Infected Creature': '감염 생물' });
-  assert.equal(officialEnemyTextSlice(SOURCE, 'zh-CN').enemies.guard_enemy_2001_guard.abilities, undefined);
-  // Data from before the stage: empty files, English everywhere.
-  assert.deepEqual(officialEnemyTextSlice(null, 'ja'), { version: 1, lang: 'ja', enemies: {}, races: {} });
+  assert.deepEqual(ja.races, { version: 1, lang: 'ja', races: { 'Infected Creature': '感染生物', Sarkaz: 'サルカズ' } });
+  const ko = officialEnemyTextFiles(SOURCE, 'ko');
+  assert.deepEqual([...ko.enemies.keys()], ['originium_slug_enemy_1007_slime'], 'KR lacks the guard: no file, English stays');
+  assert.deepEqual(ko.races.races, { 'Infected Creature': '감염 생물' });
+  assert.equal(officialEnemyTextFiles(SOURCE, 'zh-CN').enemies.get('guard_enemy_2001_guard')?.abilities, undefined);
+  // Data from before the stage: no enemy files and empty race names, English everywhere.
+  const none = officialEnemyTextFiles(null, 'ja');
+  assert.equal(none.enemies.size, 0);
+  assert.deepEqual(none.races, { version: 1, lang: 'ja', races: {} });
+  assert.equal(enemyTextPath('ja', 'originium_slug_enemy_1007_slime'), '/enemy-text/ja/originium_slug_enemy_1007_slime.json');
+  assert.equal(enemyRacesPath('ko'), '/enemy-text/ko.json');
+  // Only a slug that can name a file is ever fetched.
+  assert.equal(enemyTextSlug('../secret'), null);
+  assert.equal(enemyTextSlug(null), null);
 });
 
 test('a file of another shape fails the build', () => {
-  const broken = (value: unknown) => () => officialEnemyTextSlice(value as OfficialEnemyTextSource, 'ja');
+  const broken = (value: unknown) => () => officialEnemyTextFiles(value as OfficialEnemyTextSource, 'ja');
   assert.throws(broken({ version: 1 }), /official-enemy-text\.json is not/);
   assert.throws(broken({ version: 2, races: {}, enemies: {} }), /official-enemy-text\.json is not/);
   assert.throws(broken({ version: 1, races: {}, enemies: { a: { id: 'x', ja: { abilities: 'one line' } } } }), /enemy a has ja text of another shape/);
   assert.throws(broken({ version: 1, races: {}, enemies: { a: { id: 'x', ko: { description: 7 } } } }), /enemy a has ko text of another shape/);
   assert.throws(broken({ version: 1, races: {}, enemies: { a: 'text' } }), /enemy a is not an object/);
+  assert.throws(broken({ version: 1, races: {}, enemies: { 'Not/A Slug': { id: 'x' } } }), /is not a slug a file can carry/);
 });
 
 test('ability lines print only where they cover exactly the record\'s lines', () => {
@@ -64,31 +69,45 @@ test('ability lines print only where they cover exactly the record\'s lines', ()
   assert.equal(officialAbilities(null, 0), null);
 });
 
-test('the builder writes one file per language, empty while the data has no text file', () => {
+test('the builder writes the files per language, none while the data has no text file, and no stale ones', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'official-enemy-text-build-'));
   const script = path.resolve('scripts/build/build-official-enemy-text.ts');
   const run = () => execFileSync(process.execPath, [path.resolve('node_modules/tsx/dist/cli.mjs'), script], { cwd: root, stdio: 'pipe' }).toString();
-  const read = (lang: string) => JSON.parse(fs.readFileSync(path.join(root, 'public', `official-enemy-text-${lang}.json`), 'utf8'));
+  const read = (file: string) => JSON.parse(fs.readFileSync(path.join(root, 'public', file), 'utf8'));
+  const enemyFiles = (lang: string) => fs.readdirSync(path.join(root, 'public/enemy-text', lang)).sort();
   try {
     fs.mkdirSync(path.join(root, 'data'));
     fs.mkdirSync(path.join(root, 'public'));
     assert.match(run(), /not in this data yet/);
-    for (const lang of OFFICIAL_NAME_LANGUAGES) assert.deepEqual(read(lang), { version: 1, lang, enemies: {}, races: {} });
+    for (const lang of OFFICIAL_NAME_LANGUAGES) {
+      assert.deepEqual(read(enemyRacesPath(lang)), { version: 1, lang, races: {} });
+      assert.deepEqual(enemyFiles(lang), []);
+    }
     fs.writeFileSync(path.join(root, 'data/official-enemy-text.json'), JSON.stringify(SOURCE));
     run();
-    for (const lang of OFFICIAL_NAME_LANGUAGES) assert.deepEqual(read(lang), officialEnemyTextSlice(SOURCE, lang));
-    assert.ok(!fs.existsSync(path.join(root, 'public/official-enemy-text-zh-TW.json')), 'no client, no file');
+    for (const lang of OFFICIAL_NAME_LANGUAGES) {
+      const files = officialEnemyTextFiles(SOURCE, lang);
+      assert.deepEqual(read(enemyRacesPath(lang)), files.races);
+      assert.deepEqual(enemyFiles(lang), [...files.enemies.keys()].map(slug => `${slug}.json`).sort());
+      for (const [slug, file] of files.enemies) assert.deepEqual(read(enemyTextPath(lang, slug)), file);
+    }
+    assert.ok(!fs.existsSync(path.join(root, 'public/enemy-text/zh-TW')), 'no client, no files');
+    // An enemy the text no longer covers leaves no file behind.
+    fs.writeFileSync(path.join(root, 'data/official-enemy-text.json'), JSON.stringify({ ...SOURCE, enemies: { originium_slug_enemy_1007_slime: SOURCE.enemies.originium_slug_enemy_1007_slime } }));
+    run();
+    assert.deepEqual(enemyFiles('ja'), ['originium_slug_enemy_1007_slime.json']);
     fs.writeFileSync(path.join(root, 'data/official-enemy-text.json'), JSON.stringify({ version: 1 }));
     assert.throws(run);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('the browser reads the release\'s file, then the deployment\'s, then keeps English', async () => {
-  const releaseUrl = `${release.baseUrl}/public/official-enemy-text-ja.json`;
-  assert.equal(contentUrl(officialEnemyTextPath('ja'), release), releaseUrl);
-  assert.equal(contentUrl(officialEnemyTextPath('zh-CN'), release), `${release.baseUrl}/public/official-enemy-text-zh-CN.json`);
-  assert.equal(contentUrl('/official-enemy-text-zh-TW.json', release), '/official-enemy-text-zh-TW.json', 'no such file is published');
-  const slice = officialEnemyTextSlice(SOURCE, 'ja');
+test('the browser reads the release\'s files, then the deployment\'s, then keeps English', async () => {
+  const slug = 'guard_enemy_2001_guard';
+  const releaseUrl = `${release.baseUrl}/public/enemy-text/ja/${slug}.json`;
+  assert.equal(contentUrl(enemyTextPath('ja', slug), release), releaseUrl);
+  assert.equal(contentUrl(enemyRacesPath('zh-CN'), release), `${release.baseUrl}/public/enemy-text/zh-CN.json`);
+  const file = officialEnemyTextFiles(SOURCE, 'ja').enemies.get(slug)!;
+  const own = enemyTextPath('ja', slug);
   const answer = (url: string, from: Record<string, unknown>) => {
     const body = from[url];
     if (body === undefined) return { ok: false, status: 404, json: async () => ({}) };
@@ -97,23 +116,29 @@ test('the browser reads the release\'s file, then the deployment\'s, then keeps 
   };
   const loads = async (from: Record<string, unknown>, url = releaseUrl) => {
     const requests: string[] = [];
-    const found = await loadOfficialEnemyText(url, 'ja', async (asked: string) => { requests.push(asked); return answer(asked, from); });
+    const found = await loadOfficialEnemyFile(url, 'ja', slug, async (asked: string) => { requests.push(asked); return answer(asked, from); });
     return { found, requests };
   };
-  assert.deepEqual(await loads({ [releaseUrl]: slice }), { found: slice, requests: [releaseUrl] });
-  // A release compiled before the file existed.
-  assert.deepEqual(await loads({ '/official-enemy-text-ja.json': slice }), { found: slice, requests: [releaseUrl, '/official-enemy-text-ja.json'] });
-  assert.deepEqual((await loads({ [releaseUrl]: 'html', '/official-enemy-text-ja.json': slice })).found, slice);
-  // Nothing anywhere, or another language's file: English, one request each, no retry.
-  assert.deepEqual(await loads({}), { found: null, requests: [releaseUrl, '/official-enemy-text-ja.json'] });
-  assert.equal((await loads({ [releaseUrl]: officialEnemyTextSlice(SOURCE, 'ko'), '/official-enemy-text-ja.json': 'html' })).found, null);
-  assert.deepEqual((await loads({}, '/official-enemy-text-ja.json')).requests, ['/official-enemy-text-ja.json'], 'no release: one request');
+  assert.deepEqual(await loads({ [releaseUrl]: file }), { found: file, requests: [releaseUrl] });
+  // A release compiled before the files existed.
+  assert.deepEqual(await loads({ [own]: file }), { found: file, requests: [releaseUrl, own] });
+  assert.deepEqual((await loads({ [releaseUrl]: 'html', [own]: file })).found, file);
+  // No file anywhere (the client has nothing for this enemy), or another enemy's or language's: English.
+  assert.deepEqual(await loads({}), { found: null, requests: [releaseUrl, own] });
+  assert.equal((await loads({ [releaseUrl]: { ...file, slug: 'other' }, [own]: 'html' })).found, null);
+  assert.equal((await loads({ [releaseUrl]: { ...file, lang: 'ko' } })).found, null);
+  assert.deepEqual((await loads({}, own)).requests, [own], 'no release: one request');
+  // The race names follow the same order.
+  const races = officialEnemyTextFiles(SOURCE, 'ja').races;
+  const raceRelease = `${release.baseUrl}/public/enemy-text/ja.json`;
+  assert.deepEqual(await loadOfficialEnemyRaces(raceRelease, 'ja', async (asked: string) => answer(asked, { [enemyRacesPath('ja')]: races })), races);
+  assert.equal(await loadOfficialEnemyRaces(raceRelease, 'ja', async (asked: string) => answer(asked, {})), null);
 });
 
 test('the content release publishes the files and the deployment writes its own copy', () => {
   const exporter = fs.readFileSync('scripts/content/export.mjs', 'utf8');
   assert.ok(exporter.includes("['scripts/build/build-official-enemy-text.ts']"), 'the release builds them');
-  assert.ok(/official-enemy-text-\(\?:ja\|ko\|zh-CN\)/.test(exporter), 'and publishes them');
+  assert.ok(/record-text\|enemy-text\)\\\/\.\+\\\.json/.test(exporter), 'and publishes the folder');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> };
   assert.ok(pkg.scripts['generate:public'].includes('scripts/build/build-official-enemy-text.ts'), 'prebuild and predev write the fail-safe copy');
 });

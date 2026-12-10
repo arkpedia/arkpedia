@@ -13,7 +13,7 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useOfficialEnemyText } from '@/lib/i18n/useOfficialEnemyText';
+import { useOfficialEnemyRaces } from '@/lib/i18n/useOfficialEnemyText';
 
 /**
  * Enemy icons skip Next's image optimizer.
@@ -432,7 +432,7 @@ function EnemyFilterPanel({
 }) {
   const t = useSiteText(ENEMIES_TEXT);
   // A race chip is worded in the reader's language where the game has the name; its value stays English.
-  const official = useOfficialEnemyText(true);
+  const official = useOfficialEnemyRaces(true);
   const group = (
     label: string,
     key: keyof Filters,
