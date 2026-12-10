@@ -44,7 +44,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       detail: 'A dropdown or search box too narrow for its text ends it with "…" instead of cutting a word in half.',
     }, {
       title: 'Try a stage again',
-      detail: 'When a stage does not arrive, the page says so and offers Try again, instead of a stage with nothing in it.',
+      detail: 'When a stage does not arrive, the page now says so and offers Try again.',
       href: '/stages',
     }, {
       title: 'Dialogs open without a box round the ×',

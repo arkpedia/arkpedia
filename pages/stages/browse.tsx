@@ -235,8 +235,8 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
             ) : (
               <div className="stage-detail-col">
                 {failed === 'error' ? (
-                  /* A stage that did not arrive says so, with a way to fetch it again, rather
-                     than reading as a stage with nothing in it. */
+                  /* A stage that did not arrive says so, as an alert, with a way to fetch it
+                     again; it was a plain hint with no retry. */
                   <div className="notice notice-danger stage-load-error" role="alert">
                     <p>{t('browse.failed')}</p>
                     <button type="button" className="ghost btn-sm" onClick={() => setAttempt((n) => n + 1)}>{t('browse.retry')}</button>
