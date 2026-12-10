@@ -1,6 +1,8 @@
 import fs from 'node:fs';
-import { RECORD_EDITORIAL_FILE, recordEditorialMessage, sponsorEditorialMessages } from '../../lib/i18n/recordEditorialText';
+import { RECORD_EDITORIAL_FILE, offlineEditorialId, packEditorialId, recordEditorialMessage, sponsorEditorialMessages, webEditorialId } from '../../lib/i18n/recordEditorialText';
 import type { SiteMessage } from '../../lib/i18n/catalogues';
+import type { CommunityEvent } from '../../lib/schedule/eventTypes';
+import type { WorldWebEvent } from '../../lib/community/worldDirectory';
 import { messagePlaceholders } from '../../lib/i18n/siteText';
 import { EXTRA_SELECTOR_COPY } from '../../lib/selectors/editorial';
 import { checkSponsorCampaigns, unifiedLootBarCampaigns } from '../../lib/sponsors/campaigns';
@@ -9,7 +11,10 @@ interface Project { id: string; category: string; description: string; action: s
 interface Stage { slug: string; reason: string }
 interface TicketCopy { description: string; note?: string }
 type Tickets = Record<string, TicketCopy>;
-interface EventRow { tickets?: Tickets; groups?: { tickets?: Tickets }[] }
+interface EventRow {
+  tickets?: Tickets;
+  groups?: { source: string; tickets?: Tickets; packs?: { name: string; notes?: string[] }[] }[];
+}
 
 function read<T>(name: string, fallback: T): T {
   const file = `data/${name}.json`;
@@ -24,6 +29,12 @@ for (const { id, category, description, action } of read<{ projects: Project[] }
     ...recordEditorialMessage('record-projects', id, 'description', description),
     ...recordEditorialMessage('record-projects', id, 'action', action));
 }
+for (const event of read<{ events: CommunityEvent[] }>('community-offline-events', { events: [] }).events) {
+  collect(...recordEditorialMessage('record-community-events', offlineEditorialId(event), 'title', event.name));
+}
+for (const { url, name } of read<WorldWebEvent[]>('community-web-events', [])) {
+  collect(...recordEditorialMessage('record-community-events', webEditorialId(url), 'title', name));
+}
 for (const { slug, reason } of read<{ stages: Stage[] }>('stage-guesser', { stages: [] }).stages) {
   collect(...recordEditorialMessage('record-stage-guesser', slug, 'reason', reason));
 }
@@ -34,10 +45,16 @@ function selectorMessages(tickets?: Tickets) {
   }
 }
 selectorMessages(EXTRA_SELECTOR_COPY);
-for (const source of ['event-announcements', 'event-rewards']) {
-  for (const { groups, tickets } of Object.values(read<{ events: Record<string, EventRow> }>(source, { events: {} }).events)) {
-    selectorMessages(tickets);
-    for (const group of groups ?? []) selectorMessages(group.tickets);
+const announcements = Object.values(read<{ events: Record<string, EventRow> }>('event-announcements', { events: {} }).events);
+const officialRewards = Object.values(read<{ events: Record<string, EventRow> }>('event-rewards', { events: {} }).events);
+for (const { groups, tickets } of [...announcements, ...officialRewards]) {
+  selectorMessages(tickets);
+  for (const group of groups ?? []) selectorMessages(group.tickets);
+}
+for (const group of announcements.flatMap(event => event.groups ?? [])) {
+  for (const pack of group.packs ?? []) {
+    const id = packEditorialId(pack.name, group.source);
+    for (const note of pack.notes ?? []) collect(...recordEditorialMessage('record-pack-notes', id, 'note', note));
   }
 }
 for (const { levels } of read<{ levels: { defenseNote?: string }[] }[]>('dps-enemy-presets', [])) {

@@ -15,6 +15,7 @@ import { formatMessage, messagePlaceholders, sourceHash } from '../../lib/i18n/s
 import { draftProblem, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
 import { readSiteText, SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
+import { offlineEditorialId, recordEditorialKey } from '../../lib/i18n/recordEditorialText';
 
 process.env.ARKPEDIA_CONTENT_DISABLED = '1';
 
@@ -379,4 +380,19 @@ test('a message moved onto the layer before its translation is left out of every
     assert.equal(after.length, before.length, code);
     assert.equal(after.some(edit => edit.key === 'home:freshly.moved'), false, code);
   }
+});
+
+test('only published Admin offline events offer source-matched title overrides', async () => {
+  const { sqlite, db } = database(['0037_navigation_settings', '0039_offline_events', '0043_site_languages']);
+  const event = { name: 'Original event title', country: 'Japan', lat: 35, lng: 139, startTime: '2026-12-10T00:00:00Z', url: 'https://example.com/event' };
+  try {
+    sqlite.prepare("INSERT INTO offline_events (id, event_key, payload, published_at, updated_at, actor) VALUES ('fixture', 'key', ?, NULL, 0, 'fixture')").run(JSON.stringify(event));
+    const address = recordEditorialKey('record-community-events', offlineEditorialId(event), 'title', event.name);
+    assert.ok(!(await currentMessages(db, [])).some(row => row.key === address));
+    sqlite.exec("UPDATE offline_events SET published_at = 1");
+    const [offered] = await currentMessages(db, []);
+    assert.equal(offered.key, address);
+    assert.equal(offered.english, event.name);
+    assert.equal(offered.hash, sourceHash(event.name));
+  } finally { sqlite.close(); }
 });

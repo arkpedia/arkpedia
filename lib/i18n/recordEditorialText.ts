@@ -1,13 +1,17 @@
 import { sourceHash, textKey } from './siteText';
 import type { SiteMessage } from './catalogues';
 import type { SponsorCampaign } from '@/lib/sponsors/campaigns';
+import { offlineEventKey } from '../offline-events/drafts';
+import type { CommunityEvent } from '@/lib/schedule/eventTypes';
 
 export const RECORD_EDITORIAL_FILE = 'editorial-record-text.json';
 
 const FEATURES = {
   'record-projects': 'Community project copy',
+  'record-community-events': 'Community event display titles',
   'record-stage-guesser': 'Stage Guesser notes',
   'record-selectors': 'Selector ticket copy',
+  'record-pack-notes': 'Editorial pack notes',
   'record-dps': 'DPS defense notes',
   'record-sponsors': 'Sponsor image descriptions',
 } as const;
@@ -25,6 +29,11 @@ export function recordEditorialKey(feature: RecordEditorialFeature, id: string, 
 export function recordEditorialMessage(feature: RecordEditorialFeature, id: string, field: string, english?: string | null): SiteMessage[] {
   return english?.trim() ? [{ feature, key: recordEditorialKey(feature, id, field, english), english, hash: sourceHash(english) }] : [];
 }
+
+/** Use the record's established identity so an override changes display only. */
+export const offlineEditorialId = (event: CommunityEvent) => `offline:${offlineEventKey(event)}`;
+export const webEditorialId = (url: string) => `web:${url}`;
+export const packEditorialId = (name: string, source: string) => JSON.stringify([source, name]);
 
 export function sponsorEditorialMessages(campaigns: readonly SponsorCampaign[]): SiteMessage[] {
   return campaigns.filter(campaign => campaign.status === 'active').flatMap(campaign =>

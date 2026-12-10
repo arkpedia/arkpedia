@@ -14,6 +14,7 @@ import { combinedRecommendation, pointLabel, rankByRecommendation, type Recommen
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { packEditorialId } from '@/lib/i18n/recordEditorialText';
 import { EVENT_TEXT } from './strings';
 
 export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
@@ -33,6 +34,7 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
   const copy = useRecordEditorialText('record-selectors');
+  const packCopy = useRecordEditorialText('record-pack-notes');
   const locale = useSiteLocale();
   const [stack, setStack] = useState<Detail[]>([]);
   const [showSettings, setShowSettings] = useState(false);
@@ -106,12 +108,16 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
           </div>;
   };
   function packDetails(offer: CosmeticPack, source: string, action?: ReactNode) {
+    const id = packEditorialId(offer.name, source);
     return <>
       {offer.region === 'CN' && <p className="hint">{text('details.cnPack')}</p>}
       {offer.start && <p className="hint">{text('details.saleWindow', { start: packDay(offer.start, locale, { region: offer.region }), end: offer.end ? packDay(offer.end, locale, { exclusiveEnd: true, region: offer.region }) : text('details.notAnnounced') })}</p>}
       {offer.limit && <p className="hint">{text('details.limit', { limit: offer.limit })}</p>}
       <div className="event-reward-totals">{offer.contents.map(item => <RewardTile key={item.name} {...item} />)}</div>
-      {(offer.notes ?? []).map(line => <p className="hint" key={line}>{line}</p>)}
+      {(offer.notes ?? []).map(line => {
+        const note = packCopy(id, 'note', line);
+        return <p className="hint" key={line} lang={note.text !== line ? note.lang : undefined}>{note.text}</p>;
+      })}
       <div className="hint event-pack-detail-actions">
         {action}
         <a href={source} target="_blank" rel="noopener noreferrer">{text('details.sourceLink')}</a>
