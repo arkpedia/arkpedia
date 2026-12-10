@@ -97,6 +97,11 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'navKind.supply': 'Supply',
   'navKind.guide': 'Tutorial',
   'navKind.story': 'Main Story',
+  // A storyline heading in the reader's language (data/story-groups.json gives the English one
+  // whole): {act} is a main story act's title from the game ("覚醒"), {code} a side-story
+  // line's two letters ("RL") and {name} its name from the game.
+  'navLine.mainline': 'Main Story -- {act}',
+  'navLine.side': '{code} -- {name}',
 
   // A stage's forms, the game's names for them. `six_star` is Adverse Combat (Episodes 15 and 16),
   // a different mode from the older Adverse Environment.

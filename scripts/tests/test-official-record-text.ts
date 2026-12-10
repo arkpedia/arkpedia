@@ -75,7 +75,7 @@ test('the release publishes the files, and the page reads only the release\'s', 
   assert.equal(contentUrl(recordTextPath('ja', 'char_225_haak'), release), releaseUrl);
   assert.equal(contentUrl(recordTextPath('zh-CN', 'char_225_haak'), release), `${release.baseUrl}/public/record-text/zh-CN/char_225_haak.json`);
   assert.ok(fs.readFileSync('scripts/content/export.mjs', 'utf8').includes('scripts/build/build-official-record-text.ts'), 'the export builds them');
-  assert.match(fs.readFileSync('scripts/content/export.mjs', 'utf8'), /\|record-text\)\\\/\.\+\\\.json\$/, 'and publishes the folder');
+  assert.match(fs.readFileSync('scripts/content/export.mjs', 'utf8'), /[|(]record-text[|)][^\n]*\\\/\.\+\\\.json\$/, 'and publishes the folder');
   const own = recordTextPath('ja', 'char_225_haak');
   const loads = async (from: Record<string, unknown>, local = false) => {
     const requests: string[] = [];
