@@ -27,6 +27,7 @@ import { operatorSearchMatcher } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import { operatorBelongsToFaction, expandFactionAliases } from '@/lib/operators/factionAliases';
 import { publicFiles } from '@/lib/assets/publicAssets';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import PageHeader from '@/components/ui/PageHeader';
 import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
@@ -41,9 +42,11 @@ import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import FilterSheet, { INLINE_RESET, type ActiveFilter } from '@/components/ui/FilterSheet';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { operatorHref } from '@/lib/operators/operatorHref';
+import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from '@/components/operators/strings';
 import {
   compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBirthdayLabel, rosterCommunityValue, rosterMetadata,
-  rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type RosterOperator, type RosterSort,
+  rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type BirthdayWords, type RosterOperator, type RosterSort,
 } from '@/lib/operators/rosterSort';
 import type { CommunityRosterRankings } from '@/lib/community/rankings';
 
@@ -71,21 +74,31 @@ const NO_LIMITED: Record<string, LimitedOperatorInfo> = {};
 const NO_DATES: string[] = [];
 const STAT_FORMAT = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
 
-function rosterStatText(operator: RosterOperator, stat: typeof ROSTER_STAT_SORTS[number]): string {
+type OperatorText = SiteText<typeof OPERATOR_TEXT.messages>;
+
+/** Each welfare source's message, by the label obtainMethods.ts files it under. */
+const WELFARE_KEYS: Record<string, keyof typeof OPERATOR_TEXT.messages> = {
+  'Record Restore': 'welfare.record-restore', 'IS, RA, Main Story': 'welfare.modes-story', 'Credit Shop': 'welfare.credit-shop',
+  'Purchase Certificates': 'welfare.purchase-certificates', 'Gold/Blue Certs': 'welfare.gold-blue-certs',
+  'April Fools / Anniversary': 'welfare.april-fools-anniversary', 'Limited': 'welfare.limited',
+};
+
+function rosterStatText(operator: RosterOperator, stat: typeof ROSTER_STAT_SORTS[number], text: OperatorText): string {
+  const label = text(`sort.${stat.value}`);
   const base = rosterStatValue(operator, stat.value);
-  if (base === undefined) return `${stat.label} —`;
+  if (base === undefined) return `${label} —`;
   const unit = 'unit' in stat ? stat.unit.replace(' ', '\u00a0') : '';
   const bonuses = Object.entries(rosterStatBonuses(operator, stat.value) ?? {}).map(([source, amount]) =>
-    `${amount > 0 ? '+' : '−'}${STAT_FORMAT.format(Math.abs(amount))}${unit}\u00a0${source === 'module' ? 'mod' : source}`);
-  return `${stat.label} ${STAT_FORMAT.format(base)}${unit}${bonuses.length ? ` (${bonuses.join(', ')})` : ''}`;
+    `${amount > 0 ? '+' : '−'}${STAT_FORMAT.format(Math.abs(amount))}${unit}\u00a0${source === 'module' ? text('roster.statModule') : source === 'talent' ? text('roster.statTalent') : source}`);
+  return `${label} ${STAT_FORMAT.format(base)}${unit}${bonuses.length ? ` (${bonuses.join(', ')})` : ''}`;
 }
 
 export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMITED, celebrationBannerDates = NO_DATES, now }: Props) {
   const discovery = usePageDiscovery();
   const relatedLinks = [
-    { href: '/tools/operator-comparison', label: 'Compare' },
-    { href: '/obtain-method', label: 'Obtain method' },
-    { href: '/tools/trends', label: 'Trends' },
+    { href: '/tools/operator-comparison', label: 'roster.related.compare' as const },
+    { href: '/obtain-method', label: 'roster.related.obtain' as const },
+    { href: '/tools/trends', label: 'roster.related.trends' as const },
   ].filter(link => pageIsDisclosed(link.href, discovery));
   /* A release exported before the Obtain filter carries no `obtain` on any operator: the filter
      is not drawn until one does (the nightly content run re-exports every page after a deploy). */
@@ -168,6 +181,16 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // Rounded to the minute, so a re-read within it is a no-op for React.
   const clock = useReaderClock(now, { tickMs: 1000 });
   const siteServer = useSiteServer();
+  // The game's own names in the reader's language, printed on the cards only: search, sort,
+  // filters and links keep the English name.
+  const official = useOfficialRecordNames();
+  const text = useSiteText(OPERATOR_TEXT);
+  const locale = useSiteLocale();
+  const birthdayWords: BirthdayWords = {
+    unknown: () => text('roster.birthdayUnknown'),
+    today: date => text('roster.birthdayToday', { date }),
+    inDays: (date, count) => text('roster.birthdayIn', { date, count }),
+  };
   const birthdayToday = sortField === 'birthday'
     ? Math.floor(+serverCalendarTime(new Date(clock), siteServer) / DAY_MS) * DAY_MS
     : undefined;
@@ -474,33 +497,33 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
 
   return (
     <>
-      <PageMeta title="Operator Roster" description="Every Arknights operator with class, rarity, faction and release date, filterable and searchable." path="/operators" />
+      <PageMeta title={text('roster.metaTitle')} description="Every Arknights operator with class, rarity, faction and release date, filterable and searchable." path="/operators" />
 
-      <PageHeader stickyActions eyebrow="Rhodes Island // Personnel Archive" title="Operator roster"
+      <PageHeader stickyActions eyebrow={text('roster.eyebrow')} title={text('roster.title')}
         sub={<>
-          {shown.length.toLocaleString('en-US')} {showUnreleased ? 'upcoming CN' : 'Global'} operators
+          {text(showUnreleased ? 'roster.countCN' : 'roster.countGlobal', { count: shown.length.toLocaleString('en-US') })}
           {relatedLinks.map(link => (
             <span key={link.href}>
               {' · '}
-              <Link prefetch={false} href={link.href}>{link.label}</Link>
+              <Link prefetch={false} href={link.href}>{text(link.label)}</Link>
             </span>
           ))}
         </>}
 
         actions={<div className="roster-controls operator-roster-controls">
-          <SearchInput className="roster-search" label="Search operators" name="operator-search" placeholder="Search by name…" value={search} onChange={setSearch} />
+          <SearchInput className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
 
           {/* On a phone everything but the search folds into the Filters sheet. */}
           <FilterSheet controlsClassName="roster-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
           {/* Independent filter chips: pressing the lit one clears it. */}
           <div className="roster-rarity-class-row">
-            <div className="roster-button-group" role="group" aria-label="Rarity">
+            <div className="roster-button-group" role="group" aria-label={text('roster.rarity')}>
               {rarities.map((r) => (
                 <button
                   type="button"
                   key={r}
                   className="filter-chip"
-                  aria-label={`${r}-star`}
+                  aria-label={text('roster.stars', { count: r })}
                   aria-pressed={rarityValues.includes(String(r))}
                   onClick={() => setRarityFilter(toggleFilter(rarityFilter, String(r)))}
                 >
@@ -509,7 +532,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
               ))}
             </div>
 
-            <div className="roster-button-group" role="group" aria-label="Class">
+            <div className="roster-button-group" role="group" aria-label={text('roster.class')}>
               {classes.map((c) => {
                 const iconPath = getClassIconPath(c);
                 return (
@@ -529,26 +552,26 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
           </div>
 
           <div className="roster-filter-row">
-          <StyledSelect multiple className="roster-branch" label="Filter by subclass" value={branchValues}
-            onChange={values => setBranchFilter(values.join(',') || 'all')} placeholder="All subclasses"
-            options={branches.map(branch => ({ value: branch, label: branch, group: operators.find(op => op.branch === branch)?.class ?? '' }))
+          <StyledSelect multiple className="roster-branch" label={text('roster.subclass')} value={branchValues}
+            onChange={values => setBranchFilter(values.join(',') || 'all')} placeholder={text('roster.allSubclasses')}
+            options={branches.map(branch => ({ value: branch, label: official.branchName(branch), group: operators.find(op => op.branch === branch)?.class ?? '' }))
               .sort((a, b) => classes.indexOf(a.group) - classes.indexOf(b.group) || a.label.localeCompare(b.label))}
             renderOption={option => <>{getBranchIconPath(option.value) && <span aria-hidden="true"><OperatorGameIcon src={getBranchIconPath(option.value)!} label={option.label} size={20} /></span>}<span>{option.label}</span></>} />
 
-          <StyledSelect multiple className="roster-faction" label="Filter by faction" value={factionValues}
-            onChange={values => setFactionFilter(values.join(',') || 'all')} placeholder="All factions"
+          <StyledSelect multiple className="roster-faction" label={text('roster.faction')} value={factionValues}
+            onChange={values => setFactionFilter(values.join(',') || 'all')} placeholder={text('roster.allFactions')}
             options={factions.map(f => ({ value: f, label: f }))} />
-          <StyledSelect label="Filter by gender" value={genderFilter} onChange={setGender}
-            options={[{ value: 'all', label: 'All genders' }, ...ROSTER_GENDERS.map(value => ({ value, label: value }))]} />
-          {hasObtain && <StyledSelect multiple className="roster-obtain" label="Filter by how obtained" value={obtainValues}
-            onChange={values => setObtainRaw(values.join(','))} placeholder="Any way obtained"
-            options={OBTAIN_METHODS.map(method => ({ value: method.key, label: method.label }))} />}
+          <StyledSelect label={text('roster.gender')} value={genderFilter} onChange={setGender}
+            options={[{ value: 'all', label: text('roster.allGenders') }, ...ROSTER_GENDERS.map(value => ({ value, label: text(`gender.${value}`) }))]} />
+          {hasObtain && <StyledSelect multiple className="roster-obtain" label={text('roster.obtain')} value={obtainValues}
+            onChange={values => setObtainRaw(values.join(','))} placeholder={text('roster.anyObtain')}
+            options={OBTAIN_METHODS.map(method => ({ value: method.key, label: text(`obtain.${method.key}`) }))} />}
           {hasObtain && obtainValues.some(value => value === 'limited' || value === 'welfare') && (
-            <StyledSelect multiple className="roster-obtain" label="Banner type or welfare source" value={subtypeValues}
-              onChange={values => setObtainType(values.join(',') || 'all')} placeholder="Any type or source"
+            <StyledSelect multiple className="roster-obtain" label={text('roster.subtype')} value={subtypeValues}
+              onChange={values => setObtainType(values.join(',') || 'all')} placeholder={text('roster.anySubtype')}
               options={[
-                ...(obtainValues.includes('limited') ? LIMITED_SUBTYPES.map(type => ({ value: `limited:${type}`, label: type, group: 'Limited banner type' })) : []),
-                ...(obtainValues.includes('welfare') ? WELFARE_SUBTYPES.map(source => ({ value: `welfare:${source.label}`, label: source.label, group: 'Welfare source' })) : []),
+                ...(obtainValues.includes('limited') ? LIMITED_SUBTYPES.map(type => ({ value: `limited:${type}`, label: text(`limited.${type}`), group: text('roster.limitedType') })) : []),
+                ...(obtainValues.includes('welfare') ? WELFARE_SUBTYPES.map(source => ({ value: `welfare:${source.label}`, label: WELFARE_KEYS[source.label] ? text(WELFARE_KEYS[source.label]) : source.label, group: text('roster.welfareSource') })) : []),
               ]} />
           )}
 
@@ -558,14 +581,15 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
             aria-pressed={showUnreleased}
             onClick={() => setShowUnreleased(!showUnreleased)}
           >
-            Show CN
+            {text('roster.showCn')}
           </button>
 
-          <OwnedFilter label="Operators you own" value={owned} onChange={setOwned} account={account} counts={ownedCounts} />
+          <OwnedFilter label={text('roster.owned')} value={owned} onChange={setOwned} account={account} counts={ownedCounts} />
           </div>
 
-          <div className="roster-sort-row" role="group" aria-label="Sort operators">
-            <StyledSelect className="roster-sort-picker" label="Sort by" value={sortField} options={ROSTER_SORT_OPTIONS} menuMaxHeight={720} onChange={value => {
+          <div className="roster-sort-row" role="group" aria-label={text('roster.sortGroup')}>
+            <StyledSelect className="roster-sort-picker" label={text('roster.sortBy')} value={sortField}
+              options={ROSTER_SORT_OPTIONS.map(option => ({ ...option, label: text(`sort.${option.value}`), ...('group' in option ? { group: text(`sort.group.${option.group as 'Stats' | 'Profile' | 'Community'}`) } : {}) }))} menuMaxHeight={720} onChange={value => {
               setSortField(value);
               if (value === 'birthday' || defaultSortDirection(value) !== defaultSortDir) setSortDir('');
             }} />
@@ -574,26 +598,26 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
               className="ghost roster-sort-direction"
               aria-pressed={sortDir === 'asc'}
               onClick={() => setSortDir(sortDir === 'desc' ? 'asc' : 'desc')}
-              aria-label={sortDir === 'desc' ? 'Sort descending' : 'Sort ascending'}
-              title={sortDir === 'desc' ? 'Sort descending' : 'Sort ascending'}
+              aria-label={sortDir === 'desc' ? text('roster.sortDesc') : text('roster.sortAsc')}
+              title={sortDir === 'desc' ? text('roster.sortDesc') : text('roster.sortAsc')}
             >
               {sortDir === 'desc' ? '↓' : '↑'}
             </button>
             <button type="button" className={`ghost ${INLINE_RESET}`} onClick={resetFilters}>
-              Reset
+              {text('roster.reset')}
             </button>
             <span className="roster-sort-help">
-              {statSort && <InfoPopover label="How roster stats are compared">
+              {statSort && <InfoPopover label={text('roster.statsHelp')}>
                 {statSort.value === 'block'
-                  ? <p>Ranks each operator’s highest block count with one skill and one module, assuming their conditions are met. Higher base block wins ties. Uses the highest promotion and excludes mode-specific bonuses.</p>
+                  ? <p>{text('roster.statsHelp.block')}</p>
                   : statSort.value === 'redeploy'
-                    ? <p>Ranks each operator’s shortest repeatable redeploy time with their own talent and one module. The breakdown shows reductions in seconds at the highest promotion and base potential.</p>
-                    : <p>Base stats at each operator’s highest promotion and level, before bonuses from trust, potential, talents, or modules.</p>}
+                    ? <p>{text('roster.statsHelp.redeploy')}</p>
+                    : <p>{text('roster.statsHelp.base')}</p>}
               </InfoPopover>}
-              {useCommunitySort && <InfoPopover label="How roster community percentages are calculated">
-                <p>Owned is the share of opted-in accounts across all regions. Build rates use owners with known progress.</p>
-                <p>Built means E2 for 4–6★, E1 for 3★, and max level for 1–2★. Max level requires the final promotion and level cap for that rarity.</p>
-                <p>Module unlocked, Any M3, and Full mastery use eligible E2 owners. Full mastery means M6 for 4–5★ and M9 for 6★. A dash means the rate is unavailable.</p>
+              {useCommunitySort && <InfoPopover label={text('roster.communityHelp')}>
+                <p>{text('roster.communityHelp.owned')}</p>
+                <p>{text('roster.communityHelp.built')}</p>
+                <p>{text('roster.communityHelp.mastery')}</p>
               </InfoPopover>}
             </span>
           </div>
@@ -603,16 +627,16 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
       <main>
         <div ref={hold.ref} style={hold.style}>
         {useCommunitySort && <p className="hint" role="status">
-          {rankingsError ? <>Community stats unavailable. <button type="button" className="ghost btn-sm" onClick={() => { setRankingsError(false); setRankingsRetry(attempt => attempt + 1); }}>Retry</button></>
-            : !rankings ? 'Loading community stats…'
-              : !rankings.roster ? 'Waiting for enough community contributors.'
-                : communitySort !== 'community-owned' && !rankings.roster.some(row => row.progress) ? 'Waiting for the next community stats snapshot.'
-                  : `All regions · ${rankings.contributors.toLocaleString()} opt-in contributors`}
+          {rankingsError ? <>{text('roster.community.unavailable')} <button type="button" className="ghost btn-sm" onClick={() => { setRankingsError(false); setRankingsRetry(attempt => attempt + 1); }}>{text('roster.community.retry')}</button></>
+            : !rankings ? text('roster.community.loading')
+              : !rankings.roster ? text('roster.community.waiting')
+                : communitySort !== 'community-owned' && !rankings.roster.some(row => row.progress) ? text('roster.community.snapshot')
+                  : text('roster.community.contributors', { count: rankings.contributors.toLocaleString(locale) })}
         </p>}
         {shown.length === 0 ? (
           <div className="waiting-box">
-            <h2>{searchLoading ? 'Loading operators…' : 'No operators match'}</h2>
-            {!searchLoading && <p className="hint">Try adjusting or resetting your filters.</p>}
+            <h2>{searchLoading ? text('roster.loading') : text('roster.noMatch')}</h2>
+            {!searchLoading && <p className="hint">{text('roster.noMatchHint')}</p>}
           </div>
         ) : (
           <>
@@ -624,14 +648,14 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                   className="card roster-card rise-in"
                 >
                   <div className={`avatar${op.rarity ? ` tier-${rarityLevel(op.rarity)}` : ''}`}>
-                    <Image src={getOperatorIconPath(op)} alt={op.name} fill sizes="(max-width: 600px) 33vw, 160px" />
+                    <Image src={getOperatorIconPath(op)} alt={official.operator(op.name) ?? op.name} fill sizes="(max-width: 600px) 33vw, 160px" />
                   </div>
-                  <p className="op-name">{op.name}</p>
-                  {birthdayToday !== undefined && <p className="hint roster-class-branch">{rosterBirthdayLabel(sortValue?.(op), birthdayToday)}</p>}
-                  {statSort && <p className="hint roster-class-branch">{rosterStatText(op, statSort)}</p>}
-                  {profileSort && <p className="hint roster-class-branch">{op.bio?.[profileSort]?.label ?? 'Unknown'}</p>}
+                  <p className="op-name" lang={official.operator(op.name) ? official.lang : undefined}>{official.operator(op.name) ?? op.name}</p>
+                  {birthdayToday !== undefined && <p className="hint roster-class-branch">{rosterBirthdayLabel(sortValue?.(op), birthdayToday, birthdayWords, locale)}</p>}
+                  {statSort && <p className="hint roster-class-branch">{rosterStatText(op, statSort, text)}</p>}
+                  {profileSort && <p className="hint roster-class-branch">{op.bio?.[profileSort]?.label ?? text('roster.unknown')}</p>}
                   {communitySort && rankings?.roster && <p className="hint roster-class-branch">
-                    {(() => { const value = sortValue?.(op); return value === undefined ? '—' : `${value.toFixed(1)}%`; })()} {selectedSort.label.replace(/ %$/, '')}
+                    {(() => { const value = sortValue?.(op); return value === undefined ? '—' : `${value.toFixed(1)}%`; })()} {text(`sort.${selectedSort.value}`).replace(/ ?%$/, '')}
                   </p>}
                   {(() => {
                     const days = daysUntilRelease(op);
@@ -642,7 +666,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                     // yet in practice -- keep the existing text-only
                     // display for them, unchanged.
                     if ((days === null ? op.isFuture : days > COMING_SOON_WINDOW_DAYS)) {
-                      return <p className="hint roster-class-branch">Upcoming</p>;
+                      return <p className="hint roster-class-branch">{text('roster.upcoming')}</p>;
                     }
                     return (
                       <>
@@ -655,9 +679,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                             <OperatorGameIcon src={getClassIconPath(op.class)!} label={op.class} size={16} />
                           )}
                           {op.branch && getBranchIconPath(op.branch) && (
-                            <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={op.branch} size={16} />
+                            <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} />
                           )}
-                          {op.branch}
+                          {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
                         </p>
                         {factionFilter !== 'all' && (
                           <p className="hint roster-faction-match-tag">
@@ -684,7 +708,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                             <span className="roster-release-days">{operatorReleaseLabel(op, clock)}</span>
                           </p>
                         )}
-                        {recentlyReleased && <p className="hint roster-release-tag roster-release-tag-available">Now Available</p>}
+                        {recentlyReleased && <p className="hint roster-release-tag roster-release-tag-available">{text('roster.nowAvailable')}</p>}
                       </>
                     );
                   })()}

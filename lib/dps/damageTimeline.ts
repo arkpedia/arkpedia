@@ -1,4 +1,5 @@
 import { calculate, mitigate, normalize, type Build, type Target } from './calculator';
+import { named, say, type ModelText } from './strings';
 import type { EnemyFightPhase } from './enemyFightPhases';
 import type { EnemyDefenseForm } from './enemyDefenseForms';
 import type { HealthPoint } from './survival';
@@ -14,7 +15,9 @@ export interface DamageEnemy {
 
 export interface DamageTargetPhase {
   start: number;
+  /** The enemy form's name from its record; empty once the HP is gone (`defeated`). */
   name: string;
+  defeated?: true;
   target: Target;
   state: 'active' | 'invulnerable' | 'depleted';
 }
@@ -23,7 +26,7 @@ export interface DamageTimeline {
   attackDps: number;
   attackInterval: number;
   skill: { duration: number; dps: number; retreats: boolean } | null;
-  opening: { label: string; damage: number; replacesAttack?: boolean } | null;
+  opening: { label: ModelText; damage: number; replacesAttack?: boolean } | null;
   recovery?: DamageRecovery;
   phases?: { start: number; model: DamageTimeline; state: DamageTargetPhase['state'] }[];
 }
@@ -70,7 +73,7 @@ export function damageTimeline(
   const base = { attackDps, attackInterval, recovery };
   if (skill.eventRecovery?.nextAttack && active.empowered) {
     return { ...base, skill: null, opening: {
-      label: skill.name, damage: active.empowered.hits * active.empowered.damagePerHit, replacesAttack: true,
+      label: named(skill.name), damage: active.empowered.hits * active.empowered.damagePerHit, replacesAttack: true,
     } };
   }
   if (active.dps === null && ['attack', 'volley', 'cast'].includes(active.damageUnit)) {
@@ -89,7 +92,7 @@ export function damageTimeline(
     // S3 applies the ATK buff before launching the anchor. The throw uses the
     // rank's atk_scale and is separate from the attacks during the stance.
     opening: b.operator === 'ulpia' && b.skill === 3
-      ? { label: 'Anchor throw', damage: mitigate(active.atk * rank.atk_scale, 'Physical', target) * (primaryOnly ? 1 : active.openingTargets) }
+      ? { label: say('source.anchorThrow'), damage: mitigate(active.atk * rank.atk_scale, 'Physical', target) * (primaryOnly ? 1 : active.openingTargets) }
       : null,
   };
 }
@@ -249,7 +252,7 @@ export function simulateEnemyHp({
     }
     if (!hasNext && hp === 0 && defeatedAt === undefined) defeatedAt = time;
     if (defeatedAt !== undefined) {
-      phases.push({ start: defeatedAt, name: 'HP depleted', target: phaseTarget, state: 'depleted' });
+      phases.push({ start: defeatedAt, name: '', defeated: true, target: phaseTarget, state: 'depleted' });
       break;
     }
     const phaseEnded = deadline === Infinity ? state === 'active' && hp <= threshold : time >= deadline;

@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { artItemId, baseSkillItemId, catalogueItems, enemyItemId, factionItemId, operatorItemId, skillItemId, skinItemId, storyItemId, TIER_KINDS, type TierCatalogue } from '../../lib/tier-list/catalogue';
+import {
+  archetypeItemId, ARKNIGHTS_OPERATOR_KINDS, artItemId, baseSkillItemId, catalogueItems, defaultKindsForGame,
+  efBossItemId, efCharStoryItemId, efGamemodeItemId, efMapItemId, efMusicItemId, efOperatorItemId, efPatchItemId, efStoryItemId,
+  enemyItemId, ensureGameRarities, eventItemId, factionItemId, gameFromKinds, gamemodeItemId, isWideKind, kindGame, makerEyebrow, mergeTierCatalogue, missingTierCatalogueKeys, npcItemId,
+  operatorItemId, skillItemId, skinItemId, storyItemId, TIER_KINDS, tileAspect, WIDE_KINDS, type TierCatalogue, type TierItem, type TierKind,
+} from '../../lib/tier-list/catalogue';
+import { isModeMark, isSvgMark, isWideTile, tileWidthForHeight } from '../../components/community/tierTile';
+import { layoutTileLines } from '../../components/community/shareCanvas';
 import { addRow, clearRows, defaultTierList, deleteRow, labelInk, moveRow, parseTierList, placeItems, poolItems, returnToPool, setZoom, toggleKind, toggleRarity, updateRow, MAX_LABEL, ZOOM } from '../../lib/tier-list/state';
 import { quizPool, scoreQuiz, solutionOf } from '../../lib/tier-list/quiz';
 import { decodeTierList, encodeTierList, MAX_SHARE_CHARS, sharePayload } from '../../lib/tier-list/share';
@@ -70,7 +77,7 @@ test('the default list offers 6★ and 5★ operator icons in five rows', () => 
 
 test('the checkboxes choose the pool by rarity and by kind', () => {
   assert.equal(poolItems(items, ALL).length, 14);
-  const OPS = { ...ALL, kinds: TIER_KINDS.filter((kind) => !['enemies', 'factions', 'stories'].includes(kind)) };
+  const OPS = { ...ALL, kinds: TIER_KINDS.filter((kind) => ARKNIGHTS_OPERATOR_KINDS.has(kind)) };
   let state = toggleRarity(OPS, 5, false);
   assert.deepEqual(ids(poolItems(items, state)), [A, E0, E2, COAT, skillItemId('char_a', 1), A2, TIDY]);
   // Enemies, factions and stories have no rarity: the rarity boxes leave them alone.
@@ -172,10 +179,17 @@ test('the built catalogue has stable ids and published art for every rarity', as
   if (!fs.existsSync('data/tier-list-catalogue.json')) return; // written by generate:public
   const built = catalogueItems(JSON.parse(fs.readFileSync('data/tier-list-catalogue.json', 'utf8')) as TierCatalogue);
   assert.equal(new Set(ids(built)).size, built.length);
-  const least: Partial<Record<string, number>> = { factions: 30, stories: 60 };
-  for (const kind of TIER_KINDS) assert.ok(built.filter((item) => item.kind === kind).length > (least[kind] ?? 300), kind);
-  // A path in the image repository, or a new outfit's art named in full at its skin-asset commit.
-  assert.ok(built.every((item) => (item.image.startsWith('/') || item.image.startsWith('https://raw.githubusercontent.com/arkpedia/arkpedia-skin-assets/')) && item.name && item.rarity >= 0 && item.rarity <= 6));
+  const least: Partial<Record<string, number>> = {
+    factions: 30, stories: 60, archetypes: 70, npcs: 300, gamemodes: 45, events: 150,
+    efOperators: 30, efBosses: 10, efMusic: 200, efPatches: 7, efStories: 10, efCharStories: 10, efGamemodes: 6, efMaps: 15,
+  };
+  for (const kind of TIER_KINDS) assert.ok(built.filter((item) => item.kind === kind).length >= (least[kind] ?? 300), kind);
+  // A path in the image repository, or a pinned asset URL at its repository commit.
+  assert.ok(built.every((item) => (
+    item.image.startsWith('/')
+    || item.image.startsWith('https://raw.githubusercontent.com/arkpedia/arkpedia-skin-assets/')
+    || item.image.startsWith('https://raw.githubusercontent.com/arkpedia/arkpedia-image-assets/')
+  ) && item.name && item.rarity >= 0 && item.rarity <= 6));
 });
 
 test('a list holding everything the catalogue offers still fits in a link', async () => {
@@ -186,7 +200,8 @@ test('a list holding everything the catalogue offers still fits in a link', asyn
   const text = await encodeTierList(state);
   assert.ok(text.length < MAX_SHARE_CHARS, `${built.length} items make a ${text.length}-character link`);
   assert.equal((await decodeTierList(text))?.state.rows[0].items.length, built.length);
-  assert.ok(built.filter((item) => item.rarity).every((item) => /^(op|art|skin|skill|base):char_\d+_\w+/.test(item.id)), 'every operator item id is built on a game id');
+  assert.ok(built.filter((item) => ARKNIGHTS_OPERATOR_KINDS.has(item.kind)).every((item) => /^(op|art|skin|skill|base):char_\d+_\w+/.test(item.id)), 'every Arknights operator item id is built on a game id');
+  assert.ok(built.filter((item) => item.kind === 'efOperators').every((item) => /^ef:op:chr_\d+_\w+/.test(item.id)), 'every Endfield operator item id is built on a game id');
   assert.ok(built.every((item) => item.label && (item.kind !== 'skills' || /^Skill [1-3]$/.test(item.sub ?? ''))), 'every tile has a name, and a skill its number');
 });
 
@@ -261,4 +276,193 @@ test('a link that is not a tier list is refused, however it is wrong', async () 
   const bomb = `1${Buffer.from(await new Response(new Blob([new Uint8Array(2_000_000)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()).toString('base64url')}`;
   assert.ok(bomb.length < MAX_SHARE_CHARS);
   assert.equal(await decodeTierList(bomb), null);
+});
+
+test('new Arknights and Endfield kinds expand cleanly, filter Endfield rarities, and round-trip in links', async () => {
+  const expanded: TierCatalogue = {
+    operators: [],
+    archetypes: ['Agent'],
+    npcs: ['Ace'],
+    gamemodes: [['is1', "IS#1: Ceobe's Fungimist", '/content-art/rogue_0.webp']],
+    events: [['code-of-brawl', 'Code of Brawl', '/event-poster/Code of Brawl.webp']],
+    efOperators: [
+      ['chr_0002_endminm', 'Endministrator (Male)', 6],
+      ['chr_0004_pelica', 'Perlica', 5],
+      ['chr_0019_karin', 'Akekuri', 4],
+    ],
+    efBosses: [['eny_0051_rodin', 'Rhodagn']],
+    efMusic: [['endfield-abc', 'Nightmare Without Veil', "Thunder's Legacy", 'endfield-thunder-s-legacy_cover.webp']],
+    efPatches: [['1.0', '1.0', 'Zeroth Directive', '/endfield/patches/1.0-zeroth-directive.webp']],
+    efStories: [['1.0-valley-iv', '1.0 Valley IV', '/endfield/stories/1.0-valley-iv.webp']],
+    efCharStories: [['story-laevatain', 'Laevatain']],
+    efGamemodes: [['aic-factory', 'AIC Factory']],
+    efMaps: [['dijiang', 'Dijiang']],
+  };
+  const all = catalogueItems(expanded);
+  assert.deepEqual(ids(all), [
+    archetypeItemId('Agent'), npcItemId('Ace'), gamemodeItemId('is1'), eventItemId('code-of-brawl'),
+    efOperatorItemId('chr_0002_endminm'), efOperatorItemId('chr_0004_pelica'), efOperatorItemId('chr_0019_karin'),
+    efBossItemId('eny_0051_rodin'), efMusicItemId('endfield-abc'), efPatchItemId('1.0'),
+    efStoryItemId('1.0-valley-iv'), efCharStoryItemId('story-laevatain'), efGamemodeItemId('aic-factory'), efMapItemId('dijiang'),
+  ]);
+  // Game switcher helpers map kinds cleanly.
+  assert.equal(kindGame('archetypes'), 'arknights');
+  assert.equal(kindGame('efOperators'), 'endfield');
+  assert.deepEqual(defaultKindsForGame('arknights'), ['icons']);
+  assert.deepEqual(defaultKindsForGame('endfield'), ['efOperators']);
+  assert.equal(gameFromKinds(['efOperators', 'efMaps']), 'endfield');
+  assert.equal(gameFromKinds(['icons', 'events']), 'arknights');
+
+  // Endfield operators honour 6★/5★/4★ rarity filters, while other Endfield kinds do not.
+  const efState = { ...defaultTierList(), rarities: [6, 4], kinds: ['efOperators', 'efBosses', 'efMusic'] as const };
+  assert.deepEqual(ids(poolItems(all, { ...efState, kinds: [...efState.kinds] })), [
+    efOperatorItemId('chr_0002_endminm'), efOperatorItemId('chr_0019_karin'),
+    efBossItemId('eny_0051_rodin'), efMusicItemId('endfield-abc'),
+  ]);
+  // Endfield music carries both song and album name for search and name plates.
+  const song = all.find((item) => item.id === efMusicItemId('endfield-abc'))!;
+  assert.deepEqual([song.label, song.sub, song.name], ['Nightmare Without Veil', "Thunder's Legacy", "Nightmare Without Veil - Thunder's Legacy"]);
+
+  // Share link round-trips Endfield + new Arknights items and filters.
+  const mixed = placeItems({ ...defaultTierList(), rarities: [6, 5, 4], kinds: ['efOperators', 'efPatches'] }, [
+    efOperatorItemId('chr_0002_endminm'), efPatchItemId('1.0'), archetypeItemId('Agent'), gamemodeItemId('is1'),
+  ], 'r1');
+  const decoded = (await decodeTierList(await encodeTierList(mixed)))!;
+  assert.deepEqual(decoded.state.rows[0].items, mixed.rows[0].items);
+  assert.deepEqual(decoded.state.kinds, ['efOperators', 'efPatches']);
+  assert.deepEqual(decoded.state.rarities, [6, 5, 4]);
+});
+
+test('mergeTierCatalogue fills all 12 new keys from bundled while preserving live keys', () => {
+  const liveOld4Key: TierCatalogue = {
+    operators: [
+      { id: 'char_live', name: 'LiveOp', rarity: 6, icon: '/six-star-icons/LiveOp.webp', art: [], skins: [], skills: [], baseSkills: [] },
+    ],
+    enemies: [['live_enemy', 'Live Enemy']],
+    factions: ['Live Faction'],
+    stories: [['live_story', 'Live Story']],
+  };
+  const bundledFull: TierCatalogue = {
+    operators: [
+      { id: 'char_bundled', name: 'BundledOp', rarity: 5, icon: '/five-star-icons/BundledOp.webp', art: [], skins: [], skills: [], baseSkills: [] },
+    ],
+    enemies: [['bundled_enemy', 'Bundled Enemy']],
+    factions: ['Bundled Faction'],
+    stories: [['bundled_story', 'Bundled Story']],
+    archetypes: ['Agent'],
+    npcs: ['Ace'],
+    gamemodes: [['is1', "IS#1: Ceobe's Fungimist", '/content-art/rogue_0.webp']],
+    events: [['code-of-brawl', 'Code of Brawl', '/event-poster/Code of Brawl.webp']],
+    efOperators: [['chr_0002_endminm', 'Endministrator (Male)', 6]],
+    efBosses: [['eny_0051_rodin', 'Rhodagn']],
+    efMusic: [['endfield-abc', 'Nightmare Without Veil', "Thunder's Legacy", 'endfield-thunder-s-legacy_cover.webp']],
+    efPatches: [['1.0', '1.0', 'Zeroth Directive', '/endfield/patches/1.0-zeroth-directive.webp']],
+    efStories: [['1.0-valley-iv', '1.0 Valley IV', '/endfield/stories/1.0-valley-iv.webp']],
+    efCharStories: [['story-laevatain', 'Laevatain']],
+    efGamemodes: [['aic-factory', 'AIC Factory']],
+    efMaps: [['dijiang', 'Dijiang']],
+  };
+
+  assert.equal(missingTierCatalogueKeys(liveOld4Key).length, 12);
+  const merged = mergeTierCatalogue(liveOld4Key, bundledFull);
+
+  // Live keys are preserved untouched.
+  assert.deepEqual(merged.operators, liveOld4Key.operators);
+  assert.deepEqual(merged.enemies, liveOld4Key.enemies);
+  assert.deepEqual(merged.factions, liveOld4Key.factions);
+  assert.deepEqual(merged.stories, liveOld4Key.stories);
+
+  // All 12 new keys are filled from bundled.
+  assert.deepEqual(merged.archetypes, bundledFull.archetypes);
+  assert.deepEqual(merged.npcs, bundledFull.npcs);
+  assert.deepEqual(merged.gamemodes, bundledFull.gamemodes);
+  assert.deepEqual(merged.events, bundledFull.events);
+  assert.deepEqual(merged.efOperators, bundledFull.efOperators);
+  assert.deepEqual(merged.efBosses, bundledFull.efBosses);
+  assert.deepEqual(merged.efMusic, bundledFull.efMusic);
+  assert.deepEqual(merged.efPatches, bundledFull.efPatches);
+  assert.deepEqual(merged.efStories, bundledFull.efStories);
+  assert.deepEqual(merged.efCharStories, bundledFull.efCharStories);
+  assert.deepEqual(merged.efGamemodes, bundledFull.efGamemodes);
+  assert.deepEqual(merged.efMaps, bundledFull.efMaps);
+  assert.deepEqual(missingTierCatalogueKeys(merged), []);
+
+  // An empty array in live is treated as missing and filled from bundled; a non-empty live key wins.
+  const partialLive: TierCatalogue = { ...liveOld4Key, archetypes: [], npcs: ['LiveNPC'] };
+  const mergedPartial = mergeTierCatalogue(partialLive, bundledFull);
+  assert.deepEqual(mergedPartial.archetypes, bundledFull.archetypes);
+  assert.deepEqual(mergedPartial.npcs, ['LiveNPC']);
+
+  // A complete live catalogue is returned as-is without copying.
+  assert.equal(mergeTierCatalogue(merged, bundledFull), merged);
+});
+
+test('isWideKind and tileAspect classify banner categories as wide and portrait/icon categories as square', () => {
+  const expectedWide: TierKind[] = ['events', 'gamemodes', 'stories', 'efPatches', 'efStories', 'efMaps', 'efGamemodes', 'efCharStories'];
+  const expectedSquare: TierKind[] = [
+    'icons', 'e0', 'e2', 'skins', 'skills', 'baseSkills', 'enemies', 'factions', 'archetypes', 'npcs',
+    'efOperators', 'efBosses', 'efMusic',
+  ];
+  assert.equal(expectedWide.length + expectedSquare.length, TIER_KINDS.length);
+  assert.equal(WIDE_KINDS.size, expectedWide.length);
+  for (const kind of expectedWide) {
+    assert.equal(isWideKind(kind), true, kind);
+    assert.equal(tileAspect(kind), 'wide', kind);
+  }
+  for (const kind of expectedSquare) {
+    assert.equal(isWideKind(kind), false, kind);
+    assert.equal(tileAspect(kind), 'square', kind);
+  }
+});
+
+test('wide tile helpers detect mode-marks and wrap mixed square and 16:9 tiles cleanly for PNG export', () => {
+  const squareOp: TierItem = { id: 'op:char_a', kind: 'icons', rarity: 6, operator: 'Alpha', name: 'Alpha', label: 'Alpha', image: '/six-star-icons/Alpha.webp' };
+  const eventBanner: TierItem = { id: 'event:pyrite', kind: 'events', rarity: 0, operator: 'Pyrite', name: 'Operation Pyrite', label: 'Operation Pyrite', image: '/event-poster/Pyrite.webp' };
+  const modeWebp: TierItem = { id: 'mode:ra', kind: 'gamemodes', rarity: 0, operator: 'RA', name: 'Reclamation Algorithm', label: 'Reclamation Algorithm', image: '/mode-marks/reclamation-algorithm.webp' };
+  const modeSvg: TierItem = { id: 'mode:paradox', kind: 'gamemodes', rarity: 0, operator: 'Paradox', name: 'Paradox Simulation', label: 'Paradox Simulation', image: '/mode-marks/paradox-simulation.svg' };
+
+  assert.equal(isWideTile(squareOp), false);
+  assert.equal(isWideTile(eventBanner), true);
+  assert.equal(isWideTile(modeWebp), true);
+  assert.equal(isModeMark(eventBanner), false);
+  assert.equal(isModeMark(modeWebp), true);
+  assert.equal(isModeMark(modeSvg), true);
+  assert.equal(isSvgMark(modeWebp), false);
+  assert.equal(isSvgMark(modeSvg), true);
+
+  // At 90px row height, square is 90x90 and 16:9 wide is 160x90.
+  assert.equal(tileWidthForHeight(squareOp, 90), 90);
+  assert.equal(tileWidthForHeight(eventBanner, 90), 160);
+
+  // Wrapping in a 300px wide row with 6px gap:
+  // Line 1: squareOp (90) + gap (6) + eventBanner (160) = 256px (fits); next modeWebp (160) wraps.
+  // Line 2: modeWebp (160) + gap (6) + squareOp (90) = 256px (fits); next modeSvg (160) wraps.
+  // Line 3: modeSvg (160).
+  const lines = layoutTileLines([squareOp, eventBanner, modeWebp, squareOp, modeSvg], 90, 300, 6);
+  assert.equal(lines.length, 3);
+  assert.deepEqual(lines[0].items.map((e) => [e.x, e.width, e.height]), [[0, 90, 90], [96, 160, 90]]);
+  assert.equal(lines[0].width, 256);
+  assert.deepEqual(lines[1].items.map((e) => [e.x, e.width, e.height]), [[0, 160, 90], [166, 90, 90]]);
+  assert.deepEqual(lines[2].items.map((e) => [e.x, e.width, e.height]), [[0, 160, 90]]);
+
+  // Narrow cell clamps wide tile width and preserves 16:9 height proportionally.
+  const narrow = layoutTileLines([eventBanner], 90, 128, 6);
+  assert.equal(narrow.length, 1);
+  assert.deepEqual([narrow[0].items[0].width, narrow[0].items[0].height], [128, 72]);
+  assert.deepEqual(layoutTileLines([], 90, 300, 6), []);
+});
+
+test('ensureGameRarities prevents empty operator pools on game switch and makerEyebrow swaps organization prefix', () => {
+  // Switching to Endfield preserves active 6/5/4 rarities, and restores [6, 5, 4] when none are active.
+  assert.deepEqual(ensureGameRarities('endfield', [6, 5]), [6, 5]);
+  assert.deepEqual(ensureGameRarities('endfield', []), [6, 5, 4]);
+  assert.deepEqual(ensureGameRarities('endfield', [3, 2, 1]), [6, 5, 4]);
+  // Switching to Arknights preserves active rarities, and restores [6, 5] when empty.
+  assert.deepEqual(ensureGameRarities('arknights', [6, 4]), [6, 4]);
+  assert.deepEqual(ensureGameRarities('arknights', []), [6, 5]);
+
+  // Eyebrow swaps only the organization prefix while preserving localized section labels.
+  assert.equal(makerEyebrow('Rhodes Island // Community', 'arknights'), 'Rhodes Island // Community');
+  assert.equal(makerEyebrow('Rhodes Island // Community', 'endfield'), 'Endfield Industries // Community');
+  assert.equal(makerEyebrow('ロドス・アイランド // コミュニティ', 'endfield'), 'Endfield Industries // コミュニティ');
 });

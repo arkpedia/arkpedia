@@ -7,6 +7,8 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { getOperatorSearchResults } from '@/lib/operators/operatorSearch';
 import { useOperatorSearchCatalogue } from '@/lib/operators/useOperatorSearchCatalogue';
 import type { Operator } from '@/lib/operators/operatorTypes';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_TEXT } from './strings';
 
 /**
  * The operator page's jump-to-operator field, in the page header: the site's
@@ -20,6 +22,7 @@ export default function OperatorSearch({ section }: { section: OperatorSection |
   const router = useRouter();
   const { operators, loading } = useOperatorSearchCatalogue(true);
   const [query, setQuery] = useState('');
+  const text = useSiteText(OPERATOR_TEXT);
   const results = useMemo(() => getOperatorSearchResults(operators, query), [operators, query]);
 
   useEffect(() => { setQuery(''); }, [router.asPath]);
@@ -31,9 +34,9 @@ export default function OperatorSearch({ section }: { section: OperatorSection |
 
   return (
     <SearchInput
-      label="Search operators"
+      label={text('roster.search')}
       name="operator-jump"
-      placeholder="Search operators…"
+      placeholder={text('search.placeholder')}
       value={query}
       onChange={setQuery}
       suggestions={results}

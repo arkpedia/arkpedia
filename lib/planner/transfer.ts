@@ -1,5 +1,6 @@
 import { parseDepotExport, type Depot } from './depot';
-import { parseForeign, unheldSummary, type ForeignShape, type ImportAliases } from './foreignImport';
+import { parseForeign, unheldSummary, type ForeignShape, type ImportAliases, type UnheldSay } from './foreignImport';
+import { formatMessage, SOURCE_LANGUAGE, type TextParams } from '@/lib/i18n/siteText';
 import { parseRosterExport, type Roster } from './roster';
 import { MAX_IMPORT_BYTES } from './untrusted';
 
@@ -217,45 +218,49 @@ export function parseTransfer(text: string, aliases: ImportAliases): ParsedTrans
 }
 
 /** The name to put on screen for each format. */
-const FOREIGN_LABEL: Record<ForeignShape, string> = {
-  'krooster-csv': 'a Krooster CSV',
-  'penguin-stats': 'a Krooster penguin-stats file',
-  'ark-nights': 'an ark-nights export',
-};
+/** What a load says it changed, in English. Import / export words the same keys through its
+ *  catalogue (components/account/strings.ts `transfer.*`, a test keeps the two equal). */
+export const TRANSFER_TEXT = {
+  'source.krooster-csv': 'a Krooster CSV',
+  'source.penguin-stats': 'a Krooster penguin-stats file',
+  'source.ark-nights': 'an ark-nights export',
+  /* What did NOT come across, stated rather than left to be discovered. A Krooster reader's
+     roster is the data they care most about, and none of these formats carries one; and their
+     `needed` column is the answer to a question this planner works out from your own goals. */
+  foreign: 'Read {source}: {count, plural, one {# material} other {# materials}} into your depot.',
+  foreignCrafted: 'Read {source}: {count, plural, one {# material} other {# materials}} into your depot, and {crafted} marked as crafted rather than farmed.',
+  foreignNote: ' No operators or goals -- these formats only carry an inventory, and what you still need is worked out here from your own targets.',
+  game: 'Read your game account: {operators, plural, one {# operator} other {# operators}} into your roster and {held, plural, one {# material} other {# materials}} you hold into your depot, in place of what they held. Your goals are as they were.',
+  depot: 'Loaded a depot on its own: {count} materials.',
+  roster: 'Loaded operators on their own: {count} recorded.',
+  full: 'Loaded {materials, plural, one {# material} other {# materials}}, {operators, plural, one {# operator} other {# operators}} and {plans, plural, one {# plan} other {# plans}}.',
+  fullCrafted: 'Loaded {materials, plural, one {# material} other {# materials}}, {operators, plural, one {# operator} other {# operators}} and {plans, plural, one {# plan} other {# plans}}, with {crafted} marked as crafted rather than farmed.',
+  fullBought: 'Loaded {materials, plural, one {# material} other {# materials}}, {operators, plural, one {# operator} other {# operators}} and {plans, plural, one {# plan} other {# plans}} and {bought} marked as bought at the store.',
+  fullCraftedBought: 'Loaded {materials, plural, one {# material} other {# materials}}, {operators, plural, one {# operator} other {# operators}} and {plans, plural, one {# plan} other {# plans}}, with {crafted} marked as crafted rather than farmed and {bought} marked as bought at the store.',
+} as const;
+export type TransferSay = (key: keyof typeof TRANSFER_TEXT, params?: TextParams) => string;
+const transferEnglish: TransferSay = (key, params) => formatMessage(TRANSFER_TEXT[key], params, SOURCE_LANGUAGE);
+const FOREIGN: readonly string[] = ['krooster-csv', 'penguin-stats', 'ark-nights'] satisfies ForeignShape[];
 
-/** What a load actually changed, for the status line. */
-export function describeTransfer(t: ParsedTransfer): string {
-  if (t.shape in FOREIGN_LABEL) {
-    const materials = Object.keys(t.depot ?? {}).length;
-    /* What did NOT come across, stated rather than left to be discovered. A
-       Krooster reader's roster is the data they care most about, and none of
-       these formats carries one; and their `needed` column is the answer to a
-       question this planner works out from your own goals instead. */
-    return `Read ${FOREIGN_LABEL[t.shape as ForeignShape]}: ${materials} `
-      + `${materials === 1 ? 'material' : 'materials'} into your depot`
-      + (t.crafting ? `, and ${t.crafting.length} marked as crafted rather than farmed` : '')
-      + '.' + unheldSummary(t.unheld)
-      + ' No operators or goals -- these formats only carry an inventory, and what you'
-      + ' still need is worked out here from your own targets.';
+/** What a load actually changed, for the status line, in English unless `say` words it
+ *  (Import / export passes its catalogue's); `unheld` words the skipped entries the same way. */
+export function describeTransfer(t: ParsedTransfer, say: TransferSay = transferEnglish, unheld?: UnheldSay): string {
+  if (FOREIGN.includes(t.shape)) {
+    const count = Object.keys(t.depot ?? {}).length;
+    const source = say(`source.${t.shape as ForeignShape}`);
+    return (t.crafting ? say('foreignCrafted', { source, count, crafted: t.crafting.length }) : say('foreign', { source, count }))
+      + unheldSummary(t.unheld, unheld) + say('foreignNote');
   }
   if (t.shape === 'game') {
     // lib/planner/gameAccount.ts: the account replaces both stores; unheld is the
     // character ids the planner has no record for yet.
     const operators = Object.keys(t.roster ?? {}).length;
     const held = Object.values(t.depot ?? {}).filter((count) => count > 0).length;
-    return `Read your game account: ${operators} ${operators === 1 ? 'operator' : 'operators'} into your roster and `
-      + `${held} ${held === 1 ? 'material' : 'materials'} you hold into your depot, in place of what they held. Your goals are as they were.`
-      + unheldSummary(t.unheld);
+    return say('game', { operators, held }) + unheldSummary(t.unheld, unheld);
   }
-  if (t.shape === 'depot') return `Loaded a depot on its own: ${Object.keys(t.depot ?? {}).length} materials.`;
-  if (t.shape === 'roster') return `Loaded operators on their own: ${Object.keys(t.roster ?? {}).length} recorded.`;
-  const materials = Object.keys(t.depot ?? {}).length;
-  const operators = Object.keys(t.roster ?? {}).length;
-  const planned = t.goals?.selectedNames.length ?? 0;
-  return `Loaded ${materials} ${materials === 1 ? 'material' : 'materials'}, `
-    + `${operators} ${operators === 1 ? 'operator' : 'operators'} and `
-    + `${planned} ${planned === 1 ? 'plan' : 'plans'}`
-    + (t.crafting ? `, with ${t.crafting.length} marked as crafted rather than farmed` : '')
-    + (t.buying?.length ? ` and ${t.buying.length} marked as bought at the store` : '')
-    + '.';
+  if (t.shape === 'depot') return say('depot', { count: Object.keys(t.depot ?? {}).length });
+  if (t.shape === 'roster') return say('roster', { count: Object.keys(t.roster ?? {}).length });
+  const params = { materials: Object.keys(t.depot ?? {}).length, operators: Object.keys(t.roster ?? {}).length, plans: t.goals?.selectedNames.length ?? 0,
+    crafted: t.crafting?.length ?? 0, bought: t.buying?.length ?? 0 };
+  return say(t.crafting ? (t.buying?.length ? 'fullCraftedBought' : 'fullCrafted') : t.buying?.length ? 'fullBought' : 'full', params);
 }

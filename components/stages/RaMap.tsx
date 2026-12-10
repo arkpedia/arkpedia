@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { STAGES_TEXT } from './strings';
+import { withSlots, slot } from '@/components/pulls/withSlots';
 
 /**
  * Reclamation Algorithm as a map, which is what it is.
@@ -172,26 +175,10 @@ const RES_HIDDEN = new Set(['gold', 'goodsundry']);
 /** The market's own colours, from their market/index.ts: teal, with a white glyph. */
 const MARKET = { fill: '#0c9886', glyph: '#ffffff' };
 
-/**
- * What each kind of node is called, in the game's own words -- the top line of the
- * label, as the game prints it (Hunting Area over the node's name).
- */
-const KINDS: Record<string, string> = {
-  collect: 'Resource Area',
-  hunt: 'Hunting Area',
-  mine: 'Mine',
-  nest: 'Nest',
-  cave: 'Cave',
-  battle: 'Conflict Area',
-  base: 'Headquarters',
-  outpost: 'Outpost',
-  gate: 'Pass',
-  market: 'Backroom',
-  encounter: 'Encounter',
-  expedition: 'Expedition',
-  racing: 'Race',
-  selection: 'Choice',
-};
+/** What each kind of node is called, in the game's own words -- the top line of the label, as
+ *  the game prints it (Hunting Area over the node's name): `raNode.<type>` in ./strings.ts. */
+const hasKindName = (type: string): type is RaKind => Object.hasOwn(STAGES_TEXT.messages, `raNode.${type}`);
+type RaKind = 'collect' | 'hunt' | 'mine' | 'nest' | 'cave' | 'battle' | 'base' | 'outpost' | 'gate' | 'market' | 'encounter' | 'expedition' | 'racing' | 'selection';
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -257,6 +244,8 @@ export default function RaMap({
   listLabel?: string;
   list?: ReactNode;
 }) {
+  const t = useSiteText(STAGES_TEXT);
+  const kindName = useCallback((type: string) => (hasKindName(type) ? t(`raNode.${type}`) : type), [t]);
   const [hover, setHover] = useState<number | null>(null);
   /** SVG <image> hrefs get no rewriting of their own. A bare path 307s to the asset
    *  commit of the last deploy, not the content release the page was rendered from. */
@@ -484,7 +473,7 @@ export default function RaMap({
       .map((node, i) => ({ node, i }))
       .sort((a, b) => a.node.x - b.node.x || b.node.y - a.node.y);
     for (const { node, i } of order) {
-      const kind = KINDS[node.type] || node.type;
+      const kind = kindName(node.type);
       const shape = node.type === 'base' ? HQ : (MARKERS[node.border] || MARKERS.square);
       const scale = node.size === 'small' ? shape.small : shape.large;
       const gap = ((shape.fill * scale * K) / Math.sqrt(MAX_ZOOM)) + L.gap;
@@ -517,7 +506,7 @@ export default function RaMap({
       out.set(i, spot);
     }
     return out;
-  }, [map, label.scale, frame]);
+  }, [map, label.scale, frame, kindName]);
 
   // The hovered node is drawn last so its label sits over its neighbours rather than
   // under them.
@@ -533,7 +522,7 @@ export default function RaMap({
         {/* The map, and beside it everything the map has no node for. Tabs rather than
             one under the other: the list is 18 operations of 102 and reads as a
             footnote to the map, not as a second thing to scroll past. */}
-        <div className="ra-map-pick" role="group" aria-label="View">
+        <div className="ra-map-pick" role="group" aria-label={t('ra.view')}>
           {data.maps.map((m) => (
             <button
               key={m.id}
@@ -556,20 +545,20 @@ export default function RaMap({
               aria-pressed={tab === LIST}
               onClick={() => { setTab(LIST); setHover(null); }}
             >
-              {listLabel || 'Other operations'}
+              {listLabel || t('ra.other')}
             </button>
           )}
         </div>
         {/* Nothing to zoom on the list. */}
         <div className="ra-map-zoom" hidden={!showing}>
-          <span className="ra-zoom-hint">{'⌘'}/ctrl + scroll to zoom</span>
+          <span className="ra-zoom-hint">{t('ra.zoomHint')}</span>
           <input
             type="range"
             min={MIN_ZOOM}
             max={MAX_ZOOM}
             step={0.05}
             value={zoom}
-            aria-label="Zoom"
+            aria-label={t('ra.zoom')}
             onChange={(e) => zoomAt(Number(e.target.value) / live.current.zoom, frame.w / 2, frame.h / 2)}
           />
           <button
@@ -578,14 +567,14 @@ export default function RaMap({
             onClick={() => apply({ zoom: MIN_ZOOM, centre: { x: 0, y: 0 } })}
             disabled={zoom === MIN_ZOOM}
           >
-            Fit
+            {t('ra.fit')}
           </button>
           <button
             type="button"
             className="ghost ra-zoom-reset"
             onClick={() => apply(opening(map, frame))}
           >
-            Reset
+            {t('ra.reset')}
           </button>
         </div>
       </div>
@@ -640,7 +629,7 @@ export default function RaMap({
           viewBox={`${view.x - view.w / 2} ${-view.y - view.h / 2} ${view.w} ${view.h}`}
           className="ra-map-svg"
           role="img"
-          aria-label="Map of the Great Desert"
+          aria-label={t('ra.map')}
         >
           <image
             href={contentUrl(map.art)}
@@ -667,7 +656,7 @@ export default function RaMap({
             const ring = theirs(shape.ring * scale);
             const glyph = theirs(shape.glyph * scale);
             const market = node.type === 'market';
-            const kind = KINDS[node.type] || node.type;
+            const kind = kindName(node.type);
             const chips = node.resources.filter((r) => !RES_HIDDEN.has(r.type)).slice(0, 3);
             const showLabel = zoom >= label.from;
             // Every label measurement, at this map's own scale.
@@ -710,7 +699,7 @@ export default function RaMap({
                   onMouseLeave={() => setHover((h) => (h === i ? null : h))}
                   onFocus={() => setHover(i)}
                   onBlur={() => setHover((h) => (h === i ? null : h))}
-                  aria-label={`${node.name || kind}, ${kind}`}
+                  aria-label={t('ra.node', { name: node.name || kind, kind })}
                 >
                   {shape.shape === 'circle' && (
                     <circle className="ra-fill" r={fill} style={market ? { fill: MARKET.fill } : undefined} />
@@ -821,10 +810,10 @@ export default function RaMap({
       {list && <div className="ra-map-list" hidden={showing}>{list}</div>}
 
       <p className="hint ra-map-credit" hidden={!showing}>
-        Node positions, paths, yields and marker styling from{' '}
-        <a href={data.source.site} target="_blank" rel="noreferrer noopener">{data.source.name}</a>{' '}
-        by {data.source.author} (<a href={data.source.repo} target="_blank" rel="noreferrer noopener">source</a>),
-        used with thanks.
+        {withSlots(t('ra.credit', { site: slot('site'), author: data.source.author, source: slot('source') }), {
+          site: <a href={data.source.site} target="_blank" rel="noreferrer noopener">{data.source.name}</a>,
+          source: <a href={data.source.repo} target="_blank" rel="noreferrer noopener">{t('ra.source')}</a>,
+        })}
       </p>
     </section>
   );

@@ -2,6 +2,8 @@ import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { activeEventFarming } from '@/lib/farming/eventFarming';
 import type { FarmingMaterial } from '@/lib/farming/farmingTypes';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { HOME_TEXT } from './strings';
 
 /** More than one active event may offer the same material. */
 function farmLocationLabel(material: FarmingMaterial): string {
@@ -17,25 +19,24 @@ export default function FarmableMaterialsPanel({
   canFarmEventCurrency: boolean;
   showHeaderLink?: boolean;
 }) {
+  const t = useSiteText(HOME_TEXT);
   const materials = activeEventFarming(allMaterials, now);
   if (materials.length === 0) {
     return (
       <section className="front-panel front-home-panel front-farmable-panel">
         <div className="front-panel-head">
-          <h2 className="section-title">Currently Farmable</h2>
-          {showHeaderLink && <Link prefetch={false} href="/farming" className="front-panel-link">Farming guide</Link>}
+          <h2 className="section-title">{t('farmable.title')}</h2>
+          {showHeaderLink && <Link prefetch={false} href="/farming" className="front-panel-link">{t('farmable.guide')}</Link>}
         </div>
-        <p className="hint">{canFarmEventCurrency
-          ? 'No event-boosted materials right now. Farm stages that drop event currency to clear out the event shop.'
-          : 'No event-boosted materials right now, play any stage you would like.'}</p>
+        <p className="hint">{t(canFarmEventCurrency ? 'farmable.noneShop' : 'farmable.none')}</p>
       </section>
     );
   }
   return (
     <section className="front-panel front-home-panel front-farmable-panel">
       <div className="front-panel-head">
-        <h2 className="section-title">Currently Farmable</h2>
-        {showHeaderLink && <Link prefetch={false} href="/farming" className="front-panel-link">Farming guide</Link>}
+        <h2 className="section-title">{t('farmable.title')}</h2>
+        {showHeaderLink && <Link prefetch={false} href="/farming" className="front-panel-link">{t('farmable.guide')}</Link>}
       </div>
       <div className="front-materials-grid">
         {materials.map((m) => (

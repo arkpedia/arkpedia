@@ -13,6 +13,8 @@ import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import SongRow from './SongRow';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 // A search belongs to the library collection where the listener typed it.
 function libraryScope(url: string) {
@@ -42,9 +44,10 @@ function LibraryRow({ song, play }: { song: MusicCatalogueSong; play: () => void
  * stays mounted, hidden, so its search and scroll survive a trip to the queue and back).
  */
 export default function MusicLibrary({ shown }: { shown: boolean }) {
+  const text = useSiteText(MUSIC_TEXT);
   const router = useRouter();
   const contentUrl = useContentUrl();
-  const { excludeCopyrighted, includeEndfield, favorites, playPlaylist } = useMusicPlayer();
+  const { excludeCopyrighted, streamSafe, includeEndfield, favorites, playPlaylist } = useMusicPlayer();
   const [songs, setSongs] = useState<MusicCatalogueSong[] | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -81,40 +84,44 @@ export default function MusicLibrary({ shown }: { shown: boolean }) {
   // An Endfield song answers to the game's name too ("endfield"), under its title, album and artist.
   const index = useMemo(() => createSongIndex(songs ?? [], song => ({ ...song, extra: gameSearchNames(song.game) })), [songs]);
   // The reader's settings hide the same songs here as in the queue (lib/music/songFilter.ts).
-  const found = useMemo(() => index.search(search).filter(song => songAllowed({ excludeCopyrighted, includeEndfield: true }, song)
-    && (scope === 'all' || favorites.has(song.id))), [index, search, excludeCopyrighted, scope, favorites]);
+  const found = useMemo(() => index.search(search).filter(song => songAllowed({ excludeCopyrighted, includeEndfield: true, streamSafe }, song)
+    && (scope === 'all' || favorites.has(song.id))), [index, search, excludeCopyrighted, streamSafe, scope, favorites]);
   const matches = useMemo(() => {
-    const playable = found.filter(song => songAllowed({ excludeCopyrighted, includeEndfield }, song));
+    const playable = found.filter(song => songAllowed({ excludeCopyrighted, includeEndfield, streamSafe }, song));
     if (!playlistId) return playable;
     const byId = new Map(playable.map(song => [song.id, song]));
     return playlist?.tracks.flatMap(id => byId.get(id) ?? []) ?? [];
-  }, [found, excludeCopyrighted, includeEndfield, playlistId, playlist]);
+  }, [found, excludeCopyrighted, includeEndfield, streamSafe, playlistId, playlist]);
   const name = playlistId ? playlist?.name ?? 'Saved playlist' : scope === 'favorites' ? 'Favourites' : 'Library';
+  // A site word is worded for the reader (and kept as a kind in the queue's source); a saved playlist's own name is not.
+  const kind = playlistId ? (!playlist ? 'savedPlaylist' as const : playlist.id === FAVORITES_PLAYLIST_ID ? 'favourites' as const : undefined)
+    : scope === 'favorites' ? 'favourites' as const : 'library' as const;
+  const shownName = kind ? text(`source.${kind}`) : name;
   function play(id: string) {
     const params = new URLSearchParams({ view: 'library' });
     if (playlist) params.set('playlist', playlist.id);
     if (scope === 'favorites') params.set('scope', scope);
     if (search.trim()) params.set('q', search.trim());
     void playPlaylist(matches.map(song => song.id), { name: search.trim() ? name + ' · ' + search.trim() : name,
-      href: '/music?' + params, playlistId: playlist?.id ?? (scope === 'favorites' ? FAVORITES_PLAYLIST_ID : undefined) }, id);
+      ...(kind ? { kind } : {}), ...(kind && search.trim() ? { detail: search.trim() } : {}), href: '/music?' + params, playlistId: playlist?.id ?? (scope === 'favorites' ? FAVORITES_PLAYLIST_ID : undefined) }, id);
   }
   // Endfield songs the search found while Endfield music is off: said, with a way to include them.
   const hiddenEndfield = search.trim() && !playlistId ? found.length - matches.length : 0;
   useEffect(() => { setVisible(50); }, [search, excludeCopyrighted, includeEndfield, scope]);
-  const total = songs ? songs.filter(song => songAllowed({ excludeCopyrighted, includeEndfield }, song)
+  const total = songs ? songs.filter(song => songAllowed({ excludeCopyrighted, includeEndfield, streamSafe }, song)
     && (scope === 'all' || favorites.has(song.id))).length : null;
   return <section className={'music-queue-panel music-library' + (playlistId ? ' music-saved-collection' : '')} aria-labelledby="music-library-heading">
     <div className="music-song-list-heading">
-      <h2 className="section-title" id="music-library-heading">{name}{!playlistId && total !== null && <span className="music-heading-count"> · {total} {total === 1 ? 'song' : 'songs'}</span>}</h2>
-      {playlistId ? <Link href="/music?view=library" shallow className="ghost btn-sm">All songs</Link> : <SegmentedControl label="Library songs" value={scope} onChange={setScope}
-        options={[{ value: 'all', label: 'All songs' }, { value: 'favorites', label: 'Favourites' }]} />}
+      <h2 className="section-title" id="music-library-heading">{shownName}{!playlistId && total !== null && <span className="music-heading-count"> · {text('library.count', { count: total })}</span>}</h2>
+      {playlistId ? <Link href="/music?view=library" shallow className="ghost btn-sm">{text('library.allSongs')}</Link> : <SegmentedControl label={text('library.scope')} value={scope} onChange={setScope}
+        options={[{ value: 'all', label: text('library.allSongs') }, { value: 'favorites', label: text('source.favourites') }]} />}
     </div>
-    <SearchInput label="Search all songs" name="library-search" placeholder="Search songs, albums or artists…" value={search} onChange={setSearch} />
-    <div className="music-song-list music-all-songs-list" aria-label={scope === 'all' ? 'All songs' : 'Favourite songs'} data-library-list>
+    <SearchInput label={text('library.search')} name="library-search" placeholder={text('library.searchPlaceholder')} value={search} onChange={setSearch} />
+    <div className="music-song-list music-all-songs-list" aria-label={text(scope === 'all' ? 'library.allSongs' : 'library.favouriteSongs')} data-library-list>
       {songs && !error && <HiddenEndfieldHint count={hiddenEndfield} />}
-      {error ? <p className="hint" role="status">Could not load songs. <button type="button" className="ghost btn-sm" onClick={() => setAttempt(n => n + 1)}>Try again</button></p>
-        : !songs ? <p className="hint" role="status">Loading all songs…</p>
-          : !matches.length && !hiddenEndfield ? <p className="hint">{playlistId && !playlist ? 'This playlist is not saved in this browser.' : playlist && !playlist.tracks.length ? 'This playlist is empty.' : scope === 'favorites' && !search.trim() ? 'No favourites yet: press ♥ on a song to keep it here.' : 'No songs match your search.'}</p> : null}
+      {error ? <p className="hint" role="status">{text('library.loadFailed')} <button type="button" className="ghost btn-sm" onClick={() => setAttempt(n => n + 1)}>{text('library.retry')}</button></p>
+        : !songs ? <p className="hint" role="status">{text('library.loading')}</p>
+          : !matches.length && !hiddenEndfield ? <p className="hint">{text(playlistId && !playlist ? 'library.notSaved' : playlist && !playlist.tracks.length ? 'library.emptyPlaylist' : scope === 'favorites' && !search.trim() ? 'library.noFavourites' : 'library.noMatch')}</p> : null}
       {matches.slice(0, visible).map(song => <LibraryRow key={song.id} song={song} play={() => play(song.id)} />)}
       {shown && <LoadOnScroll shown={visible} total={matches.length} onMore={() => setVisible(n => n + 50)} />}
     </div>

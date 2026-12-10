@@ -13,6 +13,9 @@ import PowerDistributionCurve from '@/components/survey/PowerDistributionCurve';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import ModalDialog from '@/components/ui/ModalDialog';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { POLLS_TEXT } from '@/components/community/strings';
 
 interface Props {
   iconMap: Record<string, string>;
@@ -24,14 +27,14 @@ type SortKey = 'mean' | 'median' | 'range' | 'n';
 /** The Detailed table's columns, in order. A sortable one is a real button in its
  *  header cell, so it is reached with Tab and pressed with Enter or Space, and the
  *  header states the order with aria-sort (GE-11: they were bare <th onClick>). */
-const COLUMNS: { label: string; sort?: SortKey }[] = [
-  { label: 'Operator' },
-  { label: 'Average', sort: 'mean' },
-  { label: 'Median', sort: 'median' },
-  { label: 'Q1 - Q3' },
-  { label: 'Range', sort: 'range' },
-  { label: 'Distribution' },
-  { label: 'Responses', sort: 'n' },
+const COLUMNS: { id: 'operator' | 'mean' | 'median' | 'quartiles' | 'range' | 'distribution' | 'n'; sort?: SortKey }[] = [
+  { id: 'operator' },
+  { id: 'mean', sort: 'mean' },
+  { id: 'median', sort: 'median' },
+  { id: 'quartiles' },
+  { id: 'range', sort: 'range' },
+  { id: 'distribution' },
+  { id: 'n', sort: 'n' },
 ];
 
 export default function PowerScale(props: Props) {
@@ -39,6 +42,7 @@ export default function PowerScale(props: Props) {
 }
 
 function Results({ iconMap }: Props) {
+  const officialNames = useOfficialRecordNames(), text = useSiteText(POLLS_TEXT);
   const rows = FINAL_STATS_ROWS;
   const histograms = FINAL_HISTOGRAMS;
   const submissionCount = FINAL_SUBMISSION_COUNT;
@@ -79,20 +83,20 @@ function Results({ iconMap }: Props) {
 
   return (
     <>
-      <PageMeta title="Community Results" description="How the community rated Arknights operators in the power-scale poll, in a compact and a detailed view." path="/results" />
+      <PageMeta title={text('power.metaTitle')} description={text('power.metaDescription')} path="/results" />
 
-      <PageHeader back={{href:'/polls',label:'Community polls'}} eyebrow="Rhodes Island // Community Survey" title="Community results" />
+      <PageHeader back={{href:'/polls',label:text('gate.back')}} eyebrow={text('power.eyebrow')} title={text('power.title')} />
 
       <main className="results-page">
         <div className="results-toolbar">
-          <p className="hint results-count">{submissionCount} submission(s) so far.</p>
+          <p className="hint results-count">{text('power.submissions', { count: submissionCount })}</p>
           <SegmentedControl<ViewMode>
-            label="View"
+            label={text('power.view')}
             value={mode}
             onChange={setMode}
             options={[
-              { value: 'compact', label: 'Compact' },
-              { value: 'detailed', label: 'Detailed' },
+              { value: 'compact', label: text('power.compact') },
+              { value: 'detailed', label: text('page.detailed') },
             ]}
           />
         </div>
@@ -111,10 +115,10 @@ function Results({ iconMap }: Props) {
                         key={r.operator_name}
                         type="button"
                         className="chip results-chip"
-                        title={`${r.operator_name} (avg ${r.mean}) -- click to view distribution`}
+                        title={text('power.chip', { name: officialNames.operatorName(r.operator_name), mean: r.mean })}
                         onClick={() => setZoomedRow(r)}
                       >
-                        <Image src={iconMap[r.operator_name]} alt={r.operator_name} width={72} height={72} />
+                        <Image src={iconMap[r.operator_name]} alt={officialNames.operatorName(r.operator_name)} width={72} height={72} />
                       </button>
                     ))}
                   </div>
@@ -128,19 +132,19 @@ function Results({ iconMap }: Props) {
           /* The table is wider than a phone (543px of columns in a 342px frame),
              so it scrolls inside its own box under the site's drawn bar instead of
              widening the whole page to 567px (GE-02). */
-          <div className="sidescroll stats-table-scroll" role="region" aria-label="Results table" tabIndex={0}>
+          <div className="sidescroll stats-table-scroll" role="region" aria-label={text('power.table')} tabIndex={0}>
             <table className="stats-table">
               <thead>
                 <tr>
                   {COLUMNS.map((column) => column.sort ? (
-                    <th key={column.label} aria-sort={sortBy === column.sort ? 'descending' : 'none'}>
+                    <th key={column.id} aria-sort={sortBy === column.sort ? 'descending' : 'none'}>
                       <button type="button" className="btn-bare stats-table-sort" onClick={() => setSortBy(column.sort ?? null)}>
-                        {column.label}
+                        {text(`power.column.${column.id}`)}
                         <span className="stats-table-sort-mark" aria-hidden="true">{sortBy === column.sort ? '▾' : '↕'}</span>
                       </button>
                     </th>
                   ) : (
-                    <th key={column.label}>{column.label}</th>
+                    <th key={column.id}>{text(`power.column.${column.id}`)}</th>
                   ))}
                 </tr>
               </thead>
@@ -148,8 +152,8 @@ function Results({ iconMap }: Props) {
                 {sortedRows.map((r) => (
                   <tr key={r.operator_name}>
                     <td>
-                      <Image src={iconMap[r.operator_name]} alt={r.operator_name} width={28} height={28} />
-                      {r.operator_name}
+                      <Image src={iconMap[r.operator_name]} alt={officialNames.operatorName(r.operator_name)} width={28} height={28} />
+                      {officialNames.operatorName(r.operator_name)}
                     </td>
                     <td>{r.mean}</td>
                     <td>{r.median}</td>
@@ -160,8 +164,8 @@ function Results({ iconMap }: Props) {
                         type="button"
                         className="btn-bare stats-table-boxplot-btn"
                         onClick={() => setZoomedRow(r)}
-                        title="Click to zoom in"
-                        aria-label={`${r.operator_name}: show the distribution`}
+                        title={text('power.zoom')}
+                        aria-label={text('power.showDistribution', { name: officialNames.operatorName(r.operator_name) })}
                       >
                         <PowerBoxPlot row={r} width={130} height={34} showScaleEnds />
                       </button>
@@ -176,42 +180,42 @@ function Results({ iconMap }: Props) {
       </main>
 
       {zoomedRow && (
-        <ModalDialog className="boxplot-zoom-modal" ariaLabel={zoomedRow.operator_name} onClose={() => setZoomedRow(null)}>
+        <ModalDialog className="boxplot-zoom-modal" ariaLabel={officialNames.operatorName(zoomedRow.operator_name)} onClose={() => setZoomedRow(null)}>
           <button type="button" className="back-btn" onClick={() => setZoomedRow(null)}>
-            ‹ Back
+            {text('power.back')}
           </button>
           <div className="boxplot-zoom-header">
-            <Image src={iconMap[zoomedRow.operator_name]} alt={zoomedRow.operator_name} width={48} height={48} />
+            <Image src={iconMap[zoomedRow.operator_name]} alt={officialNames.operatorName(zoomedRow.operator_name)} width={48} height={48} />
             <div>
-              <h2 style={{ margin: 0 }}>{zoomedRow.operator_name}</h2>
+              <h2 style={{ margin: 0 }}>{officialNames.operatorName(zoomedRow.operator_name)}</h2>
               <p className="hint" style={{ margin: 0 }}>
-                {zoomedRow.n} response(s) · mean {zoomedRow.mean} · median {zoomedRow.median}
+                {text('power.summary', { count: zoomedRow.n, mean: zoomedRow.mean, median: zoomedRow.median })}
               </p>
             </div>
           </div>
-          <h3 style={{ marginTop: 18, marginBottom: 6 }}>Box Plot</h3>
+          <h3 style={{ marginTop: 18, marginBottom: 6 }}>{text('power.boxPlot')}</h3>
           <PowerBoxPlot row={zoomedRow} width={560} height={86} showLabel={false} showGridlines />
-          <h3 style={{ marginTop: 18, marginBottom: 6 }}>Response Distribution</h3>
+          <h3 style={{ marginTop: 18, marginBottom: 6 }}>{text('power.distribution')}</h3>
           <PowerDistributionCurve histogram={histograms[zoomedRow.operator_name] || {}} width={560} height={176} showGridlines />
           <div className="boxplot-zoom-stats">
             <div>
-              <span className="boxplot-zoom-stat-label">5th pct</span>
+              <span className="boxplot-zoom-stat-label">{text('power.stat.p5')}</span>
               <span className="boxplot-zoom-stat-value">{zoomedRow.p5}</span>
             </div>
             <div>
-              <span className="boxplot-zoom-stat-label">Q1</span>
+              <span className="boxplot-zoom-stat-label">{text('power.stat.q1')}</span>
               <span className="boxplot-zoom-stat-value">{zoomedRow.q1}</span>
             </div>
             <div>
-              <span className="boxplot-zoom-stat-label">Median</span>
+              <span className="boxplot-zoom-stat-label">{text('power.stat.median')}</span>
               <span className="boxplot-zoom-stat-value">{zoomedRow.median}</span>
             </div>
             <div>
-              <span className="boxplot-zoom-stat-label">Q3</span>
+              <span className="boxplot-zoom-stat-label">{text('power.stat.q3')}</span>
               <span className="boxplot-zoom-stat-value">{zoomedRow.q3}</span>
             </div>
             <div>
-              <span className="boxplot-zoom-stat-label">95th pct</span>
+              <span className="boxplot-zoom-stat-label">{text('power.stat.p95')}</span>
               <span className="boxplot-zoom-stat-value">{zoomedRow.p95}</span>
             </div>
           </div>

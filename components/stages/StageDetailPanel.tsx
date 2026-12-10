@@ -7,10 +7,14 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import StageDeployBar, { DeployData, DeployOperator, phaseAt, type TeamDeployOverride } from '@/components/stages/StageDeployBar';
 import StagePlaybackBar, { type TimelineMarker } from '@/components/stages/StagePlaybackBar';
 import { dpAt, type DpEvent } from '@/lib/stages/deployDp';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { buildSchedule, stateAt, PlaybackPath } from '@/lib/stages/stagePlayback';
-import { Stage, StageDevice, StageDrop, StageGeometry, StageEnemyDetail, StageEnemyEntry, StageSummary, TileLegend, TYPE_LABELS, RARITY_ORDER, UNRANKED, baseFormLabel, rosterRank, variantLabel } from '@/lib/stages/stageTypes';
+import { Stage, StageDevice, StageDrop, StageGeometry, StageEnemyDetail, StageEnemyEntry, StageSummary, TileLegend, RARITY_ORDER, UNRANKED, rosterRank } from '@/lib/stages/stageTypes';
+import { useStageText } from './useStageText';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { STAGES_TEXT } from './strings';
+import { withSlots, slot } from '@/components/pulls/withSlots';
 import { tileStyle, stageTileMark, ROUTE_COLORS, TileMark } from '@/lib/stages/stageTiles';
 import { stageProperties, stageTokens } from '@/lib/stages/stageProperties';
 import { describeStage } from '@/lib/stages/stageText';
@@ -52,7 +56,8 @@ function loadOperators(url: string): Promise<DeployData | null> {
 /** 0 right, 1 down, 2 left, 3 up -- the four ways an operator can be turned. */
 type Facing = 0 | 1 | 2 | 3;
 
-const FACING_WORDS = ['right', 'down', 'left', 'up'];
+/** Which way a deployed operator faces, by Facing: `facing.<word>` in ./strings.ts. */
+const FACING_WORDS = ['right', 'down', 'left', 'up'] as const;
 
 /** The unit vector of a facing, in SCREEN terms: x right, y down. */
 function heading(facing: Facing): [number, number] {
@@ -269,6 +274,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
    * Computed in a memo rather than an effect so the server render and the first
    * client render produce the same thing -- showRoutes' initial state reads the path
    * count, and a mismatch there is a hydration error. */
+  const words = useStageText();
+  const { t } = words;
   const playback = useMemo(() => {
     const speedByEnemy: Record<string, number> = {};
     for (const d of Object.values(enemyDetails)) {
@@ -502,6 +509,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   const [briefingOpen, setBriefingOpen] = useState(false);
   /** The legend, over the map rather than under it. */
   const [legendOpen, setLegendOpen] = useState(false);
+  const legendId = useId();
   /** The tile whose description is open, in [col, row]. */
   const [openTile, setOpenTile] = useState<[number, number] | null>(null);
   const tilePopRef = useRef<HTMLDivElement>(null);
@@ -795,22 +803,20 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     const highlightMain = mainIds.size > 0 && mainIds.size < farmable.length;
     const groups = [
       {
-        title: 'Farmable',
-        hint: highlightMain
-          ? (mainIds.size === 1 ? "The highlighted row is this stage's main drop" : 'The highlighted rows are this stage’s main drops')
-          : (null as string | null),
+        key: 'farmable' as const,
+        hint: highlightMain ? (mainIds.size === 1 ? 'drops.mainOne' as const : 'drops.mainMany' as const) : null,
         mainIds: highlightMain ? mainIds : new Set<string>(),
         drops: farmable,
       },
       {
-        title: 'First clear only',
-        hint: null as string | null,
+        key: 'firstClear' as const,
+        hint: null,
         mainIds: new Set<string>(),
         drops: byItem(stage.drops.filter((d) => !currency(d) && d.kind !== 'farmable')).sort(byRarity),
       },
       {
-        title: 'Event currency',
-        hint: 'Only obtainable while the event was running',
+        key: 'currency' as const,
+        hint: 'drops.currencyHint' as const,
         mainIds: new Set<string>(),
         drops: byItem(stage.drops.filter(currency)).sort(byRarity),
       },
@@ -851,7 +857,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   // What this family calls its base form: Normal for most, Variation 1 for an
   // Integrated Strategies node, Basic Trial for a Trials for Navigator trial. The
   // vocabulary is in stageTypes beside the rest of it.
-  const baseLabel = baseFormLabel(family.map((f) => f.variant?.kind));
+  const baseLabel = words.baseForm(family.map((f) => f.variant?.kind));
 
   // The roster, one card per enemy per rank.
   //
@@ -906,8 +912,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     return [...ranks.entries()]
       .filter(([, slot]) => slot.size > 0)
       .sort(([a], [b]) => rosterRank(a) - rosterRank(b))
-      .map(([title, slot]) => ({ key: title, title, list: [...slot.values()] }));
-  }, [stage, rules]);
+      .map(([rank, slot]) => ({ key: rank, title: words.rank(rank), list: [...slot.values()] }));
+  }, [stage, rules, words]);
 
   /**
    * The roster in two halves: what the stage always fields, and what it only may.
@@ -931,10 +937,10 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     const may = half(false);
     if (!may.length) return [{ key: 'always', title: null, groups: half(true) }];
     return [
-      { key: 'always', title: 'Always appears', groups: half(true) },
-      { key: 'may', title: 'May appear', groups: may },
+      { key: 'always', title: t('enemies.always'), groups: half(true) },
+      { key: 'may', title: t('enemies.may'), groups: may },
     ];
-  }, [enemyGroups]);
+  }, [enemyGroups, t]);
 
   // Entries carry a count each, and they normally sum to the declared total --
   // on 278 stages they do not, and on 15 of those the roster is empty. Better to
@@ -1029,14 +1035,14 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   }, [playback, detailByName]);
 
   const stats = [
-    { label: 'Sanity', value: hud.sanity || '--', icon: 'sanity' as const },
-    { label: 'EXP', value: hud.exp || '--' },
-    { label: 'LMD', value: hud.lmd || '--' },
-    { label: 'Recommended', value: hud.recommended || '--' },
-    { label: 'Deploy limit', value: hud.limit || '--', icon: 'squad' as const },
-    { label: 'Life points', value: hud.life || '--' },
-    { label: 'Initial DP', value: hud.dp || '--', icon: 'cost' as const },
-    { label: 'Enemies', value: hud.enemies || '--' },
+    { key: 'sanity', label: t('stat.sanity'), value: hud.sanity || '--', icon: 'sanity' as const },
+    { key: 'exp', label: t('stat.exp'), value: hud.exp || '--' },
+    { key: 'lmd', label: t('stat.lmd'), value: hud.lmd || '--' },
+    { key: 'recommended', label: t('stat.recommended'), value: hud.recommended || '--' },
+    { key: 'limit', label: t('stat.limit'), value: hud.limit || '--', icon: 'squad' as const },
+    { key: 'life', label: t('stat.life'), value: hud.life || '--' },
+    { key: 'dp', label: t('stat.dp'), value: hud.dp || '--', icon: 'cost' as const },
+    { key: 'enemies', label: t('stat.enemies'), value: hud.enemies || '--' },
   ];
 
   // Only routes with a usable path -- placeholders and routes no spawn uses
@@ -1062,6 +1068,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   // which is what those 231 pages used to be.
   const hasBriefing = Boolean(shownPreview) || description.length > 0 || drops.length > 0;
   const showingBriefing = hasBriefing && (briefingOpen || !hasSchematic);
+  const legendVisible = hasSchematic && legendOpen && !showingBriefing;
 
   /*
    * The detail column's tallest seen height, held as a floor.
@@ -1136,6 +1143,13 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     };
   }, [openTile]);
 
+  useEffect(() => {
+    if (!legendVisible) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setLegendOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [legendVisible]);
+
   const openTileInfo = useMemo(() => {
     if (!openTile || !geometry) return null;
     const [col, row] = openTile;
@@ -1173,12 +1187,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                which form you are reading. The site's pick-one control: it switches
                in place, so its options are buttons with aria-pressed. */
             <SegmentedControl
-              label="Stage state"
+              label={t('detail.state')}
               value={emergencyOn ? 'emergency' : 'normal'}
               onChange={(state) => setEmergencyOn(state === 'emergency')}
               options={[
-                { value: 'normal', label: 'Normal' },
-                { value: 'emergency', label: 'Emergency Ops' },
+                { value: 'normal', label: t('detail.normal') },
+                { value: 'emergency', label: t('detail.emergency') },
               ]}
             />
           )}
@@ -1188,7 +1202,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                way the game switcher, the Terminal bar and an operator's class forms
                mark theirs. They were a page-local chip in mono 11px with a teal fill
                of its own, then .filter-chip links. */
-            <div role="group" aria-label="Stage forms" className="tabs">
+            <div role="group" aria-label={t('detail.forms')} className="tabs">
               {family.map((f) => (
                 /* scroll={false} because this reads as a tab, not a link. Every form
                    of a stage is its own route, so Next scrolled to the top of the
@@ -1203,7 +1217,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   className="tab"
                   aria-current={f.slug === stage.slug ? 'page' : undefined}
                 >
-                  {f.variantOf ? variantLabel(f.variant) : baseLabel}
+                  {f.variantOf ? words.variant(f.variant) : baseLabel}
                 </Link>
               ))}
             </div>
@@ -1216,10 +1230,10 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 naming the form, the variant badge is only worth printing when
                 there is no toggle: the 19 variants whose base stage the source
                 does not name. */}
-            {family.length <= 1 && variantLabel(stage.variant) && (
-              <span className="stage-variant-badge">{variantLabel(stage.variant)}</span>
+            {family.length <= 1 && words.variant(stage.variant) && (
+              <span className="stage-variant-badge">{words.variant(stage.variant)}</span>
             )}
-            <span className="stage-kind-badge">{TYPE_LABELS[stage.stage_type] || stage.stage_type}</span>
+            <span className="stage-kind-badge">{words.type(stage.stage_type)}</span>
           </div>
           {/* Only where there is no map to put them on. These eight cells used to
               sit here on every page, above the map, which is the one place the
@@ -1227,7 +1241,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
           {!hasSchematic && !shownPreview && (
             <div className="stage-stats">
               {stats.map((s) => (
-                <div key={s.label} className="stage-stat">
+                <div key={s.key} className="stage-stat">
                   <span className="stage-stat-label">
                     <StatLabel label={s.label} icon={s.icon} />
                   </span>
@@ -1262,7 +1276,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
             <div className="stage-section-head">
               {/* A stage with no schematic and no render has no map to head --
                   what the section holds there is the briefing itself. */}
-              {!embedded && <h2>{hasSchematic || shownPreview ? 'Map' : 'Briefing'}</h2>}
+              {!embedded && <h2>{hasSchematic || shownPreview ? t('detail.map') : t('detail.briefing')}</h2>}
               <div className="stage-map-tools">
                 {/* Only where there is a schematic to go back to: with no
                     schematic the briefing is the whole section, and a button that
@@ -1274,7 +1288,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     aria-pressed={showingBriefing}
                     onClick={() => setBriefingOpen((v) => !v)}
                   >
-                    {embedded && shownPreview ? 'In-game view' : 'Description'}
+                    {embedded && shownPreview ? t('detail.inGame') : t('detail.description')}
                   </button>
                 )}
                 {/* Both stay in the row while the briefing is open rather than
@@ -1290,20 +1304,22 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       setShowRoutes((v) => (showingBriefing ? true : !v));
                     }}
                   >
-                    Paths
+                    {t('detail.paths')}
                   </button>
                 )}
                 {hasSchematic && (
                   <button
                     type="button"
                     className="filter-chip"
-                    aria-pressed={legendOpen && !showingBriefing}
+                    aria-pressed={legendVisible}
+                    aria-expanded={legendVisible}
+                    aria-controls={legendId}
                     onClick={() => {
                       setBriefingOpen(false);
                       setLegendOpen((v) => (showingBriefing ? true : !v));
                     }}
                   >
-                    Legend
+                    {t('detail.legend')}
                   </button>
                 )}
                 {/* Operators. Its own button so the feature does not depend on
@@ -1318,7 +1334,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       setDeployOpen((v) => (showingBriefing ? true : !v));
                     }}
                   >
-                    Deploy
+                    {t('detail.deploy')}
                   </button>
                 )}
               </div>
@@ -1333,8 +1349,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   type="button"
                   className={`ghost stage-fullscreen${fullscreen ? ' current' : ''}`}
                   onClick={toggleFullscreen}
-                  title={fullscreen ? 'Leave fullscreen' : 'Fullscreen'}
-                  aria-label={fullscreen ? 'Leave fullscreen' : 'Fullscreen'}
+                  title={fullscreen ? t('detail.leaveFullscreen') : t('detail.fullscreen')}
+                  aria-label={fullscreen ? t('detail.leaveFullscreen') : t('detail.fullscreen')}
                   aria-pressed={fullscreen}
                 >
                   <ExpandGlyph leaving={fullscreen} />
@@ -1361,7 +1377,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                         perspective means a responsive srcset buys nothing. */}
                     <ContentImg
                       src={`/stages-images/${encodeURIComponent(shownPreview)}`}
-                      alt={`In-game view of ${stage.code || stage.slug}${emergencyOn ? ', Emergency Ops' : ''}`}
+                      alt={t(emergencyOn ? 'detail.previewEmergency' : 'detail.preview', { stage: stage.code || stage.slug })}
                       eager={briefingOpen}
                       onError={shownPreview === fullPreview ? () => setFailedFullPreview(fullPreview) : undefined}
                     />
@@ -1377,7 +1393,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                         changes the fight, and the prose does not. */}
                     {emergencyOn && emergency?.condition && (
                       <p className="sub stage-desc-rule">
-                        <span className="stage-desc-tag">Emergency Ops</span>
+                        <span className="stage-desc-tag">{t('detail.emergency')}</span>
                         {emergency.condition}
                       </p>
                     )}
@@ -1396,20 +1412,20 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   </div>
                 )}
                 {!embedded && drops.length > 0 && (
-                  <p className="hint">Rarity is the game&apos;s own wording</p>
+                  <p className="hint">{t('detail.rarityNote')}</p>
                 )}
                 {!embedded && drops.map((group) => (
-                  <div key={`briefing-${group.title}`} className="stage-drop-group">
+                  <div key={`briefing-${group.key}`} className="stage-drop-group">
                     <h3 className="stage-drop-group-title">
-                      {group.title}
-                      {group.hint && <span className="hint"> -- {group.hint}</span>}
+                      {t(`drops.${group.key}`)}
+                      {group.hint && <span className="hint">{t('drops.hint', { hint: t(group.hint) })}</span>}
                     </h3>
                     <div className="stage-drops">
                       {group.drops.map((d) => (
                         <div
                           key={`briefing-${d.kind}-${d.item.id}`}
                           className={`stage-drop${group.mainIds.has(d.item.id) ? ' main' : ''}`}
-                          title={group.mainIds.has(d.item.id) ? "This stage's main drop" : undefined}
+                          title={group.mainIds.has(d.item.id) ? t('drops.main') : undefined}
                         >
                           {dropIcons[d.item.id] ? (
                             <ContentImg
@@ -1441,7 +1457,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   ref={mapSvg}
                   viewBox={`0 0 ${map.width} ${map.height}`}
                   role="img"
-                  aria-label={`Tile map for ${stage.code || stage.slug}, ${map.cols} by ${map.rows}`}
+                  aria-label={t('map.label', { stage: stage.code || stage.slug, cols: map.cols, rows: map.rows })}
                 >
                   {/* Draw top rows first (highest r) down to bottom row (r = 0) so each
                       raised high-ground tile sits in front of the shadow ledge above it. */}
@@ -1780,14 +1796,14 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                                 placement. */}
                             <circle className="stage-deployed-hit" cx={cx} cy={cy} r={R}
                               onClick={(e) => { e.stopPropagation(); setSelected(unit.key); }}>
-                              <title>{`${unit.op.name} -- ${unit.cost} DP, facing ${FACING_WORDS[unit.facing]}`}</title>
+                              <title>{t('map.deployed', { name: unit.op.name, cost: unit.cost, facing: t(`facing.${FACING_WORDS[unit.facing]}`) })}</title>
                             </circle>
                             {unit.key === selected && (
                               <g className="stage-deployed-off"
                                 onClick={(e) => { e.stopPropagation(); undeploy(unit.key); }}>
                                 <circle cx={cx} cy={cy} r={R * 0.86} />
                                 <path d={`M${cx - R * 0.4} ${cy - R * 0.4} l${R * 0.8} ${R * 0.8} M${cx + R * 0.4} ${cy - R * 0.4} l${-R * 0.8} ${R * 0.8}`} />
-                                <title>{`Retreat ${unit.op.name}`}</title>
+                                <title>{t('map.retreat', { name: unit.op.name })}</title>
                               </g>
                             )}
                           </g>
@@ -1881,9 +1897,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       ...(hud.enemies ? [{
                         icon: 'enemies' as const,
                         label: playback
-                          ? `${arrived} of the ${staged} this map plays have arrived`
-                            + (heldBack ? ` -- the stage fields ${heldBack} more on a condition or at random, which an animation cannot place` : '')
-                          : 'Enemies',
+                          ? (heldBack ? t('map.arrivedHeld', { arrived, staged, held: heldBack }) : t('map.arrived', { arrived, staged }))
+                          : t('stat.enemies'),
                         // "+N" for what the stage fields and the map cannot place, the
                         // same convention the enemy list uses for conditional spawns.
                         value: playback
@@ -1895,7 +1910,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           ? String(staged).length * 2 + 1 + (heldBack ? String(heldBack).length + 2 : 0)
                           : undefined,
                       }] : []),
-                      ...(hud.life ? [{ icon: 'life' as const, label: 'Life', value: hud.life }] : []),
+                      ...(hud.life ? [{ icon: 'life' as const, label: t('map.life'), value: hud.life }] : []),
                     ]}
                   />
                 </div>
@@ -1906,14 +1921,14 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 {/* Sanity over the recommended level, stacked: what the run costs is
                     read before whether you can field it. */}
                 <div className="stage-hud-corner bl">
-                  {hud.sanity && <HudChip label="Sanity" value={hud.sanity} icon="sanity" iconLeft />}
+                  {hud.sanity && <HudChip label={t('stat.sanity')} value={hud.sanity} icon="sanity" iconLeft />}
                   {/* Rendered even with nothing to say, because the corner hangs from
                       the bottom: a form that states no recommended level -- every
                       Challenge Mode and Adverse Environment stage -- let the sanity
                       chip fall into this slot, so the same reading sat at two
                       different heights depending on which form you were looking at. */}
                   <HudChip
-                    label="Recommended"
+                    label={t('stat.recommended')}
                     value={hud.recommended}
                     wide
                     reserved={!hud.recommended}
@@ -1936,20 +1951,24 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
               {/* The legend over the map, where what it explains actually is.
                   Closing on a click anywhere in it -- including the map showing
                   through -- means the same press that opened it can dismiss it,
-                  and it stays out of the way while the map is playing. */}
+                  and the reader can expand or collapse it anytime, including while playing. */}
               {hasSchematic && (
                 <div
-                  className={`stage-legend-overlay${legendOpen && !playing ? ' open' : ''}`}
+                  id={legendId}
+                  className={`stage-legend-overlay${legendOpen ? ' open' : ''}`}
                   role="button"
-                  tabIndex={legendOpen && !playing ? 0 : -1}
-                  aria-hidden={!(legendOpen && !playing)}
+                  tabIndex={legendOpen ? 0 : -1}
+                  aria-hidden={!legendOpen}
                   onClick={() => setLegendOpen(false)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') setLegendOpen(false);
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+                      if (e.key === ' ') e.preventDefault();
+                      setLegendOpen(false);
+                    }
                   }}
                 >
                   <div className="stage-legend-overlay-inner" onClick={() => setLegendOpen(false)}>
-                    <p className="label-tag">Map tiles</p>
+                    <p className="label-tag">{t('legend.tiles')}</p>
                     <div className="stage-legend">
                       {legend.map((l) => (
                         <span key={l.label}>
@@ -1976,19 +1995,19 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                               <path className="stage-tile-mark" d="M3 3l8 8m0-8l-8 8" />
                             </svg>
                           </i>
-                          Blocked by a contract
+                          {t('legend.blocked')}
                         </span>
                       )}
                     </div>
                     {properties.length > 0 && (
                       <>
-                        <p className="label-tag">Special tiles</p>
+                        <p className="label-tag">{t('legend.special')}</p>
                         <div className="stage-legend-special">
                           {properties.map((prop) => (
                             <span key={`overlay-${prop.key}`}>
                               <b>{prop.name}</b>
                               <span className="stage-legend-count">
-                                {prop.count} {prop.count === 1 ? 'tile' : 'tiles'}
+                                {t('legend.tileCount', { count: prop.count })}
                               </span>
                               {prop.description ? ` -- ${prop.description}` : ''}
                             </span>
@@ -1998,7 +2017,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     )}
                     {(deviceGroups.length > 0 || tokens.tokenKinds > 0 || tokens.fixedSquad > 0) && (
                       <>
-                        <p className="label-tag">On the field</p>
+                        <p className="label-tag">{t('legend.field')}</p>
                         <div className="stage-legend-special">
                           {deviceGroups.map((d) => (
                             <span key={`overlay-unit-${d.name}`}>
@@ -2009,22 +2028,20 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           ))}
                           {tokens.tokenKinds > 0 && (
                             <span>
-                              <b>Deployable devices</b>
+                              <b>{t('legend.devices')}</b>
                               {/* The copies where the level file states them, else
                                   how many kinds -- see stageTokens: initialCnt is 0
                                   on more than half the entries, and a stage that
                                   hands you a device should not lose the row. */}
                               <span className="stage-legend-count">{tokens.tokens || tokens.tokenKinds}</span>
-                              {' -- this stage hands you '}
-                              {(tokens.tokens || tokens.tokenKinds) === 1 ? 'a device' : 'devices'}
-                              {' to place, on top of your squad.'}
+                              {t('legend.devicesNote', { count: tokens.tokens || tokens.tokenKinds })}
                             </span>
                           )}
                           {tokens.fixedSquad > 0 && (
                             <span>
-                              <b>Fixed squad</b>
+                              <b>{t('legend.fixedSquad')}</b>
                               <span className="stage-legend-count">{tokens.fixedSquad}</span>
-                              {' -- operators the stage supplies rather than you choosing.'}
+                              {t('legend.fixedSquadNote')}
                             </span>
                           )}
                         </div>
@@ -2043,22 +2060,22 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   <XButton
                     dense
                     className="stage-tile-pop-close"
-                    label="Close tile description"
+                    label={t('tile.close')}
                     onClick={() => setOpenTile(null)}
                   />
                   <span className="stage-tile-pop-name">
                     {openTileInfo.name}
                     <span className="stage-tile-pop-at">
-                      col {openTileInfo.col}, row {openTileInfo.row}
+                      {t('tile.at', { col: openTileInfo.col, row: openTileInfo.row })}
                     </span>
                   </span>
                   {openTileInfo.description && <span className="stage-tile-pop-desc">{openTileInfo.description}</span>}
                   <span className="stage-tile-pop-facts">
-                    {openTileInfo.high ? 'High ground' : 'Ground level'}
+                    {openTileInfo.high ? t('tile.high') : t('tile.ground')}
                     {' \u00b7 '}
-                    {openTileInfo.walkable ? 'walkable' : 'not walkable'}
+                    {openTileInfo.walkable ? t('tile.walkable') : t('tile.notWalkable')}
                     {' \u00b7 '}
-                    {openTileInfo.flyable ? 'fliers pass' : 'blocks fliers'}
+                    {openTileInfo.flyable ? t('tile.fliersPass') : t('tile.blocksFliers')}
                   </span>
                   {/* The towers, pillars, vents and supplied operators standing
                       here, named where they were a hover tooltip on a marker you
@@ -2067,8 +2084,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     <span key={`${unit.key}-${unit.kind}`} className="stage-tile-pop-unit">
                       <b>{unit.name}</b>
                       <span className="stage-tile-pop-at">
-                        {unit.kind === 'operator' ? 'supplied operator' : 'device'}
-                        {unit.hidden ? ' \u00b7 hidden until the stage reveals it' : ''}
+                        {unit.kind === 'operator' ? t('tile.supplied') : t('tile.device')}
+                        {unit.hidden ? t('tile.hidden') : ''}
                       </span>
                       {unit.description && <span className="stage-tile-pop-desc">{unit.description}</span>}
                     </span>
@@ -2139,26 +2156,11 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 it is, and names the one figure the game withholds. */}
             {borrowedGeometryFrom && stage.variant && !stage.variant.shares_parent_level_file && (
               <p className="hint stage-provenance">
-                {stage.variant.kind === 'story_environment' ? (
-                  <>
-                    Story Environment buffs your operators rather than the stage, so the map,
-                    waves and enemies are{' '}
-                    <Link prefetch={false} href={`/stages/browse?s=${encodeURIComponent(borrowedGeometryFrom)}`}>
-                      {stage.variant.of_stage_code || borrowedGeometryFrom}
-                    </Link>
-                    &apos;s, as they are in game. The starting DP is that stage&apos;s too --
-                    this form raises it, by an amount the game states nowhere.
-                  </>
-                ) : (
-                  <>
-                    The game ships no map data for this form, so the layout shown is{' '}
-                    <Link prefetch={false} href={`/stages/browse?s=${encodeURIComponent(borrowedGeometryFrom)}`}>
-                      {stage.variant.of_stage_code || borrowedGeometryFrom}
-                    </Link>
-                    &apos;s. The tiles are the same; the waves and enemy levels are that
-                    stage&apos;s rather than this form&apos;s.
-                  </>
-                )}
+                {withSlots(t(stage.variant.kind === 'story_environment' ? 'source.storyEnvironment' : 'source.borrowed', { stage: slot('stage') }), {
+                  stage: <Link prefetch={false} href={`/stages/browse?s=${encodeURIComponent(borrowedGeometryFrom)}`}>
+                    {stage.variant.of_stage_code || borrowedGeometryFrom}
+                  </Link>,
+                })}
               </p>
             )}
             {/* Global no longer ships a level file for these (Trials for Navigator #1-#4,
@@ -2168,8 +2170,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                 (scripts/stage-pipeline/lib/gamedata.mjs). */}
             {geometry?.source === 'cn' && (
               <p className="hint stage-provenance">
-                Map from the CN client: Global no longer ships this stage&apos;s level file,
-                so the layout, waves and enemies are read from the Chinese client&apos;s copy.
+                {t('source.cn')}
               </p>
             )}
           </section>
@@ -2182,10 +2183,9 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
         {!embedded && enemyGroups.length > 0 && !(showingBriefing && hasSchematic) && (
           <section className="op-section">
             <div className="stage-section-head">
-              <h2>Enemies</h2>
+              <h2>{t('enemies.title')}</h2>
               <span className="hint">
-                {enemyTotals.certain} in this stage
-                {enemyTotals.conditional ? `, ${enemyTotals.conditional} more that may appear` : ''}
+                {enemyTotals.conditional ? t('enemies.countMore', { count: enemyTotals.certain, more: enemyTotals.conditional }) : t('enemies.count', { count: enemyTotals.certain })}
               </span>
             </div>
             {enemySections.map((section) => (
@@ -2217,7 +2217,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       // group on the worst page -- so identity has to include
                       // the name, or they collide as one face.
                       const id = e.slug || `${e.name || 'unnamed'}-${e.index ?? ''}`;
-                      const name = e.name || e.slug || 'Unnamed enemy';
+                      const name = e.name || e.slug || t('enemies.unnamed');
                       // Under May appear the heading has already said so, so the count is
                       // just a count. In Always it is an addition to a certainty and stays
                       // marked: this enemy turns up, and sometimes three more of it.
@@ -2228,7 +2228,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           type="button"
                           className="btn-bare enemy-face"
                           title={`${e.index ? `${e.index} \u00b7 ` : ''}${name}`}
-                          aria-label={`${name}${e.index ? `, ${e.index}` : ''}, ${count.replace('\u00d7', '')} in this stage`}
+                          aria-label={e.index ? t('enemies.faceCoded', { name, code: e.index, count: count.replace('\u00d7', '') }) : t('enemies.face', { name, count: count.replace('\u00d7', '') })}
                           onClick={() => setEnemyRecord({ slug: e.slug || detail?.slug || null, name, code: e.index ?? null, count, detail })}
                         >
                           {detail?.icon || swapIcon ? (
@@ -2248,14 +2248,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
             ))}
             {enemyTotals.named < enemyTotals.declared && (
               <p className="hint stage-provenance">
-                The stage&apos;s own data names {enemyTotals.named} of the {enemyTotals.declared} enemies
-                it counts; the rest are not listed in it.
+                {t('enemies.short', { named: enemyTotals.named, declared: enemyTotals.declared })}
               </p>
             )}
             {stage.enemies?.conditional?.total ? (
               <p className="hint stage-provenance">
-                What may appear sits behind a hidden group, a weighted pick or a branch in the
-                stage&apos;s own data -- which is what makes two runs of it differ.
+                {t('enemies.conditional')}
               </p>
             ) : null}
           </section>
@@ -2286,29 +2284,30 @@ interface StageEnemyRecord { slug: string | null; name: string; code: string | n
  * expanding enemy rows, which had no handbook panel to lean on.
  */
 function StageEnemyIntro({ record: { code, count, detail } }: { record: StageEnemyRecord }) {
+  const t = useSiteText(STAGES_TEXT);
   return (
     <div className="stage-enemy-intro">
-      <div className="eyebrow">{`In this stage${code ? ` \u00b7 ${code}` : ''} \u00b7 ${count}`}</div>
-      {!detail && <p className="hint">This stage&apos;s data names the enemy but gives no figures for it.</p>}
+      <div className="eyebrow">{code ? t('enemies.inStageCoded', { code, count }) : t('enemies.inStage', { count })}</div>
+      {!detail && <p className="hint">{t('enemies.noFigures')}</p>}
       {detail?.stats && detail.statsOverridden && (
         <div className="stage-enemy-detail-stats">
           {[
-            ['HP', detail.stats.hp ?? '--'],
-            ['ATK', detail.stats.atk ?? '--'],
-            ['DEF', detail.stats.def ?? '--'],
-            ['RES', detail.stats.res != null ? `${Math.round(detail.stats.res)}%` : '--'],
-            ['Damage', detail.damageType.join(', ') || '--'],
-            ['Attacks', detail.attackPosition || '--'],
-            ['Attack interval', detail.stats.attackInterval != null ? `${detail.stats.attackInterval}s` : '--'],
-            ['Movement speed', detail.moveSpeed != null ? `${detail.moveSpeed} tiles/s` : '--'],
+            [t('enemyStat.hp'), detail.stats.hp ?? '--'],
+            [t('enemyStat.atk'), detail.stats.atk ?? '--'],
+            [t('enemyStat.def'), detail.stats.def ?? '--'],
+            [t('enemyStat.res'), detail.stats.res != null ? `${Math.round(detail.stats.res)}%` : '--'],
+            [t('enemyStat.damage'), detail.damageType.join(', ') || '--'],
+            [t('enemyStat.attacks'), detail.attackPosition || '--'],
+            [t('enemyStat.interval'), detail.stats.attackInterval != null ? `${detail.stats.attackInterval}s` : '--'],
+            [t('enemyStat.speed'), detail.moveSpeed != null ? t('enemyStat.speedValue', { speed: detail.moveSpeed }) : '--'],
             // The two elemental figures gamedata keeps separate: resistance to elemental
             // damage, and resistance to elemental BUILD-UP. Absent means none -- an enemy
             // the data says nothing about takes elemental damage in full -- so they read
             // 0% rather than "--", which looked like the figure was missing. 1,376 of the
             // level entries leave them out where 394 state a zero.
-            ['Elemental RES', `${Math.round(detail.stats.elementalRes ?? 0)}%`],
-            ['Effect Res', `${Math.round(detail.stats.elementalDamageRes ?? 0)}%`],
-            ['Race', detail.race || '--'],
+            [t('enemyStat.elementalRes'), `${Math.round(detail.stats.elementalRes ?? 0)}%`],
+            [t('enemyStat.effectRes'), `${Math.round(detail.stats.elementalDamageRes ?? 0)}%`],
+            [t('enemyStat.race'), detail.race || '--'],
           ].map(([label, value]) => (
             <span key={label} className="stage-enemy-kv">
               <span className="stage-enemy-kv-label">{label}</span>
@@ -2320,7 +2319,7 @@ function StageEnemyIntro({ record: { code, count, detail } }: { record: StageEne
       {/* No word on the level: the handbook panel below shows only the one this stage
           fields (fieldedLevel), with no Lv switch, so there is nothing to choose between. */}
       {detail?.statsOverridden && (
-        <p className="hint">This stage re-stats this enemy, and the figures shown are the ones it fields.</p>
+        <p className="hint">{t('enemies.restated')}</p>
       )}
     </div>
   );

@@ -552,8 +552,12 @@ const ALL_OPERATORS_MORALE_PATTERN = /morale (consumed per hour|loss)[^.]{0,20}?
 const ALL_OPERATORS_MORALE_VALUE_PATTERN = /(?:of (?:all )?operators in the [a-z\s]+?)\s*,?\s*([+-]?\d+(?:\.\d+)?)/i;
 
 /** Grey morale consumption: 1.00/hr base, -0.05 for every operator after
- * the first (3 operators -> 1.00 - 0.05 - 0.05 = 0.90/hr). Applies to any
- * facility, not just Factory/Trading Post.
+ * the first (3 operators -> 1.00 - 0.05 - 0.05 = 0.90/hr) in regular
+ * multi-slot rooms (Factory, Trading Post, Reception Room). Control Center
+ * does NOT have this room-occupancy discount -- its headcount reduction
+ * comes solely from calcControlCenterMoraleRelief (-0.05 per CC operator,
+ * so 5 operators -> 1.00 - 0.25 = 0.75/hr), so pass
+ * applyRoomOccupancyDiscount = false for Control Center.
  *
  * Confirmed: outside of exactly one skill that explicitly says "all
  * Operators", every "Morale consumed per hour +/-X" skill in the game
@@ -562,9 +566,12 @@ const ALL_OPERATORS_MORALE_VALUE_PATTERN = /(?:of (?:all )?operators in the [a-z
  * summing everything into one shared room-wide number. */
 export function calcMorale(
   filledCount: number,
-  assignedSkills: { operatorName: string; description: string | null }[]
+  assignedSkills: { operatorName: string; description: string | null }[],
+  applyRoomOccupancyDiscount = true
 ): MoraleResult {
-  const grey = filledCount > 0 ? Math.max(0, 1 - 0.05 * (filledCount - 1)) : 0;
+  const grey = filledCount > 0
+    ? (applyRoomOccupancyDiscount ? Math.max(0, 1 - 0.05 * (filledCount - 1)) : 1)
+    : 0;
 
   const selfYellow: Record<string, number> = {};
   let allOperatorsYellow = 0;

@@ -10,7 +10,8 @@ import PageHeader from '@/components/ui/PageHeader';
 import StageTitle from '@/components/stages/StageTitle';
 import { useEffect, useRef, useState } from 'react';
 import { getStageTypeCounts } from '@/lib/stages/stages';
-import { TYPE_LABELS } from '@/lib/stages/stageTypes';
+import { useStageText } from '@/components/stages/useStageText';
+import { withSlots, slot } from '@/components/pulls/withSlots';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { canonicalUrl } from '@/lib/seo/site';
 import StageDetailPanel, { type StageDetailData } from '@/components/stages/StageDetailPanel';
@@ -126,6 +127,8 @@ function useStageSwitchFloor(stageKey: string | null) {
  * arrives as a static file written by scripts/build-stage-details.ts.
  */
 export default function StagesBrowsePage({ typeCounts, now }: Props) {
+  const words = useStageText();
+  const { t } = words;
   const contentUrl = useContentUrl();
   const router = useRouter();
   /* The stage the address names: undefined until the router has read the address, null
@@ -165,11 +168,11 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
      the same empty title -- the only <title> a crawler found was an SVG label
      inside the map. */
   const title = detail
-    ? `${detail.stage.code || detail.stage.name || detail.stage.slug} -- Stage -- Arkpedia`
-    : 'Stages -- Arkpedia';
+    ? t('browse.title', { stage: detail.stage.code || detail.stage.name || detail.stage.slug })
+    : t('browse.titleAll');
   const description = detail
-    ? `${[detail.stage.code, detail.stage.name].filter(Boolean).join(' ')}: map, enemies, drops and wave order.`
-    : 'Every Arknights stage, with its map, enemies and drops.';
+    ? t('browse.description', { stage: [detail.stage.code, detail.stage.name].filter(Boolean).join(' ') })
+    : t('browse.descriptionAll');
   const canonical = canonicalUrl('/stages/browse');
 
   return (
@@ -178,7 +181,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
         <title key="title">{title}</title>
         <meta key="description" name="description" content={description} />
         <link key="canonical" rel="canonical" href={canonical} />
-        <meta key="og:title" property="og:title" content={detail ? `${detail.stage.code || detail.stage.name || detail.stage.slug} — Stages` : 'Stages'} />
+        <meta key="og:title" property="og:title" content={detail ? t('browse.ogTitle', { stage: detail.stage.code || detail.stage.name || detail.stage.slug }) : t('browse.ogTitleAll')} />
         <meta key="og:description" property="og:description" content={description} />
         <meta key="og:url" property="og:url" content={canonical} />
       </Head>
@@ -193,12 +196,14 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
              whose content the dataset does not name keeps the plain text. There used
              to be a separate "< chapter" link above this saying the same thing. */
           eyebrow={<>
-            Rhodes Island // <Link prefetch={false} href="/stages">Stages</Link>{' // '}
-            {detail.stage.content?.id ? (
-              <Link prefetch={false} href={`/stages/content/${detail.stage.content.id}`}>{detail.stage.content.name}</Link>
-            ) : (
-              detail.stage.zone?.name || TYPE_LABELS[detail.stage.stage_type] || detail.stage.stage_type
-            )}
+            {withSlots(t('browse.eyebrow', { stages: slot('stages'), content: slot('content') }), {
+              stages: <Link prefetch={false} href="/stages">{t('browse.stages')}</Link>,
+              content: detail.stage.content?.id ? (
+                <Link prefetch={false} href={`/stages/content/${detail.stage.content.id}`}>{detail.stage.content.name}</Link>
+              ) : (
+                detail.stage.zone?.name || words.type(detail.stage.stage_type)
+              ),
+            })}
           </>}
           /* 166 mode levels have no code and 306 no name, and one stage
              (level_rogue4_b-9) has neither -- it rendered an empty heading. Fall back
@@ -208,7 +213,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
           title={<StageTitle code={detail.stage.code} name={detail.stage.name} fallback={detail.stage.slug} lead="code" />}
         />
       ) : (
-        <PageHeader slim eyebrow={<>Rhodes Island // <Link prefetch={false} href="/stages">Stages</Link></>} title="Stages" />
+        <PageHeader slim eyebrow={<>{withSlots(t('browse.eyebrowAll', { stages: slot('stages') }), { stages: <Link prefetch={false} href="/stages">{t('browse.stages')}</Link> })}</>} title={t('browse.heading')} />
       )}
 
       <main>
@@ -227,7 +232,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
             ) : (
               <div className="stage-detail-col">
                 <p className="hint">
-                  {slug === null ? 'Pick a stage from the list.' : failed ? 'That stage could not be loaded.' : 'Loading...'}
+                  {slug === null ? t('browse.pick') : failed ? t('browse.failed') : t('browse.loading')}
                 </p>
               </div>
             )}

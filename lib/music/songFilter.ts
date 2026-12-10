@@ -10,7 +10,7 @@
  *   music alone before Endfield's was added, and stays that for everyone who has not chosen.
  */
 
-import { hasMusicClaimRisk, type ClaimRiskSong } from './claimRisk';
+import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk, type ClaimRiskSong, type StreamSafeOverrides } from './claimRisk';
 
 /** The game a song is from. A catalogue row with no game is Arknights, as every song was before
  *  Endfield's were added, so a release published before the field reads the same. */
@@ -33,9 +33,12 @@ export const MUSIC_EXCLUDE_COPYRIGHTED_KEY = 'musicExcludeCopyrighted';
 export interface SongFilter {
   excludeCopyrighted: boolean;
   includeEndfield: boolean;
+  /** The editors' Stream-safe verdicts (lib/music/streamSafeOverrides.ts), not a reader setting:
+   *  required, so no list can filter by the rules alone and disagree with the queue. */
+  streamSafe: StreamSafeOverrides;
 }
 
-export const DEFAULT_SONG_FILTER: SongFilter = { excludeCopyrighted: false, includeEndfield: false };
+export const DEFAULT_SONG_FILTER: SongFilter = { excludeCopyrighted: false, includeEndfield: false, streamSafe: BUILT_IN_RULES_ONLY };
 
 /** What the rule reads of a song: a catalogue row, a Discover song or album. */
 export interface FilterableSong extends ClaimRiskSong {
@@ -43,7 +46,7 @@ export interface FilterableSong extends ClaimRiskSong {
 }
 
 export function songAllowed(filter: SongFilter, song: FilterableSong): boolean {
-  if (filter.excludeCopyrighted && hasMusicClaimRisk(song)) return false;
+  if (filter.excludeCopyrighted && hasMusicClaimRisk(song, filter.streamSafe)) return false;
   if (!filter.includeEndfield && song.game === 'endfield') return false;
   return true;
 }
@@ -51,14 +54,15 @@ export function songAllowed(filter: SongFilter, song: FilterableSong): boolean {
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
 
 /** The reader's settings as stored; a storage that refuses (a private window) reads as the default. */
-export function readSongFilter(storage: Storage | null | undefined): SongFilter {
+export function readSongFilter(storage: Storage | null | undefined, streamSafe: StreamSafeOverrides): SongFilter {
   try {
     return {
       excludeCopyrighted: storage?.getItem(MUSIC_EXCLUDE_COPYRIGHTED_KEY) === 'true',
       includeEndfield: storage?.getItem(MUSIC_INCLUDE_ENDFIELD_KEY) === 'true',
+      streamSafe,
     };
   } catch {
-    return DEFAULT_SONG_FILTER;
+    return { ...DEFAULT_SONG_FILTER, streamSafe };
   }
 }
 

@@ -166,6 +166,66 @@ test('the stage map legend is readable in the light theme', async ({ page }) => 
   }
 });
 
+test('the 2D stage player legend expands and collapses anytime including while playing', async ({ page }) => {
+  await page.goto('/stages/browse?s=1-7');
+  const legendBtn = page.locator('.stage-map-tools').getByRole('button', { name: 'Legend', exact: true });
+  const overlay = page.locator('.stage-legend-overlay');
+  const playBtn = page.locator('.stage-playback').getByRole('button', { name: 'Play', exact: true });
+  const pauseBtn = page.locator('.stage-playback').getByRole('button', { name: 'Pause', exact: true });
+  const scrubber = page.locator('.stage-playback input[type="range"]');
+
+  await expect(legendBtn).toBeVisible({ timeout: 45_000 });
+  await expect(legendBtn).toHaveAttribute('aria-expanded', 'false');
+  await expect(legendBtn).toHaveAttribute('aria-pressed', 'false');
+  await expect(overlay).not.toHaveClass(/\bopen\b/);
+
+  // Idle: expand and collapse via button, then Escape.
+  await legendBtn.click();
+  await expect(legendBtn).toHaveAttribute('aria-expanded', 'true');
+  await expect(legendBtn).toHaveAttribute('aria-pressed', 'true');
+  await expect(overlay).toHaveClass(/\bopen\b/);
+  await legendBtn.click();
+  await expect(legendBtn).toHaveAttribute('aria-expanded', 'false');
+  await expect(overlay).not.toHaveClass(/\bopen\b/);
+
+  // Start playback and verify legend can expand and collapse without interrupting playback.
+  await playBtn.click();
+  await expect(pauseBtn).toBeVisible();
+  await expect.poll(async () => Number(await scrubber.inputValue())).toBeGreaterThan(0);
+
+  const timeBeforeOpen = Number(await scrubber.inputValue());
+  await legendBtn.click();
+  await expect(legendBtn).toHaveAttribute('aria-expanded', 'true');
+  await expect(overlay).toHaveClass(/\bopen\b/);
+  await expect(pauseBtn).toBeVisible();
+  await expect.poll(async () => Number(await scrubber.inputValue())).toBeGreaterThan(timeBeforeOpen);
+
+  const timeBeforeClose = Number(await scrubber.inputValue());
+  await legendBtn.click();
+  await expect(legendBtn).toHaveAttribute('aria-expanded', 'false');
+  await expect(overlay).not.toHaveClass(/\bopen\b/);
+  await expect(pauseBtn).toBeVisible();
+  await expect.poll(async () => Number(await scrubber.inputValue())).toBeGreaterThan(timeBeforeClose);
+
+  // Pause: legend can still expand and collapse without resetting playback time.
+  await pauseBtn.click();
+  await expect(playBtn).toBeVisible();
+  const pausedTime = Number(await scrubber.inputValue());
+  await legendBtn.click();
+  await expect(overlay).toHaveClass(/\bopen\b/);
+  await expect(playBtn).toBeVisible();
+  expect(Number(await scrubber.inputValue())).toBe(pausedTime);
+
+  // Starting playback while legend is already open keeps it open until the reader collapses it.
+  await playBtn.click();
+  await expect(pauseBtn).toBeVisible();
+  await expect(overlay).toHaveClass(/\bopen\b/);
+  await page.keyboard.press('Escape');
+  await expect(overlay).not.toHaveClass(/\bopen\b/);
+  await expect(legendBtn).toHaveAttribute('aria-expanded', 'false');
+  await expect(pauseBtn).toBeVisible();
+});
+
 test('stage and chapter titles keep a space between code and name', async ({ page }) => {
   // The h1 ran code and name together: "AD-EX-1Dusty Prop Room" is what screen
   // readers and copy/paste got.

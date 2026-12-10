@@ -5,15 +5,17 @@ import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import { ICONS } from '@/components/layout/Sitenav';
 import { GAMES } from '@/lib/minigames/catalogue';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { GAMES_TEXT } from '@/components/minigames/strings';
 import styles from '@/styles/games/games.module.css';
 
-const GAME_KINDS: Record<(typeof GAMES)[number]['icon'], string> = {
-  guesser: 'Clue deduction',
-  music: 'Audio clip',
-  theme: 'Artwork swatch',
-  stages: 'Tile layout',
-  recruitment: 'Tag combo',
-};
+const GAME_KINDS = {
+  guesser: 'hub.kind.guesser',
+  music: 'hub.kind.music',
+  theme: 'hub.kind.theme',
+  stages: 'hub.kind.stages',
+  recruitment: 'hub.kind.recruitment',
+} as const satisfies Record<(typeof GAMES)[number]['icon'], string>;
 
 /**
  * Vector tile-layout glyph for Stage Guesser so all five cards share the same crisp
@@ -31,11 +33,12 @@ const STAGE_MAP_ICON: JSX.Element = (
 );
 
 export default function GamesPage() {
+  const text = useSiteText(GAMES_TEXT);
   return <>
-    <PageMeta title="Games" description="Play Arkpedia’s guessing games." path="/games" />
-    <PageHeader eyebrow="Rhodes Island // Games" title="Games" sub="Choose a game to get started." />
+    <PageMeta title={text('hub.title')} description={text('hub.description')} path="/games" />
+    <PageHeader eyebrow={text('hub.eyebrow')} title={text('hub.title')} sub={text('hub.sub')} />
     <main>
-      <ul className={styles.games} aria-label="Choose a game">
+      <ul className={styles.games} aria-label={text('hub.choose')}>
         {GAMES.map((game) => <li key={game.href} className={styles.item}>
           <Link href={game.href} prefetch={false} className={`${styles.card} lift`} aria-labelledby={`game-${game.icon}`}>
             <div className={styles.body}>
@@ -43,12 +46,12 @@ export default function GamesPage() {
                 {game.icon === 'stages' ? STAGE_MAP_ICON : ICONS[game.icon]}
               </span>
               <div className={styles.copy}>
-                <span className={styles.kind}>{GAME_KINDS[game.icon]}</span>
-                <h2 id={`game-${game.icon}`} className="entity-title">{game.name}</h2>
-                <p>{game.description}</p>
+                <span className={styles.kind}>{text(GAME_KINDS[game.icon])}</span>
+                <h2 id={`game-${game.icon}`} className="entity-title">{text(`game.${game.id}.name`)}</h2>
+                <p>{text(`game.${game.id}.description`)}</p>
               </div>
             </div>
-            <span className={styles.play}>Play <span aria-hidden="true">→</span></span>
+            <span className={styles.play}>{text('hub.play')} <span aria-hidden="true">→</span></span>
           </Link>
         </li>)}
       </ul>

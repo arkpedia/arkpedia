@@ -5,9 +5,11 @@ import PageMeta from '@/components/layout/PageMeta';
 import ModeMark from '@/components/stages/ModeMark';
 import PageHeader from '@/components/ui/PageHeader';
 import BattleplanLoading from '@/components/ccb/BattleplanLoading';
-import { MATRIX_TEXT as T } from '@/components/matrix/strings';
+import { MATRIX_TEXT } from '@/components/matrix/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { BattleplanManifest, MatrixOverviewSummary } from '@/lib/ccb/types';
 import { gameModeJsonLd } from '@/lib/seo/structuredData';
+import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
 
 interface MatrixPageProps {
   catalogueUrl: string;
@@ -19,18 +21,20 @@ interface MatrixPageProps {
 const BattleplanLoader = dynamic(() => import('@/components/ccb/BattleplanLoader'), { ssr: false });
 
 export default function MatrixPage({ catalogueUrl, listed, matrixSummary }: MatrixPageProps) {
+  const t = useSiteText(MATRIX_TEXT);
+  const modes = useSiteText(GAME_MODES_TEXT);
   const [loaderActive, setLoaderActive] = useState(false);
   const handleReady = useCallback(() => setLoaderActive(true), []);
   return <>
     <PageMeta
-      title={T.title}
-      description={T.description}
+      title={t('title')}
+      description={t('description')}
       path="/game-modes/hcm"
       noindex={!listed}
-      jsonLd={gameModeJsonLd({ name: T.title, description: T.description, path: '/game-modes/hcm' })}
+      jsonLd={gameModeJsonLd({ name: t('title'), description: t('description'), path: '/game-modes/hcm' })}
     />
-    <PageHeader slim inlineTrail back={{ href: '/game-modes', label: 'Game Modes' }}
-      eyebrow={<><ModeMark name="holographic-combat-matrix.svg" className="head-mark" />{T.eyebrow}</>} title={T.title} />
+    <PageHeader slim inlineTrail back={{ href: '/game-modes', label: modes('index.back') }}
+      eyebrow={<><ModeMark name="holographic-combat-matrix.svg" className="head-mark" />{t('eyebrow')}</>} title={t('title')} />
     {!loaderActive && <BattleplanLoading mode="matrix" matrixSummary={matrixSummary} />}
     <BattleplanLoader catalogueUrl={catalogueUrl} mode="matrix" matrixSummary={matrixSummary} onReady={handleReady} />
   </>;

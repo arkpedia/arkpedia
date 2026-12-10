@@ -3,7 +3,9 @@ import { ContentImg } from '@/components/content/ContentImage';
 import SearchInput from '@/components/ui/SearchInput';
 import XButton from '@/components/ui/XButton';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { PlotAxis, PlotNoun, PlotPoint } from '@/lib/trends/plot';
+import { TRENDS_TEXT } from './strings';
 import css from './Trends.module.css';
 
 export function Pick({ label, options, value, change }: { label: string; options: readonly SelectOption[]; value: string; change: (value: string) => void }) {
@@ -73,16 +75,17 @@ export function ExcludedList({ items, restore, restoreAll, noun }: {
   restoreAll: () => void;
   noun: PlotNoun;
 }) {
+  const t = useSiteText(TRENDS_TEXT);
   if (!items.length) return null;
-  return <div className={css.excluded} role="group" aria-label={`Excluded ${noun.many}`}>
-    <span className={css.excludedLabel}>Excluded</span>
+  return <div className={css.excluded} role="group" aria-label={t(`excluded.group.${noun}`)}>
+    <span className={css.excludedLabel}>{t('excluded.label')}</span>
     <ul className={css.excludedItems}>
       {items.map(item => <li key={item.id}>
         <span>{item.name}</span>
-        <XButton label={`Show ${item.name} again`} onClick={() => restore(item.id)} />
+        <XButton label={t('excluded.show', { name: item.name })} onClick={() => restore(item.id)} />
       </li>)}
     </ul>
-    {items.length > 1 && <button type="button" className="ghost btn-sm" onClick={restoreAll}>Show all</button>}
+    {items.length > 1 && <button type="button" className="ghost btn-sm" onClick={restoreAll}>{t('excluded.showAll')}</button>}
   </div>;
 }
 
@@ -99,6 +102,7 @@ const FULLSCREEN_WAIT_MS = 600;
 
 /** Native fullscreen for the chart, or the browser window when the browser refuses it. */
 export function useChartFullscreen() {
+  const t = useSiteText(TRENDS_TEXT);
   const frame = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(null);
@@ -168,7 +172,7 @@ export function useChartFullscreen() {
   }
 
   const control = <button ref={button} type="button" className="ghost btn-sm" onClick={toggle}>
-    {fullscreen ? 'Exit full screen' : 'Full screen'}
+    {t(fullscreen ? 'chart.exitFullscreen' : 'chart.fullscreen')}
   </button>;
   return { frame, fullscreen, heldHeight, toggle, control };
 }
@@ -217,19 +221,19 @@ export function PointsTable({ points, x, y, noun, selected, onSelect, query, set
   const rows = useMemo(() => points.filter(point => Number.isFinite(rank(point)))
     .sort((a, b) => rank(a) - rank(b) || (a[order.key] - b[order.key]) * (order.descending ? -1 : 1)
       || a.name.localeCompare(b.name)), [points, order, rank]);
-  const heading = noun.one[0].toUpperCase() + noun.one.slice(1);
+  const t = useSiteText(TRENDS_TEXT);
   return <div className={css.tableContent}>
-    <SearchInput label={`Find plotted ${noun.one}`} value={query} onChange={setQuery} placeholder={`Find plotted ${noun.one}`} />
+    <SearchInput label={t(`table.find.${noun}`)} value={query} onChange={setQuery} placeholder={t(`table.find.${noun}`)} />
     <div className={css.tableScroll}>
       <table className={css.table}>
-        <thead><tr><th scope="col">{heading}</th>
+        <thead><tr><th scope="col">{t(`table.name.${noun}`)}</th>
           {(['x', 'y'] as const).map(key => <th key={key} scope="col" aria-sort={order.key === key ? order.descending ? 'descending' : 'ascending' : 'none'}>
             <button className="ghost btn-sm" type="button"
               onClick={() => setOrder({ key, descending: order.key === key ? !order.descending : true })}>
-              {key.toUpperCase()} · {(key === 'x' ? x : y).label}
+              {t(key === 'x' ? 'table.x' : 'table.y', { axis: (key === 'x' ? x : y).label })}
             </button>
           </th>)}
-          {detail && <th scope="col">Skill</th>}
+          {detail && <th scope="col">{t('table.skill')}</th>}
         </tr></thead>
         <tbody>{rows.map(point => <tr key={point.id}>
           <th scope="row"><button data-trends-selection className={`ghost btn-sm ${css.tableOperator}`} type="button"
@@ -240,7 +244,7 @@ export function PointsTable({ points, x, y, noun, selected, onSelect, query, set
           {detail && <td>{detail(point) ?? '—'}</td>}
         </tr>)}</tbody>
       </table>
-      {!rows.length && <p className="hint">No plotted {noun.many} match this search.</p>}
+      {!rows.length && <p className="hint">{t(`table.empty.${noun}`)}</p>}
     </div>
   </div>;
 }

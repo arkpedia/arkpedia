@@ -2,7 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import type { Operator } from '../operators/operatorTypes';
 import { dashboardDatabase, dashboardEnv } from './access';
 import { applyVideoEdits } from './videoPlacements';
-import { readerVideoEdits } from './videoPlacementStore';
+import { readerVideoEdits, readerVideoOrder } from './videoPlacementStore';
 import { applyGuideEdits, type EditorialGuideEntry, type GuideEdit, type GuideValue } from './operatorGuide';
 
 export async function readGuideEdits(db: D1Database, id: string): Promise<GuideEdit[]> {
@@ -43,13 +43,14 @@ export async function saveGuideEdit(db: D1Database, id: string, field: string, r
 export async function withOperatorGuides<P extends { operator: Operator }>(page: P): Promise<P> {
   const db = dashboardDatabase(dashboardEnv());
   if (!db || !page.operator.internalName) return page;
-  const [captions, placements] = await Promise.all([
-    readGuideEdits(db, page.operator.internalName), readerVideoEdits('operator:' + page.operator.internalName),
+  const target = 'operator:' + page.operator.internalName;
+  const [captions, placements, order] = await Promise.all([
+    readGuideEdits(db, page.operator.internalName), readerVideoEdits(target), readerVideoOrder(target),
   ]);
   const operator = applyGuideEdits(page.operator, captions);
-  if (!placements.length) return { ...page, operator };
+  if (!placements.length && !order?.length) return { ...page, operator };
   const guides = applyVideoEdits<EditorialGuideEntry>(operator.guides ?? [], placements, guide => guide.videoId,
     (value, source) => ({ ...source, videoId: value.videoId, label: value.title, creator: value.creator,
-      startSeconds: value.startSeconds, editorialCaption: { label: value.title, creator: value.creator } }));
+      startSeconds: value.startSeconds, editorialCaption: { label: value.title, creator: value.creator } }), order);
   return { ...page, operator: { ...operator, guides } };
 }

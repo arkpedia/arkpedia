@@ -1,15 +1,14 @@
 /* The Tier List maker (pages/polls/tier-list.tsx). Layout and the tiles' own look only:
    buttons, checkboxes, panels, headings and the dialog frame are the site's primitives. */
 /* A tile's side follows the zoom the reader set (--zoom, from the saved list). */
-.maker { --tile-base: 64px; --tile: calc(var(--tile-base) * var(--zoom, 1)); min-width:0; }
+.maker { --tile-base: 64px; --tile: calc(var(--tile-base) * var(--zoom, 1)); --tile-wide: calc(var(--tile) * 16 / 9); min-width:0; }
 
-/* Three labelled rows on one grid, so every row's first checkbox starts on one line. */
+/* Four labelled rows on one grid: game switcher, operator art, rarities, and more. */
 .setup { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:start; gap:2px 0; padding:10px 16px; }
 .checks { display:flex; flex-wrap:wrap; gap:0 20px; min-width:0; }
-/* The rarities belong to the operator art above them; a hairline sets the last row, the
-   kinds no rarity narrows, apart from the pair. */
-.setup > :nth-child(3), .setup > :nth-child(4) { padding-bottom:6px; }
-.setup > :nth-child(n+5) { padding-top:6px; border-top:1px solid var(--line-soft); }
+.setupGameLabel { align-self:center; }
+.setupGame { display:flex; align-items:center; }
+.setupDivider { margin-top:6px; padding-top:6px; border-top:1px solid var(--line-soft); }
 /* A label sits on its group's first line of boxes (a checkbox row is 32px tall), also where
    the group wraps to more lines; its padding is the column gap, so the hairline runs unbroken. */
 .setup > :global(.label-tag) { display:flex; align-items:center; box-sizing:content-box; height:32px; padding-right:24px; }
@@ -43,17 +42,24 @@
 
 /* A tile is a picture you drag: no resting edge, the teal edge under the pointer. */
 .tile { position:relative; flex:none; display:block; box-sizing:border-box; width:var(--tile); height:var(--tile); border:1px solid transparent; border-radius:var(--radius); overflow:hidden; background:var(--panel-2); background-clip:padding-box; cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+/* Widescreen 16:9 banner tiles keep the same row height as square tiles so mixed tiers stay aligned. */
+.tile[data-wide] { width:min(var(--tile-wide),100%); }
 .tile img { display:block; width:100%; height:100%; object-fit:cover; pointer-events:none; }
 /* A full illustration is cut to the square from its top edge: the figure's head and shoulders. */
-.tile[data-kind="e0"] img, .tile[data-kind="e2"] img, .tile[data-kind="skins"] img, .ghost img { object-position:50% 0; }
+.tile[data-kind="e0"] img, .tile[data-kind="e2"] img, .tile[data-kind="skins"] img, .ghost[data-kind="e0"] img, .ghost[data-kind="e2"] img, .ghost[data-kind="skins"] img { object-position:50% 0; }
 .tile:hover { border-color:var(--teal); }
-/* A faction's emblem is white line art: it sits on a fixed dark plate in both themes, as the
-   game draws it, with room around it. */
-.tile[data-kind="factions"] { background-color:rgb(20 27 34); }
-.tile[data-kind="factions"] img { object-fit:contain; padding:12%; box-sizing:border-box; }
+/* A faction or archetype emblem is white line art: it sits on a fixed dark plate in both
+   themes, as the game draws it, with room around it. */
+.tile[data-kind="factions"], .tile[data-kind="archetypes"], .tile[data-mode-mark] { background-color:rgb(20 27 34); }
+.tile[data-kind="factions"] img, .tile[data-kind="archetypes"] img { object-fit:contain; padding:12%; box-sizing:border-box; }
+.tile[data-mode-mark] img { object-fit:contain; padding:calc(var(--tile) * .1); box-sizing:border-box; }
+/* Monochrome dark SVG mode marks sit on a crisp light plate so they remain readable in both themes. */
+.tile[data-svg-mark] { background-color:rgb(230 236 242); }
+.tile[data-svg-mark] img { object-fit:contain; padding:calc(var(--tile) * .14); box-sizing:border-box; }
 /* The name plate, as the enemy handbook's tiles carry theirs: a fixed scrim along the bottom
    edge, so its ink is the scrim's in both themes. One line for whose it is, one for which. */
 .plate { display:none; position:absolute; left:0; right:0; bottom:0; padding:2px 3px; background:rgb(0 0 0 / 74%); color:var(--scrim-ink); font-size:9px; line-height:1.25; text-align:center; pointer-events:none; }
+.tile[data-wide] .plate { padding:2px 5px; font-size:10px; }
 .maker[data-names] .plate { display:block; }
 .plate > span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .plate > span + span { color:var(--scrim-amber); }
@@ -72,6 +78,7 @@
 .pin { flex:none; }
 .status { margin:0 0 8px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .poolItems { display:grid; grid-template-columns:repeat(auto-fill,var(--tile)); grid-auto-rows:var(--tile); justify-content:space-between; align-content:start; gap:4px; box-sizing:border-box; height:clamp(240px,44vh,480px); padding:4px; overflow-y:auto; overscroll-behavior:contain; background:var(--well); border:1px solid var(--line-soft); border-radius:var(--radius); }
+.poolItems[data-has-wide] { display:flex; flex-wrap:wrap; align-content:flex-start; justify-content:flex-start; }
 .poolEmpty { grid-column:1/-1; margin:0; padding:24px 16px; text-align:center; }
 
 /* Detached. Parked left of the site's music tab, which holds the bottom right corner. */
@@ -106,6 +113,7 @@
 .chartFrame:not([data-cell-labels]) .chartCell { grid-template-rows:minmax(calc(var(--tile) * 1.4 + 20px),1fr); }
 .chartCell:has([data-drop]) { border-color:var(--teal); }
 .cellItems { display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:4px; min-width:0; padding:6px; }
+.cellItems .tile[data-wide] { height:auto; aspect-ratio:16/9; }
 .cellItems[data-drop] { background:var(--teal-dim); }
 /* The bar wears the cell's colour: its accent, or the one the reader picks with the swatch
    at its end; the ink is chosen for that colour (labelInk), the same in both themes. */
@@ -126,6 +134,7 @@
 .chartFrame[data-bingo] .chartCell[data-drop] { border-color:var(--teal); background:var(--teal-dim); }
 .chartFrame[data-bingo] .cellItems { overflow:auto; align-content:safe center; padding:4px; }
 .chartFrame[data-bingo] .tile { width:min(var(--tile),100%); height:auto; aspect-ratio:1; }
+.chartFrame[data-bingo] .tile[data-wide] { width:min(var(--tile-wide),100%); aspect-ratio:16/9; }
 .chartFrame[data-bingo] .cellBar { color:var(--text-bright); background:var(--panel-2); }
 .chartFrame[data-bingo] .chartCell[data-custom-color] { border-bottom:3px solid var(--cell-color); }
 .bingoPrompt { position:relative; display:grid; min-width:0; min-height:0; color:var(--text-bright); }
@@ -146,6 +155,9 @@
 .bingoPlayLabel { min-width:0; overflow-wrap:anywhere; white-space:pre-wrap; }
 .bingoPlayArt { display:flex; justify-content:center; align-content:center; flex-wrap:wrap; gap:4px; min-height:0; max-height:100%; min-width:0; overflow:hidden; }
 .bingoPlayArt img { display:block; width:min(var(--tile),100%); height:auto; aspect-ratio:1; object-fit:cover; }
+.bingoPlayArt img[data-wide] { width:min(var(--tile-wide),100%); aspect-ratio:16/9; }
+.bingoPlayArt img[data-mode-mark] { object-fit:contain; background:rgb(20 27 34); padding:4px; box-sizing:border-box; }
+.bingoPlayArt img[data-svg-mark] { object-fit:contain; background:rgb(230 236 242); padding:4px; box-sizing:border-box; }
 .bingoMarkPicker { position:relative; display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
 .bingoMarkSwatch { width:16px; height:16px; box-sizing:border-box; border:1px solid var(--control-border); border-radius:var(--radius); background:var(--bingo-mark); }
 .bingoMarkPicker:focus-within { outline:2px solid var(--teal); outline-offset:2px; }
@@ -202,6 +214,12 @@
 /* The dragged tile and the insertion mark, both moved by transform from the corner. */
 .ghost, .mark { position:fixed; left:0; top:0; z-index:60; pointer-events:none; }
 .ghost { width:var(--tile); height:var(--tile); margin:calc(var(--tile) / -2) 0 0 calc(var(--tile) / -2); border:1px solid var(--teal); border-radius:var(--radius); background:var(--panel-2); opacity:.92; }
+.ghost[data-wide] { width:var(--tile-wide); margin-left:calc(var(--tile-wide) / -2); }
+.ghost[data-kind="factions"], .ghost[data-kind="archetypes"], .ghost[data-mode-mark] { background-color:rgb(20 27 34); }
+.ghost[data-kind="factions"] img, .ghost[data-kind="archetypes"] img { object-fit:contain; padding:12%; box-sizing:border-box; }
+.ghost[data-mode-mark] img { object-fit:contain; padding:calc(var(--tile) * .1); box-sizing:border-box; }
+.ghost[data-svg-mark] { background-color:rgb(230 236 242); }
+.ghost[data-svg-mark] img { object-fit:contain; padding:calc(var(--tile) * .14); box-sizing:border-box; }
 .ghost > [data-art], .ghost img { display:block; width:100%; height:100%; object-fit:cover; }
 .ghost > [data-count] { position:absolute; right:-8px; top:-8px; min-width:20px; box-sizing:border-box; padding:1px 5px; border-radius:var(--radius); background:var(--teal-fill); color:var(--teal-ink); font-family:var(--font-mono); font-size:11px; font-weight:700; line-height:16px; text-align:center; }
 .mark { width:3px; border-radius:var(--radius); background:var(--teal); }
@@ -226,6 +244,32 @@
 .dialogActions { display:flex; flex-wrap:wrap; gap:8px; }
 .done { margin-left:auto; }
 
+/* Signature Arknights <-> Endfield game-switch overlay: static paint & layout only;
+   its GPU-composited transform/opacity keyframes live in styles/core/motion.css. */
+.gameSweep { position:fixed; inset:0; z-index:90; display:grid; place-items:center; pointer-events:none; overflow:hidden; contain:strict; }
+.gameSweepBeam { position:absolute; inset:0; pointer-events:none; will-change:transform, opacity; }
+.gameSweep[data-game-sweep="endfield"] .gameSweepBeam {
+  width:56vw; min-width:260px; max-width:680px; inset:-10% auto -10% 0;
+  background:
+    linear-gradient(90deg, transparent 0%, var(--teal-dim) 42%, color-mix(in srgb, var(--teal) 32%, transparent) 84%, var(--teal) 96%, transparent 100%),
+    repeating-linear-gradient(-45deg, transparent 0 12px, color-mix(in srgb, var(--teal) 14%, transparent) 12px 24px);
+}
+.gameSweep[data-game-sweep="arknights"] .gameSweepBeam {
+  width:56vw; min-width:260px; max-width:680px; inset:-10% 0 -10% auto;
+  background:
+    linear-gradient(270deg, transparent 0%, var(--teal-dim) 45%, color-mix(in srgb, var(--teal) 28%, transparent) 86%, var(--teal) 97%, transparent 100%),
+    repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--teal) 12%, transparent) 3px 4px);
+}
+.gameSweepStamp {
+  position:relative; padding:7px 14px; border:1px solid var(--teal); border-radius:var(--radius);
+  background:var(--teal-fill); color:var(--teal-ink);
+  font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  white-space:nowrap; will-change:transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gameSweep { display:none; }
+}
+
 @media (max-width:720px) {
   .maker { --tile-base: 52px; --sheet: min(48vh, 400px); }
   /* Detached on a phone, the pool is a sheet along the bottom edge, and the page keeps the
@@ -242,9 +286,11 @@
   .bingoPlayCell { font-size:11px; }
   .bingoPlayCell[data-text-only] { font-size:13px; }
   .bingoPlayArt img { width:min(32px,100%); }
+  .bingoPlayArt img[data-wide] { width:min(56px,100%); }
   .chartFrame[data-bingo] .bingoPrompt .cellLabel { font-size:13px; }
   .chartFrame[data-bingo] .cellBar .cellLabel { font-size:11px; line-height:1.15; max-height:2.5em; }
   .chartFrame[data-bingo] .tile { width:min(34px,100%); }
+  .chartFrame[data-bingo] .tile[data-wide] { width:min(60px,100%); }
   .bingoPrompt .cellColor svg { width:11px; height:11px; }
   .axisLabel { font-size:15px; }
   .search { flex:1 1 90px; max-width:none; }

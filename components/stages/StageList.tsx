@@ -5,7 +5,8 @@ import { useContentUrl, useReleaseTable } from '@/lib/content/context';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { filterType, StageContentEntry, StageGroup, StageSummary, TYPE_LABELS, TYPE_ORDER, variantLabel } from '@/lib/stages/stageTypes';
+import { filterType, StageContentEntry, StageGroup, StageSummary, TYPE_ORDER } from '@/lib/stages/stageTypes';
+import { useStageText } from './useStageText';
 import type { NavData } from '@/lib/stages/stageNav';
 import { compareStageSummaries } from '@/lib/stages/stageSort';
 import { matchesSearch, searchRelevance } from '@/lib/search/searchNormalize';
@@ -160,6 +161,8 @@ function openingContent(groups: StageGroup[], nowSeconds: number): string {
  * two rows were above the fold. Every height here is part of that chain.
  */
 export default function StageList({ typeCounts, now, selectedSlug }: Props) {
+  const words = useStageText();
+  const { t } = words;
   const contentUrl = useContentUrl();
   // The rows arrive from the index, one fetch for the whole visit rather than 1.98MB
   // per stage opened. Nothing is shipped with the page: it used to carry the first
@@ -463,17 +466,17 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
         id: 'types',
         label: '',
         options: [
-          { id: '', code: '', name: 'All types', count: total },
+          { id: '', code: '', name: t('type.all'), count: total },
           ...TYPE_ORDER.filter((t) => typeCounts[t]).map((t) => ({
             id: t,
             code: '',
-            name: TYPE_LABELS[t] || t,
+            name: words.type(t),
             count: typeCounts[t],
           })),
         ],
       },
     ],
-    [total, typeCounts]
+    [total, typeCounts, words]
   );
 
   const contentOptions: PickerGroup[] = useMemo(() => {
@@ -483,7 +486,7 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
       name: c.name,
       count: (filters.type ? c.byType[filters.type] : c.count) || 0,
     });
-    const listed = contentsForType.map((g) => ({ id: g.id, label: g.label, options: g.contents.map(toOption) }));
+    const listed = contentsForType.map((g) => ({ id: g.id, label: g.id.startsWith('kind-') ? words.navKind(g.id.slice(5), g.label) : g.label, options: g.contents.map(toOption) }));
     // Whatever is on right now, at the top, rather than found by remembering which
     // storyline it belongs to. Reruns count: what matters is that it is playable
     // today. They stay in their storyline too -- this is a shortcut, not a move.
@@ -492,8 +495,8 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
       .filter((c) => c.start && c.end && clock >= c.start && clock <= c.end)
       .sort((a, b) => (b.start || 0) - (a.start || 0));
     if (!live.length) return listed;
-    return [{ id: 'current', label: 'Current', options: live.map(toOption) }, ...listed];
-  }, [contentsForType, filters.type, clock]);
+    return [{ id: 'current', label: t('list.current'), options: live.map(toOption) }, ...listed];
+  }, [contentsForType, filters.type, clock, words, t]);
 
   const filtered = !!(filters.search || filters.type || filters.content);
 
@@ -502,8 +505,8 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
       <div className="panel stage-rail">
         <div className="stage-rail-head">
           <SearchInput
-            label="Search stages"
-            placeholder="Code or name…"
+            label={t('list.search')}
+            placeholder={t('list.searchPlaceholder')}
             value={filters.search}
             onChange={(search) => setFilters((f) => ({ ...f, search }))}
           />
@@ -511,20 +514,20 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
               ten rows in a column this narrow -- 290px of filters above a list
               that then started below the fold. */}
           <RailFilter
-            label="Stage type"
+            label={t('list.type')}
             value={filters.type}
             groups={typeOptions}
             onChange={(type) => setFilters((f) => ({ ...f, type, content: firstContentOfType(f.content, type) }))}
           />
           <RailFilter
-            label="Chapter or event"
+            label={t('list.content')}
             value={filters.content}
             groups={contentOptions}
             onChange={(content) => setFilters((f) => ({ ...f, content }))}
           />
           <div className="stage-rail-foot">
             <span className="stage-count">
-              {visible.length} {visible.length === 1 ? 'stage' : 'stages'}
+              {t('count.stage', { count: visible.length })}
             </span>
             {filtered && (
               <button
@@ -532,7 +535,7 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
                 className="ghost stage-rail-clear"
                 onClick={() => setFilters({ search: '', type: '', content: opening })}
               >
-                Clear
+                {t('list.clear')}
               </button>
             )}
           </div>
@@ -562,15 +565,15 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
               <span className="stage-row-ident">
                 <span className="stage-row-code">
                   {s.code || s.slug}
-                  {s.hasBoss && <span className="stage-boss-badge">Boss</span>}
+                  {s.hasBoss && <span className="stage-boss-badge">{t('list.boss')}</span>}
                   {/* No marker for the other forms a stage has. A "CM" beside
                       CG-1 read as "this row is the Challenge Mode" rather than
                       "this stage also has one" -- the row is the stage, and the
                       forms are the toggle on its page.
                       A variant whose base is not in the dataset is a different
                       case: that row IS the variant, so it still says so. */}
-                  {s.variantOf == null && variantLabel(s.variant) && (
-                    <span className="stage-variant-badge">{variantLabel(s.variant)}</span>
+                  {s.variantOf == null && words.variant(s.variant) && (
+                    <span className="stage-variant-badge">{words.variant(s.variant)}</span>
                   )}
                 </span>
                 <span className="stage-row-name">{s.name}</span>
@@ -580,7 +583,7 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
                 {!filters.content && (
                   <span className="stage-row-zone">
                     {s.contentLabel ? `${s.contentLabel} -- ` : ''}
-                    {s.contentName || s.zoneName || TYPE_LABELS[s.stageType] || s.stageType}
+                    {s.contentName || s.zoneName || words.type(s.stageType)}
                   </span>
                 )}
               </span>
@@ -591,12 +594,12 @@ export default function StageList({ typeCounts, now, selectedSlug }: Props) {
           ))}
           {visible.length === 0 && (
             <p className="hint stage-empty">
-              {loaded ? 'No stage matches those filters.' : 'Loading the stage list...'}
+              {loaded ? t('list.none') : t('list.loading')}
             </p>
           )}
           {visible.length > ROW_CAP && (
             <p className="hint stage-provenance stage-rail-more">
-              Showing the first {ROW_CAP} of {visible.length}. Narrow it with the filters or the search box.
+              {t('list.capped', { shown: ROW_CAP, total: visible.length })}
             </p>
           )}
         </div>

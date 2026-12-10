@@ -1,11 +1,16 @@
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import SearchInput from '@/components/ui/SearchInput';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
-import { OPERATOR_KINDS, TIER_KINDS, TIER_RARITIES, type TierItem, type TierKind } from '@/lib/tier-list/catalogue';
+import {
+  ARKNIGHTS_OPERATOR_KINDS, ENDFIELD_RARITIES, gameFromKinds, kindGame,
+  OPERATOR_KINDS, TIER_GAMES, TIER_KINDS, TIER_RARITIES, type TierGame, type TierItem, type TierKind,
+} from '@/lib/tier-list/catalogue';
 import { ZOOM } from '@/lib/tier-list/state';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
-import { tileImage } from './tierTile';
+import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
+import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
+import { useOfficialRecordNames, type OfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import styles from './TierList.module.css';
 
 /*
@@ -13,54 +18,156 @@ import styles from './TierList.module.css';
  * checkboxes that choose the pool, the tile controls, and the pool itself.
  */
 
-const TIER_VERDICTS = { right: T.quizRight, wrong: T.quizWrong };
+/** A tile's name, plate and sub-line in the reader's language (display only; the id stays). The
+ *  page's tile and the saved image (TierListShareImage) both draw from it. */
+export function officialTileText(item: TierItem, names: OfficialRecordNames): Pick<TierItem, 'name' | 'label' | 'sub'> {
+  if (item.kind === 'archetypes') {
+    const label = names.branchName(item.label);
+    return { name: label, label, sub: item.sub };
+  }
+  if (item.kind === 'events') {
+    const label = names.eventName(item.label);
+    return { name: label, label, sub: item.sub };
+  }
+  if (!ARKNIGHTS_OPERATOR_KINDS.has(item.kind)) return item;
+  const operator = names.operatorName(item.operator);
+  const sub = item.kind === 'skins' && item.sub ? names.outfitByName(item.operator, item.sub) ?? item.sub : item.sub;
+  const rest = item.name.startsWith(`${item.operator} - `) ? item.name.slice(item.operator.length + 3) : null;
+  const name = rest === null ? names.operatorName(item.name) : `${operator} - ${item.kind === 'skins' ? sub : rest}`;
+  return { name, label: item.label === item.operator ? operator : item.label, sub };
+}
 
-/** A tile is dragged, never pressed: it is a picture with a name, not a button. The plate
- *  names whose it is and, for a skill, an outfit or a promotion, which of theirs. `style`
- *  places a tile that is not in a row's flow (a point on a chart's plane). */
-export const Tile = memo(function Tile({ item, mark, style, verdicts = TIER_VERDICTS }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
-  const name = mark ? `${item.name} (${verdicts[mark]})` : item.name;
+export const Tile = memo(function Tile({ item: record, mark, style, verdicts }: { item: TierItem; mark?: 'right' | 'wrong'; style?: CSSProperties; /** What a quiz's marks are called: "right tier", "wrong cell". */ verdicts?: { right: string; wrong: string } }) {
+  const names = useOfficialRecordNames(), T = useTierListStrings();
+  const item = { ...record, ...officialTileText(record, names) };
+  // A tier list's marks unless the maker names its own (a chart's cells).
+  const said = verdicts ?? { right: T.quizRight, wrong: T.quizWrong };
+  const name = mark ? T.tileMarked(item.name, said[mark]) : item.name;
+  const wide = isWideTile(item);
   return (
-    <div className={styles.tile} data-item={item.id} data-kind={item.kind} data-mark={mark} role="img" aria-label={name} title={item.name} style={style}>
-      <ContentImg src={tileImage(item)} alt="" width={64} height={64} draggable={false} />
+    <div
+      className={styles.tile}
+      data-item={item.id}
+      data-kind={item.kind}
+      data-wide={wide ? '' : undefined}
+      data-mode-mark={isModeMark(item) ? '' : undefined}
+      data-svg-mark={isSvgMark(item) ? '' : undefined}
+      data-mark={mark}
+      role="img"
+      aria-label={name}
+      title={item.name}
+      style={style}
+    >
+      <ContentImg src={tileImage(item)} alt="" width={wide ? 114 : 64} height={64} draggable={false} />
       <span className={styles.plate} aria-hidden="true"><span>{item.label}</span>{item.sub && <span>{item.sub}</span>}</span>
     </div>
   );
 });
 
-/** What goes in the pool, in three labelled rows on one grid: the operator art, the
- *  rarities that narrow it, and the kinds that have no rarity. */
-export function KindFilters({ rarities, kinds, onRarity, onKind }: { rarities: readonly number[]; kinds: readonly TierKind[]; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void }) {
+/** Active game state shared by TierListMaker and ChartMaker: follows saved/shared kinds silently
+ *  on load, and triggers the tactical sweep overlay only on explicit user game switches. */
+export function useMakerGame(
+  kinds: readonly TierKind[],
+  onGameChange: ((game: TierGame) => void) | undefined,
+  onSwitch: (next: TierGame) => void,
+) {
+  const [game, setGame] = useState<TierGame>(() => gameFromKinds(kinds));
+  const [sweep, setSweep] = useState<{ game: TierGame; seq: number } | null>(null);
+
+  useEffect(() => {
+    if (!kinds.length) return;
+    const onlyEndfield = kinds.every((k) => kindGame(k) === 'endfield');
+    const onlyArknights = kinds.every((k) => kindGame(k) === 'arknights');
+    if (onlyEndfield && game !== 'endfield') setGame('endfield');
+    else if (onlyArknights && game !== 'arknights') setGame('arknights');
+  }, [kinds, game]);
+
+  useEffect(() => { onGameChange?.(game); }, [game, onGameChange]);
+
+  const switchGame = useCallback((next: TierGame) => {
+    if (next === game) return;
+    setGame(next);
+    onSwitch(next);
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) setSweep((current) => ({ game: next, seq: (current?.seq ?? 0) + 1 }));
+  }, [game, onSwitch]);
+
+  const clearSweep = useCallback(() => setSweep(null), []);
+  return { game, sweep, switchGame, clearSweep };
+}
+
+/** Tactical ~900ms full-viewport sweep played only on explicit Arknights <-> Endfield switch.
+ *  Pointer-transparent, aria-hidden, GPU-composited (transform + opacity in motion.css), and
+ *  automatically cleared after animation ends or under prefers-reduced-motion. */
+export function GameSwitchOverlay({ game, seq, onDone }: { game: TierGame; seq: number; onDone: () => void }) {
+  const T = useTierListStrings();
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, 1050);
+    return () => window.clearTimeout(timer);
+  }, [seq, onDone]);
+  return (
+    <div
+      key={seq}
+      className={`${styles.gameSweep}${game === 'endfield' ? ' endfield-poll' : ''}`}
+      data-game-sweep={game}
+      aria-hidden="true"
+      onAnimationEnd={(event) => { if (event.target === event.currentTarget) onDone(); }}
+    >
+      <span className={styles.gameSweepBeam} data-game-sweep-beam="" />
+      <span className={styles.gameSweepStamp} data-game-sweep-stamp="">
+        {T.gameSweep[game]}
+      </span>
+    </div>
+  );
+}
+
+/** What goes in the pool: a game switcher (Arknights / Endfield), then the operator categories,
+ *  the rarities that narrow them, and the categories with no rarity. */
+export function KindFilters({ game, rarities, kinds, onGame, onRarity, onKind }: { game: TierGame; rarities: readonly number[]; kinds: readonly TierKind[]; onGame: (game: TierGame) => void; onRarity: (rarity: number, on: boolean) => void; onKind: (kind: TierKind, on: boolean) => void }) {
+  const T = useTierListStrings();
+  const gameKinds = TIER_KINDS.filter((kind) => kindGame(kind) === game);
+  const operatorKinds = gameKinds.filter((kind) => OPERATOR_KINDS.has(kind));
+  const otherKinds = gameKinds.filter((kind) => !OPERATOR_KINDS.has(kind));
+  const rarityOptions = game === 'endfield' ? ENDFIELD_RARITIES : TIER_RARITIES;
+
   return (
     <section className="op-section" aria-labelledby="tier-setup">
       <h2 id="tier-setup">{T.setupHeading}</h2>
       <div className={`panel ${styles.setup}`}>
-        {([
-          ['tier-operator-kinds', T.operatorGroup, TIER_KINDS.filter((kind) => OPERATOR_KINDS.has(kind))],
-          ['tier-other-kinds', T.otherGroup, TIER_KINDS.filter((kind) => !OPERATOR_KINDS.has(kind))],
-        ] as const).map(([id, label, group], index) => [
-          <span key={`${id}-label`} className="label-tag" id={id}>{label}</span>,
-          <div key={id} className={styles.checks} role="group" aria-labelledby={id}>
-            {group.map((kind) => (
-              <label key={kind} className="check">
-                <input type="checkbox" aria-label={T.kindNames[kind]} checked={kinds.includes(kind)} onChange={(event) => onKind(kind, event.target.checked)} />
-                {T.kinds[kind]}
-              </label>
-            ))}
-          </div>,
-          // The rarities sit under the operator art they narrow.
-          ...(index === 0 ? [
-            <span key="rarity-label" className="label-tag" id="tier-rarity">{T.rarityGroup}</span>,
-            <div key="rarity" className={styles.checks} role="group" aria-labelledby="tier-rarity">
-              {TIER_RARITIES.map((rarity) => (
-                <label key={rarity} className="check">
-                  <input type="checkbox" aria-label={T.rarityName(rarity)} checked={rarities.includes(rarity)} onChange={(event) => onRarity(rarity, event.target.checked)} />
-                  {T.rarity(rarity)}
-                </label>
-              ))}
-            </div>,
-          ] : []),
-        ])}
+        <span className={`label-tag ${styles.setupGameLabel}`} id="tier-game">{T.gameGroup}</span>
+        <div className={styles.setupGame}>
+          <SegmentedControl label={T.gameGroup} value={game} onChange={onGame} options={TIER_GAMES.map((g) => ({ value: g, label: T.games[g] }))} />
+        </div>
+
+        <span className={`label-tag ${styles.setupDivider}`} id="tier-operator-kinds">{T.operatorGroup}</span>
+        <div className={`${styles.checks} ${styles.setupDivider}`} role="group" aria-labelledby="tier-operator-kinds">
+          {operatorKinds.map((kind) => (
+            <label key={kind} className="check">
+              <input type="checkbox" aria-label={T.kindNames[kind]} checked={kinds.includes(kind)} onChange={(event) => onKind(kind, event.target.checked)} />
+              {T.kinds[kind]}
+            </label>
+          ))}
+        </div>
+
+        <span className="label-tag" id="tier-rarity">{T.rarityGroup}</span>
+        <div className={styles.checks} role="group" aria-labelledby="tier-rarity">
+          {rarityOptions.map((rarity) => (
+            <label key={rarity} className="check">
+              <input type="checkbox" aria-label={T.rarityName(rarity)} checked={rarities.includes(rarity)} onChange={(event) => onRarity(rarity, event.target.checked)} />
+              {T.rarity(rarity)}
+            </label>
+          ))}
+        </div>
+
+        <span className={`label-tag ${styles.setupDivider}`} id="tier-other-kinds">{T.otherGroup}</span>
+        <div className={`${styles.checks} ${styles.setupDivider}`} role="group" aria-labelledby="tier-other-kinds">
+          {otherKinds.map((kind) => (
+            <label key={kind} className="check">
+              <input type="checkbox" aria-label={T.kindNames[kind]} checked={kinds.includes(kind)} onChange={(event) => onKind(kind, event.target.checked)} />
+              {T.kinds[kind]}
+            </label>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -68,6 +175,7 @@ export function KindFilters({ rarities, kinds, onRarity, onKind }: { rarities: r
 
 /** How the tiles are drawn: their name plates and their zoom. */
 export function TileControls({ names, zoom, onNames, onZoom }: { names: boolean; zoom: number; onNames: (on: boolean) => void; onZoom: (zoom: number) => void }) {
+  const T = useTierListStrings();
   return <>
     <label className="check">
       <input type="checkbox" checked={names} onChange={(event) => onNames(event.target.checked)} />
@@ -124,10 +232,12 @@ function usePoolPlace() {
  * where the drag hook listens. Detaching takes it out of the page under a reader who is at
  * the page's end, so its dock keeps their place.
  */
-export function PoolWindow({ items, query, onQuery, detached, onDetached, empty, floorKey, hint = T.hint }: { items: readonly TierItem[]; query: string; onQuery: (query: string) => void; detached: boolean; onDetached: (detached: boolean) => void; empty: string; floorKey: string; hint?: string }) {
+export function PoolWindow({ items, query, onQuery, detached, onDetached, empty, floorKey, hint: ownHint }: { items: readonly TierItem[]; query: string; onQuery: (query: string) => void; detached: boolean; onDetached: (detached: boolean) => void; empty: string; floorKey: string; hint?: string }) {
   const dock = useHeightFloor(floorKey);
   const poolPlace = usePoolPlace();
+  const T = useTierListStrings(), hint = ownHint ?? T.hint;
   const poolStyle = detached && poolPlace.place ? ({ '--pool-x': `${poolPlace.place.x}px`, '--pool-y': `${poolPlace.place.y}px` } as CSSProperties) : undefined;
+  const hasWide = items.some(isWideTile);
   return (
     <div ref={dock.ref}>
       <section ref={poolPlace.box} className={`${detached ? 'panel ' : 'op-section '}${styles.pool}`} data-pool-window="" data-detached={detached ? '' : undefined} data-moved={detached && poolPlace.place ? '' : undefined} style={poolStyle} aria-labelledby="tier-pool">
@@ -140,7 +250,7 @@ export function PoolWindow({ items, query, onQuery, detached, onDetached, empty,
           </button>
         </div>
         <p className={`hint ${styles.status}`}>{hint}</p>
-        <div className={styles.poolItems} data-pool-list="" role="group" aria-label={T.poolHeading}>
+        <div className={styles.poolItems} data-pool-list="" data-has-wide={hasWide ? '' : undefined} role="group" aria-label={T.poolHeading}>
           {items.length ? items.map((item) => <Tile key={item.id} item={item} />) : <p className={`hint ${styles.poolEmpty}`}>{empty}</p>}
         </div>
       </section>

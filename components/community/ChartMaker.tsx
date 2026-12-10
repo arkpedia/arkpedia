@@ -5,7 +5,7 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import XButton from '@/components/ui/XButton';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { matchesSearch } from '@/lib/search/searchNormalize';
-import { catalogueItems, TIER_KINDS, TIER_RARITIES, type TierCatalogue } from '@/lib/tier-list/catalogue';
+import { catalogueItems, defaultKindsForGame, ensureGameRarities, TIER_KINDS, TIER_RARITIES, type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
 import {
   AXIS_ENDS, AXIS_LINES, AXIS_OF, BINGO_MARK_COLOR, BINGO_SIZE, CHART_KINDS, CHART_SIDE, MAX_CHART_LABEL, MAX_CHART_TITLE,
   bingoResizeRemovesContent, cellLabelColor, chartGrid, chartPlaced, chartPool, chartTitle, clearChart, defaultChart, filledBingoIndexes,
@@ -16,23 +16,22 @@ import {
 import { CHART_PARAM, decodeChart, encodeChart, type ChartShareMode, type SharedChart } from '@/lib/tier-list/chartShare';
 import { chartQuizPool, scoreChartQuiz, type QuizScore } from '@/lib/tier-list/quiz';
 import { useChart, writeChart } from '@/lib/tier-list/chartStore';
-import { CHART_STRINGS as C } from '@/lib/tier-list/chartStrings';
+import { CHART_STRINGS } from '@/lib/tier-list/chartStrings';
+import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import { sharePayload } from '@/lib/tier-list/share';
 import { clampZoom, labelInk } from '@/lib/tier-list/state';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
 import ChartShareImage from './ChartShareImage';
-import { KindFilters, PoolWindow, Tile, TileControls } from './makerParts';
+import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMakerGame } from './makerParts';
 import ShareLinkDialog from './ShareLinkDialog';
-import { tileImage } from './tierTile';
+import { isModeMark, isSvgMark, isWideTile, tileImage } from './tierTile';
 import { useTierDrag, type TierDrop } from './useTierDrag';
 import styles from './TierList.module.css';
 
 type Change = (state: ChartState) => ChartState;
 const CELL = 'cell:';
-const CELL_VERDICTS = { right: C.quizRight, wrong: C.quizWrong };
 const BINGO_SIZES = Array.from({ length: BINGO_SIZE.max - BINGO_SIZE.min + 1 }, (_, index) => {
   const size = BINGO_SIZE.min + index;
-  return { value: String(size), label: C.bingoDimensions(size) };
+  return { value: String(size), label: CHART_STRINGS.bingoDimensions(size) };
 });
 
 /** The chart on screen and the one way to change it: the reader's saved chart, or one opened
@@ -68,7 +67,9 @@ function useShownChart() {
   return { state: shared?.state ?? saved, update, shared, broken, dismissBroken: () => setBroken(false), leave };
 }
 
-export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) {
+export default function ChartMaker({ catalogue, onGameChange }: { catalogue: TierCatalogue; onGameChange?: (game: TierGame) => void }) {
+  const T = useTierListStrings(), C = useChartStrings();
+  const cellVerdicts = useMemo(() => ({ right: C.quizRight, wrong: C.quizWrong }), [C]);
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const { state, update, shared, broken, dismissBroken, leave } = useShownChart();
@@ -100,6 +101,15 @@ export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) 
       setScore(null); // a quiz's marks are for the placements they were worked out from
     }, [playing, update]),
   });
+
+  const handleGameSwitch = useCallback((next: TierGame) => {
+    update((current) => ({
+      ...current,
+      kinds: defaultKindsForGame(next),
+      rarities: ensureGameRarities(next, current.rarities),
+    }));
+  }, [update]);
+  const { game, sweep, switchGame, clearSweep } = useMakerGame(state.kinds, onGameChange, handleGameSwitch);
 
   const quiz = shared?.mode === 'quiz' ? shared.solution ?? null : null;
   const pool = useMemo(() => (quiz ? chartQuizPool(items, state, quiz) : chartPool(items, state)), [items, state, quiz]);
@@ -153,7 +163,8 @@ export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) 
       )}
 
       {/* A quiz sets its own pool, and its grid is locked: the cells are the question. */}
-      {!quiz && !playing && <KindFilters rarities={state.rarities} kinds={state.kinds}
+      {!quiz && !playing && <KindFilters game={game} rarities={state.rarities} kinds={state.kinds}
+        onGame={switchGame}
         onRarity={(rarity, on) => update((current) => ({ ...current, rarities: TIER_RARITIES.filter((r) => (r === rarity ? on : current.rarities.includes(r))) }))}
         onKind={(kind, on) => update((current) => ({ ...current, kinds: TIER_KINDS.filter((k) => (k === kind ? on : current.kinds.includes(k))) }))} />}
 
@@ -237,7 +248,18 @@ export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) 
                         data-text-only={placedItems.length ? undefined : ''} data-free={free ? '' : undefined}
                         onClick={() => update(current => toggleBingoMark(current, index))}>
                         {placedItems.length > 0 && <span className={styles.bingoPlayArt}>
-                          {placedItems.map(item => <ContentImg key={item.id} src={tileImage(item)} alt="" width={64} height={64} />)}
+                          {placedItems.map(item => (
+                            <ContentImg
+                              key={item.id}
+                              src={tileImage(item)}
+                              alt=""
+                              width={isWideTile(item) ? 114 : 64}
+                              height={64}
+                              data-wide={isWideTile(item) ? '' : undefined}
+                              data-mode-mark={isModeMark(item) ? '' : undefined}
+                              data-svg-mark={isSvgMark(item) ? '' : undefined}
+                            />
+                          ))}
                         </span>}
                         {prompt && <span className={styles.bingoPlayLabel}>{prompt}</span>}
                       </button>;
@@ -254,7 +276,7 @@ export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) 
                         data-ink={labelInk(color)} data-text-only={textOnly ? '' : undefined} data-custom-color={cell.color ? '' : undefined}
                         data-row={textOnly ? rowTarget : undefined}>
                         {!textOnly && <div className={styles.cellItems} data-row={rowTarget} role="group" aria-label={C.cellItems(label, row, col)}>
-                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} verdicts={CELL_VERDICTS} />)}
+                          {placedItems.map(item => <Tile key={item.id} item={item} mark={markOf(item.id)} verdicts={cellVerdicts} />)}
                         </div>}
                         {showLabels && <div className={textOnly ? styles.bingoPrompt : styles.cellBar}>
                           {bingo
@@ -322,6 +344,7 @@ export default function ChartMaker({ catalogue }: { catalogue: TierCatalogue }) 
 
       {!playing && <PoolWindow items={shown} query={query} onQuery={setQuery} detached={detached} onDetached={setDetached} empty={empty} floorKey="chart-maker-pool" hint={C.hint} />}
 
+      {sweep && <GameSwitchOverlay game={sweep.game} seq={sweep.seq} onDone={clearSweep} />}
       <div ref={ghost} className={styles.ghost} hidden aria-hidden="true"><span data-art /><span data-count hidden /></div>
       <div ref={mark} className={styles.mark} hidden aria-hidden="true" />
 

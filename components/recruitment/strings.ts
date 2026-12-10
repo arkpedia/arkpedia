@@ -1,0 +1,87 @@
+import { defineText } from '@/lib/i18n/siteText';
+
+/**
+ * The Recruitment calculator's own text: its page and pop-out, the tag picker, the results and
+ * the guarantee cheat sheet. Recruitment tags are the game's records: a tag is keyed by its
+ * English name and shown in the tag language the reader picks (data/recruitment-tag-labels),
+ * and operator names are printed as they are.
+ */
+export const RECRUITMENT_TEXT = defineText('recruitment', 'Recruitment calculator', {
+  'page.title': 'Recruitment Calculator',
+  'page.description': 'Pick your Arknights recruitment tags and see which operators they can give you.',
+  'popout.description': 'The Arknights recruitment calculator in a small window.',
+  // The tab's own title and description, from the tool itself.
+  'head.title': 'Recruitment — Arkpedia',
+  'head.popoutTitle': 'Recruitment pop-out — Arkpedia',
+  'head.description': 'Compare Arknights recruitment tag combinations, look up guaranteed recruits, and pop out a compact calculator beside your game.',
+  'eyebrow': 'Rhodes Island // Recruitment Office',
+  'title': 'Recruitment',
+  'sub': 'Find the best combination in your five tags.',
+  // The compact header of the pop-out and the always-on-top window.
+  'compact.title': 'Recruitment',
+  'compact.returnToPage': 'Return to page',
+  'compact.fullPage': 'Full page',
+  'compact.note': 'Keep this window beside your game. This view does not stay on top.',
+  'window.opera': 'Opera GX pop-outs do not stay on top of other windows. Use another browser for Always on Top.',
+  // {link} opens the compact view in a new tab.
+  'window.blocked': 'The window could not open. Allow pop-ups for Arkpedia, or {link}.',
+  'window.blockedLink': 'open the compact view in a new tab',
+  // After the always-on-top window's own error: {button} opens a regular window instead.
+  'window.fallback': '{error} {button}.',
+  'window.openRegular': 'Open a regular window',
+  'window.open': 'Pop-out is open. Tags and results stay in sync.',
+  'window.close': 'Close pop-out',
+  'tagLanguage': 'Tag language',
+  'textSize': 'Text size',
+  'textSizeLabel': 'Recruitment text size',
+  'textSizeValue': '{size}px',
+  'popout.focus': 'Focus pop-out',
+  'popout.onTop': 'Open an always-on-top window',
+  'popout.regular': 'Open a regular window; it will not stay on top',
+  'popout.button': 'Pop-out',
+  'view': 'Recruitment view',
+  'view.calculator': 'Calculator',
+  'view.cheatsheet': 'Guarantee cheat sheet',
+  'poolCount': '{count} recruitable operators',
+  // The tag picker.
+  'picker.title': 'Your tags',
+  'picker.clear': 'Clear tags',
+  'picker.full': 'All five selected. Remove a tag to change it.',
+  'picker.help': 'Select up to five tags from your recruitment slot.',
+  'picker.selected': '{count} of {max} tags selected',
+  'picker.remove': 'Remove {tag}',
+  'picker.qualification': 'Qualification',
+  'picker.position': 'Position',
+  'picker.class': 'Class',
+  'picker.traits': 'Traits',
+  'picker.footnote': 'Explore five available tags. Each result uses up to three.',
+  // The results.
+  'results.title': 'Possible recruits',
+  'results.count': '{count} {count, plural, one {combination} other {combinations}}',
+  'results.priority': 'Prioritize 4★+ and Robots',
+  'results.startTitle': 'Start with the tags you see',
+  'results.startLead': 'Choose your available tags to compare operators and spot the combinations worth keeping.',
+  'results.browse': 'Browse guaranteed combinations',
+  'results.noPriority': 'No priority combinations',
+  'results.noMatch': 'No matching operators',
+  'results.noPriorityLead': 'These combinations include 3★ operators or only 2★ operators. Show all possibilities to inspect the full pool.',
+  'results.noMatchLead': 'Clear your tags and try another selection.',
+  'results.showAll': 'Show all possibilities',
+  'results.combined': 'Combined tags',
+  'results.single': 'Single tags',
+  'results.view': 'View {name} details',
+  // The guarantee cheat sheet.
+  'sheet.title': 'Tags worth keeping',
+  'sheet.help': 'Find a tag you have, then look for its pairings. Select a combination to see its operators.',
+  'sheet.search': 'Search tags',
+  'sheet.searchPlaceholder': 'Try DPS, Healing, Nuker…',
+  'sheet.count': '{count} combinations',
+  'sheet.show5': 'Show {tags} operators, 5★',
+  'sheet.show4': 'Show {tags} operators, 4★ or higher',
+  'sheet.alone': 'This tag alone',
+  'sheet.with': '+ {tags}',
+  'sheet.noneTitle': 'No combinations found',
+  'sheet.noneLead': 'Try another tag name or clear your search.',
+  'sheet.clear': 'Clear search',
+  'sheet.footnote': 'Only the smallest combinations for each rarity are listed. Senior Operator and Top Operator already specify their rarity.',
+});

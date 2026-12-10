@@ -1,7 +1,9 @@
 import DataLink from '@/components/account/DataLink';
 import { useReleaseTable } from '@/lib/content/context';
 import type { SuperMetaOperator } from '@/lib/selectors/scoring';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { SELECTORS_TEXT } from './strings';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { DEFAULT_SELECTOR_PREFERENCES, pointLabel, ratingPoints, selectorCoverage, type SelectorCandidate, type SelectorPreferences } from '@/lib/selectors/scoring';
 
@@ -31,7 +33,6 @@ export function useSelectorPreferences(server: string | null) {
   return [preferences, change] as const;
 }
 
-const YES_NO = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] as const;
 export default function SelectorPersonalization({ candidates, ownedNames, preferences, onChange }: {
   candidates: SelectorCandidate[];
   ownedNames: readonly string[] | null;
@@ -41,49 +42,58 @@ export default function SelectorPersonalization({ candidates, ownedNames, prefer
   const { operators: superMeta } = useReleaseTable<{ operators: SuperMetaOperator[] }>('selector-super-meta');
   const automatic = selectorCoverage(candidates, ownedNames, superMeta);
   const [showScoring, setShowScoring] = useState(false);
+  const t = useSiteText(SELECTORS_TEXT);
+  const { lang } = useContext(SiteTextContext);
+  const YES_NO = [{ value: 'yes', label: t('yes') }, { value: 'no', label: t('no') }];
+  const superMetaNames = superMeta.length ? andList(lang, superMeta.map(op => op.name)) : '';
   const coverageRows = [
-    { key: 'arts', label: 'Lack Arts damage dealers', points: '+0.5', note: 'Account default: three or fewer owned 6★ Casters / Supporters combined.' },
-    { key: 'trueDamage', label: 'Lack True damage dealers', points: '+0.5', note: 'Account default: no owned 6★ True damage dealer.' },
-    { key: 'gameDestroyer', label: 'Lack super-meta operators', points: '+1', note: `Includes Kukkikaze ratings of 7.0+${superMeta.length ? ` plus ${new Intl.ListFormat('en', { type: 'conjunction' }).format(superMeta.map(op => op.name))}` : ''}.` },
-    { key: 'reveal', label: 'Lack invisibility reveal', points: '+0.25', note: 'Base talents only; skills and module upgrades are excluded.' },
+    { key: 'arts', label: t('coverage.arts'), points: '+0.5', note: t('coverage.artsNote') },
+    { key: 'trueDamage', label: t('coverage.trueDamage'), points: '+0.5', note: t('coverage.trueDamageNote') },
+    { key: 'gameDestroyer', label: t('coverage.gameDestroyer'), points: '+1', note: superMetaNames ? t('coverage.gameDestroyerNoteNamed', { names: superMetaNames }) : t('coverage.gameDestroyerNote') },
+    { key: 'reveal', label: t('coverage.reveal'), points: '+0.25', note: t('coverage.revealNote') },
   ] as const;
   return <div className="selector-personalization">
-    {([{ key: 'kukkikazeRating', label: 'Kukkikaze rating' }, { key: 'communityRating', label: 'Community average' }] as const).map(row => <div key={row.key} className="selector-personalization-row">
+    {([{ key: 'kukkikazeRating', label: t('kukkikazeRating') }, { key: 'communityRating', label: t('communityAverage') }] as const).map(row => <div key={row.key} className="selector-personalization-row">
       <span>{row.label}</span>
       <SegmentedControl className="selector-personalization-choice" label={row.label} options={YES_NO} value={preferences[row.key] ? 'yes' : 'no'} onChange={value => onChange({ ...preferences, [row.key]: value === 'yes' })} />
     </div>)}
-    <button type="button" className="ghost btn-sm" aria-expanded={showScoring} aria-controls="selector-rating-scale" onClick={() => setShowScoring(value => !value)}>See scoring</button>
+    <button type="button" className="ghost btn-sm" aria-expanded={showScoring} aria-controls="selector-rating-scale" onClick={() => setShowScoring(value => !value)}>{t('seeScoring')}</button>
     {showScoring && <div id="selector-rating-scale" className="selector-rating-scale">
-      <div className="selector-rating-key"><span>Rating → points</span><span>Maximum +2</span></div>
-      <dl className="selector-rating-grid" aria-label="Rating to recommendation points">
+      <div className="selector-rating-key"><span>{t('scale.key')}</span><span>{t('scale.maximum')}</span></div>
+      <dl className="selector-rating-grid" aria-label={t('scale.label')}>
         {Array.from({ length: 15 }, (_, index) => (58 + index) / 10).map(rating => <div key={rating}>
           <dt>{rating.toFixed(1)}</dt><dd>{pointLabel(ratingPoints(rating)!)}</dd>
         </div>)}
       </dl>
-      <p className="hint">Community averages round to one decimal. If only one rating is available, its points double. Turning a rating off removes its points without doubling the other rating.</p>
+      <p className="hint">{t('scale.note')}</p>
     </div>}
-    {([{ key: 'mainSkills', label: 'Main priority skills', points: '+0.5' }, { key: 'subSkills', label: 'Sub priority skills', points: '+0.1' }] as const).map(row => <div key={row.key} className="selector-personalization-row">
-      <span>{row.label} <span className="hint">· {row.points} / skill</span></span>
+    {([{ key: 'mainSkills', label: t('mainSkills'), points: '+0.5' }, { key: 'subSkills', label: t('subSkills'), points: '+0.1' }] as const).map(row => <div key={row.key} className="selector-personalization-row">
+      <span>{row.label} <span className="hint">{t('perSkill', { points: row.points })}</span></span>
       <SegmentedControl className="selector-personalization-choice" label={row.label} options={YES_NO} value={preferences[row.key] ? 'yes' : 'no'} onChange={value => onChange({ ...preferences, [row.key]: value === 'yes' })} />
     </div>)}
     {coverageRows.map(row => {
       const value = preferences[row.key] ?? automatic[row.key];
-      const source = preferences[row.key] !== null ? 'Manual' : ownedNames !== null ? value === null ? 'Account: unknown' : 'Account' : 'Default';
+      const source = preferences[row.key] !== null ? t('from.manual') : ownedNames !== null ? value === null ? t('from.unknown') : t('from.account') : null;
       return <div key={row.key} className="selector-personalization-row">
-        <div title={row.note}><span>{row.label} <span className="hint">· {row.points}{source !== 'Default' ? ` · ${source}` : ''}</span></span>
-          {row.key === 'arts' && <small className="hint">Account: ≤3 owned 6★ Casters / Supporters.</small>}
-          {row.key === 'reveal' && <small className="hint">Talents only.</small>}
+        <div title={row.note}><span>{row.label} <span className="hint">{source !== null ? t('pointsFrom', { points: row.points, source }) : t('points', { points: row.points })}</span></span>
+          {row.key === 'arts' && <small className="hint">{t('coverage.artsShort')}</small>}
+          {row.key === 'reveal' && <small className="hint">{t('coverage.revealShort')}</small>}
         </div>
         <SegmentedControl className="selector-personalization-choice" label={row.label} options={YES_NO} value={value === null ? '' : value ? 'yes' : 'no'} onChange={choice => onChange({ ...preferences, [row.key]: choice === 'yes' })} />
       </div>;
     })}
-    {([{ key: 'likesIS', label: 'I like IS', module: 'IS' }, { key: 'likesRA', label: 'I like RA', module: 'RA' }] as const).map(row => <div key={row.key} className="selector-personalization-row">
-      <span>{row.label} <span className="hint">· {row.module} module +1</span></span>
+    {([{ key: 'likesIS', label: t('likesIS'), module: 'IS' }, { key: 'likesRA', label: t('likesRA'), module: 'RA' }] as const).map(row => <div key={row.key} className="selector-personalization-row">
+      <span>{row.label} <span className="hint">{t('likesModule', { mode: row.module })}</span></span>
       <SegmentedControl className="selector-personalization-choice" label={row.label} options={YES_NO} value={preferences[row.key] ? 'yes' : 'no'} onChange={value => onChange({ ...preferences, [row.key]: value === 'yes' })} />
     </div>)}
     <div className="selector-personalization-footer">
-      <button type="button" className="ghost btn-sm" onClick={() => onChange({ ...DEFAULT_SELECTOR_PREFERENCES })}>{ownedNames === null ? 'Reset defaults' : 'Use account defaults'}</button>
+      <button type="button" className="ghost btn-sm" onClick={() => onChange({ ...DEFAULT_SELECTOR_PREFERENCES })}>{ownedNames === null ? t('reset') : t('useAccount')}</button>
       {ownedNames === null && <DataLink />}
     </div>
   </div>;
+}
+
+/** Names joined the reader's way: "Kjerag, Yan and Pith" in English. */
+export function andList(lang: string, items: readonly string[]): string {
+  try { return new Intl.ListFormat(lang, { type: 'conjunction' }).format(items); } catch { return items.join(', '); }
 }

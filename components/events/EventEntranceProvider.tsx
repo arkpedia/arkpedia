@@ -10,6 +10,8 @@ import { EventEntranceContext, EventEntranceLandingContext } from '@/lib/events/
 import { entranceAsset, entranceForUrl, type EventEntrance } from '@/lib/events/eventEntrance';
 import { entranceCues, fetchEntranceSound, playEntranceSound, stopEntranceSound, type EntranceAudio, type EntranceScene, type EntranceSound } from '@/lib/events/entranceSound';
 import type { GameUiPlayer } from '@/lib/events/gameUiPlayer';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 import { fetchGameUiSpineAssets, type GameUiSpineText } from '@/lib/events/gameUiSpineAssets';
 
 type Prepared = {
@@ -31,6 +33,7 @@ const BLACK_MS = 160, DOCK_MS = 560, FADE_MS = 180, LOAD_BUDGET_MS = 1800;
 const INTENT_MS = 4000;
 
 export default function EventEntranceProvider({ children }: { children: ReactNode }) {
+  const text = useSiteText(EVENT_TEXT);
   const router = useRouter();
   const enabled = useSiteSetting('eventMusic'), consent = usePrivacyChoice('externalMedia');
   const { isPlaying, starting, buffering, volume, pauseForEvent } = useMusicPlayer();
@@ -160,7 +163,14 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       const nextSession = { id: ++serial.current, entry: armed.entry, pathname: next.pathname };
       active.current = nextSession; setSession(nextSession);
     };
-    const cancel = (_error: unknown, href: string) => {
+    // Next marks an error `cancelled` when something else took over: a newer navigation (its own
+    // start, or Back's popstate, decides about the entrance) or a newer render. A render can
+    // supersede an earlier one to the same event, so the error names the page the reader is
+    // arriving at, and closing on it cut that arrival's entrance short (seen on a busy CI
+    // runner). Only a navigation that failed outright ends the entrance; one that never lands
+    // still ends on its own, by the load watchdog or the scene's end.
+    const cancel = (error: unknown, href: string) => {
+      if ((error as { cancelled?: boolean } | null)?.cancelled) return;
       const pathname = new URL(href, location.origin).pathname;
       if (pending.current?.pathname === pathname) pending.current = null;
       if (active.current?.pathname === pathname) finish();
@@ -302,9 +312,9 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
   const value = useMemo(() => ({ holding, lobby, lobbyReleased }), [holding, lobby, lobbyReleased]);
   return <EventEntranceContext.Provider value={value}>
     <EventEntranceLandingContext.Provider value={session?.entry ?? landing}>{children}</EventEntranceLandingContext.Provider>
-    <dialog ref={dialog} className="event-entrance" data-phase={phase} aria-label={session ? `Opening ${session.entry.title}` : 'Event entrance'} tabIndex={-1}
+    <dialog ref={dialog} className="event-entrance" data-phase={phase} aria-label={session ? text('entrance.opening', { event: session.entry.title }) : text('entrance.label')} tabIndex={-1}
       onCancel={e => { e.preventDefault(); e.stopPropagation(); finish(); }}>
-      <button type="button" className="btn-bare event-entrance-skip" aria-label="Skip intro" onClick={e => { e.stopPropagation(); finish(); }}>
+      <button type="button" className="btn-bare event-entrance-skip" aria-label={text('entrance.skip')} onClick={e => { e.stopPropagation(); finish(); }}>
         <span className="event-entrance-stage" style={target}><canvas ref={canvas} aria-hidden="true" /></span>
       </button>
     </dialog>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from './strings';
 
 interface ScrollRowProps {
   /** What the row holds, as its accessible name: "Albums", "Skins on sale". Required,
@@ -43,6 +45,7 @@ interface Extent { left: number; max: number; share: number }
  * CompanionScrollRow) for iOS, which ignores ::-webkit-scrollbar.
  */
 export default function ScrollRow({ label, children, className, style, controls = false, persistentScrollbar = false }: ScrollRowProps) {
+  const t = useSiteText(COMMON_TEXT);
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
   const [extent, setExtent] = useState<Extent>({ left: 0, max: 0, share: 1 });
@@ -95,15 +98,15 @@ export default function ScrollRow({ label, children, className, style, controls 
       {row}
       {persistentScrollbar && <input className="scroll-row-rail" type="range" min={0} max={Math.max(1, extent.max)} value={extent.left}
         style={{ '--scroll-thumb-width': `${extent.share * 100}%` } as CSSProperties}
-        aria-label={`Scroll through ${label}`} aria-controls={id} disabled={!overflows}
+        aria-label={t('scroll.through', { label })} aria-controls={id} disabled={!overflows}
         onChange={event => { if (ref.current) ref.current.scrollLeft = Number(event.target.value); }} />}
       {controls &&
       <div className="scroll-row-controls" data-idle={overflows ? undefined : ''}>
-        <button type="button" className="ghost btn-sm" aria-label={`Scroll back through ${label}`} aria-controls={id}
+        <button type="button" className="ghost btn-sm" aria-label={t('scroll.back', { label })} aria-controls={id}
           disabled={extent.left <= 1} onClick={() => move(-1)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m12 5-5 5 5 5" /></svg>
         </button>
-        <button type="button" className="ghost btn-sm" aria-label={`Scroll on through ${label}`} aria-controls={id}
+        <button type="button" className="ghost btn-sm" aria-label={t('scroll.on', { label })} aria-controls={id}
           disabled={extent.left >= extent.max - 1} onClick={() => move(1)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m8 5 5 5-5 5" /></svg>
         </button>

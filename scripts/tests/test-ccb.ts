@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import archive from '../../config/ccb-archive.json';
 import matrixArchive from '../../config/ccb-matrix.json';
 import { activeModifierSummaries, contractSummary, groupComplete, maximumContractScore, maximumRisk, modifiedStats, replacementId, resolvedDescription, stageModifiers, toggleContract, toggleContractGroup, totalRisk } from '../../lib/ccb/modifiers';
+import { ccbActiveModifierSummaries, ccbAreaName, ccbContractSummary, ccbEnemyName, ccbGroupName, ccbMapName, ccbSeasonName, ccbSeasonShortName } from '../../lib/ccb/localization';
+import { CCB_TEXT } from '../../components/ccb/strings';
+import { STARTER_LANGUAGES } from '../../lib/i18n/languages';
+import { siteMessages } from '../../lib/i18n/catalogues';
+import { starterEntries } from '../../lib/i18n/starterPacks';
+import { textKey, translationProblem } from '../../lib/i18n/siteText';
 import { baseSelection, matrixSeasons, type MatrixBatch } from '../../lib/ccb/matrix';
 import { canDeployOnBothTiles } from '../../lib/ccb/operatorBuild';
 import { buildBattleplanCatalogues, buildBattleplanManifestSummary } from '../../lib/ccb/server';
@@ -367,4 +373,100 @@ test('buildBattleplanCatalogues splits CCB and HCM stages while sharing operator
   assert.equal(summary.matrixSummary.batches.length, matrix.matrix.length);
   assert.equal(summary.matrixSummary.operatorCount, matrix.operators.length);
   assert.ok(summary.matrixSummary.batches.every(batch => batch.stages.length > 0));
+
+  const pyrolysis = ccb.seasons.find(season => season.id === 'crisis_v2_season_1_1')!;
+  assert.equal(ccbSeasonName(pyrolysis, 'en'), 'Battleplan Pyrolysis');
+  assert.equal(ccbSeasonShortName(pyrolysis, 'en'), 'Pyrolysis');
+  assert.equal(ccbSeasonName(pyrolysis, 'ja'), '作戦コード「濁燃」');
+  assert.equal(ccbSeasonName(pyrolysis, 'ko'), '파이롤리시스 작전');
+  assert.equal(ccbSeasonName(pyrolysis, 'zh-CN'), '浊燃作战');
+  const ashen = pyrolysis.maps.find(map => map.id === 'crisis_v2_01-01')!;
+  assert.equal(ccbMapName(ashen, 'en'), 'Ashen Wetland');
+  assert.equal(ccbMapName(ashen, 'zh-CN'), '灰烬泽地');
+  assert.equal(ccbAreaName(ashen, 'en'), 'Victoria');
+  assert.equal(ccbAreaName(ashen, 'ja'), 'ヴィクトリア');
+  assert.equal(ccbAreaName(ashen, 'ko'), '빅토리아');
+  assert.equal(ccbAreaName(ashen, 'zh-CN'), '维多利亚');
+  const hostile = ashen.groups.find(group => group.id === 'pack_1')!;
+  assert.equal(ccbGroupName(hostile, 'en'), 'Hostile Forces');
+  assert.equal(ccbGroupName(hostile, 'zh-CN'), '恶敌');
+  assert.equal(ccbGroupName({ id: '__rotation', name: 'Test criteria', originalName: 'Test criteria' }, 'ja', 'テスト指標'), 'テスト指標');
+
+  const localizedEnemy = ashen.details?.enemies.find(enemy => enemy.names?.ja && enemy.names?.ko && enemy.names?.['zh-CN']);
+  assert.ok(localizedEnemy, 'CCB stage enemies carry official JP/KR/ZH-CN names from enemy_handbook_table');
+  assert.equal(ccbEnemyName(localizedEnemy, 'en'), localizedEnemy.name);
+  assert.equal(ccbEnemyName(localizedEnemy, 'ja'), localizedEnemy.names!.ja);
+  assert.equal(ccbEnemyName(localizedEnemy, 'ko'), localizedEnemy.names!.ko);
+  assert.equal(ccbEnemyName(localizedEnemy, 'zh-CN'), localizedEnemy.names!['zh-CN']);
+
+  const enemyAtk1 = hostile.contracts.find(contract => contract.runeId === 'enemy_atk_1')!;
+  assert.match(ccbContractSummary(enemyAtk1, {}, 'en'), /All enemies: ATK \+40%/);
+  assert.equal(ccbContractSummary(enemyAtk1, {}, 'zh-CN'), '所有敌人的攻击力+40%(同类效果叠加)');
+  const zhActive = ccbActiveModifierSummaries([enemyAtk1], {}, 'zh-CN');
+  assert.equal(zhActive[0].text, '所有敌人的攻击力+40%(同类效果叠加)');
+  assert.ok(!/[A-Za-z]{4,}/.test(zhActive[0].text), 'zh-CN active modifier summary must not leak English');
+
+  const excludeContract = ashen.groups.flatMap(g => g.contracts).find(c => c.runeId === 'skill_cost_block_1')!;
+  assert.equal(ccbContractSummary(excludeContract, {}, 'en'), 'Guard / Sniper cannot be deployed');
+  assert.equal(ccbContractSummary(excludeContract, {}, 'zh-CN'), '禁止使用近卫和狙击干员');
+});
+
+test('English CCB output contains zero CJK characters across all seasons, maps, groups, contracts, and enemies', () => {
+  const { ccb } = buildBattleplanCatalogues();
+  const CJK = /[\u3400-\u9fff\u3000-\u303f\uff00-\uffef]/;
+
+  for (const season of ccb.seasons) {
+    assert.ok(!CJK.test(ccbSeasonName(season, 'en')), `season ${season.id} leaked CJK`);
+    assert.ok(!CJK.test(ccbSeasonShortName(season, 'en')), `season short ${season.id} leaked CJK`);
+    for (const map of season.maps) {
+      assert.ok(!CJK.test(ccbMapName(map, 'en')), `map ${map.id} leaked CJK`);
+      assert.ok(!CJK.test(ccbAreaName(map, 'en')), `area ${map.id} leaked CJK`);
+      const enemies = [...(map.details?.enemies ?? []), ...(map.details?.variants ?? [])];
+      const names = Object.fromEntries(enemies.map(enemy => [enemy.id, ccbEnemyName(enemy, 'en')]));
+      for (const enemy of enemies) {
+        assert.ok(!CJK.test(ccbEnemyName(enemy, 'en')), `enemy ${map.id}/${enemy.id} leaked CJK`);
+      }
+      for (const group of map.groups) {
+        assert.ok(!CJK.test(ccbGroupName(group, 'en')), `group ${map.id}/${group.id} leaked CJK`);
+        for (const contract of group.contracts) {
+          const enText = ccbContractSummary(contract, names, 'en');
+          assert.ok(enText.length > 0, `empty EN summary for ${map.id}/${contract.runeId}`);
+          assert.ok(!CJK.test(enText), `contract ${map.id}/${contract.runeId} leaked CJK: ${enText}`);
+          const zhText = ccbContractSummary(contract, names, 'zh-CN');
+          assert.equal(zhText, resolvedDescription(contract), `zh-CN should preserve official CN description for ${map.id}/${contract.runeId}`);
+        }
+        for (const item of ccbActiveModifierSummaries(group.contracts, names, 'en')) {
+          assert.ok(!CJK.test(item.text), `active modifier ${map.id}/${item.id} leaked CJK: ${item.text}`);
+        }
+      }
+    }
+  }
+
+  // Spot-check Season 5 Deprivation (global_deploy_cost_post_delta) and Elemental Resistance contracts.
+  const inkwash = ccb.seasons.find(season => season.id === 'crisis_v2_season_5_1')!;
+  const s5Main = inkwash.maps.find(map => map.main)!;
+  const s5Contracts = s5Main.groups.flatMap(group => group.contracts);
+  const extraCost1 = s5Contracts.find(contract => contract.runeId === 'extra_cost_1')!;
+  const extraCost2 = s5Contracts.find(contract => contract.runeId === 'extra_cost_2')!;
+  const elemRes = s5Contracts.find(contract => contract.runeId === 'enemy_element_res_1')!;
+  assert.equal(ccbContractSummary(extraCost1, {}, 'en'), 'On deployment: lose up to 5 additional DP');
+  assert.equal(ccbContractSummary(extraCost2, {}, 'en'), 'On deployment: lose up to 10 additional DP');
+  assert.equal(ccbContractSummary(extraCost1, {}, 'zh-CN'), '我方单位在部署时将额外扣除5点部署费用，不足时扣除所有剩余费用');
+  assert.equal(ccbContractSummary(elemRes, {}, 'en'), 'All enemies: Elemental Damage Resistance +30, Elemental Resistance +30');
+});
+
+test('every starter language pack translates every CCB_TEXT message with valid placeholders', async () => {
+  const entries = Object.entries(CCB_TEXT.messages);
+  assert.ok(entries.length >= 100);
+  const allMessages = siteMessages();
+  for (const lang of STARTER_LANGUAGES) {
+    const pack = await starterEntries(lang, allMessages);
+    assert.ok(pack, `starter pack missing for ${lang}`);
+    for (const [key, english] of entries) {
+      const fullKey = textKey(CCB_TEXT.feature, key);
+      const translated: string | undefined = pack[fullKey];
+      assert.ok(typeof translated === 'string' && translated.trim().length > 0, `${lang} missing ${fullKey}`);
+      assert.equal(translationProblem(english, translated), null, `${lang} invalid placeholders for ${fullKey}`);
+    }
+  }
 });

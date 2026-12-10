@@ -14,7 +14,7 @@ for (const theme of ['dark', 'light']) {
     const collab = page.getByRole('dialog', { name: 'Arcaea × Arknights', exact: true });
     await expect(collab.getByText(/External game collaboration/)).toBeVisible();
     await expect(collab.getByRole('link', { name: 'Official announcement' })).toHaveAttribute('href', 'https://x.com/arcaea_en/status/2118493572538286182');
-    await expect(collab.getByText('Pulls Needed', { exact: true })).toHaveCount(0);
+    await expect(collab.getByText('Pulls needed', { exact: true })).toHaveCount(0);
     await collab.getByRole('button', { name: 'Close', exact: true }).click();
     const trigger = page.getByRole('button', { name: 'Sync calendar / .ics', exact: true });
     await trigger.focus();

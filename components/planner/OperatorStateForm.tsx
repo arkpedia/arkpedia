@@ -2,6 +2,7 @@ import { PromotionIcon } from "./PromotionIcon";
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
 import Image from '@/components/content/ContentImage';
 import { useState } from 'react';
+import { usePlannerText } from './usePlannerText';
 import { LEVEL_CAPS, maxEliteForRarity, maxLevelForElite, maxSkillRankForElite, moduleUnlock } from '@/lib/planner/plannerLogic';
 
 /**
@@ -84,6 +85,7 @@ export function OperatorStateForm({
   skillDescription?: (index: number) => React.ReactNode;
   moduleDescription?: (index: number) => React.ReactNode;
 }) {
+  const { t } = usePlannerText();
   const [open, setOpen] = useState<string | null>(null);
   const [levelDraft, setLevelDraft] = useState<string | null>(null);
   const cap = maxLevelForElite(rarity, elite);
@@ -102,13 +104,13 @@ export function OperatorStateForm({
   return (
     // A disabled fieldset disables every control inside it, whichever window opened the form.
     <fieldset className="state-form-lock" disabled={locked}>
-    {locked && <p className="hint state-form-locked">Starting levels are locked. Unlock them in the header to edit.</p>}
+    {locked && <p className="hint state-form-locked">{t('form.locked')}</p>}
     <div className="state-blocks">
       {/* 1 -- Elite and level ------------------------------------------- */}
       <div className="state-block">
         <div className="state-block-head">
           <span className="label-pair">
-            <span className="label-tag">Elite &amp; level</span>
+            <span className="label-tag">{t('form.eliteLevel')}</span>
           </span>
         </div>
 
@@ -126,7 +128,7 @@ export function OperatorStateForm({
                 className="filter-chip state-elite-chip"
                 aria-pressed={elite === e}
                 disabled={below}
-                title={below ? `Below the promotion you have already recorded (E${minElite})` : `Elite ${e}`}
+                title={below ? t('form.belowElite', { elite: minElite }) : t('promotion.alt', { elite: e })}
                 onClick={() => onElite(e)}
               >
                 <PromotionIcon elite={e} size={26} />
@@ -137,7 +139,7 @@ export function OperatorStateForm({
         </div>
 
         <div className="state-level">
-          <label className="state-level-field"><span>LEVEL</span>
+          <label className="state-level-field"><span>{t('form.levelField')}</span>
             {/* Keep an editable draft: an empty field is not level 1 until blur. */}
             <input
               type="number"
@@ -145,7 +147,7 @@ export function OperatorStateForm({
               onFocus={(e) => { setLevelDraft(String(level)); e.currentTarget.select(); }}
               onClick={(e) => e.currentTarget.select()}
               className="state-level-number"
-              aria-label="Level"
+              aria-label={t('form.level')}
               value={levelDraft ?? String(level)}
               onChange={(e) => setLevelDraft(e.target.value)}
               onBlur={(e) => {
@@ -162,13 +164,13 @@ export function OperatorStateForm({
         <input
           type="range"
           className="planner-level-slider state-level-range"
-          aria-label="Operator level"
+          aria-label={t('form.operatorLevel')}
           min={Math.max(1, minLevel)}
           max={cap}
           value={level}
           onChange={(e) => { setLevelDraft(null); onLevel(Number(e.target.value)); }}
         />
-        <button type="button" className="btn-sm state-level-max" aria-label={`Set level to maximum ${cap}`} title={`Set level to ${cap}`} onClick={() => { setLevelDraft(null); onLevel(cap); }}>Max {cap}</button>
+        <button type="button" className="btn-sm state-level-max" aria-label={t('form.setMax', { cap })} title={t('form.setMaxTitle', { cap })} onClick={() => { setLevelDraft(null); onLevel(cap); }}>{t('form.max', { cap })}</button>
         </div>
       </div>
 
@@ -176,14 +178,14 @@ export function OperatorStateForm({
       <div className={`state-block${skills.length === 0 ? ' locked' : ''}`}>
         <div className="state-block-head">
           <span className="label-pair">
-            <span className="label-tag">Skill level</span>
+            <span className="label-tag">{t('form.skillLevel')}</span>
           </span>
         </div>
 
         <div className="state-skill-slider">
           <input
             type="range"
-            aria-label="Skill level"
+            aria-label={t('form.skillLevel')}
             min={minSkillLevel}
             max={rankCap}
             step={1}
@@ -193,7 +195,7 @@ export function OperatorStateForm({
           />
           <output aria-live="polite">{skillLevel}</output>
         </div>
-        {skills.length === 0 && <span className="state-block-why">No skills</span>}
+        {skills.length === 0 && <span className="state-block-why">{t('form.noSkills')}</span>}
 
       </div>
 
@@ -201,7 +203,7 @@ export function OperatorStateForm({
       <div className={`state-block${masteryOpen ? '' : ' locked'}`}>
         <div className="state-block-head">
           <span className="label-pair">
-            <span className="label-tag">Masteries</span>
+            <span className="label-tag">{t('form.masteries')}</span>
           </span>
         </div>
 
@@ -209,7 +211,7 @@ export function OperatorStateForm({
           const current = masteryOf(i);
           const floor = minMasteryOf?.(i) ?? 0;
           const key = `s${i}`;
-          const label = sk.name || `Skill ${i + 1}`;
+          const label = sk.name || t('form.skillN', { n: i + 1 });
           const desc = skillDescription?.(i);
           return (
             <div key={i}>
@@ -234,12 +236,12 @@ export function OperatorStateForm({
                       key={m}
                       className="filter-chip state-pip"
                       aria-label={`M${m}`}
-                      title={`${label}: Mastery ${m}`}
+                      title={t('form.mastery', { skill: label, mastery: m })}
                       aria-pressed={current === m}
                       disabled={!masteryOpen || m < floor}
                       onClick={() => onMastery(i, current === m ? floor : m)}
                     >
-                      <OperatorGameIcon label={`M${m}`} size={24} color />
+                      <OperatorGameIcon essential={`M${m}`} label={`M${m}`} size={24} color />
                     </button>
                   ))}
                 </span>
@@ -251,7 +253,7 @@ export function OperatorStateForm({
 
         {!masteryOpen && (
           <span className="state-block-why">
-            No masteries
+            {t('form.noMasteries')}
           </span>
         )}
       </div>
@@ -260,7 +262,7 @@ export function OperatorStateForm({
       <div className={`state-block${moduleOpen && modules.length > 0 ? '' : ' locked'}`}>
         <div className="state-block-head">
           <span className="label-pair">
-            <span className="label-tag">Modules</span>
+            <span className="label-tag">{t('form.modules')}</span>
           </span>
         </div>
 
@@ -268,7 +270,7 @@ export function OperatorStateForm({
           const current = moduleStageOf(i);
           const floor = minModuleStageOf?.(i) ?? -1;
           const key = `m${i}`;
-          const label = mod.name || `Module ${i + 1}`;
+          const label = mod.name || t('form.moduleN', { n: i + 1 });
           const desc = moduleDescription?.(i);
           return (
             <div key={i}>
@@ -294,7 +296,7 @@ export function OperatorStateForm({
                     className="filter-chip state-pip"
                     aria-pressed={current === s}
                     disabled={!moduleOpen || s < floor}
-                    aria-label={`${label} level ${s + 1}`}
+                    aria-label={t('form.moduleLevel', { module: label, level: s + 1 })}
                     onClick={() => onModuleStage(i, current === s ? floor : s)}
                   >
                     {s + 1}
@@ -307,7 +309,7 @@ export function OperatorStateForm({
           );
         })}
 
-        {modules.length === 0 && <span className="state-block-why">No modules</span>}
+        {modules.length === 0 && <span className="state-block-why">{t('form.noModules')}</span>}
 
       </div>
     </div>

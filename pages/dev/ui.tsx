@@ -4,7 +4,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
-import { renderMonthValue } from '@/components/schedule/CalendarMonthValue';
+import { monthNames, monthValueRenderer } from '@/components/schedule/CalendarMonthValue';
 import SearchInput from '@/components/ui/SearchInput';
 import XButton from '@/components/ui/XButton';
 import ScrollRow from '@/components/ui/ScrollRow';
@@ -33,7 +33,9 @@ const FACTIONS: Faction[] = [
   ...Array.from({ length: 16 }, (_, i) => ({ value: `x${i}`, label: `Faction ${String.fromCharCode(65 + i)}`, group: 'More', n: i })),
 ];
 const OPERATORS = ['Amiya', 'Amiya (Guard)', 'Angelina', 'Archetto', 'Ash', 'Aak', 'Blaze', 'Bagpipe', 'Ch\'en', 'Exusiai', 'Eyjafjalla', 'Surtr', 'Skadi'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m) => ({ value: m, label: m }));
+const MONTH_NAMES = monthNames('en-GB');
+const MONTHS = MONTH_NAMES.long.map((m) => ({ value: m, label: m }));
+const renderMonthValue = monthValueRenderer(MONTH_NAMES);
 
 export default function UiPrimitivesPage() {
   const [view, setView] = useState<'grid' | 'list' | 'table'>('grid');

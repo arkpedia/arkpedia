@@ -99,3 +99,8 @@
 .track li[data-state="failed"] .trackMark { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
 .track li[aria-current] .trackLabel { color: var(--text-bright); }
 .track li[aria-current] .trackNote { color: var(--text); }
+
+/* Compact copyable 8-char SHA chip. */
+.shortHash { display: inline-flex; align-items: center; padding: 1px 6px; border: 1px solid var(--line-soft); border-radius: var(--radius-control); background: var(--well); font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-dim); cursor: pointer; }
+.shortHash:hover, .shortHash:focus-visible { border-color: var(--teal); color: var(--text-bright); }
+.shortHash code { font: inherit; background: none; padding: 0; border: 0; }

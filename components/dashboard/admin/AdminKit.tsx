@@ -18,6 +18,23 @@ export function ImpactBadge({ impact }: { impact: AdminImpact }) {
 
 export type PillTone = 'live' | 'waiting' | 'edited' | 'muted' | 'danger';
 
+/** A short 8-char release or commit SHA that reveals the full hash on hover and copies it on click. */
+export function ShortHash({ hash, className }: { hash: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | null>(null);
+  useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
+  const copy = () => {
+    void navigator.clipboard?.writeText(hash).then(() => {
+      setCopied(true);
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(false), 1600);
+    }).catch(() => {});
+  };
+  return <button type="button" className={`${styles.shortHash}${className ? ` ${className}` : ''}`} title={`${hash} — click to copy`} aria-label={copied ? 'Copied full hash' : `Copy full hash ${hash.slice(0, 8)}`} onClick={copy}>
+    <code>{copied ? 'Copied' : hash.slice(0, 8)}</code>
+  </button>;
+}
+
 /** A small state word: Edited, Draft, Live. */
 export function StatusPill({ tone, children }: { tone: PillTone; children: ReactNode }) {
   return <span className={styles.pill} data-tone={tone}>{children}</span>;
@@ -54,6 +71,8 @@ export const ADMIN_ICON = {
   publish: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 20h14" /></svg>,
   up: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6" /></svg>,
   down: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6" /></svg>,
+  top: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 6h14" /><path d="m6 15 6-6 6 6" /></svg>,
+  bottom: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 18h14" /><path d="m6 9 6 6 6-6" /></svg>,
   earlier: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>,
   later: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>,
   refresh: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.300" /><path d="M4 12a8 8 0 0 1 14-5.300" /><path d="M18 3v4h-4" /><path d="M6 21v-4h4" /></svg>,

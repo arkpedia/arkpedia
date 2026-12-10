@@ -38,6 +38,11 @@ import { discoverShown } from '@/lib/music/discoverFilter';
 import MusicGameSetting from '@/components/music/MusicGameSetting';
 import HiddenEndfieldHint from '@/components/music/HiddenEndfieldHint';
 import { gameSearchNames } from '@/lib/music/songFilter';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
+import { BUILT_IN_RULES_ONLY } from '@/lib/music/claimRisk';
 
 interface Props {
   lyricIds?: string[];
@@ -81,8 +86,11 @@ function CharacterPortrait({ name, artPath }: { name: string; artPath: string | 
   );
 }
 
-const likeCount = (count: number, source = '') => `${count.toLocaleString('en-US')}${source} like${count === 1 ? '' : 's'}`;
-const songCount = (count: number) => `${count} song${count === 1 ? '' : 's'}`;
+type MusicText = SiteText<typeof MUSIC_TEXT.messages>;
+const likeCount = (text: MusicText, count: number, source?: string) => source
+  ? text('discover.sourceLikes', { count, shown: count.toLocaleString('en-US'), source })
+  : text('discover.likes', { count, shown: count.toLocaleString('en-US') });
+const songCount = (text: MusicText, count: number) => text('discover.songs', { count });
 
 function weightedPillSize(count: number, maxCount: number): number {
   if (maxCount <= 1) return 14;
@@ -113,8 +121,9 @@ type AlbumOrder = 'newest' | 'oldest' | 'name';
 /** An album tile: its cover and its English name (its own where it has none), the song count
  *  once the albums are a grid. Opens the album's songs in place, as Recently added does. */
 function AlbumTile({ album, id, withCount, onOpen }: { id: string; album: Pick<DiscoverBrowseAlbum, 'albumName' | 'albumAltName' | 'coverPath'> & { songCount?: number }; withCount: boolean; onOpen: () => void }) {
+  const text = useSiteText(MUSIC_TEXT);
   const original = album.albumName && album.albumName !== album.albumAltName ? album.albumName : null;
-  const count = typeof album.songCount === 'number' ? songCount(album.songCount) : null;
+  const count = typeof album.songCount === 'number' ? songCount(text, album.songCount) : null;
   return (
     <button type="button" id={id} className="btn-bare music-discover-album-tile" onClick={event => {
       rememberScrollAnchor(event.currentTarget);
@@ -129,12 +138,15 @@ function AlbumTile({ album, id, withCount, onOpen }: { id: string; album: Pick<D
 }
 
 export default function DiscoverPage({ songs: releaseSongs, characters, origins, artists: releaseArtists, recentAlbums: releaseRecentAlbums, albums: releaseAlbums, pendingSongs, lyricIds }: Props) {
+  const text = useSiteText(MUSIC_TEXT);
   const { playPlaylist, queueSong, videoId: playingId, queued, favorites, toggleFavorite, noAutoplay, toggleNoAutoplay, libraryTracks, includeEndfield } = useMusicPlayer();
+  const officialNames = useOfficialRecordNames();
   // What the reader's settings let in (lib/music/discoverFilter.ts): Endfield's songs and albums
   // only once Endfield music is on, as in the queue and the Library.
   const { songs, recentAlbums, albums, artists } = useMemo(() => discoverShown(
     { songs: releaseSongs, recentAlbums: releaseRecentAlbums, albums: releaseAlbums, artists: releaseArtists },
-    { excludeCopyrighted: false, includeEndfield },
+    // Discover lists every song whatever Stream-safe says, so the verdicts do not enter into it.
+    { excludeCopyrighted: false, includeEndfield, streamSafe: BUILT_IN_RULES_ONLY },
   ), [releaseSongs, releaseRecentAlbums, releaseAlbums, releaseArtists, includeEndfield]);
   // The player bar's album art, as on /music: this page's songs carry their covers.
   const coverByVideoId = useMemo(() => new Map([...releaseSongs, ...pendingSongs].map((s) => [trackIdOf(s), s.coverPath])), [releaseSongs, pendingSongs]);
@@ -169,8 +181,8 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
     includeEndfield || !('game' in song && song.game === 'endfield')), chart.likes, trackIdOf) : [], [allSongs, chart, includeEndfield]);
   const youtubeSongs = useMemo(() => youtubeChart ? mostLikedSongs(songs, youtubeChart.likes) : [], [songs, youtubeChart]);
   const charts = [
-    { key: 'likes', source: 'Arkpedia', data: chart, loading: likesLoading, tracks: rankedSongs, empty: 'No favourites in the daily chart yet.' },
-    { key: 'youtube-likes', source: 'YouTube', data: youtubeChart, loading: youtubeLoading, tracks: youtubeSongs, empty: 'No YouTube like counts available yet.' },
+    { key: 'likes', source: 'Arkpedia', data: chart, loading: likesLoading, tracks: rankedSongs, empty: text('discover.empty.likes') },
+    { key: 'youtube-likes', source: 'YouTube', data: youtubeChart, loading: youtubeLoading, tracks: youtubeSongs, empty: text('discover.empty.youtube-likes') },
   ];
   const selectedChart = charts.find(item => item.key === songOrder);
 
@@ -312,7 +324,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
 
   function playSong(videoId: string, shelf?: typeof charts[number]) {
     if (shelf) {
-      void playPlaylist(shelf.tracks.map(trackIdOf), { name: 'Most liked on ' + shelf.source, href: '/music/discover?browse=' + shelf.key }, videoId);
+      void playPlaylist(shelf.tracks.map(trackIdOf), { name: 'Most liked on ' + shelf.source, kind: 'mostLiked', detail: shelf.source, href: '/music/discover?browse=' + shelf.key }, videoId);
       return;
     }
     const params = new URLSearchParams();
@@ -320,8 +332,8 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
     if (query.trim()) params.set('q', query.trim());
     if (songOrder) params.set('sort', songOrder);
     if (albumArtist) params.set('artist', albumArtist);
-    const name = [activeFacetLabel, albumArtist, query.trim()].filter(Boolean).join(' · ') || 'Discover';
-    void playPlaylist(filteredSongs.map(trackIdOf), { name, href: '/music/discover?' + params }, videoId);
+    const name = [activeFacetLabel, albumArtist, query.trim()].filter(Boolean).join(' · ');
+    void playPlaylist(filteredSongs.map(trackIdOf), { name: name || 'Discover', ...(name ? {} : { kind: 'discover' as const }), href: '/music/discover?' + params }, videoId);
   }
 
   const maxOriginCount = origins[0]?.count || 1;
@@ -420,13 +432,13 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
   const showAllButton = (collection: string, controls: string) => (
     <button type="button" className="ghost btn-sm" aria-expanded={browseCollection === collection} aria-controls={controls}
       onClick={() => toggleCollection(collection)}>
-      {browseCollection === collection ? 'Show less' : 'Show all'}
+      {text(browseCollection === collection ? 'discover.showLess' : 'discover.showAll')}
     </button>
   );
 
   return (
     <>
-      <PageMeta title={facets.artist || 'Discover'} description="Discover Arknights music: songs, albums and artists from Monster Siren Records." path="/music/discover" />
+      <PageMeta title={facets.artist || text('discover.title')} description={text('discover.description')} path="/music/discover" />
 
       {/* The music section's one header and nav, in the same place as on /music, so moving
           between Discover and the player's views moves nothing. */}
@@ -434,63 +446,63 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
       <main className="music-discover-page">
         <MusicNav current="discover" open={musicMenuOpen} onOpenChange={setMusicMenuOpen}>{returnFocus => <><MusicPlaylists songs={playlistSongs} onClose={returnFocus} /><div className="music-nav-settings" onChange={() => setMusicMenuOpen(false)}><MusicGameSetting /></div></>}</MusicNav>
         <div className="music-workspace-content">
-        {!facets.artist && <h2 className="section-title music-workspace-title">Discover</h2>}
+        {!facets.artist && <h2 className="section-title music-workspace-title">{text('discover.title')}</h2>}
         <div className="music-discover-search-row">
           {!isBrowsing && (returnToPlayer
-            ? <Link className="back-btn music-discover-back-btn" href="/music?view=player" onNavigate={() => restoreScrollOnReturn('/music?view=player')}>‹ Back to Now playing</Link>
-            : <button type="button" className="back-btn music-discover-back-btn" onClick={backToBrowse}>‹ Back to browse</button>)}
-          {!facets.artist && <SearchInput label="Search songs, characters, artists, albums" name="discover-search"
-            placeholder="Search songs, characters, artists, albums…" value={query} onChange={setQuery} />}
+            ? <Link className="back-btn music-discover-back-btn" href="/music?view=player" onNavigate={() => restoreScrollOnReturn('/music?view=player')}>{text('discover.backToPlayer')}</Link>
+            : <button type="button" className="back-btn music-discover-back-btn" onClick={backToBrowse}>{text('discover.backToBrowse')}</button>)}
+          {!facets.artist && <SearchInput label={text('discover.search')} name="discover-search"
+            placeholder={text('discover.searchPlaceholder')} value={query} onChange={setQuery} />}
         </div>
-        {isBrowsing && <p className="hint music-view-hint">Know these tracks by heart? <Link href={GAME_PATHS.music} prefetch={false}>Play Music Guesser</Link></p>}
+        {isBrowsing && <p className="hint music-view-hint">{withSlots(text('discover.guesser', { link: slot('link') }), { link: <Link href={GAME_PATHS.music} prefetch={false}>{text('discover.guesser.link')}</Link> })}</p>}
         <div ref={browseFloor.ref} className="music-discover-body">
 
         {!isBrowsing ? (
           <div className={artistCatalogue?.albums === 1 ? 'music-discover-results music-single-release-artist' : 'music-discover-results'}>
             {artistCatalogue && <div className="music-artist-heading">
-              <div><span className="label-tag">Artist</span>
+              <div><span className="label-tag">{text('discover.artist')}</span>
                 <h2 className="entity-title entity-title-name">{facets.artist}</h2>
-                <span className="hint">{songCount(artistCatalogue.songs)} · {artistCatalogue.albums} {artistCatalogue.albums === 1 ? 'album' : 'albums'}</span>
+                <span className="hint">{songCount(text, artistCatalogue.songs)} · {text('discover.albums', { count: artistCatalogue.albums })}</span>
               </div>
               {filteredSongs.length > 0 && <button type="button" className="primary btn-sm" onClick={() => playSong(trackIdOf(filteredSongs[0]))}
-                aria-label={'Play songs by ' + facets.artist}><TransportIcon name="play" size={16} /> Play</button>}
+                aria-label={text('discover.playArtist', { artist: facets.artist ?? '' })}><TransportIcon name="play" size={16} /> {text('discover.play')}</button>}
             </div>}
             {selectedAlbum && <section className="music-album-overview">
               <AlbumCover coverPath={selectedAlbum.coverPath} size={128} className="music-context-art" />
-              <div><span className="label-tag">Album</span><h2 className="entity-title">{selectedAlbum.albumAltName}</h2>
-                <span>{[selectedAlbum.releaseDate, songCount(selectedAlbum.songCount)].filter(Boolean).join(' · ')}</span>
+              <div><span className="label-tag">{text('discover.album')}</span><h2 className="entity-title">{selectedAlbum.albumAltName}</h2>
+                <span>{[selectedAlbum.releaseDate, songCount(text, selectedAlbum.songCount)].filter(Boolean).join(' · ')}</span>
               </div>
-              {albumArtists.length > 8 && <div className="music-album-artists"><StyledSelect label="Artist on this album" value={albumArtist} onChange={filterAlbumArtist}
-                options={['', ...albumArtists].map(name => ({ value: name, label: name || 'All artists' }))} /></div>}
-              {albumArtists.length > 0 && albumArtists.length <= 8 && <div className="music-album-artists" role="group" aria-label="Artists on this album">
+              {albumArtists.length > 8 && <div className="music-album-artists"><StyledSelect label={text('discover.albumArtist')} value={albumArtist} onChange={filterAlbumArtist}
+                options={['', ...albumArtists].map(name => ({ value: name, label: name || text('discover.allArtists') }))} /></div>}
+              {albumArtists.length > 0 && albumArtists.length <= 8 && <div className="music-album-artists" role="group" aria-label={text('discover.albumArtists')}>
                 {['', ...albumArtists].map(name => <button type="button" key={name} className="filter-chip" aria-pressed={name === albumArtist}
-                  onClick={() => filterAlbumArtist(name)}>{name || 'All artists'}</button>)}
+                  onClick={() => filterAlbumArtist(name)}>{name || text('discover.allArtists')}</button>)}
               </div>}
-              {albumArtist && <Link className="ghost btn-sm music-album-all-artist" href={{ pathname: router.pathname, query: { facet: 'artist:' + albumArtist } }}>All songs by {albumArtist}</Link>}
+              {albumArtist && <Link className="ghost btn-sm music-album-all-artist" href={{ pathname: router.pathname, query: { facet: 'artist:' + albumArtist } }}>{text('discover.allSongsBy', { artist: albumArtist })}</Link>}
             </section>}
             <section className="op-section music-discover-section">
               <div className="music-discover-section-heading">
                 <h2>
-                  Songs
+                  {text('discover.songsHeading')}
                   {!selectedAlbum && !facets.artist && activeFacetLabel && <span className="music-discover-active-facet"> · {activeFacetLabel}</span>}
                 </h2>
-                {artistTools && <SearchInput label="Search this artist’s songs" name="artist-song-search" placeholder="Find a song…" value={query} onChange={setQuery} />}
+                {artistTools && <SearchInput label={text('discover.searchArtist')} name="artist-song-search" placeholder={text('discover.findSong')} value={query} onChange={setQuery} />}
                 {(!artistCatalogue || artistTools) && <div className="music-discover-song-order">
-                  <span aria-hidden="true">Sort</span>
-                  <StyledSelect label="Order songs" value={['likes', 'youtube-likes', 'oldest', 'newest'].includes(songOrder) ? songOrder : ''} onChange={setSongOrder} align="end"
+                  <span aria-hidden="true">{text('discover.sort')}</span>
+                  <StyledSelect label={text('discover.order')} value={['likes', 'youtube-likes', 'oldest', 'newest'].includes(songOrder) ? songOrder : ''} onChange={setSongOrder} align="end"
                     options={[
-                      { value: '', label: hasActiveQuery ? 'Best match' : facets.albumId ? 'Album order' : 'Default' },
-                      ...(!selectedAlbum ? [{ value: 'newest', label: 'Newest first' }, { value: 'oldest', label: 'Oldest first' }] : []),
-                      ...charts.map(item => ({ value: item.key, label: 'Most liked on ' + item.source, disabled: !item.tracks.length })),
+                      { value: '', label: text(hasActiveQuery ? 'discover.order.bestMatch' : facets.albumId ? 'discover.order.album' : 'discover.order.default') },
+                      ...(!selectedAlbum ? [{ value: 'newest', label: text('discover.order.newest') }, { value: 'oldest', label: text('discover.order.oldest') }] : []),
+                      ...charts.map(item => ({ value: item.key, label: text('discover.mostLiked', { source: item.source }), disabled: !item.tracks.length })),
                     ]} />
                 </div>}
               </div>
               {selectedChart && !selectedChart.tracks.length && <p className="hint" role="status">
-                {selectedChart.loading ? 'Loading ' + selectedChart.source + ' likes…' : selectedChart.data ? selectedChart.empty : selectedChart.source + ' likes are temporarily unavailable. Showing default order.'}
+                {selectedChart.loading ? text('discover.likesLoading', { source: selectedChart.source }) : selectedChart.data ? selectedChart.empty : text('discover.likesUnavailableDefault', { source: selectedChart.source })}
               </p>}
               <HiddenEndfieldHint count={hiddenEndfield} />
               {filteredSongs.length === 0 ? (
-                hiddenEndfield > 0 ? null : <p className="hint">No songs match. Try a different search or go back and pick something else.</p>
+                hiddenEndfield > 0 ? null : <p className="hint">{text('discover.noMatch')}</p>
               ) : (
                 <div className="music-discover-song-list">
                   {visibleFilteredSongs.map((s) => {
@@ -500,7 +512,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                     return <SongRow key={`${s.albumId}:${id}`} marker="music-discover-song-row"
                       song={{ id, title: s.title, altTitle: s.altTitle, artist: s.artist, album: s.albumName, cover: s.coverPath }}
                       detail={selectedChart?.data && (selectedChart.source === 'Arkpedia' || selectedChart.data.likes[id] !== undefined)
-                        ? likeCount(selectedChart.data.likes[id] ?? 0, ' ' + selectedChart.source) : undefined}
+                        ? likeCount(text, selectedChart.data.likes[id] ?? 0, selectedChart.source) : undefined}
                       active={playingId === id} queued={queued.has(id)} onPlay={() => playSong(id)}
                       actions={{
                         playNow: () => playSong(id),
@@ -518,8 +530,8 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
 
             {!selectedAlbum && resultAlbums.length > 0 && (
               <section className="op-section music-discover-section">
-                <h2>Albums</h2>
-                <ScrollRow label="Albums in these results" className="music-discover-row">
+                <h2>{text('discover.albumsHeading')}</h2>
+                <ScrollRow label={text('discover.resultAlbums')} className="music-discover-row">
                   {resultAlbums.map((a) => (
                     <button
                       key={a.albumId}
@@ -538,8 +550,8 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
 
             {!selectedAlbum && !facets.artist && resultArtists.length > 0 && (
               <section className="op-section music-discover-section">
-                <h2>Artists</h2>
-                <ScrollRow label="Artists in these results" className="music-discover-row">
+                <h2>{text('discover.artistsHeading')}</h2>
+                <ScrollRow label={text('discover.resultArtists')} className="music-discover-row">
                   {resultArtists.map((name) => (
                     <Link key={name} prefetch={false} className="filter-chip music-discover-artist-pill" href={{ pathname: router.pathname, query: { facet: 'artist:' + name } }}>
                       {name}
@@ -551,8 +563,8 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
 
             {!facets.artist && resultCharacters.length > 0 && (
               <section className="op-section music-discover-section">
-                <h2>Characters</h2>
-                <ScrollRow label="Characters in these results" className="music-discover-row">
+                <h2>{text('discover.charactersHeading')}</h2>
+                <ScrollRow label={text('discover.resultCharacters')} className="music-discover-row">
                   {resultCharacters.map((name) => (
                     <button
                       key={name}
@@ -561,7 +573,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                       onClick={() => openFacet('character', name)}
                     >
                       <CharacterPortrait name={name} artPath={artByName.get(name)} />
-                      <span className="music-discover-character-name">{name}</span>
+                      <span className="music-discover-character-name" lang={officialNames.operator(name) ? officialNames.lang : undefined}>{officialNames.operatorName(name)}</span>
                     </button>
                   ))}
                 </ScrollRow>
@@ -572,9 +584,9 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
           <>
             <section className="op-section music-discover-section">
               <div className="music-discover-section-heading">
-                <h2>Recently added</h2>
+                <h2>{text('discover.recent')}</h2>
               </div>
-              <ScrollRow label="Recently added albums" className="music-discover-row">
+              <ScrollRow label={text('discover.recentAlbums')} className="music-discover-row">
                 {recentAlbums.map((a) => <AlbumTile key={a.albumId} id={`recent-album-${a.albumId}`} album={a} withCount={false} onOpen={() => openAlbum(a.albumId)} />)}
               </ScrollRow>
             </section>
@@ -585,12 +597,12 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
               return (
                 <section className="op-section music-discover-section" key={shelf.key} aria-labelledby={id + '-heading'}>
                   <div className="music-discover-section-heading">
-                    <h2 id={id + '-heading'}>Most liked on {shelf.source}</h2>
+                    <h2 id={id + '-heading'}>{text('discover.mostLiked', { source: shelf.source })}</h2>
                     {shelf.tracks.length > ROW_PREVIEW_COUNT && showAllButton(shelf.key, id)}
                   </div>
                   <div className="music-discover-likes-content" aria-busy={shelf.loading}>
                     {shelf.data && shelf.tracks.length > 0 ?
-                      <Collection id={id} label={'Songs ordered by ' + shelf.source + ' likes'} expanded={expanded} grid albums controls>
+                      <Collection id={id} label={text('discover.likedSongs', { source: shelf.source })} expanded={expanded} grid albums controls>
                         {shelf.tracks.slice(0, expanded ? undefined : ROW_PREVIEW_COUNT).map(song => {
                           const title = songTitle(song.title, song.altTitle);
                           const id = trackIdOf(song);
@@ -598,20 +610,20 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                           // The tile plays the song; its ⋯ queues it, as a song row's does (it could only play, 2026-10-22).
                           return <div key={id} className="music-discover-like-tile">
                             <button type="button" className="btn-bare music-discover-album-tile" data-song-id={id}
-                              aria-label={`Play ${title} now, ${likeCount(count, ' ' + shelf.source)}`}
-                              title={`${title} · ${likeCount(count, ' ' + shelf.source)}`} aria-current={playingId === id ? 'true' : undefined}
+                              aria-label={text('discover.playLiked', { title, likes: likeCount(text, count, shelf.source) })}
+                              title={text('discover.likedTitle', { title, likes: likeCount(text, count, shelf.source) })} aria-current={playingId === id ? 'true' : undefined}
                               onClick={() => playSong(id, shelf)}>
                               <AlbumCover coverPath={song.coverPath} size={120} className="music-discover-album-tile-cover" />
                               <span className="music-discover-album-tile-name">{title}</span>
                             </button>
-                            <span className="music-discover-album-tile-count">{likeCount(count)}</span>
+                            <span className="music-discover-album-tile-count">{likeCount(text, count)}</span>
                             <SongActionsMenu song={{ id, title }} isActive={playingId === id}
                               onPlayNow={() => playSong(id, shelf)} onQueueNext={() => void queueSong(id, 'next')} onQueueLast={() => void queueSong(id, 'last')}
                               noAutoplay={{ on: noAutoplay.has(id), toggle: () => toggleNoAutoplay(id) }} />
                           </div>;
                         })}
                       </Collection>
-                    : <p className="hint" role="status">{shelf.loading ? 'Loading ' + shelf.source + ' likes…' : shelf.data ? shelf.empty : shelf.source + ' likes are temporarily unavailable.'}</p>}
+                    : <p className="hint" role="status">{shelf.loading ? text('discover.likesLoading', { source: shelf.source }) : shelf.data ? shelf.empty : text('discover.likesUnavailable', { source: shelf.source })}</p>}
                   </div>
                   {shelf.source === 'Arkpedia' && <CommunityContributionFooter />}
                 </section>
@@ -621,46 +633,46 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
             {albums.length > 0 && (
               <section className="op-section music-discover-section">
                 <div className="music-discover-section-heading">
-                  <h2>Browse by album</h2>
+                  <h2>{text('discover.byAlbum')}</h2>
                   {albums.length > ROW_PREVIEW_COUNT && showAllButton('albums', 'discover-albums')}
                 </div>
                 {albumsExpanded && (
                   <div className="music-discover-album-tools">
                     <div className="music-discover-artist-filter">
-                      <SearchInput label="Filter albums" name="discover-album-filter" placeholder={`Filter ${albums.length} albums…`}
+                      <SearchInput label={text('discover.filterAlbums')} name="discover-album-filter" placeholder={text('discover.filterAlbumsPlaceholder', { count: albums.length })}
                         value={albumFilter} onChange={setAlbumFilter} />
                     </div>
-                    <div role="group" aria-label="Order albums" className="music-discover-album-order">
-                      <button type="button" className="filter-chip" aria-pressed={albumOrder === 'newest'} onClick={() => setAlbumOrder('newest')}>Newest</button>
-                      <button type="button" className="filter-chip" aria-pressed={albumOrder === 'oldest'} onClick={() => setAlbumOrder('oldest')}>Oldest</button>
-                      <button type="button" className="filter-chip" aria-pressed={albumOrder === 'name'} onClick={() => setAlbumOrder('name')}>A–Z</button>
+                    <div role="group" aria-label={text('discover.orderAlbums')} className="music-discover-album-order">
+                      <button type="button" className="filter-chip" aria-pressed={albumOrder === 'newest'} onClick={() => setAlbumOrder('newest')}>{text('discover.albumOrder.newest')}</button>
+                      <button type="button" className="filter-chip" aria-pressed={albumOrder === 'oldest'} onClick={() => setAlbumOrder('oldest')}>{text('discover.albumOrder.oldest')}</button>
+                      <button type="button" className="filter-chip" aria-pressed={albumOrder === 'name'} onClick={() => setAlbumOrder('name')}>{text('discover.albumOrder.name')}</button>
                     </div>
                   </div>
                 )}
                 {albumsExpanded && <HiddenEndfieldHint count={hiddenAlbumMatches} kind="album" />}
-                <Collection id="discover-albums" label="Albums" expanded={albumsExpanded} grid albums>
+                <Collection id="discover-albums" label={text('discover.albumsHeading')} expanded={albumsExpanded} grid albums>
                   {visibleAlbums.map((a) => <AlbumTile key={a.albumId} id={`browse-album-${a.albumId}`} album={a} withCount={albumsExpanded} onOpen={() => openAlbum(a.albumId)} />)}
                 </Collection>
-                {albumsExpanded && visibleAlbums.length === 0 && hiddenAlbumMatches === 0 && <p className="hint">No album matches “{albumFilter.trim()}”.</p>}
+                {albumsExpanded && visibleAlbums.length === 0 && hiddenAlbumMatches === 0 && <p className="hint">{text('discover.noAlbum', { filter: albumFilter.trim() })}</p>}
               </section>
             )}
 
             <section className="op-section music-discover-section">
               <div className="music-discover-section-heading">
-                <h2>Browse by character</h2>
+                <h2>{text('discover.byCharacter')}</h2>
                 {characters.length > ROW_PREVIEW_COUNT && showAllButton('characters', 'discover-characters')}
               </div>
-              <Collection id="discover-characters" label="Characters" expanded={browseCollection === 'characters'}>
+              <Collection id="discover-characters" label={text('discover.charactersHeading')} expanded={browseCollection === 'characters'}>
                 {visibleCharacters.map((c) => (
                   <button
                     key={c.name}
                     type="button"
                     className="btn-bare music-discover-character-tile"
                     onClick={() => openFacet('character', c.name)}
-                    title={songCount(c.count)}
+                    title={songCount(text, c.count)}
                   >
                     <CharacterPortrait name={c.name} artPath={c.artPath} />
-                    <span className="music-discover-character-name">{c.name}</span>
+                    <span className="music-discover-character-name" lang={officialNames.operator(c.name) ? officialNames.lang : undefined}>{officialNames.operatorName(c.name)}</span>
                   </button>
                 ))}
               </Collection>
@@ -669,10 +681,10 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
             {origins.length > 0 && (
               <section className="op-section music-discover-section">
                 <div className="music-discover-section-heading">
-                  <h2>Browse by story</h2>
+                  <h2>{text('discover.byStory')}</h2>
                   {origins.length > ROW_PREVIEW_COUNT && showAllButton('origins', 'discover-origins')}
                 </div>
-                <Collection id="discover-origins" label="Stories" expanded={browseCollection === 'origins'} cloud>
+                <Collection id="discover-origins" label={text('discover.stories')} expanded={browseCollection === 'origins'} cloud>
                   {visibleOrigins.map((o) => (
                     <button
                       key={o.name}
@@ -680,7 +692,7 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
                       className="btn-bare music-discover-origin-pill"
                       style={{ fontSize: weightedPillSize(o.count, maxOriginCount) }}
                       onClick={() => openFacet('origin', o.name)}
-                      title={songCount(o.count)}
+                      title={songCount(text, o.count)}
                     >
                       {o.name}
                     </button>
@@ -691,25 +703,25 @@ export default function DiscoverPage({ songs: releaseSongs, characters, origins,
 
             <section className="op-section music-discover-section">
               <div className="music-discover-section-heading">
-                <h2>Featured artists</h2>
+                <h2>{text('discover.featuredArtists')}</h2>
                 {artists.length > ROW_PREVIEW_COUNT && showAllButton('artists', 'discover-artists')}
               </div>
               {artistsExpanded && (
                 <div className="music-discover-artist-filter">
-                  <SearchInput label="Filter artists" name="discover-artist-filter" placeholder={`Filter ${artists.length} artists…`}
+                  <SearchInput label={text('discover.filterArtists')} name="discover-artist-filter" placeholder={text('discover.filterArtistsPlaceholder', { count: artists.length })}
                     value={artistFilter} onChange={setArtistFilter} />
                 </div>
               )}
               {artistsExpanded && <HiddenEndfieldHint count={hiddenArtistMatches} kind="artist" />}
-              <Collection id="discover-artists" label="Artists" expanded={artistsExpanded} grid>
+              <Collection id="discover-artists" label={text('discover.artistsHeading')} expanded={artistsExpanded} grid>
                 {visibleArtists.map((a) => (
                   <Link key={a.name} prefetch={false} className="btn-bare music-discover-artist-card" href={{ pathname: router.pathname, query: { ...(browseCollection ? { browse: browseCollection } : {}), facet: 'artist:' + a.name } }}>
                     <span className="music-discover-artist-name">{a.name}</span>
-                    <span className="music-discover-artist-count">{songCount(a.count)}</span>
+                    <span className="music-discover-artist-count">{songCount(text, a.count)}</span>
                   </Link>
                 ))}
               </Collection>
-              {artistsExpanded && visibleArtists.length === 0 && hiddenArtistMatches === 0 && <p className="hint">No artist matches “{artistFilter.trim()}”.</p>}
+              {artistsExpanded && visibleArtists.length === 0 && hiddenArtistMatches === 0 && <p className="hint">{text('discover.noArtist', { filter: artistFilter.trim() })}</p>}
             </section>
           </>
         )}

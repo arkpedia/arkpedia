@@ -4,6 +4,7 @@ import { calculateBase } from '../../lib/base/calculateBase';
 import { getFacilities } from '../../lib/base/baseConfig';
 import { sheetCases, evaluateSheetCase, buildSheetCase } from './helpers/baseCombinationCases';
 import { expectedSheetCell, sheetAdjudications } from './helpers/baseCombinationExpectations';
+import { baseEnglish } from '../../lib/base/noteEnglish';
 
 const near = (actual: number, expected: number, tolerance = 1e-8) => assert(Math.abs(actual-expected) <= tolerance, `${actual} != ${expected}`);
 const scenario = (id: string) => buildSheetCase(sheetCases.find(c => c.id === id)!);
@@ -23,7 +24,7 @@ for (const c of sheetCases) test(`complete base spreadsheet ${c.id}`, () => {
   // These rows only specify clue-likelihood pairings, without expected numbers.
   if (c.sheet.name === 'RR' && c.row.row >= 24) {
     near(e.result.rooms.receptionRoom.facilityBreakdown!.effectiveProductivity, ({24:1.35,25:1.91,26:1.60} as Record<number,number>)[c.row.row]);
-    assert(e.result.rooms.receptionRoom.facilityBreakdown!.lines.some(l => l.note?.includes('not a speed number')));
+    assert(e.result.rooms.receptionRoom.facilityBreakdown!.lines.some(l => !!l.note && baseEnglish(l.note).includes('not a speed number')));
   }
   if (c.id === 'TP:30') {
     const lines = e.result.rooms.prod5.facilityBreakdown!.lines;

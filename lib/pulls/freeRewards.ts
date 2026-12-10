@@ -87,26 +87,51 @@ export function obtainableWelfare(reward: FreeReward, now: number): boolean {
 /** A Record Restoration row, by its source or, for a release built before `source`, its id. */
 function isTrail(reward: FreeReward) { return reward.source === 'trail' || (!reward.source && reward.id.startsWith('free:trail:')); }
 
-/** A free reward row's name, as its tick is labelled ("Clear Main Storyline 0-1"). */
-export const freeRewardLabel = (reward: FreeReward) => reward.id === 'free:welcome-mail' ? 'New Doctor Orundum mail' : reward.name.replace(/Storyline(?=\d)/g, 'Storyline ');
+/** A free reward row's name, as its tick is labelled: the record's own ("Clear Main Storyline
+ *  0-1"), or for the welcome mail, which has none to show, a kind the page words
+ *  (components/pulls/strings.ts `free.welcomeMail`). */
+export type FreeRewardLabel = { kind: 'welcomeMail' } | { kind: 'name'; name: string };
+export const freeRewardLabel = (reward: FreeReward): FreeRewardLabel => reward.id === 'free:welcome-mail' ? { kind: 'welcomeMail' } : { kind: 'name', name: reward.name.replace(/Storyline(?=\d)/g, 'Storyline ') };
 
 export type WelfareStatus = { kind: 'upcoming' | 'until'; at: number } | { kind: 'closed' | 'open' };
+/** An event's name as the record has it, for `welfareCardFacts` where no reader's language applies. */
+export const inEnglish = (name: string) => name;
+
 /**
  * What a welfare operator's card says, in the overview and the Free rewards tab alike
  * (components/pulls/FreeOperator.tsx WelfareCard):
  *   - `task`: the row's own requirement, after its kind ("Viy · Event missions (permanent):
  *     Clear 17-13" gives "Clear 17-13"); none when the name carries none;
- *   - `source`: "Record Restoration · <story>", "<event> · permanent", or the event;
+ *   - `source`: "Record Restoration · <story>", "<event> · permanent", or the event, the event
+ *     named by `eventName` (the reader's language on a page, `inEnglish` where the source is
+ *     English or a key);
  *   - `status`: 'upcoming' (opens `at`), 'closed' (no longer obtainable, obtainableWelfare),
  *     'until' (an event's own operator, to `at`), or 'open' (permanent, no end).
  */
-export function welfareCardFacts(reward: FreeReward, now: number): { task: string | undefined; source: string; status: WelfareStatus } {
-  const event = reward.event ?? reward.name;
+export function welfareCardFacts(reward: FreeReward, now: number, eventName: (name: string) => string): { task: string | undefined; source: string; status: WelfareStatus } {
+  const { task, source, status } = welfareCardParts(reward, now);
+  const event = eventName(source.event);
+  return {
+    task: task?.kind === 'stars' ? `Earn ${task.text} from event stages` : task?.text,
+    source: source.kind === 'trail' ? `Record Restoration · ${event}` : source.kind === 'retro' ? `${event} · permanent` : event,
+    status,
+  };
+}
+
+/** The same facts as kinds, for a page that words them in the reader's language
+ *  (components/pulls/FreeOperator.tsx WelfareCard): `task` a Record Restoration's star count
+ *  (`text` the record's own "12 stars") or the row's own requirement; `source` the record's
+ *  event and whether it is a Record Restoration trail or an event's permanent missions. */
+export function welfareCardParts(reward: FreeReward, now: number): {
+  task: { kind: 'stars'; stars: number; text: string } | { kind: 'requirement'; text: string } | undefined;
+  source: { kind: 'trail' | 'retro' | 'event'; event: string };
+  status: WelfareStatus;
+} {
   const trail = isTrail(reward);
   const requirement = reward.name.includes(': ') ? reward.name.slice(reward.name.lastIndexOf(': ') + 2) : undefined;
-  const task = trail && requirement && /^\d+ stars?$/.test(requirement)
-    ? `Earn ${requirement} from event stages` : requirement;
-  const source = trail ? `Record Restoration · ${event}` : reward.source === 'retro' ? `${event} · permanent` : event;
+  const task = requirement === undefined ? undefined : trail && /^\d+ stars?$/.test(requirement)
+    ? { kind: 'stars' as const, stars: parseInt(requirement, 10), text: requirement } : { kind: 'requirement' as const, text: requirement };
+  const source = { kind: trail ? 'trail' as const : reward.source === 'retro' ? 'retro' as const : 'event' as const, event: reward.event ?? reward.name };
   const status: WelfareStatus = reward.startAt && now < reward.startAt ? { kind: 'upcoming', at: reward.startAt }
     : !obtainableWelfare(reward, now) ? { kind: 'closed' }
     : !trail && reward.source !== 'retro' && reward.endAt ? { kind: 'until', at: reward.endAt } : { kind: 'open' };
@@ -145,9 +170,9 @@ export function rosterClaimedWelfare(rewards: readonly FreeReward[], roster: Rea
     && reward.rewards.filter(isOperatorReward).every(item => roster.has(item.id))).map(reward => reward.id));
 }
 
-/** Why a row the import settles is shown claimed and locked (components/pulls/FreeRewards). */
+/** Why a row the import settles is shown claimed and locked (components/pulls/FreeRewards, which
+ *  words it: components/pulls/strings.ts `locked.*`). */
 export type LockedReason = 'roster' | 'game';
-export const LOCKED_LABEL: Record<LockedReason, string> = { roster: 'In your roster', game: 'Claimed in game' };
 
 /** The beginner rows an import settles while it lasts (not stored: the next import decides
  *  again): the ones the save records as received (lib/account/rewardClaims.ts: a collected
@@ -183,7 +208,7 @@ export function eventWelfareOperators(rewards: readonly FreeReward[], href: stri
   const out = new Map<string, EventWelfareOperator>();
   for (const reward of rewards) {
     if (reward.group !== 'Welfare operators' || reward.href !== href) continue;
-    const { task, source } = welfareCardFacts(reward, 0);
+    const { task, source } = welfareCardFacts(reward, 0, inEnglish);
     for (const item of reward.rewards) {
       if (!isOperatorReward(item) || out.has(item.name)) continue;
       out.set(item.name, { name: item.name, rarity: item.rarity ?? 0, task: task ?? null, source, characterId: item.id });

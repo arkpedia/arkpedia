@@ -7,10 +7,17 @@ import { SPONSOR_STRINGS } from '@/lib/sponsors/strings';
 import { withContentPage } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';
 import LocalTime from '@/components/ui/LocalTime';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { SUPPORT_TEXT } from '@/components/privacy/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import { validSupporterSnapshot, type SupporterList, type SupporterSnapshot } from '@/lib/patreon/supporters';
 import styles from '@/styles/support/support.module.css';
 
+/** The owner's handle: the same in every language. */
+const HANDLE = '@kukkikaze';
+
 export default function SupportPage() {
+  const text = useSiteText(SUPPORT_TEXT);
   const fallbackSupporters = useReleaseTable<SupporterList>('patreon-supporters');
   const [supporterStatus, setSupporterStatus] = useState<'loading' | 'ready' | 'fallback' | 'pending' | 'error'>('loading');
   const [supporterSnapshot, setSupporterSnapshot] = useState<SupporterSnapshot | null>(null);
@@ -60,102 +67,96 @@ export default function SupportPage() {
 
   return (
     <>
-      <PageMeta title="Support" description="Ways to support Arkpedia and reach the people who make it." path="/support" />
+      <PageMeta title={text('metaTitle')} description={text('metaDescription')} path="/support" />
 
       <PageHeader
-        eyebrow="Rhodes Island // Support"
-        title="Support"
-        sub="Ways to support Arkpedia and reach the people who make it."
+        eyebrow={text('eyebrow')}
+        title={text('title')}
+        sub={text('metaDescription')}
       />
 
       <main>
         <section className="op-section">
           <div className={styles.introBar}>
-            <p className={styles.introText}>
-              There can be a lot more features for the site, but the site will also become more
-              expensive to host if so. If you&apos;d like to support, you can support in three ways!
-            </p>
-            <span className={styles.introMeta}>3 Channels</span>
+            <p className={styles.introText}>{text('intro')}</p>
+            <span className={styles.introMeta}>{text('channels', { count: 3 })}</span>
           </div>
 
           <div className={styles.optionsGrid}>
             <div className={`panel support-option ${styles.optionPanel}`}>
               <div className={styles.optionHead}>
-                <span className={styles.optionIndex}>01 // Community</span>
-                <span className={styles.optionBadge}>Free</span>
+                <span className={styles.optionIndex}>{text('option.community')}</span>
+                <span className={styles.optionBadge}>{text('badge.free')}</span>
               </div>
-              <h3>For Free!</h3>
-              <p className={styles.optionCopy}>Be more active in the communities I have.</p>
+              <h3>{text('free.title')}</h3>
+              <p className={styles.optionCopy}>{text('free.copy')}</p>
               <div className={styles.optionActions}>
-                <a href="https://discord.gg/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title="Discord">
+                <a href="https://discord.gg/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title={text('social.discord')}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
                     <rect x="4" y="6" width="16" height="12" rx="5" />
                     <circle cx="9" cy="12" r="1.3" fill="currentColor" stroke="none" />
                     <circle cx="15" cy="12" r="1.3" fill="currentColor" stroke="none" />
                   </svg>
-                  <span>Discord ↗</span>
+                  <span>{text('social.discord')} ↗</span>
                 </a>
-                <a href="https://youtube.com/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title="YouTube">
+                <a href="https://youtube.com/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title={text('social.youtube')}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
                     <rect x="3" y="6" width="18" height="12" rx="4" />
                     <path d="M10 9.5 L15 12 L10 14.5 Z" fill="currentColor" stroke="none" />
                   </svg>
-                  <span>YouTube ↗</span>
+                  <span>{text('social.youtube')} ↗</span>
                 </a>
-                <a href="https://twitch.com/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title="Twitch">
+                <a href="https://twitch.com/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title={text('social.twitch')}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
                     <path d="M5 3 L4 7 V19 H8 V21 L11 19 H15 L20 14 V3 Z" />
                     <path d="M13 7 V12 M17 7 V12" strokeLinecap="round" />
                   </svg>
-                  <span>Twitch ↗</span>
+                  <span>{text('social.twitch')} ↗</span>
                 </a>
               </div>
             </div>
 
             <div className={`panel support-option ${styles.optionPanel}`}>
               <div className={styles.optionHead}>
-                <span className={styles.optionIndex}>02 // Contribute</span>
-                <span className={styles.optionBadge}>Volunteer</span>
+                <span className={styles.optionIndex}>{text('option.contribute')}</span>
+                <span className={styles.optionBadge}>{text('badge.volunteer')}</span>
               </div>
-              <h3>As Free Labour <span aria-hidden="true">😈</span></h3>
-              <p className={styles.optionCopy}>
-                Send your feedback and bugs to this Google Form, or join the team of unpaid people to make this
-                site bigger and better!
-              </p>
+              <h3>{text('labour.title')} <span aria-hidden="true">😈</span></h3>
+              <p className={styles.optionCopy}>{text('labour.copy')}</p>
               <div className={styles.optionActions}>
-                <a href="https://docs.google.com/forms/d/e/1FAIpQLScZFB0C0ZlejjrDqrLCm1_I9w4D4F_kmhOtNQJlQ7hIriVIRg/viewform?usp=sharing&ouid=112457249459874066057" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title="Feedback Form">
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLScZFB0C0ZlejjrDqrLCm1_I9w4D4F_kmhOtNQJlQ7hIriVIRg/viewform?usp=sharing&ouid=112457249459874066057" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title={text('labour.form')}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
                     <rect x="5" y="3" width="14" height="18" rx="2" />
                     <path d="M8 8 H16 M8 12 H16 M8 16 H13" strokeLinecap="round" />
                   </svg>
-                  <span>Feedback Form ↗</span>
+                  <span>{text('labour.form')} ↗</span>
                 </a>
-                <button ref={joinButtonRef} type="button" className="btn btn-sm support-social-link" title="Join the Team" onClick={() => setShowJoinModal(true)}>
+                <button ref={joinButtonRef} type="button" className="btn btn-sm support-social-link" title={text('labour.join')} onClick={() => setShowJoinModal(true)}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
                     <circle cx="8.5" cy="8" r="3" />
                     <path d="M2.5 20 C2.5 15.5 5 13.5 8.5 13.5 C11.5 13.5 13.7 15 14.3 18" strokeLinecap="round" />
                     <circle cx="16" cy="9" r="2.4" />
                     <path d="M15 13.8 C18.3 14.2 20 16 20 19.5" strokeLinecap="round" />
                   </svg>
-                  <span>Join the Team</span>
+                  <span>{text('labour.join')}</span>
                 </button>
               </div>
             </div>
 
             <div className={`panel support-option ${styles.optionPanel}`}>
               <div className={styles.optionHead}>
-                <span className={styles.optionIndex}>03 // Hosting</span>
-                <span className={styles.optionBadge}>Patreon</span>
+                <span className={styles.optionIndex}>{text('option.hosting')}</span>
+                <span className={styles.optionBadge}>{text('social.patreon')}</span>
               </div>
-              <h3>Or Support the Page Expenses <span aria-hidden="true">🥲</span></h3>
-              <p className={styles.optionCopy}>Benefits are given for paid supporters in the near future!</p>
+              <h3>{text('expenses.title')} <span aria-hidden="true">🥲</span></h3>
+              <p className={styles.optionCopy}>{text('expenses.copy')}</p>
               <div className={styles.optionActions}>
-                <a href="https://patreon.com/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title="Patreon">
+                <a href="https://patreon.com/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title={text('social.patreon')}>
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" width="18" height="18">
                     <circle cx="14" cy="10" r="6" />
                     <rect x="4" y="4" width="3" height="16" fill="currentColor" stroke="none" />
                   </svg>
-                  <span>Patreon ↗</span>
+                  <span>{text('social.patreon')} ↗</span>
                 </a>
               </div>
             </div>
@@ -164,16 +165,16 @@ export default function SupportPage() {
 
         <section className="op-section">
           <div className={styles.supportersHead}>
-            <h2>Thank you to Kukkikaze’s Patreon supporters</h2>
+            <h2>{text('supporters.title')}</h2>
             <div className={styles.supportersMeta}>
               {totalSupporters > 0 && (
                 <span className={styles.supportersCount}>
-                  {totalSupporters.toLocaleString('en-US')} {totalSupporters === 1 ? 'supporter' : 'supporters'}
+                  {text('supporters.count', { count: totalSupporters })}
                 </span>
               )}
               {supporterStatus === 'ready' && supporterSnapshot && (
                 <span className="hint">
-                  Updated daily · Last updated <LocalTime iso={supporterSnapshot.updatedAt} precision="minute" />
+                  {withSlots(text('supporters.updated', { time: slot('time') }), { time: <LocalTime iso={supporterSnapshot.updatedAt} precision="minute" /> })}
                 </span>
               )}
             </div>
@@ -181,19 +182,17 @@ export default function SupportPage() {
 
           {supporterStatus === 'loading' && (
             <div className={styles.statusRow} role="status">
-              <p className="hint">Loading supporter acknowledgements…</p>
+              <p className="hint">{text('supporters.loading')}</p>
             </div>
           )}
 
           {(supporterStatus === 'error' || supporterStatus === 'pending') && (
             <div className={styles.statusRow} role="status">
               <p className="hint">
-                {supporterStatus === 'pending'
-                  ? 'The supporter list is updating. Please check back shortly.'
-                  : 'Supporter acknowledgements are temporarily unavailable.'}
+                {supporterStatus === 'pending' ? text('supporters.pending') : text('supporters.unavailable')}
               </p>
               <button type="button" className="btn ghost btn-sm" onClick={() => setSupporterAttempt(value => value + 1)}>
-                Try again
+                {text('supporters.retry')}
               </button>
             </div>
           )}
@@ -205,7 +204,7 @@ export default function SupportPage() {
                   <div className={styles.tierHeadingCol}>
                     <h3>{tier.name}</h3>
                     <span className={styles.tierCount}>
-                      {tier.supporters.length.toLocaleString('en-US')} {tier.supporters.length === 1 ? 'member' : 'members'}
+                      {text('supporters.members', { count: tier.supporters.length })}
                     </span>
                   </div>
                   <ul className={styles.supporterGrid}>
@@ -218,7 +217,7 @@ export default function SupportPage() {
             </div>
           ) : (
             <div className={styles.statusRow}>
-              <p className="hint">Thank you to everyone who supports Kukkikaze.</p>
+              <p className="hint">{text('supporters.none')}</p>
             </div>
           ))}
         </section>
@@ -240,22 +239,19 @@ export default function SupportPage() {
       >
         <div className={styles.dialogHead}>
           <div className={styles.dialogTitleGroup}>
-            <span className={styles.dialogEyebrow}>Rhodes Island // Recruitment</span>
-            <h2 id="join-team-title" className="entity-title entity-title-sm">Join the Team</h2>
+            <span className={styles.dialogEyebrow}>{text('join.eyebrow')}</span>
+            <h2 id="join-team-title" className="entity-title entity-title-sm">{text('join.title')}</h2>
           </div>
-          <XButton label="Close Join the Team dialog" onClick={() => setShowJoinModal(false)} />
+          <XButton label={text('join.close')} onClick={() => setShowJoinModal(false)} />
         </div>
-        <p>
-          If you&apos;d like to be a dedicated team member, please message <strong>@kukkikaze</strong> on Discord.
-          Just let me know that you have interest and let me also know what ways you wish to contribute or help!
-        </p>
+        <p>{withSlots(text('join.body', { handle: slot('handle') }), { handle: <strong>{HANDLE}</strong> })}</p>
         <div className={styles.handleBox}>
-          <span className={styles.handleLabel}>Discord contact</span>
-          <span className={styles.handleValue}>@kukkikaze</span>
+          <span className={styles.handleLabel}>{text('join.handleLabel')}</span>
+          <span className={styles.handleValue}>{HANDLE}</span>
         </div>
         <div className="modal-actions">
           <button type="button" className="primary btn-sm" onClick={() => setShowJoinModal(false)}>
-            Got it
+            {text('join.ok')}
           </button>
         </div>
       </dialog>

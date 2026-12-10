@@ -7,6 +7,11 @@ import { eventShopEnd, parseGameWindow } from '../schedule/gameWindow';
 import { eventReleaseTiming, sourcedTiming, type ReleaseTiming } from '@/lib/time/releaseTiming';
 
 export type AcquisitionKind = 'shop' | 'reward' | 'draw';
+/** The labels this code gives a window it builds (the data's own windows carry theirs). English
+ *  keys: the page words them (components/skins/useSkinText.ts), and skinWindowTiming reads one. */
+export const WINDOW_LABELS = {
+  login: 'Login reward', missions: 'Event missions', reward: 'Event reward', exchange: 'Event exchange', expected: 'Expected release',
+} as const;
 export interface SkinWindow {
   event: string;
   kind: AcquisitionKind;
@@ -144,7 +149,7 @@ export function getSkinWindows(
           if (!skin) continue;
           const id = skinKey(skin);
           const close = group.kind === 'login' ? range.end : (shopEnd ?? range.end);
-          const label = group.kind === 'login' ? 'Login reward' : group.kind === 'missions' ? 'Event missions' : 'Event reward';
+          const label = group.kind === 'login' ? WINDOW_LABELS.login : group.kind === 'missions' ? WINDOW_LABELS.missions : WINDOW_LABELS.reward;
           if (!candidates.has(id)) candidates.set(id, { skin, label, close });
         }
       }
@@ -154,7 +159,7 @@ export function getSkinWindows(
           const skin = resolveCatalogSkin(item, bySkinId, byId, byLowerKey, byLowerName);
           if (!skin) continue;
           const id = skinKey(skin);
-          if (!candidates.has(id)) candidates.set(id, { skin, label: 'Event exchange', close: shopEnd ?? range.end });
+          if (!candidates.has(id)) candidates.set(id, { skin, label: WINDOW_LABELS.exchange, close: shopEnd ?? range.end });
         }
       }
       const matched = event.linkedSkinNames?.length
@@ -164,7 +169,7 @@ export function getSkinWindows(
         if (!isNonShopReward(skin) || PERMANENT_REWARD_VENUE.test(skin.howToObtain ?? '')) continue;
         if (skin.globalReleaseAt && skin.globalReleaseAt * 1000 < range.start.getTime() - 86_400_000) continue;
         const id = skinKey(skin);
-        if (!candidates.has(id)) candidates.set(id, { skin, label: 'Event reward', close: shopEnd ?? range.end });
+        if (!candidates.has(id)) candidates.set(id, { skin, label: WINDOW_LABELS.reward, close: shopEnd ?? range.end });
       }
 
       for (const [id, { skin, label, close }] of candidates) {
@@ -208,7 +213,7 @@ export function getSkinWindows(
       const startMs = kind === 'reward' && releaseMs !== null && releaseMs > +range.start && releaseMs < +range.end
         ? releaseMs : +range.start;
       windows.push({ event: event.name, kind,
-        label: 'Expected release', skinIds: [id], startAt: new Date(startMs).toISOString(), endAt: range.end.toISOString(), estimated: true,
+        label: WINDOW_LABELS.expected, skinIds: [id], startAt: new Date(startMs).toISOString(), endAt: range.end.toISOString(), estimated: true,
         releaseTiming: skin.sourceRegion === 'CN' || /^\[CN\]/i.test(skin.release ?? '') ? 'cn-estimate' : 'estimated', newRelease: false });
     }
   }
@@ -234,11 +239,9 @@ export function computeSkinCountdowns(asOf: Date, windows: SkinWindow[]): Map<st
   return result;
 }
 
-export const acquisitionLabel = (window: SkinWindow) => window.kind === 'shop' ? 'Outfit shop' : window.kind === 'reward' ? 'Event reward' : 'Random draw';
-
 export function skinWindowTiming(window: SkinWindow): ReleaseTiming {
   return window.releaseTiming ?? (window.estimated
-    ? window.label === 'Expected release' || !window.source ? 'estimated' : 'cn-estimate'
+    ? window.label === WINDOW_LABELS.expected || !window.source ? 'estimated' : 'cn-estimate'
     : sourcedTiming({ timingSource: window.source }));
 }
 

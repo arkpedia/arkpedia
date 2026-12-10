@@ -1,0 +1,115 @@
+.root { display: grid; gap: var(--heading-gap); min-width: 0; padding-block: var(--heading-gap); }
+.card { display: grid; gap: 14px; min-width: 0; padding: var(--card-inset); }
+.card h2, .card p { margin: 0; }
+.head { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px var(--heading-gap); }
+.head > :first-child { flex: 1 1 22rem; min-width: 0; }
+.title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.previewOff { opacity: 0.5; cursor: not-allowed; }
+
+/* One bar for how far a language has come. Checked is done (green), to check is waiting
+   (amber), outdated has stopped (red); what is missing is the empty track. */
+.bar { display: flex; overflow: hidden; width: 100%; height: 10px; border-radius: var(--radius-control); background: var(--well); }
+.bar[data-slim] { height: 5px; }
+.bar > span { flex: none; min-width: 0; }
+.bar > [data-state="reviewed"] { background: var(--cat-green); }
+.bar > [data-state="unchecked"] { background: var(--amber); }
+.bar > [data-state="outdated"] { background: var(--danger); }
+.swatch { flex: none; width: 8px; height: 8px; border-radius: var(--radius-control); background: var(--well); border: 1px solid var(--line); }
+.swatch[data-state="reviewed"] { border-color: transparent; background: var(--cat-green); }
+.swatch[data-state="unchecked"] { border-color: transparent; background: var(--amber); }
+.swatch[data-state="outdated"] { border-color: transparent; background: var(--danger); }
+
+/* The languages, each a card with its own bar. */
+.languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.language { display: grid; gap: 8px; box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); cursor: pointer; text-align: start; color: var(--text); }
+.language:hover { border-color: var(--teal); }
+.language[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-dim); }
+.languageTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.languageTop strong { overflow: hidden; font-size: 1.15rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; color: var(--text-bright); }
+.languageName { font-size: 0.82rem; color: var(--text-dim); }
+.languageName code, .title code { font-size: 0.72rem; color: var(--text-faint); }
+.languageNumbers { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-dim); }
+
+/* Who can read the open language. The three choices never move; the line beside them says what the current one means. */
+.statusRow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); }
+.statusRow p { flex: 1 1 16rem; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.progress { display: grid; gap: 10px; }
+.big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.big strong { font-family: var(--font-mono); font-size: 1.7rem; line-height: 1; color: var(--text-bright); }
+.big strong[data-tone="done"] { margin-inline-start: 14px; color: var(--cat-green); }
+.sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.section { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); cursor: pointer; text-align: start; font-size: 0.85rem; color: var(--text); }
+.section:hover { border-color: var(--teal); }
+.section[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+.section > .bar { grid-column: 1 / -1; }
+.sectionCount { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim); }
+
+/* The text itself: English on the left, the language on the right. */
+.editor { display: grid; gap: 12px; min-width: 0; }
+/* With nothing to save the bar rests at the end of the list. Floating, it would sit on the
+   filters while the editor scrolls into view, which on a phone hides all of them. It keeps
+   its place in the flow either way, so starting to type moves nothing. */
+.editor > [data-admin-save-bar][data-state="clean"] { position: relative; bottom: auto; box-shadow: none; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.stateChip { gap: 6px; }
+.count { font-family: var(--font-mono); font-size: 0.72em; opacity: 0.75; }
+.search { flex: 1 1 14rem; max-width: 24rem; min-width: 0; }
+.tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.spacer { flex: 1 1 0; }
+.stale { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 0.85rem; color: var(--text-dim); }
+.refused { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--danger); border-radius: var(--radius); background: var(--danger-dim); }
+.refusedHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.refused ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 0.85rem; }
+.refused code { margin-inline-end: 6px; font-size: 0.75rem; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; padding-inline: 12px; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; gap: 8px 16px; padding: 10px 12px; border: 1px solid var(--line-soft); border-inline-start: 3px solid var(--line); border-radius: var(--radius); }
+.row[data-state="reviewed"] { border-inline-start-color: var(--cat-green); }
+.row[data-state="unchecked"] { border-inline-start-color: var(--amber); }
+.row[data-state="outdated"] { border-inline-start-color: var(--danger); }
+.row[data-dirty] { border-inline-start-color: var(--teal); }
+.row[data-problem] { border-color: var(--danger); }
+.source { display: grid; gap: 4px; min-width: 0; }
+.source p { line-height: 1.45; overflow-wrap: anywhere; color: var(--text-bright); }
+.placeholder { padding: 0 3px; border-radius: var(--radius-control); background: var(--teal-dim); font-size: 0.85em; color: var(--teal); }
+.key { font-size: 0.68rem; overflow-wrap: anywhere; color: var(--text-faint); }
+.target { display: grid; gap: 6px; min-width: 0; }
+.target textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 2.3rem; resize: vertical; line-height: 1.45; }
+.target textarea[aria-invalid="true"] { border-color: var(--danger); }
+.meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.note { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: 0.8rem; }
+.origin { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-faint); }
+.problem { color: var(--danger); }
+.tick { flex: none; font-size: 0.85rem; }
+.shownLine { font-size: 0.8rem; text-align: center; }
+.message { margin: 0; color: var(--danger); }
+
+.coverageLine strong { font-family: var(--font-mono); color: var(--text-bright); }
+.where summary { cursor: pointer; font-size: 0.85rem; color: var(--text-dim); }
+.where ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 0.8rem; }
+.where li { display: flex; justify-content: space-between; gap: 10px; }
+.where li span { font-family: var(--font-mono); color: var(--text-dim); }
+
+.dialog { --dialog-w: 480px; }
+.dialogForm { display: grid; gap: 12px; min-width: 0; }
+.dialogForm p { margin: 0; line-height: 1.5; }
+.dialogForm label:not(:global(.check)) { display: grid; gap: 4px; min-width: 0; }
+.dialogForm select, .dialogForm input[type="text"], .dialogForm textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
+.dialogForm textarea { resize: vertical; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.4; }
+.dialogForm input[type="file"] { min-width: 0; max-width: 100%; }
+.choice { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.choice legend { margin-bottom: 4px; padding: 0; }
+.dialogActions { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 760px) {
+  .row, .columns { grid-template-columns: minmax(0, 1fr); }
+  .columns { display: none; }
+  .search { max-width: none; }
+}
+
+/* A language's own name is written as its speakers write it: never set in capitals. It is a
+   span inside the name's heading, so the heading keeps the one voice shared.css gives it. */
+.native { text-transform: none; letter-spacing: 0; }

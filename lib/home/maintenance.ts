@@ -28,8 +28,14 @@ export function currentRegionalMaintenance(regional: Partial<RegionalMaintenance
 
 /** One line for the home notice and the ticker, in that server's own time. */
 export function maintenanceText(window: MaintenanceWindow, now: number, server: ServerId): string {
-  const start = serverClock(window.startAt, server), end = serverClock(window.endAt, server), zone = `(${serverOffsetLabel(server)})`;
-  const name = `${SERVERS[server].label} server maintenance`;
-  if (Date.parse(window.startAt) <= now) return `${name} under way until ${end.day === start.day ? '' : `${end.day}, `}${end.time} ${zone}`;
-  return `${name} ${start.day}, ${start.time}–${end.day === start.day ? '' : `${end.day}, `}${end.time} ${zone}`;
+  const line = maintenanceLine(window, now, server), name = `${SERVERS[server].label} server maintenance`;
+  return line.underway ? `${name} under way until ${line.end} ${line.zone}` : `${name} ${line.start}–${line.end} ${line.zone}`;
+}
+
+/** What maintenanceText says, in pieces, for the page to say in the reader's language
+ *  (components/home/strings.ts, `maintenance.underway` and `maintenance.planned`). */
+export function maintenanceLine(window: MaintenanceWindow, now: number, server: ServerId): { underway: boolean; start: string; end: string; zone: string } {
+  const start = serverClock(window.startAt, server), end = serverClock(window.endAt, server);
+  return { underway: Date.parse(window.startAt) <= now, start: `${start.day}, ${start.time}`,
+    end: `${end.day === start.day ? '' : `${end.day}, `}${end.time}`, zone: `(${serverOffsetLabel(server)})` };
 }

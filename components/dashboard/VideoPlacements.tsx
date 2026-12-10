@@ -1,23 +1,34 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Image from '@/components/content/ContentImage';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
+import ReorderHandle from '@/components/ui/ReorderHandle';
 import SearchInput from '@/components/ui/SearchInput';
 import StyledSelect from '@/components/ui/StyledSelect';
 import ModalDialog from '@/components/ui/ModalDialog';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
+import Tabs from '@/components/ui/Tabs';
+import { useListReorder } from '@/components/ui/useListReorder';
 import { fetchVideoOEmbedInfo } from '@/lib/music/youtube';
-import { parseVideoLink, videoKinds, videoWatchUrl, type VideoRow, type VideoTarget } from '@/lib/dashboard/videoPlacements';
+import { parseVideoLink, videoKinds, videoWatchUrl, type VideoDocument, type VideoRow, type VideoTarget } from '@/lib/dashboard/videoPlacements';
 import type { SearchableOperatorRecord } from '@/lib/operators/operatorSearch';
 import { ADMIN_ICON, EmptyState, IconAction, Skeleton, StatusPill } from './admin/AdminKit';
 import { useAdminNotify } from './admin/AdminNotifications';
+import { useConfirm } from './admin/ConfirmDialog';
 import { OperatorFace, useOperatorFaces } from './admin/OperatorFace';
-import { dashboardErrorMessage, readDashboardJson, useDashboardRequest } from './DashboardRequest';
+import { dashboardErrorMessage, publicSiteOrigin, readDashboardJson, useDashboardRequest } from './DashboardRequest';
+import YouTubeChannels from './YouTubeChannels';
 import styles from './VideoPlacements.module.css';
 
 const endpoint = '/api/dashboard/videos';
 const sections: Record<VideoTarget['scope'], string> = {
   community: 'YouTube / Community', operator: 'Operator guides', ccb: 'Contingency Contract', hcm: 'Holographic Combat Matrix', event: 'Events',
 };
+const VIDEO_SUBTABS = [
+  { value: 'placements', label: 'Placements' },
+  { value: 'channels', label: 'Monitored Channels' },
+] as const;
+type VideoSubtab = typeof VIDEO_SUBTABS[number]['value'];
+
 const TEXT = {
   title: 'Videos',
   add: 'Add video',
@@ -25,13 +36,18 @@ const TEXT = {
   loadingVideos: 'Loading videos…',
   choose: 'Choose a placement to see its videos.',
   unavailable: 'The linked placement is unavailable. Choose a placement to continue.',
-  noMatch: 'No videos match this search.',
+  noMatch: 'No videos match the current filters.',
   emptyTitle: 'No videos here yet',
   emptyBody: 'Add a YouTube link and it appears in this placement on the site.',
   edited: 'Edited',
   editedTitle: 'Added or changed in Admin.',
   removed: 'Removed',
   pending: 'The public page shows it after its next refresh.',
+  clearFiltersToReorder: 'Clear search and filters to reorder.',
+  orderSaved: 'Video order saved.',
+  orderReset: 'Custom video order reset.',
+  reverted: 'Video reverted to imported default.',
+  fixedUrlHint: 'Video ID is fixed on existing placements. Remove and re-add to swap to a different video ID.',
 } as const;
 
 type Faces = ReadonlyMap<string, SearchableOperatorRecord>;
@@ -100,6 +116,7 @@ function VideoForm({ source, targets, row, faces, onClose, onReload, onSaved }: 
   onSaved: (target: VideoTarget, message: string, pending: boolean) => void;
 }) {
   const request = useDashboardRequest();
+  const confirm = useConfirm();
   const [destination, setDestination] = useState<VideoTarget | null>(source);
   const [changePlacement, setChangePlacement] = useState(false);
   const [link, setLink] = useState(row ? videoWatchUrl(row) : '');
@@ -113,6 +130,7 @@ function VideoForm({ source, targets, row, faces, onClose, onReload, onSaved }: 
   const lastId = useRef(row?.videoId ?? '');
   const manual = useRef({ title: false, creator: false });
   const linkInput = useRef<HTMLInputElement>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
   const parsed = parseVideoLink(link.trim());
   const moving = destination && source.id !== destination.id;
   const name = row?.removed ? 'Restore video' : !row ? 'Add video' : 'Edit video';
@@ -120,6 +138,7 @@ function VideoForm({ source, targets, row, faces, onClose, onReload, onSaved }: 
   useEffect(() => () => { lastId.current = ''; }, []);
 
   function changeLink(value: string) {
+    if (row) return;
     setLink(value); setError('');
     const id = parseVideoLink(value.trim())?.videoId ?? '';
     if (id === lastId.current) return;
@@ -150,12 +169,21 @@ function VideoForm({ source, targets, row, faces, onClose, onReload, onSaved }: 
       setError('Choose a placement and enter a valid YouTube link and a title.'); return;
     }
     if (removing && !row) return;
+    if (removing && row) {
+      const agreed = await confirm({
+        title: `Remove "${row.title || row.videoId}"?`,
+        body: `This hides the video from ${source.label}. You can restore it later from Show removed.`,
+        confirmLabel: 'Remove video',
+        tone: 'danger',
+      });
+      if (!agreed) return;
+    }
     const target = removing ? source : destination!;
     const command = removing
       ? { action, target: source.id, videoId: row!.videoId, revision: row!.revision }
       : { action: !row ? 'add' : moving ? 'move' : 'save', target: row ? source.id : target.id,
         ...(moving && row ? { destination: target.id } : {}), videoId: row?.videoId ?? parsed!.videoId,
-        revision: row?.revision ?? 0, value: { ...parsed!, title: title.trim(), creator: creator.trim(), kind } };
+        revision: row?.revision ?? 0, value: { ...parsed!, videoId: row?.videoId ?? parsed!.videoId, title: title.trim(), creator: creator.trim(), kind } };
     setError(''); saving.current = true; setBusy(true);
     try {
       const saved = await loadJson<{ pending?: string[] }>(request, endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(command) });
@@ -167,7 +195,7 @@ function VideoForm({ source, targets, row, faces, onClose, onReload, onSaved }: 
     } finally { saving.current = false; setBusy(false); }
   }
 
-  return <ModalDialog ariaLabel={name} onClose={onClose} dismissible={!busy} initialFocusRef={linkInput} className={styles.dialog}>
+  return <ModalDialog ariaLabel={name} onClose={onClose} dismissible={!busy} initialFocusRef={row ? titleInput : linkInput} className={styles.dialog}>
     <div className={styles.heading}><h2 className="section-title">{name}</h2><button type="button" className="ghost btn-sm" onClick={onClose} disabled={busy}>Close</button></div>
     <form onSubmit={(event: FormEvent) => { event.preventDefault(); void save('save'); }}>
       <fieldset disabled={busy} className={styles.fields}>
@@ -182,8 +210,12 @@ function VideoForm({ source, targets, row, faces, onClose, onReload, onSaved }: 
           <Image className={styles.thumb} src={thumbnail(parsed.videoId)} alt="" width={160} height={90} />
           <div className={styles.video}><strong>{title || parsed.videoId}</strong>{creator && <span className="hint">{creator}</span>}</div>
         </div>}
-        <label>YouTube URL<input type="text" inputMode="url" ref={linkInput} readOnly={row?.removed} required autoComplete="off" placeholder="https://www.youtube.com/watch?v=…" value={link} onChange={e => changeLink(e.target.value)} /></label>
-        <label>Title<input required maxLength={500} type="text" value={title} onChange={e => { manual.current.title = true; setTitle(e.target.value); }} /></label>
+        <label>
+          YouTube URL
+          <input type="text" inputMode="url" ref={linkInput} readOnly={!!row} required autoComplete="off" placeholder="https://www.youtube.com/watch?v=…" value={link} onChange={e => changeLink(e.target.value)} />
+          {row && <span className="hint">{TEXT.fixedUrlHint}</span>}
+        </label>
+        <label>Title<input ref={titleInput} required maxLength={500} type="text" value={title} onChange={e => { manual.current.title = true; setTitle(e.target.value); }} /></label>
         <div className={styles.columns}><label>Creator<input maxLength={200} type="text" value={creator} onChange={e => { manual.current.creator = true; setCreator(e.target.value); }} /></label>
           <div className={styles.pickerField}><span>Category</span>
             <StyledSelect label="Category" value={kind} options={fields} onChange={setKind} /></div></div>
@@ -199,14 +231,28 @@ function VideoForm({ source, targets, row, faces, onClose, onReload, onSaved }: 
   </ModalDialog>;
 }
 
-export default function VideoPlacements({ initialTarget }: { initialTarget?: string }) {
+export default function VideoPlacements({
+  initialTarget,
+  initialSection = 'placements',
+  onSectionChange,
+  sample = false,
+}: {
+  initialTarget?: string;
+  initialSection?: VideoSubtab;
+  onSectionChange?: (section: VideoSubtab) => void;
+  sample?: boolean;
+}) {
   const request = useDashboardRequest();
   const notify = useAdminNotify();
+  const confirm = useConfirm();
   const faces = useOperatorFaces();
+  const [subtab, setSubtab] = useState<VideoSubtab>(initialSection);
   const [targets, setTargets] = useState<VideoTarget[]>([]);
   const [selected, setSelected] = useState<VideoTarget | null>(null);
-  const [list, setList] = useState<{ target: VideoTarget; rows: VideoRow[] } | null>(null);
+  const [list, setList] = useState<VideoDocument | null>(null);
   const [search, setSearch] = useState('');
+  const [kindFilter, setKindFilter] = useState('');
+  const [editedOnly, setEditedOnly] = useState(false);
   const [showRemoved, setShowRemoved] = useState(false);
   const [limit, setLimit] = useState(30);
   const [form, setForm] = useState<{ row: VideoRow | null } | null>(null);
@@ -217,6 +263,18 @@ export default function VideoPlacements({ initialTarget }: { initialTarget?: str
   const [unavailable, setUnavailable] = useState<string[]>([]);
   const [catalogRetry, setCatalogRetry] = useState(0);
   const [pickerVersion, setPickerVersion] = useState(0);
+  const [reordering, setReordering] = useState(false);
+  const reorderingRef = useRef(false);
+
+  useEffect(() => {
+    setSubtab(initialSection);
+  }, [initialSection]);
+
+  function changeSubtab(next: VideoSubtab) {
+    setSubtab(next);
+    onSectionChange?.(next);
+  }
+
   useEffect(() => {
     const abort = new AbortController();
     setError('');
@@ -241,67 +299,245 @@ export default function VideoPlacements({ initialTarget }: { initialTarget?: str
     if (!selected) return;
     const abort = new AbortController();
     setError(''); setList(null);
-    loadJson<{target: VideoTarget; rows: VideoRow[]}>(request, endpoint + '?' + new URLSearchParams({ target: selected.id }), { signal: abort.signal, cache: 'no-store' })
+    loadJson<VideoDocument>(request, endpoint + '?' + new URLSearchParams({ target: selected.id }), { signal: abort.signal, cache: 'no-store' })
       .then(data => { if (!abort.signal.aborted) setList(data); })
       .catch(e => { if (!abort.signal.aborted) setError(e.message); });
     return () => abort.abort();
   }, [request, selected, refresh]);
 
-  function select(target: VideoTarget | null) {
-    if (target?.id !== selected?.id) setList(null);
-    setSelected(target); setSearch(''); setShowRemoved(false); setLimit(30); setMessage(''); setAnnounced(''); setError('');
-  }
   const rows = selected && selected.id === list?.target.id ? list.rows : null;
-  const removed = rows?.filter(r => r.removed).length ?? 0;
-  const matches = rows?.filter(row => (!row.removed || showRemoved) && searchable([row.title, row.creator, row.videoId].join(' '), search)) ?? [];
+  const activeRows = rows?.filter(r => !r.removed) ?? [];
+  const removed = (rows?.length ?? 0) - activeRows.length;
+  const scopeKinds = selected ? videoKinds(selected.scope) : [];
+  const hasFilters = !!search.trim() || !!kindFilter || editedOnly;
+  const canReorder = !!rows && !hasFilters && activeRows.length >= 2;
+  const hasCustomOrder = (list?.orderRevision ?? 0) > 0;
+  const matches = rows?.filter(row =>
+    (!row.removed || showRemoved)
+    && (!kindFilter || row.kind === kindFilter)
+    && (!editedOnly || row.customized)
+    && searchable([row.title, row.creator, row.videoId].join(' '), search),
+  ) ?? [];
+
+  async function reorderVideos(from: number, to: number) {
+    if (!selected || !list || list.target.id !== selected.id || !canReorder || reorderingRef.current || from === to) return;
+    const active = list.rows.filter(row => !row.removed);
+    const removedRows = list.rows.filter(row => row.removed);
+    if (from < 0 || to < 0 || from >= active.length || to >= active.length) return;
+    const nextActive = [...active];
+    const [moved] = nextActive.splice(from, 1);
+    nextActive.splice(to, 0, moved);
+    const previous = list;
+    const target = selected;
+    const expectedRevision = list.orderRevision ?? 0;
+    setList({ ...list, rows: [...nextActive, ...removedRows] });
+    setError(''); setMessage('');
+    reorderingRef.current = true; setReordering(true);
+    try {
+      const saved = await loadJson<{ orderRevision?: number; pending?: string[] }>(request, endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reorder', target: target.id, revision: expectedRevision, videoIds: nextActive.map(row => row.videoId) }),
+      });
+      const nextRevision = saved.orderRevision ?? expectedRevision + 1;
+      setList(current => current && current.target.id === target.id ? { ...current, orderRevision: nextRevision } : current);
+      const pending = !!saved.pending?.length;
+      setAnnounced(pending ? TEXT.orderSaved + ' ' + TEXT.pending : TEXT.orderSaved);
+      notify({ tone: pending ? 'info' : 'success', title: TEXT.orderSaved.replace(/\.$/, ''), detail: pending ? target.label + ' · ' + TEXT.pending : target.label });
+    } catch (e) {
+      setList(current => current && current.target.id === target.id ? previous : current);
+      const msg = e instanceof Error ? e.message : 'Could not save video order.';
+      setError(msg);
+      notify({ tone: 'error', title: 'Could not save video order', detail: msg });
+    } finally {
+      reorderingRef.current = false; setReordering(false);
+    }
+  }
+
+  async function resetOrder() {
+    if (!selected || !list || !hasCustomOrder || reorderingRef.current) return;
+    const agreed = await confirm({
+      title: `Reset custom video order for ${selected.label}?`,
+      body: 'Videos will return to their default imported ordering.',
+      confirmLabel: 'Reset order',
+      tone: 'danger',
+    });
+    if (!agreed) return;
+    reorderingRef.current = true; setReordering(true);
+    setError(''); setMessage('');
+    try {
+      const saved = await loadJson<{ pending?: string[] }>(request, endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reset-order', target: selected.id, revision: list.orderRevision }),
+      });
+      const pending = !!saved.pending?.length;
+      setAnnounced(pending ? TEXT.orderReset + ' ' + TEXT.pending : TEXT.orderReset);
+      notify({ tone: pending ? 'info' : 'success', title: TEXT.orderReset.replace(/\.$/, ''), detail: pending ? selected.label + ' · ' + TEXT.pending : selected.label });
+      setRefresh(n => n + 1);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Could not reset video order.';
+      setError(msg);
+      notify({ tone: 'error', title: 'Could not reset video order', detail: msg });
+    } finally {
+      reorderingRef.current = false; setReordering(false);
+    }
+  }
+
+  async function revertRow(row: VideoRow) {
+    if (!selected || reorderingRef.current) return;
+    const agreed = await confirm({
+      title: `Revert "${row.title || row.videoId}" to imported default?`,
+      body: 'This removes the Admin override so the imported title, creator, category, and visibility take effect again.',
+      confirmLabel: 'Revert to default',
+      tone: 'danger',
+    });
+    if (!agreed) return;
+    reorderingRef.current = true; setReordering(true);
+    setError(''); setMessage('');
+    try {
+      const saved = await loadJson<{ pending?: string[] }>(request, endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'revert', target: selected.id, videoId: row.videoId, revision: row.revision }),
+      });
+      const pending = !!saved.pending?.length;
+      setAnnounced(pending ? TEXT.reverted + ' ' + TEXT.pending : TEXT.reverted);
+      notify({ tone: pending ? 'info' : 'success', title: TEXT.reverted.replace(/\.$/, ''), detail: pending ? selected.label + ' · ' + TEXT.pending : selected.label });
+      setRefresh(n => n + 1);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Could not revert video.';
+      setError(msg);
+      notify({ tone: 'error', title: 'Could not revert video', detail: msg });
+    } finally {
+      reorderingRef.current = false; setReordering(false);
+    }
+  }
+
+  const drag = useListReorder((from, to) => { void reorderVideos(from, to); }, list?.rows, { scrollPage: true });
+
+  function select(target: VideoTarget | null) {
+    drag.cancel();
+    if (target?.id !== selected?.id) setList(null);
+    setSelected(target); setSearch(''); setKindFilter(''); setEditedOnly(false); setShowRemoved(false); setLimit(30); setMessage(''); setAnnounced(''); setError('');
+  }
   const kindLabel = (row: VideoRow) => videoKinds(selected!.scope).find(k => k.value === row.kind)?.label ?? row.kind;
+  const liveHref = selected?.path ? new URL(selected.path, publicSiteOrigin(sample)).href : null;
+
   return <section className={styles.workspace} aria-label="Video placements">
-    <div className={styles.heading}><h2 className="section-title">{TEXT.title}</h2>
-      <button type="button" className="primary btn-sm" disabled={!selected || !rows} onClick={() => setForm({ row: null })}>{TEXT.add}</button></div>
-    {targets.length > 0 && <PlacementPicker key={pickerVersion} targets={targets} selected={selected} label="Placement" onPick={select} faces={faces} />}
-    {unavailable.length > 0 && <div className={styles.actions}><p role="status">Could not load {unavailable.join(', ')}.</p><button className="ghost btn-sm" type="button" onClick={() => setCatalogRetry(n => n + 1)}>Retry placements</button></div>}
-    {message && <p role="status" className="notice">{message}</p>}
-    {announced && <p role="status" className="visually-hidden">{announced}</p>}
-    {error && <div className={styles.actions}><p role="alert">{error}</p><button type="button" className="ghost btn-sm" onClick={() => targets.length ? setRefresh(n => n + 1) : setCatalogRetry(n => n + 1)}>Retry</button></div>}
-    {selected && <div className={'panel ' + styles.list}>
-      <div className={styles.placementHead}>
-        <TargetArt target={selected} faces={faces} size={48} />
-        <div className={styles.video}><h3 className="section-title">{selected.label}</h3>
-          <span className="hint">{[selected.label === sections[selected.scope] ? '' : sections[selected.scope],
-            rows ? (rows.length - removed) + (rows.length - removed === 1 ? ' video' : ' videos') : ''].filter(Boolean).join(' · ')}</span></div>
+    <div className={styles.heading}>
+      <h2 className="section-title">{TEXT.title}</h2>
+      <div className={styles.headingActions}>
+        <Tabs label="Video sections" id="admin-video-subtabs" value={subtab} options={VIDEO_SUBTABS} onChange={changeSubtab} />
+        {subtab === 'placements' && (
+          <button type="button" className="primary btn-sm" disabled={!selected || !rows} onClick={() => setForm({ row: null })}>{TEXT.add}</button>
+        )}
       </div>
-      {rows && (rows.length > 0 || search) && <div className={styles.filters}>
-        <SearchInput label="Filter videos" placeholder="Filter by title, creator or video ID" value={search} onChange={q => { setSearch(q); setLimit(30); }} />
-        {removed > 0 && <label className="check"><input type="checkbox" checked={showRemoved} onChange={e => setShowRemoved(e.target.checked)} />Show removed ({removed})</label>}
+    </div>
+
+    {subtab === 'channels' ? <YouTubeChannels /> : <>
+      {targets.length > 0 && <PlacementPicker key={pickerVersion} targets={targets} selected={selected} label="Placement" onPick={select} faces={faces} />}
+      {unavailable.length > 0 && <div className={styles.actions}><p role="status">Could not load {unavailable.join(', ')}.</p><button className="ghost btn-sm" type="button" onClick={() => setCatalogRetry(n => n + 1)}>Retry placements</button></div>}
+      {message && <p role="status" className="notice">{message}</p>}
+      {announced && <p role="status" className="visually-hidden">{announced}</p>}
+      {error && <div className={styles.actions}><p role="alert">{error}</p><button type="button" className="ghost btn-sm" onClick={() => targets.length ? setRefresh(n => n + 1) : setCatalogRetry(n => n + 1)}>Retry</button></div>}
+      {selected && <div className={'panel ' + styles.list}>
+        <div className={styles.placementHead}>
+          <TargetArt target={selected} faces={faces} size={48} />
+          <div className={styles.video}><h3 className="section-title">{selected.label}</h3>
+            <span className="hint">{[selected.label === sections[selected.scope] ? '' : sections[selected.scope],
+              rows ? (rows.length - removed) + (rows.length - removed === 1 ? ' video' : ' videos') : ''].filter(Boolean).join(' · ')}</span></div>
+          <div className={styles.placementActions}>
+            {hasCustomOrder && (
+              <button type="button" className="ghost btn-sm" disabled={reordering} onClick={() => void resetOrder()}>
+                Reset order
+              </button>
+            )}
+            {liveHref && (
+              <a className={`ghost btn-sm ${styles.livePageLink}`} href={liveHref} target="_blank" rel="noopener noreferrer">
+                Open live page <ExternalLinkIcon />
+              </a>
+            )}
+          </div>
+        </div>
+        {rows && (rows.length > 0 || hasFilters) && <div className={styles.filters}>
+          <SearchInput label="Filter videos" placeholder="Filter by title, creator or video ID" value={search} onChange={q => { drag.cancel(); setSearch(q); setLimit(30); }} />
+          {scopeKinds.length > 1 && (
+            <StyledSelect
+              label="Filter by category"
+              value={kindFilter}
+              options={[{ value: '', label: 'All categories' }, ...scopeKinds.map(k => ({ value: k.value, label: k.label }))]}
+              onChange={value => { drag.cancel(); setKindFilter(value); setLimit(30); }}
+            />
+          )}
+          <label className="check">
+            <input type="checkbox" checked={editedOnly} onChange={e => { drag.cancel(); setEditedOnly(e.target.checked); setLimit(30); }} />
+            Edited in Admin
+          </label>
+          {removed > 0 && <label className="check"><input type="checkbox" checked={showRemoved} onChange={e => setShowRemoved(e.target.checked)} />Show removed ({removed})</label>}
+          {hasFilters && activeRows.length >= 2 && <span className="hint">{TEXT.clearFiltersToReorder}</span>}
+        </div>}
+        {rows && matches.length > 0 && <div className={styles.rows} role="list" data-reorder-list ref={drag.list}>{matches.slice(0, limit).map((row, index) => {
+          const draggableRow = canReorder && !row.removed;
+          const dropSide = draggableRow ? drag.dropSide(index) : null;
+          const label = row.title || row.videoId;
+          return <div key={row.videoId} role="listitem" data-removed={row.removed || undefined}
+            data-display-pos={draggableRow ? index : undefined}
+            draggable={draggableRow && !reordering}
+            onDragStart={draggableRow && !reordering ? event => drag.startNative(event, index, label) : undefined}
+            onDragEnd={draggableRow ? drag.cancel : undefined}
+            className={`${styles.row}${canReorder ? ' ' + styles.rowReorderable : ''}${draggableRow ? ' reorder-row' : ''}${draggableRow && drag.dragPos === index ? ' dragging' : ''}${dropSide ? ' drop-' + dropSide : ''}`}>
+            {canReorder && (draggableRow
+              ? <ReorderHandle className={styles.grip} aria-label={'Reorder ' + label} title="Drag or use arrow keys to reorder"
+                  disabled={reordering}
+                  onPointerDown={event => { if (!reordering) drag.startPointer(event, index, label); }}
+                  onMoveUp={index > 0 ? () => drag.move(index, index - 1) : undefined}
+                  onMoveDown={index + 1 < activeRows.length ? () => drag.move(index, index + 1) : undefined} />
+              : <span aria-hidden="true" />)}
+            <Image className={styles.thumb} src={thumbnail(row.videoId)} alt="" width={128} height={72} />
+            <div className={styles.video + ' reading-copy'}><a href={videoWatchUrl(row)} target="_blank" rel="noreferrer">{label} <ExternalLinkIcon /></a>
+              <span className={styles.meta}>
+                <span className="hint">{[row.creator, kindLabel(row)].filter(Boolean).join(' · ')}</span>
+                {row.removed ? <StatusPill tone="muted">{TEXT.removed}</StatusPill>
+                  : row.customized && <span title={TEXT.editedTitle}><StatusPill tone="edited">{TEXT.edited}</StatusPill></span>}
+              </span></div>
+            <div className={styles.rowActions}>
+              {draggableRow && (
+                <>
+                  <IconAction label={'Move ' + label + ' to top'} tip="Move to top" icon={ADMIN_ICON.top}
+                    disabled={reordering || index === 0} onClick={() => void reorderVideos(index, 0)} />
+                  <IconAction label={'Move ' + label + ' to bottom'} tip="Move to bottom" icon={ADMIN_ICON.bottom}
+                    disabled={reordering || index === activeRows.length - 1} onClick={() => void reorderVideos(index, activeRows.length - 1)} />
+                </>
+              )}
+              {row.customized && row.imported && (
+                <IconAction label={'Revert ' + label + ' to imported default'} tip="Revert to default" icon={ADMIN_ICON.restore}
+                  disabled={reordering} onClick={() => void revertRow(row)} />
+              )}
+              <IconAction edge label={(row.removed ? 'Restore ' : 'Edit ') + label} tip={row.removed ? 'Restore' : 'Edit'}
+                icon={row.removed ? ADMIN_ICON.restore : ADMIN_ICON.edit} onClick={() => setForm({ row })} />
+            </div>
+          </div>;
+        })}</div>}
+        {rows && matches.length === 0 && (hasFilters ? <p className="hint">{TEXT.noMatch}</p>
+          : <EmptyState title={TEXT.emptyTitle}>{TEXT.emptyBody}</EmptyState>)}
+        {!rows && !error && <>
+          <div className={styles.rows} aria-hidden="true">{Array.from({ length: 4 }, (_, i) => <div key={i} className={styles.row}>
+            <Skeleton width={128} height={72} /><Skeleton width="60%" height={18} /><span /></div>)}</div>
+          <p role="status" className="visually-hidden">{TEXT.loadingVideos}</p>
+        </>}
+        <LoadOnScroll shown={Math.min(limit, matches.length)} total={matches.length} onMore={() => setLimit(n => n + 30)} />
       </div>}
-      {rows && matches.length > 0 && <ul className={styles.rows}>{matches.slice(0, limit).map(row => <li key={row.videoId} data-removed={row.removed || undefined}>
-        <Image className={styles.thumb} src={thumbnail(row.videoId)} alt="" width={128} height={72} />
-        <div className={styles.video + ' reading-copy'}><a href={videoWatchUrl(row)} target="_blank" rel="noreferrer">{row.title || row.videoId} <ExternalLinkIcon /></a>
-          <span className={styles.meta}>
-            <span className="hint">{[row.creator, kindLabel(row)].filter(Boolean).join(' · ')}</span>
-            {row.removed ? <StatusPill tone="muted">{TEXT.removed}</StatusPill>
-              : row.customized && <span title={TEXT.editedTitle}><StatusPill tone="edited">{TEXT.edited}</StatusPill></span>}
-          </span></div>
-        <IconAction label={(row.removed ? 'Restore ' : 'Edit ') + (row.title || row.videoId)} tip={row.removed ? 'Restore' : 'Edit'}
-          icon={row.removed ? ADMIN_ICON.restore : ADMIN_ICON.edit} onClick={() => setForm({ row })} />
-      </li>)}</ul>}
-      {rows && matches.length === 0 && (search ? <p className="hint">{TEXT.noMatch}</p>
-        : <EmptyState title={TEXT.emptyTitle}>{TEXT.emptyBody}</EmptyState>)}
-      {!rows && !error && <>
-        <ul className={styles.rows} aria-hidden="true">{Array.from({ length: 4 }, (_, i) => <li key={i}>
-          <Skeleton width={128} height={72} /><Skeleton width="60%" height={18} /><span /></li>)}</ul>
-        <p role="status" className="visually-hidden">{TEXT.loadingVideos}</p>
-      </>}
-      <LoadOnScroll shown={Math.min(limit, matches.length)} total={matches.length} onMore={() => setLimit(n => n + 30)} />
-    </div>}
-    {!selected && !error && <p className="hint">{targets.length ? TEXT.choose : TEXT.loadingPlacements}</p>}
-    {form && selected && <VideoForm source={selected} targets={targets} row={form.row} faces={faces} onClose={() => setForm(null)}
-      onReload={() => { setForm(null); setRefresh(n => n + 1); }}
-      onSaved={(target, notice, pending) => {
-        setForm(null); select(target); setPickerVersion(n => n + 1); setRefresh(n => n + 1);
-        // The server answered: say it where the editor is looking and keep it behind the bell.
-        setAnnounced(pending ? notice + ' ' + TEXT.pending : notice);
-        notify({ tone: pending ? 'info' : 'success', title: notice.replace(/\.$/, ''), detail: pending ? target.label + ' · ' + TEXT.pending : target.label });
-      }} />}
+      {!selected && !error && <p className="hint">{targets.length ? TEXT.choose : TEXT.loadingPlacements}</p>}
+      {drag.feedback}
+      {form && selected && <VideoForm source={selected} targets={targets} row={form.row} faces={faces} onClose={() => setForm(null)}
+        onReload={() => { setForm(null); setRefresh(n => n + 1); }}
+        onSaved={(target, notice, pending) => {
+          setForm(null); select(target); setPickerVersion(n => n + 1); setRefresh(n => n + 1);
+          // The server answered: say it where the editor is looking and keep it behind the bell.
+          setAnnounced(pending ? notice + ' ' + TEXT.pending : notice);
+          notify({ tone: pending ? 'info' : 'success', title: notice.replace(/\.$/, ''), detail: pending ? target.label + ' · ' + TEXT.pending : target.label });
+        }} />}
+    </>}
   </section>;
 }

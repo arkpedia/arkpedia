@@ -4,10 +4,12 @@ import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import { enrichWithLiveStatus, YouTubeVideo } from '@/lib/music/youtube';
 import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
-import { youtubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
+import { resolvedYouTubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
 import { filterArknightsVideos } from '@/lib/music/contentFilter';
 import { CommunityEyebrow, VideoCard } from '@/components/community/StreamCards';
 import PageHeader from '@/components/ui/PageHeader';
+import { WORLD_TEXT } from '@/components/world/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
   liveNow: YouTubeVideo[];
@@ -15,19 +17,20 @@ interface Props {
 }
 
 export default function YouTubeLivePage({ liveNow, hasYouTubeApiKey }: Props) {
+  const t = useSiteText(WORLD_TEXT);
   return (
     <>
-      <PageMeta title="Live on YouTube" description="Arknights streams live on YouTube right now." path="/community/youtube-live" />
+      <PageMeta title={t('youtubeLive.title')} description={t('youtubeLive.description')} path="/community/youtube-live" />
 
-      <PageHeader eyebrow={<CommunityEyebrow />} title="Live on YouTube"
-        sub={hasYouTubeApiKey ? `${liveNow.length} channels live right now.` : 'Arknights livestreams from the community.'} />
+      <PageHeader eyebrow={<CommunityEyebrow />} title={t('youtubeLive.heading')}
+        sub={hasYouTubeApiKey ? t('youtubeLive.live', { count: liveNow.length }) : t('youtubeLive.fallback')} />
 
       <main>
         {liveNow.length === 0 ? (
           <div className="waiting-box">
-            <h2>{hasYouTubeApiKey ? 'No channels live right now' : 'Live feed unavailable'}</h2>
-            {!hasYouTubeApiKey && <p className="hint">We can’t check who is live at the moment.</p>}
-            <Link href="/world/videos" className="ghost">Browse community videos</Link>
+            <h2>{t(hasYouTubeApiKey ? 'youtubeLive.none' : 'live.unavailable')}</h2>
+            {!hasYouTubeApiKey && <p className="hint">{t('live.unavailableNote')}</p>}
+            <Link href="/world/videos" className="ghost">{t('youtubeLive.browse')}</Link>
           </div>
         ) : (
           <div className="video-grid">
@@ -42,7 +45,7 @@ export default function YouTubeLivePage({ liveNow, hasYouTubeApiKey }: Props) {
 }
 
 export const getStaticProps: GetStaticProps<Props> = async (context) => {
-  const rawVideos = await getLatestVideos(await youtubeChannels(), VIDEOS_PER_CHANNEL, context);
+  const rawVideos = await getLatestVideos(await resolvedYouTubeChannels(), VIDEOS_PER_CHANNEL, context);
   const youtubeApiKey = process.env.YOUTUBE_API_KEY;
   const enriched = await enrichWithLiveStatus(rawVideos, youtubeApiKey);
   const liveNow = filterArknightsVideos(enriched.filter((v) => v.liveStatus === 'live'));

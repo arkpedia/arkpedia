@@ -8,6 +8,8 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import { getSkinArtworkOriginal } from '@/lib/assets/skinArtwork';
 import { animationButtons } from '@/lib/skins/dynamicArt';
 import type { DynamicArtworkStatus } from './DynamicArtwork';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SKINS_TEXT } from './strings';
 
 /* The animated artwork and the Spine runtime it draws with load only when the reader presses
    Animated: this file's chunk, then the runtime's, then the model (scripts/tests/test-dynamic-art.ts). */
@@ -29,11 +31,11 @@ interface Props {
   onClose: () => void;
 }
 
-const VIEW_OPTIONS = [
-  { value: 'still', label: 'Still' },
-  { value: 'animated', label: 'Animated' },
-] as const;
-type View = typeof VIEW_OPTIONS[number]['value'];
+const VIEWS = ['still', 'animated'] as const;
+type View = typeof VIEWS[number];
+/** The animations the game names, worded on the layer; the rest keep their own names. */
+const NAMED_ANIMATIONS = ['Start', 'Idle', 'Interact', 'Special'] as const;
+const isNamedAnimation = (name: string): name is typeof NAMED_ANIMATIONS[number] => (NAMED_ANIMATIONS as readonly string[]).includes(name);
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 5;
@@ -48,7 +50,8 @@ function writeSound(on: boolean) {
   try { window.localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch { /* not remembered */ }
 }
 
-export default function SkinZoomOverlay({ image, name, dynamic: original, alternate = null, details, voiceOperator, closeLabel = 'Close', onPrev, onNext, positionLabel, onClose }: Props) {
+export default function SkinZoomOverlay({ image, name, dynamic: original, alternate = null, details, voiceOperator, closeLabel, onPrev, onNext, positionLabel, onClose }: Props) {
+  const t = useSiteText(SKINS_TEXT);
   const [variant, setVariant] = useState('original');
   const model = variant === 'alternate' && alternate ? alternate : original;
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -232,6 +235,11 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   // still picture and says so on the row the animation buttons take.
   const [view, setView] = useState<View>('still');
   const [status, setStatus] = useState<DynamicArtworkStatus | null>(null);
+  const animationLabel = (button: { name: string; label: string }) => {
+    if (isNamedAnimation(button.name)) return t(`animation.${button.name}`);
+    const dialogue = status?.kind === 'ready' ? status.dialogues[button.name] : undefined;
+    return dialogue === undefined ? button.label : t('animation.dialogue', { number: dialogue });
+  };
   const [playing, setPlaying] = useState<string | null>(null);
   const [request, setRequest] = useState<{ name: string; id: number } | null>(null);
 
@@ -277,7 +285,7 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
   const transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
 
   return (
-    <div className="skin-zoom-overlay" ref={dialogRef} role="dialog" aria-modal="true" aria-label={`${name} artwork`}
+    <div className="skin-zoom-overlay" ref={dialogRef} role="dialog" aria-modal="true" aria-label={t('zoom.label', { name })}
       onKeyDown={event => {
         if (event.key !== 'Tab') return;
         const buttons = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), [tabindex="0"]') ?? []).filter(element => element.getClientRects().length);
@@ -328,54 +336,54 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
       {model !== null && (
         <div className="skin-zoom-animations" aria-live="polite">
           {ready && status?.kind === 'ready' ? (<>
-            {status.animations.length > 6 ? <StyledSelect className="scrim-control" label="Animation" value={playing ?? ''}
-              options={animationButtons(status.animations, status.labels).map(button => ({value:button.name,label:button.label}))}
-              onChange={name => setRequest(last => ({name,id:(last?.id ?? 0) + 1}))} /> : <div role="group" aria-label="Animation" className="seg-control">
+            {status.animations.length > 6 ? <StyledSelect className="scrim-control" label={t('zoom.animation')} value={playing ?? ''}
+              options={animationButtons(status.animations, status.labels).map(button => ({value:button.name,label:animationLabel(button)}))}
+              onChange={name => setRequest(last => ({name,id:(last?.id ?? 0) + 1}))} /> : <div role="group" aria-label={t('zoom.animation')} className="seg-control">
               {animationButtons(status.animations, status.labels).map((button) => (
                 <button key={button.name} type="button" className="filter-chip" aria-pressed={playing === button.name}
                   onClick={() => setRequest((last) => ({ name: button.name, id: (last?.id ?? 0) + 1 }))}>
-                  {button.label}
+                  {animationLabel(button)}
                 </button>
               ))}
             </div>}
-            {status.voiceLanguages.length > 0 && <StyledSelect className="scrim-control" label="Voice language" value={status.voiceLanguage ?? ''}
+            {status.voiceLanguages.length > 0 && <StyledSelect className="scrim-control" label={t('zoom.voiceLanguage')} value={status.voiceLanguage ?? ''}
               options={status.voiceLanguages} onChange={setVoiceLanguage}
-              renderValue={option => <>Voice: {option.label}</>} />}
+              renderValue={option => <>{t('zoom.voice', { language: option.label })}</>} />}
             {/* Soundtracks and authored voice actions share the sound preference. */}
             {status.sound && (
               <>
               <button type="button" className="filter-chip" aria-pressed={sound} onClick={toggleSound}>
-                Sound
+                {t('zoom.sound')}
               </button>
-              <label className="skin-zoom-volume"><span className="visually-hidden">Animation volume</span>
+              <label className="skin-zoom-volume"><span className="visually-hidden">{t('zoom.volume')}</span>
                 <VolumeIcon muted={volume === 0} size={16} />
-                <input type="range" min="0" max="100" step="1" value={Math.round(volume * 100)} aria-label="Animation volume" aria-valuetext={`${Math.round(volume * 100)}%`}
+                <input type="range" min="0" max="100" step="1" value={Math.round(volume * 100)} aria-label={t('zoom.volume')} aria-valuetext={`${Math.round(volume * 100)}%`}
                   {...volumeFeedback.events} onChange={event => changeVolume(Number(event.target.value) / 100)} />
               </label>
               {volumeFeedback.output}
               </>
             )}
           </>) : animated ? (
-            <span className="skin-zoom-status">Loading the animated art…</span>
+            <span className="skin-zoom-status">{t('zoom.loading')}</span>
           ) : status?.kind === 'error' ? (
-            <span className="skin-zoom-status">{status.message}</span>
+            <span className="skin-zoom-status">{status.reason === 'webgl' ? t('zoom.noWebgl') : t('zoom.loadFailed')}</span>
           ) : null}
         </div>
       )}
 
-      {details && <details className="skin-zoom-details"><summary>Outfit details</summary>{details}</details>}
-      {alternate && <div className="skin-zoom-versions" aria-hidden={view !== 'animated'} style={{ visibility: view === 'animated' ? 'visible' : 'hidden' }}><SegmentedControl label="Illustration version" value={variant}
-          options={[{ value: 'original', label: 'Version 1', disabled: view !== 'animated' }, { value: 'alternate', label: 'Version 2', disabled: view !== 'animated' }]}
+      {details && <details className="skin-zoom-details"><summary>{t('zoom.details')}</summary>{details}</details>}
+      {alternate && <div className="skin-zoom-versions" aria-hidden={view !== 'animated'} style={{ visibility: view === 'animated' ? 'visible' : 'hidden' }}><SegmentedControl label={t('zoom.version')} value={variant}
+          options={[{ value: 'original', label: t('zoom.version1'), disabled: view !== 'animated' }, { value: 'alternate', label: t('zoom.version2'), disabled: view !== 'animated' }]}
           onChange={next => { setVariant(next); setStatus(null); setPlaying(null); setRequest(null); }} /></div>}
       <div className="skin-zoom-controls">
         {positionLabel && <span className="skin-zoom-position" aria-live="polite">{positionLabel}</span>}
-        {model !== null && <SegmentedControl label="Artwork" options={VIEW_OPTIONS} value={view} onChange={pickView} />}
+        {model !== null && <SegmentedControl label={t('zoom.artwork')} options={VIEWS.map(value => ({ value, label: t(`zoom.${value}`) }))} value={view} onChange={pickView} />}
         {onPrev && (
           <button
             type="button"
             className="btn-bare skin-zoom-nav skin-zoom-prev"
             onClick={(e) => { e.stopPropagation(); handlePrev(); }}
-            aria-label="Previous skin"
+            aria-label={t('detail.previous')}
           >
             <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
@@ -385,17 +393,17 @@ export default function SkinZoomOverlay({ image, name, dynamic: original, altern
             type="button"
             className="btn-bare skin-zoom-nav skin-zoom-next"
             onClick={(e) => { e.stopPropagation(); handleNext(); }}
-            aria-label="Next skin"
+            aria-label={t('detail.next')}
           >
             <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
           </button>
         )}
         <div className="skin-zoom-actions">
           <button type="button" className="ghost" onClick={reset} disabled={scale === MIN_SCALE}>
-            Reset
+            {t('zoom.reset')}
           </button>
           <button ref={closeRef} type="button" className="primary" onClick={onClose}>
-            {closeLabel}
+            {closeLabel ?? t('zoom.close')}
           </button>
         </div>
       </div>

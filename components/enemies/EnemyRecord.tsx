@@ -3,6 +3,8 @@ import { useContentUrl } from '@/lib/content/context';
 import EnemyDetailPanel, { type EnemyDetailData } from '@/components/enemies/EnemyDetailPanel';
 import RecordDialog from '@/components/ui/RecordDialog';
 import { fetchAsset } from '@/lib/assets/assetRetry';
+import { ENEMIES_TEXT } from '@/components/enemies/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /**
  * The enemy handbook's own record, over the page it was opened from: a Stronghold
@@ -29,6 +31,7 @@ export default function EnemyRecord({ slug, name, intro, fieldedLevel = null, on
   const contentUrl = useContentUrl();
   const [detail, setDetail] = useState<EnemyDetailData | null>(null);
   const [failed, setFailed] = useState(false);
+  const t = useSiteText(ENEMIES_TEXT);
   useEffect(() => {
     if (!slug) return;
     let live = true;
@@ -47,10 +50,10 @@ export default function EnemyRecord({ slug, name, intro, fieldedLevel = null, on
           and there is no reason to make them wait on a network round trip. */}
       {intro}
       {!slug
-        ? <p className="hint record-dialog-wait">The enemy handbook has no record of {name}.</p>
+        ? <p className="hint record-dialog-wait">{t('record.none', { name })}</p>
         : detail
           ? <EnemyDetailPanel key={detail.enemy.slug} {...detail} fieldedLevel={fieldedLevel} />
-          : <p className="hint record-dialog-wait">{failed ? `${name} could not be loaded.` : 'Loading...'}</p>}
+          : <p className="hint record-dialog-wait">{failed ? t('record.failed', { name }) : t('record.loading')}</p>}
     </RecordDialog>
   );
 }

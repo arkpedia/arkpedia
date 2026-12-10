@@ -20,6 +20,9 @@ import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import s from '@/styles/obtain-method/ObtainMethod.module.css';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { OPERATOR_TEXT } from '@/components/operators/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
   operators: RosterOperator[];
@@ -32,25 +35,28 @@ interface Props {
 
 type MainSection = 'limited' | 'standard' | 'kernel' | 'recruitment' | 'welfare';
 
-const MAIN_SECTIONS: { key: MainSection; label: string; note: string }[] = [
-  { key: 'limited', label: 'Limited Headhunting', note: 'Sorted newest first · rerun timing based on server calendar' },
-  { key: 'standard', label: 'Standard Headhunting', note: 'Sorted by rarity, then release date' },
-  { key: 'kernel', label: 'Kernel Headhunting', note: 'Sorted by rarity, then release date' },
-  { key: 'recruitment', label: 'Pure Recruitment', note: 'Obtainable exclusively through Recruitment' },
-  { key: 'welfare', label: 'Welfare', note: 'Free operators from events, Record Restoration, and stores' },
-];
+/** Each section's label is OPERATOR_TEXT obtainPage.<key>, its note obtainPage.note.<key>. */
+const MAIN_SECTIONS: MainSection[] = ['limited', 'standard', 'kernel', 'recruitment', 'welfare'];
+/** The welfare sources the roster filter words too (pages/operators/index.tsx); one the
+ *  catalogue does not know is shown as its label. */
+const WELFARE_KEYS: Record<string, keyof typeof OPERATOR_TEXT.messages> = {
+  'Record Restore': 'welfare.record-restore', 'IS, RA, Main Story': 'welfare.modes-story', 'Credit Shop': 'welfare.credit-shop',
+  'Purchase Certificates': 'welfare.purchase-certificates', 'Gold/Blue Certs': 'welfare.gold-blue-certs',
+  'April Fools / Anniversary': 'welfare.april-fools-anniversary', 'Limited': 'welfare.limited',
+};
 
 function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }) {
   const tier = op.rarity ? rarityLevel(op.rarity) : null;
+  const officialNames = useOfficialRecordNames();
   return (
     <Link prefetch={false}
       href={operatorHref(op.name, null)}
       className="card roster-card rise-in"
     >
       <div className={tier ? `avatar tier-${tier}` : 'avatar'}>
-        <Image src={getOperatorIconPath(op)} alt={op.name} fill sizes="160px" />
+        <Image src={getOperatorIconPath(op)} alt={officialNames.operatorName(op.name)} fill sizes="160px" />
       </div>
-      <p className="op-name">{op.name}</p>
+      <p className="op-name">{officialNames.operatorName(op.name)}</p>
       {/* One flex item, not two: .roster-class-branch is a wrapping flex row, and with
           the rarity and the note as siblings the note wrapped onto a line of its own
           that began with the dash. Each dash is glued to the word before it with a
@@ -68,11 +74,12 @@ function OperatorCard({ op, note }: { op: RosterOperator; note?: string | null }
 
 /** Shows every matching operator at once -- no pagination. */
 function OperatorGrid({ operators, getNote, query, onClearSearch }: { operators: RosterOperator[]; getNote?: (op: RosterOperator) => string | null; query: string; onClearSearch: () => void }) {
+  const text = useSiteText(OPERATOR_TEXT);
   if (operators.length === 0) {
     return (
       <div className={`panel ${s.emptyState}`}>
-        <p>{query ? `No operators matching “${query}” in this category.` : 'No operators match this category.'}</p>
-        {query && <button type="button" className="ghost btn-sm" onClick={onClearSearch}>Clear search</button>}
+        <p>{query ? text('obtainPage.noneQuery', { query }) : text('obtainPage.none')}</p>
+        {query && <button type="button" className="ghost btn-sm" onClick={onClearSearch}>{text('obtainPage.clearSearch')}</button>}
       </div>
     );
   }
@@ -94,6 +101,7 @@ function releaseDateValue(op: RosterOperator): number {
 // worked out by lib/gacha/limitedRerunNotes.ts from `now`, in the server's calendar.
 
 export default function ObtainMethodPage({ operators, limitedBannerInfo, celebrationBannerDates, now }: Props) {
+  const text = useSiteText(OPERATOR_TEXT);
   const [activeSection, setActiveSection] = useState<MainSection>('limited');
   const [limitedSubType, setLimitedSubType] = useState<LimitedBannerType | 'all'>('all');
   const [welfareSubType, setWelfareSubType] = useState<string>('all');
@@ -144,7 +152,6 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
     return byCategory.welfare.filter((op) => welfareMatches(welfareSourceOf(op.howToObtain) ?? undefined, welfareSubType));
   }, [byCategory.welfare, welfareSubType]);
 
-  const sectionMeta = MAIN_SECTIONS.find((sec) => sec.key === activeSection) ?? MAIN_SECTIONS[0];
   const baseList = activeSection === 'limited'
     ? limitedList
     : activeSection === 'standard'
@@ -162,8 +169,8 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
   }, [baseList, trimmedQuery]);
 
   const countLabel = trimmedQuery
-    ? `${visibleList.length} of ${baseList.length} ${baseList.length === 1 ? 'operator' : 'operators'}`
-    : `${baseList.length} ${baseList.length === 1 ? 'operator' : 'operators'}`;
+    ? text('obtainPage.countFiltered', { shown: visibleList.length, count: baseList.length })
+    : text('obtainPage.count', { count: baseList.length });
 
   const getNote = activeSection === 'limited'
     ? (op: RosterOperator) => limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)
@@ -173,15 +180,15 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
 
   return (
     <>
-      <PageMeta title="Obtain Method" description="How each Arknights operator is obtained: headhunting, recruitment, events, the store or welfare." path="/obtain-method" />
+      <PageMeta title={text('obtainPage.title')} description={text('obtainPage.description')} path="/obtain-method" />
 
       {/* Outside <main>, like every page header: nested inside it, the title started
           24px right of the grid it heads. The way back to the roster is the eyebrow's
           crumb rather than a separate button. */}
       <PageHeader
-        eyebrow="Rhodes Island // Obtain method"
-        title="Obtain Method"
-        sub="Every operator, grouped by how they're actually obtained."
+        eyebrow={text('obtainPage.eyebrow')}
+        title={text('obtainPage.heading')}
+        sub={text('obtainPage.sub')}
       />
 
       <main>
@@ -189,15 +196,15 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
           <div className={`panel ${s.controlDeck}`}>
             <div className={s.primaryRow}>
               <SegmentedControl<MainSection>
-                label="How they are obtained"
+                label={text('obtainPage.sections')}
                 value={activeSection}
                 onChange={(next) => { switchHold.capture(); setActiveSection(next); }}
-                options={MAIN_SECTIONS.map((sec) => ({ value: sec.key, label: sec.label }))}
+                options={MAIN_SECTIONS.map((key) => ({ value: key, label: text(`obtainPage.${key}`) }))}
               />
               <SearchInput
                 className={s.searchField}
-                label="Filter operators by name"
-                placeholder="Filter by operator name…"
+                label={text('obtainPage.filterLabel')}
+                placeholder={text('obtainPage.filterPlaceholder')}
                 value={query}
                 onChange={setQuery}
               />
@@ -205,24 +212,24 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
 
             {activeSection === 'limited' && (
               <div className={s.subfilterRow}>
-                <span className={s.subfilterLabel}>Banner type</span>
+                <span className={s.subfilterLabel}>{text('obtainPage.bannerType')}</span>
                 <SegmentedControl<LimitedBannerType | 'all'>
-                  label="Limited banner type"
+                  label={text('obtainPage.limitedType')}
                   value={limitedSubType}
                   onChange={(next) => { switchHold.capture(); setLimitedSubType(next); }}
-                  options={[{ value: 'all', label: 'All' }, ...LIMITED_SUBTYPES.map((t) => ({ value: t, label: t }))]}
+                  options={[{ value: 'all', label: text('obtainPage.all') }, ...LIMITED_SUBTYPES.map((t) => ({ value: t, label: text(`limited.${t}`) }))]}
                 />
               </div>
             )}
 
             {activeSection === 'welfare' && (
               <div className={s.subfilterRow}>
-                <span className={s.subfilterLabel}>Source</span>
+                <span className={s.subfilterLabel}>{text('obtainPage.source')}</span>
                 <SegmentedControl<string>
-                  label="Welfare source"
+                  label={text('obtainPage.welfareSource')}
                   value={welfareSubType}
                   onChange={(next) => { switchHold.capture(); setWelfareSubType(next); }}
-                  options={[{ value: 'all', label: 'All' }, ...WELFARE_SUBTYPES.map((w) => ({ value: w.label, label: w.label }))]}
+                  options={[{ value: 'all', label: text('obtainPage.all') }, ...WELFARE_SUBTYPES.map((w) => ({ value: w.label, label: WELFARE_KEYS[w.label] ? text(WELFARE_KEYS[w.label]) : w.label }))]}
                 />
               </div>
             )}
@@ -230,7 +237,7 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
 
           <div className={s.metaBar}>
             <p className={s.resultCount} aria-live="polite">{countLabel}</p>
-            <p className={s.categoryNote}>{sectionMeta.note}</p>
+            <p className={s.categoryNote}>{text(`obtainPage.note.${activeSection}`)}</p>
           </div>
 
           <div ref={switchHold.ref} style={switchHold.style}>

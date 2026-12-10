@@ -74,6 +74,13 @@ test('long menus stay reachable in a short window and close before header utilit
   await page.getByRole('button', { name: /Switch to (light|dark) mode/ }).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('checkbox', { name: 'Use original visualizer waves' })).toBeFocused();
+  // The game server's three choices close the menu's tab order.
+  const servers = page.getByRole('region', { name: 'Settings', exact: true }).getByRole('group', { name: 'Game server' }).getByRole('button');
+  await expect(servers).toHaveText(['Global', 'Japan', 'Korea']);
+  for (const index of [0, 1, 2]) {
+    await page.keyboard.press('Tab');
+    await expect(servers.nth(index)).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(page.locator('.site-nav .site-nav-clock button')).toBeFocused();
   await page.keyboard.press('Tab');

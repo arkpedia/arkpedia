@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { getClassIconPath } from '@/lib/operators/classBranchIcons';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { STAGES_TEXT } from './strings';
 
 /**
  * The squad bar the game puts under a battle, for putting an operator on a tile and
@@ -87,6 +89,7 @@ export default function StageDeployBar({
   onClear: () => void;
   onDragStart: (op: DeployOperator, x: number, y: number) => void;
 }) {
+  const t = useSiteText(STAGES_TEXT);
   const [query, setQuery] = useState('');
   const hasTeam = Boolean(teamOperators && teamOperators.size > 0);
   const [scope, setScope] = useState<'team' | 'all'>('team');
@@ -105,12 +108,12 @@ export default function StageDeployBar({
         {hasTeam && teamOperators && (
           <SegmentedControl<'team' | 'all'>
             className="stage-deploy-elite"
-            label="Deploy pool"
+            label={t('deploy.pool')}
             value={effectiveScope}
             onChange={setScope}
             options={[
-              { value: 'team', label: `Team (${teamOperators.size})` },
-              { value: 'all', label: 'All' },
+              { value: 'team', label: t('deploy.team', { count: teamOperators.size }) },
+              { value: 'all', label: t('deploy.all') },
             ]}
           />
         )}
@@ -118,7 +121,7 @@ export default function StageDeployBar({
         {effectiveScope === 'all' && (
           <SegmentedControl
             className="stage-deploy-elite"
-            label="Promotion"
+            label={t('deploy.promotion')}
             value={elite}
             onChange={onElite}
             options={ELITE_LABELS.map((label, i) => ({ value: i, label }))}
@@ -126,19 +129,19 @@ export default function StageDeployBar({
         )}
         <SearchInput
           className="stage-deploy-search"
-          label="Search operators"
-          placeholder="Search operator or class"
+          label={t('deploy.search')}
+          placeholder={t('deploy.searchPlaceholder')}
           value={query}
           onChange={setQuery}
         />
         <span className={`stage-deploy-status${armed ? ' live' : ''}`}>
           {armed
-            ? `Click a highlighted tile to deploy ${armed.name}`
+            ? t('deploy.armed', { name: armed.name })
             : effectiveScope === 'team'
-              ? 'Team builds & contract DP · drag or click to deploy'
+              ? t('deploy.teamHint')
               : data
-                ? `${shown.length} ${shown.length === 1 ? 'operator' : 'operators'} · drag or click to deploy`
-                : 'Loading operators...'}
+                ? t('deploy.count', { count: shown.length })
+                : t('deploy.loading')}
         </span>
         {placedCount > 0 && (
           <button
@@ -146,14 +149,14 @@ export default function StageDeployBar({
             className="ghost btn-sm stage-deploy-clear"
             onClick={onClear}
           >
-            Clear {placedCount}
+            {t('deploy.clear', { count: placedCount })}
           </button>
         )}
       </div>
       {/* Full-width portrait strip; scrolls horizontally only when operators overflow. */}
-      <div className="stage-deploy-row sidescroll" role="group" aria-label="Operators">
-        {!data && <span className="stage-deploy-note">loading operators...</span>}
-        {data && !shown.length && <span className="stage-deploy-note">no operator matches that</span>}
+      <div className="stage-deploy-row sidescroll" role="group" aria-label={t('deploy.operators')}>
+        {!data && <span className="stage-deploy-note">{t('deploy.loadingNote')}</span>}
+        {data && !shown.length && <span className="stage-deploy-note">{t('deploy.noMatch')}</span>}
         {shown.map((op) => {
           const override = teamOperators?.get(op.name);
           const opElite = override ? override.elite : elite;
@@ -194,6 +197,7 @@ function OperatorTile({
   onArm: () => void;
   onDragStart: (op: DeployOperator, x: number, y: number) => void;
 }) {
+  const t = useSiteText(STAGES_TEXT);
   const phase = phaseAt(op, elite);
   const cost = costOverride ?? phase.cost;
   const classIcon = getClassIconPath(op.cls);
@@ -212,7 +216,7 @@ function OperatorTile({
         onDragStart(op, e.clientX, e.clientY);
       }}
       onClick={onArm}
-      title={`${op.name} -- ${op.cls}, ${cost} DP at ${ELITE_LABELS[Math.min(elite, op.phases.length - 1)]}${short ? ' (not enough DP)' : ''}`}
+      title={t(short ? 'deploy.tileShort' : 'deploy.tile', { name: op.name, class: op.cls, cost: String(cost), elite: ELITE_LABELS[Math.min(elite, op.phases.length - 1)] })}
     >
       {/* unoptimized: these names carry apostrophes and diacritics the image optimizer
           rejects outright, and a 44px thumbnail of an already-webp 14 kB file has

@@ -1,10 +1,14 @@
 import type { PublicPoll } from '@/lib/polls/settings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { withNodes } from '@/lib/i18n/messageNodes';
+import { POLLS_TEXT } from './strings';
 
 export default function PollTiming({poll}: {poll: PublicPoll}) {
+  const text = useSiteText(POLLS_TEXT);
   if (poll.closesAt === null) return null;
   const date = new Date(poll.closesAt);
-  return <p className="hint">{poll.open ? 'Voting closes' : 'Voting closed'}{' '}
-    <time dateTime={date.toISOString()}>{date.toLocaleString(undefined, {year:'numeric', month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short'})}</time>.
-    {poll.resultsAfterClose && <><br/>Results will appear after voting closes.</>}
+  const time = <time dateTime={date.toISOString()}>{date.toLocaleString(undefined, {year:'numeric', month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short'})}</time>;
+  return <p className="hint">{withNodes(params => text(poll.open ? 'timing.closes' : 'timing.closed', params), { time })}
+    {poll.resultsAfterClose && <><br/>{text('timing.resultsAfter')}</>}
   </p>;
 }

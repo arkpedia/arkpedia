@@ -1,19 +1,27 @@
 import type {PollBanner,PullPollResults} from '@/lib/polls/pull-poll';
 import {pollPercent,resultChoices,type PollResultChoice} from '@/lib/polls/pull-poll-share';
 
+/** The words the result images draw, in the reader's language (POLLS_TEXT `image.*`, `choice.*`). */
+export interface ResultImageWords {
+  answers:(count:number)=>string; choice:(choice:PollResultChoice)=>string; operator:(name:string)=>string;
+  wantCopy:string; noAnswers:string; title:string; results:string;
+}
+
+/** Each answered banner's share of every answer, and each featured operator's share wanting a
+ *  copy (`value` null where nobody answered for them). */
 export function resultImageRows(banners:PollBanner[],results:PullPollResults,detailed:boolean,includeOffBanner:boolean){
   const rows=new Map(results.banners.map(row=>[row.id,row]));
   return banners.flatMap(banner=>{
     const row=rows.get(banner.id);
     if(!row?.answers)return [];
-    const split=resultChoices(row).map(({choice,count,label})=>({
-      choice,label,fraction:count/row.answers,value:pollPercent(count,row.answers)+'%',
+    const split=resultChoices(row).map(({choice,count})=>({
+      choice,fraction:count/row.answers,value:pollPercent(count,row.answers)+'%',
     }));
     const operators=detailed?banner.operators.filter(name=>includeOffBanner||!banner.returningOperators?.includes(name)).map(name=>{
       const op=results.operators.find(entry=>entry.banner===banner.id&&entry.name===name);
-      return {name,value:op?.answers?pollPercent(op.want,op.answers)+'%':'No answers'};
+      return {name,value:op?.answers?pollPercent(op.want,op.answers)+'%':null};
     }):[];
-    return [{banner,answers:row.answers.toLocaleString('en-US')+(row.answers===1?' answer':' answers'),split,operators}];
+    return [{banner,answers:row.answers,split,operators}];
   });
 }
 
@@ -23,25 +31,25 @@ type ResultColors=Record<PollResultChoice,string>&{text:string;dim:string};
 export const resultPanelHeight=(row:ImageRow)=>200+(row.operators.length?45+row.operators.length*57:0);
 
 export function drawResultPanel(c:CanvasRenderingContext2D,row:ImageRow,title:string,top:number,height:number,
-  colors:ResultColors,label:(value:string,x:number,y:number,font:string,color:string,width?:number)=>void,drawPortrait:DrawPortrait){
+  colors:ResultColors,label:(value:string,x:number,y:number,font:string,color:string,width?:number)=>void,drawPortrait:DrawPortrait,words:ResultImageWords){
   const x=626,width=548;
   const y=top+(height-resultPanelHeight(row))/2;
   label(title,x,y+44,'700 36px Rajdhani',colors.text,width);
-  label(row.answers,x,y+75,'21px "JetBrains Mono"',colors.dim);
+  label(words.answers(row.answers),x,y+75,'21px "JetBrains Mono"',colors.dim);
   let barX=x;
-  row.split.forEach(({choice,label:choiceLabel,value,fraction},i)=>{
+  row.split.forEach(({choice,value,fraction},i)=>{
     const slot=x+i*width/row.split.length;
-    label(choiceLabel,slot,y+126,'600 26px Rajdhani',colors[choice]);
+    label(words.choice(choice),slot,y+126,'600 26px Rajdhani',colors[choice]);
     label(value,slot,y+164,'700 38px Rajdhani',colors.text);
     c.fillStyle=colors[choice];c.fillRect(barX,y+180,width*fraction,10);barX+=width*fraction;
   });
   if(!row.operators.length)return;
-  label('Want a copy',x,y+229,'600 24px Rajdhani',colors.dim);
+  label(words.wantCopy,x,y+229,'600 24px Rajdhani',colors.dim);
   row.operators.forEach(({name,value},i)=>{
     const baseline=y+278+i*57;
     drawPortrait(name,x,baseline-34,46);
-    label(name,x+58,baseline,'600 28px Rajdhani',colors.text,width-58-(value==='No answers'?161:88));
-    c.save();c.textAlign='right';label(value,x+width,baseline,'24px "JetBrains Mono"',value==='No answers'?colors.dim:colors.pull);c.restore();
+    label(words.operator(name),x+58,baseline,'600 28px Rajdhani',colors.text,width-58-(value===null?161:88));
+    c.save();c.textAlign='right';label(value??words.noAnswers,x+width,baseline,'24px "JetBrains Mono"',value===null?colors.dim:colors.pull);c.restore();
   });
 }
 
@@ -53,15 +61,15 @@ export function socialResultCards(rows:ImageRow[]){
 }
 
 export function drawSocialResult(c:CanvasRenderingContext2D,row:ImageRow,title:string,art:HTMLImageElement|undefined,
-  position:string,colors:ResultColors&{bg:string;panel:string},drawPortrait:DrawPortrait){
+  position:string,colors:ResultColors&{bg:string;panel:string},drawPortrait:DrawPortrait,words:ResultImageWords){
   const side=1080,inset=50,usable=side-inset*2;
   function text(value:string,x:number,y:number,size:number,color:string,mono=false,maxWidth=usable){
     c.font=mono?`500 ${size}px "JetBrains Mono"`:`700 ${size}px Rajdhani`;
     c.fillStyle=color;c.fillText(value,x,y,maxWidth);
   }
   c.fillStyle=colors.bg;c.fillRect(0,0,side,side);
-  text('PULL OR SKIP',inset,82,66,colors.text);
-  c.save();c.textAlign='right';text('COMMUNITY RESULTS',side-inset,76,31,colors.pull,true);c.restore();
+  text(words.title,inset,82,66,colors.text);
+  c.save();c.textAlign='right';text(words.results,side-inset,76,31,colors.pull,true);c.restore();
   const artTop=111,artHeight=row.operators.length?Math.min(319,442-row.operators.length*54):470;
   c.fillStyle=colors.panel;c.fillRect(0,artTop,side,artHeight);
   if(art){
@@ -73,21 +81,21 @@ export function drawSocialResult(c:CanvasRenderingContext2D,row:ImageRow,title:s
   }
   const y=artTop+artHeight;
   text(title,inset,y+73,64,colors.text);
-  text(row.answers,inset,y+119,36,colors.dim,true);
+  text(words.answers(row.answers),inset,y+119,36,colors.dim,true);
   let barX=inset;
-  row.split.forEach(({choice,label,value,fraction},index)=>{
+  row.split.forEach(({choice,value,fraction},index)=>{
     const x=inset+index*usable/row.split.length;
-    text(label,x,y+189,44,colors[choice]);
+    text(words.choice(choice),x,y+189,44,colors[choice]);
     text(value,x,y+277,90,colors.text);
     c.fillStyle=colors[choice];c.fillRect(barX,y+301,usable*fraction,18);barX+=usable*fraction;
   });
   if(row.operators.length){
-    text('Want a copy',inset,y+375,38,colors.dim);
+    text(words.wantCopy,inset,y+375,38,colors.dim);
     row.operators.forEach(({name,value},i)=>{
       const baseline=y+435+i*68;
       drawPortrait(name,inset,baseline-45,58);
-      text(name,inset+74,baseline,40,colors.text,false,usable-322);
-      c.save();c.textAlign='right';text(value,side-inset,baseline,34,colors.text,true);c.restore();
+      text(words.operator(name),inset+74,baseline,40,colors.text,false,usable-322);
+      c.save();c.textAlign='right';text(value??words.noAnswers,side-inset,baseline,34,colors.text,true);c.restore();
     });
   }
   text(row.banner.artwork?'arkpedia.net/polls/endfield-pull-or-skip':'arkpedia.net/polls/pull-or-skip',inset,1043,30,colors.dim,true);

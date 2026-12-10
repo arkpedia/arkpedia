@@ -172,3 +172,13 @@ The Preview workflow applies `0037_navigation_settings.sql` to its isolated
 accounts database. Apply the same migration through the production account
 migration workflow before using the editor on production. With an older
 database, the public menu falls back to its built-in layout.
+
+Admin → Music searches the published music catalogue and sets each song's
+Stream-safe behaviour: Auto (the built-in rules in `lib/music/claimRisk.ts`),
+Hidden or Plays. Verdicts are stored in the accounts database
+(`0046_music_stream_safe.sql`) and reach readers through
+`/api/music/stream-safe`, which the player loads once Stream-safe is on; a save
+evicts its edge copy. The Preview workflow applies the migration to its
+isolated database. Apply it through the production account migration workflow
+before using the tab on production. Until then the tab reports that music
+storage is unavailable, and the player keeps the built-in rules.

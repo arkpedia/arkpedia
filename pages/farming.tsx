@@ -9,7 +9,12 @@ import Image from '@/components/content/ContentImage';
 import { useMemo, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
-import { TIER_1_2_FOOTNOTE, LEGEND } from '@/lib/farming/farmingConfig';
+import { FARMING_TEXT } from '@/components/farming/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+
+/** The legend's stage kinds, in its order. */
+const LEGEND = ['eventActive', 'efficient', 'focused', 'alternative'] as const;
 import { FarmingMaterial, FarmingStage, FarmingTier } from '@/lib/farming/farmingTypes';
 import { useReleaseTable } from '@/lib/content/context';
 import { getFarmingWindows } from '@/lib/schedule/materialCountdown';
@@ -27,6 +32,7 @@ interface Props {
 }
 
 export default function FarmingPage({ windows: globalWindows, countdowns: exportedCountdowns, eventStoreCountdown: exportedEventStoreCountdown, now: requestNow, sources = {} }: Props) {
+  const t = useSiteText(FARMING_TEXT);
   const { server, schedule } = useRegionalTime();
   const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
   const windows = useMemo(() => {
@@ -84,21 +90,20 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
 
   return (
     <>
-      <PageMeta title="Farming Guide" description="Which Arknights stages drop each material right now, with event boosts and the best sanity rates." path="/farming" />
+      <PageMeta title={t('page.title')} description={t('page.description')} path="/farming" />
 
-      <PageHeader eyebrow="Rhodes Island // Logistics Support" title="Farming Guide" />
+      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} />
 
       <main>
         <div className="farming-legend farming-legend-top">
           <div className="farming-legend-grid">
-            {LEGEND.map((item) => (
-              <p key={item.kind} className="farming-legend-item">
-                <span className={`farming-legend-label farming-kind-${item.kind}`}>{item.label}</span>
-                <span className="farming-legend-text">{item.rest}</span>
+            {LEGEND.map((kind) => (
+              <p key={kind} className="farming-legend-item">
+                {withSlots(t(`legend.${kind}`, { label: slot('label') }), { label: <span className={`farming-legend-label farming-kind-${kind}`}>{t(`legend.${kind}.label`)}</span> })}
               </p>
             ))}
           </div>
-          <p className="hint farming-legend-credit">Drop reports: <a href="https://penguin-stats.io/" target="_blank" rel="noreferrer">Penguin Statistics</a> · CC BY-NC 4.0.</p>
+          <p className="hint farming-legend-credit">{withSlots(t('dropReports', { source: slot('source') }), { source: <a href="https://penguin-stats.io/" target="_blank" rel="noreferrer">{t('penguin')}</a> })}</p>
         </div>
 
         <div className="farming-accordion farming-table-enter" ref={floor.ref}>
@@ -117,10 +122,10 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                     aria-controls={`farming-tier-${n}`}
                     onClick={() => toggleTier(n)}
                   >
-                    <span>Tier {n}</span>
+                    <span>{t('tier', { n })}</span>
                     <span className="farming-accordion-meta" aria-hidden="true">
-                      {activeCount > 0 && <span className="farming-tier-active">{activeCount} active now</span>}
-                      <span className="farming-tier-count">{tier.materials.length} materials</span>
+                      {activeCount > 0 && <span className="farming-tier-active">{t('tierActive', { count: activeCount })}</span>}
+                      <span className="farming-tier-count">{t('tierMaterials', { count: tier.materials.length })}</span>
                       <span className="farming-accordion-arrow">{isOpen ? '▾' : '▸'}</span>
                     </span>
                   </button>
@@ -133,7 +138,7 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
                         <MaterialTile key={m.name} material={m} stages={displayStagesFor(m)} sources={sources} />
                       ))}
                     </div>
-                    {n <= 2 && <div className="farming-footnote">{TIER_1_2_FOOTNOTE}</div>}
+                    {n <= 2 && <div className="farming-footnote">{t('footnote')}</div>}
                   </div>
                 </div>
               </section>

@@ -24,12 +24,19 @@ export type ImportedFile =
   | { kind: 'backup'; backup: ParsedBackup }
   | { kind: 'pull-plan'; plan: SavedPullPlan }
   | { kind: 'planner'; parsed: ParsedTransfer }
-  | { kind: 'refused'; reason: string };
+  | { kind: 'refused'; reason: Refusal };
+
+/** Why a file was refused: this reader's own reason by kind (the account page words each:
+ *  components/account `refused.*`), or what the format's own parser said, as it came. */
+export type Refusal =
+  | { kind: 'tooLarge'; megabytes: string }
+  | { kind: 'damagedBackup' | 'unreadable' | 'planUnreadable' | 'unknown' }
+  | { text: string };
 
 export function readImportFile(text: string, aliases: ImportAliases): ImportedFile {
-  if (text.length > MAX_IMPORT_BYTES) return { kind: 'refused', reason: `That is ${(text.length / 1048576).toFixed(1)} MB, far larger than any Arkpedia file, so it was not read.` };
+  if (text.length > MAX_IMPORT_BYTES) return { kind: 'refused', reason: { kind: 'tooLarge', megabytes: (text.length / 1048576).toFixed(1) } };
   const backup = parseBackup(text);
-  if (backup === 'invalid') return { kind: 'refused', reason: 'That backup is damaged or from a newer Arkpedia, so nothing was changed.' };
+  if (backup === 'invalid') return { kind: 'refused', reason: { kind: 'damagedBackup' } };
   if (backup) return { kind: 'backup', backup };
   let kind = '';
   try { kind = JSON.parse(text)?.kind ?? ''; } catch { /* CSV and older planner exports are tried below. */ }
@@ -42,17 +49,17 @@ export function readImportFile(text: string, aliases: ImportAliases): ImportedFi
         ...(music.favorites ? [{ key: MUSIC_FAVORITES_KEY, label: 'music favourites', raw: JSON.stringify(music.favorites), event: MUSIC_FAVORITES_EVENT }] : []),
       ] } };
     }
-  } catch (error) { return { kind: 'refused', reason: error instanceof Error ? error.message : 'That file could not be read.' }; }
+  } catch (error) { return { kind: 'refused', reason: error instanceof Error ? { text: error.message } : { kind: 'unreadable' } }; }
   if (text.length <= MAX_PLAN_FILE_SIZE && looksLikePullPlan(text)) {
     try {
       return { kind: 'pull-plan', plan: parsePullPlan(text) };
     } catch (error) {
-      return { kind: 'refused', reason: error instanceof Error ? error.message : 'That pull plan could not be read.' };
+      return { kind: 'refused', reason: error instanceof Error ? { text: error.message } : { kind: 'planUnreadable' } };
     }
   }
   const parsed = parseTransfer(text, aliases);
   if (parsed) return { kind: 'planner', parsed };
-  return { kind: 'refused', reason: 'That is not a file this can read: nothing was changed.' };
+  return { kind: 'refused', reason: { kind: 'unknown' } };
 }
 
 /* The pull plan has no `kind`; its own fields say what it is. */

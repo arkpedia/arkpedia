@@ -8,14 +8,21 @@ import PageHeader from '@/components/ui/PageHeader';
 import InformationLayout from '@/components/ui/InformationLayout';
 import InfoPopover from '@/components/ui/InfoPopover';
 import { readPrivacy, savePrivacy } from '@/lib/privacy/preferences';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { PRIVACY_TEXT } from '@/components/privacy/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import styles from '@/styles/legal/legal.module.css';
 
+/** Cookie and storage names: the same in every language. */
+const SESSION_COOKIE = 'arkpedia.session_token', SECURE_PREFIX = '__Secure-', PRIVACY_KEY = 'arkpedia:privacy:v1', LOCAL_STORAGE = 'localStorage', SESSION_STORAGE = 'sessionStorage';
+
 export default function CookiesPage() {
+  const text = useSiteText(PRIVACY_TEXT);
   const [events, setEvents] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [externalMedia, setExternalMedia] = useState(false);
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     const value = readPrivacy();
@@ -38,33 +45,32 @@ export default function CookiesPage() {
       );
       window.location.reload();
     } catch {
-      setError('This browser could not save your choice. Optional services remain disabled on a fresh visit unless a valid choice can be read.');
+      setError(true);
     }
   };
 
   return (
     <>
       <PageMeta
-        title="Cookies & privacy choices"
-        description="What Arkpedia keeps in your browser and the choices you have about it."
+        title={text('cookies.metaTitle')}
+        description={text('cookies.metaDescription')}
         path="/cookies"
       />
       <PageHeader
-        eyebrow="Rhodes Island // Privacy choices"
-        title="Cookies & privacy choices"
-        sub="Optional services stay off until you choose to enable them."
+        eyebrow={text('cookies.eyebrow')}
+        title={text('cookies.title')}
+        sub={text('cookies.sub')}
       />
       <InformationLayout
         sections={[
-          { id: 'choices', label: 'Your choices' },
-          { id: 'storage', label: 'Cookies & storage' },
+          { id: 'choices', label: text('cookies.nav.choices') },
+          { id: 'storage', label: text('cookies.nav.storage') },
         ]}
       >
         <section id="choices" className="information-section reading-copy">
-          <h2 className="entity-title">Your choices on this browser</h2>
+          <h2 className="entity-title">{text('cookies.choices.title')}</h2>
           <p>
-            Arkpedia uses browser storage for the features you request. Optional analytics and external playback are
-            separate choices. Refusing them does not block the reference pages, planning tools or account access.
+            {text('cookies.choices.intro')}
           </p>
 
           <div className="privacy-choice-list">
@@ -77,16 +83,14 @@ export default function CookiesPage() {
                     disabled={!ready}
                     onChange={event => setAnalytics(event.target.checked)}
                   />
-                  Allow usage statistics
+                  {text('cookies.analytics')}
                 </label>
                 <span className={`${styles.statusBadge}${analytics ? ` ${styles.statusOn}` : ''}`}>
-                  {ready ? (analytics ? 'Enabled' : 'Off') : 'Loading'}
+                  {text(ready ? (analytics ? 'cookies.status.on' : 'cookies.status.off') : 'cookies.status.loading')}
                 </span>
               </div>
               <p>
-                Cloudflare counts page views and visits and measures page-loading performance to help us improve Arkpedia.
-                Your imported account, pull history and saves are not sent as analytics events. This is optional; no
-                analytics script loads before permission.
+                {text('cookies.analyticsAbout')}
               </p>
             </div>
 
@@ -99,18 +103,17 @@ export default function CookiesPage() {
                     disabled={!ready}
                     onChange={event => setExternalMedia(event.target.checked)}
                   />
-                  Allow external media
+                  {text('cookies.media')}
                 </label>
                 <span className={`${styles.statusBadge}${externalMedia ? ` ${styles.statusOn}` : ''}`}>
-                  {ready ? (externalMedia ? 'Enabled' : 'Off') : 'Loading'}
+                  {text(ready ? (externalMedia ? 'cookies.status.on' : 'cookies.status.off') : 'cookies.status.loading')}
                 </span>
               </div>
               <p>
-                YouTube players and external music playback. Their providers receive connection information and may use
-                their own cookies or storage.
+                {text('cookies.mediaAbout')}
               </p>
               <div className={styles.subChoiceWell}>
-                <span className={styles.eyebrowTag}>Sub-option · requires external media</span>
+                <span className={styles.eyebrowTag}>{text('cookies.subOption')}</span>
                 <AutoplayMusicChoice
                   kind="event"
                   checked={events}
@@ -123,93 +126,66 @@ export default function CookiesPage() {
 
           <div className="privacy-choice-actions">
             <button className="primary btn-sm" type="button" disabled={!ready} onClick={() => save()}>
-              Save privacy choices
+              {text('cookies.save')}
             </button>
             <button className="ghost btn-sm" type="button" disabled={!ready} onClick={() => save(true)}>
-              Use necessary only
+              {text('cookies.necessaryOnly')}
             </button>
-            <InfoPopover label="About saving privacy choices">
+            <InfoPopover label={text('cookies.savingLabel')}>
               <p>
-                Choices last up to 180 days and stay on this browser; they do not sync with your account. Saving reloads
-                this page so withdrawn services stop.
+                {text('cookies.saving')}
               </p>
             </InfoPopover>
           </div>
-          {error && <p className={`notice notice-danger ${styles.errorNotice}`} role="alert">{error}</p>}
+          {error && <p className={`notice notice-danger ${styles.errorNotice}`} role="alert">{text('cookies.saveFailed')}</p>}
         </section>
 
         <section id="storage" className="information-section reading-copy">
-          <h2 className="entity-title">Cookies and storage used for requested features</h2>
+          <h2 className="entity-title">{text('cookies.storage.title')}</h2>
           <div className={`panel ${styles.storagePanel}`}>
             <dl className={styles.storageList}>
               <div className={styles.storageRow}>
                 <div className={styles.storageKeyCol}>
-                  <dt>Sign-in and security</dt>
-                  <span className={styles.storageDuration}>Up to 14 days</span>
+                  <dt>{text('cookies.storage.signIn')}</dt>
+                  <span className={styles.storageDuration}>{text('cookies.duration.signIn')}</span>
                 </div>
-                <dd>
-                  Account-enabled deployments use first-party Arkpedia authentication cookies, including an{' '}
-                  <strong>arkpedia.session_token</strong> cookie (with a <strong>__Secure-</strong> prefix on HTTPS). Login
-                  sessions last up to 14 days and can be refreshed while you use the service. Short-lived login/security
-                  cookies may also be used during authentication.
-                </dd>
+                <dd>{withSlots(text('cookies.storage.signInAbout', { cookie: slot('cookie'), prefix: slot('prefix') }), { cookie: <strong>{SESSION_COOKIE}</strong>, prefix: <strong>{SECURE_PREFIX}</strong> })}</dd>
               </div>
 
               <div className={styles.storageRow}>
                 <div className={styles.storageKeyCol}>
-                  <dt>Browser saves</dt>
-                  <span className={styles.storageDuration}>Until cleared</span>
+                  <dt>{text('cookies.storage.browser')}</dt>
+                  <span className={styles.storageDuration}>{text('cookies.duration.browser')}</span>
                 </div>
-                <dd>
-                  <strong>localStorage</strong> keeps feature choices, plans, favourites, imports and archives until cleared
-                  or replaced. A remembered Yostar sign-in is stored only if you choose it.{' '}
-                  <strong>sessionStorage</strong> keeps temporary tab/session state, such as playback restoration and
-                  navigation state.
-                </dd>
+                <dd>{withSlots(text('cookies.storage.browserAbout', { local: slot('local'), session: slot('session') }), { local: <strong>{LOCAL_STORAGE}</strong>, session: <strong>{SESSION_STORAGE}</strong> })}</dd>
               </div>
 
               <div className={styles.storageRow}>
                 <div className={styles.storageKeyCol}>
-                  <dt>Privacy choice</dt>
-                  <span className={styles.storageDuration}>Up to 180 days</span>
+                  <dt>{text('cookies.storage.choice')}</dt>
+                  <span className={styles.storageDuration}>{text('cookies.duration.choice')}</span>
                 </div>
-                <dd>
-                  <strong>arkpedia:privacy:v1</strong> stores these optional-service choices for up to 180 days. Invalid,
-                  missing or expired choices default to off.
-                </dd>
+                <dd>{withSlots(text('cookies.storage.choiceAbout', { key: slot('key') }), { key: <strong>{PRIVACY_KEY}</strong> })}</dd>
               </div>
 
               <div className={styles.storageRow}>
                 <div className={styles.storageKeyCol}>
-                  <dt>Optional analytics</dt>
-                  <span className={styles.storageDuration}>Cookieless · Opt-in</span>
+                  <dt>{text('cookies.storage.analytics')}</dt>
+                  <span className={styles.storageDuration}>{text('cookies.duration.analytics')}</span>
                 </div>
                 <dd>
-                  Cloudflare Web Analytics is cookieless. Its analytics script loads only after you allow analytics.
+                  {text('cookies.storage.analyticsAbout')}
                 </dd>
               </div>
             </dl>
           </div>
 
           <div className={styles.calloutWell}>
-            <span className={styles.calloutLabel}>Managing your data</span>
+            <span className={styles.calloutLabel}>{text('cookies.managing')}</span>
             <p>
-              Import / export can export or clear browser saves. Account settings controls cloud data separately. Your
-              browser can also clear this site’s cookies and storage; doing so may sign you out and remove local-only
-              saves.
+              {text('cookies.storage.clearing')}
             </p>
-            <p>
-              For purposes, recipients and your rights, see the <Link href="/privacy">Privacy notice</Link>. EU guidance
-              distinguishes technically necessary storage from optional tracking:{' '}
-              <a
-                href="https://europa.eu/youreurope/business/growing/digitalising/online-privacy/index_en.htm"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                European Commission guidance ↗
-              </a>
-              .
-            </p>
+            <p>{withSlots(text('cookies.storage.more', { notice: slot('notice'), guidance: slot('guidance') }), { notice: <Link href="/privacy">{text('cookies.storage.notice')}</Link>, guidance: <a href="https://europa.eu/youreurope/business/growing/digitalising/online-privacy/index_en.htm" target="_blank" rel="noopener noreferrer">{text('cookies.storage.guidance')} ↗</a> })}</p>
           </div>
         </section>
       </InformationLayout>

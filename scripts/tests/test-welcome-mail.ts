@@ -38,7 +38,7 @@ test('mail claims round-trip without message contents, drive totals, preserve de
   assert.equal(freeRewardTotals(freeRewardsForAccount([reward], imported([])), new Set(), 0).orundum, 0);
   assert.equal(freeRewardTotals(freeRewardsForAccount([reward], imported([{ ...mail, state: 0 }])), new Set(), 0).orundum, 3800);
   assert.equal(freeRewardTotals(freeRewardsForAccount([reward], claimed), new Set(progress.doneKeys), 0).orundum, 0);
-  assert.equal(freeRewardLabel(reward), 'New Doctor Orundum mail');
+  assert.deepEqual(freeRewardLabel(reward), { kind: 'welcomeMail' });
 });
 
 test('mail diagnostics expose only availability, counts and the matched gift status', () => {

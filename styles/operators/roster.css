@@ -145,8 +145,4 @@
 .roster-card > .hint:last-child { margin-bottom: var(--card-inset); }
 .roster-card > .avatar { margin-bottom: 0; border-top-color: transparent; border-left-color: transparent; border-right-color: transparent; border-radius: 0; background-clip: padding-box; }
 
-/* --- /obtain-method ---
-   Its two filter rows are SegmentedControls (components/ui). It used to borrow the
-   /techniques page's 999px pills. */
-.obtain-method .obtain-filter-row { margin-bottom: 14px; }
-.obtain-method .obtain-subfilter-row { margin-top: -4px; }
+/* /obtain-method styles its controls in styles/obtain-method/ObtainMethod.module.css. */

@@ -23,16 +23,18 @@ import SearchInput from "@/components/ui/SearchInput";
 import Rarity, { rarityLevel } from "@/components/ui/Rarity";
 import { LazyOperatorPreview } from "@/components/operators/LazyOperatorPreview";
 import type { OperatorPreviewItem } from "@/components/operators/OperatorPreview";
+import { usePlannerText } from "./usePlannerText";
 
 function Materials({ cost, missingShares }: { cost: CostGroup; missingShares?: Map<string, number> }) {
   /* The release's catalogue order, which the page's props carry (usePlannerContent). */
   const { catalogue } = usePlannerContent();
+  const { t } = usePlannerText();
   const shown = missingShares ? cost.map(item => ({ ...item, quantity: Math.round(Number(item.quantity) * (missingShares.get(item.name) ?? 0)) })) : cost;
   const items = sortMaterials(shown.filter((c) => Number(c.quantity) > 0), catalogue.order);
   return items.length ? (
     <ul className="simple-materials">
       {items.map((c) => (
-        <li key={c.name} title={c.name} aria-label={`${c.name}: ${Math.ceil(Number(c.quantity)).toLocaleString()}`}>
+        <li key={c.name} title={c.name} aria-label={t('simple.materialCount', { name: c.name, count: Math.ceil(Number(c.quantity)).toLocaleString() })}>
           {c.name === "EXP" ? (
             <MaterialIcon name="Strategic Battle Record" size={42} />
           ) : (
@@ -45,7 +47,7 @@ function Materials({ cost, missingShares }: { cost: CostGroup; missingShares?: M
       ))}
     </ul>
   ) : (
-    <p className="simple-no-cost">{missingShares ? 'No missing materials for these upgrades.' : 'No upgrades selected'}</p>
+    <p className="simple-no-cost">{t(missingShares ? 'simple.noMissing' : 'simple.noUpgrades')}</p>
   );
 }
 
@@ -58,6 +60,7 @@ export function SimpleMaterialGroups({
   op: PlannerOperator;
   state: BuilderState;
 }) {
+  const { t } = usePlannerText();
   const [showAll, setShowAll] = useState(false);
   const [view, setView] = useState<'total' | 'separate'>('total');
   const { levels } = usePlannerContent();
@@ -71,16 +74,16 @@ export function SimpleMaterialGroups({
     <div className="simple-cost-groups">
       <div className="simple-material-toolbar">
         <SegmentedControl
-          label="Material display"
+          label={t('simple.display')}
           value={view}
           onChange={setView}
-          options={[{ value: 'total', label: 'Total' }, { value: 'separate', label: 'Separate' }]}
+          options={[{ value: 'total', label: t('simple.total') }, { value: 'separate', label: t('simple.separate') }]}
         />
-        {missingShares && <SegmentedControl label="Which operator materials to show" value={showAll ? 'all' : 'missing'} onChange={value => setShowAll(value === 'all')} options={[{ value: 'missing', label: 'Missing' }, { value: 'all', label: 'All' }]} />}
+        {missingShares && <SegmentedControl label={t('simple.which')} value={showAll ? 'all' : 'missing'} onChange={value => setShowAll(value === 'all')} options={[{ value: 'missing', label: t('need.missing') }, { value: 'all', label: t('need.all') }]} />}
       </div>
       {view === 'total' ? <Materials cost={total} missingShares={showAll ? undefined : missingShares} /> : groups.map(g => (
-        <section key={g.name}>
-          <h3>{g.name}</h3>
+        <section key={g.kind}>
+          <h3>{t(`simple.group.${g.kind}`)}</h3>
           <Materials cost={g.cost} missingShares={showAll ? undefined : missingShares} />
         </section>
       ))}
@@ -92,9 +95,10 @@ export function SimpleMaterialGroups({
 const ALL_MATERIALS = "";
 
 function Level({ elite, level }: { elite: number; level: number }) {
+  const { t } = usePlannerText();
   return (
     <>
-      <PromotionIcon elite={elite} size={26} /> Lv. {level}
+      <PromotionIcon elite={elite} size={26} /> {t('simple.level', { level })}
     </>
   );
 }
@@ -137,6 +141,7 @@ export function SimplePlanner({
   onRemove: (name: string) => void;
   onRetry: (name: string) => void;
 }) {
+  const { t } = usePlannerText();
   const [query, setQuery] = useState("");
   const { aliases, loading: searchLoading } = useOperatorSearchCatalogue(!!query.trim());
   /* An operator's dossier is taller than All materials, so switching back to All (or
@@ -182,23 +187,23 @@ export function SimplePlanner({
       <SearchInput
         id="planner-search"
         className="simple-search"
-        label="Search operators"
-        placeholder="Search operators…"
+        label={t('roster.search')}
+        placeholder={t('simple.searchPlaceholder')}
         value={query}
         onChange={setQuery}
         suggestions={matches}
         getKey={(o) => o.name}
-        suggestLabel="Matching operators"
-        emptyText={searchLoading ? "Loading operators…" : "No operators found"}
+        suggestLabel={t('simple.matching')}
+        emptyText={searchLoading ? t('roster.loading') : t('simple.noneFound')}
         renderSuggestion={(o) => (
           <>
             <Image src={getOperatorIconPath(o)} alt="" width={36} height={36} className={o.rarity ? `tier-${rarityLevel(o.rarity)}` : undefined} />
             <span className="simple-search-text">
               <b>{o.name}</b>
               {/* Not on Global yet (plannerOperators): plannable all the same, and says CN. */}
-              <small>{o.rarity ? <Rarity n={rarityLevel(o.rarity)} /> : null} {o.className}{o.cnOnly ? ' · CN' : ''}</small>
+              <small>{o.rarity ? <Rarity n={rarityLevel(o.rarity)} /> : null} {o.cnOnly ? t('simple.classCn', { className: o.className ?? '' }) : o.className}</small>
             </span>
-            <span className="simple-search-add">{selectedNames.includes(o.name) ? "Edit" : "+"}</span>
+            <span className="simple-search-add">{selectedNames.includes(o.name) ? t('plan.edit') : "+"}</span>
           </>
         )}
         onPick={(o) => { setQuery(""); onEdit(o.name); }}
@@ -217,13 +222,13 @@ export function SimplePlanner({
               A tab may not hold a button, so the × is the mouse's way to remove
               one and Delete (or Backspace) on the focused tab is the keyboard's. */}
           <Tabs
-            label="View materials for"
+            label={t('simple.viewFor')}
             id="planner-operator"
             className="simple-operator-tabs"
             value={name ?? ALL_MATERIALS}
             onChange={(value) => { viewHold.capture(); onSelect(value === ALL_MATERIALS ? null : value); }}
             options={[
-              { value: ALL_MATERIALS, label: "All" },
+              { value: ALL_MATERIALS, label: t('simple.all') },
               ...selectedNames.map((n) => {
                 const o = operators.find((o) => o.name === n);
                 return {
@@ -235,7 +240,7 @@ export function SimplePlanner({
             ]}
             removable={{
               onRemove: (value) => { viewHold.capture(); onRemove(value); },
-              label: (option) => (option.value === ALL_MATERIALS ? null : `Remove ${option.value} from plan`),
+              label: (option) => (option.value === ALL_MATERIALS ? null : t('simple.removeTab', { name: option.value })),
             }}
           />
           <div ref={viewHold.ref} style={viewHold.style}>
@@ -250,7 +255,7 @@ export function SimplePlanner({
                     type="button"
                     className="btn-bare simple-portrait-art"
                     aria-haspopup="dialog"
-                    aria-label={`${name}: operator preview`}
+                    aria-label={t('simple.preview', { name })}
                     onClick={() => setPreview({ name, icon: getOperatorIconPath(summary), rarity: rarityLevel(summary.rarity!) })}
                   >
                     {art}
@@ -269,41 +274,42 @@ export function SimplePlanner({
                 <div className="simple-build-overview">
                   <div className="simple-build-summary">
                     <button type="button" className="btn-bare simple-state-link" onClick={() => onEdit(name, "current")}>
-                      <small>Current Level</small>
+                      <small>{t('simple.current')}</small>
                       <b>
                         <Level
                           elite={state.startingElite}
                           level={state.startingLevel}
                         />
                       </b>
-                      <span className="simple-state-action">{levelsLocked ? 'Locked' : 'Set current'}</span>
+                      <span className="simple-state-action">{t(levelsLocked ? 'simple.locked' : 'simple.setCurrent')}</span>
                     </button>
                     <span className="simple-state-arrow" aria-hidden="true">→</span>
                     <button type="button" className="btn-bare simple-state-link" onClick={() => onEdit(name, "goal")}>
-                      <small>Goal</small>
+                      <small>{t('simple.goal')}</small>
                       <b>
                         <Level elite={state.elite} level={state.level} />
                       </b>
-                      <span className="simple-state-action">Set goal</span>
+                      <span className="simple-state-action">{t('wizard.setGoal')}</span>
                     </button>
                   </div>
                   <div className="simple-upgrade-labels">
                     <span>
-                      Skill rank {state.startingSkillLevel} → {state.skillLevel}
+                      {t('simple.skillRank', { from: state.startingSkillLevel, to: state.skillLevel })}
                     </span>
                     {Object.entries(state.masteryTargets)
                       .filter(([, m]) => m > 0)
                       .map(([i, m]) => (
                         <span key={i}>
-                          S{Number(i) + 1} M
-                          {state.startingMasteryLevels[Number(i)] || 0} → M{m}
+                          {t('simple.mastery', { skill: Number(i) + 1, from: state.startingMasteryLevels[Number(i)] || 0, to: m })}
                         </span>
                       ))}
                     {Object.entries(state.moduleStageTargets).map(([i, s]) => (
                       <span key={`module-${i}`}>
-                        Module {op ? /-([^:]+):/.exec(plannerModules(op)[Number(i)]?.name || '')?.[1]?.trim() || plannerModules(op)[Number(i)]?.badgeText || '…' : '…'}: Lv.{" "}
-                        {(state.startingModuleStages?.[Number(i)] ?? -1) + 1} →{" "}
-                        {s + 1}
+                        {t('simple.module', {
+                          module: op ? /-([^:]+):/.exec(plannerModules(op)[Number(i)]?.name || '')?.[1]?.trim() || plannerModules(op)[Number(i)]?.badgeText || '…' : '…',
+                          from: (state.startingModuleStages?.[Number(i)] ?? -1) + 1,
+                          to: s + 1,
+                        })}
                       </span>
                     ))}
                   </div>
@@ -322,22 +328,20 @@ export function SimplePlanner({
                       requestAnimationFrame(() => document.getElementById(tabId("planner-operator", ALL_MATERIALS))?.focus({ preventScroll: true }));
                     }}
                   >
-                    Remove from plan
+                    {t('simple.remove')}
                   </button>
                 </div>
                 {op ? (
                   <SimpleMaterialGroups op={op} state={state} missingShares={missingShares} />
                 ) : (
                   <div role="status">
-                    {failedNames.has(name)
-                      ? "Could not load materials."
-                      : "Loading materials…"}{" "}
+                    {t(failedNames.has(name) ? 'simple.loadFailed' : 'simple.loading')}{" "}
                     <button
                       type="button"
                       className="ghost"
                       onClick={() => onRetry(name)}
                     >
-                      Retry
+                      {t('simple.retry')}
                     </button>
                   </div>
                 )}
@@ -345,19 +349,16 @@ export function SimplePlanner({
             </article>
           ) : (
             <section className="simple-all panel" {...tabPanelProps("planner-operator", ALL_MATERIALS)}>
-              <div className="simple-all-heading"><h2 className="section-title">All materials</h2>{materialsControls}</div>
+              <div className="simple-all-heading"><h2 className="section-title">{t('simple.allMaterials')}</h2>{materialsControls}</div>
               {pending.length ? (
                 <p role="status">
-                  {pending.some((n) => failedNames.has(n))
-                    ? "Could not load materials for"
-                    : "Loading"}{" "}
-                  {pending.join(", ")}…{" "}
+                  {t(pending.some((n) => failedNames.has(n)) ? 'simple.loadFailedFor' : 'simple.loadingFor', { names: pending.join(", ") })}{" "}
                   <button
                     type="button"
                     className="ghost"
                     onClick={() => pending.forEach(onRetry)}
                   >
-                    Retry
+                    {t('simple.retry')}
                   </button>
                 </p>
               ) : (
@@ -369,9 +370,9 @@ export function SimplePlanner({
         </>
       ) : (
         <div className="simple-empty panel">
-          <span className="simple-empty-code" aria-hidden="true">00 // STANDBY</span>
-          <h2 className="section-title">Who are you building?</h2>
-          <p>Search an operator to set their current level and goal.</p>
+          <span className="simple-empty-code" aria-hidden="true">{t('simple.emptyCode')}</span>
+          <h2 className="section-title">{t('simple.emptyTitle')}</h2>
+          <p>{t('simple.emptyLead')}</p>
         </div>
       )}
       {preview && <LazyOperatorPreview key={preview.name} item={preview} onClose={closePreview} nativeModal />}

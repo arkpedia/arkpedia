@@ -1,7 +1,8 @@
 import PageMeta from '@/components/layout/PageMeta';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
-import { isLineupPending, lineupPendingNote, RETURNING_LIMITED_NOTE } from '@/lib/gacha/bannerLineup';
+import { isLineupPending, lineupPendingParts } from '@/lib/gacha/bannerLineup';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import { withContentPage } from '@/lib/content/server';
 import { GetStaticProps } from 'next';
@@ -16,7 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { GachaIconPools } from '@/lib/gacha/gachaIconPools';
 import type { HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { bundledSimulatorCatalogue } from '@/lib/gacha/catalogueServer';
-import { getDisplayFeaturedSixStarsWithRerunLabel, getMechanicType, HowToObtainLookup, parseBannerDate, simulatorBannerConfig } from '@/lib/gacha/realGachaBanners';
+import { getDisplayFeaturedSixStarsWithRerun, getMechanicType, HowToObtainLookup, parseBannerDate, simulatorBannerConfig, visibleOtherSixStars } from '@/lib/gacha/realGachaBanners';
 import { isBannerLive } from '@/lib/gacha/upcomingBanners';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { OperatorSeries } from '@/lib/operators/operatorSeries';
@@ -37,9 +38,31 @@ import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import XButton from '@/components/ui/XButton';
 import { historyCsvFilename, pullHistoryCsv } from '@/lib/gacha/historyCsv';
 import { downloadBlob } from '@/lib/ui/downloadBlob';
-import { CATEGORIES, CATEGORY_LABELS, displayCategory, groupSimulatorBanners, type DisplayCategory } from '@/lib/gacha/bannerCategories';
-import { bannerTimingLabel as bannerDateLabel } from '@/lib/gacha/bannerTimingLabel';
+import { CATEGORIES, displayCategory, groupSimulatorBanners, type DisplayCategory } from '@/lib/gacha/bannerCategories';
+import { bannerTimingParts } from '@/lib/gacha/bannerTimingLabel';
 import { BASICS_PAGES, bannerTutorialPages } from '@/components/gacha/BannerTutorial';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
+import { GACHA_TEXT } from '@/components/gacha/strings';
+
+type Say = SiteText<typeof GACHA_TEXT.messages>;
+
+/** A banner's date line in the reader's language (lib/gacha/bannerTimingLabel.ts). */
+function bannerDateLabel(say: Say, banner: HeadhuntingBanner): string {
+  const parts = bannerTimingParts(banner);
+  if (parts.kind === 'withdrawn') return say('date.withdrawn');
+  const date = parts.date ?? say('date.unknown');
+  if (parts.kind === 'datamined') return parts.server ? say('date.dataminedServer', { server: parts.server, date }) : say('date.datamined', { date });
+  return say(`date.${parts.kind}`, { date });
+}
+
+/** What a banner whose lineup is pending says in its place (lib/gacha/bannerLineup.ts): the
+ *  announced rate-ups as the announcement names them, or that the lineup is to be confirmed. */
+function lineupNote(say: Say, banner: HeadhuntingBanner): string {
+  const parts = lineupPendingParts(banner);
+  if (parts.kind !== 'announced') return say(`lineup.${parts.kind}`);
+  return say('lineup.announced', { groups: parts.groups.map(group => say(`lineup.${group.kind}`, { names: group.names.join(', ') })).join(' · ') });
+}
 
 interface Props {
   pools: GachaIconPools;
@@ -103,7 +126,11 @@ function PullIcon({ item }: { item: PulledItem }) {
 }
 
 function PullTile({ item, onSelect, className = '', label }: { item: PulledItem; onSelect: (item: PulledItem) => void; className?: string; label?: string }) {
-  const accessibleName = `${label ? `${label}: ` : ''}${item.name}, ${item.rarity} stars${item.isBonus ? ', bonus guarantee' : ''}`;
+  const say = useSiteText(GACHA_TEXT);
+  const values = { label: label ?? '', operator: item.name, rarity: item.rarity };
+  const accessibleName = label
+    ? say(item.isBonus ? 'pull.tileLabelledBonus' : 'pull.tileLabelled', values)
+    : say(item.isBonus ? 'pull.tileBonus' : 'pull.tile', values);
   return (
     <button type="button" data-rarity={item.rarity} className={`gacha-pull-tile rarity-frame ${rarityClass(item.rarity)} ${className}`} onClick={() => onSelect(item)} aria-label={accessibleName} title={accessibleName}>
       <PullIcon item={item} />
@@ -122,13 +149,14 @@ function PullHistory({ history, onSelect }: { history: PulledItem[]; onSelect: (
     }).reverse();
   }, [history]);
   const window = useVirtualRows(entries.length, historyRowLayout, { columns: 10, rowStride: 72 }, 3);
+  const say = useSiteText(GACHA_TEXT);
 
   return (
-    <div className="gacha-history-list" ref={window.scrollerRef} role="region" aria-label="Pull history, newest first" tabIndex={0}>
+    <div className="gacha-history-list" ref={window.scrollerRef} role="region" aria-label={say('history.label')} tabIndex={0}>
       <div style={{ height: window.before }} aria-hidden="true" />
       <div className="gacha-history-grid">
         {entries.slice(window.firstIndex, window.lastIndex).map(({ item, index, pullNumber }) => (
-          <PullTile key={index} item={item} onSelect={onSelect} label={`Pull #${pullNumber}`} />
+          <PullTile key={index} item={item} onSelect={onSelect} label={say('pull.number', { number: pullNumber })} />
         ))}
       </div>
       <div style={{ height: window.after }} aria-hidden="true" />
@@ -137,8 +165,10 @@ function PullHistory({ history, onSelect }: { history: PulledItem[]; onSelect: (
 }
 
 function FeaturedChip({ item, rarity, percent, tags, count, onSelect }: { item: GachaItem; rarity: 6 | 5; percent?: number; tags?: ('rateUp' | 'limited')[]; count?: number; onSelect: (item: PreviewItem) => void }) {
+  const officialNames = useOfficialRecordNames();
+  const say = useSiteText(GACHA_TEXT);
   return (
-    <button type="button" className={`btn-bare gacha-featured-chip gacha-featured-chip-${rarity}`} onClick={() => onSelect({ ...item, rarity })} aria-label={`View ${item.name} operator details`}>
+    <button type="button" className={`btn-bare gacha-featured-chip gacha-featured-chip-${rarity}`} onClick={() => onSelect({ ...item, rarity })} aria-label={say('roster.view', { operator: officialNames.operatorName(item.name) })}>
       <span className="gacha-featured-portrait">
         {item.icon ? (
           <Image src={item.icon} alt="" width={44} height={44} />
@@ -147,13 +177,13 @@ function FeaturedChip({ item, rarity, percent, tags, count, onSelect }: { item: 
         )}
       </span>
       <span className="gacha-featured-info">
-        <span className="gacha-featured-name" title={item.name}>{item.name}</span>
+        <span className="gacha-featured-name" title={officialNames.operatorName(item.name)}>{officialNames.operatorName(item.name)}</span>
         <span className="gacha-featured-meta">
           {percent !== undefined && <span className="gacha-featured-percent">{percent.toFixed(2)}%</span>}
-          {!!count && <span className="gacha-featured-count">Owned ×{count}</span>}
+          {!!count && <span className="gacha-featured-count">{say('roster.owned', { count })}</span>}
         </span>
-        {tags?.includes('rateUp') && <span className="gacha-rate-up-tag">RATE-UP</span>}
-        {tags?.includes('limited') && <span className="gacha-limited-tag">LIMITED</span>}
+        {tags?.includes('rateUp') && <span className="gacha-rate-up-tag">{say('tag.rateUp')}</span>}
+        {tags?.includes('limited') && <span className="gacha-limited-tag">{say('tag.limited')}</span>}
       </span>
     </button>
   );
@@ -167,17 +197,19 @@ function BannerDetails({ banner, dateLabel, onClose, onSelect, previewOpen }: {
   previewOpen: boolean;
 }) {
   const closeButton = useRef<HTMLButtonElement>(null);
+  const say = useSiteText(GACHA_TEXT);
 
   // `item?.`: a pool entry without an operator is a lineup the engine should have
   // dropped (allocate), and it must not take the whole page down with it.
   const sixOdds = new Map(sixStarWeightedPool(banner).flatMap(({ item, weight }) => (item?.name ? [[item.name, weight] as const] : [])));
   const fiveOdds = new Map(fiveStarWeightedPool(banner).flatMap(({ item, weight }) => (item?.name ? [[item.name, weight] as const] : [])));
   const openOperator = (item: GachaItem, rarity: 6 | 5 | 4 | 3) => onSelect({ ...item, rarity, isFeatured: false });
-  const featuredGroups: { title: string; rarity: 6 | 5 | 4; items: GachaItem[]; odds?: Map<string, number>; note?: string }[] = [
-    { title: banner.type === 'celebration' ? 'Available 6★' : 'Rate-up 6★', rarity: 6, items: banner.sixStarFeatured, odds: sixOdds },
-    { title: 'Rate-up 5★', rarity: 5, items: banner.fiveStarFeatured, odds: fiveOdds, note: banner.type === 'crossover' ? 'These percentages apply before the crossover 5★ guarantee changes the pool.' : undefined },
-    { title: 'Rate-up 4★', rarity: 4, items: banner.fourStarFeatured ?? [] },
-    { title: 'Returning limited 6★', rarity: 6, items: banner.rateUpSixStars ?? [], odds: sixOdds, note: 'In the off-banner pool at a higher chance than other 6★ operators.' },
+  /* `id` keys the section; `title` is what it says. */
+  const featuredGroups: { id: string; title: string; rarity: 6 | 5 | 4; items: GachaItem[]; odds?: Map<string, number>; note?: string }[] = [
+    { id: 'six', title: banner.type === 'celebration' ? say('details.availableSix') : say('details.rateUpSix'), rarity: 6, items: banner.sixStarFeatured, odds: sixOdds },
+    { id: 'five', title: say('details.rateUpFive'), rarity: 5, items: banner.fiveStarFeatured, odds: fiveOdds, note: banner.type === 'crossover' ? say('details.crossoverNote') : undefined },
+    { id: 'four', title: say('details.rateUpFour'), rarity: 4, items: banner.fourStarFeatured ?? [] },
+    { id: 'returning', title: say('details.returningSix'), rarity: 6, items: banner.rateUpSixStars ?? [], odds: sixOdds, note: say('details.returningNote') },
   ];
   const remainingGroups: { rarity: 6 | 5 | 4 | 3; items: GachaItem[] }[] = [
     { rarity: 6, items: banner.otherSixStarPool },
@@ -196,49 +228,55 @@ function BannerDetails({ banner, dateLabel, onClose, onSelect, previewOpen }: {
       onClose={onClose}
     >
       <div className="gacha-details-header">
-        <div><span className="gacha-pull-preview-rarity">{dateLabel}</span><h2 id="gacha-details-title">Banner details</h2><p>{banner.label}</p></div>
-        <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label="Close banner details" />
+        <div><span className="gacha-pull-preview-rarity">{dateLabel}</span><h2 id="gacha-details-title">{say('details.title')}</h2><p>{banner.label}</p></div>
+        <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label={say('details.close')} />
       </div>
-      <div className="gacha-details-rates" aria-label="Base rarity rates">
+      <div className="gacha-details-rates" aria-label={say('details.rates')}>
         {([[6, BASE_RATES.six], [5, BASE_RATES.five], [4, BASE_RATES.four], [3, BASE_RATES.three]] as const).map(([rarity, rate]) => <div key={rarity}><strong><Rarity n={rarity} /></strong><span>{(rate * 100).toFixed(0)}%</span></div>)}
       </div>
-      <p className="gacha-details-caption">Base chance per pull. The 6★ chance rises with pity; operator percentages below are within that rarity.</p>
-      {featuredGroups.filter((group) => group.items.length).map((group) => <section className="gacha-details-section" key={group.title}>
+      <p className="gacha-details-caption">{say('details.caption')}</p>
+      {featuredGroups.filter((group) => group.items.length).map((group) => <section className="gacha-details-section" key={group.id}>
         <h3>{group.title}</h3>
         {group.note && <p className="gacha-details-caption">{group.note}</p>}
         <div className="gacha-details-featured-list">
           {group.items.map((item) => <button key={item.name} type="button" className={`gacha-details-featured gacha-details-rarity-${group.rarity}`} onClick={() => openOperator(item, group.rarity)}>
             {item.icon ? <Image src={item.icon} alt="" width={54} height={54} /> : <span className="gacha-pull-icon-placeholder">{group.rarity}★</span>}
-            <span><strong>{item.name}</strong>{group.odds?.has(item.name) && <small>{((group.odds.get(item.name) ?? 0) * 100).toFixed(2)}% of {group.rarity}★</small>}</span>
+            <span><strong>{item.name}</strong>{group.odds?.has(item.name) && <small>{say('details.share', { percent: ((group.odds.get(item.name) ?? 0) * 100).toFixed(2), rarity: group.rarity })}</small>}</span>
           </button>)}
         </div>
       </section>)}
       <section className="gacha-details-section">
-        <h3>Other possible operators</h3>
+        <h3>{say('details.others')}</h3>
         {remainingGroups.map(({ rarity, items }) => <div className="gacha-details-pool" key={rarity}>
           <h4><Rarity n={rarityLevel(rarity)} /></h4>
-          {items.length ? <div className="gacha-details-name-list">{[...items].sort((a, b) => a.name.localeCompare(b.name)).map((item) => <button type="button" key={item.name} onClick={() => openOperator(item, rarity)}>{item.name}</button>)}</div> : <p className="gacha-details-caption">No other {rarity}★ operators in this banner.</p>}
+          {items.length ? <div className="gacha-details-name-list">{[...items].sort((a, b) => a.name.localeCompare(b.name)).map((item) => <button type="button" key={item.name} onClick={() => openOperator(item, rarity)}>{item.name}</button>)}</div> : <p className="gacha-details-caption">{say('details.noOthers', { rarity })}</p>}
         </div>)}
       </section>
     </ModalDialog>
   );
 }
 
-function selectionStatus(banner: BannerConfig, state: GachaState) {
-  if (state.secondSelectionUsed) return 'Both used';
+function selectionStatus(say: Say, banner: BannerConfig, state: GachaState) {
+  if (state.secondSelectionUsed) return say('selection.bothUsed');
   const remaining = (state.firstSelection ? 300 : 150) - state.pullCount;
-  if (remaining > 0) return `${remaining} pulls left`;
+  if (remaining > 0) return say('selection.pullsLeft', { count: remaining });
   const other = state.firstSelection && banner.sixStarFeatured.find(op => op.name !== state.firstSelection);
-  return other ? `Next 6★: ${other.name}` : 'Next 6★: either rate-up';
+  return other ? say('selection.next', { operator: other.name }) : say('selection.either');
 }
 
 export default function GachaSimulator({ pools, banners: globalBanners, fallbackArtwork = {}, kernelLookup, releaseLookup, kernelExclusiveNames, howToObtainLookup, operatorSeriesMap, now }: Props) {
   const discovery = usePageDiscovery();
   const headerLinks = [
-    { href: '/pull-planner', label: 'Pull planner' },
-    { href: '/selector-tickets', label: 'Selector tickets' },
+    { href: '/pull-planner', label: 'page.link.planner' as const },
+    { href: '/selector-tickets', label: 'page.link.selectors' as const },
   ].filter(link => pageIsDisclosed(link.href, discovery));
   const { server, schedule } = useRegionalTime();
+  const say = useSiteText(GACHA_TEXT);
+  // A banner's official name and key art in the reader's LANGUAGE, for a banner that is the same
+  // on every server (lib/i18n/officialMaterial.ts): never a Standard, Kernel or Joint Operation
+  // pool. The lineup pulled from, the keys and the links stay Global's.
+  const official = useOfficialMaterial();
+  const shownBannerName = (name: string) => official.banner(name)?.name ?? bannerDisplayName(name);
   const banners = useMemo(() => regionalBanners(globalBanners, schedule, server), [globalBanners, schedule, server]);
   const router = useRouter();
   const contentUrl = useContentUrl();
@@ -259,18 +297,23 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   const [guidePhase, setGuidePhase] = useState<'question' | 'basics' | 'banner'>('question');
   const [guidePageIndex, setGuidePageIndex] = useState(0);
   const selectedBanner = categoryBanners.find((b) => b.name === selectedBannerName) || categoryBanners[0];
-  const selectedArt = selectedBanner?.banner_image;
+  const selectedArt = selectedBanner && (official.banner(selectedBanner.name)?.art ?? selectedBanner.banner_image);
   const selectedFallback = selectedBanner && !selectedBanner.globalLineupPending && fallbackArtwork[selectedBanner.name];
   const bannerArtworkView = !selectedBanner ? null : selectedArt ? (
     <a className="gacha-banner-art-link lift" href={contentUrl(selectedArt)} target="_blank" rel="noopener noreferrer"
-      aria-label={`Open full-size banner artwork for ${bannerDisplayName(selectedBanner.name)} (opens in a new tab)`}>
-      <Image src={selectedArt} alt={bannerDisplayName(selectedBanner.name)} width={1600} height={900}
+      aria-label={say('banners.openArt', { banner: shownBannerName(selectedBanner.name) })}>
+      <Image src={selectedArt} alt={shownBannerName(selectedBanner.name)} width={1600} height={900}
         className="gacha-banner-main-image" priority />
     </a>
   ) : selectedFallback ? (
     <BannerArtworkFallback operators={selectedFallback} kernel={selectedBanner.pull_type === 'kernel'} />
   ) : null;
   const visibleBanners = categoryBanners.slice(bannerWindow.firstIndex, bannerWindow.lastIndex);
+  /* A banner's featured 6★ as the list names it, each marked when the banner is a rerun. */
+  const featuredNames = (b: HeadhuntingBanner) => {
+    const { names, rerun } = getDisplayFeaturedSixStarsWithRerun(b, releaseLookup);
+    return rerun ? names.map(operator => say('banners.rerun', { operator })) : names;
+  };
 
   const [state, setState] = useState<GachaState>(createInitialState());
   const [lastPulls, setLastPulls] = useState<PulledItem[]>([]);
@@ -524,6 +567,11 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
     return pool.map((p) => ({ item: p.item, weight: p.weight / total }));
   }, [banner]);
 
+  const otherAvailableSixStars = useMemo(
+    () => (banner ? visibleOtherSixStars(banner, howToObtainLookup, state.obtainedCounts) : []),
+    [banner, howToObtainLookup, state.obtainedCounts],
+  );
+
   const stats = useMemo(() => {
     const counts = { 6: 0, 5: 0, 4: 0, 3: 0 };
     state.history.forEach((item) => {
@@ -537,7 +585,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
   // Operators panel says why. See simulatorPullable.
   const pullable = !!banner && !!selectedBanner && simulatorPullable(selectedBanner, banner);
   const unpullableReason = !banner || !selectedBanner || pullable ? undefined
-    : isLineupPending(selectedBanner) ? lineupPendingNote(selectedBanner) : 'No 6★ operators can be pulled on this banner.';
+    : isLineupPending(selectedBanner) ? lineupNote(say, selectedBanner) : say('banners.noSixStars');
 
   function pull(count: number) {
     if (!banner || !pullable) return;
@@ -559,20 +607,20 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
 
   return (
     <>
-      <PageMeta title="Gacha Simulator" description="Simulate Arknights headhunting banners with the real rates, pity and rate-ups." path="/gacha" />
+      <PageMeta title={say('page.title')} description={say('page.description')} path="/gacha" />
 
       <PageHeader
-        eyebrow="Rhodes Island // Headhunting Simulation"
-        title="Gacha Simulator"
+        eyebrow={say('page.eyebrow')}
+        title={say('page.title')}
         actions={headerLinks.length > 0 ? <>
           {headerLinks.map(link => (
-            <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{link.label}</Link>
+            <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{say(link.label)}</Link>
           ))}
         </> : undefined}
       />
 
       <main className="gacha-main">
-        <div className="gacha-category-row" role="group" aria-label="Banner category">
+        <div className="gacha-category-row" role="group" aria-label={say('category.label')}>
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
@@ -582,29 +630,29 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
               disabled={bannersByCategory[cat].length === 0}
               aria-pressed={cat === category}
             >
-              {CATEGORY_LABELS[cat]}
+              {say(`category.${cat}`)}
             </button>
           ))}
         </div>
         {/* The site's dropdown on a phone; it was a native <select>. */}
         <StyledSelect
-          label="Banner category"
+          label={say('category.label')}
           className="gacha-category-mobile"
           value={category}
           onChange={(value) => changeCategory(value as DisplayCategory)}
-          options={CATEGORIES.map((cat) => ({ value: cat, label: CATEGORY_LABELS[cat], disabled: bannersByCategory[cat].length === 0 }))}
+          options={CATEGORIES.map((cat) => ({ value: cat, label: say(`category.${cat}`), disabled: bannersByCategory[cat].length === 0 }))}
         />
 
         <div className="gacha-layout">
-          <div className="panel gacha-banner-sidebar" ref={bannerWindow.scrollerRef} role="region" aria-label="Banners" tabIndex={0}>
+          <div className="panel gacha-banner-sidebar" ref={bannerWindow.scrollerRef} role="region" aria-label={say('banners.label')} tabIndex={0}>
             {categoryBanners.length === 0 ? (
-              <p className="hint">No banners in this category yet.</p>
+              <p className="hint">{say('banners.none')}</p>
             ) : (
               <>
                 <div className="gacha-banner-sidebar-spacer" style={{ height: bannerWindow.before }} aria-hidden="true" />
                 {visibleBanners.map((b) => {
                   const isCurrentlyActive = category === 'upcoming' && isBannerLive(b, clock);
-                  const art = b.banner_image;
+                  const art = official.banner(b.name)?.art ?? b.banner_image;
                   const fallback = !b.globalLineupPending && fallbackArtwork[b.name];
                   return (
                     <button
@@ -613,15 +661,15 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       className={`gacha-banner-sidebar-item${b.name === selectedBanner?.name ? ' active' : ''}`}
                       onClick={() => changeBanner(b.name)}
                       aria-pressed={b.name === selectedBanner?.name}
-                      title={bannerDisplayName(b.name)}
+                      title={shownBannerName(b.name)}
                     >
                       {art
                         ? <Image src={art} alt="" fill sizes="260px" className="gacha-banner-sidebar-bg" />
                         : fallback && <BannerArtworkThumbnail operators={fallback} />}
-                      {isCurrentlyActive && <span className="badge-live gacha-banner-sidebar-live-badge">LIVE NOW</span>}
+                      {isCurrentlyActive && <span className="badge-live gacha-banner-sidebar-live-badge">{say('banners.live')}</span>}
                       <span className="gacha-banner-sidebar-text">
-                        <span className="gacha-banner-sidebar-name">{getDisplayFeaturedSixStarsWithRerunLabel(b, releaseLookup).join(' / ') || bannerDisplayName(b.name)}</span>
-                        <span className="gacha-banner-sidebar-date">{bannerDateLabel(b)}</span>
+                        <span className="gacha-banner-sidebar-name">{featuredNames(b).join(' / ') || shownBannerName(b.name)}</span>
+                        <span className="gacha-banner-sidebar-date">{bannerDateLabel(say, b)}</span>
                       </span>
                     </button>
                   );
@@ -634,13 +682,12 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
           <div className="gacha-main-col">
             {category === 'other' && selectedBanner ? (
               <section className="op-section">
-                <h2>{bannerDisplayName(selectedBanner.name)}</h2>
+                <h2 lang={official.banner(selectedBanner.name)?.name ? official.lang : undefined}>{shownBannerName(selectedBanner.name)}</h2>
                 {bannerArtworkView}
                 <p className="hint">
-                  This banner&apos;s type couldn&apos;t be confidently determined from the scraped data, so no
-                  simulator is available for it. Showing what&apos;s known below.
+                  {say('banners.unclassified')}
                 </p>
-                {isLineupPending(selectedBanner) && <p className="hint">{lineupPendingNote(selectedBanner)}</p>}
+                {isLineupPending(selectedBanner) && <p className="hint">{lineupNote(say, selectedBanner)}</p>}
                 <div className="gacha-featured-row" style={{ marginTop: 12 }}>
                   {selectedBanner.six_stars.map((name) => {
                     const found = pools.six.find((i) => i.name === name);
@@ -654,7 +701,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
               </section>
             ) : !selectedBanner || !banner ? (
               <section className="op-section">
-                <p className="hint">No banner data available yet -- run the headhunting banners scraper first.</p>
+                <p className="hint">{say('banners.noData')}</p>
               </section>
             ) : (
               <>
@@ -662,27 +709,27 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                   <section className="op-section gacha-featured-section">
                     <div className="gacha-banner-head">
                       <h2>
-                        <span>{banner.label}</span>
-                        <span className="gacha-banner-date">{bannerDateLabel(selectedBanner)}</span>
+                        <span>{(selectedBanner && official.banner(selectedBanner.name)?.name) ?? banner.label}</span>
+                        <span className="gacha-banner-date">{bannerDateLabel(say, selectedBanner)}</span>
                       </h2>
                       <div className="gacha-banner-actions">
-                        <button type="button" className="ghost btn-sm gacha-banner-action" onClick={() => setShowDetails(true)}>Details</button>
-                        <button type="button" className="ghost btn-sm gacha-banner-action" onClick={openGuide}>How does this work?</button>
-                        {banner.type === 'limited' && <button type="button" className="gacha-spark-store-btn" onClick={() => setShowSparkStore(true)}>Spark Store</button>}
+                        <button type="button" className="ghost btn-sm gacha-banner-action" onClick={() => setShowDetails(true)}>{say('banners.details')}</button>
+                        <button type="button" className="ghost btn-sm gacha-banner-action" onClick={openGuide}>{say('banners.howItWorks')}</button>
+                        {banner.type === 'limited' && <button type="button" className="gacha-spark-store-btn" onClick={() => setShowSparkStore(true)}>{say('banners.sparkStore')}</button>}
                       </div>
                     </div>
-                    {!selectedBanner?.global_date && <p className="hint">Global release date unannounced.</p>}
+                    {!selectedBanner?.global_date && <p className="hint">{say('banners.unannounced')}</p>}
                     {bannerArtworkView ?? (
-                      <div className="gacha-banner-main-image gacha-banner-main-placeholder art-placeholder">No art yet</div>
+                      <div className="gacha-banner-main-image gacha-banner-main-placeholder art-placeholder">{say('banners.noArt')}</div>
                     )}
                   </section>
                 )}
 
                 {isCelebration && !celebrationConfirmed && (
                   <section className="op-section">
-                    <h2>{banner.label} — Choose the units you&apos;re missing</h2>
+                    <h2>{say('choose.celebration', { banner: banner.label })}</h2>
                     <p className="hint" style={{ marginBottom: 12 }}>
-                      Select the operators you’re missing. Your first 6★ will come from that selection. Leave it empty if you own them all.
+                      {say('choose.celebrationHint')}
                     </p>
                     <div className="gacha-owned-grid">
                       {selectedBanner?.six_stars.map((name) => {
@@ -701,7 +748,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                               <div className="gacha-pull-icon-placeholder">6★</div>
                             )}
                             <span>{name}</span>
-                            {missing && <span className="gacha-owned-tag">MISSING</span>}
+                            {missing && <span className="gacha-owned-tag">{say('choose.missing')}</span>}
                           </button>
                         );
                       })}
@@ -712,7 +759,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       style={{ marginTop: 14 }}
                       onClick={confirmCelebrationSelection}
                     >
-                      Confirm selection
+                      {say('choose.confirm')}
                     </button>
                   </section>
                 )}
@@ -720,7 +767,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 {isCelebration && celebrationConfirmed && (
                   <section className="op-section">
                     <button type="button" className="ghost" onClick={changeCelebrationSelection}>
-                      Change selection
+                      {say('choose.change')}
                     </button>
                   </section>
                 )}
@@ -730,20 +777,19 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                   isOrienteering ? (
                   <section className="op-section">
                     <div className="gacha-info-toggle-row">
-                      <h2 style={{ margin: 0 }}>{banner.label} — Choose 3 six★s and 3 five★s</h2>
+                      <h2 style={{ margin: 0 }}>{say('choose.orienteering', { banner: banner.label })}</h2>
                       <button
                         type="button"
                         className="ghost gacha-other-toggle"
                         onClick={openGuide}
                       >
-                        How does this work?
+                        {say('banners.howItWorks')}
                       </button>
                     </div>
                     <p className="hint" style={{ marginBottom: 12 }}>
-                      Pick exactly 3 of this banner&apos;s real six-star candidates and 3 of its
-                      five-star candidates. Only your chosen 6★ can appear. Your chosen 5★ share 60% of 5★ pulls.
+                      {say('choose.orienteeringHint')}
                     </p>
-                    <h3 style={{ marginBottom: 8 }}>Six-star candidates ({orienteeringSelected.length}/3)</h3>
+                    <h3 style={{ marginBottom: 8 }}>{say('choose.sixCandidates', { picked: orienteeringSelected.length, total: 3 })}</h3>
                     <div className="orienteering-pick-grid">
                       {orienteeringCandidates.map((item) => {
                         const picked = orienteeringSelected.some((s) => s.name === item.name);
@@ -764,7 +810,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                         );
                       })}
                     </div>
-                    <h3 style={{ marginTop: 16, marginBottom: 8 }}>Five-star candidates ({orienteeringFiveSelected.length}/3)</h3>
+                    <h3 style={{ marginTop: 16, marginBottom: 8 }}>{say('choose.fiveCandidates', { picked: orienteeringFiveSelected.length, total: 3 })}</h3>
                     <div className="orienteering-pick-grid">
                       {orienteeringFiveCandidates.map((item) => {
                         const picked = orienteeringFiveSelected.some((s) => s.name === item.name);
@@ -787,7 +833,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     </div>
                     <div className="submit-row" style={{ marginTop: 14 }}>
                       <span className="rated-count">
-                        {orienteeringSelected.length}/3 six★, {orienteeringFiveSelected.length}/3 five★ selected
+                        {say('choose.picked', { six: orienteeringSelected.length, sixTotal: 3, five: orienteeringFiveSelected.length, fiveTotal: 3 })}
                       </span>
                       <div className="submit-row-actions">
                         <button
@@ -796,7 +842,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                           disabled={orienteeringSelected.length !== 3 || orienteeringFiveSelected.length !== 3}
                           onClick={() => setOrienteeringConfirmed(true)}
                         >
-                          Confirm selection
+                          {say('choose.confirm')}
                         </button>
                       </div>
                     </div>
@@ -804,20 +850,19 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 ) : isKernelLocating && !kernelLocatingConfirmed ? (
                   <section className="op-section">
                     <div className="gacha-info-toggle-row">
-                      <h2 style={{ margin: 0 }}>{banner.label} — Choose 2 six★s and 3 five★s</h2>
+                      <h2 style={{ margin: 0 }}>{say('choose.kernelLocating', { banner: banner.label })}</h2>
                       <button
                         type="button"
                         className="ghost gacha-other-toggle"
                         onClick={openGuide}
                       >
-                        How does this work?
+                        {say('banners.howItWorks')}
                       </button>
                     </div>
                     <p className="hint" style={{ marginBottom: 12 }}>
-                      Kernel Locating: your chosen 2 six-stars share half of every 6★ result and your
-                      3 five-stars half of every 5★ result; the other candidates share the rest.
+                      {say('choose.kernelLocatingHint')}
                     </p>
-                    <h3 style={{ marginBottom: 8 }}>Six-star candidates ({kernelLocatingSixSelected.length}/2)</h3>
+                    <h3 style={{ marginBottom: 8 }}>{say('choose.sixCandidates', { picked: kernelLocatingSixSelected.length, total: 2 })}</h3>
                     <div className="orienteering-pick-grid">
                       {kernelLocatingSixCandidates.map((item) => {
                         const picked = kernelLocatingSixSelected.some((s) => s.name === item.name);
@@ -838,7 +883,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                         );
                       })}
                     </div>
-                    <h3 style={{ marginTop: 16, marginBottom: 8 }}>Five-star candidates ({kernelLocatingFiveSelected.length}/3)</h3>
+                    <h3 style={{ marginTop: 16, marginBottom: 8 }}>{say('choose.fiveCandidates', { picked: kernelLocatingFiveSelected.length, total: 3 })}</h3>
                     <div className="orienteering-pick-grid">
                       {kernelLocatingFiveCandidates.map((item) => {
                         const picked = kernelLocatingFiveSelected.some((s) => s.name === item.name);
@@ -861,7 +906,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     </div>
                     <div className="submit-row" style={{ marginTop: 14 }}>
                       <span className="rated-count">
-                        {kernelLocatingSixSelected.length}/2 six★, {kernelLocatingFiveSelected.length}/3 five★ selected
+                        {say('choose.picked', { six: kernelLocatingSixSelected.length, sixTotal: 2, five: kernelLocatingFiveSelected.length, fiveTotal: 3 })}
                       </span>
                       <div className="submit-row-actions">
                         <button
@@ -870,7 +915,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                           disabled={kernelLocatingSixSelected.length !== 2 || kernelLocatingFiveSelected.length !== 3}
                           onClick={() => setKernelLocatingConfirmed(true)}
                         >
-                          Confirm selection
+                          {say('choose.confirm')}
                         </button>
                       </div>
                     </div>
@@ -880,64 +925,64 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                   <section className="op-section">
                     <div className="panel gacha-pity-row">
                       <div className="gacha-pity-stat">
-                        <span className="gacha-pity-label">Total pulls</span>
+                        <span className="gacha-pity-label">{say('pity.total')}</span>
                         <span className={`gacha-pity-value${state.pullCount === 0 ? ' is-muted' : ''}`}>{state.pullCount}</span>
                       </div>
                       <div className="gacha-pity-stat">
-                        <span className="gacha-pity-label">Pulls since last 6★</span>
+                        <span className="gacha-pity-label">{say('pity.sinceSix')}</span>
                         <span className={`gacha-pity-value${state.softPitySince6 >= 50 ? ' is-warn' : state.softPitySince6 === 0 ? ' is-muted' : ''}`}>{state.softPitySince6}</span>
                       </div>
                       <div className="gacha-pity-stat">
-                        <span className="gacha-pity-label">First-10 5★+ guarantee</span>
+                        <span className="gacha-pity-label">{say('pity.firstTen')}</span>
                         <span className={`gacha-pity-value${state.firstTenGuaranteeUsed || state.pullCount >= 10 ? ' is-muted' : ''}`}>
                           {state.firstTenGuaranteeUsed
-                            ? 'Used'
+                            ? say('pity.used')
                             : state.pullCount < 10
-                            ? `${10 - state.pullCount} left`
-                            : 'Missed'}
+                            ? say('pity.left', { count: 10 - state.pullCount })
+                            : say('pity.missed')}
                         </span>
                       </div>
                       {banner.sixStarGuarantee === 'selection' && banner.sixStarFeatured.length === 2 && (
                         <div className="gacha-pity-stat">
-                          <span className="gacha-pity-label">{banner.type === 'kernel' ? 'Kernel Selection' : 'Standard Selection'}</span>
-                          <span className={`gacha-pity-value${state.secondSelectionUsed ? ' is-muted' : ((state.firstSelection ? 300 : 150) - state.pullCount <= 0 ? ' is-active' : '')}`}>{selectionStatus(banner, state)}</span>
+                          <span className="gacha-pity-label">{banner.type === 'kernel' ? say('pity.kernelSelection') : say('pity.standardSelection')}</span>
+                          <span className={`gacha-pity-value${state.secondSelectionUsed ? ' is-muted' : ((state.firstSelection ? 300 : 150) - state.pullCount <= 0 ? ' is-active' : '')}`}>{selectionStatus(say, banner, state)}</span>
                         </div>
                       )}
                       {banner.sixStarGuarantee === 'focused' && (
                         <div className="gacha-pity-stat">
-                          <span className="gacha-pity-label">Featured guarantee</span>
+                          <span className="gacha-pity-label">{say('pity.featured')}</span>
                           <span className={`gacha-pity-value${state.featuredGuaranteeUsed ? ' is-muted' : state.pullsSinceFeatured6Star >= 150 ? ' is-active' : ''}`}>
                             {state.featuredGuaranteeUsed
-                              ? 'Used'
+                              ? say('pity.used')
                               : state.pullsSinceFeatured6Star >= 150
-                              ? 'Active'
-                              : `${150 - state.pullsSinceFeatured6Star} left`}
+                              ? say('pity.active')
+                              : say('pity.left', { count: 150 - state.pullsSinceFeatured6Star })}
                           </span>
                         </div>
                       )}
                       {banner.sixStarGuarantee === 'limitedBonus' && (
                         <div className="gacha-pity-stat">
-                          <span className="gacha-pity-label">Limited guarantee</span>
+                          <span className="gacha-pity-label">{say('pity.limited')}</span>
                           <span className={`gacha-pity-value${state.limitedGuaranteeGranted ? ' is-active' : ''}`}>
-                            {state.limitedGuaranteeGranted ? 'Granted (+1)' : `${Math.max(0, 300 - state.pullCount)} left`}
+                            {state.limitedGuaranteeGranted ? say('pity.granted') : say('pity.left', { count: Math.max(0, 300 - state.pullCount) })}
                           </span>
                         </div>
                       )}
                       {banner.type === 'crossover' && (
                         <div className="gacha-pity-stat">
-                          <span className="gacha-pity-label">Crossover guarantee (120)</span>
+                          <span className="gacha-pity-label">{say('pity.crossover')}</span>
                           <span className={`gacha-pity-value${banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? ' is-muted' : state.pullsSinceCrossover6Star >= 120 ? ' is-active' : ''}`}>
-                            {banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? 'Used'
+                            {banner.sixStarGuarantee === 'first120' && state.obtainedCounts[banner.sixStarFeatured[0]?.name] ? say('pity.used')
                               : state.pullsSinceCrossover6Star >= 120
-                              ? 'Active'
-                              : `${120 - state.pullsSinceCrossover6Star} left`}
+                              ? say('pity.active')
+                              : say('pity.left', { count: 120 - state.pullsSinceCrossover6Star })}
                           </span>
                         </div>
                       )}
                     </div>
 
                     <div className="panel gacha-stats-rates">
-                      <div className="gacha-rarity-stats" aria-label="Pull rates and results">
+                      <div className="gacha-rarity-stats" aria-label={say('pull.rates')}>
                         {(() => {
                           const currentPullNumber = state.softPitySince6 + 1;
                           const current = ratesAtPull(currentPullNumber);
@@ -957,12 +1002,12 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       </div>
                       <div className="gacha-pull-actions">
                         <button type="button" className="gacha-action gacha-action-reset" onClick={reset}>
-                          Reset
+                          {say('pull.reset')}
                         </button>
-                        <button type="button" className="gacha-action gacha-action-single" onClick={() => pull(1)} aria-label="Pull one operator" disabled={!pullable} title={unpullableReason}>
+                        <button type="button" className="gacha-action gacha-action-single" onClick={() => pull(1)} aria-label={say('pull.one')} disabled={!pullable} title={unpullableReason}>
                           x1
                         </button>
-                        <button type="button" className="gacha-action gacha-action-ten" onClick={() => pull(10)} aria-label="Pull ten operators" disabled={!pullable} title={unpullableReason}>
+                        <button type="button" className="gacha-action gacha-action-ten" onClick={() => pull(10)} aria-label={say('pull.ten')} disabled={!pullable} title={unpullableReason}>
                           x10
                         </button>
                       </div>
@@ -972,7 +1017,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
 
                 <div ref={pullFloor.ref}>
                 <section className="op-section">
-                  <h2>Latest pull</h2>
+                  <h2>{say('pull.latest')}</h2>
                   <div className="gacha-pull-grid">
                     {lastPulls.length > 0
                       ? lastPulls.map((item, i) => {
@@ -981,17 +1026,17 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       })
                       : Array.from({ length: 10 }, (_, i) => <span key={i} className="gacha-pull-tile rarity-frame gacha-pull-tile-empty" aria-hidden="true" />)}
                   </div>
-                  {lastPulls.length === 0 && <p className="visually-hidden">No pulls yet.</p>}
+                  {lastPulls.length === 0 && <p className="visually-hidden">{say('pull.none')}</p>}
                 </section>
 
                 {/* A sibling of Latest pull, so the same heading level (it was an h3
                     beside an h2); its groups below are h3. */}
                 <section className="op-section gacha-roster-section">
                     <div className="gacha-content-group">
-                    <h2>Featured Operators</h2>
+                    <h2>{say('roster.featured')}</h2>
                     {isLineupPending(selectedBanner) ? (
                       <div className="gacha-lineup-pending" style={featuredRowHeight.current ? { minHeight: featuredRowHeight.current } : undefined}>
-                        <p className="hint">{lineupPendingNote(selectedBanner)}</p>
+                        <p className="hint">{lineupNote(say, selectedBanner)}</p>
                       </div>
                     ) : <div className="gacha-featured-row" ref={featuredRowRef}>
                       {(isOrienteering && orienteeringConfirmed ? orienteeringSelected : banner.sixStarFeatured).map((item) => {
@@ -1022,8 +1067,8 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       })}
                     </div>}
                     {(banner.rateUpSixStars || []).length > 0 && <>
-                      <h3 style={{ marginTop: 16, marginBottom: 4 }}>Returning limited operators</h3>
-                      <p className="hint">{RETURNING_LIMITED_NOTE}</p>
+                      <h3 style={{ marginTop: 16, marginBottom: 4 }}>{say('roster.returning')}</h3>
+                      <p className="hint">{say('lineup.returning')}</p>
                       <div className="gacha-featured-row">
                       {(banner.rateUpSixStars || []).map((item) => {
                         const pct = sixStarOdds.find((o) => o.item?.name === item.name);
@@ -1041,16 +1086,10 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       })}
                       </div>
                     </>}
-                    {banner.otherSixStarPool.some(item => (banner.type === 'limited' && howToObtainLookup[item.name]?.Limited === 'Yes' && state.pullCount === 0) || state.obtainedCounts[item.name]) && <>
-                      <h3 style={{ marginTop: 16, marginBottom: 8 }}>Other available operators</h3>
+                    {otherAvailableSixStars.length > 0 && <>
+                      <h3 style={{ marginTop: 16, marginBottom: 8 }}>{say('roster.other')}</h3>
                       <div className="gacha-featured-row">
-                      {banner.otherSixStarPool
-                        .filter((item) => {
-                          const isLimited = banner.type === 'limited' && howToObtainLookup[item.name]?.Limited === 'Yes';
-                          if (isLimited) return state.pullCount === 0 || state.obtainedCounts[item.name];
-                          return state.obtainedCounts[item.name];
-                        })
-                        .map((item) => {
+                      {otherAvailableSixStars.map((item) => {
                         const pct = sixStarOdds.find((o) => o.item?.name === item.name);
                         const isLimited = howToObtainLookup[item.name]?.Limited === 'Yes';
                         return (
@@ -1079,11 +1118,11 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                       disabled={state.history.length === 0}
                       onClick={() => setShowHistory((v) => !v)}
                     >
-                      {showHistory && state.history.length > 0 ? '▾' : '▸'} Pull history{state.history.length > 0 ? ` (${state.history.length})` : ''}
+                      {showHistory && state.history.length > 0 ? '▾' : '▸'} {state.history.length > 0 ? say('history.titleCount', { count: state.history.length }) : say('history.title')}
                     </button>
                     {/* For the reader's own charts: one row per pull, a spreadsheet's columns. */}
-                    <button type="button" className="ghost btn-sm" disabled={state.history.length === 0} onClick={exportHistory} title="One row per pull, for a spreadsheet or a chart">
-                      Export CSV
+                    <button type="button" className="ghost btn-sm" disabled={state.history.length === 0} onClick={exportHistory} title={say('history.exportTitle')}>
+                      {say('history.export')}
                     </button>
                   </div>
                   {showHistory && state.history.length > 0 && (
@@ -1099,17 +1138,17 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
         </div>
       </main>
 
-      {showDetails && banner && <BannerDetails banner={banner} dateLabel={bannerDateLabel(selectedBanner)} onClose={() => setShowDetails(false)} onSelect={setPreviewedPull} previewOpen={!!previewedPull} />}
+      {showDetails && banner && <BannerDetails banner={banner} dateLabel={bannerDateLabel(say, selectedBanner)} onClose={() => setShowDetails(false)} onSelect={setPreviewedPull} previewOpen={!!previewedPull} />}
       {previewedPull && <OperatorPreviewModal key={previewedPull.name} item={previewedPull} onClose={closePreview} />}
 
       {showSparkStore && banner && (
-        <ModalDialog className="gacha-spark-store-modal" ariaLabel="Spark Store" onClose={() => setShowSparkStore(false)}>
+        <ModalDialog className="gacha-spark-store-modal" ariaLabel={say('spark.title')} onClose={() => setShowSparkStore(false)}>
           <button type="button" className="back-btn" onClick={() => setShowSparkStore(false)}>
-            ‹ Back
+            {say('guide.back')}
           </button>
-          <h2>Spark Store</h2>
+          <h2>{say('spark.title')}</h2>
           <p className="hint" style={{ marginBottom: 14 }}>
-            Guaranteed at 300 spark for a six-star, 75 for a featured five-star.
+            {say('spark.hint')}
           </p>
           <div className="gacha-spark-store-grid">
             {[
@@ -1155,7 +1194,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
       {showGuide && (
         <ModalDialog
           className="gacha-guide-modal"
-          ariaLabel="Banner guide"
+          ariaLabel={say('guide.label')}
           onClose={() => {
             setShowGuide(false);
             setGuidePhase('question');
@@ -1171,12 +1210,12 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
               setGuidePageIndex(0);
             }}
           >
-            ‹ Back
+            {say('guide.back')}
           </button>
 
           {guidePhase === 'question' && (
             <div className="gacha-tutorial-question">
-              <p>Do you understand the basics of Arknights banners?</p>
+              <p>{say('guide.question')}</p>
               <div className="gacha-tutorial-question-actions">
                 <button
                   type="button"
@@ -1186,7 +1225,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     setGuidePageIndex(0);
                   }}
                 >
-                  Yes
+                  {say('guide.yes')}
                 </button>
                 <button
                   type="button"
@@ -1196,7 +1235,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                     setGuidePageIndex(0);
                   }}
                 >
-                  No
+                  {say('guide.no')}
                 </button>
               </div>
             </div>
@@ -1214,16 +1253,15 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                 <div className="gacha-tutorial-visual">
                   <Visual />
                 </div>
-                <p className="gacha-tutorial-text">{pages[guidePageIndex].text}</p>
+                <p className="gacha-tutorial-text">{say(pages[guidePageIndex].text, pages[guidePageIndex].params)}</p>
                 <div className="gacha-tutorial-nav">
                   {/* Previous, not Back: a page of the guide, beside Next. "‹ Back" on the
                       site always leaves where you are (a sheet, a page). */}
                   <button type="button" className="ghost" disabled={guidePageIndex === 0} onClick={() => setGuidePageIndex((s) => s - 1)}>
-                    ‹ Previous
+                    {say('guide.previous')}
                   </button>
                   <span className="gacha-tutorial-progress">
-                    {guidePhase === 'basics' ? 'Basics ' : "Banner "}
-                    {guidePageIndex + 1} / {pages.length}
+                    {say(guidePhase === 'basics' ? 'guide.basicsProgress' : 'guide.bannerProgress', { page: guidePageIndex + 1, pages: pages.length })}
                   </span>
                   {isLastBasicsPage ? (
                     <button
@@ -1234,7 +1272,7 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                         setGuidePageIndex(0);
                       }}
                     >
-                      Continue ›
+                      {say('guide.continue')}
                     </button>
                   ) : isLastPage ? (
                     <button
@@ -1246,11 +1284,11 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
                         setGuidePageIndex(0);
                       }}
                     >
-                      Done
+                      {say('guide.done')}
                     </button>
                   ) : (
                     <button type="button" className="primary" onClick={() => setGuidePageIndex((s) => s + 1)}>
-                      Next ›
+                      {say('guide.next')}
                     </button>
                   )}
                 </div>

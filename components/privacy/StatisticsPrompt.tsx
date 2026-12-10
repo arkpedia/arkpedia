@@ -3,26 +3,29 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import XButton from '@/components/ui/XButton';
 import { readPrivacy, savePrivacy, useAnalyticsDecision, useMediaDecision } from '@/lib/privacy/preferences';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { PRIVACY_PROMPT_TEXT } from './promptStrings';
 
 export default function StatisticsPrompt() {
   const { pathname } = useRouter();
+  const text = useSiteText(PRIVACY_PROMPT_TEXT);
   const decided = useAnalyticsDecision(), mediaDecided = useMediaDecision();
   const [dismissed, setDismissed] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
   if (pathname === '/cookies' || !mediaDecided || decided || dismissed) return null;
   const choose = (analytics: boolean) => {
     try { savePrivacy({ ...readPrivacy(), analytics }); }
     catch {
-      if (analytics) { setError('This browser could not save your choice. Statistics remain off.'); return; }
+      if (analytics) { setError(true); return; }
       // Refusing still dismisses this tab when browser storage is unavailable.
       setDismissed(true);
     }
   };
-  return <section className="statistics-prompt panel reading-copy" role="region" aria-label="Usage statistics choice">
-    <div className="statistics-prompt-heading"><h2 className="entity-title entity-title-sm">Help improve Arkpedia?</h2><XButton label="No thanks, close statistics prompt" onClick={() => choose(false)} /></div>
-    <p>Allow cookieless page-view and loading statistics? Your imported account, pulls and saves are never sent as analytics events.</p>
-    <div className="statistics-prompt-actions"><button type="button" className="ghost btn-sm" onClick={() => choose(true)}>Allow statistics</button><button type="button" className="ghost btn-sm" onClick={() => choose(false)}>No thanks</button></div>
-    <div className="statistics-prompt-footer"><Link href="/cookies" className="statistics-prompt-link">Privacy choices</Link></div>
-    {error && <p role="alert">{error}</p>}
+  return <section className="statistics-prompt panel reading-copy" role="region" aria-label={text('statistics.region')}>
+    <div className="statistics-prompt-heading"><h2 className="entity-title entity-title-sm">{text('statistics.title')}</h2><XButton label={text('statistics.close')} onClick={() => choose(false)} /></div>
+    <p>{text('statistics.body')}</p>
+    <div className="statistics-prompt-actions"><button type="button" className="ghost btn-sm" onClick={() => choose(true)}>{text('statistics.allow')}</button><button type="button" className="ghost btn-sm" onClick={() => choose(false)}>{text('prompt.noThanks')}</button></div>
+    <div className="statistics-prompt-footer"><Link href="/cookies" className="statistics-prompt-link">{text('prompt.choices')}</Link></div>
+    {error && <p role="alert">{text('statistics.saveFailed')}</p>}
   </section>;
 }

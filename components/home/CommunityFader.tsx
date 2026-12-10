@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { HOME_TEXT } from './strings';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { TwitchStream } from '@/lib/community/twitch';
@@ -7,7 +9,9 @@ import { CommunityEvent } from '@/lib/schedule/eventTypes';
 import { useLiveTwitchStreams } from '@/lib/community/useLiveTwitchStreams';
 import { formatChapterTime } from '@/lib/ui/formatSeconds';
 import { featuredChannelVideos, videoDate } from '@/lib/music/youtubeDiscovery';
-import { currentVideoRelevance, type VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
+import { currentVideoRelevance, officialRelevanceName, type VideoDiscoveryContext, type VideoRelevance } from '@/lib/music/youtubeRelevance';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 
 type Slide =
@@ -20,8 +24,8 @@ const FADE_INTERVAL_MS = 6000;
 /** "19 Aug 2026 – 2 Sep 2026", the same shape the community page's event list
  *  prints. A start date on its own says an event happened, not whether it is
  *  still happening, which is the question the front page is being asked. */
-function formatEventWindow(startTime: string, endTime?: string, timeZone?: string): string {
-  const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', ...(timeZone ? { timeZone } : {}) });
+function formatEventWindow(locale: string, startTime: string, endTime?: string, timeZone?: string): string {
+  const fmt = (d: Date) => d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', ...(timeZone ? { timeZone } : {}) });
   const a = new Date(startTime);
   if (Number.isNaN(a.getTime())) return '';
   // Same default the schedule uses when an event carries no end: one day.
@@ -31,11 +35,11 @@ function formatEventWindow(startTime: string, endTime?: string, timeZone?: strin
   return from === to ? from : `${from} \u2013 ${to}`;
 }
 
-/** Header jump link for the active slide's World destination. */
-function worldDestination(kind: Slide['kind']): { href: string; label: string } {
-  if (kind === 'stream') return { href: '/world?section=twitch', label: 'More Twitch streams' };
-  if (kind === 'video') return { href: '/world?section=youtube', label: 'More videos' };
-  return { href: '/world?section=offline', label: 'World' };
+/** Header jump link for the active slide's World destination; `label` is a HOME_TEXT key. */
+function worldDestination(kind: Slide['kind']): { href: string; label: 'community.moreTwitch' | 'community.moreVideos' | 'community.world' } {
+  if (kind === 'stream') return { href: '/world?section=twitch', label: 'community.moreTwitch' };
+  if (kind === 'video') return { href: '/world?section=youtube', label: 'community.moreVideos' };
+  return { href: '/world?section=offline', label: 'community.world' };
 }
 
 interface Props {
@@ -57,6 +61,15 @@ export default function CommunityFader({ videos, now, context, event, showHeader
   ];
 
   // One YouTube slot; each completed carousel round chooses the next creator.
+  const t = useSiteText(HOME_TEXT);
+  const locale = useSiteLocale();
+  // Why a video is current names an event, an operator or an outfit: in the game's own name for
+  // the reader's language, looked up by the record (never by the shortened English label).
+  const material = useOfficialMaterial();
+  const names = useOfficialRecordNames();
+  const officialRelevantName = (say: NonNullable<VideoRelevance['say']>) => officialRelevanceName(say, {
+    event: key => material.event(key)?.name, operator: names.operator, outfit: names.outfit,
+  });
   const [position, setPosition] = useState(0);
   const index = slides.length ? ((position % slides.length) + slides.length) % slides.length : 0;
   const videoIndex = featuredVideos.length ? ((Math.floor(position / slides.length) % featuredVideos.length) + featuredVideos.length) % featuredVideos.length : 0;
@@ -103,10 +116,10 @@ export default function CommunityFader({ videos, now, context, event, showHeader
     return (
       <section className="front-panel front-home-panel front-community-panel">
         <div className="front-panel-head">
-          <h2 className="section-title">Community</h2>
-          {showHeaderLink && <Link prefetch={false} href="/world" className="front-panel-link">World</Link>}
+          <h2 className="section-title">{t('community.title')}</h2>
+          {showHeaderLink && <Link prefetch={false} href="/world" className="front-panel-link">{t('community.world')}</Link>}
         </div>
-        <p className="hint">Nothing to feature right now.</p>
+        <p className="hint">{t('community.none')}</p>
       </section>
     );
   }
@@ -114,14 +127,16 @@ export default function CommunityFader({ videos, now, context, event, showHeader
   const current = index % slides.length;
   const headerLink = worldDestination(slides[current].kind);
   const slide = (active: Slide) => {
+    const relevant = active.kind === 'video' && context ? currentVideoRelevance(active.data, context, now).say : undefined;
+    const relevantName = relevant ? officialRelevantName(relevant) : '';
     if (active.kind === 'stream') return (
       <a className="front-community-item" href={active.data.url} target="_blank" rel="noopener noreferrer">
         <div className="front-community-thumb-wrap">
           <Image src={active.data.thumbnailUrl} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
-          <span className="badge-live front-live-badge">LIVE</span>
+          <span className="badge-live front-live-badge">{t('community.live')}</span>
         </div>
         <p className="front-community-title">{active.data.title}</p>
-        <p className="hint">{active.data.displayName} on Twitch <ExternalLinkIcon /></p>
+        <p className="hint">{t('community.onTwitch', { channel: active.data.displayName })} <ExternalLinkIcon /></p>
       </a>
     );
     if (active.kind === 'video') return (
@@ -130,8 +145,8 @@ export default function CommunityFader({ videos, now, context, event, showHeader
           <Image src={active.data.thumbnail} alt={active.data.title} fill sizes="384px" style={{ objectFit: 'cover' }} />
         </div>
         <p className="front-community-title">{active.data.title}</p>
-        <p className="hint">{active.data.channelLabel} on YouTube{videoDate(active.data.publishedAt) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt)}</time></> : active.data.archived ? ' · Archive' : ''}{active.data.startSeconds ? ` · Starts at ${formatChapterTime(active.data.startSeconds)}` : ''} <ExternalLinkIcon /></p>
-        {context && currentVideoRelevance(active.data, context, now).label && <p className="hint">{currentVideoRelevance(active.data, context, now).label}</p>}
+        <p className="hint">{t('community.onYouTube', { channel: active.data.channelLabel })}{videoDate(active.data.publishedAt, locale) ? <> · <time dateTime={active.data.publishedAt}>{videoDate(active.data.publishedAt, locale)}</time></> : active.data.archived ? ` · ${t('community.archive')}` : ''}{active.data.startSeconds ? ` · ${t('community.startsAt', { time: formatChapterTime(active.data.startSeconds) })}` : ''} <ExternalLinkIcon /></p>
+        {relevant && <p className="hint">{t(`community.relevant.${relevant.kind}`, { name: relevantName })}</p>}
       </a>
     );
     return (
@@ -140,7 +155,7 @@ export default function CommunityFader({ videos, now, context, event, showHeader
           <span className="front-community-event-country">{active.data.country}</span>
         </div>
         <p className="front-community-title">{active.data.name}</p>
-        <p className="hint">{formatEventWindow(active.data.startTime, active.data.endTime, zone)}</p>
+        <p className="hint">{formatEventWindow(locale, active.data.startTime, active.data.endTime, zone)}</p>
       </Link>
     );
   };
@@ -150,8 +165,8 @@ export default function CommunityFader({ videos, now, context, event, showHeader
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}>
       <div className="front-panel-head">
-        <h2 className="section-title">Community</h2>
-        {showHeaderLink && <Link prefetch={false} href={headerLink.href} className="front-panel-link">{headerLink.label}</Link>}
+        <h2 className="section-title">{t('community.title')}</h2>
+        {showHeaderLink && <Link prefetch={false} href={headerLink.href} className="front-panel-link">{t(headerLink.label)}</Link>}
       </div>
       {/* Every slide is in the markup, stacked in one grid cell, and only the current one shows:
           the panel is as tall as its tallest slide, so turning one never moves the page
@@ -184,7 +199,7 @@ export default function CommunityFader({ videos, now, context, event, showHeader
       {slides.length > 1 && (
         <div className="front-community-dots">
           {slides.map((item, i) => {
-            const label = item.kind === 'stream' ? 'Show Twitch stream' : item.kind === 'video' ? 'Show YouTube video' : 'Show community event';
+            const label = t(item.kind === 'stream' ? 'community.dot.stream' : item.kind === 'video' ? 'community.dot.video' : 'community.dot.event');
             return (
               <button
                 key={item.kind}

@@ -29,10 +29,16 @@ export type HintType =
 
 export interface Hint {
   type: HintType;
+  /** English, as Admin and the tests read it; the page words a hint by its type. */
   label: string;
   value: string;
   isImage?: boolean;
+  /** How to Obtain's methods, which the page words (the value is the same list in English). */
+  obtain?: ObtainMethod[];
 }
+
+/** One way to obtain an operator; a welfare operator's unlock is the record's own text. */
+export type ObtainMethod = { kind: 'limited' | 'standard' | 'kernel' | 'recruitment' } | { kind: 'welfare'; unlock: string };
 
 export const ALL_HINT_TYPES: { type: HintType; label: string }[] = [
   { type: 'baseSkillName', label: 'Base Skill Name' },
@@ -64,10 +70,11 @@ export const ALL_HINT_TYPES: { type: HintType; label: string }[] = [
   { type: 'talentDescription', label: 'Talent Description' },
 ];
 
-export const HINT_GROUPS: { label: string; types: HintType[] }[] = [
-  { label: 'Game Systems', types: ['baseSkillName', 'branch', 'class', 'howToObtain', 'rarity', 'skillDescription', 'skillIcon', 'tags', 'talentName', 'talentDescription'] },
-  { label: 'Identity', types: ['dateOfBirth', 'ep', 'faction', 'height', 'infectionStatus', 'letterCount', 'operatorRecord', 'paradoxSimulation', 'placeOfBirth', 'race'] },
-  { label: 'Meta', types: ['cnVA', 'enVA', 'illustrator', 'jpVA', 'krVA', 'releaseDate', 'skinName'] },
+/** The page words a group by its id (components/minigames/strings.ts `hintGroup.<id>`). */
+export const HINT_GROUPS: { id: 'systems' | 'identity' | 'meta'; label: string; types: HintType[] }[] = [
+  { id: 'systems', label: 'Game Systems', types: ['baseSkillName', 'branch', 'class', 'howToObtain', 'rarity', 'skillDescription', 'skillIcon', 'tags', 'talentName', 'talentDescription'] },
+  { id: 'identity', label: 'Identity', types: ['dateOfBirth', 'ep', 'faction', 'height', 'infectionStatus', 'letterCount', 'operatorRecord', 'paradoxSimulation', 'placeOfBirth', 'race'] },
+  { id: 'meta', label: 'Meta', types: ['cnVA', 'enVA', 'illustrator', 'jpVA', 'krVA', 'releaseDate', 'skinName'] },
 ];
 
 export type ThemedLevel = 'baby' | 'easy' | 'normal' | 'hard' | 'extreme' | 'agony';

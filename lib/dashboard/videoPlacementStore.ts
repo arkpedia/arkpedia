@@ -1,6 +1,11 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { dashboardDatabase, dashboardEnv } from './access';
-import type { VideoEdit, VideoValue } from './videoPlacements';
+import type { VideoEdit, VideoOrder, VideoValue } from './videoPlacements';
+
+function isMissingTable(error: unknown, table: string): boolean {
+  const message = error instanceof Error ? error.message + ' ' + String(error.cause ?? '') : '';
+  return new RegExp(`no such table: (?:main\\.)?${table}\\b`, 'i').test(message);
+}
 
 export async function readVideoEdits(db: D1Database, target: string): Promise<VideoEdit[]> {
   const result = await db.prepare('SELECT value_json, revision, removed FROM video_placement_edits WHERE target = ? ORDER BY updated_at DESC, video_id')
@@ -24,10 +29,63 @@ export async function readerVideoEdits(target: string) {
   try { return await readVideoEdits(db, target); }
   catch (error) {
     // An older staging database can still serve imports until its additive migration lands.
-    const message = error instanceof Error ? error.message + ' ' + String(error.cause ?? '') : '';
-    if (/no such table: (?:main\.)?video_placement_edits\b/i.test(message)) return [];
+    if (isMissingTable(error, 'video_placement_edits')) return [];
     throw error;
   }
+}
+
+export async function readVideoOrder(db: D1Database, target: string): Promise<VideoOrder | null> {
+  try {
+    const { results } = await db.prepare('SELECT order_json, revision FROM video_placement_order WHERE target = ?')
+      .bind(target).all<{ order_json: string; revision: number }>();
+    const row = results[0];
+    if (!row) return null;
+    const parsed = JSON.parse(row.order_json);
+    return Array.isArray(parsed) ? { videoIds: parsed.filter((id): id is string => typeof id === 'string'), revision: row.revision } : null;
+  } catch (error) {
+    if (isMissingTable(error, 'video_placement_order')) return null;
+    throw error;
+  }
+}
+
+export async function readerVideoOrder(target: string): Promise<string[] | null> {
+  const db = dashboardDatabase(dashboardEnv());
+  if (!db) return null;
+  const order = await readVideoOrder(db, target);
+  return order?.videoIds ?? null;
+}
+
+/** Save an explicit display order for one placement with optimistic revision locking. */
+export async function saveVideoOrder(db: D1Database, target: string, videoIds: string[], expectedRevision: number, actor: string): Promise<boolean> {
+  const json = JSON.stringify(videoIds);
+  const now = new Date().toISOString();
+  const statement = expectedRevision === 0
+    ? db.prepare('INSERT INTO video_placement_order (target, revision, order_json, editor, updated_at) VALUES (?, 1, ?, ?, ?) ON CONFLICT DO NOTHING')
+      .bind(target, json, actor, now)
+    : db.prepare('UPDATE video_placement_order SET order_json = ?, editor = ?, updated_at = ?, revision = revision + 1 WHERE target = ? AND revision = ?')
+      .bind(json, actor, now, target, expectedRevision);
+  return (await statement.run()).meta.changes === 1;
+}
+
+/** Delete an explicit display order for one placement with optimistic revision locking. */
+export async function deleteVideoOrder(db: D1Database, target: string, expectedRevision: number): Promise<boolean> {
+  if (expectedRevision <= 0) return false;
+  try {
+    const result = await db.prepare('DELETE FROM video_placement_order WHERE target = ? AND revision = ?')
+      .bind(target, expectedRevision).run();
+    return result.meta.changes === 1;
+  } catch (error) {
+    if (isMissingTable(error, 'video_placement_order')) return false;
+    throw error;
+  }
+}
+
+/** Delete a single video override row so an imported video reverts cleanly to its default. */
+export async function deleteVideoEdit(db: D1Database, target: string, videoId: string, expectedRevision: number): Promise<boolean> {
+  if (expectedRevision <= 0) return false;
+  const result = await db.prepare('DELETE FROM video_placement_edits WHERE target = ? AND video_id = ? AND revision = ?')
+    .bind(target, videoId, expectedRevision).run();
+  return result.meta.changes === 1;
 }
 
 export interface PlacementWrite { target: string; value: VideoValue; revision: number; removed: boolean }

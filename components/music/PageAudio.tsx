@@ -24,7 +24,7 @@ export default function PageAudio({ musicId, pageKey, preference, entranceFolder
 }
 function PageAudioSession({ musicId, preference, entranceFolder, allowEndfield, suspended }: { musicId: string | null; preference: AudioPreference; entranceFolder?: string; allowEndfield: boolean; suspended: boolean }) {
   const enabled = useSiteSetting(preference), consent = usePrivacyChoice('externalMedia');
-  const { isPlaying, starting, buffering, volume, excludeCopyrighted, includeEndfield, dataSaver } = useMusicPlayer();
+  const { isPlaying, starting, buffering, volume, excludeCopyrighted, streamSafe, includeEndfield, dataSaver } = useMusicPlayer();
   const [song, setSong] = useState<MusicCatalogueSong | null>(null), [status, setStatus] = useState<Status>('loading');
   const officialCid = song?.cid && (!song.videoId || !dataSaver) ? song.cid : undefined;
   const { hold: entranceHold, lobbyCid } = useEventEntranceAudio(entranceFolder, officialCid);
@@ -57,7 +57,7 @@ function PageAudioSession({ musicId, preference, entranceFolder, allowEndfield, 
     const onPageHide = () => { engine.current?.pauseVideo(); };
     window.addEventListener('pagehide', onPageHide);
     void loadMusicCatalogue(catalogueUrl, abort.signal).then(async songs => {
-      const track = songs.find(item => (item.id === musicId || item.cid === musicId) && songAllowed({ excludeCopyrighted, includeEndfield: includeEndfield || allowEndfield }, item));
+      const track = songs.find(item => (item.id === musicId || item.cid === musicId) && songAllowed({ excludeCopyrighted, includeEndfield: includeEndfield || allowEndfield, streamSafe }, item));
       if (disposed || !track) return;
       setSong(track);
       // Follow the main player's source choice: official audio by default,
@@ -125,7 +125,7 @@ function PageAudioSession({ musicId, preference, entranceFolder, allowEndfield, 
       window.removeEventListener(MAIN_AUDIO_START, suspend); window.removeEventListener('pagehide', onPageHide);
       container?.replaceChildren();
     };
-  }, [enabled, consent, musicId, catalogueUrl, excludeCopyrighted, includeEndfield, allowEndfield, dataSaver]);
+  }, [enabled, consent, musicId, catalogueUrl, excludeCopyrighted, streamSafe, includeEndfield, allowEndfield, dataSaver]);
   useEffect(() => {
     busy.current = mainBusy;
     if (mainBusy) engine.current?.pauseVideo();

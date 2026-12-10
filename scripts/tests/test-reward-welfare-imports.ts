@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { rewardClaimsFromGame } from '../../lib/account/rewardClaims';
 import { accountFromGame } from '../../lib/account/accountStore';
-import { allFreeRewards, freeOperatorsToClaim, freeRewardsForAccount, obtainableWelfare, rosterClaimedWelfare, rosterOperatorIds, welfareCardFacts, type FreeReward } from '../../lib/pulls/freeRewards';
+import { allFreeRewards, freeOperatorsToClaim, freeRewardsForAccount, obtainableWelfare, rosterClaimedWelfare, rosterOperatorIds, welfareCardFacts, inEnglish, type FreeReward } from '../../lib/pulls/freeRewards';
 
 /*
  * The free-reward catalogue as a release carries it, written out of the Global EN tables of
@@ -65,7 +65,7 @@ test("a story restored without a trail lists its event's operator for good, from
   const names = (iso: string) => freeOperatorsToClaim([restored], new Set(), at(iso)).map(({ operator }) => operator.name);
   assert.deepEqual(names('2026-05-20T00:00:00Z'), [], 'not before the restore');
   assert.deepEqual(names('2026-10-28T12:00:00Z'), ['Crownslayer'], 'obtainable after it, with no end');
-  assert.equal(welfareCardFacts(restored, at('2026-10-28T12:00:00Z')).source, 'Record Restoration · I Portatori dei Velluti');
+  assert.equal(welfareCardFacts(restored, at('2026-10-28T12:00:00Z'), inEnglish).source, 'Record Restoration · I Portatori dei Velluti');
   // An imported roster that holds her ticks the row, as it does every welfare row.
   assert.ok(rosterClaimedWelfare([restored], new Set(['char_1502_crosly'])).has(restored.id));
 });
@@ -177,17 +177,17 @@ test('an imported roster ticks every welfare row of an operator it holds, and no
 
 test('a welfare card says the same thing wherever it is shown: the task, the source, and when it closes or that it has', () => {
   const named = (reward: FreeReward, name: string, event: string) => ({ ...reward, name, event });
-  assert.deepEqual(welfareCardFacts(named(rows.current, 'Viy · Event missions (permanent): Clear 17-13', 'Critical Phase Transition'), NOW),
+  assert.deepEqual(welfareCardFacts(named(rows.current, 'Viy · Event missions (permanent): Clear 17-13', 'Critical Phase Transition'), NOW, inEnglish),
     { task: 'Clear 17-13', source: 'Critical Phase Transition · permanent', status: { kind: 'open' } });
-  assert.deepEqual(welfareCardFacts(named(rows.trail, 'Folinic · Record Restoration: 12 stars', 'Twilight of Wolumonde'), NOW),
+  assert.deepEqual(welfareCardFacts(named(rows.trail, 'Folinic · Record Restoration: 12 stars', 'Twilight of Wolumonde'), NOW, inEnglish),
     { task: 'Earn 12 stars from event stages', source: 'Record Restoration · Twilight of Wolumonde', status: { kind: 'open' } });
-  assert.deepEqual(welfareCardFacts(named(rows.currentEvent, 'Y · Event missions: Clear PA-4', 'People, A People'), NOW),
+  assert.deepEqual(welfareCardFacts(named(rows.currentEvent, 'Y · Event missions: Clear PA-4', 'People, A People'), NOW, inEnglish),
     { task: 'Clear PA-4', source: 'People, A People', status: { kind: 'until', at: rows.currentEvent.endAt } });
   // The tab lists an event's operator that has no end of its own too: not obtainable now.
   const { endAt: _end, ...open } = rows.currentEvent;
-  assert.deepEqual(welfareCardFacts(open, NOW).status, { kind: 'closed' });
-  assert.deepEqual(welfareCardFacts(rows.currentEvent, at('2026-10-19T00:00:00Z')).status, { kind: 'upcoming', at: rows.currentEvent.startAt });
+  assert.deepEqual(welfareCardFacts(open, NOW, inEnglish).status, { kind: 'closed' });
+  assert.deepEqual(welfareCardFacts(rows.currentEvent, at('2026-10-19T00:00:00Z'), inEnglish).status, { kind: 'upcoming', at: rows.currentEvent.startAt });
   // A name without a requirement has no task; with no event, the source is the row's name.
   const bare = row('free:trail:x', 'Welfare operators', 'char_z', {});
-  assert.deepEqual(welfareCardFacts(bare, NOW), { task: undefined, source: 'Record Restoration · free:trail:x', status: { kind: 'open' } });
+  assert.deepEqual(welfareCardFacts(bare, NOW, inEnglish), { task: undefined, source: 'Record Restoration · free:trail:x', status: { kind: 'open' } });
 });

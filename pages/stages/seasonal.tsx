@@ -9,7 +9,8 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getSeasonalChallenge, seasonalFromRelease, SeasonalChallenge } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
-import { countOf } from '@/lib/stages/stageText';
+import { useStageText } from '@/components/stages/useStageText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * Seasonal Challenge: Contingency Contract Battleplan and the other challenge modes.
@@ -27,25 +28,27 @@ import { countOf } from '@/lib/stages/stageText';
  */
 type Props = SeasonalChallenge;
 
-/** "A, B and C". */
-const listed = (names: string[]) =>
-  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
-
 export default function SeasonalPage({ ccb, challenges }: Props) {
-  const modes = ['Contingency Contract Battleplan', ...challenges.filter((m) => m.cards.length).map((m) => m.name)];
+  const words = useStageText();
+  const { t } = words;
+  const modes = [words.mode('contingency_contract'), ...challenges.filter((m) => m.cards.length).map((m) => m.name)];
+  /** "A, B and C". */
+  const listed = modes.length > 1
+    ? t('seasonal.listLast', { rest: modes.slice(0, -1).join(t('seasonal.listJoin')), last: modes[modes.length - 1] })
+    : modes.join('');
   return (
     <>
-      <PageMeta title="Seasonal Challenge" description="The Arknights seasonal challenge modes and their current rotations." path="/stages/seasonal" />
+      <PageMeta title={t('seasonal.title')} description={t('seasonal.description')} path="/stages/seasonal" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="contingency-contract.svg" className="head-mark" />Rhodes Island // Challenge modes</>}
-        title="Seasonal Challenge"
-        sub={<>The challenge modes: {listed(modes)}, with every season each of them has run.</>}
+        eyebrow={<><ModeMark name="contingency-contract.svg" className="head-mark" />{t('seasonal.eyebrow')}</>}
+        title={t('seasonal.heading')}
+        sub={<>{t('seasonal.sub', { modes: listed })}</>}
       />
       <TerminalNav current="seasonal" />
 
       <main className="terminal-scene">
-        <Mode title="Contingency Contract" cards={ccb} noun="operation" mark="contingency-contract.svg" />
+        <Mode title={t('seasonal.cc')} cards={ccb} noun="operation" mark="contingency-contract.svg" />
         {/* The challenge modes the game files as events, from data/game-modes.json. */}
         {challenges.map((mode) => (
           <Mode key={mode.label} title={mode.name} cards={mode.cards} noun="stage" mark={mode.mark} />
@@ -56,8 +59,10 @@ export default function SeasonalPage({ ccb, challenges }: Props) {
 }
 
 /** One challenge mode: its newest season at hero size, every past one on a rail.
- *  `noun` is singular; countOf picks the number. */
-function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCard[]; noun: string; mark: string | null }) {
+ *  `noun` is what its seasons count. */
+function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCard[]; noun: 'operation' | 'stage'; mark: string | null }) {
+  const officialNames = useOfficialRecordNames();
+  const { t } = useStageText();
   if (!cards.length) return null;
   const [latest, ...rest] = cards;
   return (
@@ -72,9 +77,9 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
           {latest.mapless && <NoMapNote />}
         </span>
         <span className="explore-hero-text">
-          <span className="explore-hero-kind">{latest.label || 'Latest'}</span>
-          <span className="explore-hero-name">{latest.name}</span>
-          <span className="explore-hero-meta">{countOf(latest.count, noun)}</span>
+          <span className="explore-hero-kind">{latest.label || t('seasonal.latest')}</span>
+          <span className="explore-hero-name">{officialNames.eventName(latest.name)}</span>
+          <span className="explore-hero-meta">{t(`count.${noun}`, { count: latest.count })}</span>
         </span>
       </ContentCardLink>
       {rest.length > 0 && (
@@ -90,9 +95,9 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
               </span>
               <span className="score-node-foot">
                 {card.label && <span className="score-node-code">{card.label}</span>}
-                <span className="score-node-name">{card.name}</span>
+                <span className="score-node-name">{officialNames.eventName(card.name)}</span>
               </span>
-              <span className="score-node-meta">{countOf(card.count, noun)}</span>
+              <span className="score-node-meta">{t(`count.${noun}`, { count: card.count })}</span>
             </ContentCardLink>
           ))}
         </Rail>

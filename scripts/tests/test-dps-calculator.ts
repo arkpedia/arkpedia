@@ -7,6 +7,8 @@ import {
   createBuild as buildFromProfile,
   type Profile,
   initialTarget,
+  buildConditions,
+  buildLabel,
   mitigate,
   normalize,
 } from '../../lib/dps/calculator';
@@ -16,6 +18,7 @@ import { elements } from '../../lib/dps/sources';
 import { chartControls, targetControls } from '../../lib/dps/controls';
 import { healingDuration, healingForTargets, healingMeasures } from '../../lib/dps/healing';
 import { damageBasis, dpsLabel } from '../../lib/dps/damageLabels';
+import { inEnglish } from '../../lib/dps/strings';
 import { damageAtTime, damageCasts, damageTimeline, fullFightDamageTimeline, simulateEnemyHp } from '../../lib/dps/damageTimeline';
 import type { EnemyFightPhase } from '../../lib/dps/enemyFightPhases';
 import { frame } from '../../lib/dps/skillCasts';
@@ -491,15 +494,15 @@ test('SP cycles honor Sussurro’s two-use limit and resume defender skills afte
 test('damage labels identify the modeled unit, including multi-hit and one-off sources', () => {
   const hit = (operator: string, skill: number, extra: { plotSummon?: boolean } = {}) =>
     calculate({ ...createBuild(operator, 1), skill, ...extra }, initialTarget);
-  assert.equal(damageBasis(hit('angel', 3)), 'per volley');
-  assert.equal(damageBasis(hit('chen', 2)), 'per cast');
-  assert.equal(damageBasis(hit('doroth', 1)), 'per trigger');
-  assert.equal(damageBasis(hit('phatm2', 2, { plotSummon: true })), 'per tick');
-  assert.equal(damageBasis(hit('phatm2', 1)), 'per attack (cycle average)');
-  assert.equal(damageBasis(hit('chen', 0)), 'per attack', 'both hits belong to one normal attack');
-  assert.equal(dpsLabel([{ skill: 3 }]), 'Skill DPS');
-  assert.equal(dpsLabel([{ skill: 0 }]), 'Attack DPS');
-  assert.equal(dpsLabel([{ skill: 3 }, { skill: 0 }]), 'DPS');
+  assert.equal(inEnglish(damageBasis(hit('angel', 3))), 'per volley');
+  assert.equal(inEnglish(damageBasis(hit('chen', 2))), 'per cast');
+  assert.equal(inEnglish(damageBasis(hit('doroth', 1))), 'per trigger');
+  assert.equal(inEnglish(damageBasis(hit('phatm2', 2, { plotSummon: true }))), 'per tick');
+  assert.equal(inEnglish(damageBasis(hit('phatm2', 1))), 'per attack (cycle average)');
+  assert.equal(inEnglish(damageBasis(hit('chen', 0))), 'per attack', 'both hits belong to one normal attack');
+  assert.equal(inEnglish(dpsLabel([{ skill: 3 }])), 'Skill DPS');
+  assert.equal(inEnglish(dpsLabel([{ skill: 0 }])), 'Attack DPS');
+  assert.equal(inEnglish(dpsLabel([{ skill: 3 }, { skill: 0 }])), 'DPS');
 });
 
 test('target inputs and chart defaults follow the selected skill and its damage', () => {
@@ -781,7 +784,7 @@ test('deployment casts read the marked ally at each strike and respect available
   near(split.find((e) => e.time === 1)!.atk, calculate({ ...ulpia, skill: 0 }, dummy).atk);
   near(split.at(-1)!.atk, calculate(ulpia, dummy).atk);
   const early = deploymentSequence(owner, { ...ulpia, rank: 1 }, dummy, 2, 0);
-  assert.ok(early.find((e) => e.label === 'Ally skill active')!.time > 1.4);
+  assert.ok(early.find((e) => inEnglish(e.label) === 'Ally skill active')!.time > 1.4);
   assert.equal(phantom.skill, 2);
   const normal = calculate({ ...phantom, skill: 0 }, dummy);
   const full = deploymentSequence(owner, phantom, dummy, 2, 0);
@@ -789,7 +792,7 @@ test('deployment casts read the marked ally at each strike and respect available
   const spent = deploymentSequence(owner, phantom, dummy, 2, 0, 1.1);
   near(spent.at(-2)!.atk, normal.base * 3);
   near(spent.at(-1)!.atk, normal.base * 2.8);
-  assert.equal(spent.some(e => e.label === 'Night Raid hit'), false);
+  assert.equal(spent.some(e => inEnglish(e.label) === 'Night Raid hit'), false);
   const night = deploymentSequence(owner, { ...phantom, skill: 3 }, dummy, 1, 5);
   near(night[1].damage, night[0].atk * 3);
   near(night[2].damage, night[0].atk * 3.8);
@@ -1036,4 +1039,19 @@ test('Virtuosa stacks the skill with her aura and amplifies only the bonus porti
   near(s2.periodic, s2.atk * .1 * 1.33 * 1.18);
   near(s2.injury, s2.atk * .25 * 1.33 * 1.18);
   near(calculate({...b,skill:1}, {...dummy,burst:'Necrosis'}).damage,0);
+});
+
+test('the model words every source, note and condition in full English', () => {
+  // The page words these through DPS_MODEL_TEXT. A missing parameter would leave a {placeholder}.
+  const unworded = /[{}]|undefined|\[object/;
+  for (const p of fullProfiles()) for (const slot of [0, ...p.skills.map(skill => skill.slot)]) for (const on of [false, true]) {
+    const b = normalize({ ...buildFromProfile(p, 1), skill: slot, rank: 10, stage: on ? 3 : 0, traitActive: on, lastStand: on,
+      alternateModule: on, targetCount: on ? 3 : 1, plotSummon: on });
+    const r = calculate(b, { ...initialTarget, burst: on ? 'Necrosis' : 'None' });
+    const words = [inEnglish(buildLabel(b), ' · '), inEnglish(buildConditions(b), ' · '), inEnglish(r.source), inEnglish(r.note),
+      inEnglish(damageBasis(r)), ...r.effects.flatMap(e => [inEnglish(e.label), inEnglish(e.condition)]),
+      inEnglish(r.healing?.note), inEnglish(r.healing?.conditional?.label)];
+    for (const text of words) assert.doesNotMatch(text, unworded, `${p.id} S${slot}: ${text}`);
+    assert.ok(inEnglish(r.source), `${p.id} S${slot} names its source`);
+  }
 });

@@ -2,6 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { dashboardEnv } from '@/lib/dashboard/access';
 import { defaultPageVisibility, managedPages, publicPageVisibility, validPageVisibility, type ManagedPage, type PageVisibilitySetting } from './settings';
 import { readNavigation } from '@/lib/nav/navigationStore';
+import { readLiveLanguages } from '@/lib/i18n/languageStore';
 
 const fields = 'id, mode, show_at AS showAt, hide_at AS hideAt, revision';
 
@@ -29,6 +30,6 @@ export async function savePageVisibility(db: D1Database, setting: PageVisibility
 export async function readPublicPageVisibility() {
   const db = dashboardEnv().ARKPEDIA_ACCOUNTS_DB;
   if (!db) return publicPageVisibility([], Date.now());
-  const [settings, navigation] = await Promise.all([readPageVisibility(db).catch(() => []), readNavigation(db).catch(() => null)]);
-  return { ...publicPageVisibility(settings, Date.now()), ...(navigation?.revision ? { navigation: navigation.layout } : {}) };
+  const [settings, navigation, languages] = await Promise.all([readPageVisibility(db).catch(() => []), readNavigation(db).catch(() => null), readLiveLanguages(db)]);
+  return { ...publicPageVisibility(settings, Date.now()), ...(navigation?.revision ? { navigation: navigation.layout } : {}), ...(languages.length ? { languages } : {}) };
 }

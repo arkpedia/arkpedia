@@ -36,11 +36,11 @@ import { PULL_PLAN_EVENT } from '@/lib/polls/pull-poll-sync';
 import { currentPullPlan } from '@/lib/pulls/currentPlan';
 import { withContentPage } from '@/lib/content/server';
 import { ContentImg } from '@/components/content/ContentImage';
-import { formatDayMonth, formatDayMonthYear, formatNumber, formatOneDecimal, pullTimingLabel } from '@/lib/pulls/format';
+import { formatDayMonth, formatDayMonthYear, formatNumber, formatOneDecimal, pullTiming } from '@/lib/pulls/format';
 import { pullSkinCollections, skinReleaseDates, type SkinCollection } from '@/lib/pulls/skinCollections';
 import { getBannerOdds } from '@/lib/pulls/bannerOdds';
 import type { BannerOdds } from '@/lib/pulls/probability';
-import { WISHING_WALL_LABELS, type WishingWallMode } from '@/lib/pulls/wishingWall';
+import type { WishingWallMode } from '@/lib/pulls/wishingWall';
 import Link from 'next/link';
 import type { GetStaticProps } from 'next';
 import { fillRerunActivities, getPullEventSchedule, getPullSchedule } from '@/lib/pulls/schedule';
@@ -66,6 +66,9 @@ import { availableBannerFreePulls, MAX_GOALS, PULL_PLAN_KEY, parsePullPlan, plan
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import LockToggle from '@/components/ui/LockToggle';
 import { useLock } from '@/lib/ui/useLock';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { PULLS_TEXT } from '@/components/pulls/strings';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 import {
   ANNIHILATION_WEEKLY_ORUNDUM,
   DAILY_ORUNDUM,
@@ -129,18 +132,20 @@ function Field({
 
 /** One line of the condensed income report: the source, its working, and its pulls. */
 function ReportRow({ what, how, pulls, off }: { what: string; how: ReactNode; pulls: number; off: boolean }) {
+  const text = useSiteText(PULLS_TEXT);
   return (
     <tr className={off ? 'muted' : undefined}>
       <th scope="row">{what}</th>
-      <td>{off ? 'off' : how}</td>
+      <td>{off ? text('report.off') : how}</td>
       <td>{off ? '—' : formatOneDecimal(pulls)}</td>
     </tr>
   );
 }
 
 function RewardNoticeLink({ url, region }: { url: string; region?: string | null }) {
+  const text = useSiteText(PULLS_TEXT);
   return <a className="ghost btn-sm" href={url} target="_blank" rel="noreferrer">
-    {region ? `Official ${region} notice` : 'Official notice'} <ExternalLinkIcon />
+    {region ? text('notice.officialRegion', { region }) : text('notice.official')} <ExternalLinkIcon />
   </a>;
 }
 
@@ -148,6 +153,7 @@ function LoginOrundumRow({ rewards, notices }: {
   rewards: readonly (LoginOrundum & { amount: number })[];
   notices?: Record<string, EventRewardNotice>;
 }) {
+  const text = useSiteText(PULLS_TEXT);
   if (!rewards.length) return null;
 
   const events = new Map<string, { amount: number; estimated: number }>();
@@ -163,7 +169,7 @@ function LoginOrundumRow({ rewards, notices }: {
   return <tr className={workspace.loginOrundum}>
     <td colSpan={3}>
       <details>
-        <summary><span>Login Orundum</span><RewardAmount resource="orundum" amount={total} iconOnly /></summary>
+        <summary><span>{text('login.title')}</span><RewardAmount resource="orundum" amount={total} iconOnly /></summary>
         <ul className="reading-copy">
           {Array.from(events, ([name, reward]) => {
             const title = name.replace(/^\[[^\]]+\]\s*/, '');
@@ -171,10 +177,10 @@ function LoginOrundumRow({ rewards, notices }: {
             return <li key={name}>
               <span>
                 <Link href={`/events/${encodeURIComponent(name)}#rewards/login-event`} prefetch={false}>{title}</Link>
-                {reward.estimated > 0 && <small className="hint">{reward.estimated === reward.amount ? 'CN estimate' : `${formatNumber(reward.estimated)} from CN estimates`}</small>}
+                {reward.estimated > 0 && <small className="hint">{reward.estimated === reward.amount ? text('login.cnEstimate') : text('login.fromCnEstimates', { amount: formatNumber(reward.estimated) })}</small>}
               </span>
               <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
-              {notice && <InfoPopover label={`Login reward notice for ${title}`}>
+              {notice && <InfoPopover label={text('login.notice', { event: title })}>
                 <RewardNoticeLink {...notice} />
               </InfoPopover>}
             </li>;
@@ -192,10 +198,11 @@ function IntelligenceCertificateIcon() {
 type PullsProps = { recruitPool?: CertificatePool; certPools?: Record<string, CertificatePool>; loginOrundum?: LoginOrundum[]; announcedOrundum?: AnnouncedOrundum[]; eventRewardNotices?: Record<string, EventRewardNotice>; cnShopReview?: ShopReviewCandidate | null; skinCollections: SkinCollection[]; bannerOdds: Record<string, BannerOdds>; scheduledEvents: PullEventReward[]; scheduledBanners: UpcomingBanner[]; skinCatalogue: PlannedSkin[]; backlogSources: BacklogSources };
 
 export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, certPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
+  const text = useSiteText(PULLS_TEXT);
   const discovery = usePageDiscovery();
   const headerLinks = [
-    { href: '/reward-tracker', label: 'Reward tracker' },
-    { href: '/skin-planner', label: 'Skin planner' },
+    { href: '/reward-tracker', label: 'page.link.rewards' as const },
+    { href: '/skin-planner', label: 'page.link.skins' as const },
   ].filter(link => pageIsDisclosed(link.href, discovery));
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -234,8 +241,11 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const [goals, setGoals] = useState<BannerGoal[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [saveBlocked, setSaveBlocked] = useState(false);
-  const [saveStatus, setSaveStatus] = useState('Loading saved plan…');
-  const [notice, setNotice] = useState('');
+  /* Where the plan's saving stands, as a kind the page words (`save.*`); `reason` is the saved
+     plan's own refusal, the field it could not read. */
+  const [saveStatus, setSaveStatus] = useState<{ kind: 'loading' | 'loadFailed' | 'readFailed' | 'saved' | 'storageUnavailable'; reason?: string }>({ kind: 'loading' });
+  /* A ?banner= link to a banner the upcoming schedule does not have. */
+  const [notice, setNotice] = useState(false);
   const handledLink = useRef('');
   const [orundum, setOrundum] = useState('');
   const [yellowCerts, setYellowCerts] = useState('');
@@ -313,14 +323,13 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     } catch (error) {
       setSaveBlocked(true);
       /* Name the field, so the next refusal says what the save held. */
-      const reason = error instanceof Error ? ` ${error.message}` : '';
-      setSaveStatus(`Could not load your saved plan. It has not been overwritten.${reason}`);
+      setSaveStatus({ kind: 'loadFailed', ...(error instanceof Error ? { reason: error.message } : {}) });
     }
     setHydrated(true);
   }, [applyPlan]);
 
   useEffect(()=>{
-    const receive=()=>{try{const raw=localStorage.getItem(PULL_PLAN_KEY);if(raw&&raw!==lastWrittenPlan.current)applyPlan(parsePullPlan(raw),false);}catch{setSaveStatus('Could not read the updated planner. Your current plan is unchanged.');}};
+    const receive=()=>{try{const raw=localStorage.getItem(PULL_PLAN_KEY);if(raw&&raw!==lastWrittenPlan.current)applyPlan(parsePullPlan(raw),false);}catch{setSaveStatus({ kind: 'readFailed' });}};
     const storage=(event:StorageEvent)=>{if(event.key===PULL_PLAN_KEY)receive();};
     window.addEventListener(PULL_PLAN_EVENT,receive);window.addEventListener('storage',storage);
     return()=>{window.removeEventListener(PULL_PLAN_EVENT,receive);window.removeEventListener('storage',storage);};
@@ -365,8 +374,8 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     try {
       const serialized=JSON.stringify(savedPlan);
       if(localStorage.getItem(PULL_PLAN_KEY)!==serialized){localStorage.setItem(PULL_PLAN_KEY,serialized);lastWrittenPlan.current=serialized;window.dispatchEvent(new Event(PULL_PLAN_EVENT));}
-      setSaveStatus('Saved on this device');
-    } catch { setSaveStatus('Device storage is unavailable. Export your plan to keep a copy.'); }
+      setSaveStatus({ kind: 'saved' });
+    } catch { setSaveStatus({ kind: 'storageUnavailable' }); }
   }, [hydrated, saveBlocked, savedPlan]);
 
 
@@ -395,6 +404,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     () => banners.find((b) => b.name === bannerName) ?? null,
     [banners, bannerName],
   );
+  const pickedTiming = pullTiming(picked, true);
 
   /* Only what is actually left: a returning player is the normal case, and
      telling somebody with three years of clears that 2,717 OP is waiting would
@@ -590,7 +600,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     if (typeof name !== 'string' || handledLink.current === name) return;
     handledLink.current = name;
     const banner = banners.find(b => b.name === name);
-    if (!banner) { setNotice('This banner is not in the upcoming schedule. Use + Add banner to choose another.'); return; }
+    if (!banner) { setNotice(true); return; }
     addGoal(banner); setEditingBanner(banner.name);
   }, [hydrated, router.isReady, router.query.banner, now, banners, addGoal]);
 
@@ -601,42 +611,42 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
   const monthlyYellow = incomeSettings.certificates ? yellowShopAt(monthlyEnd).pulls : 0;
   const monthlyIncome = (monthlyBase.orundum + (monthlyGreen?.orundum ?? 0) + (monthlyCard ? monthlyBonus.orundum + opForPulls(monthlyBonus.originitePrime) * ORUNDUM_PER_ORIGINITE : 0)) / ORUNDUM_PER_PULL + (monthlyGreen?.permits ?? 0) + monthlyYellow;
   return <>
-    <PageMeta title="Pull Planner" description="Plan your Arknights pulls: Orundum, Originite Prime and permits over time, against the banners ahead." path="/pulls" />
+    <PageMeta title={text('page.title')} description={text('page.description')} path="/pulls" />
     {/* The site's page header, outside <main> like every page's: it was a 34px
         sentence-case h1 inside main, 12px from the edge on a phone. The shared Import / export
         action opens over this page (components/account/DataLink). */}
     <PageHeader
-      eyebrow="Rhodes Island // Headhunting Budget"
-      title="Pull Planner"
-      sub={server === 'en' ? undefined : <>Income follows your {server.toUpperCase()} account ({serverOffsetLabel(server)}). Banner and event schedules follow your account server.</>}
+      eyebrow={text('page.eyebrow')}
+      title={text('page.title')}
+      sub={server === 'en' ? undefined : <>{text('page.serverNote', { server: server.toUpperCase(), offset: serverOffsetLabel(server) })}</>}
       actions={<>
         <DataLink />
         {headerLinks.map(link => (
-          <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{link.label}</Link>
+          <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{text(link.label)}</Link>
         ))}
       </>}
     />
     <main className={`pulls-page ${workspace.page}`}>
-      {notice && <p role="status">{notice}</p>}
-      {(saveBlocked || saveStatus.startsWith('Device storage')) && <p role="alert" className="pulls-plan-warning">{saveStatus}</p>}
+      {notice && <p role="status">{text('page.bannerNotScheduled')}</p>}
+      {(saveBlocked || saveStatus.kind === 'storageUnavailable') && <p role="alert" className="pulls-plan-warning">{saveStatus.kind === 'loadFailed' && saveStatus.reason !== undefined ? text('save.loadFailedReason', { reason: saveStatus.reason }) : text(`save.${saveStatus.kind}`)}</p>}
       <div className={workspace.sections}>
       <section className={`op-section ${workspace.overview}`} aria-labelledby="pull-resources-heading">
-        <h2 id="pull-resources-heading" className={workspace.resourceHeading}>Resources &amp; income</h2>
+        <h2 id="pull-resources-heading" className={workspace.resourceHeading}>{text('wallet.title')}</h2>
         <div className={workspace.wallet}>
-          <Field label="Orundum" unit="" icon="/material-icons/Orundum.webp" value={orundum} onChange={setOrundum} readOnly={walletLocked} />
-          <Field label="Originite Prime" unit="" icon="/material-icons/Originite%20Prime.webp" value={originite} onChange={setOriginite} readOnly={walletLocked} />
-          <Field label="Permits" unit="" icon="/material-icons/Headhunting%20Permit.webp" value={permits} onChange={setPermits} readOnly={walletLocked} />
-          <Field label="Yellow certs" unit="" icon="/material-icons/Distinction%20Certificate.webp" value={yellowCerts} onChange={setYellowCerts} readOnly={walletLocked} />
-          <div className={workspace.walletLock}><LockToggle what="Resources" locked={walletLocked} onChange={setWalletLocked} /></div>
+          <Field label={text('wallet.orundum')} unit="" icon="/material-icons/Orundum.webp" value={orundum} onChange={setOrundum} readOnly={walletLocked} />
+          <Field label={text('wallet.originite')} unit="" icon="/material-icons/Originite%20Prime.webp" value={originite} onChange={setOriginite} readOnly={walletLocked} />
+          <Field label={text('wallet.permits')} unit="" icon="/material-icons/Headhunting%20Permit.webp" value={permits} onChange={setPermits} readOnly={walletLocked} />
+          <Field label={text('wallet.yellowCerts')} unit="" icon="/material-icons/Distinction%20Certificate.webp" value={yellowCerts} onChange={setYellowCerts} readOnly={walletLocked} />
+          <div className={workspace.walletLock}><LockToggle what={text('wallet.lockWhat')} locked={walletLocked} onChange={setWalletLocked} /></div>
           {account?.wallet && walletFrom === account.importedAt
-            ? <p className={`hint ${workspace.walletNote}`}>Filled from your account, imported {formatDayMonthYear(account.importedAt.slice(0, 10))}. Edit them as you spend; use Import / export to refresh them.</p>
+            ? <p className={`hint ${workspace.walletNote}`}>{text('wallet.imported', { date: formatDayMonthYear(account.importedAt.slice(0, 10)) })}</p>
             : account && !account.wallet && <div className={workspace.walletNote}><DataLink /></div>}
         </div>
-        {skinBudget.missing.length > 0 && <p className="pulls-plan-warning">Some selected skins have missing prices. Review your wishlist.</p>}
+        {skinBudget.missing.length > 0 && <p className="pulls-plan-warning">{text('wallet.skinPricesMissing')}</p>}
         <div className={workspace.incomeRow}>
             {/* Six settings, each a real checkbox (.check): #64 had made them highlighted
                 .tgl buttons, and the maintainer asked for the checkboxes back. */}
-            <div className="pulls-recurring-grid" role="group" aria-label="Recurring income">{([['daily', 'Daily missions', `${DAILY_ORUNDUM} / day`], ['weekly', 'Weekly missions', `${WEEKLY_ORUNDUM} / week`], ['annihilation', 'Annihilation', `${ANNIHILATION_WEEKLY_ORUNDUM} / week`]] as const).map(([key, label, rate]) => <label key={key} className="check" title={rate}><input type="checkbox" checked={!!incomeSettings[key]} onChange={event => setIncomeSettings(previous => ({ ...previous, [key]: event.target.checked }))} />{label}</label>)}<label className="check" title="Distinction (Yellow) and Commendation (Green) monthly certificate shops"><input type="checkbox" checked={certShopOn} onChange={event => {
+            <div className="pulls-recurring-grid" role="group" aria-label={text('recurring.label')}>{([['daily', text('recurring.daily'), text('recurring.perDay', { amount: DAILY_ORUNDUM })], ['weekly', text('recurring.weekly'), text('recurring.perWeek', { amount: WEEKLY_ORUNDUM })], ['annihilation', text('recurring.annihilation'), text('recurring.perWeek', { amount: ANNIHILATION_WEEKLY_ORUNDUM })]] as const).map(([key, label, rate]) => <label key={key} className="check" title={rate}><input type="checkbox" checked={!!incomeSettings[key]} onChange={event => setIncomeSettings(previous => ({ ...previous, [key]: event.target.checked }))} />{label}</label>)}<label className="check" title={text('recurring.certShopTitle')}><input type="checkbox" checked={certShopOn} onChange={event => {
               const checked = event.target.checked;
               setIncomeSettings(previous => {
                 if (!checked) {
@@ -648,30 +658,30 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 const green = restored ? (restored.green || !restored.yellow) : true;
                 return { ...previous, certificates: yellow, greenCertificates: green };
               });
-            }} />Cert shop</label><label className="check"><input type="checkbox" checked={monthlyCard} onChange={e => { monthlyCardChosen.current = true; setMonthlyCard(e.target.checked); }} />Monthly card</label><label className="check" title="Originite Prime counts towards pulls at 180 Orundum each: what you hold, the monthly card's, events' and the back catalogue's"><input type="checkbox" checked={useOP} onChange={event => setIncomeSettings(previous => ({ ...previous, originite: event.target.checked }))} />Use OP for pulls</label></div>
-<div className={workspace.rate}><strong>{formatOneDecimal(monthlyIncome)}</strong><span>pulls / 30 days</span></div></div>
+            }} />{text('recurring.certShop')}</label><label className="check"><input type="checkbox" checked={monthlyCard} onChange={e => { monthlyCardChosen.current = true; setMonthlyCard(e.target.checked); }} />{text('recurring.monthlyCard')}</label><label className="check" title={text('recurring.useOpTitle')}><input type="checkbox" checked={useOP} onChange={event => setIncomeSettings(previous => ({ ...previous, originite: event.target.checked }))} />{text('recurring.useOp')}</label></div>
+<div className={workspace.rate}><strong>{formatOneDecimal(monthlyIncome)}</strong><span>{text('recurring.rate')}</span></div></div>
         <div className={workspace.utilities}>
-          <button type="button" id="tab-income" aria-haspopup="dialog" onClick={() => setIncomeOpen(true)}><span>Income</span><span aria-hidden="true">+</span></button>
+          <button type="button" id="tab-income" aria-haspopup="dialog" onClick={() => setIncomeOpen(true)}><span>{text('income.title')}</span><span aria-hidden="true">+</span></button>
           {/* One frame, "PAST EVENTS  [ ] Include  +" (the maintainer, 2026-09-27): the
               disclosure button is the frame -- it paints the box like its two siblings and
               is the hit area everywhere but the setting -- and the checkbox is its SIBLING
               laid over it, never inside it (a <button> may not hold an input, and the
               accessibility tree flattens one that does). */}
           <div className={workspace.pastUtility}>
-            <button type="button" id="tab-past" aria-haspopup="dialog" onClick={() => setPastOpen(true)}><span>Past events</span><span aria-hidden="true">+</span></button>
+            <button type="button" id="tab-past" aria-haspopup="dialog" onClick={() => setPastOpen(true)}><span>{text('pastEvents.title')}</span><span aria-hidden="true">+</span></button>
             <IncludePastCheckbox checked={includeBacklog} onChange={setIncludeBacklog} />
           </div>
           {/* The same frame as Past events: the wishlist's own Include, whether its OP is held
               back from the pulls and the banner budgets. */}
           <div className={workspace.pastUtility}>
-            <button type="button" id="tab-skins" aria-haspopup="dialog" onClick={() => setSkinsOpen(true)}><span>Skin wishlist <b>{skinIds.length}</b> <small>{includeSkins ? `${skinBudget.reserved} OP reserved` : 'Not counted'}</small></span><span aria-hidden="true">+</span></button>
+            <button type="button" id="tab-skins" aria-haspopup="dialog" onClick={() => setSkinsOpen(true)}><span>{text('skins.title')} <b>{skinIds.length}</b> <small>{includeSkins ? text('skins.reserved', { amount: skinBudget.reserved }) : text('skins.notCounted')}</small></span><span aria-hidden="true">+</span></button>
             <IncludeSkinsCheckbox checked={includeSkins} onChange={setIncludeSkins} />
           </div>
         </div>
       </section>
-      <section className={`op-section ${workspace.forecast}`} aria-label="Pull calculation">
-        <div className={workspace.calculationHeading}><h2>Pull calculation</h2><label className="check"><input type="checkbox" checked={followBanners} onChange={e => setFollowBanners(e.target.checked)} />Follow last banner</label><div className={workspace.forecastDate}><label htmlFor="pull-calculation-date">Until</label><input id="pull-calculation-date" type="date" value={until} onChange={e => {if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName('');}} /></div></div>
-        <p className="hint">{picked ? `${picked.name} · ${until === picked.end ? 'through banner close' : 'through the selected day'}` : followBanners ? 'Next 30 days · add a banner to follow its spending date' : 'Custom date · through the end of the selected server day'}. Banner rows use their own closing deadlines.</p>
+      <section className={`op-section ${workspace.forecast}`} aria-label={text('calc.title')}>
+        <div className={workspace.calculationHeading}><h2>{text('calc.title')}</h2><label className="check"><input type="checkbox" checked={followBanners} onChange={e => setFollowBanners(e.target.checked)} />{text('calc.follow')}</label><div className={workspace.forecastDate}><label htmlFor="pull-calculation-date">{text('columns.until')}</label><input id="pull-calculation-date" type="date" value={until} onChange={e => {if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName('');}} /></div></div>
+        <p className="hint">{picked ? text(until === picked.end ? 'calc.pickedClose' : 'calc.pickedDay', { banner: picked.name }) : followBanners ? text('calc.next30') : text('calc.custom')}</p>
         {certShopOn && now && shopThrough && (
           <CertShopPanel
             settings={incomeSettings}
@@ -691,28 +701,30 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         )}
 
         <dl className={workspace.fiveTerms}>
-          <div><dt>Available now</dt><dd>{availableNow}</dd></div>
-          <div><dt>Income</dt><dd><span aria-hidden="true">+</span>{recurringGained}</dd></div>
-          <div><dt>{includeBacklog ? 'Event & past rewards' : 'Event rewards'}</dt><dd><span aria-hidden="true">+</span>{rewardGained}</dd></div>
+          <div><dt>{text('calc.availableNow')}</dt><dd>{availableNow}</dd></div>
+          <div><dt>{text('income.title')}</dt><dd><span aria-hidden="true">+</span>{recurringGained}</dd></div>
+          <div><dt>{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</dt><dd><span aria-hidden="true">+</span>{rewardGained}</dd></div>
           {/* Always shown, "− 0" too, so the row reads the same whatever the wishlist holds; with
               "Use OP for pulls" off it is 0, as the wishlist only ever reserved OP. */}
-          <div><dt>Skin planner</dt><dd><span aria-hidden="true">−</span>{Math.max(0, skinPlannerHeld)}</dd></div>
-          <div className={workspace.forecastTotal}><dt>Before spending</dt><dd><span aria-hidden="true">=</span>{forecastSavings}<small> pulls</small></dd></div>
+          <div><dt>{text('calc.skinPlanner')}</dt><dd><span aria-hidden="true">−</span>{Math.max(0, skinPlannerHeld)}</dd></div>
+          <div className={workspace.forecastTotal}><dt>{text('calc.beforeSpending')}</dt><dd><span aria-hidden="true">=</span>{forecastSavings}<small> {text('amount.pulls.unit')}</small></dd></div>
         </dl>
       </section>
-      <section className={`op-section ${workspace.plan}`} aria-label="Your banner plan">
-        <div className={workspace.planHeading}><h2>Your banners <span>{goals.length}</span></h2><button className={`primary btn-sm ${workspace.add}`} type="button" aria-haspopup="dialog" onClick={() => setChoosingBanner(true)}>+ Add banner</button></div>
-        <div className={workspace.columns}><span>Operators / banner</span><span>Until</span><span>Pulls</span><span>Available</span><span>All goals</span><span>Left</span><span /></div>
+      <section className={`op-section ${workspace.plan}`} aria-label={text('plan.label')}>
+        <div className={workspace.planHeading}><h2>{text('plan.title')} <span>{goals.length}</span></h2><button className={`primary btn-sm ${workspace.add}`} type="button" aria-haspopup="dialog" onClick={() => setChoosingBanner(true)}>{text('plan.add')}</button></div>
+        <div className={workspace.columns}><span>{text('columns.operators')}</span><span>{text('columns.until')}</span><span>{text('columns.pulls')}</span><span>{text('columns.available')}</span><span>{text('columns.allGoals')}</span><span>{text('columns.left')}</span><span /></div>
         {budgetRows.map(row => <PullBannerRow key={row.goal.banner} row={row} rules={bannerOdds[row.goal.banner]} expanded={editingBanner===row.goal.banner} onExpand={() => setEditingBanner(editingBanner===row.goal.banner ? null : row.goal.banner)} onAvailable={() => setAvailableBanner(row.goal.banner)} onChange={goal=>setGoals(prev=>prev.map(g=>g.banner===goal.banner?goal:g))} onRemove={()=>setGoals(prev=>prev.filter(g=>g.banner!==row.goal.banner))} />)}
-        {!goals.length && <div className={workspace.empty}>Add a banner to start planning.</div>}
-        <footer className={workspace.planFooter}><span>{!goals.length ? 'No planned spending' : totalShortfall ? 'Budget needs attention' : 'Budgets covered'}<small>Through {planThrough ? formatDayMonthYear(planThrough) : 'today'}{goals.length > 1 ? ', the last banner' : ''}</small></span><span>Savings after your plan <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}>{savingsAfterPlan}<small> pulls</small></strong></span></footer>
+        {!goals.length && <div className={workspace.empty}>{text('plan.empty')}</div>}
+        <footer className={workspace.planFooter}><span>{!goals.length ? text('plan.noSpending') : totalShortfall ? text('plan.attention') : text('plan.covered')}<small>{planThrough
+          ? text(goals.length > 1 ? 'plan.throughLast' : 'plan.through', { date: formatDayMonthYear(planThrough) })
+          : text(goals.length > 1 ? 'plan.throughTodayLast' : 'plan.throughToday')}</small></span><span>{text('plan.savings')} <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}>{savingsAfterPlan}<small> {text('amount.pulls.unit')}</small></strong></span></footer>
         {/* Whether the Skin wishlist eats into these budgets, in so many words: its OP comes off
             every forecast while its Include is on (the Skin wishlist frame above). */}
         {skinBudget.reserved > 0 && (
           <p className={`hint ${workspace.planNote}`}>
             {includeSkins
-              ? <>Your skin wishlist holds back up to {formatNumber(skinBudget.reserved)} OP from these budgets (as much of it as you will have by each date). Untick Include on the Skin wishlist to spend it on banners instead.</>
-              : <>Your skin wishlist ({formatNumber(skinBudget.reserved)} OP) is not counted: these budgets can spend that OP. Tick Include on the Skin wishlist to hold it back.</>}
+              ? text('plan.skinsHeld', { amount: formatNumber(skinBudget.reserved) })
+              : text('plan.skinsFree', { amount: formatNumber(skinBudget.reserved) })}
           </p>
         )}
       </section>
@@ -726,32 +738,32 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
       stageClearOP={availableAt.haul.op} hasPastClears={availableAt.haul.skipped.length > 0}
       includePast={includeBacklog} onClose={() => setAvailableBanner(null)} />}
     {incomeOpen && (
-      <ImportDialog title="Income" className="pulls-income-dialog" onClose={() => setIncomeOpen(false)} actions={
-        <InfoPopover label="How income is counted">
-          <p>Recurring income starts at the next reset. Add anything you collect today to your balance.</p>
-          <p>Tick a rerun if you can redeem all its Intelligence Certificate Orundum. Untick a reward once it’s in your balance.</p>
-          <p>Account imports fill in collected shop permits. Enter any purchases the import missed, so only the remaining permits count.</p>
-          {monthlyCard && !cardExpiresAt && <p>Import an active monthly card to include future renewals.</p>}
+      <ImportDialog title={text('income.title')} className="pulls-income-dialog" onClose={() => setIncomeOpen(false)} actions={
+        <InfoPopover label={text('income.about')}>
+          <p>{text('income.aboutReset')}</p>
+          <p>{text('income.aboutReruns')}</p>
+          <p>{text('income.aboutPermits')}</p>
+          {monthlyCard && !cardExpiresAt && <p>{text('income.aboutCard')}</p>}
         </InfoPopover>
       }>
         <div className="pulls-income-body">
-            <div className="pulls-target-row"><StyledSelect<DetailOption> label="Forecast banner" menuMinWidth={320} value={bannerName} onChange={name => { setFollowBanners(false); setBannerName(name); const banner = banners.find(b => b.name === name); if (banner) setUntil(banner.end); }}
+            <div className="pulls-target-row"><StyledSelect<DetailOption> label={text('income.forecastBanner')} menuMinWidth={320} value={bannerName} onChange={name => { setFollowBanners(false); setBannerName(name); const banner = banners.find(b => b.name === name); if (banner) setUntil(banner.end); }}
             renderOption={option => <DetailOptionContent option={option} />} renderValue={option => <DetailOptionContent option={option} compact />}
-            options={[{ value: '', label: 'Choose a banner…' }, ...banners.map((b): DetailOption => {
+            options={[{ value: '', label: text('income.chooseBanner') }, ...banners.map((b): DetailOption => {
               const rateUp = bannerOdds[b.name]?.operators.filter(operator => operator.kind === 'featured') ?? [];
               const dateLabel = (date: string, year: boolean) => (year ? formatDayMonthYear(date) : formatDayMonth(date));
               return { value: b.name, label: (rateUp.length ? rateUp.map(operator => operator.name) : b.sixStars).join(' · ') || b.name,
                 detail: b.name.replace(/^\[[^\]]*\]\s*/, ''),
-                meta: `${dateLabel(b.start, b.start.slice(0, 4) !== b.end.slice(0, 4))} – ${dateLabel(b.end, true)}`,
+                meta: text('dates.range', { start: dateLabel(b.start, b.start.slice(0, 4) !== b.end.slice(0, 4)), end: dateLabel(b.end, true) }),
                 portraits: rateUp.filter(operator => operator.icon).map(operator => ({ name: operator.name, src: operator.icon! })) };
             })]} />
-            <input id="forecast-date" type="date" className="pulls-date" aria-label="Forecast date" max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName(''); }} />
-            <div className="pulls-day-options" role="group" aria-label="Forecast day">{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => { if (picked) { setFollowBanners(false); setUntil(picked[day]); } }}>{day === 'start' ? 'First day' : 'Last day'}</button>)}</div>
+            <input id="forecast-date" type="date" className="pulls-date" aria-label={text('income.forecastDate')} max="2099-12-31" value={until} min={now?.toISOString().slice(0, 10)} onChange={e => { if (e.target.value && !validPlanDate(e.target.value)) return; setFollowBanners(false); setUntil(e.target.value); setBannerName(''); }} />
+            <div className="pulls-day-options" role="group" aria-label={text('income.forecastDay')}>{(['start', 'end'] as const).map(day => <button type="button" key={day} className="filter-chip" disabled={!picked} aria-pressed={!!picked && until === picked[day]} onClick={() => { if (picked) { setFollowBanners(false); setUntil(picked[day]); } }}>{day === 'start' ? text('income.firstDay') : text('income.lastDay')}</button>)}</div>
           </div>
           {picked && <div className="pulls-target-preview">
-            {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || picked.name}</b><small>{[`${picked.start} – ${picked.end}`, pullTimingLabel(picked, true), until === picked.end && 'through banner close'].filter(Boolean).join(' · ')}</small></span></div>}
+            {picked.image ? <ContentImg src={picked.image} alt="" /> : <span className="pulls-target-preview-art" aria-hidden="true" />}<span><b>{picked.sixStars.join(' · ') || picked.name}</b><small>{[text('dates.range', { start: picked.start, end: picked.end }), pickedTiming && text(`timing.${pickedTiming}`), until === picked.end && text('income.throughClose')].filter(Boolean).join(' · ')}</small></span></div>}
           {extraRewards.length > 0 && <section className={workspace.incomeOptions} aria-labelledby="pull-orundum-extras">
-            <h3 id="pull-orundum-extras">Optional Orundum</h3>
+            <h3 id="pull-orundum-extras">{text('optional.title')}</h3>
             <ul className={workspace.optionalRewards}>
               {extraRewards.map(reward => <li key={reward.id}>
                 <label className={`check ${workspace.rewardOption}`}>
@@ -761,23 +773,23 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                   <span className={workspace.rewardTitle}>{reward.title}</span>
                   <RewardAmount resource="orundum" amount={reward.amount} iconOnly />
                 </label>
-                <InfoPopover label={`Eligibility and notice for ${reward.title}`}>
-                  <p>{reward.eligibility}</p>
+                <InfoPopover label={text('optional.about', { reward: reward.title })}>
+                  <p>{reward.eligibility ?? text('optional.rerunEligibility')}</p>
                   {reward.source && <RewardNoticeLink url={reward.source} region={reward.sourceRegion} />}
                 </InfoPopover>
               </li>)}
             </ul>
           </section>}
           {openEventShops.length > 0 && <section className={workspace.incomeOptions} aria-labelledby="pull-collected-permits">
-            <h3 id="pull-collected-permits">Collected event permits</h3>
+            <h3 id="pull-collected-permits">{text('permits.title')}</h3>
             <div className={workspace.eventPermits}>{openEventShops.map(event => {
               const key = event.cnAct ?? event.name;
               const maxPermits = eventShopPermits(event);
               const imported = account?.eventPermits?.[key] !== undefined && collectedEventPermits[key] === account.eventPermits[key];
               return <label key={key}>
-                <span>{(event.event ?? event.name).replace(/^\[[^\]]*\]\s*/, '')}<small className="hint">Shop closes {formatDayMonthYear((event.shopEndAt ?? event.end).slice(0, 10))}{imported && ' · imported purchases'}</small></span>
+                <span>{(event.event ?? event.name).replace(/^\[[^\]]*\]\s*/, '')}<small className="hint">{text(imported ? 'permits.shopClosesImported' : 'permits.shopCloses', { date: formatDayMonthYear((event.shopEndAt ?? event.end).slice(0, 10)) })}</small></span>
                 <span className={workspace.permitCount}>
-                  <NumberInput className="number-input" min="0" max={maxPermits} step="1" aria-label={`Collected permits ${event.name}`} value={collectedEventPermits[key] ?? 0} onChange={e => setCollectedEventPermits(value => ({ ...value, [key]: Math.max(0, Math.min(maxPermits, Math.floor(Number(e.target.value) || 0))) }))} />
+                  <NumberInput className="number-input" min="0" max={maxPermits} step="1" aria-label={text('permits.collected', { event: event.name })} value={collectedEventPermits[key] ?? 0} onChange={e => setCollectedEventPermits(value => ({ ...value, [key]: Math.max(0, Math.min(maxPermits, Math.floor(Number(e.target.value) || 0))) }))} />
                   <span aria-hidden="true">/</span><RewardAmount resource="permits" amount={maxPermits} iconOnly />
                 </span>
               </label>;
@@ -787,37 +799,37 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
               its working and what it is worth in pulls, then the two figures the forecast
               adds. Off sources stay listed, muted, so the list reads the same every time. */}
           <table className="pulls-report">
-            <thead><tr><th scope="col">Source</th><th scope="col">Working</th><th scope="col">Pulls</th></tr></thead>
+            <thead><tr><th scope="col">{text('report.source')}</th><th scope="col">{text('report.working')}</th><th scope="col">{text('report.pulls')}</th></tr></thead>
             <tbody>
-              <ReportRow what="Daily missions" how={`${income.days} resets × ${DAILY_ORUNDUM} Orundum`} pulls={income.daily / ORUNDUM_PER_PULL} off={!incomeSettings.daily} />
-              <ReportRow what="Weekly missions" how={`${income.weeks} resets × ${WEEKLY_ORUNDUM} Orundum`} pulls={income.weekly / ORUNDUM_PER_PULL} off={!incomeSettings.weekly} />
-              <ReportRow what="Annihilation" how={`${income.weeks} weeks × ${ANNIHILATION_WEEKLY_ORUNDUM} Orundum`} pulls={income.annihilation / ORUNDUM_PER_PULL} off={!incomeSettings.annihilation} />
-              <ReportRow what="Monthly card" how={<>
-                {`${income.days} sign-ins × ${MONTHLY_CARD_DAILY_ORUNDUM} Orundum · ${card.cards} future renewals × ${MONTHLY_CARD_ORIGINITE} OP`}
-                {cardExpiresAt && <small className={`hint ${workspace.renewalDate}`}>Renewals follow the imported expiry ({formatDayMonthYear(cardExpiresAt.slice(0, 10))}).</small>}
+              <ReportRow what={text('recurring.daily')} how={text('report.resets', { count: income.days, amount: DAILY_ORUNDUM })} pulls={income.daily / ORUNDUM_PER_PULL} off={!incomeSettings.daily} />
+              <ReportRow what={text('recurring.weekly')} how={text('report.resets', { count: income.weeks, amount: WEEKLY_ORUNDUM })} pulls={income.weekly / ORUNDUM_PER_PULL} off={!incomeSettings.weekly} />
+              <ReportRow what={text('recurring.annihilation')} how={text('report.weeks', { count: income.weeks, amount: ANNIHILATION_WEEKLY_ORUNDUM })} pulls={income.annihilation / ORUNDUM_PER_PULL} off={!incomeSettings.annihilation} />
+              <ReportRow what={text('recurring.monthlyCard')} how={<>
+                {text('report.monthlyCard', { days: income.days, orundum: MONTHLY_CARD_DAILY_ORUNDUM, cards: card.cards, op: MONTHLY_CARD_ORIGINITE })}
+                {cardExpiresAt && <small className={`hint ${workspace.renewalDate}`}>{text('report.renewals', { date: formatDayMonthYear(cardExpiresAt.slice(0, 10)) })}</small>}
               </>} pulls={monthlyCard ? (card.orundum + opForPulls(card.originitePrime) * ORUNDUM_PER_ORIGINITE) / ORUNDUM_PER_PULL : 0} off={!monthlyCard} />
               <ReportRow
-                what="Green cert shop"
+                what={text('cert.green.shop')}
                 how={at?.greenShop
                   ? at.greenShop.pulls > 0
-                    ? `${formatNumber(at.greenShop.orundum)} Orundum + ${at.greenShop.permits} permits · ${formatNumber(at.greenShop.spent)} certs spent`
-                    : `0 pulls · ${formatNumber(at.greenShop.left)} certs left`
-                  : 'off'}
+                    ? text('report.green', { orundum: formatNumber(at.greenShop.orundum), permits: at.greenShop.permits, spent: formatNumber(at.greenShop.spent) })
+                    : text('report.greenNone', { left: formatNumber(at.greenShop.left) })
+                  : text('report.off')}
                 pulls={at?.greenShop ? at.greenShop.orundum / ORUNDUM_PER_PULL + at.greenShop.permits : 0}
                 off={!incomeSettings.greenCertificates}
               />
               <ReportRow
-                what="Yellow cert shop"
+                what={text('cert.yellow.shop')}
                 how={at?.yellowShop
-                  ? `${formatNumber(at.yellowShop.spent)} certs spent · ${formatNumber(at.yellowShop.left)} left (${yellowOptions.mode === 'manual' ? 'manual' : 'wait for 258'})`
-                  : 'off'}
+                  ? text(yellowOptions.mode === 'manual' ? 'report.yellowManual' : 'report.yellowAuto', { spent: formatNumber(at.yellowShop.spent), left: formatNumber(at.yellowShop.left) })
+                  : text('report.off')}
                 pulls={at?.yellowShop?.pulls ?? 0}
                 off={!incomeSettings.certificates}
               />
-              <tr className="pulls-report-sum"><th scope="row">Income</th><td>in whole pulls, with what you hold</td><td>{recurringGained}</td></tr>
+              <tr className="pulls-report-sum"><th scope="row">{text('income.title')}</th><td>{text('report.incomeSum')}</td><td>{recurringGained}</td></tr>
             </tbody>
             <tbody>
-              <tr className="pulls-report-group"><th scope="rowgroup" colSpan={3}>Event rewards <span className="hint">by {until || 'the date'}</span></th></tr>
+              <tr className="pulls-report-group"><th scope="rowgroup" colSpan={3}>{text('rewards.event')} <span className="hint">{until ? text('report.by', { date: until }) : text('report.byTheDate')}</span></th></tr>
               {haul.counted.map((b) => {
                 const cleared = eventWasCleared(b, clearedAll);
                 const fromTicks = tickedReruns.has(b.name);
@@ -825,18 +837,18 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 return (
                   <tr key={b.name} className={cleared ? 'muted' : undefined}>
                     <th scope="row">{name}</th>
-                    <td>ends {b.end}{b.opSource === 'median' ? ' · estimated' : ''}{b.rerun && b.op > 0 && <label className="check pulls-tick" title={fromTicks ? 'Cleared on your account: you hold the event\'s medal or its operator, its stages are cleared in your import, or it is ticked in the Reward Tracker' : undefined}>
-                      <input type="checkbox" checked={cleared} disabled={fromTicks} aria-label={`Already cleared ${name}`}
+                    <td>{text(b.opSource === 'median' ? 'report.endsEstimated' : 'report.ends', { date: b.end })}{b.rerun && b.op > 0 && <label className="check pulls-tick" title={fromTicks ? text('report.clearedOnAccount') : undefined}>
+                      <input type="checkbox" checked={cleared} disabled={fromTicks} aria-label={text('report.alreadyClearedEvent', { event: name })}
                         onChange={() => setClearedReruns(previous => {
                           const next = new Set(previous);
                           if (eventWasCleared(b, next)) [b.name, ...(b.legacyNames ?? [])].forEach(n => next.delete(n));
                           else next.add(b.name);
                           return next;
                         })} />
-                      Already cleared
+                      {text('report.alreadyCleared')}
                     </label>}</td>
                     <td><span className="pulls-report-amounts">
-                      <span className={useOP ? undefined : 'pulls-report-uncounted'} title={useOP ? undefined : 'Not counted: Use OP for pulls is off'}><RewardAmount resource="op" amount={cleared ? 0 : b.op} /></span>
+                      <span className={useOP ? undefined : 'pulls-report-uncounted'} title={useOP ? undefined : text('resources.opNotCounted')}><RewardAmount resource="op" amount={cleared ? 0 : b.op} /></span>
                       {eventShopPermits(b) > 0 ? <RewardAmount resource="permits" amount={remainingEventPermits(b, collectedEventPermits)} /> : <span aria-hidden="true" />}
                     </span></td>
                   </tr>
@@ -845,25 +857,25 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
               {haul.skipped.map((b) => (
                 <tr key={b.name}><th scope="row">{(b.event ?? b.name).replace(/^\[[^\]]*\]\s*/, '')}</th><td /><td><RewardAmount resource="permits" amount={remainingEventPermits(b, collectedEventPermits)} /></td></tr>
               ))}
-              {haul.counted.length === 0 && haul.skipped.length === 0 && <tr className="muted"><td colSpan={3}>No events end before this date.</td></tr>}
+              {haul.counted.length === 0 && haul.skipped.length === 0 && <tr className="muted"><td colSpan={3}>{text('report.noEvents')}</td></tr>}
               <tr>
-                <th scope="row">Wishing Wall</th>
+                <th scope="row">{text('wish.title')}</th>
                 <td>
-                  <div className="pulls-wish-options" role="radiogroup" aria-label="Wishing Wall">
-                    {(['minimum', 'average', 'lucky'] as const).map(mode => <label key={mode} className={`pulls-wish-option${wishingWallMode === mode ? ' on' : ''}`} title={mode === 'minimum' ? '200/day · 2,800 over 14 days' : mode === 'average' ? '≈584/day · ≈8,170 over 14 days' : '800/day · 11,200 over 14 days'}>
+                  <div className="pulls-wish-options" role="radiogroup" aria-label={text('wish.title')}>
+                    {(['minimum', 'average', 'lucky'] as const).map(mode => <label key={mode} className={`pulls-wish-option${wishingWallMode === mode ? ' on' : ''}`} title={text(`wish.${mode}.rate`)}>
                       <input type="radio" name="wishing-wall" value={mode} checked={wishingWallMode === mode} onChange={() => setWishingWallMode(mode)} />
-                      <span><b>{WISHING_WALL_LABELS[mode]}</b></span>
+                      <span><b>{text(`wish.${mode}`)}</b></span>
                     </label>)}
                   </div>
-                  {haul.wishOrundum > 0 && <span className="hint"> {haul.wishWalls.reduce((n, b) => n + b.wishDays, 0)} days</span>}
+                  {haul.wishOrundum > 0 && <span className="hint"> {text('wish.days', { count: haul.wishWalls.reduce((n, b) => n + b.wishDays, 0) })}</span>}
                 </td>
                 <td>{formatOneDecimal(haul.wishOrundum / ORUNDUM_PER_PULL)}</td>
               </tr>
               {at && <LoginOrundumRow rewards={at.login} notices={eventRewardNotices} />}
               {at?.selectedExtras.map(reward => <ReportRow key={reward.id} what={reward.title}
-                how={<span className={workspace.rewardSource}>{reward.kind === 'rerun' && <span title="Intelligence Certificate shop"><IntelligenceCertificateIcon /><span className="visually-hidden">Intelligence Certificate shop</span></span>}
+                how={<span className={workspace.rewardSource}>{reward.kind === 'rerun' && <span title={text('optional.certShop')}><IntelligenceCertificateIcon /><span className="visually-hidden">{text('optional.certShop')}</span></span>}
                   <RewardAmount resource="orundum" amount={reward.amount} /></span>} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
-              <tr className="pulls-report-sum"><th scope="row">{includeBacklog ? 'Event & past rewards' : 'Event rewards'}</th><td>{at && <PullResourceAmounts amounts={at.resources.rewards} useOP={useOP} />}<span>In whole pulls{!useOP ? '; OP conversion off' : ''}</span></td><td>{rewardGained}</td></tr>
+              <tr className="pulls-report-sum"><th scope="row">{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</th><td>{at && <PullResourceAmounts amounts={at.resources.rewards} useOP={useOP} />}<span>{useOP ? text('report.wholePulls') : text('report.wholePullsOpOff')}</span></td><td>{rewardGained}</td></tr>
             </tbody>
           </table>
         </div>
@@ -872,23 +884,23 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     {/* The banner picker opens over the page like Income and the Skin wishlist; adding a banner
         leaves it open, so several can be added in one go. */}
     {choosingBanner && (
-      <ImportDialog title="Add banner" className="pulls-banner-dialog" onClose={() => setChoosingBanner(false)}>
+      <ImportDialog title={text('plan.addTitle')} className="pulls-banner-dialog" onClose={() => setChoosingBanner(false)}>
         <BannerPicker banners={banners} selected={goals.map(goal => goal.banner)} odds={bannerOdds} onAdd={addGoal} />
       </ImportDialog>
     )}
     {skinsOpen && (
-      <ImportDialog title="Skin wishlist" className="pulls-skins-dialog" onClose={() => setSkinsOpen(false)}>
+      <ImportDialog title={text('skins.title')} className="pulls-skins-dialog" onClose={() => setSkinsOpen(false)}>
         <div id="panel-skins" className="pulls-skins-body">
             {/* The Skin Planner's own view, with this plan's OP set against it. */}
-          <div className="pulls-panel-head"><p className="hint">The same plan as the <Link prefetch={false} href="/skin-planner">Skin Planner</Link>: a change here shows there, and the other way round.</p><SkinsHelp /></div>
+          <div className="pulls-panel-head"><p className="hint">{withSlots(text('skins.samePlan', { planner: slot('planner') }), { planner: <Link prefetch={false} href="/skin-planner">{text('skins.planner')}</Link> })}</p><SkinsHelp /></div>
           <SkinPlanner collections={skinCollections} today={now ? serverCalendarTime(now, server).toISOString().slice(0, 10) : null} now={now?.getTime()} catalogue={skinCatalogue} ids={skinIds} onChange={setSkinIds} owned={ownedSkins}
             budget={{ heldOP: held.originitePrime, extraOP: readNumber(reservedOP), forecastOP: (date) => totalAt(new Date(planningDayEnd(date, server) - 1)).grossOP,
-              extraField: <Field label="Extra OP reserve" unit="OP" value={reservedOP} onChange={setReservedOP} /> }} />
+              extraField: <Field label={text('skins.extraReserve')} unit={text('amount.op.unit')} value={reservedOP} onChange={setReservedOP} /> }} />
         </div>
       </ImportDialog>
     )}
     {pastOpen && (
-      <ImportDialog title="Past events" className="pulls-past-dialog" onClose={() => setPastOpen(false)}>
+      <ImportDialog title={text('pastEvents.title')} className="pulls-past-dialog" onClose={() => setPastOpen(false)}>
         <PastRewards backlog={past.counting} dropped={past.dropped} doneKeys={past.doneKeys} doneEvents={past.doneEvents} annihilationDone={past.annihilationDone} onKeys={past.onKeys} onEvents={past.onEvents} onAnnihilation={past.onAnnihilation}
           imported={past.imported} cleared={past.cleared} layout="popup" />
       </ImportDialog>

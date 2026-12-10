@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import Image from '@/components/content/ContentImage';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SCHEDULE_TEXT } from './strings';
 
 export default function CalendarEventArt({ poster, scenes, active }: { poster: string | null; scenes: string[]; active: boolean }) {
   const images = Array.from(new Set([...(poster ? [poster] : []), ...scenes]));
@@ -7,6 +9,7 @@ export default function CalendarEventArt({ poster, scenes, active }: { poster: s
   const [loaded, setLoaded] = useState<Set<number>>(() => new Set());
   const [failed, setFailed] = useState<Set<number>>(() => new Set());
   const [paused, setPaused] = useState(false);
+  const text = useSiteText(SCHEDULE_TEXT);
   const [motion, setMotion] = useState(false);
   const index = failed.has(slide) ? images.findIndex((_, i) => !failed.has(i)) : slide;
   const next = images.findIndex((_, i) => i > index && !failed.has(i));
@@ -40,7 +43,7 @@ export default function CalendarEventArt({ poster, scenes, active }: { poster: s
         </div>
       ) : null))}
       {rotates && <button type="button" className="ghost btn-sm schedule-event-art-control" onClick={() => setPaused(!paused)}>
-        {paused ? 'Play artwork' : 'Pause artwork'}
+        {paused ? text('art.play') : text('art.pause')}
       </button>}
     </div>
   );

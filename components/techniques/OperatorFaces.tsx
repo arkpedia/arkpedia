@@ -1,5 +1,6 @@
 import Image from '@/components/content/ContentImage';
 import { rarityLevel } from '@/components/ui/Rarity';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 export interface Face {
   operatorName: string;
@@ -9,8 +10,9 @@ export interface Face {
 
 /** An operator's portrait at a glance: the art over its rarity's edge (.tier-N). */
 export function OperatorFace({ face, size }: { face: Face; size: number }) {
+  const officialNames = useOfficialRecordNames();
   return (
-    <span className={`technique-face${face.rarity ? ` tier-${rarityLevel(face.rarity)}` : ''}`} style={{ width: size, height: size }} title={face.operatorName}>
+    <span className={`technique-face${face.rarity ? ` tier-${rarityLevel(face.rarity)}` : ''}`} style={{ width: size, height: size }} title={officialNames.operatorName(face.operatorName)}>
       <Image src={face.operatorIconPath} alt="" width={size} height={size} />
     </span>
   );

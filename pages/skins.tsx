@@ -11,8 +11,11 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import { getAllSkins } from '@/lib/skins/skins';
 import { useSkinGalleryState } from '@/lib/skins/useSkinGalleryState';
 import { Skin } from '@/lib/skins/skinTypes';
-import { acquisitionLabel, compareUpcomingSkins, isUpcomingSkin, compareCurrentSkins, computeSkinCountdowns, dataminedSkinDebut, getSkinWindows, isAvailableNow, skinKey, skinWindowTiming, type EventRewardCatalogue, type EventStoreCatalogue, type SkinWindow } from '@/lib/skins/skinAvailability';
-import { timingQualifier } from '@/lib/time/releaseTiming';
+import { compareUpcomingSkins, isUpcomingSkin, compareCurrentSkins, computeSkinCountdowns, dataminedSkinDebut, getSkinWindows, isAvailableNow, skinKey, skinWindowTiming, type EventRewardCatalogue, type EventStoreCatalogue, type SkinWindow } from '@/lib/skins/skinAvailability';
+import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
+import { useSiteLocale } from '@/lib/i18n/useSiteText';
+import { useSkinText } from '@/components/skins/useSkinText';
+import { withSlots, slot } from '@/components/pulls/withSlots';
 import { assertSkinMatching } from '@/lib/schedule/scheduleSkinMatch';
 import { seriesKey, skinSeriesOptions } from '@/lib/skins/skinSeriesConfig';
 import { parsePrices, formatPrices } from '@/lib/skins/skinPrice';
@@ -30,6 +33,7 @@ import SkinDetailDialog from '@/components/skins/SkinDetailDialog';
 import { skinDynamicArt } from '@/lib/skins/dynamicArt';
 import { withSkinDynamicArt, loadDynamicArtIndex } from '@/lib/skins/dynamicArtFallback';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { getAllEvents } from '@/lib/schedule/schedule';
 import { matchesSearch, searchRelevance } from '@/lib/search/searchNormalize';
 
@@ -46,21 +50,18 @@ interface Props {
   dynamicArt?: Record<string, string>;
 }
 
-const AVAILABILITY_OPTIONS = [
-  { value: '', label: 'All' },
-  { value: 'now', label: 'Available now' },
-  { value: 'shop', label: 'Shop' },
-  { value: 'reward', label: 'Rewards' },
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'fashion', label: 'Fashion Review' },
-];
-const SORT_OPTIONS = [
-  { value: '', label: 'Catalogue order' },
-  { value: 'available', label: 'Availability' },
-];
+const AVAILABILITY_VALUES = ['', 'now', 'shop', 'reward', 'upcoming', 'fashion'] as const;
 
 export default function SkinsGallery({ skins, now, availabilityWindows, dynamicArt = {} }: Props) {
   const { server, schedule, globalSchedule } = useRegionalTime();
+  // The game's own names in the reader's language, on the cards only: search, links and the
+  // address keep the English name.
+  const official = useOfficialRecordNames();
+  const { t, acquisition } = useSkinText();
+  const qualifier = useTimingQualifier();
+  const locale = useSiteLocale();
+  const availabilityOptions = AVAILABILITY_VALUES.map(value => ({ value, label: t(`gallery.availability.${value || 'all'}`) }));
+  const sortOptions = [{ value: '', label: t('gallery.sort.catalogue') }, { value: 'available', label: t('gallery.sort.available') }];
   // The open skin lives in the URL, addressed by name (the same key the
   // wishlist already treats as a skin's identity) -- so a specific
   // skin's detail view can be shared as a link. Opening the dialog sets
@@ -95,13 +96,13 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   const setOwned = (value: string) => setQuery('owned', value === 'all' ? '' : value);
   const account = useAccount();
   const ownedSkins = useMemo(() => new Set(account?.skins ?? []), [account]);
-  const shortDate = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: SERVER_TIME.en.timeZone });
+  const shortDate = (value: string) => new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: SERVER_TIME.en.timeZone });
   function availabilityText(skin: Skin, window: ReturnType<typeof availability.get>): string | null {
     const debut = dataminedSkinDebut(skin, window, clock);
-    if (debut) return `Datamined debut · ${shortDate(debut)}`;
+    if (debut) return t('gallery.datamined', { date: shortDate(debut) });
     if (!window) return null;
-    return window.live ? `${acquisitionLabel(window)} · until ${shortDate(window.endAt)}`
-      : [timingQualifier(skinWindowTiming(window)), shortDate(window.startAt)].filter(Boolean).join(' · ');
+    return window.live ? t('gallery.until', { how: acquisition(window.kind), date: shortDate(window.endAt) })
+      : [qualifier(skinWindowTiming(window)), shortDate(window.startAt)].filter(Boolean).join(' · ');
   }
 
   function openSkin(skin: Skin) { setActiveSkinName(skin.name); }
@@ -209,19 +210,19 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
             {skin.image ? (
               <ResponsiveSkinArtwork src={skin.image} alt="" fill sizes="(max-width: 480px) 170px, 260px" />
             ) : (
-              <div className="skin-image-placeholder">No image</div>
+              <div className="skin-image-placeholder">{t('gallery.noImage')}</div>
             )}
             {(available || price) && (
               <div className="art-meta-strip skin-card-art-meta">
-                {available && <strong className="skin-card-available">Now Available</strong>}
+                {available && <strong className="skin-card-available">{t('gallery.nowAvailable')}</strong>}
                 {price && <span className="skin-card-price">{price}</span>}
               </div>
             )}
           </div>
           <div className="skin-card-info">
-            <span className="skin-card-operator">{skin.model}</span>
-            <span className="skin-card-name">{skin.name}</span>
-            <span className="skin-card-status">{availabilityText(skin, window) ?? 'No scheduled availability'}</span>
+            <span className="skin-card-operator" lang={official.operator(skin.model) ? official.lang : undefined}>{official.operator(skin.model) ?? skin.model}</span>
+            <span className="skin-card-name" lang={official.outfit(skin.skinId) ? official.lang : undefined}>{official.outfit(skin.skinId) ?? skin.name}</span>
+            <span className="skin-card-status">{availabilityText(skin, window) ?? t('gallery.unscheduled')}</span>
           </div>
         </button>
       );
@@ -234,9 +235,9 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
   const wishlistOn = wishlistOnly === '1' || selectedSeries === 'WISHLIST';
   const activeFilters: ActiveFilter[] = [
     ...(selectedSeries && selectedSeries !== 'WISHLIST' ? [{ key: 'series', label: selectedSeries, remove: () => setSelectedSeries(null) }] : []),
-    ...(availabilityFilter ? [{ key: 'availability', label: AVAILABILITY_OPTIONS.find(o => o.value === availabilityFilter)?.label ?? availabilityFilter, remove: () => setAvailabilityFilter('') }] : []),
-    ...(account && owned !== 'all' ? [{ key: 'owned', label: owned === 'owned' ? 'Owned' : 'Not owned', remove: () => setOwned('all') }] : []),
-    ...(wishlistOn ? [{ key: 'wishlist', label: 'Wishlist', remove: () => { if (selectedSeries === 'WISHLIST') setSelectedSeries(null); setWishlistOnly(''); } }] : []),
+    ...(availabilityFilter ? [{ key: 'availability', label: availabilityOptions.find(o => o.value === availabilityFilter)?.label ?? availabilityFilter, remove: () => setAvailabilityFilter('') }] : []),
+    ...(account && owned !== 'all' ? [{ key: 'owned', label: owned === 'owned' ? t('gallery.chip.owned') : t('gallery.chip.notOwned'), remove: () => setOwned('all') }] : []),
+    ...(wishlistOn ? [{ key: 'wishlist', label: t('gallery.chip.wishlist'), remove: () => { if (selectedSeries === 'WISHLIST') setSelectedSeries(null); setWishlistOnly(''); } }] : []),
   ];
   /** Every filter but the search (the sheet's Reset; Reset filters clears the search too). */
   function resetFilters() {
@@ -260,48 +261,48 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
 
   return (
     <>
-      <PageMeta title="Skins Gallery" description="Every Arknights outfit with its art, series, price and when it is on sale on Global." path="/skins" />
+      <PageMeta title={t('gallery.title')} description={t('gallery.description')} path="/skins" />
 
-      <PageHeader stickyActions eyebrow="Rhodes Island // Wardrobe" title="Skins" sub={`${skins.length} outfits · Global availability`}
+      <PageHeader stickyActions eyebrow={t('gallery.eyebrow')} title={t('gallery.heading')} sub={t('gallery.sub', { count: skins.length })}
         actions={<div className="skins-controls">
-            <SearchInput className="skins-search" label="Search skins" name="skin-search" placeholder="Operator or outfit…" value={search} onChange={setSearch} />
+            <SearchInput className="skins-search" label={t('gallery.search')} name="skin-search" placeholder={t('gallery.searchPlaceholder')} value={search} onChange={setSearch} />
             {/* On a phone everything but the search folds into the Filters sheet. */}
             <FilterSheet controlsClassName="skins-controls" active={activeFilters} onReset={resetFilters} hold={hold} controls={<>
-            <StyledSelect label="Skin series" placeholder="All series"
+            <StyledSelect label={t('gallery.series')} placeholder={t('gallery.allSeries')}
               value={selectedSeries === 'WISHLIST' ? '' : seriesOptions.find(series => seriesKey(series) === seriesKey(selectedSeries)) ?? selectedSeries ?? ''}
-              options={[{ value: '', label: 'All series' }, ...seriesOptions.map(series => ({ value: series, label: series }))]}
+              options={[{ value: '', label: t('gallery.allSeries') }, ...seriesOptions.map(series => ({ value: series, label: series }))]}
               onChange={value => setSelectedSeries(value || null)} />
-            <StyledSelect label="Sort skins" value={availabilityFilter === 'upcoming' ? 'upcoming' : sortByAvailableDate ? 'available' : ''}
-              options={availabilityFilter === 'upcoming' ? [{value: 'upcoming', label: 'Availability date'}] : SORT_OPTIONS} disabled={availabilityFilter === 'upcoming'}
+            <StyledSelect label={t('gallery.sort')} value={availabilityFilter === 'upcoming' ? 'upcoming' : sortByAvailableDate ? 'available' : ''}
+              options={availabilityFilter === 'upcoming' ? [{value: 'upcoming', label: t('gallery.sort.upcoming')}] : sortOptions} disabled={availabilityFilter === 'upcoming'}
               onChange={value => setSortByAvailableDate(value === 'available')} />
           {/* The filters, then the wishlist at the far end: the roster's and the Skin Planner's
               row, with the owned filter in the same place. */}
           <div className="skins-filter-row">
-            <SegmentedControl label="Skin availability" value={availabilityFilter} options={AVAILABILITY_OPTIONS} onChange={setAvailabilityFilter} />
-            <OwnedFilter label="Outfits you own" value={owned} onChange={setOwned} account={account} counts={ownedCounts} />
+            <SegmentedControl label={t('gallery.availability')} value={availabilityFilter} options={availabilityOptions} onChange={setAvailabilityFilter} />
+            <OwnedFilter label={t('gallery.owned')} value={owned} onChange={setOwned} account={account} counts={ownedCounts} />
             <span className="toolbar-spacer" aria-hidden="true" />
             <button type="button" className="filter-chip skins-wishlist-filter"
               aria-pressed={wishlistOnly === '1' || selectedSeries === 'WISHLIST'} onClick={() => {
                 if (selectedSeries === 'WISHLIST') setSelectedSeries(null);
                 setWishlistOnly(wishlistOnly === '1' || selectedSeries === 'WISHLIST' ? '' : '1');
-              }}>☆ Wishlist <span className="filter-chip-count">{wishCount}</span></button>
+              }}>{t('gallery.wishlist')} <span className="filter-chip-count">{wishCount}</span></button>
           </div>
-          {(wishlistOnly === '1' || selectedSeries === 'WISHLIST') && <p className="skins-wishlist-total">{wishCount} wishlisted · {wishlistOriginitePrimeTotal} OP catalogue total · planned in the <Link prefetch={false} href="/skin-planner">Skin Planner</Link></p>}
+          {(wishlistOnly === '1' || selectedSeries === 'WISHLIST') && <p className="skins-wishlist-total">{withSlots(t('gallery.wishlistTotal', { count: wishCount, op: wishlistOriginitePrimeTotal, link: slot('link') }), { link: <Link prefetch={false} href="/skin-planner">{t('gallery.skinPlanner')}</Link> })}</p>}
             </>} />
         </div>} />
 
-      <main className="skins-results" id="skin-results" tabIndex={-1} aria-label="Skin gallery">
+      <main className="skins-results" id="skin-results" tabIndex={-1} aria-label={t('gallery.label')}>
         <div ref={hold.ref} style={hold.style}>
-        <div className="skins-result-summary"><span className="hint" role="status">{filteredSkins.length} of {skins.length} outfits</span>
-          <button type="button" className="ghost btn-sm" disabled={!search && !selectedSeries && !availabilityFilter && !wishlistOnly && !(account && owned !== 'all')} onClick={() => { hold.capture(); setSearch(''); resetFilters(); }}>Reset filters</button>
+        <div className="skins-result-summary"><span className="hint" role="status">{t('gallery.shown', { shown: filteredSkins.length, total: skins.length })}</span>
+          <button type="button" className="ghost btn-sm" disabled={!search && !selectedSeries && !availabilityFilter && !wishlistOnly && !(account && owned !== 'all')} onClick={() => { hold.capture(); setSearch(''); resetFilters(); }}>{t('gallery.reset')}</button>
         </div>
-        {availabilityFilter === 'fashion' && <p className="skins-acquisition-note">Outfits included in Fashion Review. Availability depends on the announced shop or draw pool.</p>}
+        {availabilityFilter === 'fashion' && <p className="skins-acquisition-note">{t('gallery.fashionNote')}</p>}
         {filteredSkins.length === 0 ? (
           // A silent empty grid reads as a broken page, not as "nothing
           // matched" -- same empty-state treatment the roster uses.
           <div className="waiting-box">
-            <h2>No skins match</h2>
-            <p className="hint">Clear the search or filters to see the collection again.</p>
+            <h2>{t('gallery.none')}</h2>
+            <p className="hint">{t('gallery.noneHint')}</p>
           </div>
         ) : (
           <>
@@ -322,7 +323,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
         return <SkinDetailDialog skin={active} onClose={closeSkin}
           onPrev={canCycle ? () => step(-1) : undefined}
           onNext={canCycle ? () => step(1) : undefined}
-          positionLabel={canCycle ? `${idx + 1} / ${filteredSkins.length}` : undefined}
+          positionLabel={canCycle ? t('position', { index: idx + 1, total: filteredSkins.length }) : undefined}
           availability={availability.get(skinKey(active))}
           dataminedDebut={dataminedSkinDebut(active, availability.get(skinKey(active)), clock)}
           wishlist={{wished:isWished(active),owned:ownedSkins.has(active.skinId ?? ''),toggle:()=>toggleWishlist(active)}}

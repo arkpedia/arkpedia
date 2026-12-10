@@ -3,6 +3,9 @@ import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import type { CommunityRankings } from '@/lib/community/rankings';
 import type { RankingRow } from './statisticsModel';
 import styles from './StatisticsRankings.module.css';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { COMMUNITY_TEXT } from './strings';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const motionAllowedNow = () => typeof window !== 'undefined' && !window.matchMedia(REDUCED).matches;
@@ -69,15 +72,16 @@ export function StatisticsHero({ data, battle, rankings, lead, leadLabel }: { da
   const rosterReady=data?.roster!=null,replayReady=data?.battles!=null;
   const eligibleIds=new Set((rankings.get('deployed')??[]).flatMap(row=>row.operator?.charIds??[]));
   const deployments=replayReady?data.battles!.filter(row=>eligibleIds.has(row.charId)).reduce((n,row)=>n+row.deployments,0):null;
-  const totals=battle
-    ? [{label:'Contributors',value:data?.replayContributors??null},{label:'Saved runs',value:data?.replays??null},{label:'Deployments',value:deployments}]
-    : [{label:'Contributors',value:data?.contributors??null},{label:'6★ operators',value:rosterReady?(rankings.get('owned')??[]).length:null},{label:'E2 promotions',value:rosterReady?sum(rankings.get('e2')):null}];
-  return <section className={`panel ${styles.hero}`} aria-label="Community totals">
-    <dl className={styles.heroStats}>{totals.map((total) => <div key={total.label} className={styles.heroStat}>
-      <dt className={styles.heroLabel}>{total.label}</dt>
+  const text=useSiteText(COMMUNITY_TEXT),names=useOfficialRecordNames();
+  const totals:{id:'contributors'|'savedRuns'|'deployments'|'sixStars'|'e2';value:number|null}[]=battle
+    ? [{id:'contributors',value:data?.replayContributors??null},{id:'savedRuns',value:data?.replays??null},{id:'deployments',value:deployments}]
+    : [{id:'contributors',value:data?.contributors??null},{id:'sixStars',value:rosterReady?(rankings.get('owned')??[]).length:null},{id:'e2',value:rosterReady?sum(rankings.get('e2')):null}];
+  return <section className={`panel ${styles.hero}`} aria-label={text('hero.label')}>
+    <dl className={styles.heroStats}>{totals.map((total) => <div key={total.id} className={styles.heroStat}>
+      <dt className={styles.heroLabel}>{text(`hero.${total.id}`)}</dt>
       <dd className={styles.heroNumber}>{total.value === null ? <span className={styles.count}>—</span> : <CountUp value={total.value} format={(v) => v.toLocaleString('en-US')} />}</dd>
     </div>)}</dl>
     <div className={styles.heroArt} data-stats-hero-art>{lead?.entity.art && <ResponsiveSkinArtwork key={lead.entity.name} src={lead.entity.art} alt="" sizes="360px" className={styles.heroImage} />}</div>
-    {lead && <p className={styles.heroCaption}><span className="eyebrow">{leadLabel}</span><strong className="entity-title entity-title-sm entity-title-name">{lead.entity.name}</strong></p>}
+    {lead && <p className={styles.heroCaption}><span className="eyebrow">{leadLabel}</span><strong className="entity-title entity-title-sm entity-title-name">{lead.operator?names.operatorName(lead.entity.name):lead.entity.name}</strong></p>}
   </section>;
 }

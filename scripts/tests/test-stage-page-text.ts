@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { countOf } from '../../lib/stages/stageText';
+import { formatMessage } from '../../lib/i18n/siteText';
+import { STAGES_TEXT } from '../../components/stages/strings';
 
 /*
  * Copy on the stage pages. The Terminal home printed "1 seasons" from a `{count} {noun}`
@@ -12,11 +13,14 @@ import { countOf } from '../../lib/stages/stageText';
  */
 
 test('a count takes its noun in the right number', () => {
-  assert.equal(countOf(1, 'season'), '1 season');
-  assert.equal(countOf(2, 'season'), '2 seasons');
-  assert.equal(countOf(0, 'stage'), '0 stages');
-  assert.equal(countOf(1, 'operation'), '1 operation');
-  assert.equal(countOf(3, 'theme'), '3 themes');
+  const count = (noun: 'season' | 'stage' | 'operation' | 'theme' | 'week', n: number) =>
+    formatMessage(STAGES_TEXT.messages[`count.${noun}`], { count: n }, 'en');
+  assert.equal(count('season', 1), '1 season');
+  assert.equal(count('season', 2), '2 seasons');
+  assert.equal(count('stage', 0), '0 stages');
+  assert.equal(count('operation', 1), '1 operation');
+  assert.equal(count('theme', 3), '3 themes');
+  assert.equal(count('week', 1), '1 week');
 });
 
 const STAGE_CODE = ['pages/stages', 'components/stages', 'lib/stages'];

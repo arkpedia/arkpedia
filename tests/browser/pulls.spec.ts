@@ -420,8 +420,16 @@ test('the planner rechecks closing windows on focus and retains the manual goal 
   for (const key of ['orundum', 'originite', 'permits', 'reservedOP', 'until', 'goals'] as const) expect(stored[key]).toEqual(plan[key]);
 });
 
+/*
+ * The exact calculation runs in a worker, and its cost grows with the goals: for a crossover
+ * banner at 230 pulls, six copies of the 6-star take 0.4-0.5 s and the same with one 5-star
+ * added 2.9-3.7 s, in Node on the development Mac (2026-12-08). A hosted runner's core is
+ * several times slower and shared by three workers, so the second figure passed the default
+ * 10 s wait there (Check on #301). The wait is for the calculation, so it gets the time one takes.
+ */
+const CALCULATION = { timeout: 60_000 };
 for (const theme of ['dark', 'light']) test(`operator goal chances are calculated and adding a goal cannot improve success in ${theme}`, async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(180_000);
   await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
   await page.goto('/pull-planner');
   const banner = await page.evaluate(() => {
@@ -444,14 +452,16 @@ for (const theme of ['dark', 'light']) test(`operator goal chances are calculate
   // its detailed calculation mounted even when its duplicate headline is hidden.
   const chance = page.getByText('All goals', { exact: true }).locator('..').locator('b');
   await expect(chance).toBeVisible();
-  await expect(chance).toHaveText(/\d/);
-  await expect(editor.locator('.pulls-odds-headline small')).toContainText('Calculated');
+  await expect(chance).toHaveText(/\d/, CALCULATION);
+  // The editor runs the same calculation in a worker of its own, beside the row's.
+  await expect(editor.locator('.pulls-odds-headline small')).toContainText('Calculated', CALCULATION);
   const before = parseFloat((await chance.innerText()).replace(/[<>%]/g, ''));
   await editor.locator('.pulls-operator-choice').filter({ hasText: five.name }).click();
   await expect(editor.getByRole('combobox', { name: `Copies wanted of ${five.name}`, exact: true })).toBeVisible();
-  await expect(chance).toHaveText(/\d/);
+  await expect(chance).toHaveText(/\d/, CALCULATION);
   const after = parseFloat((await chance.innerText()).replace(/[<>%]/g, ''));
   expect(after).toBeLessThanOrEqual(before);
+  await expect(page.locator('.pulls-banner-editor').locator('.pulls-odds-headline small')).toContainText('Calculated', CALCULATION);
   await expect(page.locator('.pulls-banner-editor').locator('.pulls-odds-headline small')).not.toContainText('Estimate');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

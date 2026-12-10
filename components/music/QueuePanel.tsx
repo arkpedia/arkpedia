@@ -6,8 +6,11 @@ import { createPortal } from 'react-dom';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import MusicQueue from './MusicQueue';
 import { openMusicPlayer, usePlayerVisibility } from '@/lib/music/playerVisibility';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 export default function QueuePanel() {
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   useClientLayoutEffect(() => setMounted(true), []);
@@ -66,7 +69,7 @@ export default function QueuePanel() {
     };
   }, [opened, visibility, router.pathname]);
   if (!opened) return null;
-  return createPortal(<aside ref={panel} id="music-queue-popup" role="dialog" className="music-queue-drawer panel" aria-label="Playback queue">
-    <MusicQueue shown close={<Link ref={close} className="ghost btn-sm music-queue-close" href={queuePanelHref(router, false)} shallow replace scroll={false}>Close queue</Link>} />
+  return createPortal(<aside ref={panel} id="music-queue-popup" role="dialog" className="music-queue-drawer panel" aria-label={text('queuePanel.label')}>
+    <MusicQueue shown close={<Link ref={close} className="ghost btn-sm music-queue-close" href={queuePanelHref(router, false)} shallow replace scroll={false}>{text('queuePanel.close')}</Link>} />
   </aside>, document.body);
 }

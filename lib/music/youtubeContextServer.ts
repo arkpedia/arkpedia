@@ -50,7 +50,7 @@ export async function loadVideoDiscoveryContext(now: number, local = false): Pro
     const codes = local ? (fallback?.stages ?? []).filter(stage => ids.includes(stage.contentId ?? '')).map(stage => stage.code)
       : stages.filter(stage => ids.some(id => stage.id.startsWith(`${id}_`))).map(stage => stage.code);
     const prefixes = [...new Set(codes.map(code => code.match(/^([A-Z]+)-/)?.[1]).filter((prefix): prefix is string => !!prefix))];
-    return [{ name: eventName(event.name), aliases: [eventName(event.name)], until: +window.end, stagePrefixes: prefixes }];
+    return [{ name: eventName(event.name), key: event.name, aliases: [eventName(event.name)], until: +window.end, stagePrefixes: prefixes }];
   });
   const firstNames = new Map<string, number>();
   for (const operator of operators) {
@@ -77,7 +77,7 @@ export async function loadVideoDiscoveryContext(now: number, local = false): Pro
       .flatMap(window => window.skinIds.flatMap(id => {
         const skin = skins.find(skin => `${skin.model} / ${skin.name}` === id);
         const operator = operators.find(operator => operator.name === skin?.model);
-        return skin ? [{ name: `${skin.model} · ${skin.name}`, aliases: [skin.name], until: Date.parse(window.endAt),
+        return skin ? [{ name: `${skin.model} · ${skin.name}`, ...(skin.skinId ? { key: skin.skinId } : {}), ...(skin.model ? { model: skin.model } : {}), aliases: [skin.name], until: Date.parse(window.endAt),
           ...(operator && skins.filter(other => other.model === skin.model).length === 1 ? { soleSkinModelAliases: aliases(operator) } : {}) }] : [];
       })),
   };

@@ -1,6 +1,8 @@
 import type { ChibiTapVoices } from '@/lib/operators/chibiVoice';
 import { resolveChibiVoices } from '@/lib/operators/chibiVoice';
 import { useChibiVoice } from './useChibiVoice';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -116,6 +118,7 @@ export default function RoamingChibiProvider({ children }: { children: ReactNode
 }
 
 function RoamingChibi({ initial, onDismiss }: { initial: Walker; onDismiss: () => void }) {
+  const text = useSiteText(OPERATOR_CHIBI_TEXT);
   const { language, volume } = useRoamingChibi();
   const [size, setSize] = useState(initial.size);
   const sizeRef = useRef(size); sizeRef.current = size;
@@ -271,8 +274,8 @@ function RoamingChibi({ initial, onDismiss }: { initial: Walker; onDismiss: () =
   }, [label, pet?.model, paused, dragging, place, endRest]);
   const furniture = rest?.activity === 'sit' || rest?.activity === 'sleep' ? CHIBI_FURNITURE[rest.activity] : null;
   return pet ? createPortal(<div className={`chibi-roaming${dragging ? ' is-dragging' : ''}${controlsVisible ? ' show-controls' : ''}`} ref={petRef} data-activity={rest?.activity ?? (moving ? 'walking' : 'idle')} data-break-duration={rest?.duration}
-      style={{ left: position.current.x, top: position.current.y, width: `min(${PET_WIDTH * size / 100}px, calc(100vw - 16px), calc((100dvh - 16px) * 8 / 9))` }} tabIndex={0} role="group" aria-label={`${pet.label} roaming chibi`}
-      title="Tap to interact · Enter or Space to interact · Drag or arrow keys to move · Escape to dismiss" onKeyDown={event => {
+      style={{ left: position.current.x, top: position.current.y, width: `min(${PET_WIDTH * size / 100}px, calc(100vw - 16px), calc((100dvh - 16px) * 8 / 9))` }} tabIndex={0} role="group" aria-label={text('chibi.roaming', { label: pet.label })}
+      title={text('chibi.roamingHint')} onKeyDown={event => {
         if (event.key === 'Escape') { event.preventDefault(); dismiss(); }
         if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault(); if (!event.repeat) tap();
@@ -287,9 +290,9 @@ function RoamingChibi({ initial, onDismiss }: { initial: Walker; onDismiss: () =
       <ChibiCanvas key={activeModel!.skeleton} model={activeModel!} label={pet.label} animation={rest?.clip ?? 'Idle'} activity={rest?.activity} animationSequence={animationSequence} once={rest?.once} onAnimationChange={ignoreAnimation}
         onAnimationsChange={onAnimationsChange} onAnimationComplete={onAnimationComplete} paused={false} moving={moving} flipped={flipped} roaming onPointerDown={event => beginDrag(event, pet, true)} />
       <div className="chibi-roaming-controls" onPointerDown={() => setControlsVisible(true)}>
-        <XButton label="Dismiss roaming chibi" onClick={dismiss} />
+        <XButton label={text('chibi.dismiss')} onClick={dismiss} />
         <ChibiSizeControl size={size} onChange={setSize} compact />
-        <button className="btn-x" type="button" aria-label={pet.paused ? 'Resume walking' : 'Pause walking'} title={pet.paused ? 'Resume walking' : 'Pause walking'} onClick={() => setPaused(!pet.paused)}>
+        <button className="btn-x" type="button" aria-label={pet.paused ? text('chibi.resume') : text('chibi.pauseWalking')} title={pet.paused ? text('chibi.resume') : text('chibi.pauseWalking')} onClick={() => setPaused(!pet.paused)}>
           <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">
             {pet.paused ? <path d="M5 3v10l6-5Z" /> : <><rect x="4" y="3" width="2" height="10" /><rect x="10" y="3" width="2" height="10" /></>}
           </svg>

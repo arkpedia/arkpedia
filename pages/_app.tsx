@@ -88,6 +88,7 @@ import AccountActions from '@/components/account/AccountActions';
 import EventEntranceProvider from '@/components/events/EventEntranceProvider';
 import SharingProvider from '@/lib/community/SharingProvider';
 import MusicPlayer from '@/components/music/MusicPlayer';
+import PageContent from '@/components/layout/PageContent';
 import RoamingChibiProvider from '@/components/operators/RoamingChibiProvider';
 import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
@@ -109,13 +110,23 @@ import SiteAnalytics from '@/components/layout/SiteAnalytics';
 import { CloudSyncProvider } from '@/lib/cloud-account/SyncProvider';
 import { ReplayDownloadProvider } from '@/lib/replays/DownloadProvider';
 import ReplayDownloadBar from '@/components/account-import/ReplayDownloadBar';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import SiteLanguageProvider from '@/lib/i18n/SiteLanguageProvider';
+import { OfficialRecordNamesProvider } from '@/lib/i18n/useOfficialRecordNames';
+import { CHROME_TEXT } from '@/components/layout/strings';
 
-export default function App({ Component, pageProps }: AppProps) {
+/** The site under the reader's language: the frame below reads its own text through it. */
+export default function App(props: AppProps) {
+  return <SiteLanguageProvider><SiteApp {...props} /></SiteLanguageProvider>;
+}
+
+function SiteApp({ Component, pageProps }: AppProps) {
   useEffect(() => watchPrivacyWithdrawal(), []);
   const liveSponsors = useLiveCampaigns(!!pageProps.__contentTables?.['sponsor-campaigns']);
   const [cloudRestoreVersion, setCloudRestoreVersion] = useState(0);
   const onCloudRestore = useCallback(() => setCloudRestoreVersion(version => version + 1), []);
   const [resetting, setResetting] = useState(false);
+  const t = useSiteText(CHROME_TEXT);
   useEffect(() => watchBrowserDataReset(() => flushSync(() => setResetting(true))), []);
   // Dedicated compact tools declare their layout before the server's first paint.
   const hideSiteChrome = (Component as typeof Component & { hideSiteChrome?: boolean }).hideSiteChrome === true;
@@ -145,10 +156,11 @@ export default function App({ Component, pageProps }: AppProps) {
     () => (liveSponsors ? { ...pageProps.__contentTables, 'sponsor-campaigns': liveSponsors } : pageProps.__contentTables ?? {}),
     [liveSponsors, pageProps.__contentTables],
   );
-  if (resetting) return <p role="status">Clearing saved data…</p>;
+  if (resetting) return <p role="status">{t('clearing')}</p>;
   return (
     <ContentContext.Provider value={pageProps.__contentRelease ?? null}>
     <ContentTablesContext.Provider value={contentTablesValue}>
+    <OfficialRecordNamesProvider>
     <CloudSyncProvider onRestore={onCloudRestore}>
     <ReplayDownloadProvider>
     <MusicPlayerProvider>
@@ -198,7 +210,7 @@ export default function App({ Component, pageProps }: AppProps) {
       {/* First tab stop on every page -- lets keyboard users jump the nav.
           The target is a plain focusable wrapper, not a <main>, because many
           pages render their own <main> inside it. */}
-      <a href="#page-content" className="skip-link">Skip to content</a>
+      <a href="#page-content" className="skip-link">{t('skip')}</a>
       {!hideSiteChrome && <div className="scanbar" />}
       {/* AnnouncementTicker is mounted inside SiteNav now, not here --
           see the Sitenav.tsx patch notes. That keeps it covered by the
@@ -213,9 +225,9 @@ export default function App({ Component, pageProps }: AppProps) {
           Pages that set nothing get undefined and the bar they always had. */}
       {!hideSiteChrome && <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />}
       {!hideSiteChrome && <ReplayDownloadBar />}
-      <div id="page-content" tabIndex={-1} style={{ outline: 'none' }}>
+      <PageContent siteChrome={!hideSiteChrome}>
         <Component key={cloudRestoreVersion} {...pageProps} />
-      </div>
+      </PageContent>
       {!hideSiteChrome && <MusicPlayer />}
       {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice pathname={router.pathname} />}
       {!hideSiteChrome && !isDashboardRoute && introPreviewEnabled && <IntroInvitation pathname={router.pathname} />}
@@ -229,6 +241,7 @@ export default function App({ Component, pageProps }: AppProps) {
     </MusicPlayerProvider>
     </ReplayDownloadProvider>
     </CloudSyncProvider>
+    </OfficialRecordNamesProvider>
     </ContentTablesContext.Provider>
     </ContentContext.Provider>
   );

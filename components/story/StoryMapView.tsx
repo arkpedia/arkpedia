@@ -5,6 +5,10 @@ import { lineDrawing, withManga, type StoryElement, type StoryMap, type StoryTex
 import dynamic from 'next/dynamic';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import type { ChapterStatus } from '@/lib/story/storyProgress';
+import { STORY_TEXT } from './strings';
 
 /*
  * The Arknights Story Map as its author laid it out (lib/story/storyMap.ts): the board is drawn
@@ -103,7 +107,7 @@ export interface ChapterOpener {
   has: (story: string | undefined) => boolean;
   open: (story: string) => void;
   isRead?: (story: string | undefined) => boolean;
-  progressLabel?: (story: string | undefined) => string | undefined;
+  progress?: (story: string | undefined) => ChapterStatus | undefined;
 }
 
 /** A story's link: its chapter popup at ?chapter=<group> (a plain click opens it in place, a new
@@ -121,7 +125,10 @@ function storyLinkProps(link: { url: string | null; story?: string }, chapters: 
 }
 
 function Picture({ element, chapters, scale }: { element: Extract<StoryElement, { type: 'picture' }>; chapters: ChapterOpener; scale: number }) {
-  const title = element.link?.title ?? 'A story on the map';
+  const officialNames = useOfficialRecordNames();
+  const t = useSiteText(STORY_TEXT);
+  // An event's story by the game's own name in the reader's language.
+  const title = element.link?.title ? officialNames.eventName(element.link.title) : t('map.untitled');
   const style = { left: element.x * scale, top: element.y * scale, width: element.width * scale, height: element.height * scale,
     outlineWidth: 12 * scale, outlineOffset: 6 * scale };
   const art = element.image
@@ -130,11 +137,12 @@ function Picture({ element, chapters, scale }: { element: Extract<StoryElement, 
   if (!element.link?.url) return <span className="story-map-picture is-plain" style={style} title={title} role="img" aria-label={title}>{art}</span>;
   const inPopup = !!element.link.story && chapters.has(element.link.story);
   const read = chapters.isRead?.(element.link.story);
-  return <a className={`story-map-picture${read ? ' is-read' : ''}`} style={style} {...storyLinkProps(element.link, chapters)} title={title} aria-label={`${inPopup ? `${title}: its chapters` : `${title} (opens in a new tab)`}${read ? ', read' : ''}`} draggable={false}>{art}{read && <svg className="story-map-read-mark" style={{ top: 16 * scale }} width={72 * scale} height={72 * scale} viewBox="0 0 72 72" fill="none" stroke="currentColor" strokeWidth="8" aria-hidden="true"><path d="M16 38 29 51 56 20" /></svg>}</a>;
+  return <a className={`story-map-picture${read ? ' is-read' : ''}`} style={style} {...storyLinkProps(element.link, chapters)} title={title} aria-label={`${t(inPopup ? 'map.chapters' : 'map.newTab', { title })}${read ? t('map.read') : ''}`} draggable={false}>{art}{read && <svg className="story-map-read-mark" style={{ top: 16 * scale }} width={72 * scale} height={72 * scale} viewBox="0 0 72 72" fill="none" stroke="currentColor" strokeWidth="8" aria-hidden="true"><path d="M16 38 29 51 56 20" /></svg>}</a>;
 }
 
 export default function StoryMapView({ map, chapters, library, view = 'map' }: { map: StoryMap; chapters: ChapterOpener; library: StoryLibraryEntry[]; view?: 'map' | 'list' }) {
   const board = useMemo(() => withManga(map), [map]);
+  const t = useSiteText(STORY_TEXT);
   const { bounds } = board;
   const floor = useHeightFloor('story-view');
   const viewport = useRef<HTMLDivElement>(null);
@@ -383,15 +391,15 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
     <div ref={frame} className={`story-map-frame${full ? ' is-full' : ''}${full === 'window' ? ' is-window' : ''}`}>
       {view === 'map' && <div className="story-map-toolbar">
         {view === 'map' && (
-          <div className="story-map-zoom" role="group" aria-label="Zoom">
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown / STEP)} disabled={atFit} aria-label="Zoom out">−</button>
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(fit)} disabled={atFit}>Fit</button>
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown * STEP)} disabled={shown >= MAX_SCALE} aria-label="Zoom in">+</button>
+          <div className="story-map-zoom" role="group" aria-label={t('map.zoom')}>
+            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown / STEP)} disabled={atFit} aria-label={t('map.zoomOut')}>−</button>
+            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(fit)} disabled={atFit}>{t('map.fit')}</button>
+            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown * STEP)} disabled={shown >= MAX_SCALE} aria-label={t('map.zoomIn')}>+</button>
           </div>
         )}
         {view === 'map' && (
           <button type="button" className="ghost btn-sm story-map-full" onClick={toggleFull} aria-pressed={!!full}>
-            {full ? 'Exit full screen' : 'Full screen'}
+            {t(full ? 'map.exitFull' : 'map.full')}
           </button>
         )}
       </div>}

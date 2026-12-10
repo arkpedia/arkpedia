@@ -550,7 +550,7 @@ test('EP projection covers explicit operator albums and preserves intro, instrum
 test('EP autocomplete displays the variant without disclosing the track title', () => {
   const suggestions = searchAnswers(indexes.characters, 'hellagur ep');
   assert.deepEqual(suggestions.map((item) => item.label), ['Hellagur EP', 'Hellagur EP instrumental']);
-  assert.ok(suggestions.every((item) => item.kind === 'connection' && item.detail === 'Character EP'));
+  assert.ok(suggestions.every((item) => item.kind === 'connection' && item.detail === 'ep'));
   assert.equal(searchAnswers(indexes.events, 'hellagur ep').length, 0);
   assert.equal(searchAnswers(indexes.titles, 'hellagur ep').length, 0);
 });

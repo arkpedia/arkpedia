@@ -35,10 +35,6 @@ export const NO_TYPE = 'No type';
 
 export type EnemyIntroductions = ReadonlyMap<string, Pick<EnemyContent, 'name' | 'label' | 'release_date'>>;
 
-export function enemyAxisLabel(axis: EnemyAxis) {
-  return ENEMY_AXES.find(option => option.value === axis)!.label;
-}
-
 /** Midnight UTC of the introducing content's Global release date. */
 export function introductionDay(enemy: Pick<EnemySummary, 'introduced_by'>, contents: EnemyIntroductions) {
   const date = contents.get(enemy.introduced_by)?.release_date;
@@ -57,9 +53,18 @@ const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFra
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const month = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-export function formatEnemyAxis(axis: EnemyAxis, value: number, tick = false) {
+/** An axis's value without its unit: a date, or the number as written. Attack interval is in
+ *  seconds (enemyAxisInSeconds), which the page words. */
+export function formatEnemyNumber(axis: EnemyAxis, value: number, tick = false) {
   if (axis === 'introduced') return (tick ? month : day).format(value);
-  return (tick && Math.abs(value) >= 1000 ? compact : number).format(value) + (axis === 'attack_interval' ? ' s' : '');
+  return (tick && Math.abs(value) >= 1000 ? compact : number).format(value);
+}
+
+export const enemyAxisInSeconds = (axis: EnemyAxis) => axis === 'attack_interval';
+
+/** formatEnemyNumber with its unit in English: the site's words are TRENDS_TEXT's `unit.seconds`. */
+export function formatEnemyAxis(axis: EnemyAxis, value: number, tick = false) {
+  return formatEnemyNumber(axis, value, tick) + (enemyAxisInSeconds(axis) ? ' s' : '');
 }
 
 export interface EnemyFilters {

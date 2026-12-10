@@ -6,11 +6,11 @@
  */
 import { useSyncExternalStore } from 'react';
 import { ACCOUNT_EVENT, ACCOUNT_STORAGE_KEY, OTHER_ACCOUNTS_KEY, parseAccount, parseOtherAccounts } from './accountStore';
-import { carriesPullRows, legacyArchives, mergePullArchives, parsePullArchives, PULL_ARCHIVE_EVENT, PULL_ARCHIVE_KEY, type PullArchive } from './pullArchive';
+import { carriesPullRows, legacyArchives, mergePullArchives, parsePullArchives, PULL_ARCHIVE_EVENT, PULL_ARCHIVE_KEY, ArchiveError, type PullArchive } from './pullArchive';
 const OWNERS_KEY = 'arkpedia:pull-archive-owners-v1';
 function owners(): Record<string, string> {
   const value = JSON.parse(localStorage.getItem(OWNERS_KEY) ?? '{}');
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Archive ownership could not be read. Export a browser backup before syncing.');
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ArchiveError('archives.ownership', 'Archive ownership could not be read. Export a browser backup before syncing.');
   return value;
 }
 export function claimArchives(archives: PullArchive[], owner: string, replace = false): void {
@@ -33,7 +33,7 @@ function parseStored(raw: string | null): PullArchive[] {
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     try { cachedArchives = raw ? parsePullArchives(JSON.parse(raw)) : EMPTY; cachedError = null; }
-    catch (error) { cachedArchives = EMPTY; cachedError = error instanceof Error ? error : new Error('The pull archive could not be read.'); }
+    catch (error) { cachedArchives = EMPTY; cachedError = error instanceof Error ? error : new ArchiveError('archives.unreadable', 'The pull archive could not be read.'); }
   }
   if (cachedError) throw cachedError;
   return cachedArchives;

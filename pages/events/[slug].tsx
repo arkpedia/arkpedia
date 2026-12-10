@@ -12,8 +12,10 @@ import { scheduleModeRelease } from '@/lib/schedule/modeReleases';
 import type { ScheduleEvent } from '@/lib/schedule/scheduleTypes';
 import { permanentEventListing, modeDetails, type ModeDetails } from '@/lib/events/modeDetails';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
-import { eventReleaseTiming, sourcedTiming, timingQualifier, type ReleaseTiming } from '@/lib/time/releaseTiming';
+import { eventReleaseTiming, sourcedTiming, type ReleaseTiming } from '@/lib/time/releaseTiming';
+import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
 import { archiveEventStartCard, type EventStartCard } from '@/lib/home/eventStartTimes';
+import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
 import { regionalArt, regionalSkinCollections, regionalRange, regionalScheduleSlice, type RegionalSchedules } from '@/lib/time/regional';
 import { readShippedTable } from '@/lib/content/shippedTable';
 import { withContentPage } from '@/lib/content/server';
@@ -27,7 +29,7 @@ import { getEventCalendar, PREDICTED_GAP_DAYS } from '@/lib/home/frontPageConten
 import { getBannerForEvent, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { linkedBannerEvent, TALULAH_EVENT } from '@/lib/gacha/banner-event-links.mjs';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
-import { isLineupPending, lineupPendingNote, RETURNING_LIMITED_NOTE } from '@/lib/gacha/bannerLineup';
+import { isLineupPending, lineupPendingNote } from '@/lib/gacha/bannerLineup';
 import { getFeaturedOperatorRates, splitEventBannerRates, FeaturedOperatorRate } from '@/lib/gacha/eventBannerRates';
 import { getAllSkins } from '@/lib/skins/skins';
 import { eventSkins, isNonShopReward } from '@/lib/events/eventSkins';
@@ -98,6 +100,11 @@ import { useEventEntranceArt } from '@/lib/events/eventEntranceContext';
 import EventStartTimesDialog from '@/components/schedule/EventStartTimesDialog';
 import { managedPages } from '@/lib/page-visibility/settings';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { formatMessage } from '@/lib/i18n/siteText';
+import { EVENT_TEXT } from '@/components/events/strings';
+import { useRewardLabel } from '@/components/events/useRewardLabel';
 
 
 interface Props {
@@ -135,8 +142,9 @@ interface Props {
   loginDetails?: Record<string, LoginDetails>;
   /** The free rewards as the shareable card (All). Absent from a release compiled before it. */
   summary?: RewardSummary | null;
-  /** Where the rewards come from when not this event's own Global data (a rerun's original, CN). */
-  rewardNote?: string | null;
+  /** Where the rewards come from when not this event's own Global data (a rerun's original, CN).
+   *  A release compiled before the kinds carries the English sentence. */
+  rewardNote?: RewardNote | string | null;
   /** The release's material catalogue order (data/material-catalogue.json), for the reward
    *  names this event lists: what the reward totals sort by. */
   materialOrder: string[];
@@ -149,6 +157,20 @@ interface Props {
 }
 
 type SectionKey = EventSectionKey;
+
+/** Why the rewards shown are not this event's own Global ones: the original run's (a rerun
+ *  before its own are in the game data), CN's, or a rerun whose first clears were given before. */
+type RewardNote = { kind: 'original'; event: string } | { kind: 'cn' } | { kind: 'rerun' };
+
+/** A note from a release compiled before the kinds: the English sentence it carries, read back
+ *  as its kind so the page can word it in the reader's language. Null for a sentence it does not know. */
+function legacyRewardNote(note: string): RewardNote | null {
+  const original = /^Missions, first clears and furniture are the original run's \((.+)\) until this rerun's own are in the game data/.exec(note);
+  if (original) return { kind: 'original', event: original[1] };
+  if (note.startsWith('Rewards marked CN use CN sources')) return { kind: 'cn' };
+  if (note.startsWith('First-clear rewards are once per account: a stage cleared in the original run')) return { kind: 'rerun' };
+  return null;
+}
 
 const INITIAL_SKIN_BATCH = 12;
 
@@ -176,17 +198,21 @@ function Words({ text }: { text: string }) {
  *  operator quick preview (the gacha simulator's pop-up). `children`: the lines under the name. */
 function OperatorTile({ name, rarity, size = 52, onPreview, children }: { name: string; rarity: number; size?: number; onPreview: (item: OperatorPreviewItem) => void; children?: ReactNode }) {
   const icon = iconPathFor(name, rarity);
-  return <button type="button" className="btn-bare event-detail-featured-op" aria-haspopup="dialog" aria-label={`${name}: operator preview`}
+  const officialNames = useOfficialRecordNames();
+  const text = useSiteText(EVENT_TEXT);
+  const shown = officialNames.operator(name);
+  return <button type="button" className="btn-bare event-detail-featured-op" aria-haspopup="dialog" aria-label={text('lineup.preview', { operator: shown ?? name })}
     onClick={() => onPreview({ name, icon, rarity })}>
     <Image src={icon} alt="" width={size} height={size} className={`tier-${rarity}`} />
-    <span>{name}</span>
+    <span lang={shown ? officialNames.lang : undefined}>{shown ?? name}</span>
     {children}
   </button>;
 }
 
 /** All as a row of totals: what a release compiled before the reward card (summary) shows. */
 function RewardTotalsRow({ totals }: { totals: RewardTotal[] }) {
-  if (totals.length === 0) return <p className="hint">Nothing here.</p>;
+  const text = useSiteText(EVENT_TEXT);
+  if (totals.length === 0) return <p className="hint">{text('rewards.nothing')}</p>;
   return (
     <div className="event-reward-totals">
       {totals.map((t) => <RewardTile key={t.name} name={t.name} iconPath={t.iconPath} count={t.total} />)}
@@ -200,13 +226,15 @@ function RewardTotalsRow({ totals }: { totals: RewardTotal[] }) {
  * (how many of the item one purchase or one claim grants) is shown as a small badge on the
  * icon's bottom-right corner, rather than as inline text next to the name. */
 function RewardStorePanelGrid({ items }: { items: ResolvedRewardItem[] }) {
-  if (items.length === 0) return <p className="hint">Nothing here.</p>;
+  const text = useSiteText(EVENT_TEXT);
+  if (items.length === 0) return <p className="hint">{text('rewards.nothing')}</p>;
   return (
     <div className="sidescroll event-rewards-grid">
       {items.map((item, i) => {
         const stock = stockLimit(item.stock);
-        const availability = stock !== null ? `Stock: ${stock.toLocaleString('en-US')}` : /unlimited|∞/i.test(item.stock) ? 'Unlimited stock' : 'Stock unknown';
-        const priceLabel = item.price !== null ? `${item.price} ${item.currency}` : item.currency ? 'Exchange reward' : 'Free';
+        const availability = stock !== null ? text('rewards.stock', { count: stock.toLocaleString('en-US') })
+          : /unlimited|∞/i.test(item.stock) ? text('rewards.unlimited') : text('rewards.stockUnknown');
+        const priceLabel = item.price !== null ? `${item.price} ${item.currency}` : item.currency ? text('rewards.exchange') : text('rewards.free');
         return <RewardClick key={`${item.name}-${i}`} name={item.name} className="panel event-reward-panel">
           <div className="event-reward-icon-wrap">
             {item.iconPath && (
@@ -229,8 +257,9 @@ function RewardStorePanelGrid({ items }: { items: ResolvedRewardItem[] }) {
 
 function ObliterationActions({ children }: { children: ReactNode }) {
   const listed = usePageVisibility().includes('ccb');
+  const text = useSiteText(EVENT_TEXT);
   return <div className="event-detail-actions">
-    {listed && <Link className="ghost btn-sm" href={managedPages.ccb.href} prefetch={false}>Open CCB Battleplan</Link>}
+    {listed && <Link className="ghost btn-sm" href={managedPages.ccb.href} prefetch={false}>{text('page.ccb')}</Link>}
     {children}
   </div>;
 }
@@ -267,6 +296,15 @@ export default function EventDetailPage({
   const pageMusic = useReleaseTable<PageMusicTable>('page-music');
   const { server, schedule, globalSchedule } = useRegionalTime();
   const regionalWindow = schedule?.events?.[name];
+  const officialNames = useOfficialRecordNames();
+  const text = useSiteText(EVENT_TEXT);
+  const qualifier = useTimingQualifier();
+  const rewardLabel = useRewardLabel();
+  // The event's and its banner's official name and key art in the reader's LANGUAGE, where the
+  // game has them (lib/i18n/officialMaterial.ts). The server above moves the dates only. Links,
+  // keys and saved data keep the English name.
+  const official = useOfficialMaterial();
+  const ownEvent = official.event(name), ownBanner = bannerName ? official.banner(bannerName) : null;
   /* The server's own window where it has one, else Global's date or prediction marked
      predicted, as every list has it (lib/time/regional.ts). */
   const preferPublishedGlobal = server === 'en' && globalTiming === 'confirmed' && sourcedStartAt
@@ -276,14 +314,18 @@ export default function EventDetailPage({
   const releaseTiming = ownWindow ? sourcedTiming(ownWindow) : globalPredicted ? globalTiming ?? 'estimated'
     : server !== 'en' && globalDateRange ? 'global-fallback' : globalTiming ?? 'confirmed';
   const launchWindow = ownWindow ?? (server !== 'en' && !sourcedStartAt ? globalSchedule?.events?.[name] : undefined);
-  const launchCard = archiveEventStartCard({
+  const globalLaunchCard = archiveEventStartCard({
     name, poster: regionalArt(ownWindow, poster, server), dateRange: globalDateRange,
     startAt: sourcedStartAt, releaseTiming: globalTiming ?? (globalPredicted ? 'estimated' : 'confirmed'),
   }, ownWindow ? server : 'en', launchWindow);
+  // The card takes the official name and keeps Global's poster: its picture is drawn on a canvas
+  // for "Save image", and the official hosts let no other site read their pictures, so the saved
+  // image would have had no art at all.
+  const launchCard = globalLaunchCard && ownEvent?.name ? { ...globalLaunchCard, title: ownEvent.name } : globalLaunchCard;
   const [openLaunchCard, setOpenLaunchCard] = useState<EventStartCard | null>(null);
   const isObliteration = name === 'Contingency Contract Obliteration';
   const launchAction = launchCard && <button type="button" className="btn-sm event-launch-time" aria-haspopup="dialog"
-    onClick={() => setOpenLaunchCard(launchCard)}>Launch Time</button>;
+    onClick={() => setOpenLaunchCard(launchCard)}>{text('page.launchTime')}</button>;
   /* JP's and KR's own key art, from their in-game boards (regionalArt), else Global's. Read after
      hydration like the dates: both sit in boxes of a fixed shape, so the swap moves nothing. A CG
      set stays: the board's art stands in for the poster only. */
@@ -292,9 +334,14 @@ export default function EventDetailPage({
   const [failedMenu, setFailedMenu] = useState<string | null>(null);
   const menuUrl = entrance ? entranceAsset(entrance, 'menu.webp') : null;
   const menuArt = menuUrl !== failedMenu ? menuUrl : null;
-  const regionalImages = artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
+  const globalImages = artAspect === POSTER_ASPECT && server !== 'en' ? [regionalArt(regionalWindow, modeImages[0] ?? null, server)].filter((src): src is string => !!src) : modeImages;
+  const regionalImages = artAspect === POSTER_ASPECT && ownEvent?.art ? [ownEvent.art] : globalImages;
   const shownImages = menuArt ? [menuArt, ...(artAspect === CG_ASPECT ? regionalImages : [])] : regionalImages;
-  const shownBannerImage = bannerName ? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
+  const globalBannerImage = bannerName ? regionalArt(schedule?.banners?.[bannerName], bannerImage, server) : bannerImage;
+  const shownBannerImage = ownBanner?.art ?? globalBannerImage;
+  // The reward image is drawn on a canvas, which can only take pictures their host lets other
+  // sites read. The official hosts do not, so the image keeps Global's art in every language.
+  const rewardImageArt = (menuArt ?? globalImages[0]) ?? regionalArt(regionalWindow, poster, server) ?? globalBannerImage;
   const cosmeticPreview = extras.cosmeticPreview ?? standaloneBackgroundPreview(name);
   const hasPacks = extras.packs.length > 0 || !!cosmeticPreview;
   // A page compiled by a release from before the News tab has no `news` at all.
@@ -393,12 +440,14 @@ export default function EventDetailPage({
   }, [clearJumpLock]);
 
   const activeImage = shownImages[0];
-  const displayTitle = eventTitle(name).replace(/\s+Rerun$/i, '');
+  const displayTitle = ownEvent?.name ?? eventTitle(name).replace(/\s+Rerun$/i, '');
   const eventKind = /^\[([^\]]+)\]/.exec(name)?.[1];
 
   const rewardTypes = Array.from(new Set(rewardStores.map((s) => s.type)));
   // One list for the Tabs and for reading a link: All only when there are blocks to total.
   const rewardTabs = rewardTabsFor(rewardTypes, extras, rewardStores.some(store => store.items.length > 0 && !store.mail?.includedInLogin));
+  // The tabs keep their English values (links read them) and show their names in the reader's language.
+  const shownRewardTabs = rewardTabs.map(tab => ({ ...tab, label: rewardLabel(tab.value) }));
   const [chosenRewardTab, setRewardTab] = useState<string>(ALL_TAB);
   /* The reward tab on screen, derived like the section: an event whose rewards are only
      an announcement has no All and opens on its first tab. */
@@ -480,6 +529,18 @@ export default function EventDetailPage({
 
   const rewardTotals = computeRewardTotals(rewardStores, materialOrder);
   const pendingNote = typeof lineupPending === 'string' ? lineupPending : lineupPending ? lineupPendingNote({}) : null;
+  // Older prepared releases coupled the CN reward notice to date confirmation. The page header
+  // owns date status; this note describes reward provenance.
+  const noteKind = typeof rewardNote === 'string' ? legacyRewardNote(rewardNote) : rewardNote;
+  const legacyNote = typeof rewardNote === 'string' ? rewardNote.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation') : null;
+  const rewardNoteText = noteKind
+    ? noteKind.kind === 'original' ? text('rewards.note.original', { event: official.event(noteKind.event)?.name ?? eventTitle(noteKind.event) })
+      : text(`rewards.note.${noteKind.kind}`)
+    : legacyNote;
+  // The saved rewards image is drawn in English (lib/events/rewardSummaryImage.ts), so its note is too.
+  const rewardNoteEnglish = noteKind
+    ? formatMessage(EVENT_TEXT.messages[`rewards.note.${noteKind.kind}`], noteKind.kind === 'original' ? { event: eventTitle(noteKind.event) } : undefined, 'en')
+    : legacyNote;
   const activeStores = rewardStores.filter((s) => s.type === activeRewardTab);
 
   const [activeSkinKey, setActiveSkinKey] = useState<string | null>(null);
@@ -550,7 +611,7 @@ export default function EventDetailPage({
                 {skin.image && (
                   <ResponsiveSkinArtwork
                     src={skin.image}
-                    alt={skin.name}
+                    alt={officialNames.outfitName(skin)}
                     width={480}
                     height={360}
                     sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 230px"
@@ -558,7 +619,7 @@ export default function EventDetailPage({
                 )}
               </div>
               <div className="event-detail-skin-copy">
-                <span className="event-detail-skin-name">{skin.model ? `${skin.model} — ${skin.name}` : skin.name}</span>
+                <span className="event-detail-skin-name" lang={officialNames.outfit(skin.skinId) ?? officialNames.outfitByName(skin.model, skin.name) ? officialNames.lang : undefined}>{skin.model ? `${officialNames.operatorName(skin.model)} — ${officialNames.outfitName(skin)}` : officialNames.outfitName(skin)}</span>
                 {prices.length > 0 ? (
                   <span className="hint">
                     <PriceDisplay prices={prices} />
@@ -641,7 +702,7 @@ export default function EventDetailPage({
   const hasRateUpHeader = !pendingNote && bannerRateGroups.featured.length > 0;
   const semiSquashedHintEl = showSemiSquashedHint ? (
     <span className="event-banner-chibis-hint event-lineup-chibi-hint" aria-live="polite">
-      {inlineChibiHint ?? 'Tap chibis to interact'}
+      {inlineChibiHint ?? text('lineup.tapChibis')}
     </span>
   ) : null;
 
@@ -676,7 +737,7 @@ export default function EventDetailPage({
       {welfareOperators.length > 0 && (
         <div className="event-detail-lineup">
           <h4>
-            {welfareOperators.length > 1 ? 'Welfare operators' : 'Welfare operator'}
+            {text('lineup.welfare', { count: welfareOperators.length })}
             {!pairRewardChibis && !hasRateUpHeader && semiSquashedHintEl}
           </h4>
           {renderRewardOperators(welfareOperators)}
@@ -684,7 +745,7 @@ export default function EventDetailPage({
       )}
       {rewardOperators.length > 0 && (
         <div className="event-detail-lineup">
-          <h4>{rewardOperators.length > 1 ? 'Free operators' : 'Free operator'}</h4>
+          <h4>{text('lineup.free', { count: rewardOperators.length })}</h4>
           {renderRewardOperators(rewardOperators)}
         </div>
       )}
@@ -695,11 +756,11 @@ export default function EventDetailPage({
     <div className="panel event-selector-callout">
       <div className="event-selector-callout-head">
         <div>
-          <h4 className="event-selector-callout-title">Selector Tickets</h4>
-          <p className="hint">Inspect selectable 6★ operators for this event&apos;s selector tickets.</p>
+          <h4 className="event-selector-callout-title">{text('selector.title')}</h4>
+          <p className="hint">{text('selector.hint')}</p>
         </div>
         <Link className="ghost btn-sm" prefetch={false} href="/selector-tickets">
-          Selector Guide ↗
+          {text('selector.guide')}
         </Link>
       </div>
       <div className="event-selector-callout-list">
@@ -713,10 +774,10 @@ export default function EventDetailPage({
               <span className="event-selector-callout-meta">
                 {detail.acquisition && (
                   <span className={`event-selector-acquisition event-selector-acquisition-${detail.acquisition}`}>
-                    {detail.acquisition === 'paid' ? 'In-game shop' : 'Free'}
+                    {detail.acquisition === 'paid' ? text('selector.shop') : text('selector.free')}
                   </span>
                 )}
-                <span className="hint">{detail.operators.length} selectable operators</span>
+                <span className="hint">{text('selector.count', { count: detail.operators.length })}</span>
               </span>
             </span>
           </RewardClick>
@@ -743,10 +804,10 @@ export default function EventDetailPage({
           onError={() => { if (activeImage === menuArt) setFailedMenu(menuArt); }} />
       </div>}
       <PageHeader slim={!!activeImage} inlineTrail={!!activeImage} className={activeImage ? 'artwork-heading' : undefined}
-        back={{ href: '/schedule', label: 'Events' }}
-        eyebrow={<><Link prefetch={false} href="/schedule">Events</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
-        title={activeImage ? displayTitle : name}
-        sub={[`${mode ? 'Launch: ' : 'Release: '}${dateRange}`, timingQualifier(releaseTiming), mode ? 'Permanent mode' : null].filter(Boolean).join(' · ')}
+        back={{ href: '/schedule', label: text('page.events') }}
+        eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
+        title={activeImage ? displayTitle : ownEvent?.name ?? name}
+        sub={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean).join(' · ')}
       />
 
       <main className="event-detail-layout">
@@ -758,7 +819,7 @@ export default function EventDetailPage({
               <div ref={stickyNavRef} className="event-detail-sticky-nav" data-stuck={navStuck ? 'true' : undefined}>
                 <div className="event-detail-nav">
                   {sections.length > 1 && activeSection && (
-                    <nav className="event-jump-nav" aria-label="Event sections">
+                    <nav className="event-jump-nav" aria-label={text('page.sections')}>
                       {sections.map((section) => (
                         <button
                           key={section.key}
@@ -768,7 +829,7 @@ export default function EventDetailPage({
                           aria-current={activeSection === section.key ? 'true' : undefined}
                           onClick={() => jumpToSection(section.key)}
                         >
-                          {section.label}
+                          {text(`section.${section.key}`)}
                         </button>
                       ))}
                     </nav>
@@ -778,7 +839,7 @@ export default function EventDetailPage({
               </div>
             </>
           )}
-          {sections.length === 0 && <p className={activeImage ? 'notice' : 'hint'}>No banner, reward store or skins are linked to this event yet.</p>}
+          {sections.length === 0 && <p className={activeImage ? 'notice' : 'hint'}>{text('page.empty')}</p>}
 
           {availableSections.overview && mode && (
             <section id="event-section-panel-overview" data-event-section="overview" className="op-section">
@@ -793,7 +854,7 @@ export default function EventDetailPage({
               <div className="panel event-section-card artwork-glass event-banner-card">
                 {bannerName ? <>
                   <div className="event-section-head">
-                    <h3 className="entity-title entity-title-name">{bannerTitle.title}</h3>
+                    <h3 className="entity-title entity-title-name" lang={ownBanner?.name ? official.lang : undefined}>{ownBanner?.name ?? bannerTitle.title}</h3>
                     <div className="event-banner-actions">
                       <a
                         className="ghost btn-sm"
@@ -801,7 +862,7 @@ export default function EventDetailPage({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Open in Gacha Simulator ↗
+                        {text('lineup.gacha')}
                       </a>
                       {bannerTitle.tag && <span className="event-banner-tag">[{bannerTitle.tag}]</span>}
                     </div>
@@ -814,7 +875,7 @@ export default function EventDetailPage({
                         {shownBannerImage && (
                           <Image
                             src={shownBannerImage}
-                            alt={bannerName}
+                            alt={ownBanner?.name ?? bannerName}
                             width={1560}
                             height={500}
                             sizes={usePanoramicLayout ? '(max-width: 1200px) 100vw, 1152px' : '(max-width: 960px) 100vw, 680px'}
@@ -834,7 +895,7 @@ export default function EventDetailPage({
                         : Object.entries(bannerRateGroups).map(([group, operators]) => operators.length > 0 && (
                           <div key={group} className="event-detail-lineup">
                             <h4>
-                              {group === 'returning' ? <>Returning limited <InfoPopover label="About returning limited operators"><p>{RETURNING_LIMITED_NOTE}</p></InfoPopover></> : 'Rate-up operators'}
+                              {group === 'returning' ? <>{text('lineup.returning')} <InfoPopover label={text('lineup.returningAbout')}><p>{text('lineup.returningNote')}</p></InfoPopover></> : text('lineup.rateUp')}
                               {group === 'featured' && semiSquashedHintEl}
                             </h4>
                             {renderLineupBody(
@@ -862,7 +923,7 @@ export default function EventDetailPage({
                 </> : (
                   <>
                     <div className="event-section-head">
-                      <h3 className="entity-title entity-title-name">Operators</h3>
+                      <h3 className="entity-title entity-title-name">{text('lineup.operators')}</h3>
                     </div>
                     <div className="event-banner-lineups">
                       {welfareAndFreeLineups}
@@ -880,7 +941,7 @@ export default function EventDetailPage({
           {availableSections.furniture && (
             <section id="event-section-panel-furniture" data-event-section="furniture" className="op-section">
               <div className="panel event-section-card artwork-glass">
-                <div className="event-section-head"><h3 className="entity-title entity-title-name">Furniture</h3></div>
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.furniture')}</h3></div>
                 <EventFurniture sets={extras.furniture} chibis={dormChibis} />
               </div>
             </section>
@@ -889,30 +950,28 @@ export default function EventDetailPage({
           {availableSections.rewards && (
             <section id="event-section-panel-rewards" data-event-section="rewards" className="op-section">
               <div className="panel event-section-card artwork-glass" ref={hold.ref} style={hold.style}>
-                <div className="event-section-head"><h3 className="entity-title entity-title-name">Rewards</h3></div>
-                {/* Older prepared releases coupled the CN reward notice to date confirmation.
-                    The page header owns date status; this note describes reward provenance. */}
-                {rewardNote && <p className="hint event-reward-note">{rewardNote.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation')}</p>}
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.rewards')}</h3></div>
+                {rewardNoteText && <p className="hint event-reward-note">{rewardNoteText}</p>}
                 <Tabs
-                  label="Reward store"
+                  label={text('rewards.tabs')}
                   id="event-store"
                   className="event-rewards-tabs"
                   value={activeRewardTab}
                   onChange={changeRewardTab}
-                  options={rewardTabs}
+                  options={shownRewardTabs}
                 />
                 <div {...tabPanelProps('event-store', activeRewardTab)}>
                   {activeRewardTab === ALL_TAB ? (
-                    summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={shownImages[0] ?? regionalArt(regionalWindow, poster, server) ?? shownBannerImage} rewardNote={rewardNote?.replace('Global dates and rewards await confirmation', 'Global rewards await confirmation')} /> : <RewardTotalsRow totals={rewardTotals} />
+                    summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={rewardImageArt} rewardNote={rewardNoteEnglish} /> : <RewardTotalsRow totals={rewardTotals} />
                   ) : activeRewardTab === EXTRA_TABS.notices ? (
                     <EventNotices notices={extras.notices} />
                   ) : activeRewardTab === TABLE_REWARD_LABEL.mail ? (
                     activeStores.map(store => <div key={store.name} className="event-reward-block">
                       <h3 className="event-reward-block-title">{store.name}</h3>
                       {store.mail && <p className="hint">
-                        {store.mail.region === 'CN' ? 'CN rewards · Global rewards await confirmation' : 'Global rewards'} · <a href={store.mail.source} target="_blank" rel="noreferrer">Official notice ↗</a>
+                        {store.mail.region === 'CN' ? text('rewards.mailCn') : text('rewards.mailGlobal')} · <a href={store.mail.source} target="_blank" rel="noreferrer">{text('rewards.officialNotice')}</a>
                       </p>}
-                      {store.mail?.includedInLogin && <p className="hint">Included in the login rewards total.</p>}
+                      {store.mail?.includedInLogin && <p className="hint">{text('rewards.inLogin')}</p>}
                       {store.mail?.lines.map(line => <p className="hint" key={line}>{line}</p>)}
                       {store.items.length > 0 && <RewardStorePanelGrid items={store.items} />}
                     </div>)
@@ -943,12 +1002,12 @@ export default function EventDetailPage({
           {availableSections.skins && (
             <section id="event-section-panel-skins" data-event-section="skins" className="op-section">
               <div className="panel event-section-card artwork-glass">
-                <div className="event-section-head"><h3 className="entity-title entity-title-name">Skins</h3></div>
-                {globalPredicted && <p className="hint">CN outfit inventory; Global availability awaits confirmation.</p>}
-                {skinSearchable && <SearchInput className="event-skin-search" label="Search outfits" name="event-skin-search" placeholder="Operator or outfit…" value={skinQuery} onChange={searchSkins} />}
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.skins')}</h3></div>
+                {globalPredicted && <p className="hint">{text('skins.cnNote')}</p>}
+                {skinSearchable && <SearchInput className="event-skin-search" label={text('skins.search')} name="event-skin-search" placeholder={text('skins.placeholder')} value={skinQuery} onChange={searchSkins} />}
                 <div ref={skinHold.ref} style={skinHold.style}>
                 {(() => {
-                  if (shownSkins.length === 0) return <p className="hint" role="status">No outfits match “{skinQuery.trim()}”.</p>;
+                  if (shownSkins.length === 0) return <p className="hint" role="status">{text('skins.noMatch', { query: skinQuery.trim() })}</p>;
                   let remaining = shownSkinsCount;
                   const shopBlocks = visibleShops.map((shop) => {
                     const matched = shownSkins.filter((skin) => shop.skinIds.includes(skinKey(skin)));
@@ -959,8 +1018,8 @@ export default function EventDetailPage({
                       <section key={shop.id} className="event-skin-shop-group">
                         <h3>{shop.name.slice(name.length + 3)}</h3>
                         <p className="hint">
-                          {shop.start} – {shop.end}{shop.estimated && (shop.sourceRegion === 'cn' ? ' · CN estimate' : ' · Estimated')}
-                          {shop.source && <> · <a href={shop.source} target="_blank" rel="noreferrer">Shop notice ↗</a></>}
+                          {shop.start} – {shop.end}{shop.estimated && ` · ${shop.sourceRegion === 'cn' ? text('skins.cnEstimate') : text('skins.estimated')}`}
+                          {shop.source && <> · <a href={shop.source} target="_blank" rel="noreferrer">{text('skins.shopNotice')}</a></>}
                         </p>
                         {skinCards(matched, take)}
                       </section>
@@ -970,8 +1029,8 @@ export default function EventDetailPage({
                   const otherTake = Math.max(0, Math.min(remaining, otherSkins.length));
                   const hasShopBlocks = shopBlocks.some(Boolean);
                   const otherHeading = otherSkins.every((skin) => isNonShopReward(skin))
-                    ? (otherSkins.length === 1 ? 'Event reward' : 'Event rewards')
-                    : 'Other outfits';
+                    ? text('skins.eventReward', { count: otherSkins.length })
+                    : text('skins.other');
                   return (
                     <>
                       {shopBlocks}
@@ -1002,7 +1061,7 @@ export default function EventDetailPage({
           {availableSections.packs && (
             <section id="event-section-panel-packs" data-event-section="packs" className="op-section">
               <div className="panel event-section-card artwork-glass">
-                <div className="event-section-head"><h3 className="entity-title entity-title-name">Packs</h3></div>
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.packs')}</h3></div>
                 <EventPacks groups={extras.packs} preview={cosmeticPreview} onPreviewOpenChange={setPreviewSceneOpen} />
                 {!availableSections.rewards && selectorCallout}
               </div>
@@ -1012,7 +1071,7 @@ export default function EventDetailPage({
           {availableSections.news && (
             <section id="event-section-panel-news" data-event-section="news" className="op-section">
               <div className="panel event-section-card artwork-glass">
-                <div className="event-section-head"><h3 className="entity-title entity-title-name">News</h3></div>
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.news')}</h3></div>
                 <EventNews news={news} board={board} />
               </div>
             </section>
@@ -1021,7 +1080,7 @@ export default function EventDetailPage({
           {availableSections.pvs && (
             <section id="event-section-panel-pvs" data-event-section="pvs" className="op-section">
               <div className="panel event-section-card artwork-glass">
-                <div className="event-section-head"><h3 className="entity-title entity-title-name">PVs</h3></div>
+                <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.pvs')}</h3></div>
                 <EventVideos videos={videos} run={isRerun(name) ? 'rerun' : 'launch'} />
               </div>
             </section>
@@ -1037,7 +1096,7 @@ export default function EventDetailPage({
         onPrev={orderedSkins.length > 1 ? () => cycleSkin(-1) : undefined}
         onNext={orderedSkins.length > 1 ? () => cycleSkin(1) : undefined}
         positionLabel={orderedSkins.length > 1 ? `${activeSkinIndex + 1} / ${orderedSkins.length}` : undefined}
-        footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(activeSkin.name)}`}>View in outfit gallery</Link>}
+        footer={<Link prefetch={false} href={`/skins?skin=${encodeURIComponent(activeSkin.name)}`}>{text('page.gallery')}</Link>}
       />}
       {openLaunchCard && <EventStartTimesDialog card={openLaunchCard} onClose={() => setOpenLaunchCard(null)} />}
 
@@ -1218,12 +1277,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   }) }));
   const fromOriginal = !!rewardEntry?.inheritsFrom && (rewardEntry.groups ?? []).some((g) => g.inherited);
   const fromCn = storeEntry?.region === 'CN' || rewardEntry?.region === 'CN' || (rewardEntry?.groups ?? []).some((g) => g.region === 'CN');
-  const rewardNote = fromOriginal
-    ? `Missions, first clears and furniture are the original run's (${eventTitle(rewardEntry!.inheritsFrom!)}) until this rerun's own are in the game data: a rerun repeats them. Its store is its own. First-clear rewards are once per account: a stage cleared before gives none again.`
+  // A kind, worded on the page in the reader's language (EVENT_TEXT rewards.note.*).
+  const rewardNote: RewardNote | null = fromOriginal
+    ? { kind: 'original', event: rewardEntry!.inheritsFrom! }
     : fromCn
-      ? 'Rewards marked CN use CN sources while Global reward details are incomplete; first clears remain once per account.'
+      ? { kind: 'cn' }
       : isRerun(event.name) && (rewardEntry?.groups ?? []).some((g) => g.kind === 'first-clear')
-        ? 'First-clear rewards are once per account: a stage cleared in the original run gives none in the rerun.'
+        ? { kind: 'rerun' }
         : null;
   // The furniture this event names, by name: its rewards' and its set's pieces, each with its
   // game id. A store row (the wiki's, a name only) finds its piece's icon through it; two

@@ -3,6 +3,9 @@ import type { Skin } from '@/lib/skins/skinTypes';
 import { parsePrices } from '@/lib/skins/skinPrice';
 import PriceDisplay from '../ui/PriceDisplay';
 import ResponsiveSkinArtwork from './ResponsiveSkinArtwork';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { HOME_TEXT } from '@/components/home/strings';
 
 const PIXELS_PER_SECOND = 36;
 
@@ -32,6 +35,8 @@ function SkinCardContent({ skin }: { skin: Skin }) {
  * end of the track continuous. Only the original cards enter the tab order and a copy
  * opens its original skin when clicked. */
 export default function SkinShelf({ skins, label, empty, actions, active = true, newestOnly, onOpen }: Props) {
+  const home = useSiteText(HOME_TEXT);
+  const common = useSiteText(COMMON_TEXT);
   const id = useId();
   const shelf = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -149,7 +154,7 @@ export default function SkinShelf({ skins, label, empty, actions, active = true,
   return (
     <div className="skin-shelf" ref={shelf}>
       <div className="skin-shelf-head">
-        <h2 className="section-title">Skins</h2>
+        <h2 className="section-title">{home('skins.title')}</h2>
         {actions && <div className="skin-shelf-controls">{actions}</div>}
       </div>
       {skins.length ? <>
@@ -163,7 +168,7 @@ export default function SkinShelf({ skins, label, empty, actions, active = true,
             </div>)}
           </div>
         </div>
-        <input ref={rail} className="scroll-row-rail" type="range" min={0} max={1000} defaultValue={0} aria-label={`Scroll through ${label}`} aria-controls={id} disabled={!overflow}
+        <input ref={rail} className="scroll-row-rail" type="range" min={0} max={1000} defaultValue={0} aria-label={common('scroll.through', { label })} aria-controls={id} disabled={!overflow}
           onChange={event => seek.current(Number(event.target.value) / 1000)} />
       </> : <p className="hint">{empty}</p>}
     </div>

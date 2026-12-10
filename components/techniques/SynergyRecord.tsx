@@ -10,6 +10,7 @@ import { OperatorFace } from './OperatorFaces';
 import SourceTag from './SourceTag';
 import { markSynergyKeyword } from './MatchText';
 import SynergyEmblem from './SynergyEmblem';
+import { useTechniqueText } from './useTechniqueText';
 
 const MEMBERS = 30;
 
@@ -19,13 +20,15 @@ const MEMBERS = 30;
  * page's height (the Anti-Page Jump rule); the member list grows as it is read.
  */
 export default function SynergyRecord({ group, emblem, onClose }: { group: SynergyGroup; emblem: string | null; onClose: () => void }) {
+  const words = useTechniqueText();
+  const { t } = words;
   const [members, setMembers] = useState(MEMBERS);
   const givers = group.entries.filter((e) => e.isContributor);
   const others = group.entries.filter((e) => !e.isContributor);
-  const kind = group.type === 'class' ? 'Class' : 'Faction';
+  const kind = t(group.type === 'class' ? 'synergies.class' : 'synergies.faction');
 
   return (
-    <RecordDialog label={`${group.name} synergies`} onClose={onClose} className="technique-record">
+    <RecordDialog label={t('synergy.label', { name: group.name })} onClose={onClose} className="technique-record">
       <div className="synergy-record-head">
         <SynergyEmblem group={group} emblem={emblem} size={48} />
         <div>
@@ -34,11 +37,11 @@ export default function SynergyRecord({ group, emblem, onClose }: { group: Syner
         </div>
       </div>
       <p className="technique-record-definition">
-        {givers.length} {givers.length === 1 ? 'operator buffs' : 'operators buff'} {group.type === 'class' ? `${group.name}s` : group.name}
-        {others.length > 0 ? `; the buffs reach ${others.length} more ${group.name} operator${others.length === 1 ? '' : 's'}.` : '.'}
+        {t(group.type === 'class' ? 'synergy.giversClass' : 'synergy.giversFaction', { count: givers.length, name: group.name })}
+        {others.length > 0 ? t('synergy.reach', { count: others.length, name: group.name }) : t('synergy.end')}
       </p>
 
-      <h3 className="technique-record-section">Granted by</h3>
+      <h3 className="technique-record-section">{t('synergy.grantedBy')}</h3>
       <ul className="technique-rows">
         {givers.map((e) => (
           <li key={e.operatorName} className="technique-row">
@@ -55,7 +58,7 @@ export default function SynergyRecord({ group, emblem, onClose }: { group: Syner
                   <span className="synergy-source-head">
                     <SourceTag badge={b} />
                     <span className="synergy-buffs">
-                      {synergyBuffs(b.sourceText, b.matchedKeyword).map((t) => <span key={t} className="synergy-buff">{t}</span>)}
+                      {synergyBuffs(b.sourceText, b.matchedKeyword).map((buff) => <span key={buff} className="synergy-buff">{words.buff(buff)}</span>)}
                     </span>
                   </span>
                   {b.sourceText && <p className="technique-source-text">{markSynergyKeyword(b.sourceText, b.matchedKeyword)}</p>}
@@ -68,7 +71,7 @@ export default function SynergyRecord({ group, emblem, onClose }: { group: Syner
 
       {others.length > 0 && (
         <>
-          <h3 className="technique-record-section">Also {group.type === 'class' ? `every other ${group.name}` : `in ${group.name}`} <span className="hint">({others.length})</span></h3>
+          <h3 className="technique-record-section">{t(group.type === 'class' ? 'synergy.alsoClass' : 'synergy.alsoFaction', { name: group.name })} <span className="hint">({others.length})</span></h3>
           <ul className="synergy-members">
             {others.slice(0, members).map((e) => (
               <li key={e.operatorName}>

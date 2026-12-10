@@ -14,13 +14,15 @@ import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import type { SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateText from '@/components/site-updates/SiteUpdateText';
+import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
    the page it is about. Opening it clears the dot on the nav's What's new. */
 
-const KINDS = [['added', 'Added'], ['changed', 'Changed'], ['fixed', 'Fixed']] as const;
-type KindFilter = 'all' | (typeof KINDS)[number][0];
+const KINDS = ['added', 'changed', 'fixed'] as const;
+type KindFilter = 'all' | (typeof KINDS)[number];
 
 function Item({ item }: { item: ChangeItem }) {
   return (
@@ -33,10 +35,10 @@ function Item({ item }: { item: ChangeItem }) {
   );
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function ChangelogPage() {
   // UTC on the server and first client render, then group and label in the same local zone.
+  const t = useSiteText(SITE_UPDATES_TEXT);
   const [timeZone, setTimeZone] = useState('UTC');
   const [updates, setUpdates] = useState<SiteUpdate[]>([]);
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
@@ -94,30 +96,28 @@ export default function ChangelogPage() {
 
   return (
     <>
-      <PageMeta title="What's new" description="What changed on Arkpedia, release by release." path="/changelog" />
-      <PageHeader eyebrow="Rhodes Island // What's new" title="What's new"
-        sub="What was added, changed and fixed on Arkpedia, newest first." />
+      <PageMeta title={t('page.title')} description={t('page.description')} path="/changelog" />
+      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')}
+        sub={t('page.sub')} />
       <main>
         <div ref={hold.ref} style={hold.style}>
           <div className="changelog-toolbar">
             <SegmentedControl
-              label="Filter updates by type"
+              label={t('page.filterLabel')}
               value={kindFilter}
               onChange={changeFilter}
               options={[
-                { value: 'all', label: 'All' },
-                { value: 'added', label: 'Added' },
-                { value: 'changed', label: 'Changed' },
-                { value: 'fixed', label: 'Fixed' },
+                { value: 'all', label: t('page.filterAll') },
+                ...KINDS.map((kind) => ({ value: kind, label: t(`kind.${kind}`) })),
               ]}
             />
             <p className="hint changelog-summary" aria-live="polite">
-              {plural(days.length, 'release day')} · {plural(totalItems, 'update')}
+              {t('page.summary', { days: days.length, updates: totalItems })}
             </p>
           </div>
           {days.map((entry) => {
             const counts = KINDS
-              .map(([kind, label]) => (entry[kind]?.length ? `${entry[kind]!.length} ${label.toLowerCase()}` : null))
+              .map((kind) => (entry[kind]?.length ? t(`page.dayCount.${kind}`, { count: entry[kind]!.length }) : null))
               .filter((part): part is string => !!part);
             return (
               <section key={entry.day} className="op-section changelog-entry" aria-labelledby={`changes-${entry.day}`}>
@@ -130,10 +130,10 @@ export default function ChangelogPage() {
                   {counts.length > 0 && <p className="changelog-day-counts">{counts.join(' · ')}</p>}
                 </div>
                 <div className="changelog-groups">
-                  {KINDS.map(([kind, label]) => entry[kind]?.length ? (
+                  {KINDS.map((kind) => entry[kind]?.length ? (
                     <div key={kind} className={`changelog-group is-${kind}`}>
                       <div className="changelog-group-head">
-                        <h3>{label}</h3>
+                        <h3>{t(`kind.${kind}`)}</h3>
                         <span className="changelog-group-count">{entry[kind]!.length}</span>
                       </div>
                       <ul>{entry[kind]!.map((item, index) => <Item key={`${item.title}-${index}`} item={item} />)}</ul>

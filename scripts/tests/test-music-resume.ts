@@ -150,11 +150,13 @@ test('only explicit resets, privacy withdrawal and guarded startup recovery may 
   // Startup recovery is the sole automatic exception: failed same-origin startup
   // assets, before reader interaction, with a session reload limit. Its browser
   // suite verifies edits, healthy CSS and dynamic/third-party failures never reload.
-  // Navigation and imports still keep playback mounted.
+  // Navigation and imports still keep playback mounted. The server-error page's Try
+  // again is the reader's own retry of a document that failed to render.
   assert.deepEqual(found.sort(), [
     'lib/account/resetData.ts: location.reload(',
     'lib/assets/pageAssetRecovery.ts: location.replace(',
     'lib/privacy/preferences.ts: location.reload(',
+    'pages/500.tsx: location.reload(',
     'pages/cookies.tsx: location.reload(',
   ], 'only explicit resets/privacy changes and guarded startup recovery may reload; navigation and imports must keep the document');
 });

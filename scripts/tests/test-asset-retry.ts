@@ -371,6 +371,9 @@ const NOT_PUBLISHED_FILES: Record<string, string> = {
   'lib/patreon/sync.mjs: url': 'fixed-origin Patreon API v2 and OAuth requests, never published assets',
   'lib/dashboard/pageMaintenance.ts: href': 'one of four canonical public HTML pages to inspect its served version',
   'lib/music/youtube.ts: url': 'the YouTube Data API',
+  'lib/i18n/useGuideText.ts: url': "the site's guide translation API (/api/guide-text), never a published file",
+  'components/dashboard/siteLanguagesDemo.ts: `/_starter-packs/${code}.json`': "the site text's AI translations the site ships in its own static files (ship-tables.mjs), never a published file",
+  'components/dashboard/guideTextDemo.ts: `/_guide-drafts/${file}`': "the guides' AI drafts the site ships in its own static files (ship-tables.mjs), never a published file",
   'lib/home/officialBroadcastServer.ts: url': 'fixed-origin YouTube and Bilibili broadcast metadata APIs, never published assets',
   'lib/music/youtubeFeedCache.ts: ...args': 'the injected fetch transport for YouTube channel Atom feeds (youtube.com/feeds/videos.xml)',
   'lib/music-guesser/prepareClip.ts: url': "Monster Siren's own audio CDN (/api/music-guesser)",
@@ -379,6 +382,7 @@ const NOT_PUBLISHED_FILES: Record<string, string> = {
   'pages/api/music-art/[id].ts: url': "Monster Siren's song API",
   'pages/api/music-cover/[id].ts: url': "Monster Siren's song API",
   'pages/api/music-cover/[id].ts: art.cover': "Monster Siren's cover CDN",
+  'pages/api/dashboard/youtube-channels.ts: pageUrl': 'YouTube channel page HTML metadata lookup (youtube.com/channel/… or youtube.com/@…), never a published Arkpedia asset',
   'pages/admin-preview.tsx: `/_next/data/${build}${path}.json`': "the running application's own page data for one public operator page, which gives the Admin sample a real record",
   'lib/content/shippedTable.ts: request: Request': "the Worker's ASSETS binding's type: its own static files, read in the same isolate",
 };

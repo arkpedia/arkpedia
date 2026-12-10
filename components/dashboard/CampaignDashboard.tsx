@@ -18,7 +18,9 @@ const NavigationEditor = dynamic(() => import('@/components/dashboard/Navigation
 const SkinShopReview = dynamic(() => import('@/components/dashboard/SkinShopReview'), { ssr: false });
 const SiteUpdates = dynamic(() => import('@/components/dashboard/SiteUpdates'), { ssr: false });
 const OfflineEvents = dynamic(() => import('@/components/dashboard/OfflineEvents'), { ssr: false });
+const SiteLanguages = dynamic(() => import('@/components/dashboard/SiteLanguages'), { ssr: false });
 const AdminOverview = dynamic(() => import('@/components/dashboard/AdminOverview'), { ssr: false });
+const MusicMetadata = dynamic(() => import('@/components/dashboard/MusicMetadata'), { ssr: false });
 
 export interface DashboardProps { catalog: Catalog | null; historyId?: string; sample?: boolean; sampleReleases?: ReleaseQueueClient }
 
@@ -42,6 +44,10 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     void router.replace({ pathname: router.pathname, query: adminViewQuery(key) }, undefined, { shallow: true, scroll: false });
   }
 
+  function navigateQuery(query: Record<string, string>) {
+    void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
+  }
+
   function openCampaignHistory(id: string) {
     setHistoryTarget(prev => ({ id, seq: (prev?.seq ?? 0) + 1 }));
     void router.replace(
@@ -57,11 +63,21 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     void router.replace({ pathname: router.pathname, query: { tab: 'videos', target: 'operator:' + name } }, undefined, { shallow: true, scroll: false });
   }} />;
 
-  const videos = <VideoPlacements initialTarget={typeof router.query.target === 'string' ? router.query.target : undefined} />;
+  const videos = <VideoPlacements
+    initialTarget={typeof router.query.target === 'string' ? router.query.target : undefined}
+    initialSection={router.query.section === 'channels' ? 'channels' : 'placements'}
+    onSectionChange={section => {
+      const query: Record<string, string> = { tab: 'videos' };
+      if (section === 'channels') query.section = 'channels';
+      else if (typeof router.query.target === 'string') query.target = router.query.target;
+      void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
+    }}
+    sample={sample}
+  />;
   // A view that shows operator faces reads them from the release the catalogue came from.
   const inRelease = (view: JSX.Element) => (catalog?.release ? <ContentContext.Provider value={catalog.release}>{view}</ContentContext.Provider> : view);
 
-  return <AdminShell title={sample ? 'Admin Preview' : 'Arkpedia admin'} current={current} pathname={router.pathname} onSelect={selectView}
+  return <AdminShell title={sample ? 'Admin Preview' : 'Arkpedia admin'} current={current} pathname={router.pathname} onSelect={selectView} onNavigate={navigateQuery} sample={sample}
     banner={sample ? <p className="notice">This Preview uses sample data. Draft edits stay in this tab.</p> : undefined}>
     <div {...adminPanelProps('overview')} hidden={!shown('overview')}>
       {kept('overview') && inRelease(<AdminOverview active={shown('overview')} sample={sample} releases={sampleReleases} campaigns={catalog} />)}
@@ -81,6 +97,9 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     <div {...adminPanelProps('videos')} hidden={!shown('videos')}>
       {kept('videos') && inRelease(videos)}
     </div>
+    <div {...adminPanelProps('music')} hidden={!shown('music')}>
+      {kept('music') && inRelease(<MusicMetadata />)}
+    </div>
     <div {...adminPanelProps('skin-planner')} hidden={!shown('skin-planner')}>
       {shown('skin-planner') && inRelease(<SkinShopReview sample={sample} />)}
     </div>
@@ -95,6 +114,9 @@ export default function CampaignDashboard({ catalog, historyId, sample = false, 
     </div>
     <div {...adminPanelProps('unlisted')} hidden={!shown('unlisted')}>
       {shown('unlisted') && <PageVisibility sample={sample} />}
+    </div>
+    <div {...adminPanelProps('languages')} hidden={!shown('languages')}>
+      {kept('languages') && <SiteLanguages active={shown('languages')} sample={sample} />}
     </div>
     <div {...adminPanelProps('campaigns')} hidden={!shown('campaigns')}>
       {catalog ? <CampaignEditor initial={catalog} historyId={historyId} historyTarget={historyTarget} /> : <p role="alert">Campaign storage is unavailable.</p>}

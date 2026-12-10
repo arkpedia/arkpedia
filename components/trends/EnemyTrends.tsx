@@ -11,9 +11,10 @@ import { useContentUrl } from '@/lib/content/context';
 import { listedEnemies } from '@/lib/enemies/enemyListing';
 import type { EnemyContent, EnemySummary } from '@/lib/enemies/enemyTypes';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
+import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import {
-  ENEMY_AXES, ENEMY_MOVEMENTS, ENEMY_POSITIONS, ENEMY_RANKS, NO_TYPE, availableEnemyAxes, enemyAxisLabel, enemyPoints, enemyRank,
-  filterEnemies, formatEnemyAxis, type EnemyAxis, type EnemyIntroductions,
+  ENEMY_AXES, ENEMY_MOVEMENTS, ENEMY_POSITIONS, ENEMY_RANKS, NO_TYPE, availableEnemyAxes, enemyAxisInSeconds, enemyPoints, enemyRank,
+  filterEnemies, formatEnemyNumber, type EnemyAxis, type EnemyIntroductions,
 } from '@/lib/trends/enemies';
 import type { PlotAxis, PlotPoint } from '@/lib/trends/plot';
 import TrendChart from './TrendChart';
@@ -21,32 +22,38 @@ import {
   ChartFrame, ControlGroup, ExcludedList, focusChart, options, Pick, PointsTable, readExcluded, useChartFullscreen, useDismissSelection,
   useLingering, writeExcluded,
 } from './TrendParts';
+import { TRENDS_TEXT } from './strings';
 import css from './Trends.module.css';
 
 /* The handbook's own record, loaded the first time a reader opens one from the card. */
 const EnemyRecord = dynamic(() => import('@/components/enemies/EnemyRecord'), { ssr: false });
 
-const noun = { one: 'enemy', many: 'enemies' };
+const noun = 'enemy';
+// Ranks, movements and attack ranges are the handbook's own values, shown as the handbook shows them.
 const pick = (values: readonly string[], any: string) => [{ value: '', label: any }, ...values.map(value => ({ value, label: value }))];
-const ranks = pick(ENEMY_RANKS, 'All ranks');
-const movements = pick(ENEMY_MOVEMENTS, 'Any movement');
-const positions = pick(ENEMY_POSITIONS, 'Any range');
 const rankColor: Record<EnemySummary['rank'], string> = { Normal: 'var(--text-dim)', Elite: 'var(--amber)', Boss: 'var(--danger)' };
 // Prefixed keys leave the Operators view's settings untouched in a shared address.
 const defaultQuery = {
   ex: 'introduced', ey: 'hp', rank: '', type: '', movement: '', position: '', attack: '',
   enemy: '', epins: '', eonly: '', escale: 'log', ehide: '',
 };
-const scales = [{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }] as const;
+const scales = ['log', 'linear'] as const;
 
-function plotAxis(axis: EnemyAxis, log: boolean): PlotAxis {
+function plotAxis(t: SiteText<typeof TRENDS_TEXT.messages>, axis: EnemyAxis, log: boolean): PlotAxis {
   // Dates stay on a timeline. Stats span from 0 to 100 million HP, so they default to a log scale.
-  return { label: enemyAxisLabel(axis), kind: axis === 'introduced' ? 'date' : undefined,
+  return { label: t(`enemies.axis.${axis}`), kind: axis === 'introduced' ? 'date' : undefined,
     scale: log && axis !== 'introduced' ? 'log' : undefined,
-    format: (value, tick) => formatEnemyAxis(axis, value, tick) };
+    format: (value, tick) => {
+      const number = formatEnemyNumber(axis, value, tick);
+      return enemyAxisInSeconds(axis) ? t('unit.seconds', { value: number }) : number;
+    } };
 }
 
 export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) {
+  const t = useSiteText(TRENDS_TEXT);
+  const ranks = useMemo(() => pick(ENEMY_RANKS, t('enemies.allRanks')), [t]);
+  const movements = useMemo(() => pick(ENEMY_MOVEMENTS, t('enemies.anyMovement')), [t]);
+  const positions = useMemo(() => pick(ENEMY_POSITIONS, t('enemies.anyRange')), [t]);
   const contentUrl = useContentUrl();
   const [query, update] = useQueryRecord(defaultQuery);
   const [all, setAll] = useState<EnemySummary[]>();
@@ -73,12 +80,14 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   const introductions: EnemyIntroductions = useMemo(() => new Map(contents.map(content => [content.id, content])), [contents]);
   const enemies = useMemo(() => all ?? [], [all]);
   // Until the index arrives every axis is possible, so a shared link keeps its choice.
-  const axes = useMemo(() => all ? availableEnemyAxes(all) : ENEMY_AXES, [all]);
+  const axes = useMemo(() => (all ? availableEnemyAxes(all) : ENEMY_AXES).map(axis => ({
+    value: axis.value, label: t(`enemies.axis.${axis.value}`), group: t(`enemies.axisGroup.${axis.group}`),
+  })), [all, t]);
   const x = axes.find(option => option.value === query.ex)?.value ?? 'introduced';
   const y = axes.find(option => option.value === query.ey)?.value ?? 'hp';
   const log = query.escale !== 'linear';
-  const types = useMemo(() => options(enemies.map(enemy => enemy.race ?? NO_TYPE), 'All types'), [enemies]);
-  const attacks = useMemo(() => options(enemies.flatMap(enemy => enemy.damage_type), 'All attack types'), [enemies]);
+  const types = useMemo(() => options(enemies.map(enemy => enemy.race ?? NO_TYPE), t('enemies.allTypes')), [enemies, t]);
+  const attacks = useMemo(() => options(enemies.flatMap(enemy => enemy.damage_type), t('enemies.allAttacks')), [enemies, t]);
   const valid = (list: readonly { value: string }[], value: string) => list.some(option => option.value === value) ? value : '';
   const rank = valid(ranks, query.rank);
   const movement = valid(movements, query.movement);
@@ -94,8 +103,8 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   const shown = useMemo(() => (onlyPinned ? filtered.filter(enemy => pins.has(enemy.slug)) : filtered)
     .filter(enemy => !hidden.has(enemy.slug)), [filtered, onlyPinned, pins, hidden]);
   const points = useMemo(() => enemyPoints(shown, introductions, x, y), [shown, introductions, x, y]);
-  const xAxis = useMemo(() => plotAxis(x, log), [x, log]);
-  const yAxis = useMemo(() => plotAxis(y, log), [y, log]);
+  const xAxis = useMemo(() => plotAxis(t, x, log), [t, x, log]);
+  const yAxis = useMemo(() => plotAxis(t, y, log), [t, y, log]);
   const plotted = useMemo(() => points.map(({ enemy, x, y }): PlotPoint => ({
     id: enemy.slug, name: enemy.name, icon: enemy.icon, color: rankColor[enemy.rank], x, y,
   })), [points]);
@@ -146,29 +155,30 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
 
   return <>
     <div className={css.groups} data-view="enemies" data-trends-selection>
-      <ControlGroup label="Axes">
-        <Pick label="X axis" options={axes} value={x} change={ex => update({ ex })} />
-        <Pick label="Y axis" options={axes} value={y} change={ey => update({ ey })} />
+      <ControlGroup label={t('group.axes')}>
+        <Pick label={t('pick.x')} options={axes} value={x} change={ex => update({ ex })} />
+        <Pick label={t('pick.y')} options={axes} value={y} change={ey => update({ ey })} />
       </ControlGroup>
-      <ControlGroup label="Filters">
-      <Pick label="Rank" options={ranks} value={rank} change={rank => update({ rank })} />
-      <Pick label="Type" options={types} value={valid(types, type)} change={type => update({ type })} />
-      <Pick label="Movement" options={movements} value={movement} change={movement => update({ movement })} />
-      <Pick label="Attack range" options={positions} value={position} change={position => update({ position })} />
-      <Pick label="Attack type" options={attacks} value={valid(attacks, attack)} change={attack => update({ attack })} />
+      <ControlGroup label={t('group.filters')}>
+      <Pick label={t('enemies.rank')} options={ranks} value={rank} change={rank => update({ rank })} />
+      <Pick label={t('enemies.type')} options={types} value={valid(types, type)} change={type => update({ type })} />
+      <Pick label={t('enemies.movement')} options={movements} value={movement} change={movement => update({ movement })} />
+      <Pick label={t('enemies.range')} options={positions} value={position} change={position => update({ position })} />
+      <Pick label={t('enemies.attack')} options={attacks} value={valid(attacks, attack)} change={attack => update({ attack })} />
       </ControlGroup>
     </div>
-    <section className={css.pinSection} aria-label="Find and pin enemies" data-trends-selection>
+    <section className={css.pinSection} aria-label={t(`pins.section.${noun}`)} data-trends-selection>
       <div className={css.pinToolbar}>
         <div className={css.pinSearch}>
-          <BuildSearch label="Find enemy" placeholder="Search enemies…" choices={searchChoices} pick={selectFromList} />
+          <BuildSearch label={t('enemies.find')} placeholder={t('enemies.findPlaceholder')} choices={searchChoices} pick={selectFromList} />
         </div>
-        <SegmentedControl label="Stat scale" options={scales} value={log ? 'log' : 'linear'} onChange={escale => update({ escale })} />
+        <SegmentedControl label={t('enemies.scale')} options={scales.map(value => ({ value, label: t(`enemies.scale.${value}`) }))}
+          value={log ? 'log' : 'linear'} onChange={escale => update({ escale })} />
         {pins.size > 0 && <button type="button" className="ghost btn-sm" aria-expanded={pinsOpen} aria-controls="trends-enemy-pins"
-          onClick={() => setPinsOpen(open => !open)}>Pinned enemies ({pins.size})</button>}
+          onClick={() => setPinsOpen(open => !open)}>{t('enemies.pinned', { count: pins.size })}</button>}
         {pins.size > 0 && <label className="check">
           <input type="checkbox" checked={onlyPinned} onChange={event => update({ eonly: event.target.checked ? '1' : '' })} />
-          Only pinned enemies
+          {t(`pins.only.${noun}`)}
         </label>}
       </div>
       <div id="trends-enemy-pins" hidden={!pinsOpen || !pins.size} className={css.pinEditor}>
@@ -180,41 +190,39 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
             return <li key={slug} className={css.pin}>
               <div className={css.pinFields}>
                 {enemy ? <button type="button" className="btn-bare" onClick={() => selectFromList(slug)}>{name}</button> : <span>{name}</span>}
-                <XButton label={`Unpin ${name}`} onClick={() => setPin(slug, false)} />
+                <XButton label={t('pins.unpin', { name })} onClick={() => setPin(slug, false)} />
               </div>
-              {all && !plottedPin && <small className="hint">{filtered.some(row => row.slug === slug) ? 'No value for these axes' : 'Outside the current enemy filters'}</small>}
+              {all && !plottedPin && <small className="hint">{t(filtered.some(row => row.slug === slug) ? 'pins.noValue' : `pins.outside.${noun}`)}</small>}
             </li>;
           })}
         </ul>}
       </div>
     </section>
-    <section className={`panel ${css.panel}`} aria-label="Enemy trends chart">
+    <section className={`panel ${css.panel}`} aria-label={t('enemies.panel')}>
       <div className={css.panelTop}>
-        <p role="status" className="hint">{points.length} of {onlyPinned ? pins.size : filtered.length} {onlyPinned ? 'pinned ' : ''}enemies plotted
-          {hidden.size > 0 && ` · ${hidden.size} excluded`}
-          {!all && !failed && ' · Loading enemies…'}
+        <p role="status" className="hint">{[
+          t(onlyPinned ? 'status.plottedPinned.enemy' : 'status.plotted.enemy', { count: points.length, total: onlyPinned ? pins.size : filtered.length }),
+          hidden.size > 0 && t('status.excluded', { count: hidden.size }),
+          !all && !failed && t('enemies.loading'),
+        ].filter(Boolean).join(' · ')}
         </p>
-        <InfoPopover label="How enemy Trends works">
-          <p>Each point is an entry in the Enemy handbook. Dots and portrait underlines show rank: grey for Normal, amber for Elite and red for Boss. Pinned enemies keep a teal outline. Use the table or arrow keys to reach overlapping points.</p>
-          <p>Stat axes use a log scale so a 550 HP slug and a boss with millions of HP both stay readable. Zero keeps its own place at the start of the axis. Choose Linear for evenly spaced values.</p>
-          <p>Stats are the handbook’s base values, before any stage raises them. Introduction date is the Global release of the story chapter, event or mode that first fielded the enemy.</p>
-          <p>Attack range and attack type follow the handbook. An enemy that attacks both ways matches Melee and Ranged.</p>
-          <p>Select an enemy and choose Exclude to take it off the plot, such as a joke enemy with 100 million HP. Excluded enemies are listed under the chart, where you can put them back.</p>
+        <InfoPopover label={t('enemies.help')}>
+          {(['1', '2', '3', '4', '5'] as const).map(part => <p key={part}>{t(`enemies.help.${part}`)}</p>)}
         </InfoPopover>
       </div>
-      {failed && <p className="hint" role="status">Enemies could not be loaded. <button type="button" className="ghost btn-sm" onClick={() => {
+      {failed && <p className="hint" role="status">{t('enemies.failed')} <button type="button" className="ghost btn-sm" onClick={() => {
         setFailed(false); setAttempt(value => value + 1);
-      }}>Retry enemies</button></p>}
-      <ChartFrame state={screen} label="Enemy trends full screen">
+      }}>{t('enemies.retry')}</button></p>}
+      <ChartFrame state={screen} label={t('enemies.fullscreen')}>
         {points.length ? <TrendChart resetKey={[x, y, log, rank, type, movement, position, attack, onlyPinned ? query.epins : '', query.ehide].join(':')}
           points={plotted} x={xAxis} y={yAxis} noun={noun} pinned={pins} selected={plottedSelection}
           onSelect={selectEnemy} onClear={clearEnemy} fullscreen={!!fullscreen} fullscreenControl={fullscreenControl} />
           : <div>
             {fullscreen && fullscreenControl}
-            <p className={css.empty}>{!all && !failed ? 'Loading chart…' : 'No enemies have values for both axes with these filters.'}</p>
+            <p className={css.empty}>{t(!all && !failed ? 'chart.loading' : 'enemies.empty')}</p>
           </div>}
-        <span className="visually-hidden" role="status">{selected && !card.leaving && `Selected enemy: ${selected.name}`}</span>
-        {selected && <aside ref={detailRef} data-trends-selection data-trends-card data-leaving={card.leaving || undefined} className={`panel ${css.detail}`} aria-label="Selected enemy"
+        <span className="visually-hidden" role="status">{selected && !card.leaving && t('card.selected.enemy', { name: selected.name })}</span>
+        {selected && <aside ref={detailRef} data-trends-selection data-trends-card data-leaving={card.leaving || undefined} className={`panel ${css.detail}`} aria-label={t('card.label.enemy')}
           onKeyDown={event => {
             if (event.key === 'Escape' && !event.defaultPrevented &&
               !(event.target instanceof Element && event.target.closest('dialog[open], .record-dialog'))) {
@@ -234,19 +242,19 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
                 <span>{[selected.index, selected.rank, selected.race].filter(Boolean).join(' · ')}</span>
               </div>
             </div>
-            <XButton label="Deselect enemy" onClick={dismissDetail} />
+            <XButton label={t('card.deselect.enemy')} onClick={dismissDetail} />
           </div>
-          {introduction && <p className={css.skillNote}>Introduced in {introduction.label ? `${introduction.label} · ` : ''}{introduction.name}</p>}
+          {introduction && <p className={css.skillNote}>{t('enemies.introduced', { content: introduction.label ? `${introduction.label} · ${introduction.name}` : introduction.name })}</p>}
           {point ? <dl className={css.values}>
             <div><dt>{xAxis.label}</dt><dd>{xAxis.format(point.x)}</dd></div>
             <div><dt>{yAxis.label}</dt><dd>{yAxis.format(point.y)}</dd></div>
-          </dl> : <p className="hint">{hidden.has(selected.slug) ? 'Excluded from the plot.' : 'No value for these axes.'}</p>}
+          </dl> : <p className="hint">{t(hidden.has(selected.slug) ? 'card.excluded' : 'enemies.noValue')}</p>}
           <div className={css.detailLinks}>
-            {!pins.has(selected.slug) && <button type="button" className="ghost btn-sm" onClick={() => setPin(selected.slug, true)}>Pin enemy</button>}
+            {!pins.has(selected.slug) && <button type="button" className="ghost btn-sm" onClick={() => setPin(selected.slug, true)}>{t('enemies.pin')}</button>}
             {hidden.has(selected.slug)
-              ? <button type="button" className="ghost btn-sm" onClick={() => setHidden([...hidden].filter(id => id !== selected.slug))}>Show again</button>
-              : <button type="button" className="ghost btn-sm" onClick={() => exclude(selected.slug)}>Exclude</button>}
-            <Link className="ghost btn-sm" href={`/enemies?e=${encodeURIComponent(selected.slug)}`} prefetch={false}>Open in Enemy handbook</Link>
+              ? <button type="button" className="ghost btn-sm" onClick={() => setHidden([...hidden].filter(id => id !== selected.slug))}>{t('card.showAgain')}</button>
+              : <button type="button" className="ghost btn-sm" onClick={() => exclude(selected.slug)}>{t('card.exclude')}</button>}
+            <Link className="ghost btn-sm" href={`/enemies?e=${encodeURIComponent(selected.slug)}`} prefetch={false}>{t('enemies.open')}</Link>
           </div>
           {recordOpen && <EnemyRecord slug={selected.slug} name={selected.name} onClose={() => setRecordOpen(false)} />}
         </aside>}
@@ -254,7 +262,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
       <ExcludedList items={excludedItems} noun={noun} restoreAll={() => setHidden([])}
         restore={slug => setHidden([...hidden].filter(id => id !== slug))} />
       <details className={css.tableDisclosure} onToggle={event => setTableOpen(event.currentTarget.open)}>
-        <summary>Plotted enemies</summary>
+        <summary>{t(`table.summary.${noun}`)}</summary>
         {tableOpen && <PointsTable points={plotted} x={xAxis} y={yAxis} noun={noun} selected={plottedSelection} onSelect={selectFromList}
           query={tableQuery} setQuery={setTableQuery} rank={tableRank} />}
       </details>

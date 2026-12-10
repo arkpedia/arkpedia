@@ -4,6 +4,10 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { placePortraits } from '@/lib/trends/chartLayout';
 import { logScale, logTicks, type PlotAxis, type PlotNoun, type PlotPoint } from '@/lib/trends/plot';
 import css from './Trends.module.css';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { TRENDS_TEXT } from './strings';
 
 const position = (value: number, min: number, max: number) => (value - min) / (max - min);
 const percent = (fraction: number) => `${fraction * 100}%`;
@@ -97,7 +101,7 @@ interface Props {
   points: PlotPoint[];
   x: PlotAxis;
   y: PlotAxis;
-  /** What the points are: "operator" and "operators", or "enemy" and "enemies". */
+  /** What the points are: operators or enemies. */
   noun: PlotNoun;
   /** The selected point's id. */
   selected?: string;
@@ -121,6 +125,8 @@ const allowsMotion = () => typeof window !== 'undefined' && !window.matchMedia('
 const initialPlot = { width: 606, height: 310 };
 
 export default function TrendChart({ points, x, y, noun, selected, pinned: pinnedIds, onSelect, onClear, fullscreen, fullscreenControl, resetKey }: Props) {
+  const officialNames = useOfficialRecordNames();
+  const t = useSiteText(TRENDS_TEXT);
   const sorted = useMemo(() => [...points].sort((a, b) => a.x - b.x || a.y - b.y ||
     a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), [points]);
   const groups = useMemo(() => {
@@ -324,7 +330,7 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
   const zoomOut = () => zoom(1 / 0.75);
   const reset = () => setView(homeView);
 
-  return <div className={css.chart} tabIndex={0} role="group" aria-label={`${y.label} by ${x.label} scatter plot`}
+  return <div className={css.chart} tabIndex={0} role="group" aria-label={t('chart.label', { y: y.label, x: x.label })}
     aria-describedby="trends-chart-help" data-trends-chart data-trends-selection data-time-y={isDate(y)}
     data-x-scale={x.scale ?? 'linear'} data-y-scale={y.scale ?? 'linear'}
     onKeyDown={event => {
@@ -365,14 +371,17 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
       event.preventDefault();
       onSelect(sorted[Math.min(sorted.length - 1, Math.max(0, next))].id);
     }}>
-    <p id="trends-chart-help" className="visually-hidden">Use plus and minus to zoom and zero to reset. Hold Shift with the arrow keys to pan. Use Left and Right to move between {noun.many}. Press Enter to open the focused {noun.one}’s shared point. Press Escape to close the list or {fullscreen ? 'exit full screen' : 'clear the selection'}.</p>
-    <span id="trends-pinned-marker" hidden>Pinned {noun.one}</span>
-    <span id="trends-pinned-group" hidden>Contains pinned {noun.many}</span>
+    <p id="trends-chart-help" className="visually-hidden">{[t('chart.help.zoom'), t(`chart.help.move.${noun}`),
+      t(fullscreen ? 'chart.help.escapeFullscreen' : 'chart.help.escapeSelection')].join(' ')}</p>
+    <span id="trends-pinned-marker" hidden>{t(`chart.pinned.${noun}`)}</span>
+    <span id="trends-pinned-group" hidden>{t(`chart.pinnedGroup.${noun}`)}</span>
     <div className={css.chartToolbar}>
-      <p className="hint"><span className={css.wheelHelp}>Scroll to zoom</span><span className={css.pinchHelp}>Pinch to zoom</span>. Drag to pan. Choose a count to see the {noun.many} at that point.</p>
-      <button type="button" className="ghost btn-sm" aria-label="Zoom out" onClick={zoomOut}>−</button>
-      <button type="button" className="ghost btn-sm" aria-label="Zoom in" onClick={zoomIn}>+</button>
-      <button type="button" className="ghost btn-sm" onClick={reset}>Reset view</button>
+      <p className="hint">{withSlots(t(`chart.hint.${noun}`, { zoom: slot('zoom') }), {
+        zoom: <><span className={css.wheelHelp}>{t('chart.wheel')}</span><span className={css.pinchHelp}>{t('chart.pinch')}</span></>,
+      })}</p>
+      <button type="button" className="ghost btn-sm" aria-label={t('chart.zoomOut')} onClick={zoomOut}>−</button>
+      <button type="button" className="ghost btn-sm" aria-label={t('chart.zoomIn')} onClick={zoomIn}>+</button>
+      <button type="button" className="ghost btn-sm" onClick={reset}>{t('chart.reset')}</button>
       {fullscreenControl}
     </div>
     <div className={css.yTitle}>{y.label}</div>
@@ -404,14 +413,15 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
         </span>)}
         {markerOrder.map(({ point, members, pinned, name: key, id: stable, x: horizontal, y: vertical }) => {
           const grouped = members.length > 1;
-          const { id, name, icon } = point;
+          const { id, icon } = point;
+          const name = officialNames.operatorName(point.name);
           const label = model.labels.get(key);
           const isSelected = selected === id;
           const reserved = model.labels.has(key);
           const portrait = (reserved || isSelected) && !!icon;
           const countInside = grouped && reserved && !label;
           const side = countInside ? 'center' : label ?? (horizontal > 0.6 ? 'left' : 'right');
-          const title = grouped ? `${members.length} overlapping ${noun.many}` : name;
+          const title = grouped ? t(`chart.overlapping.${noun}`, { count: members.length }) : name;
           return <button type="button" key={stable} className={css.marker} tabIndex={-1} data-trends-marker
             data-chosen={members.some(member => member.flag) || undefined}
             aria-label={title} aria-describedby={pinned ? grouped ? 'trends-pinned-group' : 'trends-pinned-marker' : undefined}
@@ -451,8 +461,8 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
     {openGroup && openGroup.length > 1 && <section id="trends-point-chooser"
       className={css.pointChooser} aria-labelledby="trends-point-heading">
       <div className={css.pointChooserHeader}>
-        <h3 ref={chooserTitle} tabIndex={-1} id="trends-point-heading">{openGroup.length} {noun.many} at this point</h3>
-        <XButton label={`Close ${noun.many} at this point`} onClick={closeChooser} />
+        <h3 ref={chooserTitle} tabIndex={-1} id="trends-point-heading">{t(`chart.atPoint.${noun}`, { count: openGroup.length })}</h3>
+        <XButton label={t(`chart.closePoint.${noun}`)} onClick={closeChooser} />
       </div>
       <ul className={css.pointChoices}>
         {openGroup.map(member => {
@@ -464,7 +474,7 @@ export default function TrendChart({ points, x, y, noun, selected, pinned: pinne
                 closeChooser();
               }}>
               <span>{member.name}</span>
-              {pinned && <small aria-hidden="true">Pinned</small>}
+              {pinned && <small aria-hidden="true">{t('chart.pinnedTag')}</small>}
             </button>
           </li>;
         })}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { publishLiveLanguages } from '@/lib/i18n/liveLanguages';
 import { isManagedPage, type ManagedPage, type PublicPageVisibility } from './settings';
 
 const DEFAULT: PublicPageVisibility = { listed: [], refreshAfterMs: 60_000 };
@@ -21,6 +22,7 @@ export function usePageDiscovery(enabled = true): PublicPageVisibility {
         const next: PublicPageVisibility = await response.json();
         if (controller.signal.aborted) return;
         const pages = { ...next, listed: next.listed.filter(isManagedPage) };
+        publishLiveLanguages(next.languages);
         setSettings(previous => JSON.stringify(previous) === JSON.stringify(pages) ? previous : pages);
         if (Number.isFinite(next.refreshAfterMs)) delay = Math.max(100, Math.min(delay, next.refreshAfterMs));
       } catch {

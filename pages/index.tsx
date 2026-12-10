@@ -32,6 +32,8 @@ import CommunityFader from '@/components/home/CommunityFader';
 import MaintenanceNotice from '@/components/home/MaintenanceNotice';
 import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { HOME_TEXT } from '@/components/home/strings';
 import { currentRegionalMaintenance, type RegionalMaintenance } from '@/lib/home/maintenance';
 import { readMaintenanceWindows } from '@/lib/home/maintenanceServer';
 import {
@@ -108,6 +110,7 @@ export default function HomePage({
 }: Props) {
   const { server, schedule } = useRegionalTime();
   const discovery = usePageDiscovery();
+  const t = useSiteText(HOME_TEXT);
   const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
   /* JP and KR show Global's panels one to one, in Global's order, on the server's own dates
      where it has them (lib/time/regional.ts). Only a server window that has already closed takes
@@ -158,7 +161,7 @@ export default function HomePage({
         {/* The page's visual identity is the nav's wordmark, so the document
             outline gets its h1 invisibly -- without it the outline started at
             the panels' h2s with nothing above them. */}
-        <h1 className="visually-hidden">Arkpedia — Arknights community hub</h1>
+        <h1 className="visually-hidden">{t('title')}</h1>
         <MaintenanceNotice maintenance={maintenance} now={now} />
         {/* The hero panels share one row so their bottoms meet. Below them the
             columns stack independently; current farming stays outside the carousel. */}

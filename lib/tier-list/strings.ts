@@ -1,23 +1,68 @@
 /**
- * Every string the Tier List maker shows, in one table, so a site-language layer can
- * replace it later (CLAUDE.md, "A switchable site language").
+ * Every string the Tier List maker shows, on the site's text layer (feature `tier-list`). The
+ * makers read them through `useTierListStrings()` (./useMakerStrings.ts), one object worded in
+ * the reader's language; `TIER_LIST_STRINGS` is the same object in English, for code outside a
+ * page (tests).
  */
-import type { TierKind } from './catalogue';
+import { defineText, formatMessage, SOURCE_LANGUAGE, type Messages, type TextCatalogue, type TextParams } from '@/lib/i18n/siteText';
+import { TIER_GAMES, TIER_KINDS, type TierGame, type TierKind } from './catalogue';
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-
-export const TIER_LIST_STRINGS = {
+export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   title: 'Tier list maker',
   eyebrow: 'Rhodes Island // Community',
   sub: 'Rank operators, outfits and skills your way.',
   description: 'Build your own Arknights tier list from operator icons, outfits and skill icons.',
 
   setupHeading: 'Choose what to rank',
+  gameGroup: 'Game',
+  'games.arknights': 'Arknights',
+  'games.endfield': 'Endfield',
+  'gameSweep.arknights': 'RHODES ISLAND // PRTS',
+  'gameSweep.endfield': 'ENDFIELD INDUSTRIES // LINK',
   rarityGroup: 'Rarity',
-  rarity: (n: number) => `${n}★`,
-  rarityName: (n: number) => `${n}-star`,
-  kinds: { icons: 'Icons', e0: 'E0 art', e2: 'E2 art', skins: 'Skin art', skills: 'Skills', baseSkills: 'Base skills', enemies: 'Enemies', factions: 'Factions', stories: 'Story' } satisfies Record<TierKind, string>,
-  kindNames: { icons: 'Operator icons', e0: 'Elite 0 art', e2: 'Elite 2 art', skins: 'Outfit art', skills: 'Skill icons', baseSkills: 'Base skill icons', enemies: 'Enemy icons', factions: 'Faction emblems', stories: 'Story art' } satisfies Record<TierKind, string>,
+  rarityName: '{stars}-star',
+  'kinds.icons': 'Icons',
+  'kinds.e0': 'E0 art',
+  'kinds.e2': 'E2 art',
+  'kinds.skins': 'Skin art',
+  'kinds.skills': 'Skills',
+  'kinds.baseSkills': 'Base skills',
+  'kinds.enemies': 'Enemies',
+  'kinds.factions': 'Factions',
+  'kinds.stories': 'Story',
+  'kinds.archetypes': 'Archetypes',
+  'kinds.npcs': 'NPCs',
+  'kinds.gamemodes': 'Gamemodes',
+  'kinds.events': 'Events',
+  'kinds.efOperators': 'Operators',
+  'kinds.efBosses': 'Bosses',
+  'kinds.efMusic': 'Music',
+  'kinds.efPatches': 'Patches',
+  'kinds.efStories': 'Stories',
+  'kinds.efCharStories': 'Character stories',
+  'kinds.efGamemodes': 'Gamemodes / Events',
+  'kinds.efMaps': 'Maps',
+  'kindNames.icons': 'Operator icons',
+  'kindNames.e0': 'Elite 0 art',
+  'kindNames.e2': 'Elite 2 art',
+  'kindNames.skins': 'Outfit art',
+  'kindNames.skills': 'Skill icons',
+  'kindNames.baseSkills': 'Base skill icons',
+  'kindNames.enemies': 'Enemy icons',
+  'kindNames.factions': 'Faction emblems',
+  'kindNames.stories': 'Story art',
+  'kindNames.archetypes': 'Operator archetypes',
+  'kindNames.npcs': 'Story NPCs',
+  'kindNames.gamemodes': 'Arknights gamemodes',
+  'kindNames.events': 'Arknights events',
+  'kindNames.efOperators': 'Endfield operators',
+  'kindNames.efBosses': 'Endfield bosses',
+  'kindNames.efMusic': 'Endfield music',
+  'kindNames.efPatches': 'Endfield patches',
+  'kindNames.efStories': 'Endfield stories',
+  'kindNames.efCharStories': 'Endfield character stories',
+  'kindNames.efGamemodes': 'Endfield gamemodes / events',
+  'kindNames.efMaps': 'Endfield maps',
   operatorGroup: 'Operators',
   otherGroup: 'More',
   names: 'Show names',
@@ -26,12 +71,17 @@ export const TIER_LIST_STRINGS = {
   titleLabel: 'Tier list name',
   titlePlaceholder: 'Name your tier list',
   saved: 'Saved in this browser.',
-  rowLabel: (n: number) => `Row ${n} label`,
+  rowLabel: 'Row {n} label',
   rowLabelPlaceholder: 'Label',
-  rowName: (label: string, n: number) => (label.trim() ? `row ${label.trim()}` : `row ${n}`),
-  rowItems: (name: string) => `Items in ${name}`,
-  editRow: (name: string) => `Edit ${name}`,
-  deleteRow: (name: string) => `Delete ${name}`,
+  // A tile placed in a quiz, and whether it went where its maker put it ("right tier").
+  tileMarked: '{name} ({verdict})',
+  // A row is named by its label, or by its place when it has none.
+  rowItemsLabelled: 'Items in row {label}',
+  rowItems: 'Items in row {n}',
+  editRowLabelled: 'Edit row {label}',
+  editRow: 'Edit row {n}',
+  deleteRowLabelled: 'Delete row {label}',
+  deleteRow: 'Delete row {n}',
   addRow: 'Add row',
   emptyRows: 'Empty all rows',
   emptyRowsNothing: 'No row holds anything yet.',
@@ -42,7 +92,7 @@ export const TIER_LIST_STRINGS = {
   rowDialog: 'Edit row',
   rowDialogLabel: 'Label',
   rowDialogColor: 'Colour',
-  swatch: (hex: string) => `Colour ${hex}`,
+  swatch: 'Colour {hex}',
   customColor: 'Custom colour',
   moveUp: 'Move up',
   moveDown: 'Move down',
@@ -51,20 +101,18 @@ export const TIER_LIST_STRINGS = {
   done: 'Done',
 
   poolHeading: 'Pool',
-  poolCount: (n: number) => plural(n, 'item', 'items'),
+  poolCount: '{items, plural, one {{n} item} other {{n} items}}',
   searchLabel: 'Search the pool by operator, outfit or skill',
   searchPlaceholder: 'Search…',
   hint: 'Drag items into a row. Drop one anywhere else to put it back.',
   poolEmptyFilters: 'Tick a rarity and a kind of art to fill the pool.',
   poolEmptyDone: 'Everything is placed.',
   poolEmptySearch: 'Nothing in the pool matches.',
-  dragCount: (n: number) => String(n),
 
   zoomGroup: 'Zoom',
   zoomOut: 'Zoom out',
   zoomIn: 'Zoom in',
-  zoomValue: (percent: number) => `${percent}%`,
-  zoomName: (percent: number) => `Tile zoom ${percent}%`,
+  zoomName: 'Tile zoom {percent}%',
   zoomSmallest: 'Tiles are at their smallest.',
   zoomLargest: 'Tiles are at their largest.',
 
@@ -76,14 +124,17 @@ export const TIER_LIST_STRINGS = {
 
   share: 'Share',
   shareDialog: 'Share this tier list',
-  shareModes: {
-    full: { title: 'Full tier list', body: 'Everything as it stands: your tiers, what is in them and the chosen filters.' },
-    template: { title: 'Template', body: 'Your tiers and the chosen filters with nothing placed, for others to rank from scratch.' },
-    quiz: { title: 'Quiz', body: 'Your tiers, empty, and only the items you placed. Others sort them and are scored against your list.' },
-  },
+  'shareModes.full.title': 'Full tier list',
+  'shareModes.full.body': 'Everything as it stands: your tiers, what is in them and the chosen filters.',
+  'shareModes.template.title': 'Template',
+  'shareModes.template.body': 'Your tiers and the chosen filters with nothing placed, for others to rank from scratch.',
+  'shareModes.quiz.title': 'Quiz',
+  'shareModes.quiz.body': 'Your tiers, empty, and only the items you placed. Others sort them and are scored against your list.',
   copyLink: 'Copy link',
-  linkCopied: 'Link copied.',
-  linkCopiedLong: 'Link copied. It is long: some apps may cut it, so the image may travel better.',
+  copyLinkMode: 'Copy link: {mode}',
+  // Which kind of link was copied (Full tier list, Template, Quiz), then that it was.
+  linkCopied: '{mode}: Link copied.',
+  linkCopiedLong: '{mode}: Link copied. It is long: some apps may cut it, so the image may travel better.',
   linkFailed: 'Could not make the link.',
   linkManual: 'Copy this link:',
   linkManualLabel: 'Link to copy',
@@ -91,7 +142,9 @@ export const TIER_LIST_STRINGS = {
   linkEmpty: 'Place something in a row first.',
   shareNote: 'The whole list travels in the link. Nothing is stored on Arkpedia.',
   makeImage: 'Make image',
-  sharedNotice: { full: 'You are looking at a shared tier list. Changes here are not saved, and your own list is untouched.', template: 'You are looking at a shared template. Changes here are not saved, and your own list is untouched.', quiz: 'Quiz: drag every item into the tier you think its maker chose, then check your answers. Your own list is untouched.' },
+  'sharedNotice.full': 'You are looking at a shared tier list. Changes here are not saved, and your own list is untouched.',
+  'sharedNotice.template': 'You are looking at a shared template. Changes here are not saved, and your own list is untouched.',
+  'sharedNotice.quiz': 'Quiz: drag every item into the tier you think its maker chose, then check your answers. Your own list is untouched.',
   sharedBroken: 'That link does not hold a tier list. Showing your own.',
   keepShared: 'Keep as mine',
   keepSharedConfirm: 'Replace your own saved tier list with this one?',
@@ -102,9 +155,7 @@ export const TIER_LIST_STRINGS = {
   quizRetry: 'Try again',
   quizNothing: 'Place at least one item first.',
   quizScoreLabel: 'Score',
-  quizPercent: (percent: number) => `${percent}%`,
-  quizUnchecked: '–',
-  quizDetail: (correct: number, total: number) => `${correct} of ${total} in the right tier`,
+  quizDetail: '{correct} of {total} in the right tier',
   quizHint: 'Not checked yet.',
   quizRight: 'right tier',
   quizWrong: 'wrong tier',
@@ -112,7 +163,7 @@ export const TIER_LIST_STRINGS = {
 
   imageDialog: 'Tier list image',
   imagePreparing: 'Preparing your image…',
-  imageReady: (w: number, h: number) => `${w} × ${h} · ready to share`,
+  imageReady: '{width} × {height} · ready to share',
   imageMissingArt: 'Some artwork could not load. Those tiles show their names.',
   imageFailed: 'Could not make the image. Please retry.',
   imageCopyUnavailable: 'Copy image is unavailable in this browser. Download the PNG instead.',
@@ -121,11 +172,159 @@ export const TIER_LIST_STRINGS = {
   imageDownload: 'Download PNG',
   imageCopy: 'Copy image',
   imageRetry: 'Retry artwork',
-  imageFile: 'arkpedia-tier-list.png',
-  imageAlt: (title: string) => (title.trim() ? `Tier list image: ${title.trim()}` : 'Tier list image'),
+  imageAltTitled: 'Tier list image: {title}',
+  imageAlt: 'Tier list image',
+  // The image's description, row by row: what each row holds, or that it is empty.
+  imageRowLabelled: 'row {label}: {items}',
+  imageRow: 'row {n}: {items}',
   imageEmptyRow: 'empty',
-  imageBrand: 'ARKPEDIA',
-  imageSource: 'arkpedia.net/polls/tier-list',
 
   indexHeading: 'Make your own',
-} as const;
+});
+
+/** A catalogue's English, worded without a page: what `TIER_LIST_STRINGS` is made from. */
+export function englishText<M extends Messages>(catalogue: TextCatalogue<M>) {
+  return (key: keyof M & string, params?: TextParams) => formatMessage(catalogue.messages[key], params, SOURCE_LANGUAGE);
+}
+
+type Say = (key: keyof typeof TIER_LIST_TEXT.messages, params?: TextParams) => string;
+
+/** The maker's words, worded by `text` (English, or the reader's language). */
+export function tierListStrings(text: Say) {
+  const kinds = (prefix: 'kinds' | 'kindNames') => Object.fromEntries(TIER_KINDS.map(kind => [kind, text(`${prefix}.${kind}`)])) as Record<TierKind, string>;
+  const games = Object.fromEntries(TIER_GAMES.map(game => [game, text(`games.${game}`)])) as Record<TierGame, string>;
+  const gameSweep = Object.fromEntries(TIER_GAMES.map(game => [game, text(`gameSweep.${game}`)])) as Record<TierGame, string>;
+  /** A row's own name where it has a label, else its place (1-based). */
+  const row = (labelled: Parameters<Say>[0], numbered: Parameters<Say>[0]) => (label: string, n: number, params: TextParams = {}) =>
+    (label.trim() ? text(labelled, { ...params, label: label.trim() }) : text(numbered, { ...params, n }));
+  const mode = (id: 'full' | 'template' | 'quiz') => ({ title: text(`shareModes.${id}.title`), body: text(`shareModes.${id}.body`) });
+  return {
+    title: text('title'),
+    eyebrow: text('eyebrow'),
+    sub: text('sub'),
+    description: text('description'),
+
+    setupHeading: text('setupHeading'),
+    gameGroup: text('gameGroup'),
+    games,
+    gameSweep,
+    rarityGroup: text('rarityGroup'),
+    rarity: (n: number) => `${n}★`,
+    rarityName: (n: number) => text('rarityName', { stars: n }),
+    kinds: kinds('kinds'),
+    kindNames: kinds('kindNames'),
+    operatorGroup: text('operatorGroup'),
+    otherGroup: text('otherGroup'),
+    names: text('names'),
+
+    boardHeading: text('boardHeading'),
+    titleLabel: text('titleLabel'),
+    titlePlaceholder: text('titlePlaceholder'),
+    saved: text('saved'),
+    rowLabel: (n: number) => text('rowLabel', { n }),
+    rowLabelPlaceholder: text('rowLabelPlaceholder'),
+    tileMarked: (name: string, verdict: string) => text('tileMarked', { name, verdict }),
+    rowItems: row('rowItemsLabelled', 'rowItems'),
+    editRow: row('editRowLabelled', 'editRow'),
+    deleteRow: row('deleteRowLabelled', 'deleteRow'),
+    addRow: text('addRow'),
+    emptyRows: text('emptyRows'),
+    emptyRowsNothing: text('emptyRowsNothing'),
+    startOver: text('startOver'),
+    startOverConfirm: text('startOverConfirm'),
+    noRows: text('noRows'),
+
+    rowDialog: text('rowDialog'),
+    rowDialogLabel: text('rowDialogLabel'),
+    rowDialogColor: text('rowDialogColor'),
+    swatch: (hex: string) => text('swatch', { hex }),
+    customColor: text('customColor'),
+    moveUp: text('moveUp'),
+    moveDown: text('moveDown'),
+    addBelow: text('addBelow'),
+    deleteThisRow: text('deleteThisRow'),
+    done: text('done'),
+
+    poolHeading: text('poolHeading'),
+    poolCount: (n: number) => text('poolCount', { items: n, n: n.toLocaleString('en-US') }),
+    searchLabel: text('searchLabel'),
+    searchPlaceholder: text('searchPlaceholder'),
+    hint: text('hint'),
+    poolEmptyFilters: text('poolEmptyFilters'),
+    poolEmptyDone: text('poolEmptyDone'),
+    poolEmptySearch: text('poolEmptySearch'),
+    dragCount: (n: number) => String(n),
+
+    zoomGroup: text('zoomGroup'),
+    zoomOut: text('zoomOut'),
+    zoomIn: text('zoomIn'),
+    zoomValue: (percent: number) => `${percent}%`,
+    zoomName: (percent: number) => text('zoomName', { percent }),
+    zoomSmallest: text('zoomSmallest'),
+    zoomLargest: text('zoomLargest'),
+
+    detachPool: text('detachPool'),
+    detachPoolHint: text('detachPoolHint'),
+    pinPool: text('pinPool'),
+    pinPoolHint: text('pinPoolHint'),
+    movePool: text('movePool'),
+
+    share: text('share'),
+    shareDialog: text('shareDialog'),
+    shareModes: { full: mode('full'), template: mode('template'), quiz: mode('quiz') },
+    copyLink: text('copyLink'),
+    copyLinkMode: (mode: string) => text('copyLinkMode', { mode }),
+    linkCopied: (mode: string) => text('linkCopied', { mode }),
+    linkCopiedLong: (mode: string) => text('linkCopiedLong', { mode }),
+    linkFailed: text('linkFailed'),
+    linkManual: text('linkManual'),
+    linkManualLabel: text('linkManualLabel'),
+    linkTooLong: text('linkTooLong'),
+    linkEmpty: text('linkEmpty'),
+    shareNote: text('shareNote'),
+    makeImage: text('makeImage'),
+    sharedNotice: { full: text('sharedNotice.full'), template: text('sharedNotice.template'), quiz: text('sharedNotice.quiz') },
+    sharedBroken: text('sharedBroken'),
+    keepShared: text('keepShared'),
+    keepSharedConfirm: text('keepSharedConfirm'),
+    backToMine: text('backToMine'),
+    notSaved: text('notSaved'),
+
+    quizCheck: text('quizCheck'),
+    quizRetry: text('quizRetry'),
+    quizNothing: text('quizNothing'),
+    quizScoreLabel: text('quizScoreLabel'),
+    quizPercent: (percent: number) => `${percent}%`,
+    quizUnchecked: '–',
+    quizDetail: (correct: number, total: number) => text('quizDetail', { correct, total }),
+    quizHint: text('quizHint'),
+    quizRight: text('quizRight'),
+    quizWrong: text('quizWrong'),
+    poolEmptyQuiz: text('poolEmptyQuiz'),
+
+    imageDialog: text('imageDialog'),
+    imagePreparing: text('imagePreparing'),
+    imageReady: (width: number, height: number) => text('imageReady', { width, height }),
+    imageMissingArt: text('imageMissingArt'),
+    imageFailed: text('imageFailed'),
+    imageCopyUnavailable: text('imageCopyUnavailable'),
+    imageCopied: text('imageCopied'),
+    imageDownloaded: text('imageDownloaded'),
+    imageDownload: text('imageDownload'),
+    imageCopy: text('imageCopy'),
+    imageRetry: text('imageRetry'),
+    imageFile: 'arkpedia-tier-list.png',
+    imageAlt: (title: string) => (title.trim() ? text('imageAltTitled', { title: title.trim() }) : text('imageAlt')),
+    imageEmptyRow: text('imageEmptyRow'),
+    imageRow: (label: string, n: number, items: string) => row('imageRowLabelled', 'imageRow')(label, n, { items: items || text('imageEmptyRow') }),
+    imageBrand: 'ARKPEDIA',
+    imageSource: 'arkpedia.net/polls/tier-list',
+
+    indexHeading: text('indexHeading'),
+  };
+}
+
+export type TierListStrings = ReturnType<typeof tierListStrings>;
+
+/** The Tier List maker's words in English. A page reads `useTierListStrings()` instead. */
+export const TIER_LIST_STRINGS: TierListStrings = tierListStrings(englishText(TIER_LIST_TEXT));

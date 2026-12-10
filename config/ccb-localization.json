@@ -1,0 +1,835 @@
+{
+  "sources": {
+    "yostar": "https://github.com/PuppiizSunniiz/ArknightsGameData_YoStar",
+    "cn": "https://github.com/Kengxxiao/ArknightsGameData"
+  },
+  "seasons": {
+    "crisis_v2_season_1_1": {
+      "ja": "作戦コード「濁燃」",
+      "ko": "파이롤리시스 작전",
+      "zh-CN": "浊燃作战"
+    },
+    "crisis_v2_season_2_1": {
+      "ja": "作戦コード「潮曦」",
+      "ko": "언더던 작전",
+      "zh-CN": "潮曦作战"
+    },
+    "crisis_v2_season_3_1": {
+      "ja": "作戦コード「浄罪」",
+      "ko": "정죄 작전",
+      "zh-CN": "净罪作战"
+    },
+    "crisis_v2_season_4_1": {
+      "ja": "作戦コード「弧光」",
+      "ko": "아크라이트 작전",
+      "zh-CN": "弧光作战"
+    },
+    "crisis_v2_season_5_1": {
+      "zh-CN": "涤墨作战"
+    }
+  },
+  "areas": {
+    "Bolívar": {
+      "ja": "ボリバル",
+      "ko": "볼리바르",
+      "zh-CN": "玻利瓦尔"
+    },
+    "Chernobog": {
+      "ja": "チェルノボーグ",
+      "ko": "체르노보그",
+      "zh-CN": "切尔诺伯格"
+    },
+    "Columbia": {
+      "ja": "クルビア",
+      "ko": "컬럼비아",
+      "zh-CN": "哥伦比亚"
+    },
+    "Iberia": {
+      "ja": "イベリア",
+      "ko": "이베리아",
+      "zh-CN": "伊比利亚"
+    },
+    "Kazdel": {
+      "ja": "カズデル",
+      "ko": "카즈델",
+      "zh-CN": "卡兹戴尔"
+    },
+    "Kjerag": {
+      "ja": "イェラグ",
+      "ko": "쉐라그",
+      "zh-CN": "谢拉格"
+    },
+    "Leithanien": {
+      "ja": "リターニア",
+      "ko": "라이타니엔",
+      "zh-CN": "莱塔尼亚"
+    },
+    "Ursus": {
+      "ja": "ウルサス",
+      "ko": "우르수스",
+      "zh-CN": "乌萨斯"
+    },
+    "Victoria": {
+      "ja": "ヴィクトリア",
+      "ko": "빅토리아",
+      "zh-CN": "维多利亚"
+    },
+    "Yan": {
+      "ja": "炎",
+      "ko": "염",
+      "zh-CN": "炎"
+    }
+  },
+  "enemies": {
+    "enemy_10058_cjfrog": {
+      "ja": "旺財",
+      "ko": "왕차이",
+      "zh-CN": "旺财"
+    },
+    "enemy_10095_crgst": {
+      "ja": "出しゃばりエキストラ",
+      "ko": "분량을 원하는 엑스트라",
+      "zh-CN": "加戏群演"
+    },
+    "enemy_10097_crshd": {
+      "ja": "後ろめたいデザイナー",
+      "ko": "불안해하는 디자이너",
+      "zh-CN": "心虚设计师"
+    },
+    "enemy_10098_crhro_2": {
+      "ja": "定められし主役",
+      "ko": "운명의 주인공",
+      "zh-CN": "命定的主角"
+    },
+    "enemy_10099_crvln_2": {
+      "ja": "定められし悪役",
+      "ko": "운명의 악역",
+      "zh-CN": "命定的反派"
+    },
+    "enemy_10100_crrol": {
+      "ja": "素早いマネキン",
+      "ko": "유연한 마네킹",
+      "zh-CN": "灵活假人"
+    },
+    "enemy_10101_crgun": {
+      "ja": "不満げなカメラマン",
+      "ko": "불만의 카메라맨",
+      "zh-CN": "不满摄影师"
+    },
+    "enemy_10102_crblt": {
+      "ja": "お蔵入りのビデオテープ",
+      "ko": "폐기된 필름",
+      "zh-CN": "报废的胶卷"
+    },
+    "enemy_1010_demon": {
+      "ja": "サルカズ大剣士",
+      "ko": "살카즈 대검사",
+      "zh-CN": "萨卡兹大剑手"
+    },
+    "enemy_10122_uacann": {
+      "ja": "ウルサス軍軽野砲",
+      "ko": "군단 경량형 화포",
+      "zh-CN": "集团军轻型火炮"
+    },
+    "enemy_10126_rkbomb_2": {
+      "ja": "変質オリジムシα",
+      "ko": "변종 원석충 α",
+      "zh-CN": "异质源石虫·α"
+    },
+    "enemy_10164_tjgxb": {
+      "ja": "操戈",
+      "ko": "조과",
+      "zh-CN": "操戈"
+    },
+    "enemy_10166_tjgdlb": {
+      "ja": "抜山",
+      "ko": "발산",
+      "zh-CN": "拔山"
+    },
+    "enemy_10167_tjgsfj_2": {
+      "ja": "挟潮・来",
+      "ko": "협조·내",
+      "zh-CN": "挟潮·来"
+    },
+    "enemy_10168_tjgly": {
+      "ja": "浪裏玄跳",
+      "ko": "낭리현조",
+      "zh-CN": "浪里玄条"
+    },
+    "enemy_10169_tjgtsz_2": {
+      "ja": "雲中墨賊・蝕",
+      "ko": "운중묵적·식",
+      "zh-CN": "云中墨贼·蚀"
+    },
+    "enemy_1038_lunmag_2": {
+      "ja": "特戦術師隊長",
+      "ko": "특수전 캐스터 리더",
+      "zh-CN": "特战术师组长"
+    },
+    "enemy_1043_zomsbr": {
+      "ja": "寄生兵",
+      "ko": "숙주 병사",
+      "zh-CN": "宿主士兵"
+    },
+    "enemy_1044_zomstr": {
+      "ja": "寄生流れ者",
+      "ko": "숙주 부랑자",
+      "zh-CN": "宿主拾荒者"
+    },
+    "enemy_1061_zomshd_2": {
+      "ja": "寄生重装隊長",
+      "ko": "숙주 중기갑병 리더",
+      "zh-CN": "宿主重装组长"
+    },
+    "enemy_1063_rageth": {
+      "ja": "狂化寄生投擲兵",
+      "ko": "폭주한 숙주 투척병",
+      "zh-CN": "狂暴宿主投掷手"
+    },
+    "enemy_1078_sotisc": {
+      "ja": "遊撃隊戦士",
+      "ko": "유격대 전사",
+      "zh-CN": "游击队战士"
+    },
+    "enemy_1079_sotisp": {
+      "ja": "遊撃隊狙撃手",
+      "ko": "유격대 저격수",
+      "zh-CN": "游击队狙击手"
+    },
+    "enemy_1080_sotidp": {
+      "ja": "遊撃隊伝令兵",
+      "ko": "유격대 전령병",
+      "zh-CN": "游击队传令兵"
+    },
+    "enemy_1080_sotidp_2": {
+      "ja": "遊撃隊伝令隊長",
+      "ko": "유격대 전령병 리더",
+      "zh-CN": "游击队传令兵组长"
+    },
+    "enemy_1081_sotisd": {
+      "ja": "遊撃隊盾兵",
+      "ko": "유격대 방패병",
+      "zh-CN": "游击队盾卫"
+    },
+    "enemy_1086_ltsodr": {
+      "ja": "リターニア反乱兵",
+      "ko": "라이타니엔 폭도",
+      "zh-CN": "莱塔尼亚叛兵"
+    },
+    "enemy_1087_ltwolf": {
+      "ja": "冬霊猟犬",
+      "ko": "윈터위습 사냥개",
+      "zh-CN": "冬灵猎犬"
+    },
+    "enemy_1089_ltlntc": {
+      "ja": "冬霊シャーマン",
+      "ko": "윈터위습 블러드위치",
+      "zh-CN": "冬灵血巫"
+    },
+    "enemy_1092_mdgint": {
+      "ja": "マドロックの巨像",
+      "ko": "머드락의 거대 석상",
+      "zh-CN": "泥岩巨像"
+    },
+    "enemy_1098_cchmpn": {
+      "ja": "ティアカウ勇士",
+      "ko": "티아카우 워리어",
+      "zh-CN": "提亚卡乌勇士"
+    },
+    "enemy_1116_liprr": {
+      "ja": "一般囚人",
+      "ko": "평범한 죄수",
+      "zh-CN": "普通囚犯"
+    },
+    "enemy_1117_liiprr": {
+      "ja": "射手囚人",
+      "ko": "아발리스트 죄수",
+      "zh-CN": "射手囚犯"
+    },
+    "enemy_1118_lidbox": {
+      "ja": "拳闘士囚人",
+      "ko": "복서 죄수",
+      "zh-CN": "拳手囚犯"
+    },
+    "enemy_1119_vofsd": {
+      "ja": "巨漢囚人",
+      "ko": "건장한 죄수",
+      "zh-CN": "强壮囚犯"
+    },
+    "enemy_1120_vofwiz": {
+      "ja": "術師囚人",
+      "ko": "캐스터 죄수",
+      "zh-CN": "术师囚犯"
+    },
+    "enemy_1121_lifbos": {
+      "ja": "凶悪犯",
+      "ko": "중범죄수",
+      "zh-CN": "重犯"
+    },
+    "enemy_1147_dshond": {
+      "ja": "殻海のランナー",
+      "ko": "해안의 폭주자",
+      "zh-CN": "壳海狂奔者"
+    },
+    "enemy_1172_dugago": {
+      "ja": "墓守の石像",
+      "ko": "무덤지기 석상",
+      "zh-CN": "守墓石像"
+    },
+    "enemy_1174_duholy": {
+      "ja": "ダブリンヘタイロイ衛兵",
+      "ko": "더블린 헤타이로이 위병대",
+      "zh-CN": "深池伙友卫队"
+    },
+    "enemy_1175_dushdo": {
+      "ja": "ダブリンヘタイロイ影刃",
+      "ko": "더블린 헤타이로이 그림자 칼날",
+      "zh-CN": "深池伙友影刃"
+    },
+    "enemy_1176_dusocr": {
+      "ja": "ダブリン喚起術師",
+      "ko": "더블린 강신 캐스터",
+      "zh-CN": "深池塑能术师"
+    },
+    "enemy_1182_flasrt_2": {
+      "ja": "無冑盟第三小隊長",
+      "ko": "아머레스 유니온 제3소대 리더",
+      "zh-CN": "无胄盟第三小队组长"
+    },
+    "enemy_1191_krgrg_2": {
+      "ja": "氷原の護法隊長",
+      "ko": "빙원 가디언",
+      "zh-CN": "冰原御法者"
+    },
+    "enemy_1230_dsbudr": {
+      "ja": "深溟のファウンダー",
+      "ko": "심해의 정초자",
+      "zh-CN": "深溟奠基者"
+    },
+    "enemy_1231_dsrunr": {
+      "ja": "深溟のプレデター",
+      "ko": "심해의 포식자",
+      "zh-CN": "深溟猎食者"
+    },
+    "enemy_1232_dssalr": {
+      "ja": "深溟のスプレッダー",
+      "ko": "심해의 인도자",
+      "zh-CN": "深溟引痕者"
+    },
+    "enemy_1233_dsshtr": {
+      "ja": "深溟のスピュワー",
+      "ko": "심해의 분출자",
+      "zh-CN": "深溟喷溅者"
+    },
+    "enemy_1234_dsubrl": {
+      "ja": "深溟のミキサー",
+      "ko": "심해의 소용자",
+      "zh-CN": "深溟巢涌者"
+    },
+    "enemy_1235_dsbskr": {
+      "ja": "深溟のリーフブレイカー",
+      "ko": "심해의 열초자",
+      "zh-CN": "深溟裂礁者"
+    },
+    "enemy_1238_ltmob": {
+      "ja": "「街の遊び人」",
+      "ko": "'길거리 한량'",
+      "zh-CN": "“街头闲汉”"
+    },
+    "enemy_1239_ltbow": {
+      "ja": "「街の芸人」",
+      "ko": "'길거리 공연가'",
+      "zh-CN": "“街头卖艺者”"
+    },
+    "enemy_1240_ltgint": {
+      "ja": "量産型巨像",
+      "ko": "양산형 거대 석상",
+      "zh-CN": "量产巨像"
+    },
+    "enemy_1241_ltmage": {
+      "ja": "高塔の術師",
+      "ko": "고탑 캐스터",
+      "zh-CN": "高塔术师"
+    },
+    "enemy_1243_ltswar": {
+      "ja": "残党のサックス奏者",
+      "ko": "잔당 색소포니스트",
+      "zh-CN": "残党萨克斯手"
+    },
+    "enemy_1246_aslime": {
+      "ja": "ドブオリジムシ",
+      "ko": "검은 원석충",
+      "zh-CN": "黑水源石虫"
+    },
+    "enemy_1247_ltgtld": {
+      "ja": "ゲルトルーデ",
+      "ko": "미스 게르트루트",
+      "zh-CN": "格特鲁德女士"
+    },
+    "enemy_1249_lysdb": {
+      "ja": "ライン生命警備課職員",
+      "ko": "라인 랩 방위과 직원",
+      "zh-CN": "莱茵生命防卫科成员"
+    },
+    "enemy_1250_lyengs": {
+      "ja": "ライン生命エンジニア",
+      "ko": "라인 랩 엔지니어링과 직원",
+      "zh-CN": "莱茵生命工程科成员"
+    },
+    "enemy_1250_lyengs_2": {
+      "ja": "ライン生命上級エンジニア",
+      "ko": "라인 랩 엔지니어링과 엘리트",
+      "zh-CN": "莱茵生命高级工程科成员"
+    },
+    "enemy_1251_lysyta": {
+      "ja": "Dor-1号失敗作",
+      "ko": "Dor-1호 실패작",
+      "zh-CN": "Dor-1号失败品"
+    },
+    "enemy_1253_lysytc": {
+      "ja": "Dor-3号改造体",
+      "ko": "Dor-3호 개량형",
+      "zh-CN": "Dor-3号改造体"
+    },
+    "enemy_1255_lybgpa": {
+      "ja": "R-31大型パワードスーツ",
+      "ko": "R-31 중형 기동 장갑",
+      "zh-CN": "R-31重型动力装甲"
+    },
+    "enemy_1256_lyacpa": {
+      "ja": "R-11突撃型パワードスーツ",
+      "ko": "R-11 돌격 기동 장갑",
+      "zh-CN": "R-11突击动力装甲"
+    },
+    "enemy_1257_lydrty": {
+      "ja": "Dorothy",
+      "ko": "도로시",
+      "zh-CN": "多萝西"
+    },
+    "enemy_1269_nhfly": {
+      "ja": "枯朽の種",
+      "ko": "메마른 씨앗",
+      "zh-CN": "枯朽之种"
+    },
+    "enemy_1271_nhkodo": {
+      "ja": "枯朽サルカズ吸収者",
+      "ko": "살카즈 부패의 포식자",
+      "zh-CN": "萨卡兹枯朽吞噬者"
+    },
+    "enemy_1286_dumcy": {
+      "ja": "特殊行動隊兵士",
+      "ko": "특별 작전팀 병사",
+      "zh-CN": "特别行动队士兵"
+    },
+    "enemy_1286_dumcy_2": {
+      "ja": "特殊行動隊隊長",
+      "ko": "특별 작전팀 팀장",
+      "zh-CN": "特别行动队队长"
+    },
+    "enemy_1287_ducrb": {
+      "ja": "沼地の鉗獣",
+      "ko": "늪지대 글룸핀서",
+      "zh-CN": "沼泽钳兽"
+    },
+    "enemy_1288_duskls": {
+      "ja": "ダブリン追炎戦士",
+      "ko": "더블린 불꽃 전사",
+      "zh-CN": "深池逐火战士"
+    },
+    "enemy_1291_dusrch_2": {
+      "ja": "沼地の装甲偵察車",
+      "ko": "중형 늪지대 탐조 차량",
+      "zh-CN": "重型沼泽探照车"
+    },
+    "enemy_1292_duskld": {
+      "ja": "ダブリン追炎従兵",
+      "ko": "더블린 불꽃 가디언",
+      "zh-CN": "深池逐火护卫"
+    },
+    "enemy_1293_duswrd": {
+      "ja": "ダブリン親衛隊隊員",
+      "ko": "더블린 호위대 대원",
+      "zh-CN": "深池护卫队成员"
+    },
+    "enemy_1295_ymph_2": {
+      "ja": "怒れる諦獣",
+      "ko": "분노한 디서우",
+      "zh-CN": "躁怒谛兽"
+    },
+    "enemy_1296_ymknif_2": {
+      "ja": "山海衆遊撃隊",
+      "ko": "산해중 잔병",
+      "zh-CN": "山海众游勇"
+    },
+    "enemy_1298_ymmonk_2": {
+      "ja": "山海衆連陣守護者",
+      "ko": "산해중 무법자",
+      "zh-CN": "山海众连阵者"
+    },
+    "enemy_1299_ymkilr_2": {
+      "ja": "山海衆密使",
+      "ko": "산해중 밀사",
+      "zh-CN": "山海众秘使"
+    },
+    "enemy_1300_ymmir_2": {
+      "ja": "山海衆怪術師",
+      "ko": "산해중 주술사",
+      "zh-CN": "山海众司魅人"
+    },
+    "enemy_1321_wdarft": {
+      "ja": "枯朽凝集使徒",
+      "ko": "문드러진 응집 사도",
+      "zh-CN": "枯朽萃聚使徒"
+    },
+    "enemy_1325_cbgpro": {
+      "ja": "軍用猟犬",
+      "ko": "군용 사냥개",
+      "zh-CN": "军用猎狗"
+    },
+    "enemy_1326_cbagen": {
+      "ja": "トリマウンツ都市防衛軍兵士",
+      "ko": "트리마운츠 방위군",
+      "zh-CN": "特里蒙城防军"
+    },
+    "enemy_1328_cbjedi": {
+      "ja": "アーク鋒衛",
+      "ko": "아크라이트 레인저",
+      "zh-CN": "弧光锋卫"
+    },
+    "enemy_1328_cbjedi_2": {
+      "ja": "アーク鋒衛隊長",
+      "ko": "아크라이트 레인저 리더",
+      "zh-CN": "弧光锋卫长"
+    },
+    "enemy_1329_cbshld": {
+      "ja": "アーク鏡衛",
+      "ko": "아크라이트 가디언",
+      "zh-CN": "弧光镜卫"
+    },
+    "enemy_1330_cbrush": {
+      "ja": "「トラブルメーカー」量産型",
+      "ko": "'트러블메이커' 양산형",
+      "zh-CN": "“肇事者”量产型"
+    },
+    "enemy_1331_cbsisy": {
+      "ja": "「クロスロード」量産型",
+      "ko": "'교차로' 양산형",
+      "zh-CN": "“十字路口”量产型"
+    },
+    "enemy_1332_cbterm": {
+      "ja": "「トラフィックタワー」量産型",
+      "ko": "'교통 부스' 양산형",
+      "zh-CN": "“交通亭”量产型"
+    },
+    "enemy_1333_cbbgen": {
+      "ja": "「交通巡査」",
+      "ko": "'교통경찰'",
+      "zh-CN": "“交通警察”"
+    },
+    "enemy_1334_ristar": {
+      "ja": "「惑星の破片」",
+      "ko": "행성 파편",
+      "zh-CN": "行星碎屑"
+    },
+    "enemy_1337_bhrknf": {
+      "ja": "荒野の盗賊",
+      "ko": "황야의 강도",
+      "zh-CN": "荒原窃盗者"
+    },
+    "enemy_1360_dfello": {
+      "ja": "新生の血裔",
+      "ko": "신생 혈족",
+      "zh-CN": "新生血裔"
+    },
+    "enemy_1363_spnshd": {
+      "ja": "サルカズ骨骸衛士",
+      "ko": "살카즈 본가드",
+      "zh-CN": "萨卡兹骸骨卫士"
+    },
+    "enemy_1364_spnaxe": {
+      "ja": "サルカズ骨骸拷問者",
+      "ko": "살카즈 본가드 처형관",
+      "zh-CN": "萨卡兹骸骨鞭笞者"
+    },
+    "enemy_1365_spnwiz": {
+      "ja": "サルカズ骨骸流浪術師",
+      "ko": "살카즈 본가드 방랑 캐스터",
+      "zh-CN": "萨卡兹骸骨漂泊术师"
+    },
+    "enemy_1367_dseed": {
+      "ja": "血珀",
+      "ko": "블러드 앰버",
+      "zh-CN": "血珀"
+    },
+    "enemy_1368_spilot": {
+      "ja": "指揮官ウルスラ",
+      "ko": "지휘관 울술라",
+      "zh-CN": "指挥官厄尔苏拉"
+    },
+    "enemy_1369_bmbcar1": {
+      "ja": "対巫術軌道式爆弾",
+      "ko": "대주술 위상 폭탄",
+      "zh-CN": "反巫术变位炸弹"
+    },
+    "enemy_1410_mmelee": {
+      "ja": "「ジェットブーツ」傭兵",
+      "ko": "'플라잉 슈즈' 용병",
+      "zh-CN": "“飞鞋党”佣兵"
+    },
+    "enemy_1413_mmstck_2": {
+      "ja": "賞金稼ぎ「大騎士」",
+      "ko": "바운티 헌터 '대기사'",
+      "zh-CN": "赏金猎人“大骑士”"
+    },
+    "enemy_1415_mmkabi_2": {
+      "ja": "温厚な武装大駄獣",
+      "ko": "온순한 무장 대형 버든비스트",
+      "zh-CN": "温顺的武装大驮兽"
+    },
+    "enemy_1417_mmdudu": {
+      "ja": "フリー傭兵「ベース」",
+      "ko": "자유 용병 '베이스'",
+      "zh-CN": "自由佣兵“贝斯”"
+    },
+    "enemy_1422_lrsldr": {
+      "ja": "枯朽サルカズ先鋒",
+      "ko": "살카즈 부패의 선봉",
+      "zh-CN": "萨卡兹枯朽前锋"
+    },
+    "enemy_1423_lrfkkt": {
+      "ja": "枯朽サルカズ宿衛",
+      "ko": "살카즈 부패의 호위병",
+      "zh-CN": "萨卡兹枯朽宿卫"
+    },
+    "enemy_1424_lrboom": {
+      "ja": "悪塵オリジムシ",
+      "ko": "악성 분진 원석충",
+      "zh-CN": "恶尘源石虫"
+    },
+    "enemy_1425_lrcmra": {
+      "ja": "大罪のキメラ",
+      "ko": "죄악의 키메라",
+      "zh-CN": "孽罪奇美拉"
+    },
+    "enemy_1426_lrthef": {
+      "ja": "サルカズ祭壇守護者",
+      "ko": "살카즈 제단 수호자",
+      "zh-CN": "萨卡兹祭坛看护者"
+    },
+    "enemy_1427_lrnazg": {
+      "ja": "「霊骸布」",
+      "ko": "'영장'",
+      "zh-CN": "“灵幛”"
+    },
+    "enemy_1428_lrsoul": {
+      "ja": "ソウルボルテックス",
+      "ko": "영혼의 소용돌이",
+      "zh-CN": "魂灵涡流"
+    },
+    "enemy_1429_lrwzrd": {
+      "ja": "集束せし魂の残滓",
+      "ko": "응집된 영혼의 잔해",
+      "zh-CN": "聚焦魂灵残迹"
+    },
+    "enemy_1430_lrrook": {
+      "ja": "慚愧せし魂の聖杯",
+      "ko": "후회하는 영혼의 성배",
+      "zh-CN": "愧悔魂灵圣杯"
+    },
+    "enemy_1511_mdrock": {
+      "ja": "Mudrock",
+      "ko": "머드락",
+      "zh-CN": "泥岩"
+    },
+    "enemy_1516_jakill": {
+      "ja": "ジェッセルトン・ウィリアムズ",
+      "ko": "제셀톤 윌리엄스",
+      "zh-CN": "杰斯顿·威廉姆斯"
+    },
+    "enemy_1571_mirbst": {
+      "ja": "狂乱の変質裂獣",
+      "ko": "광란의 변종 맹글러비스트",
+      "zh-CN": "狂躁异质裂兽"
+    },
+    "enemy_3010_mcreep": {
+      "ja": "坑夫遊撃隊員",
+      "ko": "광부 유격대",
+      "zh-CN": "矿工游击队"
+    },
+    "enemy_3012_tjgcb": {
+      "ja": "餉事",
+      "ko": "향사",
+      "zh-CN": "饷事"
+    }
+  },
+  "contracts": {
+    "buff_outset": "Bomb Loading Point interval and DP cost to generate Anti-Witchcraft Repositionable Bombs are halved",
+    "char_deploy_bleed_1": "Vanguard operators lose 100 HP per second for 10s after deployment",
+    "char_deploy_losthp": "Guard operators lose 150 HP per second for 10s after deployment",
+    "char_deploy_stun": "Defender operators are Stunned for 10s after deployment",
+    "char_deploy_stun_1": "Defender operators are Stunned for 10s after deployment",
+    "char_magicdamage_3": "All allied units take +50% Arts damage",
+    "char_sp_reduce_1": "Allied Operators deployed on character tiles have natural SP recovery -50%",
+    "char_tile_bing_1": "Additional 'Soldier' characters appear on character tiles at the start of battle",
+    "char_tile_summon_1": "When Matters of Money enters a Protection Objective, immediately summons a Ribbon in the Waves",
+    "creep_1": "Allied units on Nethersea Brand take 120 Arts damage and 20 Nervous Impairment per second",
+    "creep_2": "Only allied units with block count >= 3 can stop Nethersea Brand from spreading",
+    "creep_3": "Initial Nethersea Brand is present on the lower part of the map",
+    "creep_4": "Initial Nethersea Brand is present on the upper part of the map",
+    "creep_5": "Enemies on Nethersea Brand: DEF +600, ASPD +50",
+    "creep_6": "Allied units on Nethersea Brand receive 50% less healing from other units",
+    "creep_7": "Allied units on Nethersea Brand: ASPD -50",
+    "crgst_extra": "Additional Zealous Extras appear",
+    "crgun_moregun": "Unhappy Cameraman: ASPD +100, and Film Roll count increased to 15",
+    "crhro_extra": "Additional Destined Heroes appear",
+    "crprop_extra": "3 additional Lighting Props appear on the battlefield",
+    "crrol_tal_2": "Nimble Mannequin no longer receives Fragile or HP drain inside the Filming Area",
+    "crshd_ep": "Uneasy Designer: frontal Physical and Arts damage reduction increased to 100%, Nervous Impairment dealt when blocked increased to 60% ATK",
+    "daily_stun_1": "Rubbing Stuns all Operators on character tiles for 10s",
+    "dsbskr_3": "Nethersea Reefbreaker starts with 15 buff stacks, movement speed +100%, and immunity to Slow, Sleep, and Bind",
+    "dsbskr_4": "Nethersea Reefbreaker enters the battlefield earlier, with RES +50 and expanded attack range",
+    "dsbskr_5": "Nethersea Reefbreaker gains Status Resistance while on Nethersea Brand",
+    "dsbskr_7": "For each Operator on Nethersea Brand, Nethersea Reefbreaker takes 15% less Physical and Arts damage",
+    "dsbskr_start": "Additional Nethersea Reefbreakers appear on the map",
+    "dsbudr_start1": "Nethersea Founder is initially present on the upper part of the map",
+    "dsbudr_start2": "Nethersea Founder is initially present on the lower part of the map",
+    "dssalr_4": "Nethersea Brandguider trait changed: below 90% HP, generates Nethersea Brand on tiles passed, DEF +300%, and requires +2 block count",
+    "dssalr_start": "More Nethersea Brandguiders are initially present on the map",
+    "dsshtr_start": "Additional Nethersea Spewers appear on the map",
+    "dsubrl_start": "Nethersea Swarmcaller is initially present on the field, with HP increased to 160% and DEF +400",
+    "dugago_buff1": "Additional Tombkeeper Grotesques are initially present on the field, with ATK +20%, RES +10, and DEF +200",
+    "dugago_buff2": "Additional Tombkeeper Grotesques are initially present on the field, with ATK +30%, RES +20, and DEF +400",
+    "duholy_attack_speed1": "Dublinn Companion Guard's active field reduces nearby allies' ASPD by an additional 30",
+    "duholy_attack_speed2": "Dublinn Companion Guard's active field reduces nearby allies' ASPD by an additional 50",
+    "duskld_aura1": "Dublinn Flamechaser Guard deals +30% Burn damage near burning Reed Marshes",
+    "duskld_aura2": "Dublinn Flamechaser Guard deals +50% Burn damage near burning Reed Marshes",
+    "duskls_tal1": "Dublinn Flamechaser Soldier: HP increased to 160%; All enemies: ASPD +50; Resentful Ember requires 10 hits to defeat",
+    "dusrch_left_1": "Additional Dublinn Evocators appear on the left side of the map",
+    "dusrch_right_2": "Dublinn Evocators are initially present on the right side of the map",
+    "dusrch_start": "Heavy Swamp Rover begins appearing on the map",
+    "enemy_adduaghst_1": "4 additional Army Infiltrators appear on the battlefield",
+    "enemy_adduaghst_2": "12 additional Army Infiltrators appear on the battlefield",
+    "enemy_adduasnip": "2 additional Army Mobile Crossbowmen appear on the battlefield",
+    "enemy_block_damage": "After being blocked for 5s, enemies lose 8% of their Max HP per second",
+    "enemy_jakill_1": "Jesselton Williams: Max HP +230%, ATK +110%; RES +20 in Warden form; 'Armor Piercing' ignores 80% DEF in Assassin form",
+    "enemy_lidbox_2": "Pugilist Prisoner: Max HP +80%, DEF +160, RES +35; no longer loses ASPD while imprisoned",
+    "enemy_lifbos_liberty_1": "Recidivist: additional ATK +25% when freed",
+    "enemy_lifbos_liberty_2": "Recidivist: additional ATK +50% when freed",
+    "enemy_spilot_1": "1 Commander Ulšulah appears on the battlefield",
+    "enemy_spnaxe_2": "Sarkaz Boneguard Flayer: HP +75%, deals increased ranged attack damage",
+    "enemy_spnaxe_3": "Sarkaz Boneguard Flayer: ATK +40%, expanded ability range",
+    "enemy_spnshd_1": "2 additional Sarkaz Boneguards appear on the battlefield, and all Sarkaz Boneguards gain Max HP +200% (stacks)",
+    "enemy_spnwiz_1": "2 additional Sarkaz Boneguard Fluxcasters appear on the battlefield",
+    "enemy_spnwiz_2": "3 additional Sarkaz Boneguard Fluxcasters appear on the battlefield",
+    "enemy_vofwiz_tal_1": "Caster Prisoner: enemy ASPD aura bonus doubled",
+    "extra_stone": "3 additional Destructible Rocks are generated on the field",
+    "flasrt_talent_1": "Armorless Union Third Squad Leader: Corrosion damage from attacks +200%",
+    "frog_coin_1": "Wealth: DEF +80%, starts with 2 bronze coins",
+    "frog_hidden_1": "Wealth begins appearing in battle, with coin-spitting attack range increased to 1.5x",
+    "frog_hp_1": "Wealth: Max HP +100%, ranged attacks hit 2 targets simultaneously",
+    "global_canoe1": "Fewer Special Water Platforms are initially present on the field",
+    "global_forbidloc_1": "4 tiles on the right side of the battlefield cannot be deployed on, and additional Dor-3 Bionics appear",
+    "global_forbidloc_2": "7 tiles on the left side of the battlefield cannot be deployed on, and additional Dor-3 Bionics appear",
+    "global_trap_friendtower_1": "Moves the allied Gramophone to the left side of the map and turns it neutral",
+    "global_trap_friendtower_2": "Moves the allied Gramophone to the center of the map and turns it neutral",
+    "global_trap_friendtower_3": "Moves the allied Gramophone to the right side of the map and turns it neutral",
+    "global_trap_newtower_1": "1 additional Gramophone appears on the lower right of the map",
+    "global_trap_tower_1": "1 Gramophone on the right side of the map changes its initial faction",
+    "global_trap_tower_2": "1 Gramophone on the right side of the map changes its initial faction",
+    "global_trap_tower_3": "2 Gramophones on the lower part of the map change their initial faction",
+    "gx_cbshld_1": "Arc Screenguard: DEF and RES reduction per hit taken -50%",
+    "gx_cbsisy_6": "'Crossroads' Production Model is initially present on the upper side of the map",
+    "gx_cbsisy_7": "'Crossroads' Production Model is initially present on the lower side of the map",
+    "gx_cbterm_1": "2 'Traffic Tower' Production Models are initially present on the map",
+    "gx_cbterm_2": "'Traffic Tower' Production Model: DEF and RES can be reduced up to 70 times",
+    "gx_cbterm_3": "'Traffic Tower' Production Model: self-destruct damage +50%",
+    "gx_lyengs_1": "2 Rhine Engineering Senior Members are initially present on the map",
+    "gx_ristar_1": "Planetary Debris: hits required to move +10",
+    "gx_ristar_2": "Gravity-Sensing Mechanisms can only be held down by Operators with block count >= 3",
+    "krgrg_tal_1": "Icefield Arts Guard: HP lost while moving out of balance increased to 12x",
+    "krgrg_tal_2": "Icefield Arts Guard: Arts damage dealt to surrounding units upon defeat increased to 6x",
+    "less_spawnp": "Concealed Mine Tunnel count reduced by 1",
+    "level_hidden_bgarmn_1": "Additional inactive R-Series Power Armors are initially present on the battlefield",
+    "level_hidden_duswrd": "Dublinn Spec Ops appear on the battlefield",
+    "level_hidden_jw": "Jesselton Williams and additional Ordinary Prisoners appear on the battlefield",
+    "level_hidden_ltgtld": "1 Dame Gertrude appears on the battlefield",
+    "level_hidden_prison": "Imprisonment Devices appear on the battlefield",
+    "level_hidden_sotisd_1": "Additional Guerrilla Shieldguards are initially present on the field",
+    "level_hidden_ymkilr_1": "Additional Shanhaizhong Secret-Keepers appear",
+    "level_hidden_ymknif_1": "4 Shanhaizhong Vigilantes are initially present on the field",
+    "lrcmra_1": "Profane Chimera requires 2 block count, and Originium Pollution Zones it generates after entering a Storm or Pollution Zone deal +200 damage",
+    "lrcmra_4": "Profane Chimera: ATK +120%, and additional ATK +600 after being affected by an Originium Pollution Zone or Active Originium Storm (stacks)",
+    "lrcmra_start": "Profane Chimera is initially present on the upper side of the map",
+    "lrcmra_start_2": "The Profane Chimera initially present on the upper side of the map has a greatly shortened standby duration",
+    "lrmm_1": "More Originium Pollution Zones appear on the map, and Active Originium Storm spawns on the right side",
+    "lrmm_2": "More Originium Pollution Zones appear on the map, and Active Originium Storm spawns on the upper side",
+    "lrmm_3": "Additional Originium Pollution Zones appear on the map",
+    "lrmm_6": "Active Originium Storm: initial damage becomes 100, max damage becomes 625, damage per level becomes 75, and initial radius +50%",
+    "lrmm_7": "Allied units in Active Originium Storms and Originium Pollution Zones: natural SP recovery rate -40% (stacks)",
+    "lrmm_8": "Enemies in Active Originium Storms and Originium Pollution Zones: ATK increased to 250%, DEF increased to 200%",
+    "lrrook_start_1": "Chalice of Regret is initially present on the left side of the map",
+    "lrrook_start_2": "Chalice of Regret is initially present on the right side of the map",
+    "lrwzrd_4": "Focused Soul Remnant starts with 3 Soul Maelstroms",
+    "lrwzrd_start": "Focused Soul Remnant is initially present on the right side of the map, and additional Soul Maelstroms appear",
+    "ltbow_atktimes_1": "'Street Performer' deals 2 additional hits when attacking units outside Refactored Beams",
+    "ltmage_atk_1": "Spire Caster deals +100% splash damage when attacking targets outside Refactored Beams",
+    "lunmag_1": "Spec Ops Caster Leader is initially present on the field, with HP increased to 160% and expanded attack range",
+    "ly_bookimmune_1": "Ribbon in the Waves: ATK +100% and immune to Book Knife effects",
+    "ly_hidden_1": "Additional Ribbon in the Waves appear in battle",
+    "lyacpa_tal1": "R-11 Assault Power Armor: attack targets +1",
+    "lydrty_hard1": "Dorothy spawns at a different position, with HP increased to 200%, ATK to 150%, and movement speed to 150%",
+    "lydrty_skill1": "Dorothy's Deploy Trap skill: Stun duration increased to 200%, damage increased to 200%",
+    "lyengs_skill1": "Rhine Engineering Member's Repair skill: cooldown -50%, healing to inactive R-Series Power Armor increased to 200%",
+    "lyfrog_hplife_1": "Wealth and Ribbon in the Waves: Max HP +150%, Life Point loss +1, gain Status Resistance, and require +1 block count",
+    "magiccircuit_env_1": "Waste Energy Interference reduces natural SP recovery rate to 0",
+    "magiccircuit_env_2": "Refactored Beam grants Operators natural SP recovery +1.3/s",
+    "map_tile_fire": "Heat Pump Passage damage +1000",
+    "map_tile_mire": "ASPD and movement speed reduction on swamp tiles increased by 100%",
+    "map_tile_reed_damage": "Burning Reed Marshes deal +200% Arts damage",
+    "map_tile_reed_fire": "All Reed Marshes start ignited at the beginning of battle",
+    "map_tile_reed1": "A Reed Marsh tile on the right side of the map starts ignited, and burning tile damage +100%",
+    "mdgint_extra_1": "1 additional Mudrock Colossus appears",
+    "mdrock_shift_1": "Mudrock appears earlier",
+    "mirbst_crazytime": "Rampaging Abnormal Manglerbeast: Phase 1 frenzy duration +200%",
+    "mirbst_escape": "Rampaging Abnormal Manglerbeast: retains a higher HP percentage on its first escape",
+    "mmkabi_tal_1": "Greater Armored Burdenbeast: tumble damage increased to 24x ATK",
+    "mmstck_repalce": "Some 'Flying Boots' Mercenaries are replaced with Bounty Hunter 'Grand Knight'",
+    "npcsld_atk_1": "Whenever attacked, Shieldguard deals Physical damage equal to 60% of its ATK to the attacker",
+    "npcsld_def_1": "Shieldguard: DEF +1000",
+    "npcsld_enable_1": "Shieldguards no longer appear on the upper part of the map",
+    "npcsld_enable_2": "Shieldguards no longer appear on the lower part of the map",
+    "npcsld_hp_1": "Shieldguard: Max HP +100%",
+    "npcsld_rec_1": "Shieldguard recovers 100 HP per second",
+    "reedf_duskls": "Special Forces Soldiers in the Reed Marshes on the right side of the map become Dublinn Flamechaser Soldiers",
+    "reedf_skill_1": "Operators deployed in Reed Marshes have natural SP recovery rate -50%",
+    "reedf_skill_2": "Operators deployed in Reed Marshes have natural SP recovery rate -90%",
+    "rkbomb_bigbomb": "Abnormal Originium Slug α: Arts damage dealt when attacked +200%",
+    "rkbomb_unlimited": "16 additional Abnormal Originium Slug α appear on the battlefield",
+    "shooting_area_big": "Camera's Filming Area width increased to 5 tiles",
+    "shooting_area_buff": "Enemies inside the Filming Area have movement speed -60%",
+    "shooting_area_debuff": "Enemies outside the Filming Area take -50% Physical and Arts damage",
+    "shooting_area_small": "Camera's Filming Area width reduced to 1 tile",
+    "snip_replace": "Army Mobile Crossbowmen are replaced with Army Light Artillery",
+    "sotidp_tal_1": "Guerrilla Herald Leader: global enemy ATK buff while on the field increased to +50%",
+    "sotidp_tal_2": "Guerrilla Herald Leader: global enemy DEF buff while on the field increased to +500",
+    "sotidp_tal1": "Guerrilla Herald: global enemy ATK buff while on the field increased to +50%",
+    "sotidp_tal2": "Guerrilla Herald: global enemy DEF buff while on the field increased to +500",
+    "tjgdlb_hidden_1": "Additional Uproot Mountains appear in battle",
+    "tjgdlb_tankreduce_1": "Uproot Mountain: DEF +50%, RES +25, and damage taken from Rubbing reduced to 20%",
+    "tjgsd_retreat_1": "Deploying Book Knife forcibly retreats all allied Operators on the 4 adjacent tiles",
+    "tjgxb_cnt_1": "Wield Arms spawned by 'Soldier' character tiles +1",
+    "trap_ballis_1": "1 additional Ballista appears on the lower right of the battlefield, and all Ballistas gain ATK +25% (stacks)",
+    "trap_ballis_2": "1 additional Ballista appears on the middle right of the battlefield, and all Ballistas gain ATK +25% (stacks)",
+    "trap_ballis_3": "1 additional Ballista appears on the upper right of the battlefield, and all Ballistas gain ATK +25% (stacks)",
+    "trap_bgarmn_1": "Inactive R-Series Power Armor: HP increased to 200%, DEF +1000, and Taunt level +1",
+    "trap_bonore_1": "1 additional Blood-Calling Altar appears on the battlefield",
+    "trap_wpnsts_1": "'Ice Cream Machine': Taunt level increased to 1",
+    "tsz_aftersteal_1": "Thief in the Clouds - Erode: ATK +150% and increased attack range after successfully stealing a book",
+    "tsz_aftersteal_2": "Thief in the Clouds - Erode: ATK +120% after successfully stealing a book",
+    "tsz_hidden_1": "3 Thief in the Clouds - Erodes are initially present on the map",
+    "tsz_hidden_2": "Additional Thief in the Clouds - Erodes appear in battle",
+    "wdarft_start": "Withering Collector Disciple begins appearing on the map",
+    "ymkilr_skill_1": "Shanhaizhong Secret-Keeper: skill damage +100%",
+    "ymmir_skill_1": "Shanhaizhong Oracle: skill cooldown and charge time -60%"
+  }
+}

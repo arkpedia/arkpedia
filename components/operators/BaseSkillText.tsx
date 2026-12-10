@@ -30,7 +30,31 @@ export default function BaseSkillText({ text, keywords }: { text: string | null 
   return <>{nodes}</>;
 }
 
-function KeywordTip({ keyword }: { keyword: BaseSkillKeyword }) {
+/**
+ * Text whose keywords the game linked itself (a client's record text): each link at its own
+ * place, explained in the text's language. The first link of a term carries the explanation,
+ * as above.
+ */
+export function LinkedText({ text, links, lang }: { text: string; links: readonly { start: number; length: number; keyword: Omit<BaseSkillKeyword, 'text'> }[]; lang: string }) {
+  const nodes: ReactNode[] = [];
+  const used = new Set<string>();
+  let at = 0;
+  links.forEach((link, index) => {
+    if (link.start < at) return;
+    if (link.start > at) nodes.push(<Fragment key={`t${index}`}>{highlightStats(text.slice(at, link.start))}</Fragment>);
+    const words = text.slice(link.start, link.start + link.length);
+    if (used.has(link.keyword.term)) nodes.push(<Fragment key={index}>{highlightStats(words)}</Fragment>);
+    else {
+      used.add(link.keyword.term);
+      nodes.push(<KeywordTip key={index} keyword={{ ...link.keyword, text: words }} lang={lang} />);
+    }
+    at = link.start + link.length;
+  });
+  if (at < text.length) nodes.push(<Fragment key="end">{highlightStats(text.slice(at))}</Fragment>);
+  return <>{nodes}</>;
+}
+
+function KeywordTip({ keyword, lang }: { keyword: BaseSkillKeyword; lang?: string }) {
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(300);
   const id = useId();
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,7 +74,8 @@ function KeywordTip({ keyword }: { keyword: BaseSkillKeyword }) {
       {keyword.text}
     </button>
     {open && typeof document !== 'undefined' && createPortal(
-      <div id={id} ref={menuRef} role="tooltip" onPointerEnter={keepOpen} onPointerLeave={leave} className="base-skill-keyword-tip" style={menuStyle}>
+      // The tip is drawn outside the paragraph, so it says its language itself.
+      <div id={id} ref={menuRef} role="tooltip" lang={lang} onPointerEnter={keepOpen} onPointerLeave={leave} className="base-skill-keyword-tip" style={menuStyle}>
         <b>{keyword.name}</b>
         {lines.map((line, index) => <p key={index}>{line}</p>)}
       </div>, buttonRef.current?.closest('dialog') ?? document.body)}

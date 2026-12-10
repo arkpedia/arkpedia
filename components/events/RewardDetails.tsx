@@ -11,6 +11,9 @@ import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { VIDEOS_COMING_SOON } from '@/lib/selectors/videosComingSoon';
 import { ticketDisplayName } from '@/lib/selectors/ticketDisplayName';
 import { combinedRecommendation, pointLabel, rankByRecommendation, type Recommendation } from '@/lib/selectors/scoring';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { EVENT_TEXT } from './strings';
 
 export interface ResolvedTicket extends Omit<TicketDetails, 'operators'> {
   /** howToUseVideoId: Kukkikaze's How to Use video, set by the selector guide only (lib/selectors/howToUse.ts). */
@@ -26,6 +29,9 @@ const Details = createContext<{ tickets: Record<string, ResolvedTicket>; open: (
 /** One native modal handles packs and their tickets. Browser focus containment, Escape,
  * scroll locking and restoring the original card keep both desktop and phone usable. */
 export function RewardDetailsProvider({ tickets, children, recommendations, recommendationNote, recommendationSettings, onPreviewOpenChange }: { tickets: Record<string, ResolvedTicket>; children: ReactNode; recommendations?: Record<string, Recommendation>; recommendationNote?: string; recommendationSettings?: ReactNode; onPreviewOpenChange?: (open: boolean) => void }) {
+  const officialNames = useOfficialRecordNames();
+  const text = useSiteText(EVENT_TEXT);
+  const locale = useSiteLocale();
   const [stack, setStack] = useState<Detail[]>([]);
   const [showSettings, setShowSettings] = useState(false);
   const [settingsHeight, setSettingsHeight] = useState<number | undefined>();
@@ -44,7 +50,7 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
   const promo = pack?.artworkLayout === 'promo';
   const packArtwork = pack?.imagePath ? <Image
     className={`event-pack-detail-image${promo ? ' event-pack-detail-promo' : ''}`}
-    src={pack.imagePath} alt={`${pack.name} artwork`} width={promo ? 650 : 200} height={promo ? 208 : 150} /> : undefined;
+    src={pack.imagePath} alt={text('details.artwork', { name: pack.name })} width={promo ? 650 : 200} height={promo ? 208 : 150} /> : undefined;
   const isOpen = !!active;
   useEffect(() => {
     if (!isOpen) return;
@@ -79,32 +85,32 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
   const renderOperators = (items: ResolvedTicket['operators'], comingSoon = false) => {
     const videos = comingSoon || items.some(op => op.howToUseVideoId);
     return <div className="event-selector-operators">
-            {items.map(op => { const score = recommendations?.[op.name]; const breakdown = score ? `${score.complete ? "Recommendation" : "Available subtotal (rating data missing)"}: ${pointLabel(score.total)}. ${score.lines.map(line => `${line.label}: ${pointLabel(line.points)}`).join("; ")}` : undefined; return <div key={op.name} className="event-selector-cell">
-              <button type="button" className="btn-bare event-selector-operator" aria-haspopup="dialog" title={breakdown} aria-label={`${op.name}: operator preview${score ? `, ${breakdown}${score.owned ? ", already owned" : ""}` : ""}`}
+            {items.map(op => { const score = recommendations?.[op.name]; const breakdown = score ? text('details.breakdown', { label: score.complete ? text('details.recommendation') : text('details.subtotalMissing'), points: pointLabel(score.total), lines: score.lines.map(line => `${line.label}: ${pointLabel(line.points)}`).join("; ") }) : undefined; const shownName = officialNames.operatorName(op.name); return <div key={op.name} className="event-selector-cell">
+              <button type="button" className="btn-bare event-selector-operator" aria-haspopup="dialog" title={breakdown} aria-label={score && breakdown ? text(score.owned ? 'details.scoredOwned' : 'details.scored', { operator: shownName, breakdown }) : text('lineup.preview', { operator: shownName })}
               onClick={() => setOperatorPreview({ name: op.name, icon: op.iconPath, rarity: 6 })}>
               <span className="selector-portrait"><Image src={op.iconPath} alt="" width={56} height={56} />
               {score && <span className={`selector-score selector-score-${score.tone}`} aria-hidden="true">{pointLabel(score.total)}</span>}
               </span>
-              <span>{op.name}</span>
-            {score?.owned && <span className="selector-owned">Owned</span>}
+              <span lang={officialNames.operator(op.name) ? officialNames.lang : undefined}>{officialNames.operatorName(op.name)}</span>
+            {score?.owned && <span className="selector-owned">{text('details.owned')}</span>}
             </button>
               {op.howToUseVideoId
-                ? <a className="selector-howto" href={`https://www.youtube.com/watch?v=${encodeURIComponent(op.howToUseVideoId)}`} target="_blank" rel="noopener noreferrer" aria-label={`How to use ${op.name} (YouTube video by Kukkikaze)`}>How to use <span aria-hidden="true">▶</span></a>
-                : comingSoon ? <span className="selector-howto-none selector-howto-soon">Coming soon<span className="visually-hidden">: a How to use video for {op.name}</span></span>
+                ? <a className="selector-howto" href={`https://www.youtube.com/watch?v=${encodeURIComponent(op.howToUseVideoId)}`} target="_blank" rel="noopener noreferrer" aria-label={text('details.howToLabel', { operator: shownName, creator: 'Kukkikaze' })}>{text('details.howTo')} <span aria-hidden="true">▶</span></a>
+                : comingSoon ? <span className="selector-howto-none selector-howto-soon">{text('details.soon')}<span className="visually-hidden">{text('details.soonHidden', { operator: shownName })}</span></span>
                 : videos && <span className="selector-howto-none" aria-hidden="true" />}
             </div>; })}
           </div>;
   };
   function packDetails(offer: CosmeticPack, source: string, action?: ReactNode) {
     return <>
-      {offer.region === 'CN' && <p className="hint">CN pack preview. Global availability, contents and prices may differ. Sale dates are for CN.</p>}
-      {offer.start && <p className="hint">Sale window: {packDay(offer.start, { region: offer.region })} – {offer.end ? packDay(offer.end, { exclusiveEnd: true, region: offer.region }) : 'Not announced'}</p>}
-      {offer.limit && <p className="hint">Purchase limit: {offer.limit}</p>}
+      {offer.region === 'CN' && <p className="hint">{text('details.cnPack')}</p>}
+      {offer.start && <p className="hint">{text('details.saleWindow', { start: packDay(offer.start, locale, { region: offer.region }), end: offer.end ? packDay(offer.end, locale, { exclusiveEnd: true, region: offer.region }) : text('details.notAnnounced') })}</p>}
+      {offer.limit && <p className="hint">{text('details.limit', { limit: offer.limit })}</p>}
       <div className="event-reward-totals">{offer.contents.map(item => <RewardTile key={item.name} {...item} />)}</div>
       {(offer.notes ?? []).map(line => <p className="hint" key={line}>{line}</p>)}
       <div className="hint event-pack-detail-actions">
         {action}
-        <a href={source} target="_blank" rel="noopener noreferrer">Source announcement ↗</a>
+        <a href={source} target="_blank" rel="noopener noreferrer">{text('details.sourceLink')}</a>
       </div>
     </>;
   }
@@ -124,17 +130,17 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
       {active && <>
         <div className="event-details-head">
           <div>
-            {stack.length > 1 && <button type="button" className="btn" onClick={() => setStack(current => current.slice(0, -1))}>← Pack contents</button>}
+            {stack.length > 1 && <button type="button" className="btn" onClick={() => setStack(current => current.slice(0, -1))}>{text('details.back')}</button>}
             <h2 id="event-details-title" ref={heading} className="entity-title" tabIndex={-1}>{'ticket' in active ? ticketDisplayName(active.name) : active.name}</h2>
-            {'ticket' in active && recommendationSettings && <button ref={settingsTrigger} type="button" className="btn btn-sm selector-personalize-button" aria-expanded={showSettings} aria-controls="event-selector-content" onClick={toggleSettings}>{showSettings ? 'Show recommendations' : 'Personalize recommendations'}</button>}
+            {'ticket' in active && recommendationSettings && <button ref={settingsTrigger} type="button" className="btn btn-sm selector-personalize-button" aria-expanded={showSettings} aria-controls="event-selector-content" onClick={toggleSettings}>{showSettings ? text('details.showRecommendations') : text('details.personalize')}</button>}
           </div>
-          <XButton onClick={close} label={`Close ${'ticket' in active ? ticketDisplayName(active.name) : active.name}`} />
+          <XButton onClick={close} label={text('details.close', { name: 'ticket' in active ? ticketDisplayName(active.name) : active.name })} />
         </div>
         {'ticket' in active ? <div id="event-selector-content">{showSettings ? recommendationSettings : <>
           {active.ticket.acquisition && (
             <p className="event-selector-dialog-source">
               <span className={`event-selector-acquisition event-selector-acquisition-${active.ticket.acquisition}`}>
-                {active.ticket.acquisition === 'paid' ? 'Purchasable from the in-game shop' : 'Free event reward'}
+                {active.ticket.acquisition === 'paid' ? text('details.paid') : text('details.freeReward')}
               </span>
               {active.ticket.acquisition === 'paid' && active.ticket.packName && (
                 <span className="hint">{active.ticket.packName}</span>
@@ -147,11 +153,11 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
           {active.ticket.pools ? [...active.ticket.pools].sort((a, b) => recommendations ? combinedRecommendation(b.operators, recommendations).total - combinedRecommendation(a.operators, recommendations).total : 0).map(pool => {
             const score = recommendations ? combinedRecommendation(pool.operators, recommendations) : null;
             return <section key={pool.name} className="selector-pool">
-              <h3>Ticket {pool.name}{score && <span className={`selector-pool-total selector-score-${score.tone}`}>{score.complete ? 'Combined score' : 'Available subtotal'} {pointLabel(score.total)}</span>}</h3>
+              <h3>{text('details.ticket', { pool: pool.name })}{score && <span className={`selector-pool-total selector-score-${score.tone}`}>{score.complete ? text('details.combined') : text('details.subtotal')} {pointLabel(score.total)}</span>}</h3>
               {renderOperators(rankByRecommendation(pool.operators, recommendations), VIDEOS_COMING_SOON.has(active.name))}
             </section>;
           }) : renderOperators(operators, VIDEOS_COMING_SOON.has(active.name))}
-          <p className="hint"><a href={active.ticket.source} target="_blank" rel="noopener noreferrer">Source announcement</a></p>
+          <p className="hint"><a href={active.ticket.source} target="_blank" rel="noopener noreferrer">{text('details.source')}</a></p>
         </>}</div> : <>
           {cosmetic
             ? <HomeCosmeticPreview key={cosmetic.pack} preview={cosmetic} artwork={packArtwork} onOpenChange={onPreviewOpenChange}>
@@ -167,9 +173,13 @@ export function RewardDetailsProvider({ tickets, children, recommendations, reco
 
 export function RewardClick({ name, className, children }: { name: string; className: string; children: ReactNode }) {
   const details = useContext(Details);
+  const officialNames = useOfficialRecordNames();
+  const text = useSiteText(EVENT_TEXT);
+  // An operator given as a reward reads its official name; the key stays the English name.
+  const shown = officialNames.operatorName(name);
   const ticket = details?.tickets[name];
-  if (!ticket) return <span className={className} title={name}>{children}</span>;
-  return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={name} aria-label={`${name}: selectable operators`} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;
+  if (!ticket) return <span className={className} title={shown}>{children}</span>;
+  return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={shown} aria-label={text('details.selectable', { name: shown })} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;
 }
 
 export function PackButton({ pack, source, children, framed = true }: { pack: CosmeticPack; source: string; children: ReactNode; framed?: boolean }) {

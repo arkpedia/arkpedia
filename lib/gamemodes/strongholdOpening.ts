@@ -196,8 +196,9 @@ export interface Copier {
   operator: string;
   /** How the row is labelled. Suzuran shares hers with the alliance doing the same. */
   label: string;
-  /** The one line under the faces: what standing behind these actually does. */
-  why: string;
+  /** What standing behind these actually does, as a kind the page words (the one line
+   *  under the faces). */
+  does: 'restEnds' | 'restStarts' | 'obtained' | 'inBattle';
   /** Whether an operator's attribute is one this copier can read. */
   reads: (op: StrongholdOperator) => boolean;
 }
@@ -218,13 +219,13 @@ export const COPIERS: Copier[] = [
   {
     operator: 'Saria',
     label: 'Saria',
-    why: 'copies their When Rest Phase ends attribute',
+    does: 'restEnds',
     reads: (op) => tagged('When Rest Phase ends')(op) || SARIA_EXTRA.includes(op.operator),
   },
   {
     operator: 'Ptilopsis',
     label: 'Ptilopsis',
-    why: 'copies their When entering Rest Phase attribute',
+    does: 'restStarts',
     reads: tagged('When entering Rest Phase'),
   },
   /* kukki wrote "Suzuran and Marvel" -- but the alliance that re-fires 'When obtained'
@@ -233,13 +234,13 @@ export const COPIERS: Copier[] = [
   {
     operator: 'Suzuran',
     label: 'Suzuran / Investor',
-    why: 're-fire their When obtained attribute',
+    does: 'obtained',
     reads: (op) => tagged('When obtained')(op) || SUZURAN_EXTRA.includes(op.operator),
   },
   {
     operator: 'Civilight Eterna',
     label: 'Civilight Eterna',
-    why: 'adds a stack whenever they add stacks in battle',
+    does: 'inBattle',
     /* "When the Operator in the tile ahead adds stacks from their Attribute": an
        in-battle attribute the build script read a stack clause out of. */
     reads: (op) => (tagged('In battle')(op) && !!(op.stacks?.length || op.stacks_promoted?.length))
@@ -320,82 +321,6 @@ export const ISOMORPH_ITEM: Record<string, string> = {
   Kazimierz: 'Kazimierz Knightclub Pennant',
   Siracusa: 'Siracusan Formalwear',
   Arcane: 'Arcane Arts Circle',
-};
-
-/* --- how the mode is played ---------------------------------------------------- */
-
-/**
- * The things that are true about a run whatever you build.
- *
- * Kept apart from the tier bands because it is a different kind of knowledge: the
- * bands answer "which of these six", and this answers "what is this mode actually
- * about". Read once and then occasionally re-read, which is why it lives behind a tab
- * rather than on the screen.
- */
-export const GUIDE: {
-  solo: { head?: string; text: string }[];
-  coop: { head?: string; text: string }[];
-  rounds: { at: string; steps: string[] }[];
-} = {
-  solo: [
-    {
-      head: 'Losing lives is allowed',
-      text: 'It is okay to lose lives as long as you do not lose them all. Leaking is a legitimate strategy in Stronghold Protocol.',
-    },
-    {
-      text: 'Do not keep your units in the same position all the time. Repositioning is crucial against the different types of enemies.',
-    },
-  ],
-  coop: [
-    {
-      head: 'Losing lives is allowed',
-      text: 'It is okay to lose lives as long as you do not lose them all. Leaking is a legitimate strategy here -- you can build up while your allies clear for the moment. Just help them back after.',
-    },
-    {
-      head: 'The operator pool is shared',
-      text: 'There is a set number of every operator in the game. Two people chasing copies of the same unit can still be fine, but the odds of seeing your third copy get worse. Three people on the same units and the game can disintegrate -- so watch what your allies are building and build differently.',
-    },
-    {
-      text: 'Do not keep your units in the same position all the time. Repositioning is crucial against the different types of enemies.',
-    },
-  ],
-  rounds: [
-    { at: '1', steps: ['Choose any two units and try to win the stage'] },
-    {
-      at: '2',
-      steps: ['Upgrade to Dispatch Level 2', 'Buy the previous round\u2019s item by freezing it, or the current round\u2019s'],
-    },
-    { at: '3', steps: ['Buy more units to attempt winning the round'] },
-    {
-      at: '4-5',
-      steps: [
-        'Pursue Dispatch Level 3',
-        'Buy more units with the coins left',
-        'Activate and stack Aid, Agile, Swift and/or Raid with good low-tier units',
-        'Do not chase triple copies until Dispatch Level 3',
-      ],
-    },
-    {
-      at: '6-8',
-      steps: [
-        'Pursue Dispatch Level 4',
-        'Stack Raid, Aid, Agile and/or Swift to the 40 (50 for Raid) that pays the sweeter bonus',
-        'Watch for Commit operators: the best farmers for a core or add-on. Getting one plans the direction of the run',
-        'Commit beats Leaning for turbo-sizing a squad',
-      ],
-    },
-    {
-      at: '8-11',
-      steps: [
-        'Pursue Dispatch Level 5',
-        'Commit to the lock-down alliance and one or more stacked add-ons, finding the bridge units that count for both',
-      ],
-    },
-    {
-      at: '10-15',
-      steps: ['The game is yours to control. Enjoy the stacks and work out how you want to reach the peak of your teams'],
-    },
-  ],
 };
 
 /** Every operator name the guide mentions, for the build-time check. */

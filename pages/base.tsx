@@ -19,7 +19,6 @@ import { activeBaseSkills } from '@/lib/base/activeBaseSkills';
 import {
   assignedKindCount,
   BASE_PRESET_IDS,
-  BASE_PRESETS,
   BasePresetId,
   canSetSpotKind,
   createEmptyAssignments,
@@ -78,6 +77,14 @@ import { GetStaticProps } from 'next';
 import Link from 'next/link';
 import DataLink from '@/components/account/DataLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { BASE_TEXT } from '@/components/base/strings';
+import { BASE_LAB_TEXT } from '@/components/base/labStrings';
+import { useBaseNote, useFacilityName } from '@/components/base/useBaseText';
+import { useLayoutName } from '@/components/base/useLayoutName';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { noteId, uniqueNotes } from '@/lib/base/note';
+import type { TextParams } from '@/lib/i18n/siteText';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 
 // The manual-value input mechanism (see needsManualValue / setManualValue
@@ -130,7 +137,20 @@ const MODEL_SETTINGS_KEY = 'baseModelSettings_v1';
 // not an accident of which environment happens to build the site.
 const ROTATION_EXPERIMENT_ENABLED = false;
 
+type BaseMessage = keyof typeof BASE_TEXT.messages & string;
+/** The line under the setup toolbar, kept as a message so it follows the reader's language;
+ *  `text` is an error worded where it was raised. */
+type PresetStatus = { key: BaseMessage; params?: TextParams } | { text: string } | null;
+const ELITE_MESSAGE = { Yours: 'elite.yours', Base: 'elite.0', 'Elite 1': 'elite.1', 'Elite 2': 'elite.2' } as const;
+
 export default function BasePage({ operators }: Props) {
+  const t = useSiteText(BASE_TEXT);
+  const lab = useSiteText(BASE_LAB_TEXT);
+  const facilityName = useFacilityName();
+  const word = useBaseNote();
+  const layoutName = useLayoutName();
+  /** 'Base', 'Elite 1', 'Elite 2' (the stored values) and 'Yours', for the reader. */
+  const eliteName = (elite: string) => t(ELITE_MESSAGE[elite as keyof typeof ELITE_MESSAGE] ?? 'elite.0');
   // The game's slot chains and the group rosters: game tables from this page's props
   // (lib/content/tables.mjs), so they follow the content release. Every calculation
   // below reads the rosters from here, and the special-skill handlers get them in
@@ -194,7 +214,9 @@ export default function BasePage({ operators }: Props) {
   const [savedPresets, setSavedPresets] = useState<SavedBasePreset[]>([]);
   const presetControlsRef = useRef<HTMLDivElement>(null);
   const [selectedPreset, setSelectedPreset] = useState('');
-  const [presetStatus, setPresetStatus] = useState('');
+  const [presetStatusLine, setPresetStatusLine] = useState<PresetStatus>(null);
+  const setPresetStatus = (key: BaseMessage, params?: TextParams) => setPresetStatusLine({ key, ...(params ? { params } : {}) });
+  const presetStatus = !presetStatusLine ? '' : 'text' in presetStatusLine ? presetStatusLine.text : t(presetStatusLine.key, presetStatusLine.params);
   const [loginInterval, setLoginInterval] = useState(24);
   const [modelSettingsLoaded, setModelSettingsLoaded] = useState(false);
   const [trainingTarget, setTrainingTarget] = useState<TrainingTarget>({ class: 'Guard', branch: '', mastery: 1, timeReductionActive: false, instantTrainingReady: false });
@@ -416,7 +438,7 @@ export default function BasePage({ operators }: Props) {
         setRotationResults((prev) => ({ ...prev, [mode]: data }));
         setRotationProgress(100);
       } catch (err) {
-        setRotationError(err instanceof Error ? err.message : 'Failed to compute the rotation experiment.');
+        setRotationError(err instanceof Error ? err.message : lab('experiment.failedFallback'));
       } finally {
         if (rotationProgressIntervalRef.current) clearInterval(rotationProgressIntervalRef.current);
         // Brief pause at 100% so the bar visibly completes instead of
@@ -631,33 +653,33 @@ export default function BasePage({ operators }: Props) {
 
   /** 'Base'/'Level 30' -> E0, for the chips and card corners, where the full
    * words don't fit and the game's own shorthand is what players read. */
-  function eliteShort(eliteLevel: string | null | undefined): 'E0' | 'E1' | 'E2' {
-    return eliteLevel === 'Elite 2' ? 'E2' : eliteLevel === 'Elite 1' ? 'E1' : 'E0';
+  function eliteShort(eliteLevel: string | null | undefined): string {
+    return t(eliteLevel === 'Elite 2' ? 'elite.short.2' : eliteLevel === 'Elite 1' ? 'elite.short.1' : 'elite.short.0');
   }
 
   function storePresets(next: SavedBasePreset[]) {
     try { window.localStorage.setItem(SAVED_BASE_PRESETS_KEY, JSON.stringify(next)); setSavedPresets(next); return true; }
-    catch { setPresetStatus('Could not save: browser storage is unavailable or full.'); return false; }
+    catch { setPresetStatus('status.storageFull'); return false; }
   }
   function saveNamedPreset(newName?: string) {
     if (baseSource === 'account') return false;
     const existing = savedPresets.find(p => p.id === selectedPreset);
     const name = (newName ?? existing?.name)?.trim().slice(0, 80);
-    if (!name) { setPresetStatus('Enter a name for this preset.'); return false; }
+    if (!name) { setPresetStatus('status.enterName'); return false; }
     const snapshot = captureSetup(newName === undefined && existing ? existing.id : crypto.randomUUID(), name);
     if (!storePresets(savedPresets.some(p => p.id === snapshot.id) ? savedPresets.map(p => p.id === snapshot.id ? snapshot : p) : [...savedPresets, snapshot])) return false;
-    setSelectedPreset(snapshot.id); setPresetStatus(`Saved ${name}.`); return true;
+    setSelectedPreset(snapshot.id); setPresetStatus('status.saved', { name }); return true;
   }
   function renamePreset(name: string) {
     const trimmed = name.trim().slice(0, 80);
     if (!trimmed || baseSource === 'account' || !selectedPreset) return false;
     if (!storePresets(savedPresets.map(p => p.id === selectedPreset ? { ...p, name: trimmed } : p))) return false;
-    setPresetStatus(`Renamed to ${trimmed}.`); return true;
+    setPresetStatus('status.renamed', { name: trimmed }); return true;
   }
   function deletePreset() {
     if (baseSource === 'account') return;
     if (storePresets(savedPresets.filter(p => p.id !== selectedPreset))) {
-      setSelectedPreset(''); setPresetStatus('Preset deleted. Current staffing kept.');
+      setSelectedPreset(''); setPresetStatus('status.deleted');
     }
   }
   function loadNamedPreset(id = selectedPreset) {
@@ -665,7 +687,7 @@ export default function BasePage({ operators }: Props) {
     if (!preset) return;
     setBaseSource('planner'); plannerBeforeImport.current = null;
     applySetupSnapshot(preset, true, true);
-    setSelectedPreset(preset.id); setPresetStatus(`Loaded ${preset.name}.`);
+    setSelectedPreset(preset.id); setPresetStatus('status.loaded', { name: preset.name });
   }
   function viewRotationShift(id: string) {
     loadNamedPreset(id); setShowRotationPlan(false);
@@ -699,12 +721,12 @@ export default function BasePage({ operators }: Props) {
       window.localStorage.setItem(PRODUCT_STORAGE_KEY, JSON.stringify(p.factoryProducts));
       window.localStorage.setItem(AMBIENCE_STORAGE_KEY, JSON.stringify(p.dormitoryAmbience));
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ clueExchangeActive: p.clueExchangeActive, moraleAbove12: p.moraleAbove12, swapPolicy: p.swapPolicy }));
-    } catch { setPresetStatus('Setup loaded for this session; browser storage is unavailable.'); }
+    } catch { setPresetStatus('status.sessionOnly'); }
   }
   function saveOptimizerRotation(recommendation: LayoutRecommendation, startHour: number, externalGold: number): boolean {
     const template = captureSetup('', '');
     const presets: SavedBasePreset[] = recommendation.plan.shifts.map((shift, index) => ({
-      ...template, id: crypto.randomUUID(), name: `${recommendation.label} · optimized shift ${index + 1}`,
+      ...template, id: crypto.randomUUID(), name: t('presetName.optimized', { layout: layoutName(recommendation.id), n: index + 1 }),
       productionSpots: recommendation.spots, facilityLevels: recommendation.levels,
       assignments: shift.assignments, factoryProducts: shift.factoryProducts,
       dormitoryAmbience: recommendation.id === 'mine' ? account?.base?.dormitoryAmbience ?? {} : {},
@@ -732,17 +754,17 @@ export default function BasePage({ operators }: Props) {
     setBaseSource('planner'); plannerBeforeImport.current = null;
     applySetupSnapshot(presets[0], true, true); setSelectedPreset(presets[0].id);
     setCalculationSettings('rotation'); setShowOptimizer(false);
-    setPresetStatus('Recommended rotation active. Existing saved setups are kept.');
+    setPresetStatus('status.rotationActive');
     return true;
   }
   function showImportedBase() {
     if (baseSource === 'account') return;
-    if (baseSource === 'planner') plannerBeforeImport.current = { preset: captureSetup('before-import', 'Your plan'), complete: setupComplete };
+    if (baseSource === 'planner') plannerBeforeImport.current = { preset: captureSetup('before-import', t('presetName.yourPlan')), complete: setupComplete };
     setBaseSource('account'); setShowRotationPlan(false); setSetupComplete(true);
     setRoomPanelFacilityId(null); setSnapshotRoom(null);
     const snapshot = account?.base;
     if (snapshot) {
-      const p = { ...captureSetup('import', 'Imported base'), ...snapshot, trainingTarget: { ...resolvedTrainingTarget, operatorName: snapshot.trainee ?? '', timeReductionActive: false, instantTrainingReady: false } };
+      const p = { ...captureSetup('import', t('presetName.importedBase')), ...snapshot, trainingTarget: { ...resolvedTrainingTarget, operatorName: snapshot.trainee ?? '', timeReductionActive: false, instantTrainingReady: false } };
       applySetupSnapshot(p, true, false);
     }
   }
@@ -752,23 +774,23 @@ export default function BasePage({ operators }: Props) {
     plannerBeforeImport.current = null; setBaseSource('planner'); setSnapshotRoom(null);
   }
   function editImportedCopy() {
-    const p = captureSetup(crypto.randomUUID(), `Imported ${account?.doctor ?? 'base'}`);
+    const p = captureSetup(crypto.randomUUID(), account?.doctor ? t('presetName.imported', { doctor: account.doctor }) : t('presetName.importedBase'));
     // Keep the previous plan as a recoverable preset before replacing the draft.
-    if (plannerBeforeImport.current?.complete && !storePresets([...savedPresets, { ...plannerBeforeImport.current.preset, id: crypto.randomUUID(), name: 'Plan before account copy' }])) return;
+    if (plannerBeforeImport.current?.complete && !storePresets([...savedPresets, { ...plannerBeforeImport.current.preset, id: crypto.randomUUID(), name: t('presetName.beforeCopy') }])) return;
     setBaseSource('planner'); plannerBeforeImport.current = null; setSelectedPreset('');
-    applySetupSnapshot(p, true, true); setPresetStatus('Imported base copied into your plan.');
+    applySetupSnapshot(p, true, true); setPresetStatus('status.copied');
   }
   function addImportedShift() {
     if (!account?.base || rotationPlan.shifts.length >= 24) return;
-    const preset = captureSetup(crypto.randomUUID(), `${account.doctor ?? 'Account'} · current shift`);
+    const preset = captureSetup(crypto.randomUUID(), t('presetName.currentShift', { doctor: account.doctor ?? t('presetName.account') }));
     if (!storePresets([...savedPresets, preset])) return;
     updateRotationPlan({ ...rotationPlan, shifts: [...rotationPlan.shifts, { id: crypto.randomUUID(), presetId: preset.id, hours: 12 }] });
     setShowRotationPlan(true);
-    setPresetStatus('Imported staffing added to rotation. Add a resting setup for the next shift.');
+    setPresetStatus('status.addedToRotation');
   }
   function updateRotationPlan(next: BaseRotationPlan) {
     setRotationPlan(next);
-    try { window.localStorage.setItem(BASE_ROTATION_PLAN_KEY, JSON.stringify(next)); } catch { setPresetStatus('Rotation kept for this session; browser storage is unavailable.'); }
+    try { window.localStorage.setItem(BASE_ROTATION_PLAN_KEY, JSON.stringify(next)); } catch { setPresetStatus('status.rotationSessionOnly'); }
   }
   useEffect(() => {
     if (baseSource !== 'account' || !account?.base) return;
@@ -780,41 +802,41 @@ export default function BasePage({ operators }: Props) {
   }, [account, baseSource, operators]);
 
   function renderBaseSources() {
-    return <div className="base-source-bar"><div role="group" aria-label="Base source">
-      <button type="button" className="filter-chip" aria-pressed={baseSource === 'planner'} onClick={showPlanner}>Your plan</button>
-      <button type="button" className="filter-chip" aria-pressed={baseSource === 'account'} onClick={showImportedBase}>Imported account</button>
-    </div>{baseSource === 'account' && account?.base && <><span className="hint">{account.doctor ?? 'Account'} · {account.server.toUpperCase()} · {new Date(account.importedAt).toLocaleString()}</span><button type="button" className="ghost" disabled={rotationPlan.shifts.length >= 24} onClick={addImportedShift}>Add to rotation</button><button type="button" className="primary btn-sm" onClick={editImportedCopy}>Edit a copy</button></>}</div>;
+    return <div className="base-source-bar"><div role="group" aria-label={t('source.label')}>
+      <button type="button" className="filter-chip" aria-pressed={baseSource === 'planner'} onClick={showPlanner}>{t('source.plan')}</button>
+      <button type="button" className="filter-chip" aria-pressed={baseSource === 'account'} onClick={showImportedBase}>{t('source.account')}</button>
+    </div>{baseSource === 'account' && account?.base && <><span className="hint">{t('source.imported', { doctor: account.doctor ?? t('presetName.account'), server: account.server.toUpperCase(), date: new Date(account.importedAt).toLocaleString() })}</span><button type="button" className="ghost" disabled={rotationPlan.shifts.length >= 24} onClick={addImportedShift}>{t('source.addToRotation')}</button><button type="button" className="primary btn-sm" onClick={editImportedCopy}>{t('source.editCopy')}</button></>}</div>;
   }
   async function exportSnapshot() {
     try {
       const rooms = FACILITIES.filter(f => f.kind !== 'elevator' && f.level > 0).map(f => {
         if (baseSource === 'account') {
           const summary = roomSummaries.find(r => r.id === f.id)!;
-          return { title: `${f.id.startsWith('prod') ? f.id : f.label} · Lv${f.level}`, lines: [summary.metric, summary.detail, ...summary.workers.map(w => `${w.name} · ${w.morale === null ? 'Morale unknown' : `${w.morale.toFixed(1)}/24 Morale`}`)].filter(Boolean) };
+          return { title: t('snapshot.room', { room: f.id.startsWith('prod') ? f.id : facilityName(f.label, f.kind), level: f.level }), lines: [summary.metric, summary.detail, ...summary.workers.map(w => t('snapshot.worker', { name: w.name, morale: w.morale === null ? t('morale.unknown') : t('snapshot.morale', { morale: w.morale.toFixed(1) }) }))].filter(Boolean) };
         }
         const stats = productivityFor(f, ccEffects, ccMoraleRelief);
-        const lines = (assignments[f.id] ?? []).filter((s): s is SlotAssignment => s !== null).map(s => `${s.operatorName} · ${eliteShort(s.eliteLevel)}${stats.perOperatorMorale ? ` · ${stats.perOperatorMorale[s.operatorName].toFixed(2)} Morale/h` : ''}`);
-        if (stats.productivity) lines.push(`Efficiency ${((stats.productivity.grey + stats.productivity.yellow) * 100).toFixed(1)}%`);
-        if (stats.capacity) lines.push(`Capacity ${stats.capacity.base + stats.capacity.adjustment}`);
-        if (stats.orderLimit) lines.push(`Order limit ${stats.orderLimit.base + stats.orderLimit.adjustment}`);
-        if (factoryProducts[f.id]) lines.push(`Product: ${factoryProducts[f.id]}`);
-        if (stats.trainingSpeed !== null) lines.push(`Training ${(stats.trainingSpeed * 100).toFixed(1)}% · ${stats.trainingHours?.toFixed(2)}h · ${resolvedTrainingTarget.operatorName || resolvedTrainingTarget.class} M${Math.min(trainingTarget.mastery, f.level)}`);
-        if (stats.workshop) lines.push(`Byproduct ${(stats.workshop.chance * 100).toFixed(1)}% · ${stats.workshop.morale} Morale/craft`);
-        if (stats.office) lines.push(`HR ${(stats.office.speed * 100).toFixed(1)}% · refresh ${stats.office.refreshHours.toFixed(2)}h`);
-        if (stats.droneRate !== null) lines.push(`Drone recovery +${(stats.droneRate * 100).toFixed(1)}%`);
-        if (stats.clueSpeed !== null) lines.push(`Clue speed ${(((stats.clueSpeedBase ?? 1) + stats.clueSpeed) * 100).toFixed(1)}%`);
+        const lines = (assignments[f.id] ?? []).filter((s): s is SlotAssignment => s !== null).map(s => stats.perOperatorMorale ? t('snapshot.slotRate', { name: s.operatorName, elite: eliteShort(s.eliteLevel), rate: stats.perOperatorMorale[s.operatorName].toFixed(2) }) : t('snapshot.slot', { name: s.operatorName, elite: eliteShort(s.eliteLevel) }));
+        if (stats.productivity) lines.push(t('snapshot.efficiency', { percent: ((stats.productivity.grey + stats.productivity.yellow) * 100).toFixed(1) }));
+        if (stats.capacity) lines.push(t('snapshot.capacity', { capacity: stats.capacity.base + stats.capacity.adjustment }));
+        if (stats.orderLimit) lines.push(t('summary.orderLimit', { limit: stats.orderLimit.base + stats.orderLimit.adjustment }));
+        if (factoryProducts[f.id]) lines.push(t('snapshot.product', { product: factoryProducts[f.id] ?? '' }));
+        if (stats.trainingSpeed !== null) lines.push(t('snapshot.training', { percent: (stats.trainingSpeed * 100).toFixed(1), hours: String(stats.trainingHours?.toFixed(2)), target: resolvedTrainingTarget.operatorName || resolvedTrainingTarget.class, mastery: Math.min(trainingTarget.mastery, f.level) }));
+        if (stats.workshop) lines.push(t('snapshot.byproduct', { percent: (stats.workshop.chance * 100).toFixed(1), morale: stats.workshop.morale }));
+        if (stats.office) lines.push(t('snapshot.hr', { percent: (stats.office.speed * 100).toFixed(1), hours: stats.office.refreshHours.toFixed(2) }));
+        if (stats.droneRate !== null) lines.push(t('snapshot.drones', { percent: (stats.droneRate * 100).toFixed(1) }));
+        if (stats.clueSpeed !== null) lines.push(t('snapshot.clueSpeed', { percent: (((stats.clueSpeedBase ?? 1) + stats.clueSpeed) * 100).toFixed(1) }));
         if (f.kind === 'dormitory') {
-          lines.push(`Ambience ${dormitoryAmbience[f.id] ?? defaultDormitoryAmbience(f.level)}`);
-          dormitoryRecoveryByFacility[f.id]?.forEach(r => lines.push(`${r.name}: ${((assignments[f.id] ?? []).find(s => s?.operatorName === r.name)?.morale ?? 0).toFixed(0)}/24 Morale · ${(r.base + r.bonus).toFixed(2)}/h`));
+          lines.push(t('summary.ambience', { ambience: dormitoryAmbience[f.id] ?? defaultDormitoryAmbience(f.level) }));
+          dormitoryRecoveryByFacility[f.id]?.forEach(r => lines.push(t('snapshot.dormWorker', { name: r.name, morale: ((assignments[f.id] ?? []).find(s => s?.operatorName === r.name)?.morale ?? 0).toFixed(0), rate: (r.base + r.bonus).toFixed(2) })));
         }
-        if (stats.fullTime !== null) lines.push(`Storage full in ${stats.fullTime.toFixed(2)}h`);
+        if (stats.fullTime !== null) lines.push(t('snapshot.storageFull', { hours: stats.fullTime.toFixed(2) }));
         const spot = PRODUCTION_SPOTS.find(spot => spot.id === f.id);
-        const roomLabel = spot ? `B${spot.row}0${spot.column} · ${f.label}` : f.kind === 'dormitory' ? `${f.label} ${f.id.replace(/\D/g, '')}` : f.label;
-        return { title: `${roomLabel} · Lv${f.level}`, lines: lines.length ? lines : ['Empty'] };
+        const roomLabel = spot ? t('snapshot.spot', { position: `B${spot.row}0${spot.column}`, room: facilityName(f.label, f.kind) }) : f.kind === 'dormitory' ? t('facility.numbered', { facility: facilityName(f.label, f.kind), n: f.id.replace(/\D/g, '') }) : facilityName(f.label, f.kind);
+        return { title: t('snapshot.room', { room: roomLabel, level: f.level }), lines: lines.length ? lines : [t('snapshot.empty')] };
       });
-      await downloadBaseSnapshotImage(rooms, baseSource === 'account' ? [`${account?.doctor ?? 'Imported account'} · Snapshot ${account?.importedAt}`, 'Morale at import time; rates and efficiency are estimates.'] : [`${new Date().toLocaleString()} · Login interval ${loginInterval}h · Power ${basePower.drawn}/${basePower.supplied}`, `Daily EXP ${Math.round(dailyExpGreen)} · Gold made ${dailyGoldMadeGreen.toFixed(1)} · LMD ${Math.round(dailyGoldWorthGreen)} · Morale ${moraleAbove12 ? 'above' : 'at/below'} 12`]);
-      setPresetStatus('Snapshot downloaded.');
-    } catch (error) { setPresetStatus(error instanceof Error ? error.message : 'Could not export snapshot.'); }
+      await downloadBaseSnapshotImage(rooms, baseSource === 'account' ? [t('snapshot.accountHeader', { doctor: account?.doctor ?? t('snapshot.importedAccount'), date: String(account?.importedAt) }), t('snapshot.accountNote')] : [t('snapshot.planHeader', { date: new Date().toLocaleString(), hours: loginInterval, drawn: basePower.drawn, supplied: basePower.supplied }), t(moraleAbove12 ? 'snapshot.dailyAbove' : 'snapshot.dailyBelow', { exp: Math.round(dailyExpGreen), gold: dailyGoldMadeGreen.toFixed(1), lmd: Math.round(dailyGoldWorthGreen) })], { title: t('snapshot.title'), unavailable: t('snapshot.unavailable'), failed: t('snapshot.failed') });
+      setPresetStatus('status.snapshot');
+    } catch (error) { if (error instanceof Error) setPresetStatusLine({ text: error.message }); else setPresetStatus('status.snapshotFailed'); }
   }
 
   function persistSetup(nextSpots: ProductionSpots, nextFacilityLevels: FacilityLevels, nextComplete: boolean) {
@@ -833,7 +855,7 @@ export default function BasePage({ operators }: Props) {
     if (baseSource === 'account') return;
     persist(createEmptyAssignments(FACILITIES));
     setSelectedPreset('');
-    setPresetStatus('Current base cleared. Layout, saved presets and rotation kept.');
+    setPresetStatus('status.cleared');
     setTrainingTarget({ operatorName: '', class: 'Guard', branch: '', mastery: 1, timeReductionActive: false, instantTrainingReady: false });
     setWorkshopSettings({ recipeId: '1', qualifyingDormOperators: 0, causality: 0, karma: 0, thornsFailures: 0 });
     setFactoryProducts({});
@@ -985,7 +1007,7 @@ export default function BasePage({ operators }: Props) {
     return normalized.length !== 2 || basePresetConfiguration(normalized[0]) !== basePresetConfiguration(normalized[1]);
   }, [savedPresets, selectedPreset, baseSource, productionSpots, facilityLevels, assignments, factoryProducts, dormitoryAmbience, clueExchangeActive, moraleAbove12, swapPolicy, loginInterval, resolvedTrainingTarget, workshopSettings, operators]);
   const rotationDuration = rotationPlan.shifts.reduce((hours, shift) => hours + shift.hours, 0);
-  const rotationWarnings = [...new Set([...(rotationCalculation?.warnings ?? []), ...(rotationCalculation?.stages.flatMap(stage => stage.warnings) ?? [])])];
+  const rotationWarnings = uniqueNotes([...(rotationCalculation?.warnings ?? []), ...(rotationCalculation?.stages.flatMap(stage => stage.warnings) ?? [])]);
   const summaryUnavailable = calculationSource === 'rotation' && !rotationCalculation?.totals;
   const {
     dailyExpGreen, dailyExpRed, dailyGoldMadeGreen, dailyGoldMadeRed,
@@ -1237,50 +1259,41 @@ export default function BasePage({ operators }: Props) {
     const draining = workers.filter(w => w.rate !== null && w.rate > 0);
     const deadline = draining.length && draining.every(w => w.morale !== null) ? Math.min(...draining.map(w => w.morale! / w.rate!)) : null;
     let metric = '', detail = '';
-    if (f.level && stats.productivity) metric = `${((stats.productivity.grey + stats.productivity.yellow) * 100).toFixed(0)}% efficiency`;
-    if (f.kind === 'factory' && f.level) detail = `${factoryProducts[f.id] ?? 'Choose a product'} · Capacity ${(stats.capacity?.base ?? 0) + (stats.capacity?.adjustment ?? 0)}`;
-    if (f.kind === 'tradingPost' && f.level) detail = `Order limit ${(stats.orderLimit?.base ?? 0) + (stats.orderLimit?.adjustment ?? 0)}`;
-    if (f.kind === 'powerPlant' && stats.droneRate !== null) metric = `+${((stats.droneRate ?? 0) * 100).toFixed(0)}% drones`;
+    if (f.level && stats.productivity) metric = t('summary.efficiency', { percent: ((stats.productivity.grey + stats.productivity.yellow) * 100).toFixed(0) });
+    if (f.kind === 'factory' && f.level) detail = t('summary.factory', { product: factoryProducts[f.id] ?? t('summary.chooseProduct'), capacity: (stats.capacity?.base ?? 0) + (stats.capacity?.adjustment ?? 0) });
+    if (f.kind === 'tradingPost' && f.level) detail = t('summary.orderLimit', { limit: (stats.orderLimit?.base ?? 0) + (stats.orderLimit?.adjustment ?? 0) });
+    if (f.kind === 'powerPlant' && stats.droneRate !== null) metric = t('summary.drones', { percent: ((stats.droneRate ?? 0) * 100).toFixed(0) });
     if (f.kind === 'dormitory' && f.level) {
-      metric = workers.length ? `Resting ${workers.length} / ${f.capacity}` : 'Ready for resting';
-      detail = `Ambience ${dormitoryAmbience[f.id] ?? defaultDormitoryAmbience(f.level)}`;
+      metric = workers.length ? t('summary.resting', { count: workers.length, capacity: f.capacity }) : t('summary.readyToRest');
+      detail = t('summary.ambience', { ambience: dormitoryAmbience[f.id] ?? defaultDormitoryAmbience(f.level) });
     }
-    if (stats.clueSpeed !== null) metric = `${(((stats.clueSpeedBase ?? 1) + (stats.clueSpeed ?? 0)) * 100).toFixed(0)}% clue speed`;
-    if (stats.office) { metric = `+${(stats.office.speed * 100).toFixed(0)}% HR`; detail = `${stats.office.refreshHours.toFixed(1)}h refresh`; }
-    if (stats.trainingSpeed !== null) { metric = baseSource === 'account' ? 'Training room staffed' : `${((stats.trainingSpeed ?? 0) * 100).toFixed(0)}% training`; detail = baseSource === 'account' ? account?.base?.trainee ? `Trainee: ${account.base.trainee}` : 'Training target unavailable' : `${stats.trainingHours?.toFixed(2) ?? '—'}h · ${resolvedTrainingTarget.operatorName || resolvedTrainingTarget.class}`; }
-    if (stats.workshop && baseSource === 'planner') { metric = `${(stats.workshop.chance * 100).toFixed(1)}% byproduct`; detail = `${stats.workshop.morale} Morale · ${stats.workshop.lmd} LMD / craft`; }
-    if (f.kind === 'workshop' && baseSource === 'account') { metric = 'Workshop staffed'; detail = 'Choose a craft in an editable copy'; }
-    if (f.kind === 'controlCenter' && f.level) { metric = `${workers.length} / ${f.capacity} staffed`; detail = 'Base-wide support'; }
-    return { id: f.id, metric: workers.length || f.kind === 'dormitory' ? metric : f.level ? 'Empty room' : '', detail: f.level ? detail : '', workers, deadline };
+    if (stats.clueSpeed !== null) metric = t('summary.clueSpeed', { percent: (((stats.clueSpeedBase ?? 1) + (stats.clueSpeed ?? 0)) * 100).toFixed(0) });
+    if (stats.office) { metric = t('summary.hr', { percent: (stats.office.speed * 100).toFixed(0) }); detail = t('summary.refresh', { hours: stats.office.refreshHours.toFixed(1) }); }
+    if (stats.trainingSpeed !== null) { metric = baseSource === 'account' ? t('summary.trainingStaffed') : t('summary.training', { percent: ((stats.trainingSpeed ?? 0) * 100).toFixed(0) }); detail = baseSource === 'account' ? account?.base?.trainee ? t('summary.trainee', { name: account.base.trainee }) : t('summary.noTrainee') : t('summary.trainingTime', { hours: stats.trainingHours?.toFixed(2) ?? '—', target: resolvedTrainingTarget.operatorName || resolvedTrainingTarget.class }); }
+    if (stats.workshop && baseSource === 'planner') { metric = t('summary.byproduct', { percent: (stats.workshop.chance * 100).toFixed(1) }); detail = t('summary.craft', { morale: stats.workshop.morale, lmd: stats.workshop.lmd }); }
+    if (f.kind === 'workshop' && baseSource === 'account') { metric = t('summary.workshopStaffed'); detail = t('summary.chooseCraft'); }
+    if (f.kind === 'controlCenter' && f.level) { metric = t('summary.staffed', { count: workers.length, capacity: f.capacity }); detail = t('summary.support'); }
+    return { id: f.id, metric: workers.length || f.kind === 'dormitory' ? metric : f.level ? t('summary.emptyRoom') : '', detail: f.level ? detail : '', workers, deadline };
   });
 
-  const optimizerDialog = optimizerAvailable && showOptimizer && <ImportDialog title="Base optimizer" className="base-rotation-dialog" onClose={() => setShowOptimizer(false)}><BaseAccountOptimizer account={account} base={{ operators, rosters, skillSlots, workshopRecipes, clueExchangeActive, moraleAbove12 }} loginInterval={loginInterval} onInterval={setLoginInterval} onApply={saveOptimizerRotation} /></ImportDialog>;
-  const rotationDialog = showRotationPlan && <ImportDialog title="Rotation" className="base-rotation-dialog" onClose={() => setShowRotationPlan(false)}><BaseRotationPanel plan={rotationPlan} onChange={updateRotationPlan} presets={savedPresets} onLoad={viewRotationShift} initialMorale={account?.base?.morale ?? {}} owned={ownedOperators ?? undefined} imported={!!account?.base} stages={rotationCalculation?.stages} /></ImportDialog>;
+  const optimizerDialog = optimizerAvailable && showOptimizer && <ImportDialog title={t('page.optimizerDialog')} className="base-rotation-dialog" onClose={() => setShowOptimizer(false)}><BaseAccountOptimizer account={account} base={{ operators, rosters, skillSlots, workshopRecipes, clueExchangeActive, moraleAbove12 }} loginInterval={loginInterval} onInterval={setLoginInterval} onApply={saveOptimizerRotation} /></ImportDialog>;
+  const rotationDialog = showRotationPlan && <ImportDialog title={t('page.rotationDialog')} className="base-rotation-dialog" onClose={() => setShowRotationPlan(false)}><BaseRotationPanel plan={rotationPlan} onChange={updateRotationPlan} presets={savedPresets} onLoad={viewRotationShift} initialMorale={account?.base?.morale ?? {}} owned={ownedOperators ?? undefined} imported={!!account?.base} stages={rotationCalculation?.stages} /></ImportDialog>;
   if (!setupComplete) {
     return (
       <>
         <div>
           <PageHeader
-            eyebrow="Rhodes Island // Base Layout"
-            title={editingExistingLayout ? 'Edit Base Layout' : 'Base Formation'}
-            actions={<div className="base-view-controls">{optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>Optimize base</button>}{wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">Whole-base optimizer (Alpha)</Link>}{rotationPlan.shifts.length > 0 && <button type="button" className="ghost" onClick={() => setShowRotationPlan(true)}>Rotation</button>}</div>}
-            sub={editingExistingLayout
-              ? 'Change what stands in each production spot and how far each facility is built. Operators stay where they are, except in a spot whose facility type changes.'
-              : 'Build your base from a familiar split, then adjust its rooms and facility levels.'}
+            eyebrow={t('page.eyebrow')}
+            title={editingExistingLayout ? t('setup.editTitle') : t('setup.title')}
+            actions={<div className="base-view-controls">{optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>{t('page.optimize')}</button>}{wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">{t('page.wholeBase')}</Link>}{rotationPlan.shifts.length > 0 && <button type="button" className="ghost" onClick={() => setShowRotationPlan(true)}>{t('setup.rotation')}</button>}</div>}
+            sub={editingExistingLayout ? t('setup.editSub') : t('setup.sub')}
           />
           <main>
             {optimizerDialog}
             {rotationDialog}
             {renderBaseSources()}
             <section className="op-section base-setup-screen">
-              <p className="base-setup-intro">
-                The nine spots on floors 1–3 each hold a Trading Post, a Factory or a Power Plant —
-                at most 5 Trading Posts, 5 Factories and 3 Power Plants. Every other room&apos;s type is
-                fixed by the base itself, so only its level can change. Any facility can be left
-                unbuilt. Dormitories and the Control Center reach Level 5, everything else Level 3.
-                Production staffing follows level (1–3 slots); the Reception Room has two slots
-                and the Office one at every built level.
-              </p>
+              <p className="base-setup-intro">{t('setup.intro')}</p>
 
               {/* Three presets and a way past them. Each preset is a whole
                   base -- arrangement and levels -- so picking one is the
@@ -1288,7 +1301,7 @@ export default function BasePage({ operators }: Props) {
               {/* Selectable cards (.btn-bare .pick-card), picked in the teal selected
                   state; they were solid .primary blocks, which is the look of the one
                   action that matters on a screen. */}
-              <div className="base-setup-preset-cards" role="group" aria-label="Base formation">
+              <div className="base-setup-preset-cards" role="group" aria-label={t('setup.formation')}>
                 {BASE_PRESET_IDS.map((preset) => (
                   <button
                     key={preset}
@@ -1297,8 +1310,8 @@ export default function BasePage({ operators }: Props) {
                     aria-pressed={chosenPreset === preset}
                     onClick={() => applyPreset(preset)}
                   >
-                    <span className="base-setup-preset-name">{BASE_PRESETS[preset].label}</span>
-                    <span className="base-setup-preset-summary">{BASE_PRESETS[preset].summary}</span>
+                    <span className="base-setup-preset-name">{layoutName(preset)}</span>
+                    <span className="base-setup-preset-summary">{t(`layout.${preset}.summary`)}</span>
                   </button>
                 ))}
                 <button
@@ -1313,10 +1326,8 @@ export default function BasePage({ operators }: Props) {
                     setChosenPreset(null);
                   }}
                 >
-                  <span className="base-setup-preset-name">Custom</span>
-                  <span className="base-setup-preset-summary">
-                    Choose each production spot and every facility&apos;s level yourself.
-                  </span>
+                  <span className="base-setup-preset-name">{t('setup.custom')}</span>
+                  <span className="base-setup-preset-summary">{t('setup.customSummary')}</span>
                 </button>
               </div>
 
@@ -1329,7 +1340,7 @@ export default function BasePage({ operators }: Props) {
                         key={kind}
                         className={`base-setup-kind-tally${used >= MAX_PRODUCTION_BY_KIND[kind] ? ' full' : ''}`}
                       >
-                        {FACILITY_KIND_LABELS[kind]} {used}/{MAX_PRODUCTION_BY_KIND[kind]}
+                        {t('setup.tally', { facility: facilityName(FACILITY_KIND_LABELS[kind], kind), used, max: MAX_PRODUCTION_BY_KIND[kind] })}
                       </span>
                     );
                   })}
@@ -1342,10 +1353,8 @@ export default function BasePage({ operators }: Props) {
               <div className="base-setup-spot-grid">
                 {PRODUCTION_SPOTS.map((spot) => (
                   <div key={spot.id} className="base-setup-spot">
-                    <span className="base-setup-spot-name">
-                      Floor {spot.row} &middot; {['Left', 'Middle', 'Right'][spot.column - 1]}
-                    </span>
-                    <div className="base-setup-spot-kinds" role="group" aria-label={`Floor ${spot.row} ${['left', 'middle', 'right'][spot.column - 1]} spot`}>
+                    <span className="base-setup-spot-name">{t(`setup.spot.${spot.column as 1 | 2 | 3}`, { floor: spot.row })}</span>
+                    <div className="base-setup-spot-kinds" role="group" aria-label={t(`setup.spotLabel.${spot.column as 1 | 2 | 3}`, { floor: spot.row })}>
                       {PRODUCTION_KINDS.map((kind) => {
                         const chosen = spotsDraft[spot.id] === kind;
                         const allowed = canSetSpotKind(spotsDraft, spot.id, kind);
@@ -1357,12 +1366,12 @@ export default function BasePage({ operators }: Props) {
                             disabled={!allowed}
                             title={
                               allowed
-                                ? FACILITY_KIND_LABELS[kind]
-                                : `Already ${MAX_PRODUCTION_BY_KIND[kind]} ${FACILITY_KIND_LABELS[kind]}s -- change another spot first`
+                                ? facilityName(FACILITY_KIND_LABELS[kind], kind)
+                                : t(`setup.full.${kind}`, { max: MAX_PRODUCTION_BY_KIND[kind] })
                             }
                             onClick={() => updateDraftSpotKind(spot.id, kind)}
                           >
-                            {FACILITY_KIND_LABELS[kind]}
+                            {facilityName(FACILITY_KIND_LABELS[kind], kind)}
                           </button>
                         );
                       })}
@@ -1377,15 +1386,15 @@ export default function BasePage({ operators }: Props) {
                 <div className="base-setup-level-grid">
                   {levelEditableFacilities(spotsDraft).map((f) => (
                     <div key={f.id} className="base-setup-level-row">
-                      <span className="base-setup-level-label">{f.label}</span>
-                      <div className="base-setup-level-buttons" role="group" aria-label={`${f.label} level`}>
+                      <span className="base-setup-level-label">{facilityName(f.label, f.kind)}</span>
+                      <div className="base-setup-level-buttons" role="group" aria-label={t('setup.levelLabel', { facility: facilityName(f.label, f.kind) })}>
                         {/* 0 is "not built" -- an empty plot is a legitimate base. */}
                         {Array.from({ length: f.maxLevel + 1 }, (_, i) => i).map((lvl) => (
                           <button
                             key={lvl}
                             type="button"
                             className="filter-chip" aria-pressed={draftLevelFor(f.id, f.maxLevel) === lvl}
-                            title={lvl === 0 ? 'Not built' : `Level ${lvl}`}
+                            title={lvl === 0 ? t('setup.notBuilt') : t('setup.level', { level: lvl })}
                             onClick={() => updateDraftLevel(f.id, lvl)}
                           >
                             {lvl === 0 ? '--' : lvl}
@@ -1404,19 +1413,17 @@ export default function BasePage({ operators }: Props) {
                 return (
                   <>
                     <div className={`base-setup-power${draftPower.ok ? '' : ' short'}`}>
-                      <span className="base-setup-power-figure">
-                        Power {draftPower.drawn} / {draftPower.supplied}
-                      </span>
+                      <span className="base-setup-power-figure">{t('setup.power', { drawn: draftPower.drawn, supplied: draftPower.supplied })}</span>
                       <span className="hint">
                         {draftPower.ok
-                          ? `${draftPower.spare} spare · Power Plants supply, every other facility draws.`
-                          : `${Math.abs(draftPower.spare)} short of what this layout needs.`}
+                          ? t('setup.spare', { spare: draftPower.spare })
+                          : t('setup.short', { short: Math.abs(draftPower.spare) })}
                       </span>
                     </div>
                     {problems.length > 0 && (
                       <ul className="base-setup-problems">
                         {problems.map((problem) => (
-                          <li key={problem}>{problem}</li>
+                          <li key={noteId(problem)}>{word(problem)}</li>
                         ))}
                       </ul>
                     )}
@@ -1427,7 +1434,7 @@ export default function BasePage({ operators }: Props) {
                         disabled={problems.length > 0 || (chosenPreset === null && !showCustomControls)}
                         onClick={handleBeginSimulation}
                       >
-                        {editingExistingLayout ? 'Apply Layout' : 'View base'}
+                        {editingExistingLayout ? t('setup.apply') : t('setup.view')}
                       </button>
                       {editingExistingLayout && (
                         <button
@@ -1438,7 +1445,7 @@ export default function BasePage({ operators }: Props) {
                             setSetupComplete(true);
                           }}
                         >
-                          Cancel
+                          {t('setup.cancel')}
                         </button>
                       )}
                     </div>
@@ -1464,7 +1471,7 @@ export default function BasePage({ operators }: Props) {
         {hasWaste && (
           <span className="base-summary-ideal">
             {' '}
-            (would be <span className="prod-danger">{format(red)}</span> if collected on time)
+            {withSlots(t('summary.wouldBe', { value: slot('value') }), { value: <span className="prod-danger">{format(red)}</span> })}
           </span>
         )}
       </>
@@ -1473,27 +1480,27 @@ export default function BasePage({ operators }: Props) {
 
   return (
     <>
-      <PageMeta title="Base" description="Arknights base planning: facilities, operator base skills, rotations and daily production." path="/base" />
+      <PageMeta title={t('page.title')} description={t('page.description')} path="/base" />
 
       <div>
       <PageHeader
-        eyebrow="Rhodes Island // Base Layout"
-        title="Base"
-        sub="Staff your rooms, compare setups and plan the next shift."
+        eyebrow={t('page.eyebrow')}
+        title={t('page.title')}
+        sub={t('page.sub')}
         actions={<div className="base-view-controls sidescroll">
-          {optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>Optimize base</button>}
-          {wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">Whole-base optimizer (Alpha)</Link>}
-          <button type="button" className="ghost" disabled={baseSource === 'account' && !account?.base} onClick={exportSnapshot}>Save image</button>
+          {optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>{t('page.optimize')}</button>}
+          {wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">{t('page.wholeBase')}</Link>}
+          <button type="button" className="ghost" disabled={baseSource === 'account' && !account?.base} onClick={exportSnapshot}>{t('page.saveImage')}</button>
           {/* Outside the development-only guard below: the layout editor is a
               player-facing feature, not a debugging aid. It stays alongside
               the per-building gears for changing many rooms at once. */}
           <button ref={editLayoutButtonRef} type="button" className="ghost" disabled={baseSource === 'account'} onClick={openLayoutEditor}>
-            Edit layout
+            {t('page.editLayout')}
           </button>
           {renderBaseSources()}
           {ROTATION_EXPERIMENT_ENABLED && (
             <button type="button" className="ghost" onClick={() => (showRotationPanel ? setShowRotationPanel(false) : openRotationPanel())}>
-              Rotation Experiment (Elite 0)
+              {lab('experiment.button')}
             </button>
           )}
         </div>}
@@ -1501,31 +1508,31 @@ export default function BasePage({ operators }: Props) {
 
       <main>
         {optimizerDialog}
-        {baseSource === 'account' && account?.base && <details className="base-import-notes"><summary>Snapshot and calculation limits{account.base.warnings.length ? ` (${account.base.warnings.length})` : ''}</summary><p>Rooms, staffing, levels and Morale are from the last import. Output uses known snapshot Morale, the current collection interval and manual skill conditions. Training mastery and factory recipe tiers are not imported; output is a planning estimate.</p><ul>{account.base.warnings.map(w => <li key={w}>{w}</li>)}</ul></details>}
+        {baseSource === 'account' && account?.base && <details className="base-import-notes"><summary>{account.base.warnings.length ? t('import.limitsCount', { count: account.base.warnings.length }) : t('import.limits')}</summary><p>{t('import.limitsText')}</p><ul>{account.base.warnings.map(w => <li key={w}>{w}</li>)}</ul></details>}
         {(baseSource === 'planner' || account?.base) && (
-          <div className="base-production-strip" aria-label="Daily production estimates">
+          <div className="base-production-strip" aria-label={t('strip.label')}>
             {calculationSource === 'rotation' ? (
-              <span className="hint base-production-mode">Rotation estimate</span>
+              <span className="hint base-production-mode">{t('strip.rotation')}</span>
             ) : baseSource === 'account' ? (
-              <span className="hint base-production-mode">Estimated output</span>
+              <span className="hint base-production-mode">{t('strip.estimated')}</span>
             ) : null}
             <div className="base-production-metric">
-              <span className="base-production-label">LMD / day</span>
+              <span className="base-production-label">{t('strip.lmdLabel')}</span>
               <strong>{summaryUnavailable ? '—' : Math.round(dailyGoldWorthGreen).toLocaleString('en-US')}</strong>
             </div>
             <div className="base-production-metric">
-              <span className="base-production-label">EXP / day</span>
+              <span className="base-production-label">{t('strip.expLabel')}</span>
               <strong>{summaryUnavailable ? '—' : Math.round(dailyExpGreen).toLocaleString('en-US')}</strong>
             </div>
             <div className="base-production-metric">
-              <span className="base-production-label">Gold / day</span>
+              <span className="base-production-label">{t('strip.goldLabel')}</span>
               <strong>{summaryUnavailable ? '—' : dailyGoldMadeGreen.toFixed(1)}</strong>
             </div>
             <div className={`base-production-metric base-production-power${basePower.ok ? '' : ' prod-danger'}`}>
-              <span className="base-production-label">Power</span>
+              <span className="base-production-label">{t('strip.powerLabel')}</span>
               <strong>
                 {basePower.drawn} / {basePower.supplied}
-                {!basePower.ok && ` · ${Math.abs(basePower.spare)} short`}
+                {!basePower.ok && t('strip.short', { short: Math.abs(basePower.spare) })}
               </strong>
             </div>
           </div>
@@ -1534,69 +1541,52 @@ export default function BasePage({ operators }: Props) {
         {ROTATION_EXPERIMENT_ENABLED && showRotationPanel && (
           <section className="op-section" style={{ marginBottom: 20 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-              <h2 style={{ margin: 0 }}>Rotation Experiment ({rotationMode === 'eliteZero' ? 'Elite 0 only' : 'Elite 2, max investment'})</h2>
+              <h2 style={{ margin: 0 }}>{lab(rotationMode === 'eliteZero' ? 'experiment.title.eliteZero' : 'experiment.title.eliteTwo')}</h2>
               <button type="button" className="ghost" onClick={() => setShowRotationPanel(false)}>
-                Close
+                {lab('experiment.close')}
               </button>
             </div>
-            <div className="base-chip-row" role="group" aria-label="Rotation mode" style={{ marginBottom: 10 }}>
+            <div className="base-chip-row" role="group" aria-label={lab('experiment.mode')} style={{ marginBottom: 10 }}>
               <button type="button" className="filter-chip" aria-pressed={rotationMode === 'eliteZero'} onClick={() => switchRotationMode('eliteZero')}>
-                Elite 0 only
+                {lab('experiment.eliteZero')}
               </button>
               <button type="button" className="filter-chip" aria-pressed={rotationMode === 'eliteTwo'} onClick={() => switchRotationMode('eliteTwo')}>
-                Elite 2 (max investment)
+                {lab('experiment.eliteTwo')}
               </button>
             </div>
             <p className="hint" style={{ marginBottom: 12 }}>
-              {rotationMode === 'eliteZero'
-                ? 'Assumes every operator is owned, but only their Base-tier (Elite 0) skill is usable.'
-                : "Assumes every operator is owned AND promoted to Elite 2 -- each operator's best available skill tier is used, same convention as the rest of this codebase's optimizer."}{' '}
-              Each facility rotates its own group out together (e.g. all 3 Factory workers swap as one lot), on its own
-              independent schedule -- not one base-wide synchronized swap, since that would very likely overflow
-              the Dormitory&apos;s 20-slot capacity if every facility tried to rest at the same time. Factory/Trading
-              Post use the full combinatorial search; Reception Room, Office, Power Plant, and Control Center use a
-              simpler best-operator-per-slot approach; Dormitory recovery uses the two most common skill phrasings
-              directly rather than the full targeting system.
+              {lab(rotationMode === 'eliteZero' ? 'experiment.assumes.eliteZero' : 'experiment.assumes.eliteTwo')}{' '}
+              {lab('experiment.method')}
             </p>
             {rotationLoading && (
               <div className="notice base-rotation-notice">
-                <div style={{ marginBottom: 6 }}>Computing rotation plan\u2026 {Math.round(rotationProgress)}%</div>
-                <div className="meter" role="progressbar" aria-label="Computing rotation plan" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(rotationProgress)}>
+                <div style={{ marginBottom: 6 }}>{lab('experiment.computing', { percent: Math.round(rotationProgress) })}</div>
+                <div className="meter" role="progressbar" aria-label={lab('experiment.computingLabel')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(rotationProgress)}>
                   <span className="meter-fill" style={{ width: `${rotationProgress}%` }} />
                 </div>
               </div>
             )}
             {rotationError && !rotationLoading && (
               <div className="notice notice-danger base-rotation-notice" role="alert">
-                Failed to compute the rotation experiment: {rotationError}{' '}
+                {lab('experiment.failed', { error: rotationError })}{' '}
                 <button type="button" className="ghost" onClick={() => fetchRotationExperiment(rotationMode)}>
-                  Retry
+                  {lab('experiment.retry')}
                 </button>
               </div>
             )}
             {rotationExperiment && !rotationLoading && (
               <>
                 <div className="notice base-rotation-notice">
-                  <strong>Winning scenario:</strong> {rotationExperiment.chosenScenario}
+                  <strong>{lab('experiment.winning')}</strong> {rotationExperiment.chosenScenario}
                   <br />
-                  <span className="hint">
-                    Several Control Center placements were tried (leaving it to the normal best-per-slot picks, vs. deliberately
-                    forcing in Gnosis and/or Kirin R Yato + Rathalos S Noir Corne for their Trading Post/Factory bonuses even
-                    though their own Control Center skills wouldn&apos;t otherwise rank as the &quot;best&quot; picks) -- this is
-                    whichever scenario produced the highest total production value.
-                  </span>
+                  <span className="hint">{lab('experiment.scenarios')}</span>
                 </div>
                 <div className="notice base-rotation-notice">
-                  <strong>Dormitory:</strong> {rotationExperiment.dormitorySlotsTotal} slots total across all 4 rooms · recovery rate{' '}
-                  {rotationExperiment.dormitoryRecoveryRate.toFixed(2)}/hr · raw rest time to full: {rotationExperiment.dormitoryRestHoursNeeded.toFixed(1)}h · snapped to
-                  your login cadence: {rotationExperiment.loginSnappedRestHoursNeeded}h.
+                  {withSlots(lab('experiment.dormitory', { label: slot('label'), slots: rotationExperiment.dormitorySlotsTotal, rate: rotationExperiment.dormitoryRecoveryRate.toFixed(2), raw: rotationExperiment.dormitoryRestHoursNeeded.toFixed(1), snapped: rotationExperiment.loginSnappedRestHoursNeeded }), { label: <strong>{lab('experiment.dormitoryLabel')}</strong> })}
                   <br />
-                  <span className="hint">
-                    Permanent recovery-buff staff (never rotate out): {rotationExperiment.dormitoryPermanentStaff.join(', ') || '(none found)'}. Everyone else
-                    resting there at any given moment is whichever facility&apos;s group is currently off-shift.
-                  </span>
+                  <span className="hint">{lab('experiment.permanent', { staff: rotationExperiment.dormitoryPermanentStaff.join(', ') || lab('experiment.noneFound') })}</span>
                   <br />
-                  <span className="hint">Total distinct operators used across every room below (working + resting sets, no repeats): {rotationExperiment.totalOperatorsUsed}.</span>
+                  <span className="hint">{lab('experiment.totalUsed', { count: rotationExperiment.totalOperatorsUsed })}</span>
                 </div>
 
                 {[...rotationExperiment.factory, ...rotationExperiment.tradingPost, rotationExperiment.receptionRoom, rotationExperiment.office, ...rotationExperiment.powerPlant, rotationExperiment.controlCenter]
@@ -1605,20 +1595,14 @@ export default function BasePage({ operators }: Props) {
                     <div key={i} style={{ marginBottom: 10, padding: 8, borderBottom: '1px solid var(--line-soft)' }}>
                       <strong>{r.label}</strong>
                       <br />
-                      Working: {r.workingSet.length > 0 ? r.workingSet.join(', ') : '(no viable operator found)'}
+                      {lab('experiment.working', { names: r.workingSet.length > 0 ? r.workingSet.join(', ') : lab('experiment.noViable') })}
                       <br />
-                      Resting/replacement: {r.restingSet.length > 0 ? r.restingSet.join(', ') : '(no second non-overlapping set found)'}
+                      {lab('experiment.resting', { names: r.restingSet.length > 0 ? r.restingSet.join(', ') : lab('experiment.noSecond') })}
                       <br />
-                      <span className="hint">
-                        {r.metricLabel}: {r.metricValue.toFixed(2)} while working, {r.restingMetricValue.toFixed(2)} once the resting set takes over · works{' '}
-                        {r.loginSnappedWorkWindowHours}h (raw: {r.workWindowHours.toFixed(1)}h before someone hits 0 Morale) · rests {rotationExperiment.loginSnappedRestHoursNeeded}h ·
-                        own cycle ≈{r.cycleLoginSnappedHours}h ({(r.cycleLoginSnappedHours / 12).toFixed(0)} logins)
-                      </span>
+                      <span className="hint">{lab('experiment.metrics', { metric: r.metricLabel, working: r.metricValue.toFixed(2), resting: r.restingMetricValue.toFixed(2), works: r.loginSnappedWorkWindowHours, raw: r.workWindowHours.toFixed(1), rests: rotationExperiment.loginSnappedRestHoursNeeded, cycle: r.cycleLoginSnappedHours, logins: (r.cycleLoginSnappedHours / 12).toFixed(0) })}</span>
                       {r.metricLabel.endsWith('/day') && (
                         <div className="hint" style={{ marginTop: 4 }}>
-                          Long-run sustained rate (average of working + resting set output, since they alternate roughly equally over time): daily{' '}
-                          {r.longRunDailyRate.toFixed(1)} · weekly {r.longRunWeeklyRate.toFixed(0)} · monthly {r.longRunMonthlyRate.toFixed(0)} · yearly{' '}
-                          {r.longRunYearlyRate.toFixed(0)}
+                          {lab('experiment.longRun', { daily: r.longRunDailyRate.toFixed(1), weekly: r.longRunWeeklyRate.toFixed(0), monthly: r.longRunMonthlyRate.toFixed(0), yearly: r.longRunYearlyRate.toFixed(0) })}
                         </div>
                       )}
                     </div>
@@ -1633,99 +1617,91 @@ export default function BasePage({ operators }: Props) {
         </div>}
         {baseSource === 'account' && <p className="hint base-preset-status" role="status" aria-live="polite">{presetStatus}</p>}
         {baseSource === 'account' && !account?.base ? (
-          <section className="base-empty-message" aria-label="Imported base unavailable">
-            <h2>{account ? 'Import your base snapshot' : 'Import an account to view your base'}</h2>
-            <p>{account ? 'This account was imported before base rooms were saved, or its export did not include building data. Import it again to include rooms, staffing and Morale.' : 'Import your game account to see its rooms, staffing and Morale here.'}</p>
+          <section className="base-empty-message" aria-label={t('account.unavailable')}>
+            <h2>{account ? t('account.importSnapshot') : t('account.importAccount')}</h2>
+            <p>{account ? t('account.oldImport') : t('account.importHint')}</p>
             <DataLink />
           </section>
         ) : <div className={`base-command-workspace${roomPanelFacilityId || snapshotRoom ? ' has-room' : ''}${baseSource === 'planner' && roomPanelFacilityId ? ' is-staffing' : ''}`}>
           <BaseOverview loginInterval={loginInterval} facilities={FACILITIES} assignments={assignments} operators={operators} summaries={roomSummaries} selected={baseSource === 'account' ? snapshotRoom : roomPanelFacilityId} readOnly={baseSource === 'account'} onSelect={id => { if (baseSource === 'account') setSnapshotRoom(id); else { setBreakdownFacilityId(null); setSearch(''); openRoomPanel(id); } }} />
           <div className="base-command-editor">
-            {!roomPanelFacilityId && !snapshotRoom && <section className="base-editor-idle"><h2>{baseSource === 'account' ? 'Your imported base' : 'Staffing'}</h2><p>{baseSource === 'account' ? 'Select a room to inspect its imported operators and Morale.' : 'Select a room to change its workers, level or product.'}</p></section>}
-            {baseSource === 'account' && snapshotRoom && <section className="base-import-room" aria-label="Imported room details">
-              <div className="base-room-panel-header"><h2>{FACILITIES.find(f => f.id === snapshotRoom)?.label}</h2><button type="button" className="ghost" onClick={() => setSnapshotRoom(null)}>Close</button></div>
+            {!roomPanelFacilityId && !snapshotRoom && <section className="base-editor-idle"><h2>{baseSource === 'account' ? t('idle.importTitle') : t('idle.title')}</h2><p>{baseSource === 'account' ? t('idle.importText') : t('idle.text')}</p></section>}
+            {baseSource === 'account' && snapshotRoom && <section className="base-import-room" aria-label={t('inspect.label')}>
+              <div className="base-room-panel-header"><h2>{(room => room && facilityName(room.label, room.kind))(FACILITIES.find(f => f.id === snapshotRoom))}</h2><button type="button" className="ghost" onClick={() => setSnapshotRoom(null)}>{t('inspect.close')}</button></div>
               <p>{roomSummaries.find(r => r.id === snapshotRoom)?.metric}</p>
-              {roomSummaries.find(r => r.id === snapshotRoom)?.workers.map(w => <div className="base-import-worker" key={w.name}><strong>{w.name}</strong><span>{eliteShort(assignments[snapshotRoom]?.find(s => s?.operatorName === w.name)?.eliteLevel ?? null)} · Lv{assignments[snapshotRoom]?.find(s => s?.operatorName === w.name)?.level ?? '—'}</span><span>{w.morale === null ? 'Morale unknown' : `${w.morale.toFixed(1)} / 24 Morale`}</span><span>{w.rate === null ? 'Rate unavailable' : `${Math.abs(w.rate).toFixed(2)} /h ${w.rate < 0 ? 'recovery' : 'consumption'}`}</span></div>)}
-              {snapshotRoom === 'trainingRoom' && account?.base?.trainee && <div className="base-import-worker"><strong>Trainee: {account.base.trainee}</strong><span>{account.base.morale[account.base.trainee] === undefined ? 'Morale unknown' : `${account.base.morale[account.base.trainee].toFixed(1)} / 24 Morale`}</span></div>}
-              <p className="hint">Snapshot at import time. Estimates do not track changes since then.</p>
-              <button type="button" className="primary" onClick={editImportedCopy}>Edit a copy</button>
+              {roomSummaries.find(r => r.id === snapshotRoom)?.workers.map(w => <div className="base-import-worker" key={w.name}><strong>{w.name}</strong><span>{t('inspect.progress', { elite: eliteShort(assignments[snapshotRoom]?.find(s => s?.operatorName === w.name)?.eliteLevel ?? null), level: assignments[snapshotRoom]?.find(s => s?.operatorName === w.name)?.level ?? '—' })}</span><span>{w.morale === null ? t('morale.unknown') : t('inspect.morale', { morale: w.morale.toFixed(1) })}</span><span>{w.rate === null ? t('inspect.noRate') : t(w.rate < 0 ? 'inspect.recovery' : 'inspect.consumption', { rate: Math.abs(w.rate).toFixed(2) })}</span></div>)}
+              {snapshotRoom === 'trainingRoom' && account?.base?.trainee && <div className="base-import-worker"><strong>{t('inspect.trainee', { name: account.base.trainee })}</strong><span>{account.base.morale[account.base.trainee] === undefined ? t('morale.unknown') : t('inspect.morale', { morale: account.base.morale[account.base.trainee].toFixed(1) })}</span></div>}
+              <p className="hint">{t('inspect.note')}</p>
+              <button type="button" className="primary" onClick={editImportedCopy}>{t('inspect.editCopy')}</button>
             </section>}
             {baseSource === 'planner' && roomPanelFacilityId && facility ? (
-              <div ref={baseRoomPanelRef} className="base-room-panel" role="region" aria-label={`${facility.label} staffing`}>
+              <div ref={baseRoomPanelRef} className="base-room-panel" role="region" aria-label={t('room.label', { room: facilityName(facility.label, facility.kind) })}>
                 <div className="base-room-panel-header">
                   <button
                     type="button"
                     className="back-btn base-room-back-btn"
                     onClick={closeRoomPanel}
                   >
-                    ‹ Back
+                    {t('room.back')}
                   </button>
-                  <span className="base-room-panel-title">{facility.label}</span>
+                  <span className="base-room-panel-title">{facilityName(facility.label, facility.kind)}</span>
                   {!activeBreakdown && (
                     <span className="base-room-panel-count">
-                      {(assignments[facility.id] || []).filter(Boolean).length}/{facility.capacity} selected
+                      {t('room.selected', { count: (assignments[facility.id] || []).filter(Boolean).length, capacity: facility.capacity })}
                     </span>
                   )}
                 </div>
 
                 <div className="base-room-building-controls">
-                  {facility.id.startsWith('prod') && <StyledSelect label="Room type" value={productionSpots[facility.id]} onChange={v => setFacilityKind(facility.id, v as ProductionKind)} options={PRODUCTION_KINDS.map(kind => ({ value: kind, label: FACILITY_KIND_LABELS[kind], disabled: !canSetSpotKind(productionSpots, facility.id, kind) }))} />}
-                  <StyledSelect label="Room level" value={String(facility.level)} onChange={v => setFacilityLevel(facility.id, Number(v))} options={Array.from({ length: MAX_LEVEL_BY_KIND[facility.kind] + 1 }, (_, level) => ({ value: String(level), label: level ? `Level ${level}` : 'Not built' }))} />
-                  {facility.kind === 'dormitory' && <label>Ambience <NumberInput aria-label="Dormitory ambience" min="0" max={dormitoryAmbienceCap(facility.level)} value={dormitoryAmbience[facility.id] ?? defaultDormitoryAmbience(facility.level)} onChange={e => persistAmbience(facility.id, facility.level, Number(e.target.value))} /></label>}
-                  {productivityFor(facility, ccEffects, ccMoraleRelief).facilityBreakdown && <button type="button" className="ghost" onClick={() => setBreakdownFacilityId(activeBreakdown ? null : facility.id)}>{activeBreakdown ? 'Staffing' : 'Calculation'}</button>}
+                  {facility.id.startsWith('prod') && <StyledSelect label={t('room.type')} value={productionSpots[facility.id]} onChange={v => setFacilityKind(facility.id, v as ProductionKind)} options={PRODUCTION_KINDS.map(kind => ({ value: kind, label: facilityName(FACILITY_KIND_LABELS[kind], kind), disabled: !canSetSpotKind(productionSpots, facility.id, kind) }))} />}
+                  <StyledSelect label={t('room.level')} value={String(facility.level)} onChange={v => setFacilityLevel(facility.id, Number(v))} options={Array.from({ length: MAX_LEVEL_BY_KIND[facility.kind] + 1 }, (_, level) => ({ value: String(level), label: level ? t('setup.level', { level }) : t('setup.notBuilt') }))} />
+                  {facility.kind === 'dormitory' && <label>{t('room.ambience')} <NumberInput aria-label={t('room.ambienceLabel')} min="0" max={dormitoryAmbienceCap(facility.level)} value={dormitoryAmbience[facility.id] ?? defaultDormitoryAmbience(facility.level)} onChange={e => persistAmbience(facility.id, facility.level, Number(e.target.value))} /></label>}
+                  {productivityFor(facility, ccEffects, ccMoraleRelief).facilityBreakdown && <button type="button" className="ghost" onClick={() => setBreakdownFacilityId(activeBreakdown ? null : facility.id)}>{activeBreakdown ? t('room.staffing') : t('room.calculation')}</button>}
                 </div>
                 {activeBreakdown ? (
                   <div className="base-breakdown-panel">
                     <div className="base-breakdown-header">
-                      <span className="base-breakdown-title">{breakdownFacility?.label} -- How this is calculated</span>
+                      <span className="base-breakdown-title">{t('panel.title', { room: breakdownFacility ? facilityName(breakdownFacility.label, breakdownFacility.kind) : '' })}</span>
                     </div>
                     <p className="base-breakdown-line base-breakdown-base">
-                      Base {breakdownFacility?.kind === 'tradingPost' ? 'order efficiency' : breakdownFacility?.kind === 'receptionRoom' ? 'clue search speed' : breakdownFacility?.kind === 'powerPlant' ? 'drone recovery' : breakdownFacility?.kind === 'controlCenter' ? 'Morale per hour' : 'productivity'}: <b>{(activeBreakdown.greyProductivity * 100).toFixed(0)}%</b>
-                      <span className="hint"> ({activeBreakdown.greyFormula})</span>
+                      {withSlots(t(breakdownFacility?.kind === 'tradingPost' ? 'panel.base.tradingPost' : breakdownFacility?.kind === 'receptionRoom' ? 'panel.base.receptionRoom' : breakdownFacility?.kind === 'powerPlant' ? 'panel.base.powerPlant' : breakdownFacility?.kind === 'controlCenter' ? 'panel.base.controlCenter' : 'panel.base.other', { value: slot('value') }), { value: <b>{(activeBreakdown.greyProductivity * 100).toFixed(0)}%</b> })}
+                      <span className="hint"> {t('panel.formula', { formula: word(activeBreakdown.greyFormula) })}</span>
                     </p>
                     {activeBreakdown.overrideActive && (
                       <p className="hint base-breakdown-override-note">
-                        {breakdownFacility?.kind === 'tradingPost'
-                          ? "An override skill is active in this Trading Post -- everyone else's own order efficiency is discarded entirely."
-                          : "An override skill is active in this Factory -- everyone else's own productivity is discarded except skills marked \"exempt\"."}
+                        {breakdownFacility?.kind === 'tradingPost' ? t('panel.overrideTrading') : t('panel.overrideFactory')}
                       </p>
                     )}
                     <div className="base-breakdown-lines">
                       {activeBreakdown.lines.map((line, i) => (
                         <div key={i} className={`base-breakdown-line-item${line.included ? ' included' : ' excluded'}`}>
                           <div className="base-breakdown-line-head">
-                            <span>{line.operatorName}{line.skillName ? ` — ${line.skillName}` : ' (generic)'}</span>
+                            <span>{(operator => line.skillLabel || line.skillName ? t('panel.lineSkill', { operator, skill: line.skillLabel ? word(line.skillLabel) : line.skillName ?? '' }) : t('panel.lineGeneric', { operator }))(line.operatorLabel ? word(line.operatorLabel) : line.operatorName)}</span>
                             <span className="base-breakdown-line-value">
                               {line.rawValue >= 0 ? '+' : ''}
                               {(line.rawValue * 100).toFixed(2)}%
                             </span>
                           </div>
-                          <p className="hint base-breakdown-line-reason">{line.included ? '✓ ' : '✗ '}{line.reason}</p>
-                          {line.formula && <p className="base-breakdown-line-formula">{line.formula}</p>}
-                          {line.note && <p className="hint base-breakdown-line-note">{line.note}</p>}
+                          <p className="hint base-breakdown-line-reason">{line.included ? '✓ ' : '✗ '}{word(line.reason)}</p>
+                          {line.formula && <p className="base-breakdown-line-formula">{word(line.formula)}</p>}
+                          {line.note && <p className="hint base-breakdown-line-note">{word(line.note)}</p>}
                         </div>
                       ))}
                     </div>
                     {activePerOperatorMorale && Object.keys(activePerOperatorMorale).length > 0 && (
                       <div className="base-breakdown-morale">
-                        <p className="base-breakdown-morale-title">Morale per hour, by operator</p>
+                        <p className="base-breakdown-morale-title">{t('panel.moraleTitle')}</p>
                         {Object.entries(activePerOperatorMorale).map(([opName, rate]) => (
                           <div key={opName} className="base-breakdown-morale-row">
                             <span>{opName}</span>
-                            <span className="prod-grey">-{rate.toFixed(2)}/hr</span>
+                            <span className="prod-grey">{t('panel.moraleRate', { rate: rate.toFixed(2) })}</span>
                           </div>
                         ))}
-                        <p className="hint base-breakdown-morale-note">
-                          The tile shows the highest of these rather than a total: each operator
-                          drains their own Morale at their own rate, so the room is decided by
-                          whoever empties first -- they are the one to swap out, and the tile&apos;s
-                          Dead time comes from that same rate.
-                        </p>
+                        <p className="hint base-breakdown-morale-note">{t('panel.moraleNote')}</p>
                       </div>
                     )}
                     <p className="base-breakdown-line base-breakdown-final">
-                      Final: {(activeBreakdown.greyProductivity * 100).toFixed(2)}% + {(activeBreakdown.finalYellow * 100).toFixed(2)}% ={' '}
-                      <b>{(activeBreakdown.effectiveProductivity * 100).toFixed(2)}%</b>
+                      {withSlots(t('panel.final', { grey: (activeBreakdown.greyProductivity * 100).toFixed(2), yellow: (activeBreakdown.finalYellow * 100).toFixed(2), value: slot('value') }), { value: <b>{(activeBreakdown.effectiveProductivity * 100).toFixed(2)}%</b> })}
                     </p>
                   </div>
                 ) : (
@@ -1733,15 +1709,15 @@ export default function BasePage({ operators }: Props) {
                     <div className="base-room-panel-controls">
                       <input
                         type="text"
-                        placeholder="Search operators..."
+                        placeholder={t('picker.search')}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="base-sidebar-search"
                       />
-                      <div className="base-room-elite-select" role="group" aria-label="Elite level new picks are placed at">
+                      <div className="base-room-elite-select" role="group" aria-label={t('picker.eliteLabel')}>
                         {/* This sets what the NEXT pick lands as -- never what the
                             placed ones are. Their elite lives on their chip below. */}
-                        <span className="base-room-elite-label">Place at</span>
+                        <span className="base-room-elite-label">{t('picker.placeAt')}</span>
                         {([...(account ? ['Yours' as const] : []), 'Base', 'Elite 1', 'Elite 2'] as const).map((lvl) => (
                           <button
                             key={lvl}
@@ -1750,20 +1726,20 @@ export default function BasePage({ operators }: Props) {
                             aria-pressed={roomPanelEliteLevel === lvl}
                             onClick={() => setRoomPanelEliteLevel(lvl)}
                           >
-                            {lvl === 'Base' ? 'Elite 0' : lvl === 'Yours' ? 'Your elite' : lvl}
+                            {eliteName(lvl)}
                           </button>
                         ))}
                       </div>
                       {account && (
                         <button type="button" className="filter-chip" aria-pressed={includeUnowned} onClick={() => setIncludeUnowned(!includeUnowned)}
-                          title="Also list the operators your imported account does not have, to plan ahead.">
-                          Not owned too
+                          title={t('picker.notOwnedHint')}>
+                          {t('picker.notOwnedToo')}
                         </button>
                       )}
                     </div>
 
                     {facility.kind === 'factory' && (
-                      <div className="base-product-select" role="group" aria-label="Factory product">
+                      <div className="base-product-select" role="group" aria-label={t('picker.product')}>
                         {(['Battle Records', 'Precious Metals', 'Originium Shards'] as FactoryProduct[]).map((product) => (
                           <button
                             key={product}
@@ -1777,7 +1753,7 @@ export default function BasePage({ operators }: Props) {
                       </div>
                     )}
 
-                    <p className="hint base-room-panel-hint">Select an operator to assign or remove them. Moving someone here removes their other assignment.</p>
+                    <p className="hint base-room-panel-hint">{t('picker.hint')}</p>
 
                     {(() => {
                       function renderCard({ op, skills, slotIndex }: RoomOperatorRow, facilityId: string) {
@@ -1829,15 +1805,15 @@ export default function BasePage({ operators }: Props) {
                                       );
                                     })}
                                   </div>
-                                  {peak !== null && <span className="base-room-card-peak-locked">Peak: {peak}%</span>}
+                                  {peak !== null && <span className="base-room-card-peak-locked">{t('card.peak', { percent: peak })}</span>}
                                 </>
                               );
                             })() : (
                               <span className="hint base-room-card-noskill">
-                                No {pickElite(op.name) === 'Base' ? 'Elite 0' : pickElite(op.name)} skill here
+                                {t('card.noSkill', { elite: eliteName(pickElite(op.name)) })}
                               </span>
                             )}
-                            {selected && FACILITIES.find(room => room.id === facilityId)?.kind === 'dormitory' && <label className="base-slot-morale" onClick={e => e.stopPropagation()}>Morale <NumberInput aria-label={`${op.name} current Morale`} min={0} max={24} value={assignments[facilityId]?.[slotIndex]?.morale ?? 0} onChange={e => {
+                            {selected && FACILITIES.find(room => room.id === facilityId)?.kind === 'dormitory' && <label className="base-slot-morale" onClick={e => e.stopPropagation()}>{t('card.morale')} <NumberInput aria-label={t('card.moraleLabel', { name: op.name })} min={0} max={24} value={assignments[facilityId]?.[slotIndex]?.morale ?? 0} onChange={e => {
                               const next = [...(assignments[facilityId] || [])];
                               next[slotIndex] = { ...next[slotIndex]!, morale: Math.min(24, Math.max(0, Number(e.target.value) || 0)) };
                               persist({ ...assignments, [facilityId]: next });
@@ -1845,15 +1821,15 @@ export default function BasePage({ operators }: Props) {
                             {needsManualValue && (
                               <NumberInput
                                 className="base-slot-manual-input"
-                                placeholder="value"
+                                placeholder={t('card.value')}
                                 value={assignments[facilityId]?.[slotIndex]?.manualValue ?? ''}
                                 onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => setManualValue(facilityId, slotIndex, Number(e.target.value))}
                               />
                             )}
-                            {ownedOperators && !ownedOperators.has(op.name) && <span className="base-op-unowned-tag">Not owned</span>}
+                            {ownedOperators && !ownedOperators.has(op.name) && <span className="base-op-unowned-tag">{t('card.notOwned')}</span>}
                             {placedElsewhere && (
-                              <span className="base-op-placed-tag">In {FACILITIES.find((f) => f.id === placedElsewhere)?.label}</span>
+                              <span className="base-op-placed-tag">{t('card.placedIn', { room: (room => room ? facilityName(room.label, room.kind) : '')(FACILITIES.find((f) => f.id === placedElsewhere)) })}</span>
                             )}
                           </div>
                         );
@@ -1863,12 +1839,12 @@ export default function BasePage({ operators }: Props) {
                       return (
                         <>
                           {facility.kind === 'workshop' && <div className="base-room-team">
-                            <label>Recipe <StyledSelect label="Workshop recipe" value={workshopSettings.recipeId} onChange={recipeId => setWorkshopSettings({ ...workshopSettings, recipeId })} options={workshopRecipes.filter(r => r.level <= facility.level).map(r => ({ value: r.id, label: workshopRecipes.filter(other => other.name === r.name).length > 1 ? `${r.name} · ${r.morale} Morale · ${r.lmd} LMD (base)` : r.name }))} /></label>
-                            <label className="check"><input type="checkbox" checked={!!workshopSettings.overrideDormCount} onChange={e => setWorkshopSettings({ ...workshopSettings, overrideDormCount: e.target.checked })} />Override qualifying dorm count</label>
-                            {workshopSettings.overrideDormCount && <label>Dorm operators meeting skill’s Morale threshold <NumberInput aria-label="Qualifying dorm operators" min={0} max={dormitoryOperatorNames.size} value={workshopSettings.qualifyingDormOperators} onChange={e => setWorkshopSettings({ ...workshopSettings, qualifyingDormOperators: Math.min(dormitoryOperatorNames.size, Math.max(0, Number(e.target.value))) })} /></label>}
-                            {slots.some(s => s?.operatorName === 'Nine-Colored Deer') && <>{(['causality', 'karma'] as const).map(key => <label key={key}>{key} <NumberInput min={0} max={key === 'karma' ? 80 : 40} value={workshopSettings[key]} onChange={e => setWorkshopSettings({ ...workshopSettings, [key]: Math.max(0, Number(e.target.value)) })} /></label>)}</>}
-                            {slots.some(s => s?.operatorName === 'Thorns') && <label>Failed crafts <NumberInput min={0} value={workshopSettings.thornsFailures} onChange={e => setWorkshopSettings({ ...workshopSettings, thornsFailures: Math.max(0, Number(e.target.value)) })} /></label>}
-                            {productivityFor(facility, ccEffects, ccMoraleRelief).workshop?.notes.map(note => <p className="hint" key={note}>{note}</p>)}
+                            <label>{t('workshop.recipe')} <StyledSelect label={t('workshop.recipeLabel')} value={workshopSettings.recipeId} onChange={recipeId => setWorkshopSettings({ ...workshopSettings, recipeId })} options={workshopRecipes.filter(r => r.level <= facility.level).map(r => ({ value: r.id, label: workshopRecipes.filter(other => other.name === r.name).length > 1 ? t('workshop.recipeOption', { recipe: r.name, morale: r.morale, lmd: r.lmd }) : r.name }))} /></label>
+                            <label className="check"><input type="checkbox" checked={!!workshopSettings.overrideDormCount} onChange={e => setWorkshopSettings({ ...workshopSettings, overrideDormCount: e.target.checked })} />{t('workshop.override')}</label>
+                            {workshopSettings.overrideDormCount && <label>{t('workshop.qualifying')} <NumberInput aria-label={t('workshop.qualifyingLabel')} min={0} max={dormitoryOperatorNames.size} value={workshopSettings.qualifyingDormOperators} onChange={e => setWorkshopSettings({ ...workshopSettings, qualifyingDormOperators: Math.min(dormitoryOperatorNames.size, Math.max(0, Number(e.target.value))) })} /></label>}
+                            {slots.some(s => s?.operatorName === 'Nine-Colored Deer') && <>{(['causality', 'karma'] as const).map(key => <label key={key}>{t(`workshop.${key}`)} <NumberInput min={0} max={key === 'karma' ? 80 : 40} value={workshopSettings[key]} onChange={e => setWorkshopSettings({ ...workshopSettings, [key]: Math.max(0, Number(e.target.value)) })} /></label>)}</>}
+                            {slots.some(s => s?.operatorName === 'Thorns') && <label>{t('workshop.failed')} <NumberInput min={0} value={workshopSettings.thornsFailures} onChange={e => setWorkshopSettings({ ...workshopSettings, thornsFailures: Math.max(0, Number(e.target.value)) })} /></label>}
+                            {productivityFor(facility, ccEffects, ccMoraleRelief).workshop?.notes.map(note => <p className="hint" key={noteId(note)}>{word(note)}</p>)}
                           </div>}
                           {/* The room as it stands: every slot in order, each wearing the
                               Elite it is placed at -- readable and editable here no matter
@@ -1877,16 +1853,16 @@ export default function BasePage({ operators }: Props) {
                               LOOKED like while saying nothing about what they WERE. */}
                           {facility.kind === 'trainingRoom' && (
                             <div className="base-training-target">
-                              <label>Trainee <StyledSelect label="Trainee operator" value={resolvedTrainingTarget.operatorName ?? ''} onChange={name => {
+                              <label>{t('training.trainee')} <StyledSelect label={t('training.traineeLabel')} value={resolvedTrainingTarget.operatorName ?? ''} onChange={name => {
                                 const op = operatorByName.get(name);
                                 const next = Object.fromEntries(Object.entries(assignments).map(([id, slots]) => [id, slots.map(slot => slot?.operatorName === name ? null : slot)]));
                                 persist(next); setTrainingTarget(t => ({ ...t, operatorName: name, timeReductionActive: false, class: op?.class ?? t.class, branch: op?.branch ?? '' }));
-                              }} options={[{ value: '', label: 'Class / branch only' }, ...operators.filter(op => canTrainMastery(op) && !slots.some(s => s?.operatorName === op.name)).map(op => ({ value: op.name, label: op.name }))]} /></label>
-                              <label>Class <StyledSelect label="Trainee class" disabled={!!resolvedTrainingTarget.operatorName} value={resolvedTrainingTarget.class} onChange={value => setTrainingTarget(t => ({ ...t, class: value, branch: '' }))} options={TRAINING_CLASSES.map(value => ({ value, label: value }))} /></label>
-                              <label>Branch <StyledSelect label="Trainee branch" disabled={!!resolvedTrainingTarget.operatorName} value={resolvedTrainingTarget.branch} onChange={branch => setTrainingTarget(t => ({ ...t, branch }))} options={[{ value: '', label: 'Any branch' }, ...[...new Set(operators.filter(op => op.class === resolvedTrainingTarget.class).map(op => op.branch).filter((branch): branch is string => !!branch))].sort().map(value => ({ value, label: value }))]} /></label>
-                              <label>Mastery <StyledSelect label="Target mastery" value={String(Math.min(trainingTarget.mastery, facility.level))} onChange={value => setTrainingTarget(t => ({ ...t, mastery: Number(value) }))} options={[1, 2, 3].filter(level => level <= facility.level).map(level => ({ value: String(level), label: `M${level}` }))} /></label>
-                              <label className="check"><input type="checkbox" checked={resolvedTrainingTarget.timeReductionActive} onChange={e => setTrainingTarget(t => ({ ...t, timeReductionActive: e.target.checked }))} />Started with Irene / Logos time reduction</label>
-                              {slots.some(slot => slot?.operatorName === 'Zuo Le') && <label className="check"><input type="checkbox" checked={resolvedTrainingTarget.instantTrainingReady} onChange={e => setTrainingTarget(t => ({ ...t, instantTrainingReady: e.target.checked }))} />Martial Arts ready</label>}
+                              }} options={[{ value: '', label: t('training.classOnly') }, ...operators.filter(op => canTrainMastery(op) && !slots.some(s => s?.operatorName === op.name)).map(op => ({ value: op.name, label: op.name }))]} /></label>
+                              <label>{t('training.class')} <StyledSelect label={t('training.classLabel')} disabled={!!resolvedTrainingTarget.operatorName} value={resolvedTrainingTarget.class} onChange={value => setTrainingTarget(t => ({ ...t, class: value, branch: '' }))} options={TRAINING_CLASSES.map(value => ({ value, label: value }))} /></label>
+                              <label>{t('training.branch')} <StyledSelect label={t('training.branchLabel')} disabled={!!resolvedTrainingTarget.operatorName} value={resolvedTrainingTarget.branch} onChange={branch => setTrainingTarget(t => ({ ...t, branch }))} options={[{ value: '', label: t('training.anyBranch') }, ...[...new Set(operators.filter(op => op.class === resolvedTrainingTarget.class).map(op => op.branch).filter((branch): branch is string => !!branch))].sort().map(value => ({ value, label: value }))]} /></label>
+                              <label>{t('training.mastery')} <StyledSelect label={t('training.masteryLabel')} value={String(Math.min(trainingTarget.mastery, facility.level))} onChange={value => setTrainingTarget(t => ({ ...t, mastery: Number(value) }))} options={[1, 2, 3].filter(level => level <= facility.level).map(level => ({ value: String(level), label: t('training.masteryLevel', { level }) }))} /></label>
+                              <label className="check"><input type="checkbox" checked={resolvedTrainingTarget.timeReductionActive} onChange={e => setTrainingTarget(t => ({ ...t, timeReductionActive: e.target.checked }))} />{t('training.timeReduction')}</label>
+                              {slots.some(slot => slot?.operatorName === 'Zuo Le') && <label className="check"><input type="checkbox" checked={resolvedTrainingTarget.instantTrainingReady} onChange={e => setTrainingTarget(t => ({ ...t, instantTrainingReady: e.target.checked }))} />{t('training.martialArts')}</label>}
                             </div>
                           )}
                           <div className="base-room-team">
@@ -1896,7 +1872,7 @@ export default function BasePage({ operators }: Props) {
                                 return (
                                   <div key={i} className="base-room-team-slot empty">
                                     <span className="base-room-team-n">#{i + 1}</span>
-                                    <span className="base-room-team-empty">empty</span>
+                                    <span className="base-room-team-empty">{t('team.empty')}</span>
                                   </div>
                                 );
                               }
@@ -1906,14 +1882,14 @@ export default function BasePage({ operators }: Props) {
                                   <span className="base-room-team-n">#{i + 1}</span>
                                   <Image src={getOperatorIconPath(op)} alt="" width={32} height={32} className="base-room-team-face" />
                                   <span className="base-room-team-name" title={op.name}>{op.name}</span>
-                                  <span className="base-room-team-elites" role="group" aria-label={`${op.name}'s Elite level`}>
+                                  <span className="base-room-team-elites" role="group" aria-label={t('team.eliteLabel', { name: op.name })}>
                                     {(['Base', 'Elite 1', 'Elite 2'] as const).map((lvl) => (
                                       <button
                                         key={lvl}
                                         type="button"
                                         className={`base-room-team-elite${placedAt === lvl ? ' on' : ''}`}
                                         aria-pressed={placedAt === lvl}
-                                        title={`Work at ${lvl === 'Base' ? 'Elite 0' : lvl}`}
+                                        title={t('team.workAt', { elite: eliteName(lvl) })}
                                         onClick={() => setSlotElite(facility.id, i, lvl)}
                                       >
                                         {eliteShort(lvl)}
@@ -1923,8 +1899,8 @@ export default function BasePage({ operators }: Props) {
                                   <XButton
                                     dense
                                     className="base-room-team-x"
-                                    label={`Remove ${op.name}`}
-                                    title={`Remove ${op.name}`}
+                                    label={t('team.remove', { name: op.name })}
+                                    title={t('team.remove', { name: op.name })}
                                     onClick={() => toggleRoomOperator(facility.id, op.name, pickElite(op.name))}
                                   />
                                 </div>
@@ -1936,7 +1912,7 @@ export default function BasePage({ operators }: Props) {
                               five giant cards and hid the rest behind a drag; this shows
                               everyone at once and scrolls the way a page does. */}
                           <div className="base-room-grid">
-                            {roomOperatorRows.length === 0 && <p className="hint base-sidebar-empty">No operator matches your search.</p>}
+                            {roomOperatorRows.length === 0 && <p className="hint base-sidebar-empty">{t('picker.noMatch')}</p>}
                             {roomOperatorRows.map((r) => renderCard(r, facility.id))}
                           </div>
                         </>
@@ -1959,17 +1935,17 @@ export default function BasePage({ operators }: Props) {
               <div className="base-extra-resources-settings-panel">
                 {hasExtraResources ? (
                     <div className="base-extra-resources-panel">
-                      <span className="base-extra-resources-title">Extra Resources</span>
-                      {totalFelvine > 0 && <span className="base-extra-resources-item">Felvine {totalFelvine}</span>}
-                      {totalMonsterMeal > 0 && <span className="base-extra-resources-item">Monster Meal {totalMonsterMeal}</span>}
-                      {resourcePools.worldlyPlight > 0 && <span className="base-extra-resources-item">Worldly Plight {resourcePools.worldlyPlight}</span>}
-                      {resourcePools.witchcraftCrystal > 0 && <span className="base-extra-resources-item">Witchcraft Crystal {resourcePools.witchcraftCrystal}</span>}
-                      {resourcePools.soundlessResonance > 0 && <span className="base-extra-resources-item">Soundless Resonance {resourcePools.soundlessResonance}</span>}
-                      {resourcePools.chainOfThought > 0 && <span className="base-extra-resources-item">Chain of Thought {resourcePools.chainOfThought}</span>}
-                      {resourcePools.passion > 0 && <span className="base-extra-resources-item">Passion {resourcePools.passion}</span>}
-                      {resourcePools.intelligenceReserve > 0 && <span className="base-extra-resources-item">Intelligence Reserve {resourcePools.intelligenceReserve}</span>}
-                      {resourcePools.measure > 0 && <span className="base-extra-resources-item">Measure {resourcePools.measure}</span>}
-                      {resourcePools.dreamland > 0 && <span className="base-extra-resources-item">Dreamland {resourcePools.dreamland}</span>}
+                      <span className="base-extra-resources-title">{t('resources.title')}</span>
+                      {totalFelvine > 0 && <span className="base-extra-resources-item">{t('resources.felvine', { amount: totalFelvine })}</span>}
+                      {totalMonsterMeal > 0 && <span className="base-extra-resources-item">{t('resources.monsterMeal', { amount: totalMonsterMeal })}</span>}
+                      {resourcePools.worldlyPlight > 0 && <span className="base-extra-resources-item">{t('resources.worldlyPlight', { amount: resourcePools.worldlyPlight })}</span>}
+                      {resourcePools.witchcraftCrystal > 0 && <span className="base-extra-resources-item">{t('resources.witchcraftCrystal', { amount: resourcePools.witchcraftCrystal })}</span>}
+                      {resourcePools.soundlessResonance > 0 && <span className="base-extra-resources-item">{t('resources.soundlessResonance', { amount: resourcePools.soundlessResonance })}</span>}
+                      {resourcePools.chainOfThought > 0 && <span className="base-extra-resources-item">{t('resources.chainOfThought', { amount: resourcePools.chainOfThought })}</span>}
+                      {resourcePools.passion > 0 && <span className="base-extra-resources-item">{t('resources.passion', { amount: resourcePools.passion })}</span>}
+                      {resourcePools.intelligenceReserve > 0 && <span className="base-extra-resources-item">{t('resources.intelligenceReserve', { amount: resourcePools.intelligenceReserve })}</span>}
+                      {resourcePools.measure > 0 && <span className="base-extra-resources-item">{t('resources.measure', { amount: resourcePools.measure })}</span>}
+                      {resourcePools.dreamland > 0 && <span className="base-extra-resources-item">{t('resources.dreamland', { amount: resourcePools.dreamland })}</span>}
                       {/* No "(converted)" suffix any more: a conversion doesn't
                           consume its source, so Memory Fragments still read
                           their full amount after Memory Seeker has converted
@@ -1977,14 +1953,14 @@ export default function BasePage({ operators }: Props) {
                           was being zeroed out, and it sat inside a `> 0` guard
                           that made it unreachable anyway. */}
                       {resourcePools.memoryFragments > 0 && (
-                        <span className="base-extra-resources-item">Memory Fragment {resourcePools.memoryFragments}</span>
+                        <span className="base-extra-resources-item">{t('resources.memoryFragments', { amount: resourcePools.memoryFragments })}</span>
                       )}
                       {resourcePools.perceptionInformation > 0 && (
-                        <span className="base-extra-resources-item">Perception Information {resourcePools.perceptionInformation}</span>
+                        <span className="base-extra-resources-item">{t('resources.perceptionInformation', { amount: resourcePools.perceptionInformation })}</span>
                       )}
                     </div>
                   ) : (
-                    <p className="hint base-sidebar-empty">No extra resources being produced right now.</p>
+                    <p className="hint base-sidebar-empty">{t('resources.none')}</p>
                   )}
 
                   <div className="base-resource-settings">
@@ -1993,36 +1969,36 @@ export default function BasePage({ operators }: Props) {
                       className="ghost base-resource-settings-btn" disabled={baseSource === 'account'}
                       onClick={() => setShowResourceSettings((s) => !s)}
                     >
-                      {calculationSource === 'rotation' ? 'Current base settings' : 'Settings'}
+                      {calculationSource === 'rotation' ? t('settings.currentBase') : t('settings.title')}
                     </button>
                     {showResourceSettings && (
                       <div className="base-resource-settings-popup">
                         <div className="base-resource-settings-row">
-                          <span className="base-resource-settings-label">Clue Exchange<InfoPopover label="Clue exchange help"><p>Affects Caper and Cairn’s Reception Room skills.</p></InfoPopover></span>
+                          <span className="base-resource-settings-label">{t('settings.clueExchange')}<InfoPopover label={t('settings.clueExchangeHelp')}><p>{t('settings.clueExchangeText')}</p></InfoPopover></span>
                           <button
                             type="button"
                             className="filter-chip" aria-pressed={clueExchangeActive}
                             onClick={() => persistSettings({ clueExchangeActive: !clueExchangeActive, moraleAbove12, swapPolicy })}
                           >
-                            {clueExchangeActive ? 'On' : 'Off'}
+                            {clueExchangeActive ? t('settings.on') : t('settings.off')}
                           </button>
                         </div>
 
 
                         <div className="base-resource-settings-row">
-                          <span className="base-resource-settings-label">Morale<InfoPopover label="Morale help"><p>Morale assumption for Ling and Dusk in current-base estimates. Rotation carries morale between saved shifts.</p></InfoPopover></span>
+                          <span className="base-resource-settings-label">{t('settings.morale')}<InfoPopover label={t('settings.moraleHelp')}><p>{t('settings.moraleText')}</p></InfoPopover></span>
                           <button
                             type="button"
                             className="filter-chip" aria-pressed={moraleAbove12}
                             onClick={() => persistSettings({ clueExchangeActive, moraleAbove12: !moraleAbove12, swapPolicy })}
                           >
-                            {moraleAbove12 ? 'Above 12' : 'Below 12'}
+                            {moraleAbove12 ? t('settings.above12') : t('settings.below12')}
                           </button>
                         </div>
 
 
                         <div className="base-resource-settings-row">
-                          <span className="base-resource-settings-label">Swap timing<InfoPopover label="Swap operators help"><p>Sets the averaging window for ramping skills in current-base estimates. Rotation swaps at its scheduled shift changes.</p></InfoPopover></span>
+                          <span className="base-resource-settings-label">{t('settings.swap')}<InfoPopover label={t('settings.swapHelp')}><p>{t('settings.swapText')}</p></InfoPopover></span>
                           <button
                             type="button"
                             className="filter-chip" aria-pressed={swapPolicy === 'onLogin'}
@@ -2034,7 +2010,7 @@ export default function BasePage({ operators }: Props) {
                               })
                             }
                           >
-                            {swapPolicy === 'onLogin' ? 'Every login' : 'At 0 Morale'}
+                            {swapPolicy === 'onLogin' ? t('settings.everyLogin') : t('settings.atZero')}
                           </button>
                         </div>
 
@@ -2043,29 +2019,29 @@ export default function BasePage({ operators }: Props) {
                   </div>
                 </div>
 
-            <div className="base-summary-panel" role="region" aria-label="Base production summary">
+            <div className="base-summary-panel" role="region" aria-label={t('summary.label')}>
               <div className="base-summary-row">
-                <span className="base-summary-label">Calculate</span>
-                <div className="base-calculation-controls"><div className="base-chip-row" role="radiogroup" aria-label="Calculation source" onKeyDown={event => {
+                <span className="base-summary-label">{t('summary.calculate')}</span>
+                <div className="base-calculation-controls"><div className="base-chip-row" role="radiogroup" aria-label={t('summary.source')} onKeyDown={event => {
                   if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
                   const next = event.key === 'Home' ? 'current' : event.key === 'End' ? 'rotation' : calculationSource === 'current' ? 'rotation' : 'current';
                   setCalculationSettings(next);
                   event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next === 'current' ? 0 : 1]?.focus({ preventScroll: true });
                 }}>
-                  <button type="button" className="filter-chip" role="radio" tabIndex={calculationSource === 'current' ? 0 : -1} aria-checked={calculationSource === 'current'} onClick={() => setCalculationSettings('current')}>Current Base</button>
-                  <button type="button" className="filter-chip" role="radio" tabIndex={calculationSource === 'rotation' ? 0 : -1} aria-checked={calculationSource === 'rotation'} onClick={() => setCalculationSettings('rotation')}>Rotation</button>
+                  <button type="button" className="filter-chip" role="radio" tabIndex={calculationSource === 'current' ? 0 : -1} aria-checked={calculationSource === 'current'} onClick={() => setCalculationSettings('current')}>{t('summary.current')}</button>
+                  <button type="button" className="filter-chip" role="radio" tabIndex={calculationSource === 'rotation' ? 0 : -1} aria-checked={calculationSource === 'rotation'} onClick={() => setCalculationSettings('rotation')}>{t('summary.rotation')}</button>
                 </div>
-                  <button type="button" className="ghost" aria-haspopup="dialog" onClick={() => setShowRotationPlan(true)}>Edit rotation</button>
+                  <button type="button" className="ghost" aria-haspopup="dialog" onClick={() => setShowRotationPlan(true)}>{t('summary.editRotation')}</button>
                 </div>
               </div>
-              {calculationSource === 'rotation' && <div className="base-rotation-summary" aria-label="Rotation calculation details">
-                <p className="hint" role="status">{rotationCalculation?.problem ?? `${rotationDuration}h repeating cycle`}</p>
-                {rotationWarnings.length > 0 && <details className="base-rotation-warning-summary"><summary>Rotation warnings</summary><ul>{rotationWarnings.map(warning => <li key={warning}>{warning}</li>)}</ul></details>}
+              {calculationSource === 'rotation' && <div className="base-rotation-summary" aria-label={t('summary.rotationDetails')}>
+                <p className="hint" role="status">{rotationCalculation?.problem ? word(rotationCalculation.problem) : t('summary.cycle', { hours: rotationDuration })}</p>
+                {rotationWarnings.length > 0 && <details className="base-rotation-warning-summary"><summary>{t('summary.warnings')}</summary><ul>{rotationWarnings.map(warning => <li key={noteId(warning)}>{word(warning)}</li>)}</ul></details>}
               </div>}
               <div className="base-summary-row">
-                <span className="base-summary-label">Login interval<InfoPopover label="Login interval help"><p>Collect every {loginInterval}h. Earlier Full or Dead times are highlighted in red. Rotation also collects at shift changes.</p></InfoPopover></span>
-                <div className="base-chip-row" role="group" aria-label="Login interval">
+                <span className="base-summary-label">{t('summary.interval')}<InfoPopover label={t('summary.intervalHelp')}><p>{t('summary.intervalText', { hours: loginInterval })}</p></InfoPopover></span>
+                <div className="base-chip-row" role="group" aria-label={t('summary.interval')}>
                   {LOGIN_INTERVAL_OPTIONS.map((h) => (
                     <button
                       key={h}
@@ -2073,16 +2049,16 @@ export default function BasePage({ operators }: Props) {
                       className="filter-chip" aria-pressed={loginInterval === h}
                       onClick={() => setCalculationSettings(calculationSource, h)}
                     >
-                      {h}h
+                      {t('summary.hours', { hours: h })}
                     </button>
                   ))}
                 </div>
               </div>
 
-              {calculationSource === 'rotation' && <div className="base-summary-row"><label className="base-summary-label" htmlFor="rotation-outside-gold">Outside gold / day</label><NumberInput className="number-input" id="rotation-outside-gold" aria-label="Rotation outside gold per day" min={0} max={1000} step="0.1" value={rotationPlan.externalGold ?? 0} onChange={event => updateRotationPlan({ ...rotationPlan, externalGold: Math.min(1000, Math.max(0, Number(event.target.value) || 0)) })} /></div>}
+              {calculationSource === 'rotation' && <div className="base-summary-row"><label className="base-summary-label" htmlFor="rotation-outside-gold">{t('summary.outsideGold')}</label><NumberInput className="number-input" id="rotation-outside-gold" aria-label={t('summary.outsideGoldLabel')} min={0} max={1000} step="0.1" value={rotationPlan.externalGold ?? 0} onChange={event => updateRotationPlan({ ...rotationPlan, externalGold: Math.min(1000, Math.max(0, Number(event.target.value) || 0)) })} /></div>}
               <div className="base-summary-row">
-                <span className="base-summary-label">Period</span>
-                <div className="base-chip-row" role="group" aria-label="Period">
+                <span className="base-summary-label">{t('summary.period')}</span>
+                <div className="base-chip-row" role="group" aria-label={t('summary.period')}>
                   {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((p) => (
                     <button
                       key={p}
@@ -2090,52 +2066,51 @@ export default function BasePage({ operators }: Props) {
                       className="filter-chip" aria-pressed={statsPeriod === p}
                       onClick={() => setStatsPeriod(p)}
                     >
-                      {p[0].toUpperCase() + p.slice(1)}
+                      {t(`summary.period.${p}`)}
                     </button>
                   ))}
                 </div>
               </div>
               {(() => {
                 const mult = STATS_PERIOD_MULTIPLIER[statsPeriod];
-                const unit = statsPeriod === 'daily' ? 'day' : statsPeriod === 'weekly' ? 'week' : statsPeriod === 'monthly' ? 'month' : 'year';
                 return (
                   <>
                     <div className="base-summary-row base-summary-row-first-output">
-                      <span className="base-summary-label">Average EXP</span>
+                      <span className="base-summary-label">{t('summary.exp')}</span>
                       <span className="base-summary-value">
                         {dailyExpGreen > 0
-                          ? renderDualStat(dailyExpGreen * mult, dailyExpRed * mult, (n) => `${Math.round(n).toLocaleString()} EXP/${unit}`)
+                          ? renderDualStat(dailyExpGreen * mult, dailyExpRed * mult, (n) => t(`summary.exp.${statsPeriod}`, { value: Math.round(n).toLocaleString() }))
                           : '—'}
                       </span>
                     </div>
                     <div className="base-summary-row">
-                      <span className="base-summary-label">Average Pure Gold Made</span>
+                      <span className="base-summary-label">{t('summary.goldMade')}</span>
                       <span className="base-summary-value">
                         {dailyGoldMadeGreen > 0
-                          ? renderDualStat(dailyGoldMadeGreen * mult, dailyGoldMadeRed * mult, (n) => `${n.toFixed(1)}/${unit}`)
+                          ? renderDualStat(dailyGoldMadeGreen * mult, dailyGoldMadeRed * mult, (n) => t(`summary.gold.${statsPeriod}`, { value: n.toFixed(1) }))
                           : '—'}
                       </span>
                     </div>
                     <div className="base-summary-row">
-                      <span className="base-summary-label">Average Pure Gold Sold</span>
+                      <span className="base-summary-label">{t('summary.goldSold')}</span>
                       <span className="base-summary-value">
                         {dailyGoldSoldGreen > 0
-                          ? renderDualStat(dailyGoldSoldGreen * mult, dailyGoldSoldRed * mult, (n) => `${n.toFixed(1)}/${unit}`)
+                          ? renderDualStat(dailyGoldSoldGreen * mult, dailyGoldSoldRed * mult, (n) => t(`summary.gold.${statsPeriod}`, { value: n.toFixed(1) }))
                           : '—'}
                       </span>
                     </div>
                     <div className="base-summary-row">
-                      <span className="base-summary-label">LMD made</span>
+                      <span className="base-summary-label">{t('summary.lmd')}</span>
                       <span className="base-summary-value">
                         {dailyGoldWorthGreen > 0
-                          ? renderDualStat(dailyGoldWorthGreen * mult, dailyGoldWorthRed * mult, (n) => `${Math.round(n).toLocaleString()} LMD/${unit}`)
+                          ? renderDualStat(dailyGoldWorthGreen * mult, dailyGoldWorthRed * mult, (n) => t(`summary.lmd.${statsPeriod}`, { value: Math.round(n).toLocaleString() }))
                           : '—'}
                       </span>
                     </div>
                   </>
                 );
               })()}
-              <div className="base-summary-footer"><span className="base-summary-label">Estimate details</span><InfoPopover label="Production estimate limits"><p>Rotation uses the optimizer’s repeating simulation, including morale thresholds, storage and gold-funded LMD. Ramping skills are approximate. Excludes drones, crafting and training.</p></InfoPopover></div>
+              <div className="base-summary-footer"><span className="base-summary-label">{t('summary.details')}</span><InfoPopover label={t('summary.limits')}><p>{t('summary.limitsText')}</p></InfoPopover></div>
             </div>
             </div>
 
@@ -2143,10 +2118,10 @@ export default function BasePage({ operators }: Props) {
                 width -- they were two full-width neutral ghosts. */}
             <div className="base-reset-row">
               <button type="button" className="danger" disabled={baseSource === 'account'} onClick={resetBase}>
-                Reset base
+                {t('reset.base')}
               </button>
               <button type="button" className="danger" disabled={baseSource === 'account'} onClick={resetToSetup}>
-                Start over (choose new formation)
+                {t('reset.setup')}
               </button>
             </div>
         </>}

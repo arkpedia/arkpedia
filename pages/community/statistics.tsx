@@ -15,7 +15,7 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import LocalTime from '@/components/ui/LocalTime';
 import ImportDialog from '@/components/account/ImportDialog';
 import RankingPodium from '@/components/community/RankingPodium';
-import { statisticsMetrics,statisticsRankingRows,selectStatisticsRankings,formatRankingValue,displayStatisticsMetric,type StatisticsOperator,type StatisticsMetric,type RankingRow } from '@/components/community/statisticsModel';
+import { statisticsMetrics,statisticsRankingRows,selectStatisticsRankings,formatRankingValue,displayStatisticsMetric,metricText,rankingDetail,type StatisticsOperator,type StatisticsMetric,type RankingRow } from '@/components/community/statisticsModel';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
 import { COMMUNITY_MIN_SAMPLE } from '@/lib/community/model';
@@ -24,11 +24,28 @@ import { withContentPage } from '@/lib/content/server';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import { CountUp, StatisticsHero, useStaggerReveal } from '@/components/community/StatisticsScene';
 import styles from '@/components/community/StatisticsRankings.module.css';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { withNodes } from '@/lib/i18n/messageNodes';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { COMMUNITY_TEXT } from '@/components/community/strings';
+import { useNoticeText, type Notice } from '@/components/community/notice';
+
+/** A ranking row's words: its name (an operator's in the reader's language), what follows it (a
+ *  stage's name or the skill it counts) and the line under its number. */
+function useRowText(){
+  const text=useSiteText(COMMUNITY_TEXT),names=useOfficialRecordNames();
+  return {
+    name:(row:RankingRow)=>row.operator?names.operatorName(row.entity.name):row.entity.name,
+    suffix:(row:RankingRow)=>row.skill!==undefined?text('detail.skill',{number:row.skill+1}):row.suffix,
+    detail:(row:RankingRow)=>{if(!row.detail)return '';const {key,params}=rankingDetail(row.detail);return text(key,params);},
+  };
+}
 
 interface Props {operators:StatisticsOperator[]}
 const defaults={q:'',metric:'',section:'roster',mode:'absolute',order:'desc',class:'',rarity:'',server:'all',stage:''};
 export default function CommunityStatistics({operators}:Props){
-  const [filters,set]=useQueryRecord(defaults),[data,setData]=useState<CommunityRankings|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+  const [filters,set]=useQueryRecord(defaults),[data,setData]=useState<CommunityRankings|null>(null),[error,setError]=useState<Notice<keyof typeof COMMUNITY_TEXT.messages>|null>(null),[retry,setRetry]=useState(0);
+  const text=useSiteText(COMMUNITY_TEXT),say=useNoticeText(COMMUNITY_TEXT),rowText=useRowText();
   const hold=useSwitchHold('community-rankings');
   const relative=filters.mode==='relative'||['unraised-rate','bench-rate'].includes(filters.metric);
   const metrics=useMemo(()=>statisticsMetrics.map(metric=>displayStatisticsMetric(metric,relative)),[relative]);
@@ -36,9 +53,9 @@ export default function CommunityStatistics({operators}:Props){
   const selected=metrics.find(m=>m.value===metricId),battle=selected?.battle??filters.section==='battles';
   const stage=battle?filters.stage:'';
   useEffect(()=>{
-    const controller=new AbortController();setData(null);setError('');
+    const controller=new AbortController();setData(null);setError(null);
     const query=new URLSearchParams({server:filters.server});if(stage)query.set('stage',stage);
-    void fetch(`/api/community/rankings?${query}`,{cache:'no-store',signal:controller.signal}).then(async r=>{const v=await r.json();if(!r.ok)throw Error(v.error);if(!controller.signal.aborted)setData(v);}).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
+    void fetch(`/api/community/rankings?${query}`,{cache:'no-store',signal:controller.signal}).then(async r=>{const v=await r.json();if(!r.ok)throw Error(v.error);if(!controller.signal.aborted)setData(v);}).catch(e=>{if(!controller.signal.aborted)setError(e.message?{text:e.message}:null);});
     return()=>controller.abort();
   },[filters.server,stage,retry]);
   const rankingRows=useMemo(()=>statisticsRankingRows(operators,data,relative),[operators,data,relative]);
@@ -48,66 +65,67 @@ export default function CommunityStatistics({operators}:Props){
   const reset=()=>{hold.capture();set({class:'',rarity:'',server:'all',stage:''});};
   const narrow=(next:Partial<typeof defaults>)=>{hold.capture();set(next);};
   const filterControls=<>
-    {selected?.value!=='clears'&&<><StyledSelect label="Class" value={filters.class} onChange={value=>narrow({class:value})} options={[{value:'',label:'All classes'},...Array.from(new Set(operators.map(op=>op.className))).filter(Boolean).sort().map(v=>({value:v,label:v}))]}/>
-    <StyledSelect label="Rarity" value={filters.rarity} onChange={rarity=>narrow({rarity})} options={[{value:'',label:'All rarities'},...[6,5,4,3,2,1].map(v=>({value:String(v),label:`${v}★`}))]}/>
-    </>}<StyledSelect label="Region" value={filters.server} onChange={server=>narrow({server})} options={[{value:'all',label:'All regions'},{value:'en',label:'Global'},{value:'jp',label:'JP'},{value:'kr',label:'KR'}]}/>
-    <button type="button" className={`ghost ${INLINE_RESET}`} onClick={reset}>Reset</button>
+    {selected?.value!=='clears'&&<><StyledSelect label={text('statistics.class')} value={filters.class} onChange={value=>narrow({class:value})} options={[{value:'',label:text('statistics.allClasses')},...Array.from(new Set(operators.map(op=>op.className))).filter(Boolean).sort().map(v=>({value:v,label:v}))]}/>
+    <StyledSelect label={text('statistics.rarity')} value={filters.rarity} onChange={rarity=>narrow({rarity})} options={[{value:'',label:text('statistics.allRarities')},...[6,5,4,3,2,1].map(v=>({value:String(v),label:`${v}★`}))]}/>
+    </>}<StyledSelect label={text('statistics.region')} value={filters.server} onChange={server=>narrow({server})} options={[{value:'all',label:text('statistics.allRegions')},...(['en','jp','kr'] as const).map(value=>({value,label:text(`statistics.region.${value}`)}))]}/>
+    <button type="button" className={`ghost ${INLINE_RESET}`} onClick={reset}>{text('statistics.reset')}</button>
   </>;
   const tools=<div className={styles.rankingControls}>
     <div className={styles.filters}><FilterSheet controlsClassName={styles.filters} hold={hold} onReset={reset} active={(selected?.value==='clears'?['server']:['class','rarity','server']).filter(k=>filters[k as 'class'|'rarity'|'server']!==defaults[k as 'class'|'rarity'|'server']).map(key=>({key,label:key==='rarity'?`${filters.rarity}★`:filters[key as 'class'|'server'],remove:()=>narrow({[key]:defaults[key as 'class'|'rarity'|'server']})}))} controls={filterControls}/></div>
-    <SegmentedControl label="Ranking order" value={filters.order==='asc'?'asc':'desc'} onChange={order=>{hold.capture();set({order});}} options={[{value:'desc',ariaLabel:'Descending',title:'Descending',label:<><span className={styles.orderArrow} aria-hidden="true">↓</span><span className={styles.orderLabel}>Descending</span></>},{value:'asc',ariaLabel:'Ascending',title:'Ascending',label:<><span className={styles.orderArrow} aria-hidden="true">↑</span><span className={styles.orderLabel}>Ascending</span></>}]}/>
-    <SegmentedControl label="Ranking mode" value={relative?'relative':'absolute'} onChange={mode=>{hold.capture();set({mode,metric:selected?.value??filters.metric});}} options={[{value:'absolute',label:'Absolute'},{value:'relative',label:'Relative'}]}/>
+    <SegmentedControl label={text('statistics.order')} value={filters.order==='asc'?'asc':'desc'} onChange={order=>{hold.capture();set({order});}} options={[{value:'desc',ariaLabel:text('statistics.descending'),title:text('statistics.descending'),label:<><span className={styles.orderArrow} aria-hidden="true">↓</span><span className={styles.orderLabel}>{text('statistics.descending')}</span></>},{value:'asc',ariaLabel:text('statistics.ascending'),title:text('statistics.ascending'),label:<><span className={styles.orderArrow} aria-hidden="true">↑</span><span className={styles.orderLabel}>{text('statistics.ascending')}</span></>}]}/>
+    <SegmentedControl label={text('statistics.mode')} value={relative?'relative':'absolute'} onChange={mode=>{hold.capture();set({mode,metric:selected?.value??filters.metric});}} options={[{value:'absolute',label:text('statistics.absolute')},{value:'relative',label:text('statistics.relative')}]}/>
   </div>;
-  const sample=<span className="hint">{data?selected?.value==='clears'?`${(data.clearContributors??0).toLocaleString('en-US')} contributors · ${(data.clearRecords??0).toLocaleString('en-US')} stage counters`:battle?`${data.replayContributors.toLocaleString('en-US')} contributors · ${data.replays.toLocaleString('en-US')} saved runs`:`${data.contributors.toLocaleString('en-US')} contributors`:error?'Rankings unavailable':'Loading…'}{data?.source==='production-snapshot'?' · Production snapshot':''}{data?.source==='daily-snapshot'&&data.capturedAt&&<> · Updated <LocalTime iso={data.capturedAt} precision="minute"/></>}</span>;
-  const unavailable=error?<p className="notice notice-danger" role="status">{error} <button className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!data?<p role="status">Loading rankings…</p>:(selected?.value==='clears'?data.stageClears:selected?.value==='stage-coverage'?data.stageCoverage:battle?data.battles:data.roster)==null?<p className="notice" role="status">Waiting for {COMMUNITY_MIN_SAMPLE} {battle?'auto-deploy':'roster'} contributors {filters.stage&&battle?'for this stage':'in the selected region'}.</p>:null;
+  const sample=<span className="hint">{data?selected?.value==='clears'?text('statistics.sample.clears',{contributors:(data.clearContributors??0).toLocaleString('en-US'),counters:(data.clearRecords??0).toLocaleString('en-US')}):battle?text('statistics.sample.battles',{contributors:data.replayContributors.toLocaleString('en-US'),runs:data.replays.toLocaleString('en-US')}):text('statistics.sample.roster',{contributors:data.contributors.toLocaleString('en-US')}):error?text('statistics.sample.unavailable'):text('statistics.sample.loading')}{data?.source==='production-snapshot'?text('statistics.sample.productionSnapshot'):''}{data?.source==='daily-snapshot'&&data.capturedAt&&<>{withNodes(params=>text('statistics.sample.updated',params),{time:<LocalTime iso={data.capturedAt} precision="minute"/>})}</>}</span>;
+  const unavailable=error?<p className="notice notice-danger" role="status">{say(error)} <button className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('statistics.retry')}</button></p>:!data?<p role="status">{text('statistics.loading')}</p>:(selected?.value==='clears'?data.stageClears:selected?.value==='stage-coverage'?data.stageCoverage:battle?data.battles:data.roster)==null?<p className="notice" role="status">{text(battle?filters.stage?'statistics.waiting.battleStage':'statistics.waiting.battleRegion':'statistics.waiting.roster',{count:COMMUNITY_MIN_SAMPLE})}</p>:null;
   return <>
-    <PageMeta title="Community statistics" description="Explore operator upgrades and anonymous saved auto-deploy statistics from contributing Arkpedia players." path="/community/statistics"/>
-    <PageHeader eyebrow="Rhodes Island // Community" slim title="Community statistics" sub="Operator upgrades and recorded squad usage." stickyActions actions={<div className={styles.pageControls}>
-      <Tabs label="Statistic categories" id="community-statistics-kind" value={battle?'battles':'roster'} onChange={section=>{hold.capture();set({section,metric:'',q:''});}} options={[{value:'roster',label:'Roster'},{value:'battles',label:'Operator Usage'}]}/>
+    <PageMeta title={text('statistics.metaTitle')} description={text('statistics.metaDescription')} path="/community/statistics"/>
+    <PageHeader eyebrow={text('statistics.eyebrow')} slim title={text('statistics.title')} sub={text('statistics.sub')} stickyActions actions={<div className={styles.pageControls}>
+      <Tabs label={text('statistics.categories')} id="community-statistics-kind" value={battle?'battles':'roster'} onChange={section=>{hold.capture();set({section,metric:'',q:''});}} options={[{value:'roster',label:text('statistics.roster')},{value:'battles',label:text('statistics.battles')}]}/>
       {tools}
     </div>}/>
     <main>
-      <div className={styles.sample}>{sample}<InfoPopover label="How community rankings work">
-        {data?.source==='production-snapshot'&&data.capturedAt?<p>Preview uses anonymous production totals captured <LocalTime iso={data.capturedAt} precision="minute"/>. These totals stay fixed during this test. Preview accounts and votes use separate storage.</p>:data?.source==='daily-snapshot'?<p>Statistics update daily. New imports appear after the next update. Opting out or deleting contributed data removes it from the totals.</p>:<p>Rankings use current anonymous contributions. Reload the page to refresh the totals.</p>}
-        <p>Only opted-in contributions count. Each game account contributes one current roster. Operator Usage uses uploaded auto-deploy data only: stages that cannot save an auto-deploy are not included, even if cleared. Each game account contributes one current saved run per stage. Stage clears use lifetime counters from those auto-deploy records, with duplicate uploads counted once. Operator stage coverage counts distinct cleared stages with a recorded deployment; it does not reconstruct historical farming squads.</p>
-        <p>Skills count recorded manual activations, excluding automatic or passive triggers. Summons and unknown operator IDs are excluded. Bench rankings include squad talents and trust farming.</p>
-        <p>Absolute shows totals. Relative shows percentages, with the denominator shown in each ranking. Class and rarity narrow the operators without changing the community sample.</p>
-        <p>This is a voluntary sample, not all Arknights players. Each selected roster or replay cohort needs at least {COMMUNITY_MIN_SAMPLE} contributors. Equal values share a rank.</p>
+      <div className={styles.sample}>{sample}<InfoPopover label={text('statistics.howLabel')}>
+        {data?.source==='production-snapshot'&&data.capturedAt?<p>{withNodes(params=>text('statistics.how.production',params),{time:<LocalTime iso={data.capturedAt} precision="minute"/>})}</p>:data?.source==='daily-snapshot'?<p>{text('statistics.how.daily')}</p>:<p>{text('statistics.how.current')}</p>}
+        <p>{text('statistics.how.optIn')}</p>
+        <p>{text('statistics.how.skills')}</p>
+        <p>{text('statistics.how.modes')}</p>
+        <p>{text('statistics.how.sample',{count:COMMUNITY_MIN_SAMPLE})}</p>
       </InfoPopover></div>
-      {battle&&<p className="hint">Auto-deploy data only. Clears from stages that cannot save auto-deploys are not included.</p>}
-      <StatisticsHero data={data} battle={battle} rankings={rankings} lead={lead} leadLabel={leadMetric.label}/>
+      {battle&&<p className="hint">{text('statistics.autoDeployOnly')}</p>}
+      <StatisticsHero data={data} battle={battle} rankings={rankings} lead={lead} leadLabel={text(metricText(leadMetric).label)}/>
       <section {...tabPanelProps('community-statistics-kind',battle?'battles':'roster')} ref={hold.ref} style={hold.style}>
-        {unavailable??<ul ref={revealRef} data-stats-section={section} className={`directory-grid ${styles.cards}`} aria-label="Operator rankings">{metrics.filter(m=>m.battle===battle).map(metric=>{const top=(rankings.get(metric.value)??[])[0];return <li key={metric.value} data-stats-reveal>
-          <button type="button" className={`btn-bare directory-card lift ${styles.rankingCard}`} aria-haspopup="dialog" aria-label={metric.label} onClick={()=>set({metric:metric.value,section:battle?'battles':'roster',mode:relative?'relative':'absolute',q:''})}>
+        {unavailable??<ul ref={revealRef} data-stats-section={section} className={`directory-grid ${styles.cards}`} aria-label={text('statistics.rankings')}>{metrics.filter(m=>m.battle===battle).map(metric=>{const top=(rankings.get(metric.value)??[])[0];return <li key={metric.value} data-stats-reveal>
+          <button type="button" className={`btn-bare directory-card lift ${styles.rankingCard}`} aria-haspopup="dialog" aria-label={text(metricText(metric).label)} onClick={()=>set({metric:metric.value,section:battle?'battles':'roster',mode:relative?'relative':'absolute',q:''})}>
             {top?.entity.art&&<span className={styles.cardArt} aria-hidden="true" data-stats-art><ResponsiveSkinArtwork key={top.entity.name} src={top.entity.art} alt="" sizes="240px" className={styles.cardImage}/></span>}
-            <span className={`entity-title entity-title-sm entity-title-name ${styles.cardTitle}`}>{metric.label}</span>
-            <span className={styles.cardUnit}>{metric.unit}</span>
+            <span className={`entity-title entity-title-sm entity-title-name ${styles.cardTitle}`}>{text(metricText(metric).label)}</span>
+            <span className={styles.cardUnit}>{text(metricText(metric).unit)}</span>
             {(rankings.get(metric.value)??[]).length?<span className={styles.preview}>{(rankings.get(metric.value)??[]).slice(0,3).map(row=><span className={styles.previewRow} key={row.key}>
-              <span className={styles.previewRank} data-rank={row.rank}>{row.rank}</span><span className={styles.previewIcons}>{row.entity.icon&&<ContentImg src={row.entity.icon} alt="" width={40} height={40}/>} {row.entity.skillIcon&&<ContentImg className={styles.skillIcon} src={row.entity.skillIcon} alt="" width={28} height={28}/>}</span><span className={styles.previewName}>{row.entity.name}{row.suffix&&<small>{row.suffix}</small>}</span><strong className={styles.number}>{metric.relative?formatRankingValue(row.value,metric):<CountUp value={row.value} format={v=>formatRankingValue(v,metric)}/>}</strong>
-            </span>)}</span>:<span className={styles.cardEmpty}>No {metric.value==='clears'?'stages':'operators'} match these filters.</span>}
-            <span className={styles.cardFooter}>View ranking <span aria-hidden="true">↗</span></span>
+              <span className={styles.previewRank} data-rank={row.rank}>{row.rank}</span><span className={styles.previewIcons}>{row.entity.icon&&<ContentImg src={row.entity.icon} alt="" width={40} height={40}/>} {row.entity.skillIcon&&<ContentImg className={styles.skillIcon} src={row.entity.skillIcon} alt="" width={28} height={28}/>}</span><span className={styles.previewName}>{rowText.name(row)}{row.suffix&&<small>{rowText.suffix(row)}</small>}</span><strong className={styles.number}>{metric.relative?formatRankingValue(row.value,metric):<CountUp value={row.value} format={v=>formatRankingValue(v,metric)}/>}</strong>
+            </span>)}</span>:<span className={styles.cardEmpty}>{metric.value==='clears'?text('statistics.noStages'):text('statistics.noOperators')}</span>}
+            <span className={styles.cardFooter}>{text('statistics.viewRanking')} <span aria-hidden="true">↗</span></span>
           </button>
         </li>;})}</ul>}
       </section>
-      <section className="op-section"><Link className="ghost btn-sm" href="?settings=community">Manage community sharing</Link></section>
+      <section className="op-section"><Link className="ghost btn-sm" href="?settings=community">{text('statistics.manage')}</Link></section>
     </main>
     {selected&&<StatisticsLeaderboard key={selected.value} metric={selected} rows={rankings.get(selected.value)??[]} query={filters.q} onQuery={q=>set({q})} onClose={()=>set({metric:'',section:battle?'battles':'roster',mode:relative?'relative':'absolute',q:''})} controls={tools} sample={sample} unavailable={unavailable}/>}
   </>;
 }
 function StatisticsLeaderboard({metric,rows,query,onQuery,onClose,controls,sample,unavailable}:{metric:StatisticsMetric;rows:RankingRow[];query:string;onQuery:(value:string)=>void;onClose:()=>void;controls:ReactNode;sample:ReactNode;unavailable:ReactNode}){
   const [shown,setShown]=useState(30);
+  const text=useSiteText(COMMUNITY_TEXT),rowText=useRowText(),words=metricText(metric);
   useEffect(()=>setShown(30),[rows,query]);
-  const isStage=metric.value==='clears',entityLabel=isStage?'stages':'operators';
+  const isStage=metric.value==='clears';
   const matching=rows.filter(row=>matchesSearch(`${row.entity.name} ${row.suffix}`,query)),podium=!query.trim(),listed=podium?matching.slice(3):matching;
   // Each row's bar compares its current count or percentage with the longest in the list.
   const longest=Math.max(0,...matching.map(row=>row.value));
-  return <ImportDialog title={metric.label} className={styles.rankingDialog} onClose={onClose} actions={<button className="ghost btn-sm" onClick={onClose}>Back to rankings</button>}>
-    <p className={styles.description}>{metric.description}</p>
-    <div className={styles.dialogControls}><SearchInput label={`Search ${entityLabel}`} placeholder={`Search ${entityLabel}…`} value={query} onChange={onQuery}/>{controls}</div>
-    <div className={styles.rankingSummary}>{sample}<span className="hint">{matching.length.toLocaleString('en-US')} {['activations','m3'].includes(metric.value)?'skills':entityLabel}</span></div>
-    {unavailable??(matching.length===0?<p className="notice" role="status">No {entityLabel} match these filters.</p>:<>
-      {podium&&<div data-stats-podium><RankingPodium entries={matching.slice(0,3).map(row=>({id:row.key,rank:row.rank,name:row.entity.name,operator:row.suffix||undefined,skillIcon:row.entity.skillIcon,image:row.entity.art??row.entity.icon,value:formatRankingValue(row.value,metric),unit:metric.unit,detail:row.detail,href:row.entity.href}))}/></div>}
-      {listed.length>0&&<table className={styles.rankingTable} aria-label={`${metric.label} ranking`}><thead><tr><th scope="col">#</th><th scope="col">{isStage?'Stage':'Operator'}</th><th scope="col">{metric.unit}</th></tr></thead><tbody>{listed.slice(0,shown).map((row,i)=><tr key={row.key}><td data-rank={row.rank}>{row.rank}</td><td><div className={styles.operator} data-skill={!!row.entity.skillIcon}><span className={styles.operatorIcons}>{row.entity.icon&&<ContentImg src={row.entity.icon} alt="" width={44} height={44}/>} {row.entity.skillIcon&&<ContentImg className={styles.skillIcon} src={row.entity.skillIcon} alt="" width={32} height={32}/>}</span><span className={`reading-copy ${styles.operatorName}`}><Link href={row.entity.href}>{row.entity.name}</Link>{row.suffix&&<small>{row.suffix}</small>}{row.entity.subtitle&&<small>{row.entity.subtitle}</small>}</span><span className={styles.bar} data-stats-bar aria-hidden="true" style={{'--stats-w':longest?row.value/longest:0,'--stats-i':i%10,'--stats-bar':`var(--rarity-${row.operator?.rarity||1})`} as CSSProperties}/></div></td><td><strong className={styles.number}>{formatRankingValue(row.value,metric)}</strong>{row.detail&&<small>{row.detail}</small>}</td></tr>)}</tbody></table>}
+  return <ImportDialog title={text(words.label)} className={styles.rankingDialog} onClose={onClose} actions={<button className="ghost btn-sm" onClick={onClose}>{text('statistics.back')}</button>}>
+    <p className={styles.description}>{text(words.description)}</p>
+    <div className={styles.dialogControls}><SearchInput label={text(isStage?'statistics.searchStages':'statistics.searchOperators')} placeholder={text(isStage?'statistics.searchStagesPlaceholder':'statistics.searchOperatorsPlaceholder')} value={query} onChange={onQuery}/>{controls}</div>
+    <div className={styles.rankingSummary}>{sample}<span className="hint">{text(['activations','m3'].includes(metric.value)?'statistics.countSkills':isStage?'statistics.countStages':'statistics.countOperators',{count:matching.length.toLocaleString('en-US')})}</span></div>
+    {unavailable??(matching.length===0?<p className="notice" role="status">{text(isStage?'statistics.noStages':'statistics.noOperators')}</p>:<>
+      {podium&&<div data-stats-podium><RankingPodium entries={matching.slice(0,3).map(row=>({id:row.key,rank:row.rank,name:rowText.name(row),operator:row.suffix?rowText.suffix(row):undefined,skillIcon:row.entity.skillIcon,image:row.entity.art??row.entity.icon,value:formatRankingValue(row.value,metric),unit:text(words.unit),detail:rowText.detail(row),href:row.entity.href}))}/></div>}
+      {listed.length>0&&<table className={styles.rankingTable} aria-label={text('statistics.table',{metric:text(words.label)})}><thead><tr><th scope="col">#</th><th scope="col">{isStage?text('statistics.stage'):text('statistics.operator')}</th><th scope="col">{text(words.unit)}</th></tr></thead><tbody>{listed.slice(0,shown).map((row,i)=><tr key={row.key}><td data-rank={row.rank}>{row.rank}</td><td><div className={styles.operator} data-skill={!!row.entity.skillIcon}><span className={styles.operatorIcons}>{row.entity.icon&&<ContentImg src={row.entity.icon} alt="" width={44} height={44}/>} {row.entity.skillIcon&&<ContentImg className={styles.skillIcon} src={row.entity.skillIcon} alt="" width={32} height={32}/>}</span><span className={`reading-copy ${styles.operatorName}`}><Link href={row.entity.href}>{rowText.name(row)}</Link>{row.suffix&&<small>{rowText.suffix(row)}</small>}{row.entity.subtitle&&<small>{row.entity.subtitle}</small>}</span><span className={styles.bar} data-stats-bar aria-hidden="true" style={{'--stats-w':longest?row.value/longest:0,'--stats-i':i%10,'--stats-bar':`var(--rarity-${row.operator?.rarity||1})`} as CSSProperties}/></div></td><td><strong className={styles.number}>{formatRankingValue(row.value,metric)}</strong>{row.detail&&<small>{rowText.detail(row)}</small>}</td></tr>)}</tbody></table>}
       <LoadOnScroll shown={Math.min(shown,listed.length)} total={listed.length} onMore={()=>setShown(n=>n+30)}/>
     </>)}
   </ImportDialog>;

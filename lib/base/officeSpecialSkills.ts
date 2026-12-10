@@ -1,4 +1,5 @@
 import { nonDefaultRecruitSlots } from './baseResources';
+import { said, type BaseNote } from './note';
 
 export interface OfficeContext {
   officeLevel: number;
@@ -15,7 +16,7 @@ export interface OfficeSkillResult {
   hrSpeed?: number; // decimal, e.g. 0.20 for +20%
   selfMorale?: number; // decimal per hour, positive = more consumption -- THIS operator only, not room-wide
   receptionRoomClueSpeed?: number; // this Office skill's contribution to Reception Room, not Office itself
-  note?: string;
+  note?: BaseNote;
 }
 
 type Handler = (ctx: OfficeContext) => OfficeSkillResult;
@@ -77,13 +78,13 @@ export const OFFICE_SPECIAL_SKILLS: Record<string, Handler> = {
   // Pure Memory Fragment -> Perception Information converter with no HR speed
   // bonus of her own; the conversion itself lives in computeResourcePools.
   'Whisperain|Memory Seeker': () => ({
-    note: 'Her skill also wipes all Memory Fragments and accumulated Perception Information the moment her Morale runs out. This simulator works in steady state -- it assumes operators are left in place and never re-stocked -- so that reset is not modeled, and any skill reading Perception Information will look better here than it would after she runs dry.',
+    note: said('skill.office.whisperain.memory-seeker'),
   }),
 
   // Clue-likelihood-per-contact effects (Delphine, Mountain, Rosa) --
   // non-numeric, the flat HR speed part is already generic-compatible,
   // this just documents that the "per contact" clue bonus isn't modeled.
-  'Delphine|Old Acquaintances, New Friends': () => ({ hrSpeed: 0.2, note: 'Also eases Glasgow Gang clues "per contact made" -- non-numeric, not modeled.' }),
-  'Mountain|Insider': () => ({ hrSpeed: 0.2, note: 'Also eases Blacksteel clues "per contact made" -- non-numeric, not modeled.' }),
-  'Rosa|Prestige': () => ({ hrSpeed: 0.2, note: 'Also eases Ursus Student Self-Governing Group clues "per contact made" -- non-numeric, not modeled.' }),
+  'Delphine|Old Acquaintances, New Friends': () => ({ hrSpeed: 0.2, note: said('skill.office.delphine.old-acquaintances-new-friends') }),
+  'Mountain|Insider': () => ({ hrSpeed: 0.2, note: said('skill.office.mountain.insider') }),
+  'Rosa|Prestige': () => ({ hrSpeed: 0.2, note: said('skill.office.rosa.prestige') }),
 };

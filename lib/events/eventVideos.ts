@@ -36,15 +36,7 @@ export interface EventVideo {
   region?: EventVideoRegion;
 }
 
-export const VIDEO_VOICE_LABELS: Record<EventVideoVoice, string> = {
-  cn: 'CN Voice',
-  jp: 'JP Voice',
-};
-
 export type EventVideoRun = 'launch' | 'rerun';
-
-/** Each run as the tab names it, shown only on a page that lists another run's videos. */
-export const VIDEO_RUN_LABELS: Record<EventVideoRun, string> = { launch: 'Launch', rerun: 'Rerun' };
 
 export interface EventVideosFile {
   events: Record<string, EventVideo[]>;

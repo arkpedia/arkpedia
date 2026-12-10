@@ -3,10 +3,16 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ContentTablesContext, useContentUrl } from '@/lib/content/context';
 import type { StageDetailData, StageRules } from '@/components/stages/StageDetailPanel';
-import { CCB_TEXT as T } from './strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { CCB_TEXT } from './strings';
+
+function StageLoadingHint() {
+  const t = useSiteText(CCB_TEXT);
+  return <p className="hint">{t('stage.viewLoading')}</p>;
+}
 
 // The stage page's own panel: map, routes, enemies and the deployment bar. Loaded only when a reader opens it.
-const StageDetailPanel = dynamic(() => import('@/components/stages/StageDetailPanel'), { ssr: false, loading: () => <p className="hint">{T.stageViewLoading}</p> });
+const StageDetailPanel = dynamic(() => import('@/components/stages/StageDetailPanel'), { ssr: false, loading: () => <StageLoadingHint /> });
 
 const stageDetailCache = new Map<string, Promise<StageDetailData>>();
 const stageDetailResolved = new Map<string, StageDetailData>();
@@ -31,6 +37,7 @@ function loadStageDetail(url: string): Promise<StageDetailData> {
 /** The stage page's view of this battlefield, rendered inline in the Stage panel or in the wide dialog,
  *  under the ticked contracts' tile bans and enemy changes (`rules`). */
 export default function StageView({ slug, tileLegend, rules, note, embedded = false }: { slug: string; tileLegend: unknown; rules?: StageRules; note?: string; embedded?: boolean }) {
+  const t = useSiteText(CCB_TEXT);
   const contentUrl = useContentUrl();
   const url = contentUrl(`/stage-detail/${encodeURIComponent(slug)}.json`);
   // This page is not a content page: the one table the panel reads comes with the catalogue.
@@ -58,6 +65,6 @@ export default function StageView({ slug, tileLegend, rules, note, embedded = fa
   return <>
     {note && <p className="hint">{note}</p>}
     {detail ? <ContentTablesContext.Provider value={tables}><StageDetailPanel key={detail.stage.slug} {...detail} now={now} rules={rules} embedded={embedded} /></ContentTablesContext.Provider>
-      : <p className="hint">{failed ? T.stageViewFailed : T.stageViewLoading}</p>}
+      : <p className="hint">{failed ? t('stage.viewFailed') : t('stage.viewLoading')}</p>}
   </>;
 }

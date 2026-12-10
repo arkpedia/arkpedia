@@ -13,7 +13,9 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getRegularTasks, RegularTasks } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
-import { countOf } from '@/lib/stages/stageText';
+import { STAGES_TEXT } from '@/components/stages/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * Regular Tasks: Annihilation and Stationary Security Service.
@@ -40,6 +42,7 @@ const day = (unix: number, server: GameServer) =>
 const weeksLeft = (end: number, from: number) => Math.max(0, Math.round((end - from) / (7 * 86400)));
 
 export default function RegularTasksPage({ rotations: globalRotations, zones, seasons: globalSeasons, towers, now }: Props) {
+  const t = useSiteText(STAGES_TEXT);
   const { server, schedule } = useRegionalTime();
   const rotations = useMemo(() => server === 'en' ? globalRotations : schedule?.annihilation ?? [], [server, globalRotations, schedule]);
   const seasons = useMemo(() => server === 'en' ? globalSeasons : schedule?.sss ?? [], [server, globalSeasons, schedule]);
@@ -73,21 +76,18 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
 
   return (
     <>
-      <PageMeta title="Regular Tasks" description="The Arknights regular tasks: Annihilation, supply stages and the weekly and daily resets." path="/stages/regular" />
+      <PageMeta title={t('regular.title')} description={t('regular.description')} path="/stages/regular" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="regular-tasks.svg" className="head-mark" />Rhodes Island // Always open</>}
-        title="Regular Tasks"
-        sub={<>
-          The two modes that never close and never stay the same: Annihilation rotates its
-          map, Stationary Security Service runs seasons.
-        </>}
+        eyebrow={<><ModeMark name="regular-tasks.svg" className="head-mark" />{t('regular.eyebrow')}</>}
+        title={t('regular.heading')}
+        sub={<>{t('regular.sub')}</>}
       />
       <TerminalNav current="regular" />
 
       <main className="terminal-scene">
         <section className="panel terminal-panel op-section">
-          <h2>Annihilation Operation</h2>
+          <h2>{t('regular.annihilation')}</h2>
           <ModeMark name="annihilation.webp" className="panel-mark" />
           {live && (
             <Link prefetch={false}
@@ -101,35 +101,35 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                   : <span className="terminal-row-art-none" />}
               </span>
               <span className="regular-now-text">
-                <span className="regular-now-kind">{running ? 'Rotating now' : 'Last rotation'}</span>
+                <span className="regular-now-kind">{t(running ? 'regular.rotatingNow' : 'regular.lastRotation')}</span>
                 <span className="regular-now-name">{liveZone?.name ?? live.slug}</span>
                 <span className="regular-now-meta">
                   {running
-                    ? `until ${day(live.end, server)} · ${countOf(weeksLeft(live.end, clock), 'week')} left`
-                    : `ran until ${day(live.end, server)}`}
+                    ? t('regular.until', { date: day(live.end, server), weeks: t('count.week', { count: weeksLeft(live.end, clock) }) })
+                    : t('regular.ranUntil', { date: day(live.end, server) })}
                 </span>
-                <span className="regular-now-go btn btn-sm ghost">Open the map</span>
+                <span className="regular-now-go btn btn-sm ghost">{t('regular.openMap')}</span>
               </span>
             </Link>
           )}
-          <h3>Every zone</h3>
+          <h3>{t('regular.everyZone')}</h3>
           <ModeRail cards={zones} />
         </section>
 
         <section className="panel terminal-panel op-section">
-          <h2>Stationary Security Service</h2>
+          <h2>{t('regular.sss')}</h2>
           <ModeMark name="stationary-security-service.webp" className="panel-mark" />
           {season && (
             <div className={`regular-now season${seasonRunning ? ' live' : ''}`}>
               <span className="regular-now-text">
                 <span className="regular-now-kind">
-                  {seasonRunning ? 'Season now' : 'Last season'} · #{season.number}
+                  {t(seasonRunning ? 'regular.seasonNow' : 'regular.lastSeason', { number: season.number })}
                 </span>
                 <span className="regular-now-name">{season.name}</span>
                 <span className="regular-now-meta">
                   {seasonRunning
-                    ? `until ${day(season.end, server)} · ${countOf(weeksLeft(season.end, clock), 'week')} left`
-                    : `ran until ${day(season.end, server)}`}
+                    ? t('regular.until', { date: day(season.end, server), weeks: t('count.week', { count: weeksLeft(season.end, clock) }) })
+                    : t('regular.ranUntil', { date: day(season.end, server) })}
                 </span>
               </span>
               {/* The season's own two towers, as cards rather than a line of text: they
@@ -145,11 +145,11 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                       </span>
                       <span className="regular-tower-text">
                         <span className={`regular-tower-tag${rerun ? ' rerun' : ''}`}>
-                          {rerun ? 'Re-run' : 'New'}
+                          {t(rerun ? 'regular.rerun' : 'regular.new')}
                         </span>
                         <span className="regular-tower-name">{card.name}</span>
                         <span className="regular-tower-meta">
-                          {countOf(card.count, 'stage')}
+                          {t('count.stage', { count: card.count })}
                         </span>
                       </span>
                     </Link>
@@ -158,7 +158,7 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
               )}
             </div>
           )}
-          <h3>Every tower</h3>
+          <h3>{t('regular.everyTower')}</h3>
           <ModeRail cards={towers} />
         </section>
       </main>
@@ -176,6 +176,8 @@ const ART_CLASS: Record<string, string | undefined> = {
 /** The back catalogue, at the size the other scenes use for a rail. Crests get a
  *  squarer frame than banner art: an emblem in a 3.12 strip is a sliver. */
 function ModeRail({ cards }: { cards: StageModeCard[] }) {
+  const officialNames = useOfficialRecordNames();
+  const t = useSiteText(STAGES_TEXT);
   if (!cards.length) return null;
   const crests = cards.some((c) => c.artKind === 'crest');
   return (
@@ -189,9 +191,9 @@ function ModeRail({ cards }: { cards: StageModeCard[] }) {
               : <span className="score-node-art-none">{card.label || '--'}</span>}
           </span>
           <span className="score-node-foot">
-            <span className="score-node-name">{card.name}</span>
+            <span className="score-node-name">{officialNames.eventName(card.name)}</span>
           </span>
-          <span className="score-node-meta">{countOf(card.count, 'stage')}</span>
+          <span className="score-node-meta">{t('count.stage', { count: card.count })}</span>
         </Link>
       ))}
     </Rail>

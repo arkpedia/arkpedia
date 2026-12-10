@@ -1,6 +1,20 @@
 import { depotNames, type MaterialCatalogue } from '@/lib/farming/materialCatalogue.mjs';
 import type { Depot } from './depot';
 import { MAX_COUNT, ownString, shortLabel } from './untrusted';
+import { formatMessage, SOURCE_LANGUAGE, type TextParams } from '@/lib/i18n/siteText';
+
+/** What a load says it skipped, in English. Import / export words the same keys through its
+ *  catalogue (components/account/strings.ts `unheld.*`, a test keeps the two equal). */
+export const UNHELD_TEXT = {
+  exp: 'operator EXP, which is a total rather than something you hold',
+  named: '{count, plural, one {# entry} other {# entries}} this planner has no tile for ({names})',
+  namedMore: '{count, plural, one {# entry} other {# entries}} this planner has no tile for ({names}, and {more} more)',
+  namesJoin: ', ',
+  partsJoin: ' and ',
+  skipped: ' Skipped {parts}.',
+} as const;
+export type UnheldSay = (key: keyof typeof UNHELD_TEXT, params?: TextParams) => string;
+const unheldEnglish: UnheldSay = (key, params) => formatMessage(UNHELD_TEXT[key], params, SOURCE_LANGUAGE);
 
 /**
  * Reading a depot out of somebody else's planner.
@@ -240,17 +254,15 @@ export function parseForeign(text: string, aliases: ImportAliases): ForeignImpor
 }
 
 /** The entries we skipped, split into the ones we can explain and the rest. */
-export function unheldSummary(unheld: string[]): string {
+export function unheldSummary(unheld: string[], say: UnheldSay = unheldEnglish): string {
   if (!unheld.length) return '';
   const named = unheld.filter((k) => !KNOWN_NOT_HELD.has(k));
   const exp = unheld.length - named.length;
   const parts: string[] = [];
-  if (exp) parts.push('operator EXP, which is a total rather than something you hold');
+  if (exp) parts.push(say('exp'));
   if (named.length) {
-    parts.push(
-      `${named.length} ${named.length === 1 ? 'entry' : 'entries'} this planner has no tile for `
-      + `(${named.slice(0, 4).map((k) => shortLabel(k)).join(', ')}${named.length > 4 ? `, and ${named.length - 4} more` : ''})`,
-    );
+    const names = named.slice(0, 4).map((k) => shortLabel(k)).join(say('namesJoin'));
+    parts.push(named.length > 4 ? say('namedMore', { count: named.length, names, more: named.length - 4 }) : say('named', { count: named.length, names }));
   }
-  return ` Skipped ${parts.join(' and ')}.`;
+  return say('skipped', { parts: parts.join(say('partsJoin')) });
 }

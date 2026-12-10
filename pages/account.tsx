@@ -24,7 +24,10 @@ import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTabl
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
 import { showAccount, useAccount, useOtherAccounts } from '@/lib/account/accountStore';
 import { assistantCatalogue, type CardOutfit } from '@/lib/account/portraits';
-import { SERVER_IDS, SERVERS } from '@/lib/account-import/yostar';
+import { SERVER_IDS } from '@/lib/account-import/yostar';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { ACCOUNT_TEXT } from '@/components/account/strings';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 // The eyebrow names Rhodes Island's AI as the reader's story has it: PRTS, ZOOT after Episode 15.
 
@@ -46,18 +49,18 @@ const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', 
 const day = (iso: string) => DATE.format(new Date(iso));
 
 /** "6 years, 8 months", from a date to now. */
-function age(iso: string, now: number): string {
+function age(iso: string, now: number, text: ReturnType<typeof useSiteText<typeof ACCOUNT_TEXT.messages>>): string {
   const from = new Date(iso), to = new Date(now);
   let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
   if (to.getUTCDate() < from.getUTCDate()) months -= 1;
   const years = Math.floor(months / 12), rest = months % 12;
-  const parts = [years ? `${years} ${years === 1 ? 'year' : 'years'}` : '', rest || !years ? `${rest} ${rest === 1 ? 'month' : 'months'}` : ''];
-  return parts.filter(Boolean).join(', ');
+  return years && rest ? text('page.age', { years, months: rest }) : years ? text('page.ageYears', { years }) : text('page.ageMonths', { months: rest });
 }
 
 export default function AccountPage({ skins, operators }: Props) {
   const router = useRouter();
   const actions = useAccountActions();
+  const text = useSiteText(ACCOUNT_TEXT), common = useSiteText(COMMON_TEXT);
   const [now] = useState(() => Date.now());
   const account = useAccount();
   const { remote, providers } = useCloudSync();
@@ -91,26 +94,26 @@ export default function AccountPage({ skins, operators }: Props) {
 
   return (
     <>
-      <PageMeta title="My Account" description="Your imported Arknights accounts and your profile, kept in this browser." path="/account" noindex />
+      <PageMeta title={text('page.metaTitle')} description={text('page.description')} path="/account" noindex />
 
-      <PageHeader eyebrow="Rhodes Island // Account" title={cloudAvailable ? 'My Account' : 'My profile'}
-        sub={cloudAvailable ? 'Your Arkpedia profile, cloud saves and imported Arknights accounts.' : 'Your imported Arknights accounts and profile saved in this browser.'}
-        actions={<><button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => actions.open('import')}>Import / export</button><button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => actions.open('settings')}>Account settings</button></>} />
+      <PageHeader eyebrow={text('page.eyebrow')} title={text(cloudAvailable ? 'page.title' : 'page.titleLocal')}
+        sub={text(cloudAvailable ? 'page.sub' : 'page.subLocal')}
+        actions={<><button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.importExport')}</button><button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => actions.open('settings')}>{text('page.settings')}</button></>} />
 
       <main>
         <CloudAccountPanel hideSettingsButton onOpenSettings={() => actions.open('settings')} onOpenData={() => actions.open('import')} />
-        <AccountContentTabs id="account-content" label="Account content" value={tab} onChange={openPanel} options={[
-          { value: 'profile', label: 'Profile' }, { value: 'pulls', label: 'Pull history' }, { value: 'operators', label: 'Operators' }, { value: 'skins', label: 'Skins' }, { value: 'following', label: 'Following' },
+        <AccountContentTabs id="account-content" label={text('page.tabs')} value={tab} onChange={openPanel} options={[
+          { value: 'profile', label: text('page.tab.profile') }, { value: 'pulls', label: text('page.tab.pulls') }, { value: 'operators', label: text('page.tab.operators') }, { value: 'skins', label: text('page.tab.skins') }, { value: 'following', label: text('page.tab.following') },
         ]} />
         <div ref={floor.ref} {...tabPanelProps('account-content', tab)} className="account-tab-content">
         {tab === 'following' && <ImportedFriends operators={collectionOperators} skins={collectionSkins} />}
         {tab === 'pulls' && <PullHistory key={account ? `${account.server}:${account.importedAt}` : 'empty'} account={account} map={map} onImport={() => actions.open('import')} />}
         {view && (account ? <FriendCollection key={view} inline own friend={makeFriendFile(account, shareableRoster(account, Object.values(others), readRoster()))} operators={collectionOperators} skins={collectionSkins} view={view} onClose={closePanel} /> : (
           <div className="panel account-tab-empty">
-            <span className="label-tag">Browser storage · No snapshot</span>
-            <h2 className="entity-title entity-title-sm">{view === 'operators' ? 'No operators imported' : 'No skins imported'}</h2>
-            <p className="hint account-empty-note">Import your Arknights account to browse your owned {view} and compare them against the catalogue.</p>
-            <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>Import account</button>
+            <span className="label-tag">{text('page.emptyTag')}</span>
+            <h2 className="entity-title entity-title-sm">{text(`page.noView.${view}.title`)}</h2>
+            <p className="hint account-empty-note">{text(`page.noView.${view}.body`)}</p>
+            <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>
           </div>
         ))}
         {tab === 'profile' && !settingUp && <>
@@ -120,11 +123,11 @@ export default function AccountPage({ skins, operators }: Props) {
             replaces the placeholder of the same height (the Anti-Page Jump rule). */}
         <section className="op-section">
           {account && servers.length > 1 && (
-            <SegmentedControl label="Server" className="account-server" value={account.server} onChange={showAccount}
-              options={servers.map((id) => ({ value: id, label: SERVERS[id].label }))} />
+            <SegmentedControl label={text('page.server')} className="account-server" value={account.server} onChange={showAccount}
+              options={servers.map((id) => ({ value: id, label: common(`server.${id}`) }))} />
           )}
           {account && latest && latest.server !== account.server && (
-            <p className="hint">The Operator Planner keeps the operators and depot of your latest import, the {SERVERS[latest.server].label} account.</p>
+            <p className="hint">{text('page.latest', { server: common(`server.${latest.server}`) })}</p>
           )}
           {account ? <ProfileCard account={account} map={map} outfits={ownedSkins ?? account.skins.length} outfitArt={outfitArt} outfitNames={outfitNames} collectionOwner="self" onOperators={() => openPanel('operators')} onSkins={() => openPanel('skins')} /> : (
             /* The empty state is the same height as the profile card it replaces
@@ -132,21 +135,23 @@ export default function AccountPage({ skins, operators }: Props) {
                grey wash, and the instruction on it read as a failed load. */
             <div className="account-card account-card-empty">
               <div className="account-empty">
-                <span className="label-tag">Browser storage · No snapshot</span>
-                <h2 className="entity-title entity-title-sm">No account imported</h2>
-                <p className="hint account-empty-note">Import your Arknights save to view your Doctor profile card, pull history, owned operators and outfits here.</p>
-                <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>Import account</button>
-                <dl className="account-empty-features" aria-label="What an account import unlocks">
-                  <div><dt>Profile card</dt><dd>Namecard, medals &amp; support</dd></div>
-                  <div><dt>Pull history</dt><dd>90-day archive &amp; CSV</dd></div>
-                  <div><dt>Roster &amp; skins</dt><dd>Owned filters &amp; planners</dd></div>
+                <span className="label-tag">{text('page.emptyTag')}</span>
+                <h2 className="entity-title entity-title-sm">{text('page.emptyTitle')}</h2>
+                <p className="hint account-empty-note">{text('page.emptyBody')}</p>
+                <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>
+                <dl className="account-empty-features" aria-label={text('page.unlocks')}>
+                  <div><dt>{text('page.unlock.profile')}</dt><dd>{text('page.unlock.profileAbout')}</dd></div>
+                  <div><dt>{text('page.unlock.pulls')}</dt><dd>{text('page.unlock.pullsAbout')}</dd></div>
+                  <div><dt>{text('page.unlock.roster')}</dt><dd>{text('page.unlock.rosterAbout')}</dd></div>
                 </dl>
               </div>
             </div>
           )}
           {account && (
             <p className="hint">
-              {`${profile?.registeredAt ? `Registered ${day(profile.registeredAt)}, ${age(profile.registeredAt, now)} ago. ` : ''}Imported ${day(account.importedAt)} from the ${SERVERS[account.server].label} server.${profile?.secretary ? ` Assistant: ${profile.secretary}.` : ''}`}
+              {(profile?.registeredAt ? text('page.registered', { date: day(profile.registeredAt), age: age(profile.registeredAt, now, text) }) : '')
+                + text('page.imported', { date: day(account.importedAt), server: common(`server.${account.server}`) })
+                + (profile?.secretary ? text('page.assistant', { operator: profile.secretary }) : '')}
             </p>
           )}
         </section>

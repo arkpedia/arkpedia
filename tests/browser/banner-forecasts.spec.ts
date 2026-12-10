@@ -23,5 +23,5 @@ test('Schedule lists a special banner awaiting its Global lineup with no portrai
   await expect(page).toHaveURL(/gacha-simulator\?banner=Orienteering/);
   await expect(page.getByText('Awaiting Global lineup confirmation.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pull one operator', exact: true })).toBeDisabled();
-  await expect(page.getByRole('heading', { name: /Choose 3 six/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /Choose three 6★/ })).toHaveCount(0);
 });

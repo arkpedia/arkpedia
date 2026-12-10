@@ -1,4 +1,6 @@
 import { ContentArt } from '@/components/content/ContentImage';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { STAGES_TEXT } from './strings';
 /**
  * The stage map's HUD: the game's own glyphs, and the chips they sit in.
  *
@@ -176,9 +178,10 @@ export function HudBar({
  * reading a player watches constantly, so it is the one reading that gets size.
  */
 export function HudDp({ value, limit, width }: { value: string; limit?: string; width?: number }) {
+  const t = useSiteText(STAGES_TEXT);
   return (
     <span className="stage-hud-dp-block">
-      <span className="stage-hud-dp" title="DP">
+      <span className="stage-hud-dp" title={t('hud.dp')}>
         <StatGlyph name="cost" />
         {/* Room for the stage's ceiling, so climbing from 9 to 10 to 100 does not walk
             the glyph beside it left across the map. */}
@@ -189,7 +192,7 @@ export function HudDp({ value, limit, width }: { value: string; limit?: string; 
           {value}
         </span>
       </span>
-      {limit && <span className="stage-hud-limit">Unit Limit: {limit}</span>}
+      {limit && <span className="stage-hud-limit">{t('hud.unitLimit', { limit })}</span>}
     </span>
   );
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { maintenanceStatus, publicPageOrigin, refreshPublicPage } from '../../lib/dashboard/pageMaintenance';
+import { maintenanceStatus, publicPageOrigin, refreshPublicPage, refreshRouteBatch } from '../../lib/dashboard/pageMaintenance';
+import { normalizeRefreshPath, PAGE_NAMES, REFRESH_PAGE_GROUPS, REFRESH_PAGES } from '../../lib/dashboard/refreshPages';
 import { CONTENT_SCHEMA } from '../../lib/content/types';
 
 const origin = 'https://www.arkpedia.net';
@@ -24,11 +25,72 @@ test('page checks use the published pointer, public page identity and recorded r
   const data = await maintenanceStatus(origin, bucket);
   assert.equal(data.published, published);
   assert.equal(data.historyAvailable, true);
-  assert.deepEqual(data.pages.map(p => [p.route, p.served, p.lastRefresh]), [
+  assert.deepEqual(data.pages.filter(p => p.versionChecked).map(p => [p.route, p.served, p.lastRefresh]), [
     ['/', previous, recorded.toISOString()], ['/about', null, null], ['/support', null, null], ['/schedule', published, null],
     ['/skins', published, null], ['/stages/browse', published, null], ['/story', published, null],
   ]);
+  assert.equal(data.pages.length, REFRESH_PAGES.length);
   assert.equal((await maintenanceStatus(origin)).historyAvailable, false);
+});
+
+test('normalizeRefreshPath accepts valid public routes and rejects unsafe or internal paths', () => {
+  assert.equal(normalizeRefreshPath('/'), '/');
+  assert.equal(normalizeRefreshPath('/operators/Texas%20the%20Omertosa'), '/operators/Texas%20the%20Omertosa');
+  assert.equal(normalizeRefreshPath('/events/lone-trail/'), '/events/lone-trail');
+  assert.equal(normalizeRefreshPath('  /polls/tier-list/  '), '/polls/tier-list');
+  assert.equal(normalizeRefreshPath('/music/album-id'), '/music/album-id');
+
+  for (const bad of [
+    '',
+    'operators',
+    'https://www.arkpedia.net/operators',
+    '//evil.example/foo',
+    '/operators//Surtr',
+    '/operators/../secret',
+    '/operators/%2e%2e/secret',
+    '/operators/Surtr?tab=skills',
+    '/operators/Surtr#skills',
+    '/api/dashboard/maintenance',
+    '/dashboard/campaigns',
+    '/admin-preview',
+    '/_next/static/chunk.js',
+    '/API/health',
+    '/%61pi/dashboard/maintenance',
+    '/%64ashboard/videos',
+    '/%61dmin-preview',
+    '/%5fnext/data/foo',
+    '/operators/%00test',
+    '/operators/bad%ZZ',
+    '/operators/has space',
+  ]) {
+    assert.equal(normalizeRefreshPath(bad), null, `expected null for ${JSON.stringify(bad)}`);
+  }
+});
+
+test('REFRESH_PAGE_GROUPS partitions REFRESH_PAGES cleanly with names for every route', () => {
+  const grouped = REFRESH_PAGE_GROUPS.flatMap(g => g.routes);
+  assert.deepEqual(grouped, [...REFRESH_PAGES]);
+  assert.equal(new Set(grouped).size, REFRESH_PAGES.length);
+  for (const route of REFRESH_PAGES) {
+    assert.ok(PAGE_NAMES[route]?.trim(), `missing PAGE_NAMES for ${route}`);
+    assert.equal(normalizeRefreshPath(route), route);
+  }
+});
+
+test('refreshRouteBatch sweeps routes in batches and reports succeeded and failed routes', async () => {
+  const req = { headers: { host: 'admin.arkpedia.net' } };
+  const bucket = { put: async () => {} };
+  const result = await refreshRouteBatch(
+    ['/', '/polls/tier-list', '/polls/chart-maker', '/music'],
+    origin,
+    req,
+    async path => { if (path === '/music') throw new Error('boom'); },
+    bucket,
+    undefined,
+    2,
+  );
+  assert.deepEqual(result.succeeded, ['/', '/polls/tier-list', '/polls/chart-maker']);
+  assert.deepEqual(result.failed, [{ route: '/music', error: 'boom' }]);
 });
 
 test('a refresh targets the public host, restores admin headers and only records completed regeneration', async () => {

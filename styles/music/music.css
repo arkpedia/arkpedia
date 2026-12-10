@@ -139,7 +139,10 @@
 /* Floating controls retain the desktop tile on phones, including the safe area. */
 body:has([aria-modal="true"]:not(.mobile-nav-drawer:not(.open))) :is(.music-player.collapsed, .music-floating-toggle),
 body:has(dialog[open]) :is(.music-player.collapsed, .music-floating-toggle) { visibility: hidden; }
-body:has([data-music-widget]) main { padding-bottom: calc(var(--page-gutter) + 76px + env(safe-area-inset-bottom, 0px)); }
+/* Room under every page for the floating player. Keyed on PageContent's marker, which
+   opens before the page: keyed on the player, rendered after it, the room arrived only
+   when the streamed HTML did, and a viewport-bounded page shrank under the reader. */
+body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + 76px + env(safe-area-inset-bottom, 0px)); }
 
 /* --- Full player page (pages/music/index.tsx) --- */
 .music-player-page {

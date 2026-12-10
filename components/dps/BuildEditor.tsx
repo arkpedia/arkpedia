@@ -1,9 +1,12 @@
-import { buildTargetLimit, defaultSource, normalize, profile, rankLabel, selectedModule, type Build, type Profile } from '@/lib/dps/calculator';
+import { buildTargetLimit, defaultSource, normalize, profile, selectedModule, type Build, type Profile } from '@/lib/dps/calculator';
 import { isHealingProfile } from '@/lib/dps/healing';
 import { ContentImg } from '@/components/content/ContentImage';
 import InfoPopover from '@/components/ui/InfoPopover';
 import { getSkillIconPath } from '@/lib/operators/operatorIconPaths';
 import { Pick } from './ComparisonPlot';
+import { say } from '@/lib/dps/strings';
+import { useDpsWords } from './words';
+import type { DpsKey } from './strings';
 import css from './Dps.module.css';
 
 const range = (min: number, max: number) => Array.from({ length: max - min + 1 }, (_, i) => min + i);
@@ -35,11 +38,12 @@ const baseline = new Set([
   'ulpia',
   'phatom',
 ]);
-const cnSkills: Record<string, string[]> = {
-  caledo: ['Charged strike', 'Multi-target strike'],
-  thumpy: ['', 'Glue field', 'Conveyor'],
-  clemnt: ['', 'Whirlpool', 'Ammunition'],
-  oxi: ['', '', 'Fire waves'],
+// CN-only skills with no English record name yet, named by what they do.
+const cnSkills: Record<string, Partial<Record<number, DpsKey>>> = {
+  caledo: { 1: 'editor.cnSkill.caledo.1', 2: 'editor.cnSkill.caledo.2' },
+  thumpy: { 2: 'editor.cnSkill.thumpy.2', 3: 'editor.cnSkill.thumpy.3' },
+  clemnt: { 2: 'editor.cnSkill.clemnt.2', 3: 'editor.cnSkill.clemnt.3' },
+  oxi: { 3: 'editor.cnSkill.oxi.3' },
 };
 const allowsNormal = (p: Profile, survival?: boolean) => !(survival && p.id === 'haruka')
   && (baseline.has(p.id) || !p.skills.length || !!p.basicAttack || isHealingProfile(p));
@@ -55,10 +59,11 @@ type SkillChoice = { slot: number; name: string; icon?: string | null; shortLabe
 export function SkillButtons({ label, choices, selected, onSelect }: {
   label: string; choices: SkillChoice[]; selected: number; onSelect: (slot: number) => void;
 }) {
+  const { t } = useDpsWords();
   return <div className={css.skillButtons} role="group" aria-label={label}>
     {choices.map(({ slot, name, icon, shortLabel }) => {
-      const short = slot ? 'S' + slot : shortLabel ?? name;
-      const fullName = slot ? short + ' · ' + name : name;
+      const short = slot ? t('editor.slot', { slot }) : shortLabel ?? name;
+      const fullName = slot ? t('editor.slotNamed', { slot, name }) : name;
       return <button key={slot} type="button" className={'filter-chip ' + css.skillButton}
         aria-label={fullName} title={fullName} aria-pressed={selected === slot} onClick={() => onSelect(slot)}>
         {icon && <ContentImg src={icon} alt="" width={26} height={26} onError={event => {
@@ -71,6 +76,7 @@ export function SkillButtons({ label, choices, selected, onSelect }: {
 }
 
 export function DamageSource({ b, update, survival }: { b: Build; update: (v: Build) => void; survival?: boolean }) {
+  const { t, word, rankLabel } = useDpsWords();
   const p = profile(b);
   if (!p.skills.length) return null;
   const options: SkillChoice[] = p.skills
@@ -78,29 +84,28 @@ export function DamageSource({ b, update, survival }: { b: Build; update: (v: Bu
       && (!s.useArchiveAction || s.archive?.actions[b.rank - 1]?.kind === 'attack')))
     .map((s) => ({
       slot: s.slot,
-      name: cnSkills[p.id]?.[s.slot - 1] || s.name,
+      name: cnSkills[p.id]?.[s.slot] ? t(cnSkills[p.id][s.slot]!) : s.name,
       icon: s.icon ?? getSkillIconPath(p.name, s.name),
     }));
   const basic = defaultSource(b);
+  const basicKey = 'key' in basic ? basic.key : '';
   if (allowsNormal(p, survival)) options.unshift({
     slot: 0,
-    name: basic,
-    shortLabel: basic.endsWith('aura') ? 'Aura' : basic === 'Normal heal' ? 'Heal' : 'Basic',
+    name: word(basic),
+    shortLabel: t(basicKey.endsWith('Aura') ? 'editor.short.aura' : basicKey === 'source.normalHeal' ? 'editor.short.heal' : 'editor.short.basic'),
   });
   const skill = p.skills.find(s => s.slot === b.skill);
   const current = options.find(option => option.slot === b.skill);
   const description = skill?.archive?.descriptions[b.rank - 1];
-  const note = skill?.useArchiveAction && (skill.archive?.actions[b.rank - 1]
-    ? 'Partial model. Special effects may be excluded.'
-    : 'No automatic model. Enter custom damage to compare.');
+  const note = skill?.useArchiveAction && t(skill.archive?.actions[b.rank - 1] ? 'editor.partialModel' : 'editor.noModel');
   return <div className={css.skillPicker}>
-    <SkillButtons label={isHealingProfile(p) ? 'Source' : 'Damage source'} choices={options} selected={b.skill}
+    <SkillButtons label={t(isHealingProfile(p) ? 'editor.source' : 'editor.damageSource')} choices={options} selected={b.skill}
       onSelect={slot => {
         if (slot !== b.skill) update(updateBuild(b, { skill: slot, targetCount: 1, customDamage: undefined }, survival));
       }} />
     {current && <div className={css.skillCaption}>
       <span>{current.name}{b.skill > 0 && <small>{rankLabel(b.rank)}</small>}</span>
-      {(description || note) && <InfoPopover label="Skill details">
+      {(description || note) && <InfoPopover label={t('editor.skillDetails')}>
         <strong>{current.name}</strong>
         {description?.split('\n').filter(Boolean).map((line, index) => <p key={index}>{line}</p>)}
         {note && <p>{note}</p>}
@@ -110,6 +115,7 @@ export function DamageSource({ b, update, survival }: { b: Build; update: (v: Bu
 }
 
 export function CustomSkillDamage({ b, update }: { b: Build; update: (v: Build) => void }) {
+  const { t, word } = useDpsWords();
   const damage = b.customDamage ?? { type: 'Physical' as const };
   const edit = (value: Partial<NonNullable<Build['customDamage']>>) =>
     update(normalize({ ...b, customDamage: { ...damage, ...value } }));
@@ -124,59 +130,62 @@ export function CustomSkillDamage({ b, update }: { b: Build; update: (v: Build) 
     </label>
   );
   return <details className={css.quickSource}>
-    <summary>Enter custom damage</summary>
+    <summary>{t('editor.custom')}</summary>
     <div className={css.fields}>
-      <Pick label="Damage type" value={damage.type} options={['Physical', 'Arts', 'True', 'Elemental']}
+      <Pick label={t('editor.custom.type')} value={damage.type}
+        options={(['Physical', 'Arts', 'True', 'Elemental'] as const).map(type => ({ value: type, label: word(say(`damageType.${type}`)) }))}
         change={type => edit({ type: type as typeof damage.type })} />
-      {numeric('percent', '% of base ATK per hit', 0.1, 10000, 0.1)}
-      {numeric('hits', 'Hits per action', 1, 100, 1)}
-      {numeric('interval', 'Seconds between actions', 0.1, 1200, 0.1)}
+      {numeric('percent', t('editor.custom.percent'), 0.1, 10000, 0.1)}
+      {numeric('hits', t('editor.custom.hits'), 1, 100, 1)}
+      {numeric('interval', t('editor.custom.interval'), 0.1, 1200, 0.1)}
     </div>
-    <small>Leave the interval blank to compare damage per cast.</small>
+    <small>{t('editor.custom.blank')}</small>
   </details>;
 }
 
 export function TargetsHit({ b, update }: { b: Build; update: (v: Build) => void }) {
+  const { t } = useDpsWords();
   const { maximum, hit, opening, assumptionLimit, clustered } = buildTargetLimit(b);
   if (maximum <= 1) return null;
   return <div className={css.targetCount}>
     <label>
-      Targets hit
+      {t('editor.targets')}
       <input type="number" min={1} max={maximum} step={1} value={b.targetCount ?? 1}
         onChange={event => update(normalize({ ...b, targetCount: event.currentTarget.valueAsNumber }))} />
     </label>
-    {!assumptionLimit && <small>Max {maximum}</small>}
-    {(clustered || opening > hit) && <InfoPopover label="Target count assumptions">
-      {clustered && <p>All enemies are within each blast.</p>}
-      {opening > hit && <p>The opening hit uses this count. Skill attacks hit up to {hit} blocked enemies.</p>}
+    {!assumptionLimit && <small>{t('editor.targets.max', { count: maximum })}</small>}
+    {(clustered || opening > hit) && <InfoPopover label={t('editor.targets.assumptions')}>
+      {clustered && <p>{t('editor.targets.clustered')}</p>}
+      {opening > hit && <p>{t('editor.targets.opening', { count: hit })}</p>}
     </InfoPopover>}
   </div>;
 }
 export function BuildStatFields({ b, set, firstPromotion = 0 }: {
   b: Build; set: (changes: Partial<Build>) => void; firstPromotion?: number;
 }) {
+  const { t } = useDpsWords();
   const p = profile(b);
   return <>
     <Pick
-      label="Promotion"
+      label={t('editor.promotion')}
       value={b.elite}
-      options={range(firstPromotion, p.phases.length - 1).map((v) => ({ label: 'Elite ' + v, value: String(v) }))}
+      options={range(firstPromotion, p.phases.length - 1).map((v) => ({ label: t('editor.elite', { elite: v }), value: String(v) }))}
       change={(v) => set({ elite: +v })}
     />
     <Pick
-      label="Level"
+      label={t('editor.level')}
       value={b.level}
       options={range(1, p.phases[b.elite].maxLevel)}
       change={(v) => set({ level: +v })}
     />
     <Pick
-      label="Potential"
+      label={t('editor.potential')}
       value={b.potential}
       options={range(1, 1 + p.potential.length)}
       change={(v) => set({ potential: +v })}
     />
-    <Pick label="Trust" value={b.trust ?? 100}
-      options={range(0, 200).map(value => ({ label: value + '%', value: String(value) }))}
+    <Pick label={t('editor.trust')} value={b.trust ?? 100}
+      options={range(0, 200).map(value => ({ label: t('editor.trust.value', { value }), value: String(value) }))}
       change={value => set({ trust: Number(value) })} />
   </>;
 }
@@ -185,13 +194,14 @@ export default function BuildEditor({ b, update, hideSource, hideModule, surviva
   b: Build; update: (v: Build) => void; hideSource?: boolean; hideModule?: boolean;
   survival?: boolean; cycle?: boolean;
 }) {
+  const { t, rankLabel } = useDpsWords();
   const p = profile(b);
   const set = (changes: Partial<Build>) => update(updateBuild(b, changes, survival));
   const firstPromotion = hideSource || allowsNormal(p, survival) ? 0 : Math.min(...p.skills.map(skill => skill.elite));
-  const toggle = (label: string, checked: boolean, fn: (v: boolean) => void) => (
+  const toggle = (label: DpsKey, checked: boolean, fn: (v: boolean) => void) => (
     <label className="check">
       <input type="checkbox" checked={checked} onChange={(e) => fn(e.target.checked)} />
-      {label}
+      {t(label)}
     </label>
   );
   return (
@@ -201,7 +211,7 @@ export default function BuildEditor({ b, update, hideSource, hideModule, surviva
         {!hideSource && <DamageSource b={b} update={update} survival={survival} />}
         {b.skill > 0 && (
           <Pick
-            label="Skill rank"
+            label={t('editor.skillRank')}
             value={b.rank}
             options={range(
               1,
@@ -212,15 +222,15 @@ export default function BuildEditor({ b, update, hideSource, hideModule, surviva
         )}
         {!hideModule && p.module && b.elite === 2 && b.level >= p.module.level && (
           <Pick
-            label="Module"
+            label={t('editor.module')}
             value={b.stage ? selectedModule(b)!.name + '/' + b.stage : 'none'}
             options={[
-              { value: 'none', label: 'No module' },
+              { value: 'none', label: t('editor.module.none') },
               ...[p.module, p.alternateModule, p.thirdModule].flatMap((mod) =>
                 mod
                   ? range(1, mod.stages.length).map((stage) => ({
                       value: mod.name + '/' + stage,
-                      label: mod.name + ' · Lv ' + stage + (mod.statsOnly ? ' · Stats only' : ''),
+                      label: t(mod.statsOnly ? 'editor.module.stageStatsOnly' : 'editor.module.stage', { name: mod.name, stage }),
                     }))
                   : [],
               ),
@@ -237,81 +247,77 @@ export default function BuildEditor({ b, update, hideSource, hideModule, surviva
         )}
         {p.id === 'qiubai' && (
           <Pick
-            label="Target control"
+            label={t('editor.control')}
             value={b.control}
-            options={[
-              { label: 'No control', value: 'none' },
-              { label: 'Slow or Bind', value: 'one' },
-              { label: 'Slow and Bind', value: 'both' },
-            ]}
+            options={(['none', 'one', 'both'] as const).map(value => ({ label: t(`editor.control.${value}`), value }))}
             change={(v) => set({ control: v as Build['control'] })}
           />
         )}
         {p.id === 'haruka' && b.skill === 2 && !cycle && (
-          <Pick label="Skill activation" value={b.firstHealingCast ? 'first' : 'later'}
-            options={[{ label: 'First activation', value: 'first' }, { label: 'Second activation onward', value: 'later' }]}
+          <Pick label={t('editor.activation')} value={b.firstHealingCast ? 'first' : 'later'}
+            options={(['first', 'later'] as const).map(value => ({ label: t(`editor.activation.${value}`), value }))}
             change={value => set({ firstHealingCast: value === 'first' })} />
         )}
         {p.id === 'lumen' && b.skill === 3 && !survival && (
-          <Pick label="Ally status" value={b.healingTargetHasStatus ? 'cleanse' : 'clear'}
-            options={[{ label: 'No status to cleanse', value: 'clear' }, { label: 'Every heal cleanses', value: 'cleanse' }]}
+          <Pick label={t('editor.allyStatus')} value={b.healingTargetHasStatus ? 'cleanse' : 'clear'}
+            options={(['clear', 'cleanse'] as const).map(value => ({ label: t(`editor.allyStatus.${value}`), value }))}
             change={value => set({ healingTargetHasStatus: value === 'cleanse' })} />
         )}
         {p.id === 'lumen' && !survival && (
-          <Pick label="Ally distance" value={b.distantHealingTarget ? 'far' : 'near'}
-            options={[{ label: 'Nearby', value: 'near' }, { label: 'Distant', value: 'far' }]}
+          <Pick label={t('editor.allyDistance')} value={b.distantHealingTarget ? 'far' : 'near'}
+            options={(['near', 'far'] as const).map(value => ({ label: t(`editor.allyDistance.${value}`), value }))}
             change={value => set({ distantHealingTarget: value === 'far' })} />
         )}
       </div>
       {p.id === 'skadi2' && (
         <>
-          {toggle('Abyssal Hunter in range', !!b.abyssalAlly, value => set({ abyssalAlly: value }))}
-          {b.stage > 0 && !b.alternateModule && toggle('Two or more other allies in range', !!b.twoAlliesInRange,
+          {toggle('editor.abyssalAlly', !!b.abyssalAlly, value => set({ abyssalAlly: value }))}
+          {b.stage > 0 && !b.alternateModule && toggle('editor.twoAllies', !!b.twoAlliesInRange,
             value => set({ twoAlliesInRange: value }))}
         </>
       )}
       {p.id === 'susuro' && !survival && (
         <>
-          {b.elite > 0 && toggle('Ally costs 10 DP or less', !!b.lowCostHealingTarget, value => set({ lowCostHealingTarget: value }))}
-          {b.stage > 0 && toggle('Ally below 50% HP', !!b.healingTargetBelowHalf, value => set({ healingTargetBelowHalf: value }))}
+          {b.elite > 0 && toggle('editor.cheapAlly', !!b.lowCostHealingTarget, value => set({ lowCostHealingTarget: value }))}
+          {b.stage > 0 && toggle('editor.allyBelowHalf', !!b.healingTargetBelowHalf, value => set({ healingTargetBelowHalf: value }))}
         </>
       )}
       {p.id === 'phatm2' &&
         b.skill === 2 &&
-        toggle('Plot Blood’s Whisper ticks', b.plotSummon, (v) => set({ plotSummon: v }))}
+        toggle('editor.plotSummon', b.plotSummon, (v) => set({ plotSummon: v }))}
       {p.id === 'angel' && b.stage > 0 &&
-        toggle(b.alternateModule ? 'Ground enemy in range' : 'Attacking an aerial target', b.traitActive, (v) => set({ traitActive: v }))}
+        toggle(b.alternateModule ? 'editor.groundEnemy' : 'editor.aerialTarget', b.traitActive, (v) => set({ traitActive: v }))}
       {!hideModule && p.id === 'agoat2' && b.stage > 0 && b.alternateModule &&
-        toggle('Ally with Elemental Injury in range', b.traitActive, value => set({ traitActive: value }))}
+        toggle('editor.injuredAlly', b.traitActive, value => set({ traitActive: value }))}
       {p.id === 'angel' && b.alternateModule && b.stage >= 2 && (
-        <Pick label="DEF ignore stacks" value={b.penetrationStacks ?? 0}
+        <Pick label={t('editor.defIgnoreStacks')} value={b.penetrationStacks ?? 0}
           options={range(0, selectedModule(b)!.stages[b.stage - 1].talents[0][0].values.max_stack_cnt)}
           change={v => set({penetrationStacks: +v})} />
       )}
       {p.id === 'skadi' &&
         b.stage > 0 &&
-        toggle(b.alternateModule ? 'Attacking a blocked target' : 'After revival', b.traitActive, (v) =>
+        toggle(b.alternateModule ? 'editor.blockedTarget' : 'editor.afterRevival', b.traitActive, (v) =>
           set({ traitActive: v }),
         )}
       {p.id === 'phatom' &&
         b.stage > 0 &&
         b.alternateModule &&
-        toggle('No adjacent allies · clone undeployed', b.traitActive, (v) => set({ traitActive: v }))}
+        toggle('editor.phantomAlone', b.traitActive, (v) => set({ traitActive: v }))}
       {p.id === 'hsgma2' && (
         <>
-          {toggle('Maximum Tenacity', b.tenacity, (v) => set({ tenacity: v }))}
-          {b.skill === 3 && toggle('Last stand', b.lastStand, (v) => set({ lastStand: v }))}
+          {toggle('editor.maxTenacity', b.tenacity, (v) => set({ tenacity: v }))}
+          {b.skill === 3 && toggle('editor.lastStand', b.lastStand, (v) => set({ lastStand: v }))}
         </>
       )}
       {p.id === 'qiubai' &&
         b.skill === 3 &&
-        toggle('Maximum ASPD stacks', b.stacked, (v) => set({ stacked: v }))}
+        toggle('editor.maxAspd', b.stacked, (v) => set({ stacked: v }))}
       {p.id === 'rfrost' &&
         b.skill === 2 &&
-        toggle('Target within Frost’s attack range', b.trapInRange, (v) => set({ trapInRange: v }))}
+        toggle('editor.trapInRange', b.trapInRange, (v) => set({ trapInRange: v }))}
       {['robin', 'doroth', 'rfrost', 'wulfen'].includes(p.id) &&
         b.stage > 0 &&
-        toggle('Enhanced trap', b.lastStand, (v) => set({ lastStand: v }))}
+        toggle('editor.enhancedTrap', b.lastStand, (v) => set({ lastStand: v }))}
     </div>
   );
 }

@@ -4,30 +4,34 @@ import type { UpcomingBanner } from '@/lib/pulls/pulls';
 import type { BannerOdds } from '@/lib/pulls/probability';
 import styles from '@/styles/pulls/pulls-workspace.module.css';
 import { ContentImg } from '@/components/content/ContentImage';
-import { formatDayMonth, pullTimingLabel } from '@/lib/pulls/format';
+import { formatDayMonth, pullTiming } from '@/lib/pulls/format';
 import SearchInput from '@/components/ui/SearchInput';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { PULLS_TEXT } from './strings';
 
 export default function BannerPicker({ banners, selected, odds, onAdd }: {
   banners: UpcomingBanner[]; selected: string[]; odds: Record<string, BannerOdds>; onAdd: (banner: UpcomingBanner) => void;
 }) {
+  const text = useSiteText(PULLS_TEXT);
   const [search, setSearch] = useState('');
   const matches = banners.filter(b => `${b.name} ${b.sixStars.join(' ')} ${odds[b.name]?.operators.map(op => op.name).join(' ') ?? ''}`.toLowerCase().includes(search.toLowerCase().trim()));
   return <div className={styles.chooser}>
-    <SearchInput label="Search banners by operator or banner name" placeholder="Search operators…" value={search} onChange={setSearch} />
+    <SearchInput label={text('picker.search')} placeholder={text('picker.searchPlaceholder')} value={search} onChange={setSearch} />
     <div className={styles.bannerChoices}>
       {matches.map(banner => {
         const added = selected.includes(banner.name);
         const operators = odds[banner.name]?.operators.filter(op => op.kind === 'featured' && op.rarity === 6) ?? [];
+        const timing = pullTiming(banner);
         const names = operators.length ? operators.map(op => op.name).join(' · ') : banner.sixStars.join(' · ');
-        return <button type="button" key={banner.name} className={`btn-bare pick-card ${styles.bannerChoice}`} onClick={() => { if (!added) onAdd(banner); }} aria-disabled={added} aria-label={`${added ? 'Added' : 'Add'} ${names || bannerDisplayName(banner.name)}`}>
+        return <button type="button" key={banner.name} className={`btn-bare pick-card ${styles.bannerChoice}`} onClick={() => { if (!added) onAdd(banner); }} aria-disabled={added} aria-label={text(added ? 'picker.added' : 'picker.add', { banner: names || bannerDisplayName(banner.name) })}>
           <span className={styles.pickerPortraits}>{operators.filter(op => op.icon).slice(0, 2).map(op => (
             <ContentImg key={op.name} src={op.icon!} alt="" width="68" height="68" />
           ))}</span>
-          <span className={styles.pickerCopy}><strong>{names || bannerDisplayName(banner.name)}</strong><small>{banner.globalLineupPending ? 'Awaiting Global lineup confirmation' : bannerDisplayName(banner.name).replace(/^\[[^\]]*\]\s*/, '')}</small><small>{[`${formatDayMonth(banner.start)} – ${formatDayMonth(banner.end)}`, pullTimingLabel(banner)].filter(Boolean).join(' · ')}</small></span>
+          <span className={styles.pickerCopy}><strong>{names || bannerDisplayName(banner.name)}</strong><small>{banner.globalLineupPending ? text('picker.awaitingLineup') : bannerDisplayName(banner.name).replace(/^\[[^\]]*\]\s*/, '')}</small><small>{[text('dates.range', { start: formatDayMonth(banner.start), end: formatDayMonth(banner.end) }), timing && text(`timing.${timing}`)].filter(Boolean).join(' · ')}</small></span>
           <span className={styles.pickerAdd} aria-hidden="true">{added ? '✓' : '+'}</span>
         </button>;
       })}
-      {!matches.length && <p className={styles.empty}>No matching banners.</p>}
+      {!matches.length && <p className={styles.empty}>{text('picker.none')}</p>}
     </div>
   </div>;
 }

@@ -4,10 +4,9 @@ import { useContentUrl } from '@/lib/content/context';
 import type { TierItem } from '@/lib/tier-list/catalogue';
 import { AXIS_ENDS, AXIS_OF, BINGO_MARK_COLOR, BINGO_SIZE, cellLabelColor, chartGrid, chartTitle, isBingoFreeCell, type ChartState } from '@/lib/tier-list/chart';
 import { labelInk } from '@/lib/tier-list/state';
-import { CHART_STRINGS as C } from '@/lib/tier-list/chartStrings';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
-import { drawTile, fitText, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
-import { tileImage } from './tierTile';
+import { useChartStrings, useTierListStrings } from '@/lib/tier-list/useMakerStrings';
+import { drawTile, fitText, layoutTileLines, loadCanvasFonts, loadTileArt, wrapText } from './shareCanvas';
+import { tileImage, tileWidthForHeight } from './tierTile';
 import styles from './TierList.module.css';
 
 const WIDTH = 1200;
@@ -30,6 +29,10 @@ function bingoLabel(context: CanvasRenderingContext2D, label: string, x: number,
  * where the reader put it.
  */
 export default function ChartShareImage({ state: initial, byId, showBingoMarks, onClose }: { state: ChartState; byId: ReadonlyMap<string, TierItem>; showBingoMarks: boolean; onClose: () => void }) {
+  const T = useTierListStrings(), C = useChartStrings();
+  // The drawing effect redraws on an explicit retry only; it reads the words through a ref.
+  const words = useRef({ T, C });
+  words.current = { T, C };
   const [state] = useState(initial);
   const canvas = useRef<HTMLCanvasElement>(null);
   const url = useContentUrl();
@@ -52,13 +55,13 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
   const hasRowLabels = showHeaders && state.rowLabels.some((label) => label.trim());
   const description = state.kind !== 'axes'
     ? cells.map((cell, i) => {
-      const mark = marks.has(i) ? ', marked' : '';
-      if (isBingoFreeCell(state, i)) return C.bingoFree + mark;
+      const marked = marks.has(i);
+      if (isBingoFreeCell(state, i)) return C.imageFree(marked);
       const row = Math.floor(i / cols), col = i % cols;
       const headers = showHeaders ? [state.rowLabels[row], state.columnLabels[col]].map((label) => label.trim()).filter(Boolean) : [];
       if ((bingo || state.showCellLabels) && cell.label.trim()) headers.push(cell.label.trim());
       const label = headers.join(', ') || C.cellItems('', row + 1, col + 1);
-      return `${label}: ${cell.items.map((item) => item.name).join(', ') || T.imageEmptyRow}${mark}`;
+      return C.imageCell(label, cell.items.map((item) => item.name).join(', ') || T.imageEmptyRow, marked);
     }).join('. ')
     : `${AXIS_ENDS.filter((end) => state.lines[AXIS_OF[end]]).map((end) => state.axes[end]).filter(Boolean).join(', ')}. ${points.map((point) => point.item.name).join(', ')}`;
 
@@ -66,6 +69,7 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
     const abort = new AbortController();
     let disposed = false;
     setReady(false);
+    const { T, C } = words.current;
     setMessage(T.imagePreparing);
     void (async () => {
       await loadCanvasFonts();
@@ -90,10 +94,16 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
       const compactBingo = bingo && cols > BINGO_SIZE.default;
       const labelHeight = bingo ? compactBingo ? 40 : 58 : state.showCellLabels ? 34 : 0;
       const size = Math.min(tile, cellWidth - GAP * 2 - (compactBingo ? labelHeight : 0));
-      const perLine = Math.max(1, Math.floor((cellWidth - GAP) / (size + GAP)));
+      const cellInnerWidth = Math.max(1, cellWidth - GAP * 2);
+      const cellLayouts = cells.map((cell) => layoutTileLines(cell.items, size, cellInnerWidth, GAP));
+      const cellContentHeight = (lines: ReturnType<typeof layoutTileLines>) => (
+        lines.length ? lines.reduce((sum, line) => sum + line.height + GAP, -GAP) : 0
+      );
       const rowHeights = Array.from({ length: rows }, (_, row) => Math.max(
         bingo ? cellWidth : (rowHeaders[row]?.length ?? 0) * HEADER_LINE + 12,
-        ...cells.slice(row * cols, (row + 1) * cols).map((cell) => Math.max(bingo ? 0 : 1, Math.ceil(cell.items.length / perLine)) * (size + GAP) + GAP + labelHeight),
+        ...cellLayouts.slice(row * cols, (row + 1) * cols).map((lines) => (
+          (lines.length ? cellContentHeight(lines) : bingo ? 0 : size) + GAP * 2 + labelHeight
+        )),
       ));
       const body = state.kind !== 'axes' ? columnHeaderHeight + rowHeights.reduce((sum, h) => sum + h + GAP, 0) : inner;
       const height = head + body + foot;
@@ -146,12 +156,15 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
               continue;
             }
             // Tiles centred in the cell, line by line.
-            const tileHeight = Math.ceil(cell.items.length / perLine) * (size + GAP) - GAP;
-            const tileTop = bingo ? y + (h - labelHeight - tileHeight) / 2 : y + GAP;
-            cell.items.forEach((item, i) => {
-              const line = Math.floor(i / perLine), inLine = Math.min(perLine, cell.items.length - line * perLine);
-              const left = x + (cellWidth - (inLine * (size + GAP) - GAP)) / 2;
-              drawTile(c, item, images.get(tileImage(item)), left + (i % perLine) * (size + GAP), tileTop + line * (size + GAP), size, state.names, inks);
+            const lines = cellLayouts[index];
+            const tileHeight = cellContentHeight(lines);
+            let lineTop = bingo ? y + (h - labelHeight - tileHeight) / 2 : y + GAP;
+            lines.forEach((line) => {
+              const left = x + (cellWidth - line.width) / 2;
+              line.items.forEach((entry) => {
+                drawTile(c, entry.item, images.get(tileImage(entry.item)), left + entry.x, lineTop, entry.height, state.names, inks, entry.width);
+              });
+              lineTop += line.height + GAP;
             });
             // The label bar, in the reader's colour or the cell's accent, with ink picked for it.
             if (labelHeight > 0) {
@@ -179,7 +192,10 @@ export default function ChartShareImage({ state: initial, byId, showBingoMarks, 
         if (state.lines.horizontal) { c.moveTo(x0, y0 + mid); c.lineTo(x0 + side, y0 + mid); }
         c.stroke();
         c.save(); c.beginPath(); c.rect(x0, y0, side, side); c.clip();
-        for (const point of points) drawTile(c, point.item, images.get(tileImage(point.item)), x0 + point.x * side - tile / 2, y0 + point.y * side - tile / 2, tile, state.names, inks);
+        for (const point of points) {
+          const w = tileWidthForHeight(point.item, tile);
+          drawTile(c, point.item, images.get(tileImage(point.item)), x0 + point.x * side - w / 2, y0 + point.y * side - tile / 2, tile, state.names, inks, w);
+        }
         c.restore();
         c.font = '700 26px Rajdhani'; c.fillStyle = ink('--text-bright'); c.textAlign = 'center';
         // Top and bottom read across; left and right read along their edge, turned to face the plane.

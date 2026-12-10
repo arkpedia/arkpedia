@@ -68,7 +68,9 @@ async function unlocked(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.style.scrollbarGutter)).toBe('');
 }
 type EntranceFrame = { phase: string; stage: number[]; canvas: number[]; art: number[] | null; mark: number[] | null };
-type EntranceLog = { phases: string[]; times: number[]; opened: number[]; frames: EntranceFrame[]; clicks: number[]; routeStarts: number[]; routeErrors: number[]; contextLost: number[]; before?: unknown };
+// `routes`: every route event in order, as "ms start|error|done url (why)", so a failure names
+// the navigation that cut an entrance short, not only when it happened.
+type EntranceLog = { phases: string[]; times: number[]; opened: number[]; frames: EntranceFrame[]; clicks: number[]; routeStarts: number[]; routeErrors: number[]; routes: string[]; contextLost: number[]; before?: unknown };
 // What the entrance did, written down in the page as it happens. A test reads the list afterwards
 // instead of racing a phase that lasts half a second. `frames` also measures every drawn frame:
 // the entrance frame, the landing art, and where a red marker in the scene sits on the screen.
@@ -77,7 +79,7 @@ async function record(page: Page, frames = false) {
   if (recorded.has(page)) return;
   recorded.add(page);
   await page.addInitScript(frames => {
-    const log: EntranceLog = { phases: [], times: [], opened: [], frames: [], clicks: [], routeStarts: [], routeErrors: [], contextLost: [] };
+    const log: EntranceLog = { phases: [], times: [], opened: [], frames: [], clicks: [], routeStarts: [], routeErrors: [], routes: [], contextLost: [] };
     Object.assign(window, { __entrance: log });
     const note = (phase: string) => { log.phases.push(phase); log.times.push(Math.round(performance.now())); };
     // A press that ends in a new document takes this record with it: keep what the last
@@ -92,10 +94,19 @@ async function record(page: Page, frames = false) {
     document.addEventListener('click', () => log.clicks.push(performance.now()), true);
     document.addEventListener('webglcontextlost', () => log.contextLost.push(performance.now()), true);
     const router = () => {
-      const events = (window as unknown as { next?: { router?: { events?: { on: (name: string, handler: () => void) => void } } } }).next?.router?.events;
+      const events = (window as unknown as { next?: { router?: { events?: { on: (name: string, handler: (...args: never[]) => void) => void } } } }).next?.router?.events;
       if (events) {
-        events.on('routeChangeStart', () => log.routeStarts.push(performance.now()));
-        events.on('routeChangeError', () => log.routeErrors.push(performance.now()));
+        const note = (what: string, url: unknown, why = '') => log.routes.push(`${Math.round(performance.now())} ${what} ${String(url)}${why ? ` (${why})` : ''} at ${location.pathname}`);
+        events.on('routeChangeStart', (url: unknown) => { log.routeStarts.push(performance.now()); note('start', url); });
+        events.on('routeChangeError', (error: unknown, url: unknown) => {
+          log.routeErrors.push(performance.now());
+          const e = error as { cancelled?: boolean; message?: string } | null;
+          note('error', url, `${e?.cancelled ? 'cancelled: ' : ''}${e?.message ?? ''}`);
+        });
+        events.on('routeChangeComplete', (url: unknown) => note('done', url));
+        events.on('beforeHistoryChange', (url: unknown) => note('history', url));
+        events.on('hashChangeStart', (url: unknown) => note('hash start', url));
+        events.on('hashChangeComplete', (url: unknown) => note('hash done', url));
       }
       else setTimeout(router, 20);
     };
@@ -304,6 +315,23 @@ test('missing entrance assets leave a usable event page', async ({ page }) => {
   await expect(page).toHaveURL(/\/events\//); await unlocked(page);
   await expect(page.getByRole('heading', { level: 1 })).toContainText("Masses' Travels");
   await expect(page.locator('.event-page-art img')).not.toHaveAttribute('src', /menu.webp/);
+});
+// Next reports a render that a newer one replaced as a cancelled error naming its page, and a
+// slow page's two renders can both be for the event being entered: that must not end the
+// entrance (it did on CI). A navigation that fails outright still does.
+test('a cancelled render of the event keeps its entrance, a failed navigation ends it', async ({ page }) => {
+  await media(page); const link = await open(page); await link.click();
+  await expect(dialog(page)).toBeVisible();
+  const routeError = (cancelled: boolean) => page.evaluate(([cancelled, path]) => {
+    const events = (window as unknown as { next: { router: { events: { emit: (name: string, ...args: unknown[]) => void } } } }).next.router.events;
+    events.emit('routeChangeError', Object.assign(new Error(cancelled ? 'Cancel rendering route' : 'Failed to load'), { cancelled }), path, { shallow: false });
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }, [cancelled, eventPath] as const);
+  await routeError(true);
+  expect((await entranceLog(page)).phases, 'a cancelled render closed the entrance').not.toContain('closed');
+  await expect(dialog(page)).toBeVisible();
+  await routeError(false);
+  await unlocked(page);
 });
 test('Back and a reduced-motion change cancel an active entrance', async ({ page }) => {
   await media(page); const link = await open(page); await link.click();

@@ -1,10 +1,11 @@
 import { mitigate, type DamageType, type Target } from './calculator';
+import { say, type ModelKey, type ModelText } from './strings';
 type Values = Record<string, number>;
 export interface Effect {
-  label: string;
+  label: ModelText;
   type: DamageType | 'Injury';
   amount: number;
-  condition: string;
+  condition: ModelText;
 }
 export function additionalEffects(
   id: string,
@@ -16,78 +17,78 @@ export function additionalEffects(
   t: Target,
 ) {
   const rows: Effect[] = [];
-  function add(label: string, type: Effect['type'], raw: number, condition: string) {
+  function add(label: ModelKey, type: Effect['type'], raw: number, condition: ModelKey) {
     if (!(raw > 0)) return;
     const amount = type === 'Injury' ? raw * Math.max(0.05, 1 - t.injuryRes / 100) : mitigate(raw, type, t);
-    rows.push({ label, type, amount, condition });
+    rows.push({ label: say(label), type, amount, condition: say(condition) });
   }
   switch (id) {
     case 'warmy':
     case 'blaze2':
-      add('Talent hit', 'Elemental', atk * first.ep_damage_scale, 'Per Burn burst in talent range');
+      add('effect.talentHit', 'Elemental', atk * first.ep_damage_scale, 'effect.when.burnBurst');
       break;
     case 'christ':
     case 'mantra':
-      add('Talent hit', 'Elemental', atk * first.atk_scale, 'Per Paralysis trigger');
+      add('effect.talentHit', 'Elemental', atk * first.atk_scale, 'effect.when.paralysis');
       break;
     case 'nymph':
       add(
-        'Talent tick',
+        'effect.talentTick',
         'Elemental',
         atk * (slot === 2 ? skill.element_atk_scale : first.element_atk_scale),
-        'Per second after hitting a target in Necrosis fallout',
+        'effect.when.necrosisSecond',
       );
       break;
     case 'logos':
       add(
-        'Lexical Evolution',
+        'effect.lexicalEvolution',
         'Elemental',
         atk * first.element_atk_scale,
-        'Per talent proc against a target in Necrosis fallout',
+        'effect.when.necrosisProc',
       );
       break;
     case 'thorns':
       add(
-        'Venom',
+        'effect.venom',
         'Elemental',
         (first['damage[normal]'] ?? 0) * first.ep_break_multi,
-        'Per second against a melee enemy in Nervous Impairment fallout',
+        'effect.when.nervousSecond',
       );
       break;
     case 'mlyss':
       add(
-        'Flowing Shape talent',
+        'effect.flowingShape',
         'Elemental',
         atk * trait.atk_scale,
-        'Per Corrosion burst in range with the module talent unlocked',
+        'effect.when.corrosionModule',
       );
       break;
     case 'clemnt':
       if (slot === 3)
         add(
-          'Ammunition explosion',
+          'effect.ammunitionExplosion',
           'Elemental',
           atk * skill.ep_damage_scale,
-          'Per Corrosion burst with ammunition',
+          'effect.when.corrosionAmmo',
         );
       break;
     case 'thumpy':
       if (slot === 2)
         add(
-          'Ally hit on glue',
+          'effect.glueHit',
           'Injury',
           atk * skill['ep_damage_ratio[damage]'],
-          'Per other ally’s physical damage instance, unblocked',
+          'effect.when.allyPhysical',
         );
       break;
     case 'bobb':
       add(
-        'First-contact talent',
+        'effect.firstContact',
         'Injury',
         atk *
           first['attack@ep_damage_ratio_talent'] *
           (t.tier === 'Grunt' ? 1 : (trait.ep_damage_scale ?? 1)),
-        'Per second for the first-contact duration',
+        'effect.when.firstContact',
       );
       break;
   }

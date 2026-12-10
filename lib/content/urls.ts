@@ -55,8 +55,8 @@ export function contentUrl(src: string, release?: ContentRelease | null): string
     return assetUrl(repository, artRevision(repository, release), encodeAssetPath(relative), release?.media);
   }
   // These are generated game records, not application/API routes.
-  if (release && (/^\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics)\//.test(src)
-    || /^\/(?:stages-index|enemies-index|operator-deploy|operator-search|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival)\.json(?:\?|$)/.test(src))) {
+  if (release && (/^\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text)\//.test(src)
+    || /^\/(?:stages-index|enemies-index|operator-deploy|operator-search|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN))\.json(?:\?|$)/.test(src))) {
     return `${release.baseUrl}/public${src}`;
   }
   return src;

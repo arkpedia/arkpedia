@@ -3,15 +3,15 @@ import ImportDialog from '@/components/account/ImportDialog';
 import XButton from '@/components/ui/XButton';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { matchesSearch } from '@/lib/search/searchNormalize';
-import { catalogueItems, type TierCatalogue } from '@/lib/tier-list/catalogue';
+import { catalogueItems, defaultKindsForGame, ensureGameRarities, type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
 import { quizPool, scoreQuiz, type QuizScore } from '@/lib/tier-list/quiz';
 import { decodeTierList, encodeTierList, SHARE_PARAM, sharePayload, type SharedTierList, type ShareMode } from '@/lib/tier-list/share';
 import { addRow, clearRows, defaultTierList, deleteRow, labelInk, moveRow, placeItems, poolItems, returnToPool, ROW_COLORS, setZoom, toggleKind, toggleRarity, updateRow, MAX_LABEL, MAX_TITLE, type TierListState, type TierRow } from '@/lib/tier-list/state';
 import { useTierList, writeTierList } from '@/lib/tier-list/store';
-import { TIER_LIST_STRINGS as T } from '@/lib/tier-list/strings';
+import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 import ShareLinkDialog from './ShareLinkDialog';
 import TierListShareImage from './TierListShareImage';
-import { KindFilters, PoolWindow, Tile, TileControls } from './makerParts';
+import { GameSwitchOverlay, KindFilters, PoolWindow, Tile, TileControls, useMakerGame } from './makerParts';
 import { useTierDrag, type TierDrop } from './useTierDrag';
 import styles from './TierList.module.css';
 
@@ -20,6 +20,7 @@ type Change = (state: TierListState) => TierListState;
 const rowStyle = (color: string) => ({ '--tier-color': color }) as CSSProperties;
 
 function RowDialog({ row, index, count, onChange, onMove, onAddBelow, onDelete, onClose }: { row: TierRow; index: number; count: number; onChange: (change: { label?: string; color?: string }) => void; onMove: (by: -1 | 1) => void; onAddBelow: () => void; onDelete: () => void; onClose: () => void }) {
+  const T = useTierListStrings();
   return (
     <ImportDialog title={T.rowDialog} onClose={onClose} className={styles.dialog}>
       <div className={styles.dialogBody}>
@@ -89,7 +90,8 @@ function useShownTierList() {
   return { state: shared?.state ?? saved, update, shared, broken, dismissBroken: () => setBroken(false), leave };
 }
 
-export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue }) {
+export default function TierListMaker({ catalogue, onGameChange }: { catalogue: TierCatalogue; onGameChange?: (game: TierGame) => void }) {
+  const T = useTierListStrings();
   const items = useMemo(() => catalogueItems(catalogue), [catalogue]);
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const { state, update, shared, broken, dismissBroken, leave } = useShownTierList();
@@ -115,12 +117,20 @@ export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue 
     }, [update]),
   });
 
+  const handleGameSwitch = useCallback((next: TierGame) => {
+    update((current) => ({
+      ...current,
+      kinds: defaultKindsForGame(next),
+      rarities: ensureGameRarities(next, current.rarities),
+    }));
+  }, [update]);
+  const { game, sweep, switchGame, clearSweep } = useMakerGame(state.kinds, onGameChange, handleGameSwitch);
+
   const quiz = shared?.mode === 'quiz' ? shared.solution ?? null : null;
   const pool = useMemo(() => (quiz ? quizPool(items, state, quiz) : poolItems(items, state)), [items, state, quiz]);
   const shown = useMemo(() => (query.trim() ? pool.filter((item) => matchesSearch(item.name, query)) : pool), [pool, query]);
   const placedCount = state.rows.reduce((n, row) => n + row.items.length, 0);
   const editingIndex = state.rows.findIndex((row) => row.id === editing);
-  const rowName = (row: TierRow, index: number) => T.rowName(row.label, index + 1);
   const empty = query.trim() && pool.length ? T.poolEmptySearch : quiz ? T.poolEmptyQuiz : !state.kinds.length ? T.poolEmptyFilters : T.poolEmptyDone;
   const markOf = (id: string) => (score?.right.has(id) ? 'right' as const : score?.wrong.has(id) ? 'wrong' as const : undefined);
   // A quiz from another address is another quiz: its marks go with it.
@@ -141,7 +151,10 @@ export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue 
       )}
 
       {/* A quiz sets its own pool. */}
-      {!quiz && <KindFilters rarities={state.rarities} kinds={state.kinds} onRarity={(rarity, on) => update((current) => toggleRarity(current, rarity, on))} onKind={(kind, on) => update((current) => toggleKind(current, kind, on))} />}
+      {!quiz && <KindFilters game={game} rarities={state.rarities} kinds={state.kinds}
+        onGame={switchGame}
+        onRarity={(rarity, on) => update((current) => toggleRarity(current, rarity, on))}
+        onKind={(kind, on) => update((current) => toggleKind(current, kind, on))} />}
 
       <section className="op-section" aria-labelledby="tier-board">
         <h2 id="tier-board">{T.boardHeading}</h2>
@@ -154,21 +167,21 @@ export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue 
           {state.rows.length ? (
             <ol className={styles.board}>
               {state.rows.map((row, index) => {
-                const name = rowName(row, index);
+                const place = index + 1;
                 return (
                   <li key={row.id} className={styles.row}>
                     <div className={styles.label} style={rowStyle(row.color)} data-ink={labelInk(row.color)}>
                       <span aria-hidden="true">{row.label || T.rowLabelPlaceholder}{'\u200b'}</span>
                       <textarea rows={1} value={row.label} maxLength={MAX_LABEL} readOnly={!!quiz} aria-label={T.rowLabel(index + 1)} placeholder={T.rowLabelPlaceholder} onChange={(event) => update((current) => updateRow(current, row.id, { label: event.target.value.replace(/\n/g, ' ') }))} />
                     </div>
-                    <div className={styles.items} data-row={row.id} role="group" aria-label={T.rowItems(name)}>
+                    <div className={styles.items} data-row={row.id} role="group" aria-label={T.rowItems(row.label, place)}>
                       {row.items.map((id) => { const item = byId.get(id); return item ? <Tile key={id} item={item} mark={markOf(id)} /> : null; })}
                     </div>
                     {!quiz && <div className={styles.rowActions}>
-                      <button type="button" className="ghost btn-icon" aria-label={T.editRow(name)} title={T.editRow(name)} onClick={() => setEditing(row.id)}>
+                      <button type="button" className="ghost btn-icon" aria-label={T.editRow(row.label, place)} title={T.editRow(row.label, place)} onClick={() => setEditing(row.id)}>
                         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 13.5l.7-3 7.6-7.6a1.4 1.4 0 0 1 2 0l.3.3a1.4 1.4 0 0 1 0 2l-7.6 7.6-3 .7zM9.8 3.9l2.3 2.3" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" strokeLinecap="round" /></svg>
                       </button>
-                      <XButton className={styles.rowDelete} label={T.deleteRow(name)} title={T.deleteRow(name)} onClick={() => update((current) => deleteRow(current, row.id))} />
+                      <XButton className={styles.rowDelete} label={T.deleteRow(row.label, place)} title={T.deleteRow(row.label, place)} onClick={() => update((current) => deleteRow(current, row.id))} />
                     </div>}
                   </li>
                 );
@@ -203,6 +216,7 @@ export default function TierListMaker({ catalogue }: { catalogue: TierCatalogue 
 
       <PoolWindow items={shown} query={query} onQuery={setQuery} detached={detached} onDetached={setDetached} empty={empty} floorKey="tier-list-pool" />
 
+      {sweep && <GameSwitchOverlay game={sweep.game} seq={sweep.seq} onDone={clearSweep} />}
       <div ref={ghost} className={styles.ghost} hidden aria-hidden="true"><span data-art /><span data-count hidden /></div>
       <div ref={mark} className={styles.mark} hidden aria-hidden="true" />
 

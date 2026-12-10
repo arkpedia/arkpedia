@@ -2,6 +2,8 @@ import type { GetStaticProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { INFO_TEXT } from '@/components/info/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
@@ -22,13 +24,14 @@ const URL_DELAY_MS = 300;
  *  reader can share the one they meant. */
 const SEARCH_EXAMPLES = ['Skadi', 'Mlynar', '1-7', 'Il Siracusano', 'Monster Siren'];
 
+/** The archives offered before a query; `id` names the INFO_TEXT `search.dir.<id>` title and description. */
 const SEARCH_DIRECTORY = [
-  { code: '01', title: 'Operators', href: '/operators', desc: 'Stats, skills, modules, voice actors and artists.' },
-  { code: '02', title: 'Stages', href: '/stages', desc: 'Main theme, side stories, drops and enemy waves.' },
-  { code: '03', title: 'Enemies', href: '/enemies', desc: 'Handbook entries, resistances and combat traits.' },
-  { code: '04', title: 'Events & Schedule', href: '/schedule', desc: 'Live events, banners, rewards and CN forecast.' },
-  { code: '05', title: 'Outfits', href: '/skins', desc: 'Collections, rerun windows and store prices.' },
-  { code: '06', title: 'Music', href: '/music', desc: 'Monster Siren albums, tracks and event themes.' },
+  { code: '01', id: 'operators', href: '/operators' },
+  { code: '02', id: 'stages', href: '/stages' },
+  { code: '03', id: 'enemies', href: '/enemies' },
+  { code: '04', id: 'schedule', href: '/schedule' },
+  { code: '05', id: 'outfits', href: '/skins' },
+  { code: '06', id: 'music', href: '/music' },
 ] as const;
 
 /**
@@ -48,6 +51,7 @@ const SEARCH_DIRECTORY = [
  */
 export default function SearchPage() {
   const router = useRouter();
+  const t = useSiteText(INFO_TEXT);
   const discovery = usePageDiscovery();
   const visibleDirectory = useMemo(
     () => SEARCH_DIRECTORY.filter((item) => pageIsDisclosed(item.href, discovery)),
@@ -126,13 +130,13 @@ export default function SearchPage() {
   return (
     <>
       {/* A results page is not a page of its own to a search engine. */}
-      <PageMeta title={q ? `${q} — Search` : 'Search'} description="Search Arkpedia: operators, artists and voice actors, events, stages, enemies, music and every page." path="/search" noindex />
-      <PageHeader eyebrow="Rhodes Island // Search" title="Search" sub="Operators, artists and voice actors, events, stages, enemies, music, every page of the site, and the community's YouTube and Twitch." />
+      <PageMeta title={q ? t('search.titleNamed', { query: q }) : t('search.title')} description={t('search.description')} path="/search" noindex />
+      <PageHeader eyebrow={t('search.eyebrow')} title={t('search.heading')} sub={t('search.sub')} />
       <main className="site-search-page">
         <SearchInput
-          label="Search Arkpedia"
+          label={t('search.field')}
           name="s"
-          placeholder="Search Arkpedia…"
+          placeholder={t('search.placeholder')}
           value={query}
           onChange={change}
           autoFocus={!urlQuery}
@@ -144,7 +148,7 @@ export default function SearchPage() {
             shareable and the field fills in when one is followed. */}
         {!q && (
           <div className="site-search-empty">
-            <p className="hint site-search-empty-note">Search covers every operator, stage, event, track and page. Try one:</p>
+            <p className="hint site-search-empty-note">{t('search.examples')}</p>
             <ul className="site-search-empty-list">
               {SEARCH_EXAMPLES.map((example) => (
                 <li key={example}>
@@ -155,17 +159,17 @@ export default function SearchPage() {
               ))}
             </ul>
             {visibleDirectory.length > 0 && (
-              <section className="site-search-directory" aria-label="Indexed archives">
-                <h2 className="label-tag site-search-directory-heading">Indexed Archives</h2>
+              <section className="site-search-directory" aria-label={t('search.dir.label')}>
+                <h2 className="label-tag site-search-directory-heading">{t('search.dir.heading')}</h2>
                 <ul className="site-search-directory-grid">
                   {visibleDirectory.map((item) => (
                     <li key={item.href}>
                       <Link prefetch={false} href={item.href} className="site-search-dir-card">
                         <span className="site-search-dir-head">
                           <span className="site-search-dir-code">{item.code}</span>
-                          <span className="site-search-dir-title">{item.title}</span>
+                          <span className="site-search-dir-title">{t(`search.dir.${item.id}.title`)}</span>
                         </span>
-                        <span className="site-search-dir-desc">{item.desc}</span>
+                        <span className="site-search-dir-desc">{t(`search.dir.${item.id}.desc`)}</span>
                       </Link>
                     </li>
                   ))}
@@ -177,23 +181,23 @@ export default function SearchPage() {
         {q && (
           <div className="site-search-results-head">
             <p className="site-search-page-count" aria-live="polite">
-              {failed ? 'Search is unavailable right now.'
-                : loading ? 'Loading search…'
-                : results.length === 0 ? `Nothing found for “${q}”.`
+              {failed ? t('search.unavailable')
+                : loading ? t('search.loading')
+                : results.length === 0 ? t('search.none', { query: q })
                 : activeFilter !== 'all'
-                  ? `${filteredResults.length} ${activeFilter.toLowerCase()} result${filteredResults.length === 1 ? '' : 's'} of ${results.length} for “${q}”.`
-                : results.length > SHOWN ? `The first ${SHOWN} of ${results.length} results for “${q}”.`
-                : `${results.length} result${results.length === 1 ? '' : 's'} for “${q}”.`}
+                  ? t('search.filtered', { shown: filteredResults.length, kind: activeFilter.toLowerCase(), count: results.length, query: q })
+                : results.length > SHOWN ? t('search.capped', { shown: SHOWN, count: results.length, query: q })
+                : t('search.count', { count: results.length, query: q })}
             </p>
             {kindCounts.length > 1 && (
-              <div className="site-search-filters" role="group" aria-label="Filter results by category">
+              <div className="site-search-filters" role="group" aria-label={t('search.filterLabel')}>
                 <button
                   type="button"
                   className="filter-chip"
                   aria-pressed={activeFilter === 'all'}
                   onClick={() => selectKind('all')}
                 >
-                  All <span className="site-search-filter-count">{results.length}</span>
+                  {t('search.filterAll')} <span className="site-search-filter-count">{results.length}</span>
                 </button>
                 {kindCounts.map(([label, count]) => (
                   <button

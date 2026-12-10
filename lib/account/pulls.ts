@@ -13,6 +13,7 @@
  * the batches only earlier reads had: no read is trusted to list a batch in the same order.
  */
 import { unixSeconds, type PullRow } from '@/lib/account-import/yostar';
+import { SaidError } from '@/lib/i18n/said';
 
 export interface PullRecord {
   /** Unix seconds; one ten-pull's are all the same. */
@@ -67,7 +68,7 @@ export function mergePulls(previous: PullHistory | undefined, read: PullRead | n
   const kept = base.rows.filter((row) => !replaced.has(batch(row)));
   // Newest first; a batch keeps its read's order (sort is stable).
   const rows = [...fresh, ...kept].sort((a, b) => b.at - a.at);
-  if (rows.length > MAX_ROWS) throw new Error('Pull history is too large for this browser import. Export a backup; the existing archive has not been replaced.');
+  if (rows.length > MAX_ROWS) throw new SaidError<'pullsTooLarge'>('pullsTooLarge', 'Pull history is too large for this browser import. Export a backup; the existing archive has not been replaced.');
   const pools = { ...base.pools }, names = { ...base.names };
   for (const row of read.rows) {
     if (row.poolName) pools[row.poolId] = row.poolName;

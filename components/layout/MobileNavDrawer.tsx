@@ -12,6 +12,9 @@ import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
 import type { MobileNavOverride } from '@/lib/nav/mobileNavOverride';
 import { useChangelogUnseen } from '@/lib/changelog/seen';
 import SponsoredSlot from '@/components/ui/SponsoredSlot';
+import { useSiteLabel, useSiteText } from '@/lib/i18n/useSiteText';
+import { navGroupKey, navItemKey } from '@/lib/nav/strings';
+import { CHROME_TEXT } from './strings';
 
 // The drawer renders on the server with every page: there a layout effect only warns.
 
@@ -38,6 +41,8 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
   mobileNav?: MobileNavOverride; search: SiteSearchControl; groups: NavGroup[]; loose: NavLink[];
 }) {
   const router = useRouter();
+  const t = useSiteText(CHROME_TEXT);
+  const navLabel = useSiteLabel('nav');
   const [open, setOpen] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -224,7 +229,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
           ref={menuBtnRef}
           type="button"
           className="mobile-nav-menu-btn"
-          aria-label="Open navigation menu"
+          aria-label={t('menu.open')}
           aria-expanded={open}
           onClick={(e) => { e.stopPropagation(); setOpen(true); }}
         >
@@ -238,7 +243,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
             {mobileNav.back.label}
           </Link>
         ) : (
-          <Link prefetch={false} href="/" className="site-brand" aria-label="Arkpedia home">
+          <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')}>
             {logoPath ? (
               <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
             ) : (
@@ -265,7 +270,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
         className={`mobile-nav-drawer${open ? ' open' : ''}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Site navigation"
+        aria-label={t('menu.dialog')}
       >
         <div className="mobile-nav-drawer-header">
           <Link prefetch={false} href="/" className="site-brand" onClick={() => setOpen(false)}>
@@ -298,7 +303,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
                   aria-controls={`mobile-nav-group-${group.id}`}
                   onClick={(event) => toggleGroup(group.id, event.currentTarget)}
                 >
-                  <span>{group.label}</span>
+                  <span>{navLabel(navGroupKey(group.id), group.label)}</span>
                   <span className="nav-menu-indicator" aria-hidden="true">
                   {changelogUnseen && group.items.some((link) => link.href === "/whats-new") ? <span className="nav-new-dot" /> : <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="mobile-nav-group-chev">
                     <path d={isOpen ? 'M5 12.5 10 7.5 15 12.5' : 'M5 7.5 10 12.5 15 7.5'} strokeLinecap="round" strokeLinejoin="round" />
@@ -323,11 +328,13 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
 }
 /** One destination in the drawer: its icon and its name, lit when it is the page on screen. */
 function DrawerLink({ link, active, isNew = false, divider = false, onPick }: { link: NavLink; active: boolean; isNew?: boolean; divider?: boolean; onPick: () => void }) {
+  const t = useSiteText(CHROME_TEXT);
+  const navLabel = useSiteLabel('nav');
   return (
     <Link prefetch={false} href={link.href} className={`mobile-nav-drawer-link${active ? ' active' : ''}${divider ? ' nav-group-end' : ''}`} onClick={onPick}>
       <span className="site-nav-icon" aria-hidden="true">{ICONS[link.icon]}</span>
-      <span>{link.label}</span>
-      {isNew && <span className="nav-new-dot" aria-label="New" />}
+      <span>{navLabel(navItemKey(link.href), link.label)}</span>
+      {isNew && <span className="nav-new-dot" aria-label={t('new')} />}
     </Link>
   );
 }

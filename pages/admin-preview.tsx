@@ -15,7 +15,13 @@ import { dashboardEnv } from '@/lib/dashboard/access';
 import { guideFields, guideOperator, guideRoster, type GuideDocument, type GuideField, type GuideRosterRow, type GuideValue } from '@/lib/dashboard/operatorGuide';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import type { Operator } from '@/lib/operators/operatorTypes';
-import { REFRESH_PAGES, type MaintenanceStatus, type RefreshPage } from '@/lib/dashboard/refreshPages';
+import { normalizeRefreshPath, REFRESH_PAGES, VERSION_CHECK_PAGES, type MaintenanceStatus } from '@/lib/dashboard/refreshPages';
+import {
+  isValidYouTubeChannelId,
+  mergeYouTubeChannels,
+  parseChannelInput,
+  type YouTubeChannelEdit,
+} from '@/lib/dashboard/youtubeChannels';
 import { STORY_MAP_REFRESH_PATH, STORY_MAP_RUN_TITLE, storyMapPhaseMoving, type StoryMapPhase, type StoryMapRefreshStatus } from '@/lib/dashboard/storyMapRefresh';
 import { defaultNavigation, type NavigationSettings } from '@/lib/nav/navigationSettings';
 import { defaultPageVisibility, managedPages, type ManagedPage, type PageVisibilitySetting } from '@/lib/page-visibility/settings';
@@ -23,6 +29,7 @@ import { defaultPollSettings, type PollSettings } from '@/lib/polls/settings';
 import { PREVIEW_ORIGIN } from '@/lib/release-queue/types';
 import type { AdminSummary, SummaryFeedRow } from '@/lib/dashboard/summary';
 import type { ShopReviewStatus } from '@/lib/skin-shop-review/model';
+import { parseStreamSafeChange, type StreamSafeEdit } from '@/lib/dashboard/musicStreamSafe';
 
 const campaign: SponsorCampaign = {
   id: 'lootbar-violet-orchid', sponsor: 'LootBar', status: 'active', url: 'https://www.lootbar.com/shop/kukkikaze',
@@ -168,6 +175,9 @@ function sampleFeed(now: number): SummaryFeedRow[] {
 /** No Preview request reaches the private dashboard APIs. */
 function createSampleRequest(): typeof fetch {
   let videos: ReturnType<typeof import('@/components/dashboard/videoPlacementsDemo').createVideoPlacementsDemo> | undefined;
+  let languages: ReturnType<typeof import('@/components/dashboard/siteLanguagesDemo').createSiteLanguagesDemo> | undefined;
+  let guideText: ReturnType<typeof import('@/components/dashboard/guideTextDemo').createGuideTextDemo> | undefined;
+  const guideIds = new Map<string, string>();
   let navigation: NavigationSettings = { layout: defaultNavigation, revision: 0 };
   const visibility = new Map<PageVisibilitySetting['id'], PageVisibilitySetting>(
     (Object.keys(managedPages) as ManagedPage[]).map(id => [id, defaultPageVisibility(id)]),
@@ -175,6 +185,9 @@ function createSampleRequest(): typeof fetch {
   let polls: PollSettings[] = defaultPollSettings();
   const guides = new Map<string, GuideDocument>();
   let roster: GuideRosterRow[] | null = null;
+  // Stream-safe verdicts kept in this tab only: the Music tab's sample (no database here).
+  const musicEdits = new Map<string, StreamSafeEdit>();
+  const checkedSet = new Set<string>(VERSION_CHECK_PAGES);
   const maintenance: MaintenanceStatus = {
     published: SAMPLE_PUBLISHED_SHA,
     checkedAt: new Date().toISOString(),
@@ -182,10 +195,17 @@ function createSampleRequest(): typeof fetch {
     pages: REFRESH_PAGES.map((route, idx) => ({
       route,
       href: `${PREVIEW_ORIGIN}${route}`,
-      served: idx === 1 ? SAMPLE_STALE_SHA : SAMPLE_PUBLISHED_SHA,
+      served: checkedSet.has(route) ? (idx === 1 ? SAMPLE_STALE_SHA : SAMPLE_PUBLISHED_SHA) : null,
       lastRefresh: idx === 0 ? new Date(Date.now() - 3_600_000).toISOString() : null,
+      versionChecked: checkedSet.has(route),
     })),
   };
+  const sampleBaseChannels = [
+    { id: 'UC_sampleKyoStinV0000001', label: 'KyoStinV' },
+    { id: 'UC_sampleEckogen00000002', label: 'Eckogen' },
+    { id: 'UC_sampleKukkikaze000003', label: 'Kukkikaze' },
+  ];
+  const sampleChannelEdits = new Map<string, YouTubeChannelEdit>();
   // The story map refresh, simulated: a started run moves through import to waiting-compile,
   // and either the simulated watcher or a manual "Compile & release" compiles and publishes it.
   let storyMapRun: { createdAt: number; storyRefreshed: boolean } | null = null;
@@ -266,6 +286,24 @@ function createSampleRequest(): typeof fetch {
       };
       return Response.json(summary);
     }
+    if (url.pathname === '/api/dashboard/languages') {
+      languages ??= (await import('@/components/dashboard/siteLanguagesDemo')).createSiteLanguagesDemo();
+      return languages(url, init);
+    }
+    if (url.pathname === '/api/dashboard/guide-text') {
+      // The guide as this tab has it (edits included), with the operator's game id from its page.
+      guideText ??= (await import('@/components/dashboard/guideTextDemo')).createGuideTextDemo(async name => {
+        let doc = guides.get(name);
+        if (!doc) { doc = await loadSampleGuide(name); guides.set(name, doc); }
+        let id = guideIds.get(name);
+        if (!id) {
+          id = (await publicPageProps<{ operator?: Operator }>(operatorHref(name, null)))?.operator?.internalName ?? '';
+          if (id) guideIds.set(name, id);
+        }
+        return id ? { id, fields: doc.fields } : null;
+      });
+      return guideText(url, init);
+    }
     if (url.pathname === '/api/dashboard/videos') {
       videos ??= (await import('@/components/dashboard/videoPlacementsDemo')).createVideoPlacementsDemo();
       return videos(url, init);
@@ -336,19 +374,93 @@ function createSampleRequest(): typeof fetch {
       }
       return Response.json(doc);
     }
+    if (url.pathname === '/api/dashboard/youtube-channels') {
+      const merged = mergeYouTubeChannels(sampleBaseChannels, [...sampleChannelEdits.values()]);
+      if (init?.method !== 'POST') {
+        const counts = {
+          active: merged.filter(ch => !ch.removed && ch.enabled).length,
+          paused: merged.filter(ch => !ch.removed && !ch.enabled).length,
+          removed: merged.filter(ch => ch.removed).length,
+          total: merged.length,
+        };
+        return Response.json({ channels: merged, counts });
+      }
+      const body = JSON.parse(String(init.body ?? '{}')) as Record<string, unknown>;
+      if (body.action === 'preview') {
+        const parsed = parseChannelInput(String(body.input ?? ''));
+        if (!parsed) return Response.json({ error: 'Enter a valid YouTube channel URL, @handle, or UC… channel ID.' }, { status: 400 });
+        const channelId = parsed.kind === 'id' ? parsed.channelId : 'UC_samplePreviewChannel1';
+        const label = parsed.kind === 'handle' ? parsed.handle.slice(1) : (merged.find(c => c.channelId === channelId)?.label ?? 'Sample Creator');
+        return Response.json({
+          preview: {
+            channelId,
+            label,
+            feedOk: true,
+            totalVideos: 3,
+            arknightsCount: 2,
+            videos: [
+              { videoId: 'H3wLNgO_9UM', title: 'Arknights CCB #1 Low Rarity Guide', publishedAt: new Date().toISOString(), url: 'https://www.youtube.com/watch?v=H3wLNgO_9UM', matchesArknights: true },
+              { videoId: 'fpMt0XkR1Sk', title: 'Arknights 7-18 Easy Clear', publishedAt: new Date().toISOString(), url: 'https://www.youtube.com/watch?v=fpMt0XkR1Sk', matchesArknights: true },
+              { videoId: 'zr5CyrJvnq8', title: 'Channel Update Vlog', publishedAt: new Date().toISOString(), url: 'https://www.youtube.com/watch?v=zr5CyrJvnq8', matchesArknights: false },
+            ],
+          },
+        });
+      }
+      const channelId = String(body.channelId ?? '');
+      const revision = Number(body.revision ?? -1);
+      if (!isValidYouTubeChannelId(channelId) || !Number.isSafeInteger(revision) || revision < 0) {
+        return Response.json({ error: 'Check the channel ID and revision.' }, { status: 400 });
+      }
+      const existing = merged.find(ch => ch.channelId === channelId);
+      if ((existing?.revision ?? 0) !== revision) {
+        return Response.json({ error: 'Another editor changed this channel. Reload and try again.' }, { status: 409 });
+      }
+      if (body.action === 'revert') {
+        sampleChannelEdits.delete(channelId);
+        return Response.json({ reverted: true, pending: [] });
+      }
+      const next: YouTubeChannelEdit = {
+        channelId,
+        label: body.action === 'save' ? String(body.label ?? '').trim() : (existing?.label ?? channelId),
+        enabled: body.action === 'save' ? Boolean(body.enabled) : (existing?.enabled ?? true),
+        removed: body.action === 'remove' ? true : body.action === 'restore' ? false : (existing?.removed ?? false),
+        revision: revision + 1,
+        editor: SAMPLE_ACTOR,
+        updatedAt: new Date().toISOString(),
+      };
+      sampleChannelEdits.set(channelId, next);
+      return Response.json({ saved: next, pending: [] });
+    }
     if (url.pathname === '/api/dashboard/maintenance') {
       if (init?.method === 'POST') {
-        const body = JSON.parse(String(init.body)) as { action?: string; route?: RefreshPage };
-        const page = maintenance.pages.find(p => p.route === body.route);
-        if (!page) return Response.json({ error: 'Choose a valid public page to refresh.' }, { status: 400 });
-        page.served = SAMPLE_PUBLISHED_SHA;
-        page.lastRefresh = new Date().toISOString();
-        if (page.route === '/story') {
+        const body = JSON.parse(String(init.body)) as { action?: string; route?: string };
+        if (body.action === 'refresh-release-routes') {
+          const sampleSweep = [...VERSION_CHECK_PAGES, '/music', '/polls/tier-list', '/polls/chart-maker'];
+          const nowIso = new Date().toISOString();
+          for (const route of sampleSweep) {
+            const page = maintenance.pages.find(p => p.route === route);
+            if (page) {
+              if (page.versionChecked) page.served = SAMPLE_PUBLISHED_SHA;
+              page.lastRefresh = nowIso;
+            }
+          }
+          maintenance.checkedAt = nowIso;
+          return Response.json({ succeeded: sampleSweep, failed: [] });
+        }
+        const normalized = normalizeRefreshPath(body.route ?? '');
+        if (!normalized) return Response.json({ error: 'Enter a valid root-relative public route to refresh.' }, { status: 400 });
+        const page = maintenance.pages.find(p => p.route === normalized);
+        const nowIso = new Date().toISOString();
+        if (page) {
+          if (page.versionChecked) page.served = SAMPLE_PUBLISHED_SHA;
+          page.lastRefresh = nowIso;
+        }
+        if (normalized === '/story') {
           if (storyMapRun) storyMapRun.storyRefreshed = true;
           if (storyMapCompile) storyMapCompile.storyRefreshed = true;
         }
-        maintenance.checkedAt = new Date().toISOString();
-        return Response.json({ refreshed: page.route });
+        maintenance.checkedAt = nowIso;
+        return Response.json({ refreshed: normalized });
       }
       maintenance.checkedAt = new Date().toISOString();
       return Response.json({ ...maintenance, pages: maintenance.pages.map(p => ({ ...p })) });
@@ -376,6 +488,18 @@ function createSampleRequest(): typeof fetch {
       return Response.json(storyMapStatus());
     }
     if (url.pathname === '/api/dashboard/skin-shop-review') return skinShopReviewDemo(init);
+    if (url.pathname === '/api/dashboard/music') {
+      if (init?.method === 'POST') {
+        const change = parseStreamSafeChange(JSON.parse(String(init.body)));
+        if (!change) return Response.json({ error: 'Choose a song and a Stream-safe setting.' }, { status: 400 });
+        const existing = musicEdits.get(change.trackId);
+        if ((existing?.revision ?? 0) !== change.revision) return Response.json({ error: 'Another editor changed this song. Reload and try again.' }, { status: 409 });
+        const saved: StreamSafeEdit = { ...change, revision: change.revision + 1, editor: 'Sample editor', updatedAt: new Date().toISOString() };
+        musicEdits.set(change.trackId, saved);
+        return Response.json({ ...saved, refreshed: true });
+      }
+      return Response.json({ edits: [...musicEdits.values()] });
+    }
     if (url.pathname === '/api/dashboard/site-updates') {
       if (init?.method === 'POST') {
         const command = JSON.parse(String(init.body)) as { action: string; id: string | null; revision: number; content: UpdateContent };

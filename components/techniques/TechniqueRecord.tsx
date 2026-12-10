@@ -12,6 +12,7 @@ import type { TechniqueKind } from '@/lib/techniques/techniqueKinds';
 import { OperatorFace } from './OperatorFaces';
 import SourceTag from './SourceTag';
 import { markTechnique } from './MatchText';
+import { useTechniqueText } from './useTechniqueText';
 
 const ROWS = 20;
 
@@ -34,6 +35,8 @@ export default function TechniqueRecord({ group, kind, shown, filterSummary, bra
   branchClasses: Record<string, string>;
   onClose: () => void;
 }) {
+  const words = useTechniqueText();
+  const { t } = words;
   const [onlyMatching, setOnlyMatching] = useState(true);
   const [rows, setRows] = useState(ROWS);
   const narrowed = filterSummary !== null && onlyMatching;
@@ -45,7 +48,7 @@ export default function TechniqueRecord({ group, kind, shown, filterSummary, bra
 
   return (
     <RecordDialog label={group.name} onClose={onClose} className="technique-record">
-      <p className="technique-record-eyebrow">{[kind, ...group.umbrellaNames].join(' · ')}</p>
+      <p className="technique-record-eyebrow">{[words.kind(kind), ...group.umbrellaNames].join(' · ')}</p>
       <h2 className="entity-title technique-record-title">{group.name}</h2>
       {group.definition && <p className="technique-record-definition">{group.definition}</p>}
       {notes.map((u) => (
@@ -54,23 +57,25 @@ export default function TechniqueRecord({ group, kind, shown, filterSummary, bra
 
       <div className="technique-record-bar">
         <span className="technique-record-count">
-          {entries.length} {entries.length === 1 ? 'operator' : 'operators'}{narrowed ? ` of ${group.entries.length}` : ''}
+          {narrowed
+            ? t('record.countOf', { count: entries.length, total: group.entries.length })
+            : t('record.count', { count: entries.length })}
         </span>
         {filterSummary !== null && (
           <label className="check">
             <input type="checkbox" checked={onlyMatching} onChange={(e) => { setOnlyMatching(e.target.checked); setRows(ROWS); }} />
-            Only {filterSummary}
+            {t('record.only', { filters: filterSummary })}
           </label>
         )}
       </div>
 
       {byBranch.size > 0 && (
-        <section className="technique-record-branches" aria-label="By branch">
+        <section className="technique-record-branches" aria-label={t('record.byBranch')}>
           {Array.from(byBranch.entries()).map(([branch, ops]) => (
             <div key={branch} className="technique-record-branch">
               <p className="technique-record-branch-name">
                 {ops[0].branchIconPath && <OperatorGameIcon src={ops[0].branchIconPath} label={branch} size={20} />}
-                Every {branch}
+                {t('record.everyBranch', { branch })}
                 <span className="hint">({ops.length})</span>
               </p>
               <ul className="technique-record-branch-ops">
@@ -104,7 +109,7 @@ export default function TechniqueRecord({ group, kind, shown, filterSummary, bra
                     {e.branchIconPath && e.branchName && <OperatorGameIcon src={e.branchIconPath} label={e.branchName} size={16} />}
                     <span>{e.branchName}</span>
                   </span>
-                  {e.hasM3MainPriority && <span className="technique-row-pick">M3 pick</span>}
+                  {e.hasM3MainPriority && <span className="technique-row-pick">{t('record.m3')}</span>}
                 </span>
               </Link>
               <ul className="technique-row-sources">

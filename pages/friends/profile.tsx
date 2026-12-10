@@ -14,6 +14,11 @@ import { useReleaseTable } from '@/lib/content/context';
 import { DATA_DIALOG_TABLES, fillAccountMap } from '@/lib/content/dataDialogTables';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
 import styles from '@/components/friends/Friends.module.css';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useNoticeText } from '@/components/community/notice';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { FRIENDS_TEXT } from '@/components/friends/strings';
+import { friendsNotice, friendsSaid, type FriendsNotice } from '@/components/friends/friendsNotice';
 
 interface Props {operators?:FriendOperator[];skins:FriendSkin[]}
 export default function PublicFriendPage({operators,skins}:Props) {
@@ -24,46 +29,47 @@ export default function PublicFriendPage({operators,skins}:Props) {
   const id=ready&&typeof router.query.id==='string'?router.query.id:null;
   const catalogue=useMemo(()=>operators??friendOperators(map,[]),[operators,map]);
   const {record,error,retry}=useSharedFriend(id,true),friends=useSharedFriends(false);
-  const [message,setMessage]=useState('');
+  const [message,setMessage]=useState<FriendsNotice|null>(null);
+  const text=useSiteText(FRIENDS_TEXT),say=useNoticeText(FRIENDS_TEXT);
   const importedAt=record?.profile?.account.importedAt;
   const isFollowing=!!id&&friends.ids.includes(id);
   return <>
-    <PageMeta title={record?`${record.player.friendTag} · Shared profile`:'Shared profile'} description="An explicitly shared Arknights profile, collection and recorded builds." path="/friends/profile" noindex />
+    <PageMeta title={record?text('profile.titleNamed',{tag:record.player.friendTag}):text('profile.title')} description={text('page.description')} path="/friends/profile" noindex />
     <PageHeader
-      eyebrow={<>{'Rhodes Island // '}<Link prefetch={false} href="/account?panel=following">Following</Link>{' // Shared Profile'}</>}
-      title={record?.player.friendTag??'Shared profile'}
-      sub={importedAt?<>Last imported <time dateTime={importedAt}>{new Date(importedAt).toLocaleDateString('en-US',{dateStyle:'medium'})}</time></>:'Inspect an explicitly shared Arknights roster, builds, and outfit collection.'}
-      actions={<><Link className="btn btn-sm ghost" href="/account?panel=following">Following</Link>
-        {record?.followingAllowed&&id&&<button type="button" className="btn-sm" disabled={isFollowing} onClick={()=>{try{friends.add(id);setMessage('Following this player in this browser.');}catch(reason){setMessage(reason instanceof Error?reason.message:'This browser could not follow this player.');}}}>{isFollowing?'Following':'Follow'}</button>}
+      eyebrow={<>{withSlots(text('profile.eyebrow',{following:slot('following')}),{following:<Link prefetch={false} href="/account?panel=following">{text('page.following')}</Link>})}</>}
+      title={record?.player.friendTag??text('profile.title')}
+      sub={importedAt?<>{withSlots(text('page.imported',{date:slot('date')}),{date:<time dateTime={importedAt}>{new Date(importedAt).toLocaleDateString(undefined,{dateStyle:'medium'})}</time>})}</>:text('profile.subEmpty')}
+      actions={<><Link className="btn btn-sm ghost" href="/account?panel=following">{text('page.following')}</Link>
+        {record?.followingAllowed&&id&&<button type="button" className="btn-sm" disabled={isFollowing} onClick={()=>{try{friends.add(id);setMessage({key:'page.followed'});}catch(reason){setMessage(friendsNotice(reason,'find.followFailed'));}}}>{isFollowing?text('page.following'):text('page.follow')}</button>}
       </>}
     />
     <main>
       {record?<SharedProfileContent record={record} operators={catalogue} skins={skins} standalone />:error?(
         <section className={`panel ${styles.statePanel}`} aria-labelledby="shared-profile-error">
-          <p className={styles.stateEyebrow}>Shared profile // unavailable</p>
-          <h2 id="shared-profile-error" className="entity-title entity-title-sm">Profile unavailable</h2>
-          <p role="alert" className={styles.stateBody}>{error}</p>
+          <p className={styles.stateEyebrow}>{text('profile.state.unavailable')}</p>
+          <h2 id="shared-profile-error" className="entity-title entity-title-sm">{text('page.unavailable')}</h2>
+          <p role="alert" className={styles.stateBody}>{say(friendsSaid(error))}</p>
           <div className={styles.stateActions}>
-            <button type="button" className="btn-sm primary" onClick={retry}>Retry</button>
-            <Link className="btn btn-sm ghost" href="/account?panel=following">Open Following</Link>
+            <button type="button" className="btn-sm primary" onClick={retry}>{text('profile.retry')}</button>
+            <Link className="btn btn-sm ghost" href="/account?panel=following">{text('profile.openFollowing')}</Link>
           </div>
         </section>
       ):ready&&!isFriendLinkId(id)?(
         <section className={`panel ${styles.statePanel}`} aria-labelledby="shared-profile-empty">
-          <p className={styles.stateEyebrow}>Shared profile // link required</p>
-          <h2 id="shared-profile-empty" className="entity-title entity-title-sm">Choose a shared profile link</h2>
-          <p className={styles.stateBody}>Open a profile link shared by another Doctor, or browse opted-in players from your Following directory.</p>
+          <p className={styles.stateEyebrow}>{text('profile.state.linkRequired')}</p>
+          <h2 id="shared-profile-empty" className="entity-title entity-title-sm">{text('page.chooseTitle')}</h2>
+          <p className={styles.stateBody}>{text('profile.chooseBody')}</p>
           <div className={styles.stateActions}>
-            <Link className="btn btn-sm primary" href="/account?panel=following">Open Following</Link>
+            <Link className="btn btn-sm primary" href="/account?panel=following">{text('profile.openFollowing')}</Link>
           </div>
         </section>
       ):(
         <section className={`panel ${styles.statePanel}`}>
-          <p className={styles.stateEyebrow}>Shared profile // loading</p>
-          <p role="status" className={styles.stateBody}>Checking shared profile…</p>
+          <p className={styles.stateEyebrow}>{text('profile.state.loading')}</p>
+          <p role="status" className={styles.stateBody}>{text('profile.checking')}</p>
         </section>
       )}
-      {message&&<p className={styles.status} role="status">{message}</p>}
+      {message&&<p className={styles.status} role="status">{say(message)}</p>}
     </main>
   </>;
 }

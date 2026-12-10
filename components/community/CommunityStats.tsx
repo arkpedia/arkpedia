@@ -6,45 +6,51 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import InfoPopover from '@/components/ui/InfoPopover';
 import CommunityContributionFooter from './CommunityContributionFooter';
 import styles from './Community.module.css';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMUNITY_TEXT } from './strings';
+import { useNoticeText, type Notice } from './notice';
+
+type CommunityKey = keyof typeof COMMUNITY_TEXT.messages;
 
 export default function CommunityStats({operator,skin,skills=0,skillNames=[],skillIcons=[],maxElite=2,modules=[],compact=false}:{operator?:string;skin?:string;skills?:number;skillNames?:(string|null|undefined)[];skillIcons?:(string|null|undefined)[];rarity?:number;maxElite?:number;modules?:{index:number;label:string}[];compact?:boolean}){
-  const [server,setServer]=useState<ServerId|'all'>('all'),[data,setData]=useState<Stats|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+  const [server,setServer]=useState<ServerId|'all'>('all'),[data,setData]=useState<Stats|null>(null),[error,setError]=useState<Notice<CommunityKey>|null>(null),[retry,setRetry]=useState(0);
+  const text=useSiteText(COMMUNITY_TEXT),say=useNoticeText(COMMUNITY_TEXT);
   useEffect(()=>{
-    const controller=new AbortController();setData(null);setError('');
+    const controller=new AbortController();setData(null);setError(null);
     const query=new URLSearchParams({server,...(operator?{operator}:{skin:skin??''})});
-    void fetch(`/api/community/stats?${query}`,{signal:controller.signal,cache:'no-store'}).then(async response=>{const result=await response.json();if(!response.ok)throw Error(result.error);if(!controller.signal.aborted)setData(result);}).catch(e=>{if(!controller.signal.aborted)setError(e.message??'Could not load stats.');});
+    void fetch(`/api/community/stats?${query}`,{signal:controller.signal,cache:'no-store'}).then(async response=>{const result=await response.json();if(!response.ok)throw Error(result.error);if(!controller.signal.aborted)setData(result);}).catch(e=>{if(controller.signal.aborted)return;const message=e?.message;setError(message==null?{key:'stats.loadFailed'}:message?{text:message}:null);});
     return()=>controller.abort();
   },[server,operator,skin,retry]);
   const percent=(count:number|undefined,total:number|undefined)=>count===undefined||!total?'—':`${(100*count/total).toFixed(1)}%`;
   const metric=(label:string,count:number|undefined,total:number|undefined)=><div key={label}><dt>{label}</dt><dd>{percent(count,total)}</dd></div>;
   return <div className={`${styles.stats} ${compact?styles.compact:''} reading-copy`}>
-    <div className={styles.statsHeader}><div className="account-shortcuts"><h2 className={compact?'entity-title entity-title-sm':undefined}>Community stats</h2>
-      <InfoPopover label="How community percentages are calculated">
-        <p>Each opted-in game account contributes its latest import, regardless of age.</p>
+    <div className={styles.statsHeader}><div className="account-shortcuts"><h2 className={compact?'entity-title entity-title-sm':undefined}>{text('stats.title')}</h2>
+      <InfoPopover label={text('stats.howLabel')}>
+        <p>{text('stats.how.latest')}</p>
         <ul>
-          <li>Owned: among contributors in the selected region; All combines Global, JP and KR.</li>
+          <li>{text('stats.how.owned')}</li>
           {operator&&<>
-            <li>Available promotion levels: among owners with known promotions. Each owner counts only at their current promotion; the headline shows the highest promotion this operator can reach.</li>
-            {maxElite>=2&&<li>Skill mastery: among E2 owners, including mastery training in progress. Each skill counts only at its current M1, M2 or M3 level; the headline percentage shows M3.</li>}
-            <li>Modules: among all E2 owners, regardless of character level. Each module counts only at its current level; the headline percentage shows level 3.</li>
-            <li>Bar segments always show exact, non-overlapping levels. The grey remainder shows No masteries or No module. Missing rank detail in older imports remains unknown.</li>
+            <li>{text('stats.how.promotion')}</li>
+            {maxElite>=2&&<li>{text('stats.how.mastery')}</li>}
+            <li>{text('stats.how.modules')}</li>
+            <li>{text('stats.how.segments')}</li>
           </>}
-          {skin&&<li>Equipped: among outfit owners with known equipped-outfit data.</li>}
+          {skin&&<li>{text('stats.how.equipped')}</li>}
         </ul>
-        <p>Stats appear once the selected region or combined All group has {COMMUNITY_MIN_SAMPLE} contributors; smaller owner groups are included. 0% means nobody in the eligible group has that upgrade. A dash means no eligible owners with known data. Small samples are for curiosity, not a picture of all players. Individual rosters and friend tags stay private.</p>
+        <p>{text('stats.how.sample',{count:COMMUNITY_MIN_SAMPLE})}</p>
       </InfoPopover>
     </div>
     <div className={styles.statsControls}>
-      <StyledSelect label="Community stats server" value={server} onChange={v=>setServer(v as ServerId|'all')} options={[{value:'all',label:'All'},{value:'en',label:'Global'},{value:'jp',label:'JP'},{value:'kr',label:'KR'}]} />
+      <StyledSelect label={text('stats.server')} value={server} onChange={v=>setServer(v as ServerId|'all')} options={(['all','en','jp','kr'] as const).map(value=>({value,label:text(`stats.server.${value}`)}))} />
     </div>
     </div>
-    {error?<p role="status">{error} <button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>:!data?<p role="status">Loading community stats…</p>:<>
-      {skin&&<p>{data.contributors} contributors{data.owned!==null?` · ${data.owned} owners`:''}</p>}
-      {data.owned===null?<p>Waiting for at least {COMMUNITY_MIN_SAMPLE} contributors {server==='all'?'across all regions':'in this region'}.</p>:operator?<OperatorStatsBars data={data} operator={operator} skillNames={skillNames} skillIcons={skillIcons} skills={skills} maxElite={maxElite} modules={modules}/>:<dl className={styles.metrics}>
-        {metric('Owned',data.owned,data.contributors)}
-        {skin&&metric('Equipped',data.equipped,data.equipmentOwners)}
+    {error?<p role="status">{say(error)} <button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('stats.retry')}</button></p>:!data?<p role="status">{text('stats.loading')}</p>:<>
+      {skin&&<p>{data.owned!==null?text('stats.contributorsOwners',{contributors:data.contributors,owners:data.owned}):text('stats.contributors',{contributors:data.contributors})}</p>}
+      {data.owned===null?<p>{server==='all'?text('stats.waitingAll',{count:COMMUNITY_MIN_SAMPLE}):text('stats.waitingRegion',{count:COMMUNITY_MIN_SAMPLE})}</p>:operator?<OperatorStatsBars data={data} operator={operator} skillNames={skillNames} skillIcons={skillIcons} skills={skills} maxElite={maxElite} modules={modules}/>:<dl className={styles.metrics}>
+        {metric(text('stats.owned'),data.owned,data.contributors)}
+        {skin&&metric(text('stats.equipped'),data.equipped,data.equipmentOwners)}
       </dl>}
-      {data.owned!==null&&((operator&&(!data.builds||maxElite>=2&&skills>0&&!data.masteryOwners||modules.length>0&&!data.moduleOwners))||(skin&&!data.equipmentOwners))&&<p>— means no eligible owners with known data yet.</p>}
+      {data.owned!==null&&((operator&&(!data.builds||maxElite>=2&&skills>0&&!data.masteryOwners||modules.length>0&&!data.moduleOwners))||(skin&&!data.equipmentOwners))&&<p>{text('stats.dash')}</p>}
     </>}
     <CommunityContributionFooter />
   </div>;

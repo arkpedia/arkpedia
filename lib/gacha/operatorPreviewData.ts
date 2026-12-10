@@ -7,12 +7,13 @@ import { traitPhases, type TraitPhase } from '@/lib/operators/operatorTrait';
 import { getBaseStats } from '@/lib/operators/operatorStats';
 import type { Owned } from '@/lib/planner/roster';
 
-export type OperatorPreviewSource = Pick<Operator, 'combatKeywords' | 'sourceRegion' | 'translationCredit' | 'translationCredits' | 'name' | 'rarity' | 'class' | 'branch' | 'position' | 'tags' | 'trait' | 'stats' | 'talents' | 'skills' | 'modules' | 'baseSkills'>;
+export type OperatorPreviewSource = Pick<Operator, 'internalName' | 'combatKeywords' | 'sourceRegion' | 'translationCredit' | 'translationCredits' | 'name' | 'rarity' | 'class' | 'branch' | 'position' | 'tags' | 'trait' | 'stats' | 'talents' | 'skills' | 'modules' | 'baseSkills'>;
 
 /** Public reference data only. Account builds stay in the reader's browser. */
 export function operatorPreviewSource(operator: Operator): OperatorPreviewSource {
   const { name, rarity, class: className, branch, position, tags, trait, stats, talents, baseSkills } = operator;
   return { name, rarity, class: className, branch, position, tags, trait, stats, talents, baseSkills,
+    ...(operator.internalName ? { internalName: operator.internalName } : {}),
     ...(operator.combatKeywords ? { combatKeywords: operator.combatKeywords } : {}),
     ...(operator.sourceRegion ? { sourceRegion: operator.sourceRegion } : {}),
     ...(operator.translationCredit ? { translationCredit: operator.translationCredit } : {}),
@@ -42,15 +43,19 @@ export interface GachaOperatorPreview {
    *  from the string `trait` it replaces, so a page loaded before a deploy reads no trait from a
    *  newer response instead of rendering this list as text. */
   traitPhases: TraitPhase[];
+  /** The game id, for the record text in the reader's language (useOperatorRecordText). */
+  id?: string;
   combatKeywords?: BaseSkillKeyword[];
   sourceRegion?: 'CN' | 'Global';
   translationCredit?: string;
   translationCredits?: Operator['translationCredits'];
   stats: { elite: number; level: number; values: StatValues; trust: { hp: number; atk: number; def: number } } | null;
-  talents: { name: string; stage: string | null; description: string }[];
-  skills: { name: string; icon: string | null; rank: string; recovery: string | null; activation: string | null; initialSp: number | string | null; spCost: number | string | null; duration: number | string | null; description: string }[];
-  modules: { name: string; translationCredit?: string; type: OperatorModule['type']; stages: { stage: string; attributes: string | null; label: string | null; effect: string | null }[] }[];
-  baseSkills: { name: string; icon: string | null; facility: string | null; unlock: string | null; description: string; keywords: BaseSkillKeyword[] }[];
+  /* `at` is where the shown row sits in the record ([talent, row], [skill, level]), so the
+     reader's language can show the same row. */
+  talents: { name: string; stage: string | null; description: string; at?: [number, number] }[];
+  skills: { name: string; icon: string | null; rank: string; recovery: string | null; activation: string | null; initialSp: number | string | null; spCost: number | string | null; duration: number | string | null; description: string; at?: [number, number] }[];
+  modules: { name: string; moduleId?: string; translationCredit?: string; type: OperatorModule['type']; stages: { stage: string; attributes: string | null; label: string | null; effect: string | null }[] }[];
+  baseSkills: { name: string; icon: string | null; facility: string | null; unlock: string | null; description: string; keywords: BaseSkillKeyword[]; buffId?: string }[];
 }
 
 /** Keep the pop-up small: fetch the selected operator only, and send its final
@@ -66,6 +71,7 @@ export function buildGachaOperatorPreview(operator: OperatorPreviewSource, build
     branch: operator.branch,
     position: operator.position,
     tags: operator.tags ?? [],
+    ...(operator.internalName ? { id: operator.internalName } : {}),
     ...(operator.combatKeywords ? { combatKeywords: operator.combatKeywords } : {}),
     ...(operator.sourceRegion ? { sourceRegion: operator.sourceRegion } : {}),
     ...(operator.translationCredit ? { translationCredit: operator.translationCredit } : {}),
@@ -77,13 +83,13 @@ export function buildGachaOperatorPreview(operator: OperatorPreviewSource, build
       values: build ? getBaseStats(phase, build.level) : phase.max,
       trust: operator.stats?.trust ?? { hp: 0, atk: 0, def: 0 },
     } : null,
-    talents: (operator.talents ?? []).map((talent) => {
+    talents: (operator.talents ?? []).map((talent, talentIndex) => {
       const rows = talent.rows.filter(entry => !build || (unlockedAt(entry.stage, build)
         && (!entry.potential || (build.potential !== undefined && Number(entry.potential.match(/\d+/)?.[0] ?? 99) <= build.potential))));
       const row = build ? [...rows].reverse().find(entry => entry.description)
         : [...rows].reverse().find((entry) => !entry.potential && entry.description)
           ?? [...rows].reverse().find((entry) => entry.description);
-      return { name: talentDisplayName(talent.name) || 'Talent', stage: row?.stage ?? null, description: row?.description ?? '' };
+      return { name: talentDisplayName(talent.name) || 'Talent', stage: row?.stage ?? null, description: row?.description ?? '', ...(row ? { at: [talentIndex, talent.rows.indexOf(row)] as [number, number] } : {}) };
     }).filter((talent) => talent.description),
     skills: getSkillList(operator).filter((_, index) => !build || index <= build.elite).map((skill, index) => {
       const mastery = build?.masteries[index] ?? 0;
@@ -100,11 +106,13 @@ export function buildGachaOperatorPreview(operator: OperatorPreviewSource, build
         spCost: level?.spCost ?? null,
         duration: level?.duration ?? null,
         description: level?.description ?? '',
+        ...(level ? { at: [index, skill.levels.indexOf(level)] as [number, number] } : {}),
       };
     }),
     modules: (operator.modules ?? []).filter(module => !build || module.type === 'Original' || build.modules?.[upgradeModules.indexOf(module)] !== undefined).map((module) => ({
       ...(module.translationCredit ? { translationCredit: module.translationCredit } : {}),
       name: module.name || (module.type === 'Original' ? 'Original' : 'Module'),
+      ...(module.moduleId ? { moduleId: module.moduleId } : {}),
       type: module.type,
       stages: (build && module.type === 'Upgrade' ? module.stages.slice(0, (build.modules?.[upgradeModules.indexOf(module)] ?? -1) + 1) : module.stages).map((stage) => ({
         stage: stage.stage || 'Stage 1',
@@ -122,6 +130,7 @@ export function buildGachaOperatorPreview(operator: OperatorPreviewSource, build
       unlock: skill.eliteLevel,
       description: skill.description ?? '',
       keywords: skill.keywords ?? [],
+      ...(skill.buffId ? { buffId: skill.buffId } : {}),
     })).filter((skill) => skill.description),
   };
 }

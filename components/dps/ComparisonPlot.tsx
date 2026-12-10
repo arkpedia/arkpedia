@@ -11,11 +11,11 @@ import {
   calculate,
   defaultSource,
   profile,
-  rankLabel,
   selectedModule,
   type Build,
   type Target,
 } from '@/lib/dps/calculator';
+import { inEnglish, say } from '@/lib/dps/strings';
 import { firstBurst } from '@/lib/dps/breakpoints';
 import { chartControls, isHealingMetric, type ChartMetric as Metric, type DefenseAxis } from '@/lib/dps/controls';
 import { healingMeasures, maxHealingAllies } from '@/lib/dps/healing';
@@ -26,6 +26,7 @@ import type { EnemyFightPhase } from '@/lib/dps/enemyFightPhases';
 import { renderComparisonImage, type ImageView } from '@/lib/dps/comparisonImage';
 import { hpAt } from '@/lib/dps/survival';
 import DamageTimelinePlot from './DamageTimelinePlot';
+import { useDpsWords } from './words';
 import css from './Dps.module.css';
 
 const colorTokens = ['--teal', '--amber', '--cat-blue', '--rarity-4', '--cat-orange', '--status-positive'];
@@ -56,20 +57,10 @@ export function Pick({
     </div>
   );
 }
-const chartViews = [
-  { value: 'curve', label: 'Response curve' },
-  { value: 'bars', label: 'At target' },
-  { value: 'damage-time', label: 'Timeline' },
-  { value: 'timeline', label: 'Elemental burst' },
-] as const;
+const chartViews = ['curve', 'bars', 'damage-time', 'timeline'] as const;
 const timelineLengths = [15, 30, 45, 60, 90, 120];
-type View = (typeof chartViews)[number]['value'];
-const labels: Record<DefenseAxis, string> = {
-  def: 'DEF',
-  res: 'RES',
-  injuryRes: 'Injury resistance',
-  elementalRes: 'Elemental resistance',
-};
+type View = (typeof chartViews)[number];
+type Words = ReturnType<typeof useDpsWords>;
 function resultValue(result: ReturnType<typeof calculate>, metric: Exclude<Metric, 'seconds' | 'repeat'>,
   build: Build, target: Target, allies = 1) {
   if (!result.available || (metric === 'damage' || metric === 'damagePerHit') && result.healing && result.damage === 0) return null;
@@ -82,13 +73,13 @@ function measure(b: Build, t: Target, metric: Metric) {
     ? firstBurst(b, t, 'build')[metric]
     : resultValue(calculate(b, t), metric, b, t);
 }
-function seriesLabels(builds: Build[]) {
+function seriesLabels(builds: Build[], { t, word, rankLabel: rankWords }: Words) {
   const descriptions = builds.map((b) => [
-    'E' + b.elite + ' Lv ' + b.level,
-    'P' + b.potential,
-    b.stage ? selectedModule(b)!.name + b.stage : 'No module',
-    b.operator === 'phatm2' && b.skill === 2 ? (b.plotSummon ? 'Blood’s Whisper' : 'Skill attacks') : '',
-    buildConditions(b),
+    word(say('build.level', { elite: b.elite, level: b.level })),
+    word(say('build.potential', { potential: b.potential })),
+    word(b.stage ? say('build.module', { name: selectedModule(b)!.name, stage: b.stage }) : say('build.noModule')),
+    b.operator === 'phatm2' && b.skill === 2 ? word(say(b.plotSummon ? 'summon.bloodsWhisper' : 'source.skillAttacks')) : '',
+    word(buildConditions(b), ' · '),
   ]);
   return builds.map((b, i) => {
     const peers = builds.flatMap((peer, j) =>
@@ -96,43 +87,28 @@ function seriesLabels(builds: Build[]) {
     );
     const differences = descriptions[i].filter((value, k) => peers.some((peer) => peer[k] !== value));
     return [
-      profile(b).name + (b.skill ? ' S' + b.skill + ' ' + rankLabel(b.rank) : ' · ' + defaultSource(b)),
-      (b.targetCount ?? 1) > 1 ? b.targetCount + ' targets' : '',
+      b.skill ? t('series.skill', { name: profile(b).name, slot: b.skill, rank: rankWords(b.rank) })
+        : t('series.basic', { name: profile(b).name, source: word(defaultSource(b)) }),
+      (b.targetCount ?? 1) > 1 ? word(say('build.targets', { count: b.targetCount! })) : '',
       ...differences,
     ]
       .filter(Boolean)
       .join(' · ');
   });
 }
-const metricUnits: Record<Metric, string> = {
-  dps: 'DPS',
-  damage: 'damage',
-  damagePerHit: 'damage',
-  totalSkillDamage: 'damage',
-  hps: 'HPS',
-  healingPerHeal: 'HP',
-  totalHealing: 'HP',
-  elementalPerHeal: 'Injury',
-  elementalPerSecond: 'Injury/s',
-  totalElementalRecovery: 'Injury',
-  injuryBarrier: 'Injury capacity',
-  injuryRate: 'injury/s',
-  injury: 'injury',
-  seconds: 's',
-  repeat: 's',
-};
-const isPerSource = (metric: Metric) => metric === 'damage' || metric === 'injury';
-function metricValue(value: number | null, metric: Metric, result: ReturnType<typeof calculate>) {
+const isPerSource = (metric: Metric): metric is 'damage' | 'injury' => metric === 'damage' || metric === 'injury';
+function metricValue({ t, word }: Words, value: number | null, metric: Metric, result: ReturnType<typeof calculate>) {
   if (value === null) return '—';
-  return fmt(value) + ' ' + metricUnits[metric] + (isPerSource(metric) ? ' ' + damageBasis(result) : '');
+  return isPerSource(metric) ? t(`amount.${metric}.basis`, { value: fmt(value), basis: word(damageBasis(result)) })
+    : t(`amount.${metric}`, { value: fmt(value) });
 }
-function targetDelta(value: number, baseline: number, metric: Metric, reference: number) {
+function targetDelta({ t }: Words, value: number, baseline: number, metric: Metric, reference: number) {
   const delta = value - baseline;
   const magnitude = fmt(Math.abs(delta));
-  if (magnitude === '0') return 'Same as #' + reference;
+  if (magnitude === '0') return t('delta.same', { reference });
   if (metric === 'seconds' || metric === 'repeat')
-    return magnitude + ' s ' + (delta < 0 ? 'faster' : 'slower') + ' than #' + reference;
-  return (delta > 0 ? '+' : '−') + magnitude + ' ' + metricUnits[metric] + ' vs #' + reference;
+    return t(delta < 0 ? 'delta.faster' : 'delta.slower', { value: magnitude, reference });
+  return t(delta > 0 ? 'delta.more' : 'delta.less', { amount: t(`amount.${metric}`, { value: magnitude }), reference });
 }
 export default function ComparisonPlot({
   builds,
@@ -157,38 +133,42 @@ export default function ComparisonPlot({
   allies: number;
   setAllies: (allies: number) => void;
 }) {
+  const words = useDpsWords();
+  const { t, word, model } = words;
+  const axisLabel = (value: DefenseAxis) => t(`axis.${value}`);
   const [chosenView, setView] = useState<View>('curve');
   const [chosenAxis, setAxis] = useState<DefenseAxis>();
   const [chosenMetric, setMetric] = useState<Metric>();
   const results = useMemo(() => builds.map((b) => calculate(b, target)), [builds, target]);
-  const basis = sharedDamageBasis(results.filter(result => result.available && (!result.healing || result.damage > 0)));
+  const basis = word(sharedDamageBasis(results.filter(result => result.available && (!result.healing || result.damage > 0))));
   const metrics: Record<Metric, string> = {
-    seconds: 'Time to first burst (s)',
-    repeat: 'First to second burst (s)',
-    dps: dpsLabel(builds),
-    damage: 'Damage ' + basis,
-    damagePerHit: 'Damage per hit',
-    totalSkillDamage: 'Total skill damage',
-    hps: 'HPS',
-    healingPerHeal: 'Healing per heal',
-    totalHealing: 'Total skill healing',
-    elementalPerHeal: 'Elemental Injury recovery per heal',
-    elementalPerSecond: 'Elemental Injury recovery per second',
-    totalElementalRecovery: 'Total Elemental Injury recovery',
-    injuryBarrier: 'Elemental Injury barrier',
-    injuryRate: 'Injury per second',
-    injury: 'Injury ' + basis,
+    seconds: t('metric.seconds'),
+    repeat: t('metric.repeat'),
+    dps: word(dpsLabel(builds)),
+    damage: t('metric.damage', { basis }),
+    damagePerHit: t('metric.damagePerHit'),
+    totalSkillDamage: t('metric.totalSkillDamage'),
+    hps: t('metric.hps'),
+    healingPerHeal: t('metric.healingPerHeal'),
+    totalHealing: t('metric.totalHealing'),
+    elementalPerHeal: t('metric.elementalPerHeal'),
+    elementalPerSecond: t('metric.elementalPerSecond'),
+    totalElementalRecovery: t('metric.totalElementalRecovery'),
+    injuryBarrier: t('metric.injuryBarrier'),
+    injuryRate: t('metric.injuryRate'),
+    injury: t('metric.injury', { basis }),
   };
   const setup = useMemo(() => chartControls(builds, target, chosenMetric), [builds, target, chosenMetric]);
   const timelineModels = useMemo(() => builds.map((b, i) => damageTimeline(b, target, results[i])), [builds, target, results]);
   const { metric, defaultMetric, axes } = setup;
-  const views = chartViews.filter(option => option.value === 'bars'
-    || (option.value === 'curve' && axes.length > 0)
-    || (option.value === 'damage-time' && timelineModels.some(Boolean))
-    || (option.value === 'timeline' && !isHealingMetric(metric) && setup.burstTimeline));
+  const views = chartViews.filter(value => value === 'bars'
+    || (value === 'curve' && axes.length > 0)
+    || (value === 'damage-time' && timelineModels.some(Boolean))
+    || (value === 'timeline' && !isHealingMetric(metric) && setup.burstTimeline))
+    .map(value => ({ value, label: t(`view.${value}`) }));
   const view = views.some(option => option.value === chosenView) ? chosenView : 'bars';
   const showingDamageTime = view === 'damage-time';
-  const names = useMemo(() => seriesLabels(builds), [builds]);
+  const names = useMemo(() => seriesLabels(builds, words), [builds, words]);
   const defaultAxis = axes[0] ?? 'def';
   const manualAxis = chosenAxis && axes.includes(chosenAxis) ? chosenAxis : undefined;
   const axis = manualAxis ?? defaultAxis;
@@ -213,7 +193,7 @@ export default function ComparisonPlot({
   );
   const targetMetric = view === 'timeline' ? 'seconds' : metric;
   const showingHealing = !showingDamageTime && isHealingMetric(targetMetric);
-  const scenarioName = showingHealing ? allies === 1 ? 'One injured ally' : `${allies} injured allies` : targetName;
+  const scenarioName = showingHealing ? t('scenario.allies', { count: allies }) : targetName;
   const targetBursts = useMemo(
     () => (view === 'timeline' || timing ? builds.map((b) => firstBurst(b, target, 'build')) : []),
     [view, timing, builds, target],
@@ -234,24 +214,23 @@ export default function ComparisonPlot({
     ...series.map(({ burst }) => (burst?.seconds == null ? 0 : burst.seconds + (burst.repeat ?? 0))),
   );
   const legendValue = (row: (typeof series)[number]) => {
-    if (view !== 'timeline') return metricValue(row.selected, metric, row.result);
+    if (view !== 'timeline') return metricValue(words, row.selected, metric, row.result);
     const r = row.burst;
-    if (!r?.amount) return 'No elemental buildup';
+    if (!r?.amount) return t('legend.noBuildup');
     if (r.seconds == null)
-      return r.count ? fmt(r.count) + ' ' + r.unit + ' · timing unknown' : 'No modeled burst in this window';
-    return (
-      fmt(r.seconds) +
-      ' s first' +
-      (r.repeat == null ? ' · second unknown' : ' · ' + fmt(r.seconds + r.repeat) + ' s second')
-    );
+      return r.count ? t('legend.timingUnknown', { count: model(`burst.count.${r.unit}`, { count: fmt(r.count) }) }) : t('legend.noBurst');
+    return [
+      t('legend.first', { time: fmt(r.seconds) }),
+      r.repeat == null ? t('legend.secondUnknown') : t('legend.second', { time: fmt(r.seconds + r.repeat) }),
+    ].join(' · ');
   };
   const highest = Math.max(1, ...series.flatMap((s) => [s.selected ?? 0, ...s.ys.map((y) => y ?? 0)]));
   const unit = 10 ** Math.floor(Math.log10(highest));
   const fullMax = (Math.ceil((highest / unit) * 2) * unit) / 2;
   const zoomOptions = [
-    { value: 'full', label: 'Full range' },
-    ...(timing ? [15, 30, 60].map((n) => ({ value: 's' + n, label: n + ' s window' })) : []),
-    ...[2, 4, 8, 16].map((n) => ({ value: 'x' + n, label: n + '×' })),
+    { value: 'full', label: t('zoom.full') },
+    ...(timing ? [15, 30, 60].map((n) => ({ value: 's' + n, label: t('zoom.window', { seconds: n }) })) : []),
+    ...[2, 4, 8, 16].map((n) => ({ value: 'x' + n, label: t('zoom.times', { factor: n }) })),
   ];
   const span = zoom.startsWith('s')
     ? Math.min(fullMax, Number(zoom.slice(1)))
@@ -324,23 +303,24 @@ export default function ComparisonPlot({
     : null, [maxHp, hpBuild, target, fullFight, activation, duration, manual, repeatSkills, hitInterval]);
   const phases = hpRun?.phases ?? [];
   const inspectedPhase = phases.filter(phase => phase.start <= time).at(-1);
-  const namedPhases = phases.filter((phase, i) => phase.name && phase.name !== phases[i - 1]?.name && phase.name !== 'HP depleted');
+  const namedPhases = phases.filter((phase, i) => phase.name && phase.name !== phases[i - 1]?.name);
   const phaseSummary = fullFight && namedPhases.length > 1 ? namedPhases.map((phase, index) => {
     const next = namedPhases[index + 1];
-    return next ? `${phase.name} ${fmt(phase.start)}–${fmt(next.start)} s` : `${phase.name} from ${fmt(phase.start)} s`;
+    return next ? t('phase.span', { name: phase.name, start: fmt(phase.start), end: fmt(next.start) })
+      : t('phase.from', { name: phase.name, start: fmt(phase.start) });
   }).join(' · ') : undefined;
   const damageResumes = phases.find((phase, index) => phase.state === 'active' && phases[index - 1]?.state === 'invulnerable')?.start;
   const phaseDescription = fullFight && inspectedPhase && [
-    inspectedPhase.name,
+    inspectedPhase.defeated ? t('phase.depleted') : inspectedPhase.name,
     ...(inspectedPhase.name === 'Revival' || inspectedPhase.state === 'depleted' ? [] : [
-      fmt(inspectedPhase.target.def) + ' DEF',
-      fmt(inspectedPhase.target.res) + ' RES',
+      t('compare.def', { value: fmt(inspectedPhase.target.def) }),
+      t('compare.res', { value: fmt(inspectedPhase.target.res) }),
     ]),
-    ...(inspectedPhase.state === 'invulnerable' ? ['Invulnerable'] : []),
+    ...(inspectedPhase.state === 'invulnerable' ? [t('compare.invulnerable')] : []),
   ].join(' · ');
-  const damageTargetName = fullFight ? damageEnemy!.name + (manualFormChange ? ' · Form change' : ' · Full fight') : targetName;
-  const hpStatus = hpRun ? `Enemy HP ${fmt(hpAt(hpRun.points, time))} / ${fmt(hpRun.maxHp)}` : undefined;
-  const hpSource = hpIndex >= 0 ? `#${hpIndex + 1} ${names[hpIndex]}` : undefined;
+  const damageTargetName = fullFight ? t(manualFormChange ? 'compare.fight.formChange' : 'compare.fight.full', { name: damageEnemy!.name }) : targetName;
+  const hpStatus = hpRun ? t('compare.enemyHp', { hp: fmt(hpAt(hpRun.points, time)), max: fmt(hpRun.maxHp) }) : undefined;
+  const hpSource = hpIndex >= 0 ? t('compare.numbered', { number: hpIndex + 1, name: names[hpIndex] }) : undefined;
   const damageModels = useMemo(() => hpRun ? builds.map(b => fullFightDamageTimeline(b, hpRun.phases)) : fixedModels,
     [builds, fixedModels, hpRun]);
   const damageSchedules = useMemo(() => damageModels.map((timeline, i) => {
@@ -350,35 +330,35 @@ export default function ComparisonPlot({
   const damageRows = damageModels.map((timeline, i) => {
     const casts = damageSchedules[i];
     const sample = timeline && damageAtTime(timeline, time, casts);
-    let value = 'Timeline unavailable';
+    let value = t('row.unavailable');
     if (timeline && sample) {
-      const phase = sample.invulnerable ? 'Target invulnerable' : sample.depleted ? 'Target HP depleted'
-        : (sample.openingDamage && timeline.opening?.label) || (
-        sample.skillActive ? 'Skill active' : sample.retreated ? 'Retreated'
-          : timeline.attackDps > 0 ? 'Normal attacks' : 'Skill inactive'
+      const phase = sample.invulnerable ? t('row.invulnerable') : sample.depleted ? t('row.depleted')
+        : (sample.openingDamage && timeline.opening && word(timeline.opening.label)) || t(
+        sample.skillActive ? 'row.skillActive' : sample.retreated ? 'row.retreated'
+          : timeline.attackDps > 0 ? 'row.normalAttacks' : 'row.skillInactive'
       );
-      value = fmt(sample.dps) + ' DPS · ' + phase;
+      value = t('row.value', { dps: fmt(sample.dps), phase });
     }
     const details = [];
     const repeats = repeatSkills && !!timeline?.recovery;
     if (repeats) {
       const { cost, initial, automatic, kind } = timeline.recovery!;
       const next = casts.find(cast => cast.start > time);
-      details.push(`${casts.length} ${casts.length === 1 ? 'activation' : 'activations'} · ${fmt(initial)} initial SP · ${fmt(cost)} SP per cast`);
-      if (next) details.push(`Next cast at ${fmt(next.start)} s`);
-      if (kind === 'attack') details.push(`Offensive Recovery · 1 SP per attack · ${fmt(timeline.attackInterval)} s between attacks`);
-      if (kind === 'hit') details.push('Defensive Recovery · 1 SP per incoming hit');
-      if (!casts.length && kind === 'time') details.push(`First cast at ${fmt(Math.max(automatic ? 0 : activation, cost - initial))} s`);
+      details.push(t('row.casts', { count: casts.length, initial: fmt(initial), cost: fmt(cost) }));
+      if (next) details.push(t('row.nextCast', { time: fmt(next.start) }));
+      if (kind === 'attack') details.push(t('row.offensive', { interval: fmt(timeline.attackInterval) }));
+      if (kind === 'hit') details.push(t('row.defensive'));
+      if (!casts.length && kind === 'time') details.push(t('row.firstCast', { time: fmt(Math.max(automatic ? 0 : activation, cost - initial)) }));
     } else if (canRepeat && repeatSkills && casts.length) {
-      details.push('One activation · Automatic SP timing unavailable');
+      details.push(t('row.oneActivation'));
     }
     const cast = casts.findLast(cast => cast.start <= time) ?? casts[0];
     if (timeline?.skill && cast) {
       const { duration: length, dps } = timeline.skill;
-      const label = fullFight ? 'Skill active' : 'Skill DPS ' + fmt(dps);
+      const label = fullFight ? t('row.skillActive') : t('row.skillDps', { dps: fmt(dps) });
       details.push(Number.isFinite(length)
-        ? `${label} · ${fmt(cast.start)}–${fmt(cast.end)} s (${fmt(length)} s)`
-        : `${label} · From ${fmt(cast.start)} s until the fight ends`);
+        ? t('row.skillWindow', { label, start: fmt(cast.start), end: fmt(cast.end), length: fmt(length) })
+        : t('row.skillUntilEnd', { label, start: fmt(cast.start) }));
     }
     if (timeline?.opening && cast) {
       const opening = damageAtTime(timeline, cast.start, casts);
@@ -386,10 +366,10 @@ export default function ComparisonPlot({
       const multiple = result.targetCount > 1 || result.openingTargets > 1;
       const amount = i === hpIndex && !multiple ? hpRun?.openingHits.get(cast.start) ?? opening.openingDamage : opening.openingDamage;
       const blocked = amount === 0 && opening.invulnerable;
-      details.push(`${timeline.opening.label} at ${fmt(cast.start)} s · ${fmt(amount)} damage${blocked ? ' (invulnerable)' : ''}`);
+      details.push(t(blocked ? 'row.opening.blocked' : 'row.opening', { label: word(timeline.opening.label), time: fmt(cast.start), amount: fmt(amount) }));
     }
     if (!fullFight && timeline?.attackDps && (timeline.skill || timeline.opening)) {
-      details.push(`Attack DPS ${fmt(timeline.attackDps)}`);
+      details.push(t('row.attackDps', { dps: fmt(timeline.attackDps) }));
     }
     return { id: builds[i].id, color: color(i), timeline, casts, value, details };
   });
@@ -419,12 +399,14 @@ export default function ComparisonPlot({
         svg: chart.current,
         target: inspectedPhase?.target ?? target,
         targetName: showingDamageTime ? damageTargetName : scenarioName,
-        targetNote: [phaseSummary, damageResumes === undefined ? undefined : `Damage resumes at ${fmt(damageResumes)} s`,
+        targetNote: [phaseSummary, damageResumes === undefined ? undefined : t('compare.damageResumes', { time: fmt(damageResumes) }),
           phaseDescription, hpStatus && `${hpStatus} · ${hpSource}`, !fullFight && !showingHealing && targetNote]
           .filter(Boolean).join(' · '),
         healingAllies: showingHealing ? allies : undefined,
-        metric: showingDamageTime ? 'Damage timeline' : view === 'timeline' ? 'Elemental burst' : metrics[metric],
-        probe: showingDamageTime ? fmt(time) + ' s' : view === 'curve' ? labels[axis] + ' ' + fmt(probe) : 'Selected target',
+        metric: showingDamageTime ? t('compare.imageMetric.timeline') : view === 'timeline' ? t('view.timeline') : metrics[metric],
+        probe: showingDamageTime ? t('unit.seconds', { value: fmt(time) }) : view === 'curve'
+          ? t('compare.probe.axis', { axis: axisLabel(axis), value: fmt(probe) }) : t('compare.probe.target'),
+        format: model,
         timeline: showingHealing || showingDamageTime ? null : timelineRef.current,
         series: series.map((row, index) => ({
           build: row.b,
@@ -435,7 +417,7 @@ export default function ComparisonPlot({
       });
       setPreview({ view: imageView, blob });
     } catch {
-      setExportError('Could not create the PNG. Please try again.');
+      setExportError(t('compare.exportError'));
     } finally {
       setSaving(null);
     }
@@ -444,20 +426,20 @@ export default function ComparisonPlot({
     <section id="damage-comparison" tabIndex={-1} ref={panel} className={css.panel}>
       <div className={css.heading}>
         <div className={css.chartHeading}>
-          <h2 className="section-title">{showingHealing ? 'Healing comparison' : 'Damage comparison'}</h2>
-          <InfoPopover label="How to read the chart">
-            {showingDamageTime ? <p>DPS follows skill casts and basic attacks over time. The dashed line shows enemy HP when available.</p>
-              : view === 'timeline' ? <p>Dots mark elemental bursts. The dotted interval shows recovery before injury builds again.</p>
-              : timing ? <p>Burst timing starts at first contact. A dash means the burst is outside the active window or its timing is unknown.</p>
-              : showingHealing ? <p>Healing is summed across the allies the skill can reach. HPS covers the active skill window, and totals cover one finite activation. A dash means the selected measure does not apply.</p>
-              : isPerSource(metric) ? <p>The total includes all modeled hits from the attack, tick, or cast, across the selected targets.</p>
-              : <p>Skill DPS averages damage while the skill is active. For a single cast, choose its total damage.</p>}
+          <h2 className="section-title">{t(showingHealing ? 'compare.healing' : 'compare.damage')}</h2>
+          <InfoPopover label={t('compare.howToRead')}>
+            <p>{t(showingDamageTime ? 'compare.help.timeline'
+              : view === 'timeline' ? 'compare.help.burst'
+              : timing ? 'compare.help.timing'
+              : showingHealing ? 'compare.help.healing'
+              : isPerSource(metric) ? 'compare.help.perSource'
+              : 'compare.help.dps')}</p>
             {(view === 'timeline' || timing) && builds.some(b => b.operator === 'cello' && b.skill === 1) &&
-              <p>Virtuosa S1 assumes full opening charges, one target in her aura, and uninterrupted SP recovery.</p>}
+              <p>{t('compare.help.cello')}</p>}
           </InfoPopover>
         </div>
         {views.length > 1 && <SegmentedControl
-          label="Chart view"
+          label={t('compare.chartView')}
           options={views}
           value={view}
           onChange={setView}
@@ -469,21 +451,21 @@ export default function ComparisonPlot({
             <>
               <div className={css.heading}>
                 <div className={css.controls}>
-                  {(damageEnemy?.fight || canChangeForm) && <Pick label={damageEnemy?.fight?.[0].name === 'Marching' ? 'Patriot fight' : 'Enemy fight'}
+                  {(damageEnemy?.fight || canChangeForm) && <Pick label={t(damageEnemy?.fight?.[0].name === 'Marching' ? 'compare.fight.patriot' : 'compare.fight.enemy')}
                     value={fullFight ? fightMode : 'fixed'}
-                    options={[{ value: 'fixed', label: 'Selected form' }, damageEnemy?.fight
-                      ? { value: 'full', label: 'Full fight' } : { value: 'form-change', label: 'Manual form change' }]}
+                    options={[{ value: 'fixed', label: t('compare.fight.fixed') }, damageEnemy?.fight
+                      ? { value: 'full', label: t('compare.fight.fullOption') } : { value: 'form-change', label: t('compare.fight.manual') }]}
                     change={setFightMode} />}
-                  {fullFight && !manualFormChange && <Pick label="Phase timing" value={phaseTiming}
-                    options={[{ value: 'auto', label: 'Automatic' }, { value: 'manual', label: 'Manual' }]}
+                  {fullFight && !manualFormChange && <Pick label={t('compare.phaseTiming')} value={phaseTiming}
+                    options={(['auto', 'manual'] as const).map(value => ({ value, label: t(`compare.phaseTiming.${value}`) }))}
                     change={setPhaseTiming} />}
-                  {manualFormChange && <Pick label="Next form" value={nextForm.id}
+                  {manualFormChange && <Pick label={t('compare.nextForm')} value={nextForm.id}
                     options={alternateForms.map(form => ({ value: form.id, label: form.name }))}
                     change={setNextForm} />}
                   {manual !== undefined && (
                     <label className={css.field}>
-                      {fullFight?.[0].name === 'Marching' ? 'Marching ends (s)'
-                        : manualFormChange ? 'Form changes at (s)' : 'First phase ends (s)'}
+                      {t(fullFight?.[0].name === 'Marching' ? 'survival.marchingEnds'
+                        : manualFormChange ? 'compare.formChangesAt' : 'compare.firstPhaseEnds')}
                       <input type="number" min={0} max={120} step={0.1} value={firstPhaseEnds}
                         onChange={event => {
                           const value = event.currentTarget.valueAsNumber;
@@ -491,20 +473,19 @@ export default function ComparisonPlot({
                         }} />
                     </label>
                   )}
-                  {hpRun && hpCandidates.length > 1 && <Pick label="HP source" value={hpBuild.id}
+                  {hpRun && hpCandidates.length > 1 && <Pick label={t('compare.hpSource')} value={hpBuild.id}
                     options={hpCandidates.map(b => {
                       const index = builds.indexOf(b);
-                      return { value: String(b.id), label: `#${index + 1} ${names[index]}` };
+                      return { value: String(b.id), label: t('compare.numbered', { number: index + 1, name: names[index] }) };
                     })} change={value => setHpBuild(Number(value))} />}
-                  <Pick label="Chart length" value={duration} options={lengthOptions.map(s => ({
-                    value: String(s), label: s + ' s',
+                  <Pick label={t('compare.chartLength')} value={duration} options={lengthOptions.map(s => ({
+                    value: String(s), label: t('unit.seconds', { value: s }),
                   }))} change={value => (fullFight ? setFightDuration : setFixedDuration)(Number(value))} />
-                  {canRepeat && <Pick label="Skill timing" value={repeatSkills ? 'repeat' : 'once'} options={[
-                    { value: 'once', label: 'One activation' }, { value: 'repeat', label: 'Repeat when ready' },
-                  ]} change={value => setRepeatSkills(value === 'repeat')} />}
+                  {canRepeat && <Pick label={t('compare.skillTiming')} value={repeatSkills ? 'repeat' : 'once'}
+                    options={(['once', 'repeat'] as const).map(value => ({ value, label: t(`compare.skillTiming.${value}`) }))} change={value => setRepeatSkills(value === 'repeat')} />}
                   {showCastInput && (
                     <label className={css.field}>
-                      {canRepeat && repeatSkills ? 'Earliest cast (s)' : 'Activate skill at (s)'}
+                      {t(canRepeat && repeatSkills ? 'compare.earliestCast' : 'compare.activateAt')}
                       <input type="number" min={0} max={duration - 1} value={activation}
                         onChange={event => {
                           const value = event.currentTarget.valueAsNumber;
@@ -516,7 +497,7 @@ export default function ComparisonPlot({
                   )}
                   {showHitInterval && (
                     <label className={css.field}>
-                      Hit interval (s)
+                      {t('compare.hitInterval')}
                       <input type="number" min={0} max={120} step="any" aria-describedby="timeline-hit-interval"
                         value={hitIntervalInput} placeholder={fmt(enemyAttackInterval ?? 0)}
                         onChange={event => setHitIntervalInput(event.currentTarget.value)} />
@@ -526,24 +507,27 @@ export default function ComparisonPlot({
               </div>
               {showHitInterval && <small id="timeline-hit-interval">
                 {hitInterval > 0
-                  ? `One incoming hit every ${fmt(Math.max(1, frame(hitInterval)) / framesPerSecond)} s${hitIntervalInput === '' && enemyAttackInterval ? ' using the enemy’s basic attack cadence' : ''}.`
-                  : 'Enter an interval to simulate incoming hits. At 0, only initial SP is available.'}
+                  ? t(hitIntervalInput === '' && enemyAttackInterval ? 'compare.hitEvery.enemy' : 'compare.hitEvery',
+                    { interval: fmt(Math.max(1, frame(hitInterval)) / framesPerSecond) })
+                  : t('compare.hitEvery.none')}
               </small>}
-              {fullFight && <small aria-label="Enemy phase times">
-                {phaseSummary ?? `${fullFight[0].name} continues through ${fmt(duration)} s`}
-                {damageResumes !== undefined && ` · Damage resumes at ${fmt(damageResumes)} s`}
+              {fullFight && <small aria-label={t('compare.phaseTimes')}>
+                {[
+                  phaseSummary ?? t('compare.continues', { name: fullFight[0].name, time: fmt(duration) }),
+                  damageResumes !== undefined && t('compare.damageResumes', { time: fmt(damageResumes) }),
+                ].filter(Boolean).join(' · ')}
               </small>}
               <DamageTimelinePlot rows={damageRows} duration={duration}
                 time={time} inspect={setInspectedTime} width={chartWidth} chart={chart} phases={phases} hp={hpRun} />
             </>
           )}
-          <div className={css.targetResults} role="group" aria-label="Damage timeline results">
-            <small>{damageTargetName}{hasDamageTimeline && ' · ' + fmt(time) + ' s'}</small>
+          <div className={css.targetResults} role="group" aria-label={t('compare.timelineResults')}>
+            <small>{[damageTargetName, hasDamageTimeline && t('unit.seconds', { value: fmt(time) })].filter(Boolean).join(' · ')}</small>
             {phaseDescription && <small>{phaseDescription}</small>}
             {hpStatus && <small>{hpStatus} · {hpSource}</small>}
             {damageRows.map((row, i) => (
               <div key={row.id}>
-                <span style={{ borderColor: row.color }}>#{i + 1} {names[i]}</span>
+                <span style={{ borderColor: row.color }}>{t('compare.numbered', { number: i + 1, name: names[i] })}</span>
                 <strong>{row.value}</strong>
                 {row.details.map(detail => <small key={detail}>{detail}</small>)}
               </div>
@@ -551,19 +535,18 @@ export default function ComparisonPlot({
           </div>
           {hasDamageTimeline && (
             <small>
-              {canRepeat && repeatSkills ? 'SP charges between activations.' : 'Shows one activation using average DPS for each phase.'}
-              {repeatSkills && hasTimeRecovery && ' Auto Recovery gains 1 SP/s.'}
-              {repeatSkills && hasEventRecovery && hpRun && ' Attack and hit recovery pause while the target is invulnerable or defeated.'}
-              {hasOpening && (hpRun
-                ? ' Spikes mark burst damage. The HP line applies it at activation.'
-                : ' Spikes mark burst damage at activation.')}
-              {hpRun && results.some(result => result.targetCount > 1 || result.openingTargets > 1)
-                && ' DPS totals the targets hit. HP tracks one enemy.'}
-              {hpRun && hpCandidates.length > 1 && ' All DPS traces use the selected HP source’s encounter timing.'}
+              {[
+                t(canRepeat && repeatSkills ? 'compare.note.charges' : 'compare.note.oneActivation'),
+                repeatSkills && hasTimeRecovery && t('compare.note.auto'),
+                repeatSkills && hasEventRecovery && hpRun && t('compare.note.paused'),
+                hasOpening && t(hpRun ? 'compare.note.spikesHp' : 'compare.note.spikes'),
+                hpRun && results.some(result => result.targetCount > 1 || result.openingTargets > 1) && t('compare.note.totals'),
+                hpRun && hpCandidates.length > 1 && t('compare.note.hpSource'),
+              ].filter(Boolean).join(' ')}
             </small>
           )}
           {damageRows.some(row => !row.timeline) && (
-            <small>Timeline supports normal attacks, timed skills, and single casts with known damage. Select At target for other sources.</small>
+            <small>{t('compare.timelineSupport')}</small>
           )}
         </>
       ) : <>
@@ -571,10 +554,10 @@ export default function ComparisonPlot({
         <div className={css.heading}>
           <div className={css.controls}>
             {setup.metrics.length > 1 && <Pick
-              label="Measure"
+              label={t('compare.measure')}
               value={chosenMetric && setup.metrics.includes(chosenMetric) ? chosenMetric : 'auto'}
               options={[
-                { value: 'auto', label: 'Auto · ' + metrics[defaultMetric] },
+                { value: 'auto', label: t('compare.auto', { label: metrics[defaultMetric] }) },
                 ...setup.metrics.map(value => ({ value, label: metrics[value] })),
               ]}
               change={v => {
@@ -582,17 +565,17 @@ export default function ComparisonPlot({
                 if (view === 'timeline') setView('curve');
               }}
             />}
-            {showingHealing && <label className={css.field}>Allies
+            {showingHealing && <label className={css.field}>{t('compare.allies')}
               <NumberInput className="number-input" min={1} max={maxHealingAllies} step={1} value={allies}
                 onChange={event => setAllies(Math.max(1, Math.min(maxHealingAllies, Math.round(event.target.valueAsNumber))))} />
             </label>}
             {view === 'curve' && axes.length > 1 && (
               <Pick
-                label="Vary"
+                label={t('compare.vary')}
                 value={manualAxis ?? 'auto'}
                 options={[
-                  { value: 'auto', label: 'Auto · ' + labels[defaultAxis] },
-                  ...axes.map(value => ({ value, label: labels[value] })),
+                  { value: 'auto', label: t('compare.auto', { label: axisLabel(defaultAxis) }) },
+                  ...axes.map(value => ({ value, label: axisLabel(value) })),
                 ]}
                 change={v => setAxis(v === 'auto' ? undefined : v as DefenseAxis)}
               />
@@ -600,24 +583,24 @@ export default function ComparisonPlot({
           </div>
         </div>
       )}
-      <div className={css.targetResults} role="group" aria-label="Selected target results">
+      <div className={css.targetResults} role="group" aria-label={t('compare.targetResults')}>
         <small>
-          {scenarioName} · {metrics[targetMetric]}
+          {scenarioName + ' · ' + metrics[targetMetric]}
         </small>
         {series.map(({ b, result }, i) => (
           <div key={b.id}>
             <span style={{ borderColor: color(i) }}>
-              #{i + 1} {names[i]}
+              {t('compare.numbered', { number: i + 1, name: names[i] })}
             </span>
             <strong>
               {targetValues[i] === null
-                ? 'Unavailable'
-                : metricValue(targetValues[i], targetMetric, result)}
+                ? t('compare.unavailable')
+                : metricValue(words, targetValues[i], targetMetric, result)}
             </strong>
-            {series.length > 1 && i === baseline && <small>Baseline</small>}
+            {series.length > 1 && i === baseline && <small>{t('compare.baseline')}</small>}
             {i !== baseline && targetValues[i] !== null && targetValues[baseline] !== null
-              && (!isPerSource(targetMetric) || damageBasis(result) === damageBasis(results[baseline])) && (
-              <small>{targetDelta(targetValues[i], targetValues[baseline], targetMetric, baseline + 1)}</small>
+              && (!isPerSource(targetMetric) || inEnglish(damageBasis(result)) === inEnglish(damageBasis(results[baseline]))) && (
+              <small>{targetDelta(words, targetValues[i], targetValues[baseline], targetMetric, baseline + 1)}</small>
             )}
           </div>
         ))}
@@ -638,16 +621,7 @@ export default function ComparisonPlot({
             className={css.plot}
             viewBox={`0 0 ${chartWidth} 261`}
             role="img"
-            aria-label={
-              metrics[metric] +
-              ' versus ' +
-              labels[axis] +
-              ', vertical range ' +
-              fmt(min) +
-              ' to ' +
-              fmt(max) +
-              '. Values are listed alongside the chart.'
-            }
+            aria-label={t('compare.curve.aria', { metric: metrics[metric], axis: axisLabel(axis), min: fmt(min), max: fmt(max) })}
             onPointerDown={(e) => {
               const q = e.currentTarget.createSVGPoint();
               q.x = e.clientX;
@@ -665,8 +639,7 @@ export default function ComparisonPlot({
             </defs>
             {span < fullMax && (
               <text x={right} y="35" textAnchor="end">
-                Showing {fmt(min)}–{fmt(max)}
-                {timing ? ' s' : ''}
+                {t(timing ? 'compare.showing.seconds' : 'compare.showing', { min: fmt(min), max: fmt(max) })}
               </text>
             )}
             <text x="62" y="19">
@@ -686,7 +659,7 @@ export default function ComparisonPlot({
               </text>
             ))}
             <text x={62 + plotWidth / 2} y="256" textAnchor="middle">
-              {labels[axis]}
+              {axisLabel(axis)}
             </text>
             <line className={css.cursor} x1={X(probe)} x2={X(probe)} y1="34" y2="218" />
             {series.map(({ b, ys, selected }, index) => {
@@ -718,13 +691,13 @@ export default function ComparisonPlot({
           <label className={css.probe}>
             <input
               type="range"
-              aria-label={'Inspect ' + labels[axis]}
+              aria-label={t('compare.inspect', { axis: axisLabel(axis) })}
               min={0}
               max={range}
               value={probe}
               onChange={(e) => inspect(+e.target.value)}
             />
-            <output>{labels[axis]} {fmt(probe)}</output>
+            <output>{axisLabel(axis)} {fmt(probe)}</output>
           </label>
         </div>
       ) : (
@@ -735,12 +708,13 @@ export default function ComparisonPlot({
           role="img"
           aria-label={
             view === 'bars'
-              ? showingHealing ? `${metrics[metric]} for ${scenarioName.toLowerCase()}` : metrics[metric] + ' at the selected target'
-              : 'First and second elemental bursts from first contact'
+              ? showingHealing ? t('compare.bars.aria.healing', { metric: metrics[metric], count: allies })
+                : t('compare.bars.aria', { metric: metrics[metric] })
+              : t('compare.burst.aria')
           }
         >
           <text x="12" y="16">
-            {view === 'bars' ? metrics[metric] : 'Seconds from first contact'}
+            {view === 'bars' ? metrics[metric] : t('compare.burst.axis')}
           </text>
           {series.map((row, i) => {
             const y = 44 + 36 * i,
@@ -751,7 +725,8 @@ export default function ComparisonPlot({
             return (
               <g key={row.b.id}>
                 <text x="12" y={y - 9}>
-                  #{i + 1} {profile(row.b).name} · {row.b.skill ? 'S' + row.b.skill : 'Normal'}
+                  {row.b.skill ? t('compare.row.skill', { number: i + 1, name: profile(row.b).name, slot: row.b.skill })
+                    : t('compare.row.normal', { number: i + 1, name: profile(row.b).name })}
                 </text>
                 <line x1={start} x2={start + span} y1={y} y2={y} />
                 {view === 'bars' ? (
@@ -801,18 +776,18 @@ export default function ComparisonPlot({
           {view === 'timeline' &&
             [0, 0.5, 1].map((f) => (
               <text key={f} x={14 + f * 312} y={29 + series.length * 36} textAnchor="middle">
-                {fmt(f * lastTime)} s
+                {t('unit.seconds', { value: fmt(f * lastTime) })}
               </text>
             ))}
         </svg>
       )}
       {view === 'curve' && (
         <details className={css.chartSettings}>
-          <summary>Chart settings</summary>
+          <summary>{t('compare.settings')}</summary>
           <div className={css.controls}>
-            <Pick label="Vertical zoom" value={zoom} options={zoomOptions} change={setZoom} />
+            <Pick label={t('compare.zoom')} value={zoom} options={zoomOptions} change={setZoom} />
             <label className={css.field}>
-              {labels[axis]} axis maximum
+              {t('compare.axisMax', { axis: axisLabel(axis) })}
               <input type="number" min={1} max={axis === 'def' ? undefined : defaultRange}
                 placeholder={String(defaultRange)} value={limits[axis] ?? ''}
                 onChange={event => {
@@ -824,7 +799,7 @@ export default function ComparisonPlot({
             {inspected && <button type="button" className="ghost btn-sm" onClick={() => {
               setInspection(null);
               if (target[axis] > range) setLimits(previous => ({ ...previous, [axis]: undefined }));
-            }}>Reset probe to target</button>}
+            }}>{t('compare.resetProbe')}</button>}
           </div>
         </details>
       )}
@@ -832,19 +807,19 @@ export default function ComparisonPlot({
         <div className={css.legend}>
           {view === 'curve' && (
             <small>
-              At {labels[axis]} {fmt(probe)}
+              {t('legend.at', { axis: axisLabel(axis), value: fmt(probe) })}
             </small>
           )}
           {series.map((row, index) => (
             <span key={row.b.id}>
-              <i style={{ background: color(index) }} />#{index + 1} {names[index]}{' '}
+              <i style={{ background: color(index) }} />{t('compare.numbered', { number: index + 1, name: names[index] })}{' '}
               <strong>{legendValue(row)}</strong>
             </span>
           ))}
         </div>
       )}
       </>}
-      {(!showingDamageTime || hasDamageTimeline) && <div className={css.actions} aria-label="Export comparison" role="group">
+      {(!showingDamageTime || hasDamageTimeline) && <div className={css.actions} aria-label={t('export.group')} role="group">
         {(['condensed', 'detailed'] as const).map((view) => (
           <button
             type="button"
@@ -853,13 +828,13 @@ export default function ComparisonPlot({
             disabled={!!saving || !builds.length}
             onClick={() => void save(view)}
           >
-            {view === 'condensed' ? 'Condensed PNG' : 'Detailed PNG'}
+            {t(`export.${view}`)}
           </button>
         ))}
       </div>}
       {preview && (
         <ImportDialog
-          title={(preview.view === 'condensed' ? 'Condensed' : 'Detailed') + ' PNG preview'}
+          title={t(`export.preview.${preview.view}`)}
           className={'account-dialog-fit ' + css.previewDialog}
           onClose={() => {
             setPreview(null);
@@ -870,16 +845,16 @@ export default function ComparisonPlot({
               className="btn primary btn-sm"
               onClick={() => downloadBlob(preview.blob, 'arkpedia-dps-' + preview.view + '.png')}
             >
-              Save image
+              {t('export.save')}
             </button>
           }
         >
           {previewUrl && (
-            <ContentImg className={css.previewImage} src={previewUrl} alt="DPS comparison export" />
+            <ContentImg className={css.previewImage} src={previewUrl} alt={t('export.alt')} />
           )}
         </ImportDialog>
       )}
-      {saving && <small role="status">Preparing PNG…</small>}
+      {saving && <small role="status">{t('export.preparing')}</small>}
       {exportError && <small role="alert">{exportError}</small>}
     </section>
   );

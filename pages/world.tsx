@@ -19,7 +19,7 @@ import Link from 'next/link';
 import { placedCommunityVideos } from '@/lib/dashboard/readerVideoPlacements';
 import { enrichWithLiveStatus, YouTubeVideo } from '@/lib/music/youtube';
 import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
-import { youtubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
+import { resolvedYouTubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
 import { filterDiscoveryVideos } from '@/lib/music/youtubeDiscovery';
 import { loadVideoDiscoveryContext } from '@/lib/music/youtubeContextServer';
 import { readLocalVideoArchive } from '@/lib/music/youtubeArchiveServer';
@@ -35,6 +35,8 @@ import EventListPanel from '@/components/schedule/EventListPanel';
 import PageHeader from '@/components/ui/PageHeader';
 import { TwitchCard } from '@/components/community/StreamCards';
 import YouTubeVideoGallery from '@/components/community/YouTubeVideoGallery';
+import { WORLD_TEXT } from '@/components/world/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /** The campaigns record, read on the server only. JSON types `kind` as a plain string;
     test-community-web-events.ts holds every record's kind to the type's values. */
@@ -43,6 +45,7 @@ const publishedWebEvents = async () => (await import('@/data/community-web-event
 
 interface Props {
   directory?: WorldDirectory;
+  creators?: YouTubeChannelConfig[];
   videos: YouTubeVideo[];
   videoArchive?: YouTubeVideo[];
   videoTopics?: VideoTopicAssignments;
@@ -55,13 +58,17 @@ interface Props {
 
 export default function CommunityHub({
   directory = { creators: [], webEvents: [], discord: [] },
+  creators: resolvedCreators,
   videos,
   videoContext,
   events,
   now,
 }: Props) {
   const { streams: twitchStreams, loading: twitchLoading, available: twitchAvailable } = useLiveTwitchStreams();
-  const { channels: YOUTUBE_CHANNELS } = useReleaseTable<{ channels: YouTubeChannelConfig[] }>('youtube-creators');
+  const t = useSiteText(WORLD_TEXT);
+  const sections = WORLD_CATEGORIES.map(({ value }) => ({ value, label: t(`section.${value}`) }));
+  const { channels: fallbackChannels } = useReleaseTable<{ channels: YouTubeChannelConfig[] }>('youtube-creators');
+  const YOUTUBE_CHANNELS = resolvedCreators ?? fallbackChannels;
   const [categoryQuery, setCategory] = useQueryState('section', 'offline');
   const category: WorldCategory = WORLD_CATEGORIES.find(option => option.value === categoryQuery)?.value ?? 'offline';
   const [query, setQuery] = useQueryState('q');
@@ -75,29 +82,29 @@ export default function CommunityHub({
   const needle = query.trim().toLocaleLowerCase();
   const creators = directory.creators.filter(creator => creator.category === category && (!needle || `${creator.name} ${creator.works.map(work => work.character).join(' ')}`.toLocaleLowerCase().includes(needle)));
   return <>
-    <PageMeta title="World" description="Arknights community events, streams, videos and projects from around the world." path="/community" />
-    <PageHeader eyebrow="Rhodes Island // Around the world" title="World" sub="Events, creators and communities." />
+    <PageMeta title={t('page.title')} description={t('page.description')} path="/community" />
+    <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')} sub={t('page.sub')} />
     <main>
-      <StickyControls><Tabs label="World sections" id="world-sections" value={category} options={WORLD_CATEGORIES} onChange={value => { hold.capture(); setCategory(value); setQuery(''); }} /></StickyControls>
+      <StickyControls><Tabs label={t('page.sections')} id="world-sections" value={category} options={sections} onChange={value => { hold.capture(); setCategory(value); setQuery(''); }} /></StickyControls>
       <div {...tabPanelProps('world-sections', category)} ref={hold.ref} style={hold.style}>
-      {category === 'offline' ? <section className="op-section community-events" aria-label="Offline Events">
-        <div className="live-section-heading-row"><h2>Offline Events</h2><StyledSelect label="Event country" value={country} options={[{ value: '', label: 'All countries' }, ...countries.map(value => ({ value, label: value }))]} onChange={value => { setCountry(value); try { localStorage.setItem('arkpedia.world.country', value); } catch { /* private mode */ } }} /></div>
+      {category === 'offline' ? <section className="op-section community-events" aria-label={t('section.offline')}>
+        <div className="live-section-heading-row"><h2>{t('section.offline')}</h2><StyledSelect label={t('offline.country')} value={country} options={[{ value: '', label: t('offline.allCountries') }, ...countries.map(value => ({ value, label: value }))]} onChange={value => { setCountry(value); try { localStorage.setItem('arkpedia.world.country', value); } catch { /* private mode */ } }} /></div>
         <div className="community-map-row"><div className="community-event-panel"><EventListPanel events={localEvents} now={now} /></div><div className="community-map-main"><WorldMapEvents events={localEvents} now={now} /></div></div>
-      </section> : category === 'web' ? <section className="op-section"><h2>Web Events</h2>{/* One column per server (Global, JP, KR), each its own stack, so a server's art-less
-          campaigns sit under its other events rather than wherever the grid's flow put them. */}<div className="world-web-columns">{SERVER_IDS.map(server => ({ server, events: webEvents.filter(event => (webEventServer(event) ?? 'en') === server) })).filter(column => column.events.length).map(column => <div key={column.server} className="world-web-column" data-server={REGIONAL_MATERIAL ? column.server : undefined}><div className="world-directory world-web-events">{column.events.map(event => <a key={event.url} className="panel world-web-event lift" data-server={REGIONAL_MATERIAL ? webEventServer(event) ?? undefined : undefined} href={event.url} target="_blank" rel="noopener noreferrer">{event.image && <ContentImg className="world-web-event-art" src={event.image} alt={`${event.name} event art`} width={1200} height={630} />}<span className="world-web-event-meta"><span className="world-web-event-region">{event.region}</span>{event.kind === 'social' && <span className="label-tag">Social</span>}</span><span className="world-web-event-title"><span>{event.name}</span><span className="world-ext-arrow" aria-hidden="true">↗</span></span><span className="world-web-event-dates">{event.start} – {event.end}</span>{event.closingTime && <span className="world-web-event-close">Closes at {event.closingTime}</span>}</a>)}</div></div>)}</div>{/* Every server's web events for every server until the site has JP/KR languages (lib/i18n/regionalMaterial.ts). */}{REGIONAL_MATERIAL ? SERVER_IDS.filter(server => !webEvents.some(event => [server, null].includes(webEventServer(event)))).map(server => <div key={server} className="panel world-empty-state world-web-events-none" data-server={server}><p className="hint">No web events listed right now.</p></div>) : !webEvents.length && <div className="panel world-empty-state world-web-events-none"><p className="hint">No web events listed right now.</p></div>}</section>
-      : category === 'discord' ? <section className="op-section"><h2>Discord</h2><div className="world-directory">{directory.discord.map(server => <a className="panel world-dir-card lift" key={server.url} href={server.url} target="_blank" rel="noopener noreferrer"><span className="world-dir-body"><span className="world-dir-title">{server.name}</span><span className="world-dir-meta">Discord community</span></span><span className="world-ext-arrow" aria-hidden="true">↗</span></a>)}</div></section>
-      : category === 'youtube' ? <section className="op-section"><div className="live-section-heading-row"><h2>YouTube</h2><Link className="ghost btn-sm" href="/world/videos">All videos</Link></div>
+      </section> : category === 'web' ? <section className="op-section"><h2>{t('section.web')}</h2>{/* One column per server (Global, JP, KR), each its own stack, so a server's art-less
+          campaigns sit under its other events rather than wherever the grid's flow put them. */}<div className="world-web-columns">{SERVER_IDS.map(server => ({ server, events: webEvents.filter(event => (webEventServer(event) ?? 'en') === server) })).filter(column => column.events.length).map(column => <div key={column.server} className="world-web-column" data-server={REGIONAL_MATERIAL ? column.server : undefined}><div className="world-directory world-web-events">{column.events.map(event => <a key={event.url} className="panel world-web-event lift" data-server={REGIONAL_MATERIAL ? webEventServer(event) ?? undefined : undefined} href={event.url} target="_blank" rel="noopener noreferrer">{event.image && <ContentImg className="world-web-event-art" src={event.image} alt={t('web.art', { name: event.name })} width={1200} height={630} />}<span className="world-web-event-meta"><span className="world-web-event-region">{event.region}</span>{event.kind === 'social' && <span className="label-tag">{t('web.social')}</span>}</span><span className="world-web-event-title"><span>{event.name}</span><span className="world-ext-arrow" aria-hidden="true">↗</span></span><span className="world-web-event-dates">{event.start} – {event.end}</span>{event.closingTime && <span className="world-web-event-close">{t('web.closes', { time: event.closingTime })}</span>}</a>)}</div></div>)}</div>{/* Every server's web events for every server until the site has JP/KR languages (lib/i18n/regionalMaterial.ts). */}{REGIONAL_MATERIAL ? SERVER_IDS.filter(server => !webEvents.some(event => [server, null].includes(webEventServer(event)))).map(server => <div key={server} className="panel world-empty-state world-web-events-none" data-server={server}><p className="hint">{t('web.none')}</p></div>) : !webEvents.length && <div className="panel world-empty-state world-web-events-none"><p className="hint">{t('web.none')}</p></div>}</section>
+      : category === 'discord' ? <section className="op-section"><h2>{t('section.discord')}</h2><div className="world-directory">{directory.discord.map(server => <a className="panel world-dir-card lift" key={server.url} href={server.url} target="_blank" rel="noopener noreferrer"><span className="world-dir-body"><span className="world-dir-title">{server.name}</span><span className="world-dir-meta">{t('discord.meta')}</span></span><span className="world-ext-arrow" aria-hidden="true">↗</span></a>)}</div></section>
+      : category === 'youtube' ? <section className="op-section"><div className="live-section-heading-row"><h2>{t('section.youtube')}</h2><Link className="ghost btn-sm" href="/world/videos">{t('youtube.all')}</Link></div>
         <YouTubeVideoGallery
           videos={videos}
           query={query}
           context={videoContext}
           now={readerNow}
-          toolbarStart={<SearchInput label="Search videos or creators" placeholder="Video or creator" value={query} onChange={setQuery} />}
-          afterToolbar={<details className="pulls-disclosure world-creators-disclosure"><summary>Content creators ({YOUTUBE_CHANNELS.length})</summary><div className="world-directory world-directory-compact">{YOUTUBE_CHANNELS.filter(channel => !needle || channel.label.toLocaleLowerCase().includes(needle)).map(channel => <a className="panel world-dir-card world-dir-card-compact" key={channel.id} href={`https://www.youtube.com/channel/${channel.id}`} target="_blank" rel="noopener noreferrer"><span className="world-dir-title">{channel.label}</span><span className="world-ext-arrow" aria-hidden="true">↗</span></a>)}</div></details>}
+          toolbarStart={<SearchInput label={t('youtube.search')} placeholder={t('youtube.searchPlaceholder')} value={query} onChange={setQuery} />}
+          afterToolbar={<details className="pulls-disclosure world-creators-disclosure"><summary>{t('youtube.creators')} ({YOUTUBE_CHANNELS.length})</summary><div className="world-directory world-directory-compact">{YOUTUBE_CHANNELS.filter(channel => !needle || channel.label.toLocaleLowerCase().includes(needle)).map(channel => <a className="panel world-dir-card world-dir-card-compact" key={channel.id} href={`https://www.youtube.com/channel/${channel.id}`} target="_blank" rel="noopener noreferrer"><span className="world-dir-title">{channel.label}</span><span className="world-ext-arrow" aria-hidden="true">↗</span></a>)}</div></details>}
         />
-      </section> : category === 'twitch' ? <section className="op-section"><div className="live-section-heading-row"><h2>Twitch</h2><Link className="ghost btn-sm" href="/world/twitch">All streams</Link></div>{twitchStreams.length > 0 ? <div className="world-gallery">{twitchStreams.map(stream => <TwitchCard key={stream.userLogin} s={stream} />)}</div> : <div className="panel world-empty-state"><p className="hint" role="status">{twitchLoading ? 'Checking live streams…' : twitchAvailable ? 'No one’s live on Twitch right now.' : 'We can’t check who is live at the moment.'}</p></div>}</section>
-      : <section className="op-section"><h2>{WORLD_CATEGORIES.find(value => value.value === category)?.label}</h2><div className="world-search-bar"><SearchInput label="Search creators or characters" placeholder="Creator or character" value={query} onChange={setQuery} /></div>
-        {creators.length > 0 ? <div className="world-gallery">{creators.map(creator => <article key={creator.url} className="panel world-creator-card"><div className="world-creator-head"><h3><a className="world-creator-link" href={creator.url} target="_blank" rel="noopener noreferrer"><span>{creator.name}</span><span className="world-ext-arrow" aria-hidden="true">↗</span></a></h3></div><div className="world-creator-works">{creator.works.filter(work => !needle || `${creator.name} ${work.character}`.toLocaleLowerCase().includes(needle)).map(work => <a key={work.source} className="world-creator-work lift" href={work.source} target="_blank" rel="noopener noreferrer"><ContentImg src={work.image} alt={work.title} width={480} height={480} /><span className="world-creator-work-caption">{work.character} · {work.title}</span></a>)}</div></article>)}</div> : <div className="panel world-empty-state"><p className="hint">No {needle ? 'matching ' : ''}creators listed yet.</p></div>}
+      </section> : category === 'twitch' ? <section className="op-section"><div className="live-section-heading-row"><h2>{t('section.twitch')}</h2><Link className="ghost btn-sm" href="/world/twitch">{t('twitch.all')}</Link></div>{twitchStreams.length > 0 ? <div className="world-gallery">{twitchStreams.map(stream => <TwitchCard key={stream.userLogin} s={stream} />)}</div> : <div className="panel world-empty-state"><p className="hint" role="status">{t(twitchLoading ? 'twitch.checking' : twitchAvailable ? 'twitch.none' : 'live.unavailableNote')}</p></div>}</section>
+      : <section className="op-section"><h2>{t(`section.${category}`)}</h2><div className="world-search-bar"><SearchInput label={t('creators.search')} placeholder={t('creators.searchPlaceholder')} value={query} onChange={setQuery} /></div>
+        {creators.length > 0 ? <div className="world-gallery">{creators.map(creator => <article key={creator.url} className="panel world-creator-card"><div className="world-creator-head"><h3><a className="world-creator-link" href={creator.url} target="_blank" rel="noopener noreferrer"><span>{creator.name}</span><span className="world-ext-arrow" aria-hidden="true">↗</span></a></h3></div><div className="world-creator-works">{creator.works.filter(work => !needle || `${creator.name} ${work.character}`.toLocaleLowerCase().includes(needle)).map(work => <a key={work.source} className="world-creator-work lift" href={work.source} target="_blank" rel="noopener noreferrer"><ContentImg src={work.image} alt={work.title} width={480} height={480} /><span className="world-creator-work-caption">{work.character} · {work.title}</span></a>)}</div></article>)}</div> : <div className="panel world-empty-state"><p className="hint">{t(needle ? 'creators.noneMatching' : 'creators.none')}</p></div>}
       </section>}
       </div>
     </main>
@@ -114,7 +121,8 @@ async function withLiveFeeds(props: Props, context: GetStaticPropsContext): Prom
   // record keeps the campaigns it knows visible while an older directory is still live.
   const existing = props.directory ?? (await import('@/data/world-directory.json')).default as WorldDirectory;
   const directory = { ...existing, webEvents: mergeWebEvents(await publishedWebEvents(), existing.webEvents) };
-  const rawVideos = await getLatestVideos(await youtubeChannels(), VIDEOS_PER_CHANNEL, context);
+  const channels = await resolvedYouTubeChannels();
+  const rawVideos = await getLatestVideos(channels, VIDEOS_PER_CHANNEL, context);
   const youtubeApiKey = process.env.YOUTUBE_API_KEY;
   const enriched = await enrichWithLiveStatus(rawVideos, youtubeApiKey);
 
@@ -132,6 +140,7 @@ async function withLiveFeeds(props: Props, context: GetStaticPropsContext): Prom
     ...rest,
     events: await withPublishedOfflineEvents(props.events),
     directory,
+    creators: channels,
     videos,
     videoContext,
     hasYouTubeApiKey: Boolean(youtubeApiKey),

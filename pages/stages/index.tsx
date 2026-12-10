@@ -15,7 +15,10 @@ import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { getTerminalHome, TerminalHome } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
-import { countOf } from '@/lib/stages/stageText';
+import { STAGES_TEXT } from '@/components/stages/strings';
+import { useStageText } from '@/components/stages/useStageText';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * Terminal: what is open right now, and the two modes that are always open.
@@ -40,10 +43,12 @@ function daysLeft(end: number, from: number): number {
 }
 
 export default function TerminalPage({ candidates: globalCandidates, latestIs, latestRa, isThemes, raSeasons, now }: Props) {
+  const officialNames = useOfficialRecordNames();
+  const t = useSiteText(STAGES_TEXT);
   const discovery = usePageDiscovery();
   const headerLinks = [
-    { href: '/farming', label: 'Farming guide' },
-    { href: '/enemies', label: 'Enemy handbook' },
+    { href: '/farming', label: 'home.link.farming' as const },
+    { href: '/enemies', label: 'home.link.enemies' as const },
   ].filter(link => pageIsDisclosed(link.href, discovery));
   const { server, schedule } = useRegionalTime();
   const candidates = useMemo(() => regionalCards(globalCandidates, schedule, server), [globalCandidates, schedule, server]);
@@ -75,19 +80,19 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
   // Each panel is an .op-section headed by a real h2, the site's section heading (--heading).
   // The labels used to be painted by CSS out of a data-tab attribute, a 10px teal tab
   // no outline saw, with a visually hidden h2 beside each to say the same thing.
-  const leadTab = lead && isLive(lead) ? 'Now Open' : 'Most Recent';
+  const leadTab = lead && isLive(lead) ? t('home.nowOpen') : t('home.mostRecent');
 
   return (
     <>
-      <PageMeta title="Terminal" description="The Arknights Terminal: the main story, events, permanent modes and what is open right now." path="/stages" />
+      <PageMeta title={t('home.title')} description={t('home.description')} path="/stages" />
 
       <PageHeader
         slim
-        eyebrow="Rhodes Island // Operations board"
-        title="Terminal"
+        eyebrow={t('home.eyebrow')}
+        title={t('home.heading')}
         actions={headerLinks.length > 0 ? <>
           {headerLinks.map(link => (
-            <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{link.label}</Link>
+            <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{t(link.label)}</Link>
           ))}
         </> : undefined}
       />
@@ -98,13 +103,13 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
           <section className="panel terminal-panel wide op-section">
             <h2>{leadTab}</h2>
             {lead ? <Lead card={lead} clock={clock} live={isLive(lead)} /> : (
-              <p className="hint terminal-empty">No event in the dataset carries a run window.</p>
+              <p className="hint terminal-empty">{t('home.noWindow')}</p>
             )}
           </section>
 
           {rest.length > 0 && (
             <section className="panel terminal-panel op-section">
-              <h2>Attention</h2>
+              <h2>{t('home.attention')}</h2>
               <ul className="terminal-list">
                 {rest.map((card) => (
                   <li key={card.id}>
@@ -116,14 +121,14 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
                         {card.ministory && <MinistoryMark />}
                       </span>
                       <span className="terminal-row-text">
-                        <span className="terminal-row-name">{card.name}</span>
+                        <span className="terminal-row-name">{officialNames.eventName(card.name)}</span>
                         <span className="terminal-row-meta">
-                          {countOf(card.count, 'stage')}
+                          {t('count.stage', { count: card.count })}
                         </span>
                       </span>
                       {card.end && (
                         <span className={`terminal-pill${isLive(card) ? ' live' : ''}`}>
-                          {isLive(card) ? `${daysLeft(card.end, clock)}d` : ended(card.end, server)}
+                          {isLive(card) ? t('home.daysShort', { count: daysLeft(card.end, clock) }) : ended(card.end, server)}
                         </span>
                       )}
                     </Link>
@@ -134,11 +139,11 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
           )}
 
           <section className="panel terminal-panel op-section">
-            <h2>Long-Term Exploration</h2>
-            {latestIs && <ModePanel card={latestIs} kind="Integrated Strategies" count={isThemes} noun="theme" />}
-            {latestRa && <ModePanel card={latestRa} kind="Reclamation Algorithm" count={raSeasons} noun="season" />}
+            <h2>{t('home.exploration')}</h2>
+            {latestIs && <ModePanel card={latestIs} kind="integrated_strategies" count={isThemes} noun="theme" />}
+            {latestRa && <ModePanel card={latestRa} kind="reclamation" count={raSeasons} noun="season" />}
             <Link prefetch={false} href="/stages/exploration" scroll={false} className="btn terminal-cta">
-              All themes and seasons
+              {t('home.allThemes')}
             </Link>
           </section>
         </div>
@@ -160,6 +165,8 @@ function ended(end: number, server: GameServer): string {
 
 /** The event the board leads with, the way the game leads with it: its art, big. */
 function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live: boolean }) {
+  const officialNames = useOfficialRecordNames();
+  const t = useSiteText(STAGES_TEXT);
   const { server } = useRegionalTime();
   return (
     <Link prefetch={false} href={`/stages/content/${card.id}`} scroll={false} className={`terminal-lead${live ? ' live' : ''}`}>
@@ -172,28 +179,30 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
       <span className="terminal-lead-text">
         <span className="terminal-lead-head">
           <span className="terminal-lead-kind">
-            {card.label ? `${card.label} · ` : ''}
-            {live ? 'Open now' : 'Most recent'}
+            {card.label ? t(live ? 'home.leadOpenCoded' : 'home.leadRecentCoded', { code: card.label }) : t(live ? 'home.leadOpen' : 'home.leadRecent')}
           </span>
-          <span className="terminal-lead-name">{card.name}</span>
+          <span className="terminal-lead-name">{officialNames.eventName(card.name)}</span>
           <span className="terminal-lead-meta">
-            {countOf(card.count, 'stage')}
+            {t('count.stage', { count: card.count })}
             {card.end
-              ? live ? ` · ${daysLeft(card.end, clock)} days left` : ` · ran until ${ended(card.end, server)}`
+              ? live ? t('home.daysLeft', { count: daysLeft(card.end, clock) }) : t('home.ranUntil', { date: ended(card.end, server) })
               : ''}
           </span>
         </span>
         <span className="terminal-lead-action" aria-hidden="true">
-          Open operation →
+          {t('home.openOperation')}
         </span>
       </span>
     </Link>
   );
 }
 
-/** One permanent mode: its newest season, and the way into all of them. `noun` is
- *  singular ("season"); countOf picks the number. */
-function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: string; count: number; noun: string }) {
+/** One permanent mode: its newest season, and the way into all of them. `kind` is the
+ *  mode's content kind, `noun` what its seasons are called. */
+function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: string; count: number; noun: 'theme' | 'season' }) {
+  const officialNames = useOfficialRecordNames();
+  const words = useStageText();
+  const { t } = words;
   return (
     <Link prefetch={false} href={`/stages/content/${card.id}`} scroll={false} className="terminal-mode">
       <span className="terminal-mode-art">
@@ -202,9 +211,9 @@ function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: str
           : <span className="terminal-row-art-none" />}
       </span>
       <span className="terminal-mode-text">
-        <span className="terminal-mode-kind">{kind}</span>
-        <span className="terminal-mode-name">{card.name}</span>
-        <span className="terminal-mode-meta">{countOf(count, noun)} · {countOf(card.count, 'stage')}</span>
+        <span className="terminal-mode-kind">{words.mode(kind)}</span>
+        <span className="terminal-mode-name">{officialNames.eventName(card.name)}</span>
+        <span className="terminal-mode-meta">{t('home.modeMeta', { count: t(`count.${noun}`, { count }), stages: t('count.stage', { count: card.count }) })}</span>
       </span>
     </Link>
   );

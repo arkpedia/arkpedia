@@ -14,6 +14,9 @@ import { formatDayMonthYear } from '@/lib/pulls/format';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import { UNPLACED, type StoryManga } from '@/lib/story/storyMap';
 import styles from '@/components/manga/Manga.module.css';
+import { STORY_TEXT } from '@/components/story/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
  * Every official Arknights comic on the Global site, each linking to its pages there. The site's
@@ -31,6 +34,7 @@ interface Props {
 const ALL_ARCS = '__all__';
 
 export default function MangaPage({ manga }: Props) {
+  const t = useSiteText(STORY_TEXT);
   const discovery = usePageDiscovery();
   const showStoryLink = pageIsDisclosed('/story', discovery);
   const [query, setQuery] = useState('');
@@ -48,11 +52,11 @@ export default function MangaPage({ manga }: Props) {
       .sort(([a], [b]) => a.localeCompare(b));
     const unplacedCount = counts.get(UNPLACED);
     return [
-      { value: ALL_ARCS, label: `All story arcs (${manga.length})` },
-      ...named.map(([label, count]) => ({ value: label, label: `${label} (${count})` })),
-      ...(unplacedCount ? [{ value: UNPLACED, label: `${UNPLACED} (${unplacedCount})` }] : []),
+      { value: ALL_ARCS, label: t('manga.arcAll', { count: manga.length }) },
+      ...named.map(([label, count]) => ({ value: label, label: t('manga.arcOption', { arc: label, count }) })),
+      ...(unplacedCount ? [{ value: UNPLACED, label: t('manga.arcOption', { arc: t('manga.unplaced'), count: unplacedCount }) }] : []),
     ];
-  }, [manga]);
+  }, [manga, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -68,30 +72,30 @@ export default function MangaPage({ manga }: Props) {
 
   return (
     <>
-      <PageMeta title="Arknights Manga" description="The official Arknights manga and comics, with where to read each." path="/manga" />
+      <PageMeta title={t('manga.title')} description={t('manga.description')} path="/manga" />
       {/* Reached from the Story page's card, so the way back is to it: a crumb in the eyebrow,
           as the community pages have. */}
       <PageHeader
-        eyebrow={showStoryLink ? <>{'Rhodes Island // '}<Link prefetch={false} href="/story">Story</Link>{' // Manga'}</> : 'Rhodes Island // Story // Manga'}
-        title="Arknights Manga"
-        sub={<>Official comics from the <a href="https://www.arknights.global/" target="_blank" rel="noopener noreferrer">Global site</a>, sorted by latest update and linked to their chapters.</>}
-        actions={showStoryLink ? <Link prefetch={false} className="btn btn-sm ghost" href="/story">Story map</Link> : undefined}
+        eyebrow={showStoryLink ? withSlots(t('manga.eyebrow', { story: slot('story') }), { story: <Link prefetch={false} href="/story">{t('manga.eyebrowStory')}</Link> }) : t('manga.eyebrow', { story: t('manga.eyebrowStory') })}
+        title={t('manga.heading')}
+        sub={withSlots(t('manga.subSorted', { link: slot('link') }), { link: <a href="https://www.arknights.global/" target="_blank" rel="noopener noreferrer">{t('manga.globalSite')}</a> })}
+        actions={showStoryLink ? <Link prefetch={false} className="btn btn-sm ghost" href="/story">{t('manga.storyMap')}</Link> : undefined}
       />
       <main>
         <section ref={floor.ref} className="op-section" aria-labelledby="manga-list">
-          <h2 id="manga-list">Official comics <span className="hint">{manga.length}</span></h2>
+          <h2 id="manga-list">{t('manga.list')} <span className="hint">{manga.length}</span></h2>
           <div className={styles.toolbar}>
             <div className={styles.search}>
               <SearchInput
-                label="Filter official comics"
-                placeholder="Search title, synopsis, or story arc…"
+                label={t('manga.filterLabel')}
+                placeholder={t('manga.filterPlaceholder')}
                 value={query}
                 onChange={setQuery}
               />
             </div>
             <div className={styles.arcSelect}>
               <StyledSelect
-                label="Story map arc"
+                label={t('manga.arcLabel')}
                 value={arc}
                 onChange={setArc}
                 options={arcOptions}
@@ -103,17 +107,17 @@ export default function MangaPage({ manga }: Props) {
                 className="btn-sm ghost"
                 onClick={() => { setQuery(''); setArc(ALL_ARCS); }}
               >
-                Reset
+                {t('manga.reset')}
               </button>
             )}
             <p className={styles.count} role="status">
-              {isFiltered ? `Showing ${filtered.length} of ${manga.length}` : `${manga.length} titles`}
+              {isFiltered ? t('manga.showing', { shown: filtered.length, count: manga.length }) : t('manga.titles', { count: manga.length })}
             </p>
           </div>
           {filtered.length > 0 ? (
             <ul className={`directory-grid directory-grid-wide ${styles.grid}`}>
               {filtered.map((comic) => {
-                const sectionLabel = comic.section ?? UNPLACED;
+                const sectionLabel = comic.section ?? t('manga.unplaced');
                 return (
                   <li key={comic.id} className={`panel ${styles.item}`}>
                     <a
@@ -121,7 +125,7 @@ export default function MangaPage({ manga }: Props) {
                       href={comic.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`${comic.title}: all chapters (opens in a new tab)`}
+                      aria-label={t('manga.cover', { title: comic.title })}
                     >
                       {comic.image ? (
                         <ContentImg src={`/${comic.image}`} alt="" />
@@ -130,7 +134,7 @@ export default function MangaPage({ manga }: Props) {
                       )}
                       {comic.chapters ? (
                         <span className={styles.chapterBadge}>
-                          {comic.chapters} {comic.chapters === 1 ? 'ch.' : 'chs.'}
+                          {t('manga.chaptersShort', { count: comic.chapters })}
                         </span>
                       ) : null}
                     </a>
@@ -140,13 +144,13 @@ export default function MangaPage({ manga }: Props) {
                         <span className={`${styles.arcTag} ${comic.section ? '' : styles.arcTagUnplaced}`}>
                           {sectionLabel}
                         </span>
-                        {comic.updated && <span>Updated {formatDayMonthYear(comic.updated)}</span>}
+                        {comic.updated && <span>{t('manga.updated', { date: formatDayMonthYear(comic.updated) })}</span>}
                       </div>
                       {comic.description && <p className={styles.synopsis}>{comic.description}</p>}
                       <div className={styles.actions}>
-                        <a className="btn btn-sm ghost" href={comic.url} target="_blank" rel="noopener noreferrer">All chapters ↗</a>
+                        <a className="btn btn-sm ghost" href={comic.url} target="_blank" rel="noopener noreferrer">{t('manga.all')}</a>
                         {comic.latestUrl && comic.chapters && comic.chapters > 1 && (
-                          <a className="btn btn-sm ghost" href={comic.latestUrl} target="_blank" rel="noopener noreferrer">Latest chapter ↗</a>
+                          <a className="btn btn-sm ghost" href={comic.latestUrl} target="_blank" rel="noopener noreferrer">{t('manga.latest')}</a>
                         )}
                       </div>
                     </div>
@@ -156,14 +160,14 @@ export default function MangaPage({ manga }: Props) {
             </ul>
           ) : (
             <div className={`panel ${styles.empty}`}>
-              <p className="label-tag">No matching comics</p>
-              <p className="hint">No official comics match the current search or story arc filter.</p>
+              <p className="label-tag">{t('manga.noneTitle')}</p>
+              <p className="hint">{t('manga.noneBody')}</p>
               <button
                 type="button"
                 className="btn-sm ghost"
                 onClick={() => { setQuery(''); setArc(ALL_ARCS); }}
               >
-                Show all comics
+                {t('manga.showAll')}
               </button>
             </div>
           )}

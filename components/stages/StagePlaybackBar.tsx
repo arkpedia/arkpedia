@@ -1,5 +1,7 @@
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import styles from './StagePlaybackBar.module.css';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { STAGES_TEXT } from './strings';
 
 export interface TimelineMarker {
   at: number;
@@ -31,6 +33,7 @@ export default function StagePlaybackBar({
   onScrub: (next: number) => void;
   onRate: (next: number) => void;
 }) {
+  const t = useSiteText(STAGES_TEXT);
   const max = Math.max(1, Math.ceil(duration));
   const nextWave = markers.find((marker) => marker.at > time + 0.05) ?? null;
 
@@ -38,12 +41,12 @@ export default function StagePlaybackBar({
     <div className={`stage-playback ${styles.bar}`}>
       <div className={styles.transport}>
         <button type="button" className="ghost btn-sm" onClick={onTogglePlay}>
-          {playing ? 'Pause' : 'Play'}
+          {playing ? t('playback.pause') : t('playback.play')}
         </button>
         <button
           type="button"
           className="ghost btn-sm"
-          aria-label="Step back 5 seconds"
+          aria-label={t('playback.back')}
           disabled={time <= 0}
           onClick={() => onScrub(Math.max(0, Math.round((time - 5) * 2) / 2))}
         >
@@ -52,7 +55,7 @@ export default function StagePlaybackBar({
         <button
           type="button"
           className="ghost btn-sm"
-          aria-label="Step forward 5 seconds"
+          aria-label={t('playback.forward')}
           disabled={time >= duration}
           onClick={() => onScrub(Math.min(duration, Math.round((time + 5) * 2) / 2))}
         >
@@ -62,10 +65,10 @@ export default function StagePlaybackBar({
           type="button"
           className="ghost btn-sm"
           disabled={!nextWave}
-          title={nextWave ? `Jump to ${formatClock(nextWave.at)} (${nextWave.label})` : 'No further waves'}
+          title={nextWave ? t('playback.jumpTo', { time: formatClock(nextWave.at), enemy: nextWave.label }) : t('playback.noWaves')}
           onClick={() => { if (nextWave) onScrub(nextWave.at); }}
         >
-          Next wave
+          {t('playback.nextWave')}
         </button>
       </div>
 
@@ -91,7 +94,7 @@ export default function StagePlaybackBar({
           step={0.5}
           value={time}
           onChange={(event) => onScrub(Number(event.target.value))}
-          aria-label="Scrub the battle timeline"
+          aria-label={t('playback.scrub')}
         />
       </div>
 
@@ -103,13 +106,13 @@ export default function StagePlaybackBar({
       <div className={styles.actions}>
         <SegmentedControl
           className="stage-playback-rates"
-          label="Playback speed"
+          label={t('playback.speed')}
           value={rate}
           onChange={onRate}
-          options={[1, 2, 4].map((option) => ({ value: option, label: `${option}x`, ariaLabel: `${option} times speed` }))}
+          options={[1, 2, 4].map((option) => ({ value: option, label: `${option}x`, ariaLabel: t('playback.rate', { rate: option }) }))}
         />
         <button type="button" className="ghost btn-sm" onClick={() => onScrub(0)}>
-          Reset
+          {t('playback.reset')}
         </button>
       </div>
     </div>

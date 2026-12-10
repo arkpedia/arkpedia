@@ -202,10 +202,13 @@ export function availableBannerFreePulls(banner: UpcomingBanner, when: Date, now
   return Math.max(0, bannerFreePulls(banner, when) - pastDaily - usedTickets);
 }
 
+export type BudgetIssue = 'expired' | 'missing' | 'outside';
 export interface BudgetRow {
   goal: BannerGoal;
   banner: UpcomingBanner | null;
-  issue: string | null;
+  /** Why the row cannot be budgeted, as a kind the page words: the spending date has passed,
+   *  the banner left the schedule, or the date falls outside the banner's run. */
+  issue: BudgetIssue | null;
   expired: boolean;
   available: number;
   free: number;
@@ -225,7 +228,7 @@ export function planBudgets(goals: readonly BannerGoal[], banners: readonly Upco
     return { goal, index, banner, when };
   }).sort((a, b) => a.when.getTime() - b.when.getTime() || a.goal.spendOn.localeCompare(b.goal.spendOn) || a.index - b.index).map(({ goal, banner, when }) => {
     const expired = when < now;
-    const issue = expired ? 'This spending date has passed. Remove this goal and update your holdings with what you actually spent.' : !banner ? 'This banner is missing from the current schedule.' : goal.spendOn < banner.start || goal.spendOn > banner.end ? 'This date is outside the current banner dates. Choose a date during its run.' : null;
+    const issue: BudgetIssue | null = expired ? 'expired' : !banner ? 'missing' : goal.spendOn < banner.start || goal.spendOn > banner.end ? 'outside' : null;
     // Past goals are not deducted again from today's updated holdings. Unknown
     // or rescheduled future goals retain their budget, but gain no free pulls.
     const free = !issue && banner ? availableBannerFreePulls(banner, when, now, goal.ticketUsed) : 0;

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import { createPortal } from 'react-dom';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 
 type Session = {
@@ -40,6 +42,7 @@ function updatePosition(current: Session, x: number, y: number) {
 /** Pointer handles and native row drags share hit testing, edge scrolling and feedback. */
 export function useListReorder(onMove: (from: number, to: number) => void, revision: unknown,
   { scrollPage = false, bottomOverlay, onActivate }: { scrollPage?: boolean; bottomOverlay?: string; onActivate?: () => void } = {}) {
+  const t = useSiteText(COMMON_TEXT);
   const list = useRef<HTMLDivElement>(null);
   const draggedHandle = useRef(false);
   const callbacks = useRef({ onMove, onActivate });
@@ -140,11 +143,11 @@ export function useListReorder(onMove: (from: number, to: number) => void, revis
     if (current?.active) {
       if (commit && current.target !== null && current.row.isConnected && Number(current.row.dataset.displayPos) === current.from) {
         move(current.from, current.target);
-        setAnnouncement(`Moved ${current.title} to position ${current.target + 1}.`);
-      } else setAnnouncement(`Reordering ${current.title} cancelled.`);
+        setAnnouncement(t('reorder.moved', { title: current.title, position: current.target + 1 }));
+      } else setAnnouncement(t('reorder.cancelled', { title: current.title }));
     }
     setDragPos(null); setOverPos(null); setGhost(null); setOutside(false);
-  }, [move]);
+  }, [move, t]);
   const activate = useCallback(() => {
     const current = session.current;
     if (!current) return;
@@ -153,9 +156,9 @@ export function useListReorder(onMove: (from: number, to: number) => void, revis
     draggedHandle.current = current.kind === 'pointer';
     setDragPos(current.from);
     if (current.kind === 'pointer') setGhost({ title: current.title, width: Math.min(current.width, 300, window.innerWidth - 24), x: current.x, y: current.y });
-    setAnnouncement(`Moving ${current.title}. Release outside the list or press Escape to cancel.`);
+    setAnnouncement(t('reorder.moving', { title: current.title }));
     frame.current = requestAnimationFrame(tick);
-  }, [tick]);
+  }, [tick, t]);
   const startPointer = useCallback((event: PointerEvent<HTMLButtonElement>, from: number, title: string) => {
     if (!event.isPrimary || event.button !== 0 || session.current || !list.current) return;
     draggedHandle.current = false;
@@ -238,7 +241,7 @@ export function useListReorder(onMove: (from: number, to: number) => void, revis
   const feedback = <>
     <span className="visually-hidden" role="status">{announcement}</span>
     {ghost && createPortal(<div ref={ghostRef} className={`reorder-ghost${outside ? ' cancelling' : ''}`} style={{ width: ghost.width, transform: `translate3d(${Math.max(12, Math.min(ghost.x + 14, window.innerWidth - ghost.width - 12))}px, ${Math.max(12, Math.min(ghost.y + 16, window.innerHeight - 70))}px, 0)` }} aria-hidden="true">
-      <b>{ghost.title}</b><small>{outside ? 'Release to cancel' : 'Release to move'}</small>
+      <b>{ghost.title}</b><small>{outside ? t('reorder.releaseCancel') : t('reorder.releaseMove')}</small>
     </div>, document.body)}
   </>;
   function dropSide(position: number): 'before' | 'after' | null {

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import CombatText from '@/components/operators/CombatText';
-import { MasteryPriorityGrid, RecommendationBadge } from '@/components/operators/MasteryPriorities';
+import { ENGLISH_GUIDE, MasteryPriorityGrid, RecommendationBadge } from '@/components/operators/MasteryPriorities';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
@@ -29,6 +29,9 @@ import {
   useUnsavedChangesGuard,
 } from './DashboardRequest';
 import styles from './OperatorGuides.module.css';
+import GuideTranslations from './GuideTranslations';
+import type { LanguagesAnswer } from '@/lib/i18n/languageModel';
+import type { GuideOverview, GuideOverviewRow } from '@/lib/i18n/guideDrafts';
 
 /** Reader-facing words of this editor, kept together for the planned site-language layer. */
 const TEXT = {
@@ -62,6 +65,19 @@ const TEXT = {
   publish: 'Publish changes',
   restore: 'Restore source version',
   loadFailed: 'Could not load this operator’s guides.',
+  language: 'Guide language',
+  englishGuide: 'English · edit the guide',
+  translate: (name: string) => `${name} · translate`,
+  toReview: (count: number) => `Guides to review (${count})`,
+  translationMark: (row: GuideOverviewRow) => `${row.translated} of ${row.lines} ${row.lines === 1 ? 'line' : 'lines'} translated, ${row.ai} AI ${row.ai === 1 ? 'draft' : 'drafts'} to review, ${row.reviewed} reviewed`,
+  overview: (row: Pick<GuideOverviewRow, 'lines' | 'translated' | 'ai' | 'reviewed'>, guides: number, language: string) =>
+    `${language}: ${row.translated} of ${row.lines} guide lines translated, in ${guides} guides. ${row.ai} AI ${row.ai === 1 ? 'draft' : 'drafts'} to review, ${row.reviewed} reviewed.`,
+  overviewLoading: 'Counting translations…',
+  overviewMissing: 'The guide translation table is not in this database yet (migration 0044). Ask the owner to apply it.',
+  fillAll: 'Fill AI drafts for every guide',
+  fillAllTitle: (language: string) => `Fill AI drafts for every guide in ${language}?`,
+  fillAllBody: (language: string) => `Every guide line with nothing stored in ${language} gets the AI draft shipped with the site, marked as not reviewed. Stored translations are kept as they are.`,
+  fillFailed: 'Could not fill the AI drafts.',
   publishFailed: 'Could not confirm publication.',
 } as const;
 
@@ -152,7 +168,7 @@ function MasteryFields({ entries, change }: { entries: SkillRecommendationEntry[
                   {masteries.map(level => (
                     <button key={level} type="button" className={`filter-chip ${styles.masteryChip}`} aria-pressed={entry.mastery === level}
                       aria-label={level.toUpperCase()} onClick={() => update(i, { mastery: entry.mastery === level ? null : level })}>
-                      <span aria-hidden="true"><OperatorGameIcon label={level.toUpperCase()} color size={26} /></span>
+                      <span aria-hidden="true"><OperatorGameIcon essential={level.toUpperCase()} label={level.toUpperCase()} color size={26} /></span>
                       <span aria-hidden="true">{level.toUpperCase()}</span>
                     </button>
                   ))}
@@ -196,6 +212,15 @@ function Face({ row, size }: { row: PickerRow; size: number }) {
   return <ContentImg src={getOperatorIconPath(row)} width={size} height={size} alt="" />;
 }
 
+/** A guide's translation in the chosen language, drawn on the face's corner: lines translated
+ *  of lines in force. Teal once every line is reviewed, amber while an AI draft waits. */
+function TranslationMark({ id, row }: { id: string; row: GuideOverviewRow }) {
+  const tone = row.reviewed === row.lines ? 'done' : row.translated < row.lines ? 'missing' : 'waiting';
+  return <span id={id} className={styles.faceEdited} data-tone={tone} data-admin-dot title={TEXT.translationMark(row)}>
+    <span aria-hidden="true">{row.translated}/{row.lines}</span><span className="visually-hidden">{TEXT.translationMark(row)}</span>
+  </span>;
+}
+
 /** How many of an operator's skills carry an edit, drawn on the face's corner. It names the
  *  face it sits on through `aria-describedby`, so the button keeps the operator's name. */
 function EditedMark({ id, count }: { id: string; count: number }) {
@@ -225,6 +250,14 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
   const [savedKey, setSavedKey] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [languages, setLanguages] = useState<{ code: string; name: string }[]>([]);
+  const [language, setLanguage] = useState('');
+  const [overview, setOverview] = useState<GuideOverview | null>(null);
+  const [overviewTick, setOverviewTick] = useState(0);
+  const [toReview, setToReview] = useState(false);
+  const [filling, setFilling] = useState(false);
+  // Fill for every guide reloads an open translation; a save inside it does not.
+  const [filled, setFilled] = useState(0);
   const preferredKeyRef = useRef('');
   const formId = useId();
 
@@ -250,6 +283,64 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
     return () => controller.abort();
   }, [request]);
 
+  // The site's languages, for translating a guide. None (or no language tables yet): English only.
+  useEffect(() => {
+    const controller = new AbortController();
+    request('/api/dashboard/languages', { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        const answer = await readDashboardJson<LanguagesAnswer>(response);
+        if (response.ok && answer?.available && !controller.signal.aborted) setLanguages(answer.languages.map(row => ({ code: row.code, name: row.name })));
+      })
+      .catch(() => { /* English only. */ });
+    return () => controller.abort();
+  }, [request]);
+
+  async function pickLanguage(next: string) {
+    if (next === language || saving) return;
+    if (dirty && !await askDiscard()) return;
+    setDraft(null);
+    setError('');
+    setMessage('');
+    setToReview(false);
+    setLanguage(next);
+  }
+
+  // Every guide's state in the chosen language, for the marks, the filter and the totals.
+  useEffect(() => {
+    setOverview(null);
+    if (!language) return;
+    const controller = new AbortController();
+    request(`/api/dashboard/guide-text?view=overview&language=${encodeURIComponent(language)}`, { signal: controller.signal, cache: 'no-store' })
+      .then(async response => {
+        const answer = await readDashboardJson<GuideOverview>(response);
+        if (response.ok && answer && !controller.signal.aborted) setOverview(answer);
+      })
+      .catch(() => { /* The faces go without marks. */ });
+    return () => controller.abort();
+  }, [language, overviewTick, request]);
+  const states = useMemo(() => new Map(overview?.available ? overview.operators.map(row => [row.name, row]) : []), [overview]);
+  const totals = useMemo(() => [...states.values()].reduce((sum, row) => ({
+    lines: sum.lines + row.lines, translated: sum.translated + row.translated, ai: sum.ai + row.ai, reviewed: sum.reviewed + row.reviewed,
+  }), { lines: 0, translated: 0, ai: 0, reviewed: 0 }), [states]);
+  const languageName = languages.find(row => row.code === language)?.name ?? language;
+
+  async function fillAll() {
+    if (filling || !await confirm({ title: TEXT.fillAllTitle(languageName), body: <p>{TEXT.fillAllBody(languageName)}</p>, confirmLabel: 'Fill drafts' })) return;
+    setFilling(true);
+    try {
+      const response = await request('/api/dashboard/guide-text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ language, action: 'fill' }) });
+      const result = await readDashboardJson<{ stored?: number; error?: string }>(response);
+      if (!response.ok || !result) throw new Error(dashboardErrorMessage(response, result, TEXT.fillFailed));
+      notify({ tone: 'success', title: `Filled ${result.stored ?? 0} AI drafts`, detail: `Every guide · ${languageName}` });
+      setOverviewTick(tick => tick + 1);
+      setFilled(count => count + 1);
+    } catch (err) {
+      notify({ tone: 'error', title: TEXT.fillFailed, detail: err instanceof Error ? err.message : '' });
+    } finally {
+      setFilling(false);
+    }
+  }
+
   const rows = useMemo<PickerRow[]>(() => {
     const pending = new Map(catalogue.map(op => [op.name, op.portraitPending]));
     const source: PickerRow[] = roster
@@ -261,13 +352,16 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
   const filtered = useMemo(() => {
     const aliases = new Map(catalogue.map(op => [op.name, op]));
     const rank = query.trim() ? operatorSearchMatcher(query) : null;
-    const matched = rows.filter(row => (!rarity || row.rarity === rarity) && (!operatorClass || row.class === operatorClass) && (!editedOnly || !!row.edited));
+    const waiting = (row: PickerRow) => { const state = states.get(row.name); return !!state && state.reviewed < state.lines; };
+    const matched = rows.filter(row => (!rarity || row.rarity === rarity) && (!operatorClass || row.class === operatorClass)
+      && (language ? !toReview || waiting(row) : !editedOnly || !!row.edited));
     if (!rank) return matched;
     const scored = matched.map(row => ({ row, score: rank(aliases.get(row.name) ?? { name: row.name }) })).filter(item => Number.isFinite(item.score));
     return scored.sort((a, b) => a.score - b.score || a.row.name.localeCompare(b.row.name)).map(item => item.row);
-  }, [rows, catalogue, query, rarity, operatorClass, editedOnly]);
+  }, [rows, catalogue, query, rarity, operatorClass, editedOnly, language, toReview, states]);
   const editedCount = useMemo(() => rows.filter(row => row.edited).length, [rows]);
-  useEffect(() => setShown(GRID_BATCH), [query, rarity, operatorClass, editedOnly]);
+  const reviewCount = useMemo(() => [...states.values()].filter(state => state.reviewed < state.lines).length, [states]);
+  useEffect(() => setShown(GRID_BATCH), [query, rarity, operatorClass, editedOnly, toReview, language]);
   const recentRows = useMemo(() => recent.flatMap(recentName => rows.find(row => row.name === recentName) ?? []), [recent, rows]);
   const rosterLoading = !rows.length && catalogueLoading;
 
@@ -399,6 +493,17 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
     <section className={styles.guides} aria-label="Operator guides">
       <aside className={`panel ${styles.picker}`} aria-label="Find an operator">
         <h2 className="section-title">{TEXT.pickerTitle}</h2>
+        {languages.length > 0 && <StyledSelect label={TEXT.language} value={language} onChange={value => void pickLanguage(value)}
+          options={[{ value: '', label: TEXT.englishGuide }, ...languages.map(row => ({ value: row.code, label: TEXT.translate(row.name) }))]} />}
+        {language && <div className={styles.overview} role="status" aria-label={`${languageName} guides`}>
+          {!overview ? <p className="sub">{TEXT.overviewLoading}</p>
+            : !overview.available ? <p className="notice">{TEXT.overviewMissing}</p>
+              : <>
+                <p>{TEXT.overview(totals, states.size, languageName)}</p>
+                <meter min={0} max={totals.lines || 1} value={totals.reviewed} aria-label={`${languageName} lines reviewed`} />
+                <button type="button" className="ghost btn-sm" disabled={filling || totals.translated === totals.lines} onClick={() => void fillAll()}>{TEXT.fillAll}</button>
+              </>}
+        </div>}
         <SearchInput label={TEXT.search} placeholder={TEXT.searchPlaceholder} value={query} onChange={setQuery} />
         <div className={styles.filters}>
           <div className={styles.chips} role="group" aria-label={TEXT.rarity}>
@@ -415,10 +520,12 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
               </button>
             ))}
           </div>}
-          <label className="check"><input type="checkbox" checked={editedOnly} disabled={!editedCount && !editedOnly}
-            onChange={event => setEditedOnly(event.target.checked)} />{TEXT.editedOnly(editedCount)}</label>
+          {language ? <label className="check"><input type="checkbox" checked={toReview} disabled={!reviewCount && !toReview}
+            onChange={event => setToReview(event.target.checked)} />{TEXT.toReview(reviewCount)}</label>
+            : <label className="check"><input type="checkbox" checked={editedOnly} disabled={!editedCount && !editedOnly}
+              onChange={event => setEditedOnly(event.target.checked)} />{TEXT.editedOnly(editedCount)}</label>}
         </div>
-        {recentRows.length > 0 && !query && !rarity && !operatorClass && !editedOnly && <div className={styles.recent}>
+        {recentRows.length > 0 && !query && !rarity && !operatorClass && !editedOnly && !toReview && <div className={styles.recent}>
           <span className="label-tag">{TEXT.recent}</span>
           <div className={styles.recentRow}>
             {recentRows.map((row, index) => (
@@ -437,12 +544,13 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
               {filtered.slice(0, shown).map((row, index) => (
                 <li key={row.name} className={styles.faceItem}>
                   <button type="button" className={`btn-bare ${styles.face}`} aria-pressed={row.name === name}
-                    aria-describedby={row.edited ? `${formId}-edited-${index}` : undefined} onClick={() => void pickOperator(row.name)}>
+                    aria-describedby={(language ? states.has(row.name) : row.edited) ? `${formId}-edited-${index}` : undefined} onClick={() => void pickOperator(row.name)}>
                     <span className={`${styles.faceArt} tier-${row.rarity ?? 1}`} data-admin-pick><Face row={row} size={64} /></span>
                     <span className={styles.faceName}>{row.name}</span>
                   </button>
                   {/* Beside the button, not in it: the face keeps the operator's name as its own. */}
-                  {row.edited ? <EditedMark id={`${formId}-edited-${index}`} count={row.edited} /> : null}
+                  {language ? (states.has(row.name) ? <TranslationMark id={`${formId}-edited-${index}`} row={states.get(row.name)!} /> : null)
+                    : row.edited ? <EditedMark id={`${formId}-edited-${index}`} count={row.edited} /> : null}
                 </li>
               ))}
             </ul> : <p className="sub" role="status">{TEXT.noMatch}</p>}
@@ -453,7 +561,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
 
       <div className={styles.workspace}>
         {!name ? <div className="panel"><EmptyState title={TEXT.emptyTitle}
-          art={<><OperatorGameIcon label="M1" color size={34} /><OperatorGameIcon label="M2" color size={34} /><OperatorGameIcon label="M3" color size={34} /></>}>{TEXT.emptyBody}</EmptyState></div>
+          art={<><OperatorGameIcon essential="M1" label="M1" color size={34} /><OperatorGameIcon essential="M2" label="M2" color size={34} /><OperatorGameIcon essential="M3" label="M3" color size={34} /></>}>{TEXT.emptyBody}</EmptyState></div>
           : <>
             <header className={`panel ${styles.header}`} data-admin-reveal data-rarity={operatorRarity ?? undefined}>
               {factionIcon && <span className={styles.faction} aria-hidden="true"><OperatorGameIcon src={factionIcon} label={operator?.faction ?? ''} size={150} /></span>}
@@ -479,7 +587,11 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
               {error}{' '}<button type="button" className="ghost btn-sm" onClick={() => open(name, true)}>Retry</button>
             </p> : <div className={styles.skills} role="status" aria-label="Loading guides…">
               {[0, 1, 2].map(i => <Skeleton key={i} height={84} />)}
-            </div>) : !masteryFields.length ? <p className="notice" role="status">{TEXT.noSkills}</p> : <>
+            </div>) : !masteryFields.length ? <p className="notice" role="status">{TEXT.noSkills}</p> : language ? (
+              <GuideTranslations key={`${doc.name}:${language}:${filled}`} operator={doc.name} language={language}
+                languageName={languageName} siteNames={rows.map(row => row.name)} onChanged={() => setOverviewTick(tick => tick + 1)}
+                skills={masteryFields.map(row => ({ key: row.key, name: row.skill?.name ?? null, icon: row.icon ?? null, recommendation: row.value.kind === 'mastery' ? row.value.entries : [] }))} />
+            ) : <>
               <div className={styles.skills} role="group" aria-label={TEXT.skillPicker}>
                 {masteryFields.map((row, index) => {
                   const shownValue = row.key === key && value ? value : row.value;
@@ -529,7 +641,7 @@ export default function OperatorGuides({ sample = false, onManageVideos }: { sam
                   </div>
                   {previewGroups.length ? <>
                     <h3 className="label-tag">{TEXT.previewList}</h3>
-                    <MasteryPriorityGrid groups={previewGroups} skillNames={previewSkills.map(skill => skill.name)} />
+                    <MasteryPriorityGrid groups={previewGroups} skillNames={previewSkills.map(skill => skill.name)} guideText={ENGLISH_GUIDE} />
                   </> : <p className="sub">{TEXT.previewEmpty}</p>}
                 </aside>
               </div>}

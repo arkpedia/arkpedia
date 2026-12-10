@@ -3,6 +3,7 @@ import { FactoryProduct } from './baseTypes';
 import type { BaseRosters } from './baseGroupRosters';
 import { ResourcePools } from './baseResources';
 import { averageRampValue } from './rampValue';
+import { said, type BaseNote } from './note';
 
 export interface FactorySkillContext {
   totalDormitoryLevels: number;
@@ -50,8 +51,8 @@ export interface SkillResult {
   selfMorale?: number; // decimal per hour, positive = more consumption -- THIS operator only, not room-wide
   overridesOthersProductivity?: boolean; // Automation/Snegurochka family
   exemptFromOverride?: boolean; // survives even when another skill in this Factory overrides everyone else's productivity (confirmed case: Purestream vs. Snegurochka/Automation)
-  note?: string; // shown in the UI if this result depends on an assumption
-  formula?: string; // human-readable derivation of the productivity/capacity number above, shown in the "explain this facility" breakdown -- e.g. "0.05 x Felvine(12) = +60%". Optional and populated incrementally, not required on every handler.
+  note?: BaseNote; // shown in the UI if this result depends on an assumption
+  formula?: BaseNote; // human-readable derivation of the productivity/capacity number above, shown in the "explain this facility" breakdown -- e.g. "0.05 x Felvine(12) = +60%". Optional and populated incrementally, not required on every handler.
 }
 
 type Handler = (ctx: FactorySkillContext) => SkillResult;
@@ -111,7 +112,7 @@ export const FACTORY_SPECIAL_SKILLS: Record<string, Handler> = {
   'Terra Research Commission|Trusty Buddies': (ctx) => ({
     productivity: 0.05 + 0.01 * ctx.felvineTotal,
     capacity: 8,
-    formula: `0.05 + 0.01 \u00d7 Felvine(${ctx.felvineTotal}) = +${((0.05 + 0.01 * ctx.felvineTotal) * 100).toFixed(1)}%`,
+    formula: said('formula.felvineFactory', { felvine: ctx.felvineTotal, percent: ((0.05 + 0.01 * ctx.felvineTotal) * 100).toFixed(1) }),
   }),
 
   'Fang|Hothead': (ctx) => ({
@@ -150,24 +151,24 @@ export const FACTORY_SPECIAL_SKILLS: Record<string, Handler> = {
   'Purestream|Renewable Energy': (ctx) => ({
     productivity: ctx.selectedProduct === 'Precious Metals' ? 0.2 * ctx.tradingPostCount : 0,
     exemptFromOverride: true,
-    note: 'Counts Trading Post FACILITIES, not operators in them -- applies even for an empty Trading Post. Accounted for last -- still applies even if this Factory also has a "zero out everyone else" skill (Snegurochka, Automation family).',
+    note: said('skill.factory.purestream.renewable-energy'),
   }),
   'Thorns the Lodestar|Essence Transmutation Byproduct': (ctx) => ({
     productivity: ctx.selectedProduct === 'Precious Metals' ? 0.03 * ctx.tradingPostCount : 0,
     exemptFromOverride: true,
-    note: 'Counts Trading Post FACILITIES, not operators in them -- applies even for an empty Trading Post. Granted based on facility count, so it survives even if this Factory also has a "zero out everyone else" skill (Snegurochka, Automation family).',
+    note: said('skill.factory.thorns-the-lodestar.essence-transmutation-byproduct'),
   }),
 
   // Cross-facility counting: Power Plant operator headcount.
   'Alanna|Master of Machines α': (ctx) => ({
     productivity: ctx.selectedProduct === 'Precious Metals' ? 0.05 * ctx.robotPowerPlantCount : 0,
     exemptFromOverride: true,
-    note: 'Counts only "Operation Platform" robot operators (Lancet-2, Castle-3, Friston-3, Justice Knight, Confess-47, PhonoR-0, Gallus2, THRM-EX) in Power Plants, not every operator there. Granted based on facility count, so survives a "zero out everyone else" skill in this Factory.',
+    note: said('skill.factory.alanna.master-of-machines'),
   }),
   'Alanna|Master of Machines β': (ctx) => ({
     productivity: ctx.selectedProduct === 'Precious Metals' ? 0.1 * ctx.robotPowerPlantCount : 0,
     exemptFromOverride: true,
-    note: 'Counts only "Operation Platform" robot operators (Lancet-2, Castle-3, Friston-3, Justice Knight, Confess-47, PhonoR-0, Gallus2, THRM-EX) in Power Plants, not every operator there. Granted based on facility count, so survives a "zero out everyone else" skill in this Factory.',
+    note: said('skill.factory.alanna.master-of-machines'),
   }),
   'Alanna|"Here to Help!"': (ctx) => ({
     productivity:
@@ -219,11 +220,11 @@ export const FACTORY_SPECIAL_SKILLS: Record<string, Handler> = {
     productivity:
       ctx.selectedProduct === 'Precious Metals' ? 0.02 * Math.min(3, ctx.blacksteelWorldwideCountInBase) : 0,
     selfMorale: -0.15 * Math.min(3, ctx.blacksteelWorldwideCountInBase),
-    note: 'Excludes Assistants/Activity Room use, which this simulator has no data for -- may overcount slightly.',
+    note: said('skill.factory.almond.big-responsibilities'),
   }),
   'Nasti|Costly Construction': (ctx) => ({
     productivity: ctx.selectedProduct === 'Precious Metals' ? 0.03 * Math.min(5, ctx.rhineLabCountInBase) : 0,
-    note: 'Excludes Assistants/Activity Room use, which this simulator has no data for -- may overcount slightly.',
+    note: said('skill.factory.almond.big-responsibilities'),
   }),
   // Same-Factory roster counting: A1 Detachment.
   'Fang the Fire-Sharpened|Time of Reunion': (ctx) => ({
@@ -269,7 +270,7 @@ export const FACTORY_SPECIAL_SKILLS: Record<string, Handler> = {
   'Weedy|Bionic Seadragon': (ctx) => ({
     productivity: 0.15 * ctx.powerPlantCount,
     overridesOthersProductivity: true,
-    formula: `0.15 \u00d7 Power Plants in base(${ctx.powerPlantCount}) = +${(0.15 * ctx.powerPlantCount * 100).toFixed(1)}% (overrides everyone else's own productivity)`,
+    formula: said('formula.powerPlants', { count: ctx.powerPlantCount, percent: (0.15 * ctx.powerPlantCount * 100).toFixed(1) }),
   }),
 
   // The "does not stack with Vermeil's Recycling" rule was documented on
@@ -279,24 +280,24 @@ export const FACTORY_SPECIAL_SKILLS: Record<string, Handler> = {
     const productivity = contributions.reduce((sum, cap) => sum + (cap <= 15 ? 0.01 * cap : 0.03 * cap), 0);
     return {
       productivity,
-      note: 'Takes priority over Vermeil\'s Recycling -- with both in this Factory, Vermeil contributes nothing rather than the two adding together.',
+      note: said('skill.factory.bubble.bigger-is-better'),
     };
   },
   'Vermeil|Recycling': (ctx) => ({
     productivity: ctx.sameFactoryOperatorNames.includes('Bubble')
       ? 0 // Bubble's skill explicitly takes priority when both are present
       : 0.02 * (ctx.totalFactoryCapacityIncrease ?? 0),
-    note: 'Does not stack with Bubble\'s "Bigger is Better!" -- Bubble takes priority when both are in the same Factory.',
+    note: said('skill.factory.vermeil.recycling'),
   }),
 
   // Waai Fu's Elite 2: self-referential off everyone ELSE's productivity.
   'Waai Fu|Cooperative Will': (ctx) => {
     if (ctx.gladiiaGroupHuntingActiveInCC) {
-      return { productivity: 0, note: 'Overridden by Gladiia\'s Group Hunting (confirmed: Group Hunting overrides Cooperative Will).' };
+      return { productivity: 0, note: said('skill.factory.waai-fu.cooperative-will') };
     }
     return {
       productivity: Math.min(0.4, 0.05 * Math.floor((ctx.othersProductivitySum ?? 0) / 0.05)),
-      note: 'Adds 5% for every 5% of productivity everyone else in the Factory provides, capped at 40%.',
+      note: said('skill.factory.waai-fu.cooperative-will.2'),
     };
   },
   'Waai Fu|Team Spirit': () => ({}), // Immunity to other operators' room-wide Morale effects is handled directly in perOperatorMorale's computation (base.tsx), not here -- this skill contributes no productivity/capacity/morale value of its own to sum.

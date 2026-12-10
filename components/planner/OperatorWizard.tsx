@@ -6,6 +6,8 @@ import type { Roster } from '@/lib/planner/roster';
 import { NO_FILTERS, RosterGrid, type RosterFilters } from './RosterGrid';
 import XButton from '@/components/ui/XButton';
 import ModalDialog from '@/components/ui/ModalDialog';
+import type { PlannerKey } from '@/lib/planner/phrase';
+import { usePlannerText } from './usePlannerText';
 
 /**
  * A grid of operators, then one operator -- for either of the two errands.
@@ -43,9 +45,9 @@ import ModalDialog from '@/components/ui/ModalDialog';
 export type WizardStep = 'pick' | 'one';
 export type WizardFlow = 'roster' | 'goal';
 
-const RAIL: Record<WizardFlow, [string, string]> = {
-  roster: ['Your roster', 'Where they are now'],
-  goal: ['Add a goal', 'Target'],
+const RAIL: Record<WizardFlow, [PlannerKey, PlannerKey]> = {
+  roster: ['wizard.roster', 'wizard.rosterStep'],
+  goal: ['wizard.goal', 'wizard.goalStep'],
 };
 
 export function OperatorWizard({
@@ -90,6 +92,7 @@ export function OperatorWizard({
   onClose: () => void;
   children?: React.ReactNode;
 }) {
+  const { t } = usePlannerText();
   const activeSummary = operators.find((operator) => operator.name === queue[index]);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -131,7 +134,7 @@ export function OperatorWizard({
   return (
     <ModalDialog
       className={`wizard-box${simpleStep ? ' simple-wizard' : ''}`}
-      ariaLabel={simpleStep ? `${queue[index]} — ${simpleStep === 'current' ? 'Set starting level' : 'Set goal'}` : RAIL[flow][step === 'pick' ? 0 : 1]}
+      ariaLabel={simpleStep ? t('wizard.simpleLabel', { name: queue[index], step: t(simpleStep === 'current' ? 'wizard.setStart' : 'wizard.setGoal') }) : t(RAIL[flow][step === 'pick' ? 0 : 1])}
       dialogRef={dialogRef}
       boxRef={boxRef}
       restoreFocusFallback={() => document.getElementById('planner-search')?.focus()}
@@ -140,17 +143,17 @@ export function OperatorWizard({
         <div className="wizard-head">
           {/* Two steps, and the rail says which one you are on and what the
               other one is -- the thing none of the three old screens did. */}
-          {simpleStep ? <h2 className="entity-title simple-editor-title">{activeSummary && <Image src={getOperatorIconPath(activeSummary)} alt={activeSummary.name} width={40} height={40} />}<span>{simpleStep === 'current' ? 'Set starting level' : 'Set goal'}</span></h2> : <span className="wizard-rail">
+          {simpleStep ? <h2 className="entity-title simple-editor-title">{activeSummary && <Image src={getOperatorIconPath(activeSummary)} alt={activeSummary.name} width={40} height={40} />}<span>{t(simpleStep === 'current' ? 'wizard.setStart' : 'wizard.setGoal')}</span></h2> : <span className="wizard-rail">
             <span className={`wizard-step${step === 'pick' ? ' current' : ' done'}`}>
               <b>1</b>
-              <i>{RAIL[flow][0]}</i>
+              <i>{t(RAIL[flow][0])}</i>
             </span>
             <span className={`wizard-step${step === 'one' ? ' current' : ''}`}>
               <b>2</b>
-              <i>{RAIL[flow][1]}</i>
+              <i>{t(RAIL[flow][1])}</i>
             </span>
           </span>}
-          <XButton className="wizard-close" label="Close" onClick={onClose} />
+          <XButton className="wizard-close" label={t('wizard.close')} onClick={onClose} />
         </div>
 
         {step === 'pick' ? (
@@ -174,7 +177,7 @@ export function OperatorWizard({
                     was pressed, so there is nothing left to discard. On a phone
                     this footer is dropped altogether -- the close in the rail
                     is the same act, and sixty pixels is half a row of faces. */}
-                <button type="button" className="primary" onClick={onClose}>Done</button>
+                <button type="button" className="primary" onClick={onClose}>{t('wizard.done')}</button>
               </span>
             </div>
           </>
@@ -185,18 +188,18 @@ export function OperatorWizard({
                 {headline}
                 {queue.length > 1 && (
                   <span className="wizard-count">
-                    {index + 1} of {queue.length}
+                    {t('wizard.position', { index: index + 1, count: queue.length })}
                   </span>
                 )}
               </div>}
               {children}
             </div>
 
-            {simpleStep ? <div className="wizard-foot"><button type="button" className="primary" onClick={onSimpleNext ?? onClose}>{onSimpleNext ? 'Next' : 'Done'}</button></div> : <div className="wizard-foot">
+            {simpleStep ? <div className="wizard-foot"><button type="button" className="primary" onClick={onSimpleNext ?? onClose}>{t(onSimpleNext ? 'wizard.next' : 'wizard.done')}</button></div> : <div className="wizard-foot">
               <span className="wizard-foot-acts">
                 {canGoBack && (
                   <button type="button" className="ghost" onClick={() => { setReturnTo(queue[index] ?? null); onBack(); }}>
-                    &lsaquo; {RAIL[flow][0]}
+                    {t('wizard.back', { step: t(RAIL[flow][0]) })}
                   </button>
                 )}
               </span>
@@ -207,11 +210,11 @@ export function OperatorWizard({
                     the reader has to reach. */}
                 {queue.length > 1 && (
                   <>
-                    <button type="button" className="ghost" disabled={index <= 0} onClick={() => onIndex(index - 1)}>&lsaquo; Previous</button>
-                    <button type="button" className="ghost" disabled={index >= queue.length - 1} onClick={() => onIndex(index + 1)}>Next &rsaquo;</button>
+                    <button type="button" className="ghost" disabled={index <= 0} onClick={() => onIndex(index - 1)}>{t('wizard.previous')}</button>
+                    <button type="button" className="ghost" disabled={index >= queue.length - 1} onClick={() => onIndex(index + 1)}>{t('wizard.forward')}</button>
                   </>
                 )}
-                <button type="button" className="primary" onClick={onClose}>Done</button>
+                <button type="button" className="primary" onClick={onClose}>{t('wizard.done')}</button>
               </span>
             </div>}
           </>

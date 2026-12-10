@@ -7,7 +7,11 @@ import type { FeatureCollection, Geometry } from 'geojson';
 // resolution) -- bundled at build time, no runtime fetch needed.
 import worldTopo from 'world-atlas/land-110m.json';
 import { CommunityEvent } from '@/lib/schedule/eventTypes';
-import { project, getEventStatus, formatCountdown, MAP_WIDTH, MAP_HEIGHT } from '@/lib/maps/mapProjection';
+import { project, getEventStatus, MAP_WIDTH, MAP_HEIGHT } from '@/lib/maps/mapProjection';
+import { useShortCountdown } from '@/components/ui/useShortCountdown';
+import { withNodes } from '@/lib/i18n/messageNodes';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SCHEDULE_TEXT } from './strings';
 import { XGlyph } from '@/components/ui/XButton';
 
 function geometryToPath(geometry: Geometry): string {
@@ -36,10 +40,14 @@ function geometryToPath(geometry: Geometry): string {
   return '';
 }
 
-function shortStatusLabel(status: 'upcoming' | 'live' | 'ended', startTime: string, now: number): string {
-  if (status === 'live') return 'LIVE';
-  if (status === 'ended') return 'Ended';
-  return formatCountdown(startTime, now);
+/** Where offline events are added: a path, the same in every language. */
+const OFFLINE_EVENTS_FILE = 'data/community-offline-events.json';
+
+type Say = ReturnType<typeof useSiteText<typeof SCHEDULE_TEXT.messages>>;
+function shortStatusLabel(status: 'upcoming' | 'live' | 'ended', startTime: string, now: number, text: Say, countdown: ReturnType<typeof useShortCountdown>): string {
+  if (status === 'live') return text('map.live');
+  if (status === 'ended') return text('offline.ended');
+  return countdown(startTime, now, 'full');
 }
 
 /** `now` is the page's own clock: the pins' status labels render from it on the server and
@@ -47,6 +55,8 @@ function shortStatusLabel(status: 'upcoming' | 'live' | 'ended', startTime: stri
  *  mounted (EventListPanel does the same). */
 export default function WorldMapEvents({ events, now: renderedAt }: { events: CommunityEvent[]; now: number }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const text = useSiteText(SCHEDULE_TEXT);
+  const countdown = useShortCountdown();
   const [now, setNow] = useState(renderedAt);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   /**
@@ -170,9 +180,11 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
     });
     const allow = new Set<number>();
     withStatus.forEach((ev, i) => {
-      const text = shortStatusLabel(ev.status, ev.startTime, now);
+      const label = shortStatusLabel(ev.status, ev.startTime, now, text, countdown);
       const { x, y } = project(ev.lat, ev.lng);
-      const w = (text.length * CHAR_W + PAD * 2) * pinScale;
+      // A Chinese, Japanese or Korean character is about twice a Latin one's width.
+      const chars = [...label].reduce((sum, char) => sum + (char.codePointAt(0)! >= 0x2e80 ? 2 : 1), 0);
+      const w = (chars * CHAR_W + PAD * 2) * pinScale;
       const h = 14 * pinScale;
       const box = { x1: x - w / 2, y1: y - 13 * pinScale - h, x2: x + w / 2, y2: y - 13 * pinScale };
       const clash = kept.some((k) => box.x1 < k.x2 && box.x2 > k.x1 && box.y1 < k.y2 && box.y2 > k.y1);
@@ -182,7 +194,7 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
       }
     });
     return allow;
-  }, [withStatus, now, pinScale]);
+  }, [withStatus, now, pinScale, text, countdown]);
 
   // Converts a pin's SVG-space (x, y) -- in viewBox units -- to real
   // screen pixel coordinates, so the tooltip (a normal HTML element
@@ -230,9 +242,9 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
   if (events.length === 0) {
     return (
       <div className="waiting-box">
-        <h2>No events scheduled</h2>
+        <h2>{text('offline.noneTitle')}</h2>
         <p className="hint">
-          Add events to <code>data/community-offline-events.json</code> in arkpedia-data to have them show up here.
+          {withNodes(params => text('offline.noneHint', params), { file: <code>{OFFLINE_EVENTS_FILE}</code> })}
         </p>
       </div>
     );
@@ -249,8 +261,8 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
         type="button"
         className={`${isFullscreen ? 'btn-x' : 'btn-icon'} world-map-fullscreen-btn`}
         onClick={() => setIsFullscreen((v) => !v)}
-        aria-label={isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
-        title={isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
+        aria-label={isFullscreen ? text('map.exitFullscreen') : text('map.fullscreen')}
+        title={isFullscreen ? text('map.exitFullscreen') : text('map.fullscreen')}
       >
         {isFullscreen ? <XGlyph /> : '⛶'}
       </button>
@@ -286,7 +298,7 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
                     textAnchor="middle"
                     className={`map-pin-timer map-pin-timer-${ev.status}`}
                   >
-                    {shortStatusLabel(ev.status, ev.startTime, now)}
+                    {shortStatusLabel(ev.status, ev.startTime, now, text, countdown)}
                   </text>
                 )}
                 {ev.status === 'live' && <circle r={9} className="map-pin-pulse" />}
@@ -311,16 +323,16 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
           >
             <div className="map-tooltip">
               <div className="map-tooltip-header">
-                {activeEvent.status === 'live' && <span className="badge-live">LIVE NOW</span>}
+                {activeEvent.status === 'live' && <span className="badge-live">{text('map.liveNow')}</span>}
                 {activeEvent.status === 'upcoming' && (
-                  <span className="badge">Starts in {formatCountdown(activeEvent.startTime, now)}</span>
+                  <span className="badge">{text('map.startsIn', { time: countdown(activeEvent.startTime, now, 'full') })}</span>
                 )}
-                {activeEvent.status === 'ended' && <span className="badge badge-no-trade">Ended</span>}
+                {activeEvent.status === 'ended' && <span className="badge badge-no-trade">{text('offline.ended')}</span>}
               </div>
               <div className="map-tooltip-name">{activeEvent.name}</div>
               <div className="hint">{activeEvent.country}</div>
               <a href={activeEvent.url} target="_blank" rel="noreferrer" className="map-tooltip-link">
-                View event →
+                {text('map.view')}
               </a>
             </div>
           </div>,

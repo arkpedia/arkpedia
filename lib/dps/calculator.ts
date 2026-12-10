@@ -2,6 +2,7 @@ import { elements, sourceAction } from './sources';
 import { additionalEffects } from './effects';
 import { healingAtkBonus, healingForTargets, healingOutput } from './healing';
 import type { SkillReference, TargetRule } from './archivedSkills';
+import { named, say, type ModelKey, type ModelText } from './strings';
 import { getBaseStats, getTrustBonus, type OperatorStats } from '../operators/operatorStats';
 
 type Values = Record<string, number>;
@@ -195,80 +196,71 @@ function usableCustomDamage(build: Build) {
   if (!source || source.percent === undefined || !Number.isFinite(source.percent) || source.percent <= 0) return undefined;
   return { ...source, percent: source.percent };
 }
-export const rankLabel = (n: number) => (n > 7 ? 'M' + (n - 7) : 'Lv ' + n);
-export function buildLabel(b: Build) {
+export const rankLabel = (n: number): ModelText => (n > 7 ? say('rank.mastery', { level: n - 7 }) : say('rank.level', { level: n }));
+/** A build at a glance, in pieces the page joins with ` · `. */
+export function buildLabel(b: Build): ModelText[] {
   return [
-    'E' + b.elite + ' Lv ' + b.level,
-    'P' + b.potential,
-    b.skill ? 'S' + b.skill + ' ' + rankLabel(b.rank) : defaultSource(b),
-    b.stage ? selectedModule(b)!.name + b.stage : 'No module',
-    (b.targetCount ?? 1) > 1 ? b.targetCount + ' targets' : '',
-  ].filter(Boolean).join(' · ');
+    say('build.level', { elite: b.elite, level: b.level }),
+    say('build.potential', { potential: b.potential }),
+    b.skill ? say('build.skill', { slot: b.skill, rank: rankLabel(b.rank) }) : defaultSource(b),
+    b.stage ? say('build.module', { name: selectedModule(b)!.name, stage: b.stage }) : say('build.noModule'),
+    ...((b.targetCount ?? 1) > 1 ? [say('build.targets', { count: b.targetCount! })] : []),
+  ];
 }
-export function defaultSource(b: Build) {
-  if (b.operator === 'skadi2') return 'Regeneration aura';
-  if (profile(b).basicAttack === 'Healing' || ['physician', 'ringhealer'].includes(profile(b).branch)) return 'Normal heal';
-  if (profile(b).basicAttack === 'None') return 'No normal attack';
-  if (['yu', 'cairn', 'cello'].includes(b.operator)) return 'Talent aura';
-  return 'Normal attack';
+export function defaultSource(b: Build): ModelText {
+  if (b.operator === 'skadi2') return say('source.regenerationAura');
+  if (profile(b).basicAttack === 'Healing' || ['physician', 'ringhealer'].includes(profile(b).branch)) return say('source.normalHeal');
+  if (profile(b).basicAttack === 'None') return say('source.noNormalAttack');
+  if (['yu', 'cairn', 'cello'].includes(b.operator)) return say('source.talentAura');
+  return say('source.normalAttack');
 }
-export function buildConditions(b: Build) {
+/** The conditions a build assumes, in pieces the page joins with ` · `. */
+export function buildConditions(b: Build): ModelText[] {
+  const when = (...parts: (ModelKey | ModelText | false | 0 | undefined | null)[]) =>
+    parts.filter((part): part is ModelKey | ModelText => !!part).map(part => typeof part === 'string' ? say(part) : part);
   switch (b.operator) {
     case 'skadi2':
-      return [b.abyssalAlly && 'Abyssal Hunter in range', b.twoAlliesInRange && b.stage && !b.alternateModule && 'Two allies in range']
-        .filter(Boolean).join(' · ');
+      return when(b.abyssalAlly && 'condition.abyssalAlly', b.twoAlliesInRange && b.stage && !b.alternateModule && 'condition.twoAllies');
     case 'haruka':
-      return b.skill === 2 ? (b.firstHealingCast ? 'First activation' : 'Second activation onward') : '';
+      return when(b.skill === 2 && (b.firstHealingCast ? 'condition.firstActivation' : 'condition.laterActivation'));
     case 'agoat2':
-      return b.stage && b.alternateModule && b.traitActive ? 'Ally with Elemental Injury' : '';
+      return when(b.stage && b.alternateModule && b.traitActive && 'condition.injuredAlly');
     case 'lumen':
-      return [b.skill === 3 && (b.healingTargetHasStatus ? 'Every heal cleanses' : 'No status to cleanse'),
-        b.distantHealingTarget && 'Distant ally'].filter(Boolean).join(' · ');
+      return when(b.skill === 3 && (b.healingTargetHasStatus ? 'condition.cleanses' : 'condition.noStatus'),
+        b.distantHealingTarget && 'condition.distantAlly');
     case 'susuro':
-      return [b.lowCostHealingTarget && 'Ally costs 10 DP or less', b.healingTargetBelowHalf && b.stage && 'Ally below 50% HP']
-        .filter(Boolean).join(' · ');
+      return when(b.lowCostHealingTarget && 'condition.cheapAlly', b.healingTargetBelowHalf && b.stage && 'condition.allyBelowHalf');
     case 'hsgma2':
-      return [
-        b.tenacity ? 'Maximum Tenacity' : 'Minimum Tenacity',
-        b.skill === 3 && (b.lastStand ? 'Last stand' : 'Outside last stand'),
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      return when(
+        b.tenacity ? 'condition.maxTenacity' : 'condition.minTenacity',
+        b.skill === 3 && (b.lastStand ? 'condition.lastStand' : 'condition.outsideLastStand'),
+      );
     case 'qiubai':
-      return [
-        { none: 'No control', one: 'Slow or Bind', both: 'Slow and Bind' }[b.control],
-        b.skill === 3 && (b.stacked ? 'Maximum ASPD stacks' : 'Initial ASPD'),
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      return when(
+        `condition.control.${b.control}`,
+        b.skill === 3 && (b.stacked ? 'condition.maxAspd' : 'condition.initialAspd'),
+      );
     case 'angel':
-      return [
-        b.stage && b.traitActive && (b.alternateModule ? 'Ground enemy in range' : 'Aerial target'),
-        b.stage >= 2 && b.alternateModule && (b.penetrationStacks ?? 0) + ' DEF ignore stacks',
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      return when(
+        b.stage && b.traitActive && (b.alternateModule ? 'condition.groundEnemy' : 'condition.aerialTarget'),
+        b.stage >= 2 && b.alternateModule && say('condition.defIgnoreStacks', { count: b.penetrationStacks ?? 0 }),
+      );
     case 'skadi':
-      return b.stage && b.traitActive ? (b.alternateModule ? 'Target blocked' : 'After revival') : '';
+      return when(b.stage && b.traitActive && (b.alternateModule ? 'condition.targetBlocked' : 'condition.afterRevival'));
     case 'phatom':
-      return b.stage && b.alternateModule && b.traitActive ? 'No adjacent allies · clone undeployed' : '';
+      return when(b.stage && b.alternateModule && b.traitActive && 'condition.phantomAlone');
     case 'rfrost':
     case 'robin':
     case 'doroth':
     case 'wulfen':
-      return [
-        b.stage && b.lastStand ? 'Enhanced trap' : '',
-        b.operator === 'rfrost' &&
-          b.skill === 2 &&
-          (b.trapInRange ? 'Target within attack range' : 'Target outside attack range'),
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      return when(
+        b.stage && b.lastStand && 'condition.enhancedTrap',
+        b.operator === 'rfrost' && b.skill === 2 && (b.trapInRange ? 'condition.trapInRange' : 'condition.trapOutOfRange'),
+      );
     default:
-      return '';
+      return [];
   }
 }
-
 export type DamageType = 'Physical' | 'Arts' | 'True' | 'Elemental';
 function resist(amount: number, resistance: number) {
   return amount * Math.max(0.05, 1 - resistance / 100);
@@ -461,8 +453,8 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     parts[custom.type] = boundedCount(custom.hits, 100) * mitigate(base * Math.min(10000, custom.percent) / 100, custom.type, t);
     const cadence = custom.interval && Number.isFinite(custom.interval) && custom.interval > 0
       ? Math.max(0.1, Math.min(1200, custom.interval)) : null;
-    source = { parts, cadence, strikes: boundedCount(custom.hits, 100), injury: 0, name: selected!.name, unit: cadence ? 'attack' : 'cast',
-      note: 'Custom estimate using the build’s base ATK and the entered damage values.' };
+    source = { parts, cadence, strikes: boundedCount(custom.hits, 100), injury: 0, name: named(selected!.name), unit: cadence ? 'attack' : 'cast',
+      note: [say('note.custom')] };
   }
   if (archiveAction) {
     const branch = p.subclass ?? p.branch;
@@ -488,27 +480,27 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
         : archiveAction.kind === 'tick' ? skill.period : interval,
       strikes: (repeats + (skill.followup_hits ?? 0)) * bombs,
       unit: archiveAction.kind,
-      name: selected!.name,
+      name: named(selected!.name),
       injury: 0,
-      note: [
-        archiveAction.splashScale && 'Nearby enemies take half the primary attack’s raw damage. Uses defenses before the RES debuff.',
-        archiveAction.cluster && 'Assumes enemies are grouped within every blast.',
-        p.id === 'mlynr' && 'Full trait stacks at activation, before kills. Kazimierz follow-up damage is separate.',
-        p.id === 'amiya' && b.skill === 2 && 'All projectiles hit one enemy.',
-        branch === 'Lord' && !archiveAction.melee && 'Assumes ranged attacks.',
-        branch === 'Spreadshooter' && 'Assumes enemies outside the boosted row.',
-      ].filter(Boolean).join(' '),
+      note: ([
+        archiveAction.splashScale && 'note.archive.splash',
+        archiveAction.cluster && 'note.archive.cluster',
+        p.id === 'mlynr' && 'note.archive.mlynr',
+        p.id === 'amiya' && b.skill === 2 && 'note.archive.amiya',
+        branch === 'Lord' && !archiveAction.melee && 'note.archive.lord',
+        branch === 'Spreadshooter' && 'note.archive.spreadshooter',
+      ] as const).filter((key): key is Exclude<typeof key, false | 0 | undefined> => !!key).map(key => say(key)),
     };
   }
   if (summon && b.plotSummon) {
     source = {
       parts: { Physical: 0, Arts: summon.damage / summon.ticks, True: 0, Elemental: 0 },
       injury: summon.injury / summon.ticks,
-      name: 'Blood’s Whisper tick',
+      name: say('source.bloodsWhisperTick'),
       cadence: skill.interval_damage,
       unit: 'tick',
       strikes: 1,
-      note: 'Tick rate only during the summon’s active damage window. Redeployment and lure travel are excluded.',
+      note: [say('note.summon.window')],
     };
     splash = 0;
   }
@@ -538,15 +530,12 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     parts[type] = mitigate(actorAtk * (skill.atk_scale ?? 1), type, t);
     source = {
       parts,
-      name: token.name + (oneUse ? ' activation' : usesOwner ? ' aura' : ' attack'),
+      name: say(oneUse ? 'source.tokenActivation' : usesOwner ? 'source.tokenAura' : 'source.tokenAttack', { name: token.name }),
       injury: 0,
       cadence: oneUse ? null : usesOwner ? skill.interval : tokenInterval,
       strikes: 1,
       unit: oneUse ? (p.id === 'otter' ? 'detonation' : 'activation') : usesOwner ? 'tick' : 'attack',
-      note:
-        'One summon. ' +
-        (usesOwner ? 'Scales from the owner’s ATK.' : 'Uses the summon’s own level-scaled ATK.') +
-        ' Skill active.',
+      note: [say('note.token.one'), say(usesOwner ? 'note.token.owner' : 'note.token.own'), say('note.token.active')],
     };
   }
   if (source) {
@@ -589,11 +578,11 @@ export function calculate(build: Build, t: Target, priorBursts = 0) {
     effects: available && !archiveAction && !custom ? additionalEffects(p.id, b.skill, atk, skill, first, mod?.trait ?? {}, t) : [],
     interval: cadence,
     attackInterval: interval,
-    source: !available ? selected!.name : healingOnly
-      ? (healing.direct ? 'Direct healing' : healing.cast ? 'Instant group heal' : 'Regeneration aura')
-      : source?.name ?? (b.skill ? 'Skill attacks' : defaultSource(b)),
+    source: !available ? named(selected!.name) : healingOnly
+      ? say(healing.direct ? 'source.directHealing' : healing.cast ? 'source.groupHeal' : 'source.regenerationAura')
+      : source?.name ?? (b.skill ? say('source.skillAttacks') : defaultSource(b)),
     damageUnit: source?.unit ?? 'attack',
-    note: source?.note ?? '',
+    note: source?.note ?? [],
     element: elements[p.id],
     components,
     damage,

@@ -8,7 +8,8 @@ const titles = (song: VersionedSong) => [song.title, song.altTitle].filter((titl
     ? 'Operation Fake Waves' : title.replace(instrumentalSuffix, '')));
 
 /** Only pair opposite versions with an exact title and album match; never guess across releases. */
-export function findSongVersion<T extends VersionedSong>(current: VersionedSong, songs: readonly T[]): { song: T; label: string; fromStart: boolean } | null {
+/** `to` is the version the switch plays; the page words it. */
+export function findSongVersion<T extends VersionedSong>(current: VersionedSong, songs: readonly T[]): { song: T; to: 'vocal' | 'instrumental'; fromStart: boolean } | null {
   const instrumental = isInstrumentalVersion(current);
   const names = titles(current);
   const matches = songs.filter(song => song.id !== current.id && isInstrumentalVersion(song) !== instrumental
@@ -18,6 +19,5 @@ export function findSongVersion<T extends VersionedSong>(current: VersionedSong,
   const song = matches[0];
   const speedEdits = ['d3jylNWjb3k', 'msr:880374', 'lR7kZ2xwofI', 'msr:125012'];
   const fromStart = speedEdits.includes(current.id) && speedEdits.includes(song.id);
-  const label = instrumental ? 'Play vocal version' : 'Play instrumental version';
-  return { song, label: fromStart ? label + ' from start' : label, fromStart };
+  return { song, to: instrumental ? 'vocal' : 'instrumental', fromStart };
 }

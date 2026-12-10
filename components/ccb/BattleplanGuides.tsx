@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { VideoCard } from '@/components/community/StreamCards';
 import { buildYouTubeSearchUrl, type BattleplanVideoKind, type BattleplanVideoMatch } from '@/lib/ccb/videos';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { CCB_TEXT } from './strings';
 import styles from './BattleplanGuides.module.css';
 
 type FilterKind = 'all' | BattleplanVideoKind;
@@ -12,6 +14,7 @@ export default function BattleplanGuides({
   seasonNumber,
   seasonName,
   mapName,
+  displayMapName,
   stageCode,
   isMainMap,
   otherMapNames,
@@ -22,11 +25,13 @@ export default function BattleplanGuides({
   seasonNumber: number;
   seasonName: string;
   mapName: string;
+  displayMapName?: string;
   stageCode?: string;
   isMainMap?: boolean;
   otherMapNames?: readonly string[];
   otherStageCodes?: readonly string[];
 }) {
+  const t = useSiteText(CCB_TEXT);
   const [videos, setVideos] = useState<BattleplanVideoMatch[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready'>('loading');
   const [filter, setFilter] = useState<FilterKind>('all');
@@ -77,26 +82,27 @@ export default function BattleplanGuides({
     () => buildYouTubeSearchUrl({ mode, seasonNumber, seasonName, mapName, stageCode }),
     [mode, seasonNumber, seasonName, mapName, stageCode],
   );
+  const stageLabel = `${stageCode ? `${stageCode} ` : ''}${displayMapName ?? mapName}`;
 
   return (
-    <section id="ccb-guides" className={`panel ${styles.section}`} aria-label="Guides and clears">
+    <section id="ccb-guides" className={`panel ${styles.section}`} aria-label={t('guides.sectionLabel')}>
       <div className={styles.head}>
-        <h2 className="section-title">Guides &amp; Clears</h2>
+        <h2 className="section-title">{t('guides.title')}</h2>
         <div className={styles.controls}>
           {videos.length > 0 && (
             <SegmentedControl<FilterKind>
-              label="Filter guides and clears"
+              label={t('guides.filterLabel')}
               value={filter}
               onChange={setFilter}
               options={[
-                { value: 'all', label: `All (${videos.length})` },
-                { value: 'guides', label: `Guides (${guideCount})` },
-                { value: 'clears', label: `Clears (${clearCount})` },
+                { value: 'all', label: t('guides.filterAll', { count: videos.length }) },
+                { value: 'guides', label: t('guides.filterGuides', { count: guideCount }) },
+                { value: 'clears', label: t('guides.filterClears', { count: clearCount }) },
               ]}
             />
           )}
           <a className="ghost btn-sm" href={searchUrl} target="_blank" rel="noreferrer">
-            Search YouTube ↗
+            {t('guides.searchYoutube')}
           </a>
         </div>
       </div>
@@ -110,10 +116,12 @@ export default function BattleplanGuides({
       ) : (
         <p className={styles.empty}>
           {status === 'loading'
-            ? 'Loading creator guides and clears…'
-            : filter !== 'all' && videos.length > 0
-              ? `No ${filter} matched for ${stageCode ? `${stageCode} ` : ''}${mapName} yet. Switch to All or search YouTube directly.`
-              : `No indexed creator videos matched ${stageCode ? `${stageCode} ` : ''}${mapName} yet. Use Search YouTube above to browse clears and guides.`}
+            ? t('guides.loading')
+            : filter === 'guides' && videos.length > 0
+              ? t('guides.emptyFilteredGuides', { stage: stageLabel })
+              : filter === 'clears' && videos.length > 0
+                ? t('guides.emptyFilteredClears', { stage: stageLabel })
+                : t('guides.emptyAll', { stage: stageLabel })}
         </p>
       )}
     </section>

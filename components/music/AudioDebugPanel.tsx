@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { audioLog } from '@/lib/music/audioElement';
 import type { EngineKind } from '@/lib/music/playbackEngine';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 /** localStorage key that keeps the panel on across visits once ?audio-debug=1 was visited. */
 export const AUDIO_DEBUG_KEY = 'arkpediaAudioDebug';
@@ -53,6 +55,7 @@ export default function AudioDebugPanel({ engineKind, isPlaying, buffering, engi
   buffering: boolean;
   engineState: () => Record<string, string | number | boolean> | null;
 }) {
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const router = useRouter();
   const [on, setOn] = useState(false);
   const [, setTick] = useState(0);
@@ -98,19 +101,19 @@ export default function AudioDebugPanel({ engineKind, isPlaying, buffering, engi
   };
 
   return (
-    <aside className="audio-debug-panel" aria-label="Audio debug" data-audio-debug>
+    <aside className="audio-debug-panel" aria-label={text('debug.title')} data-audio-debug>
       <div className="audio-debug-head">
-        <strong>Audio debug</strong>
-        <button type="button" className="ghost btn-sm" onClick={hide}>Hide</button>
+        <strong>{text('debug.title')}</strong>
+        <button type="button" className="ghost btn-sm" onClick={hide}>{text('debug.hide')}</button>
       </div>
       <dl>
         {rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
       </dl>
-      <ol className="audio-debug-events" aria-label="Last media events, newest first">
+      <ol className="audio-debug-events" aria-label={text('debug.events')}>
         {events.map((entry, index) => (
           <li key={`${entry.at}-${index}`}>{clockTime(entry.at)} {entry.text}</li>
         ))}
-        {!events.length && <li>No events yet.</li>}
+        {!events.length && <li>{text('debug.none')}</li>}
       </ol>
     </aside>
   );

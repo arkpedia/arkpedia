@@ -1,7 +1,8 @@
 import ReorderHandle from '@/components/ui/ReorderHandle';
 import { useListReorder } from '@/components/ui/useListReorder';
 import { useEffect, useState } from 'react';
-import { FARMING_STRINGS } from '@/lib/planner/farmingStrings';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { usePlannerText } from './usePlannerText';
 import { PlannerStateLabel } from "./PromotionIcon";
 import Image from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
@@ -76,6 +77,7 @@ function Row({
   included: boolean;
   onInclude: (included: boolean) => void;
 }) {
+  const { t } = usePlannerText();
   const rarity = view.op.rarity || 1;
   const pct = Math.round(view.covered * 100);
   const dropSide = drag.dropSide(index);
@@ -85,7 +87,7 @@ function Row({
       onDragEnd={drag.cancel}
       className={`plan-row reorder-row${drag.dragPos === index ? ' dragging' : ''}${dropSide ? ` drop-${dropSide}` : ''}${open ? ' open' : ''}${included ? '' : ' is-excluded'}`}>
       <div className="plan-row-controls">
-        <label className="check plan-row-check"><input type="checkbox" checked={included} onChange={event => onInclude(event.target.checked)} /><span className="visually-hidden">Include {view.name} in material totals</span></label>
+        <label className="check plan-row-check"><input type="checkbox" checked={included} onChange={event => onInclude(event.target.checked)} /><span className="visually-hidden">{t('plan.include', { name: view.name })}</span></label>
       </div>
       <span className="plan-face">
         <Image src={getOperatorIconPath(view.op)} alt="" width={46} height={46} />
@@ -98,10 +100,10 @@ function Row({
         <b title={view.name}>{view.name}</b>
         <i>
           {!view.toLabel
-            ? 'no goals set'
+            ? t('plan.noGoals')
             : view.pending
-              ? 'counting...'
-              : `${view.goals} ${view.goals === 1 ? 'goal' : 'goals'}`}
+              ? t('plan.counting')
+              : t('plan.goals', { count: view.goals })}
         </i>
       </span>
 
@@ -110,11 +112,11 @@ function Row({
         {view.toLabel ? (
           <>
             <em aria-hidden="true">&rarr;</em>
-            <span className="visually-hidden">to</span>
+            <span className="visually-hidden">{t('plan.to')}</span>
             <span className="to"><PlannerStateLabel label={view.toLabel} /></span>
           </>
         ) : (
-          <span className="unset">&mdash; nothing targeted yet</span>
+          <span className="unset">{t('plan.nothingTargeted')}</span>
         )}
       </span>
 
@@ -131,18 +133,18 @@ function Row({
             stopping you. Amber only for the second. */}
         <span className={`note${view.blocked > 0 && !view.pending ? ' blocked' : ''}`}>
           {!view.toLabel
-            ? 'Set a target to price it'
+            ? t('plan.setTarget')
             : view.pending
-              ? 'Working out what it costs...'
+              ? t('plan.working')
               : view.blocked > 0
-                ? `Blocked on ${view.blocked} ${view.blocked === 1 ? 'material' : 'materials'}`
+                ? t('plan.blocked', { count: view.blocked })
                 : view.next
-                  ? `Next: ${view.next}`
-                  : 'Everything targeted is done'}
+                  ? t('plan.next', { goal: view.next })
+                  : t('plan.done')}
         </span>
         {/* Only once nothing is short: the date the events finish covering the bill. */}
         {view.readyBy && view.blocked === 0 && !view.pending && (
-          <span className="plan-ready-by" title={FARMING_STRINGS.operatorReadyTitle(view.readyBy)}>{FARMING_STRINGS.operatorReady(view.readyBy)}</span>
+          <span className="plan-ready-by" title={t('farming.operatorReadyTitle', { date: view.readyBy })}>{t('farming.operatorReady', { date: view.readyBy })}</span>
         )}
       </span>
 
@@ -155,17 +157,17 @@ function Row({
             type="button"
             className="primary btn-sm"
             disabled={view.pending}
-            title={view.pending ? 'Working out what it costs...' : `What it takes to build ${view.name}`}
+            title={view.pending ? t('plan.working') : t('plan.buildTitle', { name: view.name })}
             onClick={onBuild}
           >
-            Build
+            {t('plan.build')}
           </button>
         )}
         <button type="button" className="ghost" aria-expanded={open} onClick={onEdit}>
-          {open ? 'Close' : 'Edit'}
+          {t(open ? 'plan.close' : 'plan.edit')}
         </button>
         {onRemove && (
-          <XButton label={`Drop ${view.name} from the plan`} title={`Drop ${view.name} from the plan`} onClick={onRemove} />
+          <XButton label={t('plan.drop', { name: view.name })} title={t('plan.drop', { name: view.name })} onClick={onRemove} />
         )}
         {reorder}
       </span>
@@ -223,6 +225,7 @@ export function PlanRows({
    * The reserve stays, because opening and closing an operator's editor still
    * changes this panel's height.
    */
+  const { t } = usePlannerText();
   const floor = useHeightFloor(planned.length);
 
   const [chosen, setPicked] = useState<string | null>(null);
@@ -255,15 +258,15 @@ export function PlanRows({
     setPicked(null);
     if (from === to || from < 0 || to < 0 || to >= planned.length) return;
     drag.move(from, to);
-    setAnnouncement(`Moved ${planned[from].name} to position ${to + 1}.`);
+    setAnnouncement(t('plan.moved', { name: planned[from].name, position: to + 1 }));
   }
 
   function reorderHandle(name: string, index: number) {
     if (planned.length < 2) return null;
-    const label = picked && picked !== name ? `Move ${picked} to position ${index + 1}` : `Reorder ${name}`;
+    const label = picked && picked !== name ? t('plan.moveTo', { name: picked, position: index + 1 }) : t('plan.reorder', { name });
     return <ReorderHandle className="plan-grip" aria-label={label}
       aria-pressed={drag.dragPos === index || picked === name} aria-describedby="plan-reorder-help"
-      title={`${label} · Drag or choose a position`}
+      title={t('plan.handleTitle', { label })}
       onPointerDown={event => drag.startPointer(event, index, name)}
       onClick={event => {
         if (event.detail && drag.draggedHandle.current) return;
@@ -281,13 +284,13 @@ export function PlanRows({
             and hides it where the count wraps under the title (planner.css). */}
         <span className="plan-panel-lead">
           <span className="label-pair">
-            <span className="label-tag plan-panel-tag">Who you are building</span>
-            <h2 className="section-title">Your plan</h2>
+            <span className="label-tag plan-panel-tag">{t('plan.tag')}</span>
+            <h2 className="section-title">{t('plan.title')}</h2>
           </span>
           {/* Derived from the rows beneath it, which is now all this panel holds. */}
           <span className="hint plan-hint">
             <span className="plan-sep" aria-hidden="true">&middot;</span>
-            {picked ? `Choose a position for ${picked}` : `${planned.length} ${planned.length === 1 ? 'operator' : 'operators'} with goals`}
+            {picked ? t('plan.choosePosition', { name: picked }) : t('plan.count', { count: planned.length })}
           </span>
         </span>
         <span className="plan-panel-acts plan-panel-acts-fill">{clearControl}
@@ -298,24 +301,22 @@ export function PlanRows({
               a decision you make for the four you are building, and it offers
               the operators you have already recorded. */}
           <button type="button" className="ghost btn-sm" onClick={onRoster}>
-            Your roster
+            {t('plan.roster')}
           </button>
           <button type="button" className="primary btn-sm" onClick={onAddGoal}>
-            + Add a goal
+            {t('plan.addGoal')}
           </button>
         </span>
       </div>
 
       <div className="plan-panel-body" ref={floor.ref}>
-        <span className="visually-hidden" id="plan-reorder-help">Drag to reorder, use the up and down arrow keys, or select two handles to move an operator.</span>
+        <span className="visually-hidden" id="plan-reorder-help">{t('plan.reorderHelp')}</span>
         <span className="visually-hidden" role="status">
-          {picked ? `Select a handle to place ${picked}, or select the same handle to cancel.` : announcement}
+          {picked ? t('plan.placeHelp', { name: picked }) : announcement}
         </span>
         {planned.length === 0 ? (
           <p className="hint plan-hint">
-            Nothing here yet. Open <b>Your roster</b> and press whoever you own to say how
-            far along they are &mdash; then <b>+ Add a goal</b> for the ones you are
-            building, and everything else on this page fills in from that.
+            {withSlots(t('plan.empty', { roster: slot('roster'), addGoal: slot('addGoal') }), { roster: <b>{t('plan.roster')}</b>, addGoal: <b>{t('plan.addGoal')}</b> })}
           </p>
         ) : (
           <div className="plan-rows" data-reorder-list ref={drag.list}>
@@ -329,8 +330,7 @@ export function PlanRows({
 
         {rosterCount === 0 && planned.length > 0 && (
           <p className="hint plan-hint">
-            Nothing is recorded in your roster yet, so every plan here starts from E0 Lv1.
-            Press <b>Edit</b> on a row and set where they actually are.
+            {withSlots(t('plan.noRoster', { edit: slot('edit') }), { edit: <b>{t('plan.edit')}</b> })}
           </p>
         )}
         {drag.feedback}

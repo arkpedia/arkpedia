@@ -15,6 +15,8 @@ import { useQueryState } from '@/lib/hooks/useQueryState';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import { buildSynergyGroups, type SynergyGroup } from '@/lib/techniques/buildSynergyGroups';
 import { SYNERGY_BUFFS, synergyBuffs, type SynergyBuff } from '@/lib/techniques/synergyBuffs';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useTechniqueText } from '@/components/techniques/useTechniqueText';
 
 interface Props {
   groups: SynergyGroup[];
@@ -35,6 +37,9 @@ function giverBuffs(group: SynergyGroup): Map<string, Set<SynergyBuff>> {
 }
 
 export default function SynergiesPage({ groups, emblems }: Props) {
+  const officialNames = useOfficialRecordNames();
+  const words = useTechniqueText();
+  const { t } = words;
   const [search, setSearch] = useQueryState('q');
   const [typeRaw, setType] = useQueryState('type', 'all');
   const [buffRaw, setBuff] = useQueryState('buff', 'all');
@@ -64,8 +69,8 @@ export default function SynergiesPage({ groups, emblems }: Props) {
 
   const hold = useSwitchHold('synergies');
   const activeFilters: ActiveFilter[] = [
-    ...(type !== 'all' ? [{ key: 'type', label: type === 'class' ? 'Classes' : 'Factions', remove: () => setType('all') }] : []),
-    ...(buff !== 'all' ? [{ key: 'buff', label: buff, remove: () => setBuff('all') }] : []),
+    ...(type !== 'all' ? [{ key: 'type', label: t(type === 'class' ? 'synergies.classes' : 'synergies.factions'), remove: () => setType('all') }] : []),
+    ...(buff !== 'all' ? [{ key: 'buff', label: words.buff(buff), remove: () => setBuff('all') }] : []),
   ];
   function resetSheet() {
     for (const filter of activeFilters) filter.remove();
@@ -80,30 +85,27 @@ export default function SynergiesPage({ groups, emblems }: Props) {
 
   return (
     <>
-      <PageMeta title="Synergies" description="Arknights operator synergies: which skills, talents and modules work together, grouped by effect." path="/synergies" />
+      <PageMeta title={t('synergies.title')} description={t('synergies.description')} path="/synergies" />
       <PageHeader stickyActions
-        eyebrow="Rhodes Island // Faction and class buffs"
-        title="Synergies"
-        sub={<>
-          {factions} factions and {groups.length - factions} classes that an operator&apos;s skill, talent or module buffs. Pick
-          one to see who grants what, and who it reaches.
-        </>}
+        eyebrow={t('synergies.eyebrow')}
+        title={t('synergies.heading')}
+        sub={<>{t('synergies.sub', { factions, classes: groups.length - factions })}</>}
         actions={<div className="roster-controls technique-controls">
-          <SearchInput className="roster-search" label="Search synergies or operators" name="synergy-search"
-            placeholder="Faction, class or operator…" value={search} onChange={setSearch} />
+          <SearchInput className="roster-search" label={t('synergies.search')} name="synergy-search"
+            placeholder={t('synergies.searchPlaceholder')} value={search} onChange={setSearch} />
           <FilterSheet controlsClassName="roster-controls technique-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
             <div className="roster-filter-row">
-              <SegmentedControl label="Show" value={type}
-                options={[{ value: 'all', label: 'All' }, { value: 'faction', label: 'Factions' }, { value: 'class', label: 'Classes' }]}
+              <SegmentedControl label={t('synergies.show')} value={type}
+                options={[{ value: 'all', label: t('synergies.all') }, { value: 'faction', label: t('synergies.factions') }, { value: 'class', label: t('synergies.classes') }]}
                 onChange={setType} />
               <span className="toolbar-spacer" aria-hidden="true" />
-              <button type="button" className={`ghost ${INLINE_RESET}`} onClick={resetFilters}>Reset</button>
+              <button type="button" className={`ghost ${INLINE_RESET}`} onClick={resetFilters}>{t('synergies.reset')}</button>
             </div>
             {/* Pick-one chips, as on /operators: pressing the lit one clears it. */}
-            <div className="roster-button-group technique-chip-row" role="group" aria-label="Buff">
+            <div className="roster-button-group technique-chip-row" role="group" aria-label={t('synergies.buff')}>
               {buffs.map((b) => (
                 <button type="button" key={b} className="filter-chip" aria-pressed={buff === b} onClick={() => setBuff(buff === b ? 'all' : b)}>
-                  {b}
+                  {words.buff(b)}
                 </button>
               ))}
             </div>
@@ -115,14 +117,14 @@ export default function SynergiesPage({ groups, emblems }: Props) {
         <div ref={hold.ref} style={hold.style}>
           {views.length === 0 ? (
             <div className="waiting-box">
-              <h2>No synergy matches</h2>
-              <p className="hint">Try another search, or reset the filters.</p>
+              <h2>{t('synergies.none')}</h2>
+              <p className="hint">{t('synergies.noneHint')}</p>
             </div>
           ) : (
             <>
               <p className="hint technique-tally">
-                {views.length === groups.length ? `All ${groups.length} synergies` : `${views.length} of ${groups.length} synergies`}
-                {buff !== 'all' && <> · granting {buff}</>}
+                {views.length === groups.length ? t('synergies.allCount', { count: groups.length }) : t('synergies.some', { shown: views.length, count: groups.length })}
+                {buff !== 'all' && t('synergies.granting', { buff: words.buff(buff) })}
               </p>
               <ul className="directory-grid">
                 {views.slice(0, visible).map(({ group, givers, tags, members }) => (
@@ -131,19 +133,19 @@ export default function SynergiesPage({ groups, emblems }: Props) {
                       <span className="synergy-card-head">
                         <SynergyEmblem group={group} emblem={emblems[group.name] ?? null} size={40} />
                         <span className="synergy-card-title">
-                          <span className="technique-card-eyebrow">{group.type === 'class' ? 'Class' : 'Faction'}</span>
+                          <span className="technique-card-eyebrow">{t(group.type === 'class' ? 'synergies.class' : 'synergies.faction')}</span>
                           <span className="entity-title entity-title-sm entity-title-name">{group.name}</span>
                         </span>
                       </span>
                       <span className="synergy-buffs">
-                        {tags.map((t) => <span key={t} className="synergy-buff">{t}</span>)}
+                        {tags.map((tag) => <span key={tag} className="synergy-buff">{words.buff(tag)}</span>)}
                       </span>
                       <span className="technique-card-definition">
-                        Granted by {givers.map((e) => e.operatorName).join(', ')}
+                        {t('synergies.grantedBy', { names: givers.map((e) => officialNames.operatorName(e.operatorName)).join(', ') })}
                       </span>
                       <OperatorFaces faces={givers} max={7} />
                       <span className="synergy-card-reach">
-                        {members > 0 ? `Reaches ${members} more ${group.type === 'class' ? group.name : 'member'}${members === 1 ? '' : 's'}` : 'Every member grants one'}
+                        {members > 0 ? t(group.type === 'class' ? 'synergies.reachClass' : 'synergies.reachFaction', { count: members, name: group.name }) : t('synergies.everyMember')}
                       </span>
                     </button>
                   </li>
