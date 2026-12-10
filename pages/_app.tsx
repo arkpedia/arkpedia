@@ -88,6 +88,7 @@ import AccountActions from '@/components/account/AccountActions';
 import EventEntranceProvider from '@/components/events/EventEntranceProvider';
 import SharingProvider from '@/lib/community/SharingProvider';
 import MusicPlayer from '@/components/music/MusicPlayer';
+import PageContent from '@/components/layout/PageContent';
 import RoamingChibiProvider from '@/components/operators/RoamingChibiProvider';
 import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
@@ -224,9 +225,9 @@ function SiteApp({ Component, pageProps }: AppProps) {
           Pages that set nothing get undefined and the bar they always had. */}
       {!hideSiteChrome && <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />}
       {!hideSiteChrome && <ReplayDownloadBar />}
-      <div id="page-content" tabIndex={-1} style={{ outline: 'none' }}>
+      <PageContent siteChrome={!hideSiteChrome}>
         <Component key={cloudRestoreVersion} {...pageProps} />
-      </div>
+      </PageContent>
       {!hideSiteChrome && <MusicPlayer />}
       {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice pathname={router.pathname} />}
       {!hideSiteChrome && !isDashboardRoute && introPreviewEnabled && <IntroInvitation pathname={router.pathname} />}
