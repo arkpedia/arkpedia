@@ -88,7 +88,10 @@
 .track { display: grid; margin: 0; padding: 0; list-style: none; }
 .track li { position: relative; display: grid; align-content: start; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
 .track li + li::before { content: ""; position: absolute; top: 13px; inset-inline-end: calc(50% + 18px); width: calc(100% - 36px); height: 2px; background: var(--line); }
-.track li[data-state="done"] + li::before { background: color-mix(in srgb, var(--cat-green) 60%, var(--line)); }
+/* The green length past a done step is its own layer over the grey one, so it can draw
+   in when the step is newly done (StepTrack, data-admin-step-draw in motion.css). */
+.track li[data-state="done"] + li::after { content: ""; position: absolute; top: 13px; inset-inline-end: calc(50% + 18px); width: calc(100% - 36px); height: 2px; background: color-mix(in srgb, var(--cat-green) 60%, var(--line)); transform-origin: left center; }
+.track li[data-state="done"] + li:dir(rtl)::after { transform-origin: right center; }
 .trackMark { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--panel-2); font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-faint); }
 .trackMark svg { width: 16px; height: 16px; }
 .trackLabel { max-width: 100%; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; overflow-wrap: anywhere; color: var(--text-dim); }

@@ -650,12 +650,22 @@
   [data-admin-pick] { transition: outline-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
   [data-admin-entry] { transition: border-color var(--dur-2) var(--ease); }
   [data-admin-tip]::after { transition: opacity var(--dur-1) var(--ease); }
+  /* A step newly done (AdminKit StepTrack): its mark turns green, the tick lands at once
+     (no delay: the number has already gone, so a wait would leave the mark empty), and the
+     line on to the next step draws in green over the grey one, all on --dur-2. Only a
+     change of the same record's steps plays it; opening another record snaps
+     (data-admin-step-snap, set for that one commit). */
+  [data-admin-step-mark] { transition: border-color var(--dur-2) var(--ease), background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
+  [data-admin-step-snap] [data-admin-step-mark] { transition: none; }
+  [data-admin-step-land] [data-admin-check] { transform-box: fill-box; transform-origin: center; animation: admin-check-in var(--dur-2) var(--ease) backwards; }
+  [data-admin-step-draw]::after { animation: admin-step-draw var(--dur-2) var(--ease) backwards; }
   @keyframes admin-fade-in { from { opacity: 0; } }
   @keyframes admin-drawer-in { from { opacity: 0; transform: translateX(-24px); } }
   @keyframes admin-toast-in { from { opacity: 0; transform: translateY(-10px); } }
   @keyframes admin-popover-in { from { opacity: 0; transform: translateY(-4px); } }
   @keyframes admin-dot-in { from { transform: scale(0); } }
   @keyframes admin-check-in { from { opacity: 0; transform: scale(0.3); } }
+  @keyframes admin-step-draw { from { transform: scaleX(0); } }
   @keyframes admin-skeleton-pulse { 50% { opacity: 0.55; } }
   @keyframes admin-saved-wash { 30% { opacity: 1; } }
 

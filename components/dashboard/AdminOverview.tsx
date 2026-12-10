@@ -349,7 +349,7 @@ export default function AdminOverview({ active, sample = false, releases, campai
           <h2 className="section-title">{TEXT.next.heading}</h2>
           {standing && <strong className={styles.standing} data-kind={standing.kind}>{TEXT.next.step[standing.step]}</strong>}
         </div>
-        <StepTrack label={TEXT.next.track} steps={steps} />
+        <StepTrack label={TEXT.next.track} steps={steps} subject="release" />
         {queue.state === 'loading' ? <Skeleton height={40} />
           : standing ? <div className={styles.cardBody}>
             {subject && <p className={styles.cardTitle}>{subject}</p>}

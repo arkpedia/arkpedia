@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { replayMotion } from '@/lib/ui/replayMotion';
 import type { AdminImpact } from './adminViews';
 import styles from './AdminKit.module.css';
 
@@ -93,12 +94,44 @@ export interface TrackStep {
 const TRACK_STATE: Record<TrackStep['state'], string> = { done: ', done', current: ', current step', waiting: ', on hold', failed: ', failed', todo: '' };
 const TRACK_HERE: ReadonlySet<TrackStep['state']> = new Set(['current', 'waiting', 'failed']);
 
-/** The steps something moves through, on one line, with where it stands marked. */
-export function StepTrack({ label, steps }: { label: string; steps: readonly TrackStep[] }) {
-  return <ol className={styles.track} aria-label={label} style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+/** The steps something moves through, on one line, with where it stands marked.
+ *
+ *  `subject` names whose steps these are (a campaign's id, a page's path). When a step of
+ *  the same subject is newly done, the line to the next step draws in green and the tick
+ *  lands (styles/core/motion.css, data-admin-step-*); opening another subject replays
+ *  nothing, since that is a different record, not progress. Required, so no call site can
+ *  leave it out and have a switch between records read as an advance. */
+export function StepTrack({ label, steps, subject }: { label: string; steps: readonly TrackStep[]; subject: string | number }) {
+  const list = useRef<HTMLOListElement>(null);
+  const seen = useRef<{ subject: string | number; states: readonly TrackStep['state'][] } | null>(null);
+  const states = steps.map(step => step.state);
+  const key = states.join(' ');
+  useLayoutEffect(() => {
+    const before = seen.current;
+    seen.current = { subject, states };
+    if (before && before.subject !== subject && list.current) {
+      // Another record: its marks take their colours without the crossfade. The new colours
+      // are computed here, before paint, with transitions off, then transitions come back.
+      const ol = list.current;
+      ol.setAttribute('data-admin-step-snap', '');
+      void ol.offsetWidth;
+      requestAnimationFrame(() => ol.removeAttribute('data-admin-step-snap'));
+    }
+    if (!before || before.subject !== subject || before.states.length !== states.length) return;
+    const items = list.current?.children;
+    if (!items) return;
+    states.forEach((state, index) => {
+      if (state !== 'done' || before.states[index] === 'done') return;
+      replayMotion(items[index], 'data-admin-step-land', { keyframes: 'admin-check-in' });
+      replayMotion(items[index + 1], 'data-admin-step-draw', { keyframes: 'admin-step-draw' });
+    });
+    // `key` is the states joined: the effect runs when one changes, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subject, key]);
+  return <ol ref={list} className={styles.track} aria-label={label} style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
     {steps.map((step, index) => <li key={step.label} data-state={step.state} aria-current={TRACK_HERE.has(step.state) ? 'step' : undefined}>
-      <span className={styles.trackMark} aria-hidden="true">{step.state === 'done'
-        ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>
+      <span className={styles.trackMark} data-admin-step-mark="" aria-hidden="true">{step.state === 'done'
+        ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" data-admin-check=""><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>
         : step.state === 'failed' ? '!' : index + 1}</span>
       <span className={styles.trackLabel}>{step.label}<span className="visually-hidden">{TRACK_STATE[step.state]}</span></span>
       {step.note && <span className={styles.trackNote}>{step.note}</span>}

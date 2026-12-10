@@ -270,7 +270,7 @@ function PollRow({
             <dd data-off={fact.off || undefined}>{fact.value}{fact.note && <span>{fact.note}</span>}</dd>
           </div>)}
         </dl>
-        {!archive && <StepTrack label={TEXT.track} steps={lifeSteps(draft, now)} />}
+        {!archive && <StepTrack label={TEXT.track} steps={lifeSteps(draft, now)} subject={draft.id} />}
       </div>
       <fieldset disabled={busy} className={styles.fields} onChange={() => { setMessage(''); setFailed(false); }}>
         <div className={styles.controls}>

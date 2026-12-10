@@ -437,7 +437,7 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
       {edit?.campaign && <span className={styles.formHeaderEnd}><IconAction edge label={source ? TEXT.restore : TEXT.remove} danger={!source}
         icon={source ? ADMIN_ICON.restore : ADMIN_ICON.remove} onClick={() => void save(true)} /></span>}
     </div>
-    <StepTrack label={TEXT.stands} steps={lifeSteps(selected ? statusGroup : undefined)} />
+    <StepTrack label={TEXT.stands} steps={lifeSteps(selected ? statusGroup : undefined)} subject={selected} />
     <section className={'panel ' + styles.block} aria-label={TEXT.where}>
       <h3 className="section-title">{TEXT.where}</h3>
       <fieldset className={styles.placements}><legend className="visually-hidden">{TEXT.placements}</legend>{SPONSOR_PLACEMENTS.map(placement => {
