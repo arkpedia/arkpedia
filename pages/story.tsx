@@ -15,6 +15,7 @@ import { useQueryState } from '@/lib/hooks/useQueryState';
 import type { StoryLink, StoryMap } from '@/lib/story/storyMap';
 import { storyChaptersForRelease, type StoryChapters } from '@/lib/story/storyChapters';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
+import { OfficialStoryTitlesProvider } from '@/lib/story/useOfficialStoryTitles';
 import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { slot, withSlots } from '@/components/pulls/withSlots';
@@ -62,7 +63,7 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
   const shown = opener.has(chapter) ? { link: entry ? { title: entry.title, url: entry.url, story: entry.id } : pictures.get(chapter)!.link,
     image: pictures.get(chapter)?.image ?? (entry?.image && entry.imageKind === 'art' ? { src: entry.image, ratio: 1 } : null) } : null;
   return (
-    <>
+    <OfficialStoryTitlesProvider>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/story" />
       <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')} actions={
           <button type="button" className="ghost btn-sm" onClick={() => setTransfer(true)}>{t('page.transfer')}</button>
@@ -103,7 +104,7 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
       </ImportDialog>}
       {shown && guide !== '1' && <ChapterDialog link={shown.link} image={shown.image} sections={chapters[chapter]} onClose={() => setChapter('')} />}
       {transfer && <StoryDataDialog onClose={() => setTransfer(false)} />}
-    </>
+    </OfficialStoryTitlesProvider>
   );
 }
 

@@ -4,6 +4,7 @@ import { chapterRows, readerLink, type Section } from '@/lib/story/storyChapters
 import type { StoryLink } from '@/lib/story/storyMap';
 import { useState } from 'react';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useStoryWords } from './useStoryWords';
 import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, writeStoryProgress } from '@/lib/story/storyProgress';
 
@@ -23,6 +24,8 @@ import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, wri
 export default function ChapterDialog({ link, image, sections, onClose }: { link: StoryLink & { url: string; story: string }; image: { src: string; ratio: number } | null; sections: Section[]; onClose: () => void }) {
   const progress = useStoryProgress();
   const officialNames = useOfficialRecordNames();
+  const officialStories = useOfficialStoryTitles();
+  const title = officialStories.group(link.story);
   const words = useStoryWords();
   const { t } = words;
   const { status, next } = chapterProgress(progress, link.story, sections);
@@ -33,6 +36,7 @@ export default function ChapterDialog({ link, image, sections, onClose }: { link
     catch { setNote(t('chapter.saveFailed')); }
   }
   const rows = chapterRows(sections);
+  const parts = new Map(sections.map(part => [part[0], part]));
   const stages = rows.filter((row) => row.before !== undefined || row.after !== undefined).length;
   const open = (index: number, label: string, kind: string) => (
     <span className={`story-chapter-part story-chapter-${kind}`}>
@@ -44,7 +48,7 @@ export default function ChapterDialog({ link, image, sections, onClose }: { link
     </span>
   );
   return (
-    <ImportDialog title={officialNames.eventName(link.title)} className="story-chapter-dialog" onClose={onClose}>
+    <ImportDialog title={title ?? officialNames.eventName(link.title)} titleLang={title ? officialStories.lang : undefined} className="story-chapter-dialog" onClose={onClose}>
       <div className="story-chapter-top">
         {image && <ContentImg className="story-chapter-art" src={image.src} alt="" style={{ aspectRatio: String(image.ratio) }} />}
         <div className="story-chapter-head">
@@ -71,12 +75,15 @@ export default function ChapterDialog({ link, image, sections, onClose }: { link
       </div>
       <ol className="story-chapter-rows">
         {rows.map((row) => {
-          const label = `${row.code ? `${row.code} ` : ''}${row.name}`;
+          const part = parts.get(row.read ?? row.before ?? row.after ?? -1);
+          const official = part ? officialStories.section(link.story, part[1], part[2]) : undefined;
+          const name = official ?? row.name;
+          const label = `${row.code ? `${row.code} ` : ''}${name}`;
           const done = [row.read, row.before, row.after].filter((index): index is number => index !== undefined).every(isRead);
           return (
             <li key={`${row.code}-${row.name}-${row.before ?? row.after ?? row.read}`} className={`story-chapter-row${done ? ' is-read' : ''}`}>
               {row.code ? <span className="story-chapter-code">{row.code}</span> : <span className="story-chapter-code is-empty" aria-hidden="true" />}
-              <span className="story-chapter-name">{row.name}</span>
+              <span className="story-chapter-name" lang={official ? officialStories.lang : 'en'}>{name}</span>
               <span className="story-chapter-buttons">
                 {row.read !== undefined && open(row.read, label, 'read')}
                 {row.before !== undefined && open(row.before, t('chapter.beforeLabel', { label }), 'before')}
