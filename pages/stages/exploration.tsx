@@ -9,7 +9,7 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getModeCardsOfKind } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 import { useStageText } from '@/components/stages/useStageText';
 
 /**
@@ -47,7 +47,7 @@ export default function ExplorationPage({ is, ra }: Props) {
 }
 
 function Mode({ kind, cards }: { kind: string; cards: StageModeCard[] }) {
-  const officialNames = useOfficialRecordNames();
+  const contentName = useOfficialContentNames();
   const words = useStageText();
   const { t } = words;
   if (!cards.length) return null;
@@ -66,7 +66,7 @@ function Mode({ kind, cards }: { kind: string; cards: StageModeCard[] }) {
         </span>
         <span className="explore-hero-text">
           <span className="explore-hero-kind">{latest.label || t('explore.current')}</span>
-          <span className="explore-hero-name">{officialNames.eventName(latest.name)}</span>
+          <span className="explore-hero-name" lang={contentName(latest.id, latest.name).lang}>{contentName(latest.id, latest.name).name}</span>
           <span className="explore-hero-meta">{t('count.stage', { count: latest.count })}</span>
         </span>
       </Link>
@@ -83,7 +83,7 @@ function Mode({ kind, cards }: { kind: string; cards: StageModeCard[] }) {
               </span>
               <span className="score-node-foot">
                 {card.label && <span className="score-node-code">{card.label}</span>}
-                <span className="score-node-name">{officialNames.eventName(card.name)}</span>
+                <span className="score-node-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
               </span>
               <span className="score-node-meta">{t('count.stage', { count: card.count })}</span>
             </Link>
