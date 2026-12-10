@@ -12,6 +12,7 @@ import {
   UPDATE_BODY_LENGTH, UPDATE_IMAGE_COUNT, UPDATE_IMAGE_LIMIT, UPDATE_TITLE_LENGTH,
   type UpdateContent, type UpdateDraft, type UpdateImage, type UpdateListItem,
 } from '@/lib/site-updates/types';
+import AnnouncementTranslations from './AnnouncementTranslations';
 import styles from './SiteUpdates.module.css';
 
 const TEXT = {
@@ -159,6 +160,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
   const [editing, setEditing] = useState(false);
   const [doing, setDoing] = useState<Busy>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const [landed, setLanded] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -434,6 +436,9 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
               <button className="primary btn-sm" type="submit" disabled={!complete || !dirty || busy || locked}>{doing === 'save' ? TEXT.saving : TEXT.save}</button>
               <button className="primary btn-sm" type="button" disabled={busy || !kept || locked} onClick={() => void publish()}>{doing === 'publish' ? TEXT.publishing : TEXT.publish}</button>
             </>} />
+          {locked && <div className={styles.row}>
+            <button className="ghost btn-sm" type="button" onClick={() => setTranslating(true)}>Translations</button>
+          </div>}
           <span className="visually-hidden" role="status">{message}</span>
         </form>
         <section className={'panel ' + styles.reader} aria-label={TEXT.readerRegion}>
@@ -463,6 +468,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
         </div>
         <div className={'panel ' + styles.emptyEditor}><Skeleton height={180} /></div>
       </div>}
+    {translating && saved && <AnnouncementTranslations update={saved} onClose={() => setTranslating(false)} />}
     {previewing && <ImportDialog title={content.title} onClose={() => setPreviewing(false)}>
       <SiteUpdateContent content={content} preview />
     </ImportDialog>}

@@ -30,6 +30,7 @@ import { operatorPageNames } from '@/lib/operators/operatorPagePaths';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { portraitStatus } from '@/lib/operators/operatorPortrait';
 import OperatorSearch from '@/components/operators/OperatorSearch';
+import FactionNames from '@/components/operators/FactionNames';
 import CommunityStats from '@/components/community/CommunityStats';
 import { operatorHref, isOperatorSection, OperatorSection } from '@/lib/operators/operatorHref';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
@@ -1239,7 +1240,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   <section className="op-section" aria-label={text('summons.title')}>
                     <details className={pageStyles.mechanics}>
                       <summary>{text('summons.title')}</summary>
-                      <OperatorSummons key={operator.name} summons={summons} />
+                      <OperatorSummons key={operator.name} summons={summons} recordText={recordText} />
                     </details>
                   </section>
                 )}
@@ -1452,8 +1453,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                             return (
                               <span key={vi} className="op-synergy-value">
                                 {/* White art: a mask in the line's ink, or white on white in the light theme. */}
-                                {iconPath && <OperatorGameIcon src={iconPath} label={v} size={28} />}
-                                <span>{v}</span>
+                                {iconPath && <OperatorGameIcon src={iconPath} label={entry.type === 'faction' ? official.factionName(v) : v} size={28} />}
+                                {entry.type === 'faction' ? <FactionNames names={[v]} /> : <span>{v}</span>}
                               </span>
                             );
                           })}
@@ -1493,7 +1494,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                         <div className="op-synergy-header">
                           <span className="op-synergy-value">
                             <span>
-                              {group.name} ({group.type})
+                              {group.type === 'faction' ? <FactionNames names={[group.name]} /> : group.name} ({group.type})
                             </span>
                           </span>
                         </div>
@@ -1555,17 +1556,17 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     <div className="op-sticky-meta op-sticky-meta-factions">
                       {operator.faction && (
                         <span>
-                          <b>{text('profile.mainFaction')}</b> {operator.faction}
+                          <b>{text('profile.mainFaction')}</b> <FactionNames names={[operator.faction]} />
                         </span>
                       )}
                       {operator.umbrellaFactions && operator.umbrellaFactions.length > 0 && (
                         <span>
-                          <b>{text('profile.umbrellaFaction')}</b> {operator.umbrellaFactions.join(', ')}
+                          <b>{text('profile.umbrellaFaction')}</b> <FactionNames names={operator.umbrellaFactions} />
                         </span>
                       )}
                       {operator.connectedFactions && operator.connectedFactions.length > 0 && (
                         <span>
-                          <b>{text('profile.connectedFaction')}</b> {operator.connectedFactions.join(', ')}
+                          <b>{text('profile.connectedFaction')}</b> <FactionNames names={operator.connectedFactions} />
                         </span>
                       )}
                       {!operator.faction &&

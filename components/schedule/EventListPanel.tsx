@@ -3,6 +3,9 @@ import { CommunityEvent } from '@/lib/schedule/eventTypes';
 import { eventEndTime, getEventStatus } from '@/lib/maps/mapProjection';
 import { useShortCountdown } from '@/components/ui/useShortCountdown';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { useCountryLabel } from '@/lib/i18n/useCountryLabel';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { offlineEditorialId } from '@/lib/i18n/recordEditorialText';
 import { SCHEDULE_TEXT } from './strings';
 
 const STATUS_PRIORITY: Record<'live' | 'upcoming' | 'ended', number> = { live: 0, upcoming: 1, ended: 2 };
@@ -34,6 +37,8 @@ export default function EventListPanel({ events, now: renderedAt }: { events: Co
   const { now, timeZone } = clock;
   const text = useSiteText(SCHEDULE_TEXT);
   const locale = useSiteLocale();
+  const countryLabel = useCountryLabel();
+  const eventTitle = useRecordEditorialText('record-community-events');
   const countdown = useShortCountdown();
 
   useEffect(() => {
@@ -70,15 +75,16 @@ export default function EventListPanel({ events, now: renderedAt }: { events: Co
      is the one scroller (a second one inside it left two thumbs on one list). */
   return (
     <div className="community-event-list">
-      {sorted.map(ev => (
-        <Fragment key={JSON.stringify([ev.name, ev.country, ev.startTime, ev.lat, ev.lng, ev.url])}>
+      {sorted.map(ev => {
+        const title = eventTitle(offlineEditorialId(ev), 'title', ev.name);
+        return <Fragment key={JSON.stringify([ev.name, ev.country, ev.startTime, ev.lat, ev.lng, ev.url])}>
           {ev === firstPast && <h3 className="community-event-divider">{text('offline.past')}</h3>}
           <a href={ev.url || undefined} target="_blank" rel="noreferrer" className="panel community-event-item">
             <span className="community-event-name">
               <span className={`event-status-dot event-status-${ev.status}`} />
-              <span>{ev.name}</span>
+              <span lang={title.text !== ev.name ? title.lang : undefined}>{title.text}</span>
             </span>
-            <span className="hint">{ev.country}</span>
+            <span className="hint">{countryLabel(ev.country)}</span>
             {ev.kind && <span className="label-tag">{text(`offline.kind.${ev.kind}`)}</span>}
             <span className="hint">
               {ev.status === 'live' && text('offline.liveNow')}
@@ -89,8 +95,8 @@ export default function EventListPanel({ events, now: renderedAt }: { events: Co
                 window is the thing a reader is planning around. */}
             <span className="hint event-list-range">{formatRange(locale, ev.startTime, ev.endTime, timeZone)}</span>
           </a>
-        </Fragment>
-      ))}
+        </Fragment>;
+      })}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { adminNotices, expectAdminView, pickAdminView } from './admin-shell';
+import { adminNotices, expectAdminView, openAdmin, pickAdminView } from './admin-shell';
 import { setTheme } from './overlay-checks';
+import { announcementLines } from '@/lib/site-updates/translations';
 import type { SiteUpdate, UpdateDraft } from '@/lib/site-updates/types';
 
 const ccbUrl = 'https://www.arkpedia.net/game-modes/ccb';
@@ -231,4 +232,60 @@ test('the draft queue publishes only the update confirmed by the editor', async 
   await expect(published.getByRole('link', { name: ccbUrl, exact: true })).toHaveAttribute('href', ccbUrl);
   await expect(published.getByRole('link')).toHaveCount(3);
   await expect(page.getByText(original.title, { exact: true })).toHaveCount(0);
+});
+
+
+test('Admin stores announcement text by language and readers keep the English for empty fields', async ({ page }, info) => {
+  const update: UpdateDraft = {
+    id: 'fixture-announcement', title: 'Announcement source title', body: 'Announcement source notes.',
+    major: false, images: [], revision: 2, publishedAt: Date.parse('2026-12-09T23:00:00Z'),
+  };
+  const localizedTitle = 'Sample localized title';
+  let stored = '';
+  await page.route('**/_next/data/**/dashboard/campaigns.json*', route => route.fulfill({ json: { pageProps: { catalog: null }, __N_SSP: true } }));
+  await page.route('**/api/dashboard/languages', route => route.fulfill({ json: { available: true, languages: [{ code: 'ja', name: 'Japanese' }] } }));
+  await page.route('**/api/dashboard/site-updates*', route => {
+    const url = new URL(route.request().url());
+    if (!url.searchParams.has('id') && route.request().method() === 'GET') return route.fulfill({ json: [update] });
+    if (!url.searchParams.has('language') && route.request().method() === 'GET') return route.fulfill({ json: update });
+    const lines = announcementLines(update, []);
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      expect(body).toEqual({ action: 'translate', id: update.id, revision: 2, language: 'ja', edits: [{ key: lines[0].key, value: localizedTitle }] });
+      stored = body.edits[0].value;
+    }
+    lines[0].value = stored;
+    return route.fulfill({ json: { lines } });
+  });
+  await page.route('**/api/site-text?lang=ja&preview=1', route => route.fulfill({ json: { lang: 'ja', name: 'Japanese', messages: {} } }));
+  await page.route('**/api/site-updates*', route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has('latest')) return route.fulfill({ json: [] });
+    const localized = url.searchParams.get('lang') === 'ja' && url.searchParams.get('preview') === '1';
+    return route.fulfill({ json: [{ ...update, title: localized ? stored : update.title, titleLang: localized ? 'ja' : 'en', bodyLang: 'en' }] });
+  });
+
+  await openAdmin(page, '?tab=updates', '/whats-new');
+  await setTheme(page, info.project.name === 'mobile' ? 'light' : 'dark');
+  await expectAdminView(page, 'Announcements');
+  await page.getByText('Published updates', { exact: true }).click();
+  await page.getByRole('button', { name: update.title }).click();
+  await page.getByRole('button', { name: 'Translations', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Announcement translations' });
+  await editor.getByRole('combobox', { name: 'Translation language' }).click();
+  await editor.getByRole('option', { name: 'Japanese' }).click();
+  await expect(editor.getByText(update.body, { exact: true })).toBeVisible();
+  await editor.getByRole('textbox', { name: 'Title', exact: true }).fill(localizedTitle);
+  await editor.getByRole('button', { name: 'Save translations', exact: true }).click();
+  await expect(editor.getByText('Translations saved', { exact: true })).toBeVisible();
+  expect(await editor.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await editor.screenshot({ path: info.outputPath('announcement-translations.png') });
+  await editor.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.goto('/whats-new?lang=ja');
+  await expect(page.getByText(localizedTitle, { exact: true })).toHaveAttribute('lang', 'ja');
+  await expect(page.getByText(update.body, { exact: true })).toHaveAttribute('lang', 'en');
+  await page.goto('/whats-new?lang=en');
+  await expect(page.getByText(update.title, { exact: true })).toBeVisible();
+  await expect(page.getByText(localizedTitle, { exact: true })).toHaveCount(0);
 });

@@ -6,12 +6,14 @@ export const UPDATE_BODY_LENGTH = 2400;
 export interface UpdateImage {
   src: string;
   alt: string;
+  altLang?: string;
   device: 'all' | 'desktop' | 'mobile';
 }
 
 export interface UpdateContent {
   title: string;
   body: string;
+  bodyLang?: string;
   major: boolean;
   images: UpdateImage[];
 }
@@ -19,6 +21,7 @@ export interface UpdateContent {
 export interface SiteUpdate extends UpdateContent {
   id: string;
   publishedAt: number;
+  titleLang?: string;
 }
 
 export interface UpdateDraft extends UpdateContent {

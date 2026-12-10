@@ -18,6 +18,8 @@ export interface OfficialRecordNames {
   outfitByName: (model: string | null | undefined, name: string | null | undefined) => string | null;
   /** A branch's, by the site's branch name. */
   branch: (name: string | null | undefined) => string | null;
+  /** A faction's, by the site's English key. */
+  faction: (name: string | null | undefined) => string | null;
   /** A material's or other item's (Originite Prime, a permit, an event currency), by the site's
    *  name ("Orirock Cube"). */
   item: (name: string | null | undefined) => string | null;
@@ -32,6 +34,7 @@ export interface OfficialRecordNames {
   operatorName: (name: string) => string;
   outfitName: (outfit: { name: string; model?: string | null; skinId?: string | null }) => string;
   branchName: (name: string) => string;
+  factionName: (name: string) => string;
   itemName: (name: string) => string;
   rewardName: (name: string) => string;
   eventName: (name: string) => string;
@@ -48,17 +51,19 @@ function lookups(lang: string, names: OfficialNameSlice | null, ready: boolean):
   const outfit = (skinId: string | null | undefined) => own(names?.outfits, skinId);
   const outfitByName = (model: string | null | undefined, name: string | null | undefined) => (model && name ? own(names?.outfitNames, `${model} / ${name}`) : null);
   const branch = (name: string | null | undefined) => own(names?.branches, name);
+  const faction = (name: string | null | undefined) => own(names?.factions, name);
   const item = (name: string | null | undefined) => own(names?.items, name);
   const reward = (name: string | null | undefined) => operator(name) ?? item(name);
   const event = fullOrShortName(names?.events);
   const banner = fullOrShortName(names?.banners);
   return {
-    lang, ready, operator, outfit, outfitByName, branch, item, reward, event, banner,
+    lang, ready, operator, outfit, outfitByName, branch, faction, item, reward, event, banner,
     operatorName: name => operator(name) ?? name,
     eventName: name => event(name) ?? name,
     bannerName: name => banner(name) ?? name,
     outfitName: ({ name, model, skinId }) => outfit(skinId) ?? outfitByName(model, name) ?? name,
     branchName: name => branch(name) ?? name,
+    factionName: name => faction(name) ?? name,
     itemName: name => item(name) ?? name,
     rewardName: name => reward(name) ?? name,
   };

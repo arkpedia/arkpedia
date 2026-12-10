@@ -2,7 +2,7 @@ import { defineText } from '@/lib/i18n/siteText';
 
 /**
  * /world and its feeds (/world/videos, /world/twitch, /world/youtube-live). A creator's,
- * channel's, server's or campaign's name, a country and a video's title are record text.
+ * channel's, server's or campaign's name and a video's title come from records.
  */
 export const WORLD_TEXT = defineText('world', 'World', {
   'page.title': 'World',
@@ -23,6 +23,7 @@ export const WORLD_TEXT = defineText('world', 'World', {
   'offline.country': 'Event country',
   'offline.allCountries': 'All countries',
   'web.art': '{name} event art',
+  'web.region': '{name} ({code})',
   'web.social': 'Social',
   'web.closes': 'Closes at {time}',
   'web.none': 'No web events listed right now.',

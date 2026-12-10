@@ -5,6 +5,8 @@ import React, { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CHANGELOG, LATEST_CHANGE, type ChangelogEntry } from '../../lib/changelog/entries';
 import { groupChangelogDays } from '../../lib/changelog/group';
+import { CHANGELOG_KINDS, CHANGELOG_TEXT, localizedChangelog } from '../../lib/changelog/strings';
+import { textKey } from '../../lib/i18n/siteText';
 
 // tsx compiles the components' JSX to React.createElement (tsconfig keeps JSX for Next).
 (globalThis as { React?: typeof React }).React = React;
@@ -109,4 +111,25 @@ test('LocalTime renders an entry\'s moment in UTC on the server, with the instan
   // To the day: the date alone, the full moment still in the tooltip.
   assert.equal(renderToStaticMarkup(createElement(LocalTime, { iso: '2026-10-05T08:26:00Z', precision: 'day' })),
     '<time dateTime="2026-10-05T08:26:00Z" title="5 Oct 2026, 08:26 UTC">5 Oct 2026</time>');
+});
+
+test('changelog copy is in the language catalogue and translates without changing links or order', () => {
+  const items = CHANGELOG.flatMap(entry => CHANGELOG_KINDS.flatMap(kind => entry[kind] ?? []));
+  const strings = new Set(Object.values(CHANGELOG_TEXT.messages));
+  for (const item of items) {
+    assert.ok(strings.has(item.title), item.title);
+    if (item.detail) assert.ok(strings.has(item.detail), item.detail);
+  }
+  for (const entry of CHANGELOG) if (entry.title) assert.ok(strings.has(entry.title), entry.title);
+  const fixedEntry = CHANGELOG.findIndex(entry => entry.fixed?.length);
+  assert.ok(fixedEntry >= 0);
+  const first = CHANGELOG[fixedEntry].fixed![0];
+  const title = Object.entries(CHANGELOG_TEXT.messages).find(([, source]) => source === first.title);
+  assert.ok(title);
+  const japanese = { [textKey(CHANGELOG_TEXT.feature, title[0])]: 'Sample localized title' };
+  const shown = localizedChangelog('ja', japanese);
+  assert.deepEqual(shown.map(entry => entry.at), CHANGELOG.map(entry => entry.at));
+  assert.deepEqual(shown[fixedEntry].fixed?.[0], { ...first, title: 'Sample localized title', titleLang: 'ja', detailLang: 'en' });
+  assert.equal(localizedChangelog('ja', { [textKey(CHANGELOG_TEXT.feature, `${title[0]}.old`)]: 'Earlier text' })[fixedEntry].fixed?.[0].title, first.title);
+  assert.equal(localizedChangelog('en', japanese), CHANGELOG);
 });

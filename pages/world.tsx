@@ -37,6 +37,10 @@ import { TwitchCard } from '@/components/community/StreamCards';
 import YouTubeVideoGallery from '@/components/community/YouTubeVideoGallery';
 import { WORLD_TEXT } from '@/components/world/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
+import { useCountryLabel } from '@/lib/i18n/useCountryLabel';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { webEditorialId } from '@/lib/i18n/recordEditorialText';
 
 /** The campaigns record, read on the server only. JSON types `kind` as a plain string;
     test-community-web-events.ts holds every record's kind to the type's values. */
@@ -66,6 +70,9 @@ export default function CommunityHub({
 }: Props) {
   const { streams: twitchStreams, loading: twitchLoading, available: twitchAvailable } = useLiveTwitchStreams();
   const t = useSiteText(WORLD_TEXT);
+  const common = useSiteText(COMMON_TEXT);
+  const countryLabel = useCountryLabel();
+  const eventTitle = useRecordEditorialText('record-community-events');
   const sections = WORLD_CATEGORIES.map(({ value }) => ({ value, label: t(`section.${value}`) }));
   const { channels: fallbackChannels } = useReleaseTable<{ channels: YouTubeChannelConfig[] }>('youtube-creators');
   const YOUTUBE_CHANNELS = resolvedCreators ?? fallbackChannels;
@@ -88,10 +95,15 @@ export default function CommunityHub({
       <StickyControls><Tabs label={t('page.sections')} id="world-sections" value={category} options={sections} onChange={value => { hold.capture(); setCategory(value); setQuery(''); }} /></StickyControls>
       <div {...tabPanelProps('world-sections', category)} ref={hold.ref} style={hold.style}>
       {category === 'offline' ? <section className="op-section community-events" aria-label={t('section.offline')}>
-        <div className="live-section-heading-row"><h2>{t('section.offline')}</h2><StyledSelect label={t('offline.country')} value={country} options={[{ value: '', label: t('offline.allCountries') }, ...countries.map(value => ({ value, label: value }))]} onChange={value => { setCountry(value); try { localStorage.setItem('arkpedia.world.country', value); } catch { /* private mode */ } }} /></div>
+        <div className="live-section-heading-row"><h2>{t('section.offline')}</h2><StyledSelect label={t('offline.country')} value={country} options={[{ value: '', label: t('offline.allCountries') }, ...countries.map(value => ({ value, label: countryLabel(value) }))]} onChange={value => { setCountry(value); try { localStorage.setItem('arkpedia.world.country', value); } catch { /* private mode */ } }} /></div>
         <div className="community-map-row"><div className="community-event-panel"><EventListPanel events={localEvents} now={now} /></div><div className="community-map-main"><WorldMapEvents events={localEvents} now={now} /></div></div>
       </section> : category === 'web' ? <section className="op-section"><h2>{t('section.web')}</h2>{/* One column per server (Global, JP, KR), each its own stack, so a server's art-less
-          campaigns sit under its other events rather than wherever the grid's flow put them. */}<div className="world-web-columns">{SERVER_IDS.map(server => ({ server, events: webEvents.filter(event => (webEventServer(event) ?? 'en') === server) })).filter(column => column.events.length).map(column => <div key={column.server} className="world-web-column" data-server={REGIONAL_MATERIAL ? column.server : undefined}><div className="world-directory world-web-events">{column.events.map(event => <a key={event.url} className="ghost panel world-web-event" data-server={REGIONAL_MATERIAL ? webEventServer(event) ?? undefined : undefined} href={event.url} target="_blank" rel="noopener noreferrer">{event.image && <ContentImg className="world-web-event-art" src={event.image} alt={t('web.art', { name: event.name })} width={1200} height={630} />}<span>{event.region}</span>{event.kind === 'social' && <span className="label-tag">{t('web.social')}</span>}<b>{event.name} ↗</b><span>{event.start} – {event.end}</span>{event.closingTime && <span>{t('web.closes', { time: event.closingTime })}</span>}</a>)}</div></div>)}</div>{/* Every server's web events for every server until the site has JP/KR languages (lib/i18n/regionalMaterial.ts). */}{REGIONAL_MATERIAL ? SERVER_IDS.filter(server => !webEvents.some(event => [server, null].includes(webEventServer(event)))).map(server => <p key={server} className="hint world-web-events-none" data-server={server}>{t('web.none')}</p>) : !webEvents.length && <p className="hint world-web-events-none">{t('web.none')}</p>}</section>
+          campaigns sit under its other events rather than wherever the grid's flow put them. */}<div className="world-web-columns">{SERVER_IDS.map(server => ({ server, events: webEvents.filter(event => (webEventServer(event) ?? 'en') === server) })).filter(column => column.events.length).map(column => <div key={column.server} className="world-web-column" data-server={REGIONAL_MATERIAL ? column.server : undefined}><div className="world-directory world-web-events">{column.events.map(event => {
+            const title = eventTitle(webEditorialId(event.url), 'title', event.name);
+            const server = webEventServer(event);
+            const region = server ? t('web.region', { name: common(`server.${server}`), code: server.toUpperCase() }) : event.region;
+            return <a key={event.url} className="ghost panel world-web-event" data-server={REGIONAL_MATERIAL ? webEventServer(event) ?? undefined : undefined} href={event.url} target="_blank" rel="noopener noreferrer">{event.image && <ContentImg className="world-web-event-art" src={event.image} alt={t('web.art', { name: title.text })} width={1200} height={630} />}<span>{region}</span>{event.kind === 'social' && <span className="label-tag">{t('web.social')}</span>}<b lang={title.text !== event.name ? title.lang : undefined}>{title.text} ↗</b><span>{event.start} – {event.end}</span>{event.closingTime && <span>{t('web.closes', { time: event.closingTime })}</span>}</a>;
+          })}</div></div>)}</div>{/* Every server's web events for every server until the site has JP/KR languages (lib/i18n/regionalMaterial.ts). */}{REGIONAL_MATERIAL ? SERVER_IDS.filter(server => !webEvents.some(event => [server, null].includes(webEventServer(event)))).map(server => <p key={server} className="hint world-web-events-none" data-server={server}>{t('web.none')}</p>) : !webEvents.length && <p className="hint world-web-events-none">{t('web.none')}</p>}</section>
       : category === 'discord' ? <section className="op-section"><h2>{t('section.discord')}</h2><div className="world-directory">{directory.discord.map(server => <a className="ghost" key={server.url} href={server.url} target="_blank" rel="noreferrer">{server.name} ↗</a>)}</div></section>
       : category === 'youtube' ? <section className="op-section"><div className="live-section-heading-row"><h2>{t('section.youtube')}</h2><Link className="ghost btn-sm" href="/world/videos">{t('youtube.all')}</Link></div>
         <SearchInput label={t('youtube.search')} placeholder={t('youtube.searchPlaceholder')} value={query} onChange={setQuery} />
