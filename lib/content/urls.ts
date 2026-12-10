@@ -57,7 +57,7 @@ export function contentUrl(src: string, release?: ContentRelease | null): string
   // These are generated game records, not application/API routes.
   if (release && (/^\/official-story-titles-(?:ja|ko|zh-CN)\.json(?:\?|$)/.test(src)
     || /^\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text)\//.test(src)
-    || /^\/(?:stages-index|enemies-index|operator-deploy|operator-search|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN)(?:-records)?)\.json(?:\?|$)/.test(src))) {
+    || /^\/(?:stages-index|enemies-index|operator-deploy|operator-search|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN)(?:-records)?|official-skin-text-(?:ja|ko|zh-CN))\.json(?:\?|$)/.test(src))) {
     return `${release.baseUrl}/public${src}`;
   }
   return src;
