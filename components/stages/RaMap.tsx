@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useContentUrl } from '@/lib/content/context';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import { STAGES_TEXT } from './strings';
 import { withSlots, slot } from '@/components/pulls/withSlots';
 
@@ -102,6 +103,14 @@ const LABEL = {
   kind: 12,            // 9px at 6x
   name: 17,            // 13px at 6x
 };
+
+// Use the same estimate for placement and drawing. CJK and its wide punctuation
+// take a full em. The existing Latin estimate keeps its familiar spacing.
+const wideCharacter = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff01-\uff60]/u;
+function labelWidth(name: string, kind: string, size: typeof LABEL): number {
+  const measure = (label: string, narrow: number) => [...label].reduce((width, letter) => width + (wideCharacter.test(letter) ? 1 : narrow), 0);
+  return size.chip + size.pad * 2 + Math.max(measure(name, 0.56) * size.name, measure(kind, 0.6) * size.kind);
+}
 
 /**
  * Their renderer's units, blown up.
@@ -259,6 +268,7 @@ export default function RaMap({
     [data.maps, tab],
   );
   const showing = tab !== LIST;
+  const officialNames = useOfficialEnemyStageNames(showing);
   /** The art's box in map units -- what "fit" means, and what the view is clamped to. */
   const ART = useMemo(() => ({ width: map.span, height: map.span / map.aspect }), [map]);
   const [frame, setFrame] = useState({ w: 1000, h: 620 });
@@ -477,10 +487,7 @@ export default function RaMap({
       const shape = node.type === 'base' ? HQ : (MARKERS[node.border] || MARKERS.square);
       const scale = node.size === 'small' ? shape.small : shape.large;
       const gap = ((shape.fill * scale * K) / Math.sqrt(MAX_ZOOM)) + L.gap;
-      const w = L.chip + L.pad * 2 + Math.max(
-        (node.name || kind).length * L.name * 0.56,
-        kind.length * L.kind * 0.6,
-      );
+      const w = labelWidth(officialNames.stage(node.slug) ?? (node.name || kind), kind, L);
       const h = L.height;
       const spots = [
         { x: gap, y: -h / 2 },
@@ -506,7 +513,7 @@ export default function RaMap({
       out.set(i, spot);
     }
     return out;
-  }, [map, label.scale, frame, kindName]);
+  }, [map, label.scale, frame, kindName, officialNames]);
 
   // The hovered node is drawn last so its label sits over its neighbours rather than
   // under them.
@@ -657,6 +664,8 @@ export default function RaMap({
             const glyph = theirs(shape.glyph * scale);
             const market = node.type === 'market';
             const kind = kindName(node.type);
+            const officialName = officialNames.stage(node.slug);
+            const name = officialName ?? (node.name || kind);
             const chips = node.resources.filter((r) => !RES_HIDDEN.has(r.type)).slice(0, 3);
             const showLabel = zoom >= label.from;
             // Every label measurement, at this map's own scale.
@@ -664,17 +673,7 @@ export default function RaMap({
               Object.entries(LABEL).map(([k, v]) => [k, v * label.scale]),
             ) as typeof LABEL;
             const spot = placed.get(i) ?? { x: 0, y: 0 };
-            /**
-             * The plate has to fit its own text. A fixed width held "Headquarters" and
-             * cut "Mountainous Interception Point" in half, and SVG cannot measure a
-             * string without laying it out first -- so this estimates from the character
-             * count: the name near 0.56em a character, the kind in mono a wider 0.6em.
-             * A few units out either way disappears into the padding.
-             */
-            const tagWidth = L.chip + L.pad * 2 + Math.max(
-              (node.name || kind).length * L.name * 0.56,
-              kind.length * L.kind * 0.6,
-            );
+            const tagWidth = labelWidth(name, kind, L);
 
             return (
               <g key={`${node.id ?? 'n'}-${i}`} transform={`translate(${node.x} ${-node.y})`}>
@@ -699,7 +698,7 @@ export default function RaMap({
                   onMouseLeave={() => setHover((h) => (h === i ? null : h))}
                   onFocus={() => setHover(i)}
                   onBlur={() => setHover((h) => (h === i ? null : h))}
-                  aria-label={t('ra.node', { name: node.name || kind, kind })}
+                  aria-label={t('ra.node', { name, kind })}
                 >
                   {shape.shape === 'circle' && (
                     <circle className="ra-fill" r={fill} style={market ? { fill: MARKET.fill } : undefined} />
@@ -732,7 +731,7 @@ export default function RaMap({
                     width={glyph}
                     height={glyph}
                   />
-                  <title>{`${node.name || kind} -- ${kind}`}</title>
+                  <title>{`${name} -- ${kind}`}</title>
                 </Link>
 
                 {/* What it yields: their three-facet hexagons, lit like little cubes. */}
@@ -793,8 +792,8 @@ export default function RaMap({
                     <text className="ra-tag-kind" x={L.chip + L.pad} y={L.height * 0.42} fontSize={L.kind}>
                       {kind}
                     </text>
-                    <text className="ra-tag-name" x={L.chip + L.pad} y={L.height * 0.82} fontSize={L.name}>
-                      {node.name || kind}
+                    <text className="ra-tag-name" lang={officialName ? officialNames.lang : node.name ? 'en' : undefined} x={L.chip + L.pad} y={L.height * 0.82} fontSize={L.name}>
+                      {name}
                     </text>
                   </g>
                 )}
