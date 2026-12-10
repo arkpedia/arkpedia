@@ -225,6 +225,10 @@ body.gm-popout .route-progress { display: none; }
   align-content: center;
 }
 .site-nav-clock-bar .site-nav-clock-label { line-height: 13px; }
+/* A 24px target without moving anything: the box keeps its size, an invisible layer
+   around it takes the press (the operator page's relation buttons do the same). */
+.site-nav-clock-server { position: relative; }
+.site-nav-clock-server::before { content: ''; position: absolute; inset: -6px -4px; }
 .site-nav-clock-bar .site-nav-clock-time,
 .site-nav-clock-bar .site-nav-clock-reset { line-height: 16px; }
 /* The rule the two rows already draw for themselves. */
@@ -534,6 +538,10 @@ body.gm-popout .route-progress { display: none; }
   text-overflow: ellipsis;
   color: var(--text);
   text-decoration: none;
+  /* 19px of line box: the padding takes the target to 25px and the margin gives the
+     height straight back, so the bar is the height it was. */
+  padding-block: 3px;
+  margin-block: -3px;
 }
 .mobile-nav-back:hover { color: var(--teal); }
 .mobile-nav-back-chev {

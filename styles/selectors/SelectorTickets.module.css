@@ -253,6 +253,9 @@
    affordance, turned over while the panel is open. */
 .rulesSummary {
   list-style: none;
+  /* 19px of line: the floor makes it a 24px target. A layer around it cannot do it
+     here, the paragraph above sits on top of one. */
+  min-height: 24px;
 }
 
 .rulesSummary::-webkit-details-marker {

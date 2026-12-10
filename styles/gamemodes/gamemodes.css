@@ -1381,7 +1381,9 @@ body:not(.gm-popout) .gm-co-page .gm-co-stepfoot { padding-right: 54px; }
    silly once the companion was allowed the whole window: each tile stretched to 200px
    around a 24px glyph. Width buys more columns now, not fatter ones. */
 .gm-co-step .gm-co-threats {
-  grid-template-columns: repeat(auto-fit, minmax(70px, 118px));
+  /* 88 and not 70: at 70 a phone fitted four to a row and "Continuous" and "Refraction"
+     (80px of 11px capitals) were cut to "CONTINU…". */
+  grid-template-columns: repeat(auto-fit, minmax(88px, 118px));
   justify-content: start;
   gap: 4px;
 }
@@ -3359,7 +3361,7 @@ body.gm-pipbody .gm-co-strats {
 /* The seven enemy groups share the width again: in a window this narrow there is none
    spare to leave at the end of the row. */
 body.gm-pipbody .gm-co-step .gm-co-threats {
-  grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
 }
 /* Five columns splitting the width, which is the right answer where the width is a
    glance wide: a face packed at 44px in a 300px strip leaves the row ragged, and
@@ -3388,7 +3390,7 @@ body.gm-pipbody .gm-co-pairings { grid-template-columns: minmax(0, 1fr); }
     grid-template-columns: repeat(5, 1fr);
   }
   .gm-co-step .gm-co-threats {
-    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
   }
   .gm-co-roster {
     grid-template-columns: repeat(5, minmax(0, 1fr));

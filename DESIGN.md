@@ -206,7 +206,7 @@ components:
 
 # Design System: Arkpedia
 
-This is the one design record for the site: tokens, the rules every page follows, the shared primitives, the page patterns and the checks that hold them. It replaced `DESIGN.md` and `DESIGN.md` on 2026-12-10; a comment that cites "DESIGN.md rule N" means rule N under Do's and Don'ts. The frontmatter is normative for values and mirrors `styles/core/shared.css`, where every token is defined (dark in `:root`, light in `:root[data-theme="light"]`; frontmatter keys ending `-light` are the light theme's). When the two disagree, the CSS wins and this file is out of date: fix it in the same change. The [navigation and account redesign plan](docs/development/navigation-account-redesign-plan.md) records the owner's 2026-10-25 target for a wider shell, clearer navigation and account shortcuts; its proposed widths and new components are not built yet, and the values here stay factual until they are.
+This is the one design record for the site: tokens, the rules every page follows, the shared primitives, the page patterns and the checks that hold them. It replaced the two older design documents under docs/development (the design system and the UI primitives, both retired) on 2026-12-10; a comment that cites "DESIGN.md rule N" means rule N under Do's and Don'ts. The frontmatter is normative for values and mirrors `styles/core/shared.css`, where every token is defined (dark in `:root`, light in `:root[data-theme="light"]`; frontmatter keys ending `-light` are the light theme's). When the two disagree, the CSS wins and this file is out of date: fix it in the same change. The [navigation and account redesign plan](docs/development/navigation-account-redesign-plan.md) records the owner's 2026-10-25 target for a wider shell, clearer navigation and account shortcuts; its proposed widths and new components are not built yet, and the values here stay factual until they are.
 
 ## Overview
 
@@ -579,6 +579,15 @@ assistive technology. Keep essential information outside color alone.
 - Images use `ContentImg`/`ContentImage`, correct alt text, and reserved dimensions. Only a
   measured page hero uses eager priority. Decorative art has empty alt text.
 - Respect reduced motion. Hover cannot be the only way to discover information.
+- Every control is at least a 24px target (WCAG 2.5.8). A small control that must keep its
+  box (a label in the nav's two-row clock, a stage chip in a stack) gets an invisible
+  `::before` with a negative inset around it, the box itself unchanged: the operator
+  page's relation buttons, the nav's server switch, the farming stage chips, the DPS
+  calculator's panel summaries. Where something painted on top would take that layer's
+  presses, the control takes a 24px `min-height` instead (/selector-tickets' rules
+  summary); where it clips its own overflow, padding with a matching negative margin
+  (the phone nav's back link). Prose (`p`, `dd`, `figcaption`, `blockquote`) is
+  `text-wrap: pretty`, so no paragraph ends on one word alone.
 - Review at 1440px and 390px in both themes, plus narrow/long-content cases. Global page
   overflow, inaccessible menus and overlapping fixed players/navigation are defects.
 

@@ -1278,7 +1278,7 @@ main.enemy-page {
   left: 0;
   z-index: 1;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
   padding: 3px 4px;
   background: rgb(0 0 0 / 72%);

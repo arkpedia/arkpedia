@@ -435,6 +435,8 @@ p, li, dd, dt, td, th, caption, blockquote, pre, code, figcaption,
   user-select: text;
   -webkit-user-select: text;
 }
+/* Prose never ends on one word alone ("with." under a Games card, a synergy line). */
+p, dd, figcaption, blockquote { text-wrap: pretty; }
 
 /* Off again where that text is a control's own label: a paragraph inside a card that
    is really a link, a list item inside a button. */
