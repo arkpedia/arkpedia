@@ -51,7 +51,7 @@ test('in Japanese an outfit\'s dialog prints the client\'s blurb, collection lin
 test('in Japanese the series filter is labelled by the client, and filters and addresses by the English series', async ({ page }) => {
   await open(page, `/skins?series=${encodeURIComponent(SERIES)}`, 'ja');
   // The active filter's chip on the phone bar, or the select's trigger on a wide screen.
-  const label = page.locator(`.filter-bar-chips [lang="ja"], .skins-controls [lang="ja"]`).filter({ hasText: TEXT.ja.series }).first();
+  const label = page.locator(`.filter-bar-chips [lang="ja"], .skins-controls [lang="ja"]`).filter({ hasText: TEXT.ja.series, visible: true }).first();
   await expect(label).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.get('series')).toBe(SERIES);
   await expect(page.locator('.skin-card').first()).toBeVisible();
