@@ -4,7 +4,8 @@ import Link from 'next/link';
 import ContentCardLink, { MinistoryMark, NoMapNote } from '@/components/ui/ContentCardLink';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useState } from 'react';
-import { MODE_LABELS, MODE_ORDER, MODE_SHORT, StageModeCard, StageSummary } from '@/lib/stages/stageTypes';
+import { MODE_ORDER, StageModeCard, StageSummary } from '@/lib/stages/stageTypes';
+import { useStageText } from './useStageText';
 import { compareStageSummaries } from '@/lib/stages/stageSort';
 import { matchesSearch, searchRelevance } from '@/lib/search/searchNormalize';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -56,6 +57,8 @@ function year(release: string | null): string {
  */
 export default function StageModeBrowser({ cards, counts, now }: Props) {
   const officialNames = useOfficialRecordNames();
+  const words = useStageText();
+  const { t } = words;
   const contentUrl = useContentUrl();
   const [mode, setMode] = useState('');
   const [search, setSearch] = useState('');
@@ -111,9 +114,9 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
       // stage rail follows for its chapter filter. Searching "1-7" from the
       // Annihilation tab found nothing, because the tab was still narrowing it.
       if (!q) return !mode || c.kind === mode;
-      return matchesSearch(c.name, q) || matchesSearch(c.label, q) || matchesSearch(MODE_LABELS[c.kind] || '', q);
+      return matchesSearch(c.name, q) || matchesSearch(c.label, q) || matchesSearch(words.mode(c.kind), q);
     });
-  }, [cards, mode, search]);
+  }, [cards, mode, search, words]);
 
   const stageHits = useMemo(() => {
     const q = search.trim();
@@ -143,16 +146,16 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
           the chosen tab in the teal fill reserved for primary actions. */}
       <SegmentedControl
         className="stage-mode-tabs"
-        label="Mode"
+        label={t('modes.mode')}
         value={mode}
         onChange={setMode}
         options={[
-          { value: '', label: 'All' },
+          { value: '', label: t('modes.all') },
           ...tabs.map((kind) => ({
             value: kind,
-            label: MODE_SHORT[kind] || MODE_LABELS[kind] || kind,
-            ariaLabel: MODE_LABELS[kind],
-            title: MODE_LABELS[kind],
+            label: words.modeShort(kind) ?? words.mode(kind),
+            ariaLabel: words.mode(kind),
+            title: words.mode(kind),
           })),
         ]}
       />
@@ -160,13 +163,13 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
       <div className="stage-mode-searchrow">
         <SearchInput
           className="stage-mode-search"
-          label="Search events, chapters and stages"
-          placeholder="Search an event, chapter or stage code..."
+          label={t('modes.search')}
+          placeholder={t('modes.searchPlaceholder')}
           value={search}
           onChange={setSearch}
         />
         <span className="stage-count">
-          {shown.length} {shown.length === 1 ? 'entry' : 'entries'}
+          {t('modes.entries', { count: shown.length })}
         </span>
       </div>
 
@@ -188,9 +191,9 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                     unoptimized={card.artRaw}
                   />
                 ) : (
-                  <span className="stage-mode-art-none">{card.label || MODE_SHORT[card.kind] || '--'}</span>
+                  <span className="stage-mode-art-none">{card.label || words.modeShort(card.kind) || '--'}</span>
                 )}
-                {live && <span className="badge-live stage-mode-live">Running now</span>}
+                {live && <span className="badge-live stage-mode-live">{t('modes.running')}</span>}
                 {card.mapless && <NoMapNote />}
                 {card.ministory && <MinistoryMark />}
               </span>
@@ -200,9 +203,9 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                   <span className="stage-mode-name">{officialNames.eventName(card.name)}</span>
                 </span>
                 <span className="stage-mode-sub">
-                  {MODE_LABELS[card.kind] || card.kind}
+                  {words.mode(card.kind)}
                   {' -- '}
-                  {card.count} {card.count === 1 ? 'stage' : 'stages'}
+                  {t('count.stage', { count: card.count })}
                   {year(card.release) && ` -- ${year(card.release)}`}
                 </span>
               </span>
@@ -211,7 +214,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
         })}
         {shown.length === 0 && (
           <p className="hint stage-empty">
-            {search.trim() ? 'No event or chapter matches that.' : 'Nothing here yet.'}
+            {search.trim() ? t('modes.noMatch') : t('modes.empty')}
           </p>
         )}
       </div>
@@ -221,9 +224,9 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
       {wanted && (
         <section className="op-section stage-mode-stages">
           <div className="stage-section-head">
-            <h2>Stages matching</h2>
+            <h2>{t('modes.matching')}</h2>
             <span className="stage-count">
-              {stages ? `${stageHits.length} ${stageHits.length === 1 ? 'stage' : 'stages'}` : 'loading the stage index...'}
+              {stages ? t('count.stage', { count: stageHits.length }) : t('modes.loadingIndex')}
             </span>
           </div>
           <div className="stage-rows">
@@ -232,7 +235,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                 <span className="stage-row-ident">
                   <span className="stage-row-code">
                     {s.code || s.slug}
-                    {s.hasBoss && <span className="stage-boss-badge">Boss</span>}
+                    {s.hasBoss && <span className="stage-boss-badge">{t('list.boss')}</span>}
                   </span>
                   <span className="stage-row-name">{s.name}</span>
                   <span className="stage-row-zone">
@@ -242,10 +245,10 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                 </span>
               </Link>
             ))}
-            {stages && stageHits.length === 0 && <p className="hint stage-empty">No stage code or name matches that.</p>}
+            {stages && stageHits.length === 0 && <p className="hint stage-empty">{t('modes.noStage')}</p>}
             {stageHits.length > STAGE_HITS && (
               <p className="hint stage-provenance stage-rail-more">
-                Showing the first {STAGE_HITS} of {stageHits.length}.
+                {t('modes.capped', { shown: STAGE_HITS, total: stageHits.length })}
               </p>
             )}
           </div>

@@ -1,6 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { readNavigation } from '@/lib/nav/navigationStore';
 import type { SiteMessage } from './catalogues';
+import { readSiteText } from './shippedSiteText';
 import { effectiveMessages, packVersion, readerPack, type LanguagePack, type LanguageStatus, type LiveLanguage, type SiteLanguage, type StoredTranslation, type TranslationEdit } from './languageModel';
 
 const LANGUAGE = 'code, name, native_name AS nativeName, status, position, revision, text_revision AS textRevision, editor, updated_at AS updatedAt';
@@ -37,10 +38,11 @@ export async function readAllTranslations(db: D1Database): Promise<Map<string, S
   return byLanguage;
 }
 
-/** The messages as they stand, with the owner's menu names where Menu layout renamed them. */
-export async function currentMessages(db: D1Database): Promise<SiteMessage[]> {
+/** The messages as they stand, with the owner's menu names where Menu layout renamed them.
+ *  `builtIn`: see effectiveMessages (lib/i18n/languageModel.ts). */
+export async function currentMessages(db: D1Database, builtIn: readonly SiteMessage[]): Promise<SiteMessage[]> {
   const navigation = await readNavigation(db).catch(() => null);
-  return effectiveMessages(navigation?.revision ? navigation.layout : null);
+  return effectiveMessages(builtIn, navigation?.revision ? navigation.layout : null);
 }
 
 const upsert = (db: D1Database, code: string, edit: TranslationEdit, hash: string, actor: string, at: string) => (edit.value === null
@@ -106,7 +108,7 @@ export async function readLiveLanguages(db: D1Database | null | undefined): Prom
   try {
     const live = (await readLanguages(db)).filter(language => language.status === 'live');
     if (!live.length) return [];
-    const messages = await currentMessages(db);
+    const messages = await currentMessages(db, (await readSiteText()).messages);
     return live.map(language => ({ code: language.code, name: language.nativeName, version: packVersion(language.textRevision, messages) }));
   } catch {
     return [];
@@ -119,7 +121,7 @@ export async function readLanguagePack(db: D1Database, code: string, allow: read
   try {
     const language = await readLanguage(db, code);
     if (!language || !allow.includes(language.status)) return null;
-    const messages = await currentMessages(db);
+    const messages = await currentMessages(db, (await readSiteText()).messages);
     return { lang: language.code, name: language.nativeName, version: packVersion(language.textRevision, messages), messages: readerPack(messages, await readTranslations(db, code)) };
   } catch {
     return null;

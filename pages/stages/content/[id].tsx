@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { getContentPoster } from '@/lib/stages/stageContents';
 import { getStageBySlug, getStagePreviewFile, getStageContents } from '@/lib/stages/stages';
-import { MODE_LABELS, StageSummary, sceneForContent, variantLabel, variantShortLabel } from '@/lib/stages/stageTypes';
+import { StageSummary, StageVariant, sceneForContent } from '@/lib/stages/stageTypes';
+import { useStageText } from '@/components/stages/useStageText';
 import RaMap, { RaNodeData } from '@/components/stages/RaMap';
 import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
@@ -34,8 +35,9 @@ interface StageCard {
   name: string;
   hasBoss: boolean;
   /** Badge for a stage that only exists in one form, e.g. an Adverse Combat
-   *  stage with no normal version. */
-  badge: string | null;
+   *  stage with no normal version: the form, which the page words. A string is a
+   *  release compiled before the text layer, which carried the English. */
+  badge: StageVariant | string | null;
   /** An Integrated Strategies node's own token -- 3-2 is node 2 of floor 3 -- and
    *  null everywhere else. The game codes 400 of the 525 nodes 'ISW-NO', so this is
    *  the only thing that tells two of them apart besides the name. */
@@ -44,20 +46,26 @@ interface StageCard {
   art: string | null;
   /** The other forms of this stage -- Challenge Mode and the like -- which are
    *  toggles on the stage's own page rather than cards here. Named rather than
-   *  counted: "+1 form" told you something existed without saying what. */
-  forms: string[];
+   *  counted: "+1 form" told you something existed without saying what. The page words
+   *  them; a list of strings is an older release's English. */
+  forms: StageForms | string[];
   /** Reclamation Algorithm only: this operation has a node on the map above, so the
    *  list does not repeat it. See the filter in the page. */
   onMap?: boolean;
 }
 
-/** The cards under one heading. One unnamed group for content the game does not
- *  divide, floors for Integrated Strategies. */
-interface CardGroup {
-  title: string;
-  hint: string | null;
-  cards: StageCard[];
+/** A card's other forms: how many setups an Integrated Strategies node has (counted, not
+ *  listed: "Variation 2 - Variation 3" says the same thing three times), then the rest. */
+interface StageForms {
+  setups: number;
+  variants: StageVariant[];
 }
+
+/** The cards under one heading. One unnamed group (`floor` null) for content the game does
+ *  not divide, floors for Integrated Strategies, and `none` for its nodes with no floor. A
+ *  group with `title` is a release compiled before the text layer, which carried the English. */
+type CardGroup = { floor: number | 'none' | null; cards: StageCard[] }
+  | { title: string; hint: string | null; cards: StageCard[] };
 
 interface Props {
   id: string;
@@ -78,6 +86,16 @@ interface Props {
 }
 
 export default function StageContentPage({ id, label, name, kind, release, groups, poster, ra, scene }: Props) {
+  const words = useStageText();
+  const { t } = words;
+  const groupTitle = (group: CardGroup) => ('title' in group ? group.title
+    : group.floor === null ? '' : group.floor === 'none' ? t('content.noFloor') : t('content.floor', { floor: group.floor }));
+  const groupHint = (group: CardGroup) => ('title' in group ? group.hint : group.floor === 'none' ? t('content.noFloorHint') : null);
+  const badge = (card: StageCard) => (typeof card.badge === 'string' ? card.badge : words.variant(card.badge));
+  const forms = (card: StageCard) => (Array.isArray(card.forms) ? card.forms : [
+    ...(card.forms.setups ? [t('content.setups', { count: card.forms.setups + 1 })] : []),
+    ...card.forms.variants.map((variant) => words.variantShort(variant) ?? ''),
+  ].filter(Boolean));
   const cards = groups.flatMap((g) => g.cards);
   const withArt = cards.filter((c) => c.art).length;
   const onMapCount = cards.filter((c) => c.onMap).length;
@@ -143,17 +161,16 @@ export default function StageContentPage({ id, label, name, kind, release, group
             taking 84 of Reclamation Algorithm's 102, a heading reading 102 over 18
             cards is just wrong. */}
         <h2>
-          {listed} {listed === 1 ? 'stage' : 'stages'}
+          {t('count.stage', { count: listed })}
         </h2>
         {onMapCount > 0 && (
           <span className="stage-count">
-            {onMapCount} of {listed + onMapCount} are on the map
+            {t('content.onMap', { count: onMapCount, total: listed + onMapCount })}
           </span>
         )}
         {onMapCount === 0 && withArt < cards.length && (
           <span className="stage-count">
-            {cards.length - withArt} without an in-game render
-            {poster && ', showing this event’s art instead'}
+            {t(poster ? 'content.noRenderPoster' : 'content.noRender', { count: cards.length - withArt })}
           </span>
         )}
       </div>
@@ -166,14 +183,14 @@ export default function StageContentPage({ id, label, name, kind, release, group
         <div className="stage-mode-searchrow">
           <SearchInput
             className="stage-mode-search"
-            label="Search these stages"
-            placeholder="Search this event by stage code or name..."
+            label={t('content.search')}
+            placeholder={t('content.searchPlaceholder')}
             value={search}
             onChange={setSearch}
           />
           {query && (
             <span className="stage-count">
-              {matched} of {cards.length}
+              {t('content.matched', { count: matched, total: cards.length })}
             </span>
           )}
         </div>
@@ -200,11 +217,11 @@ export default function StageContentPage({ id, label, name, kind, release, group
         * no data anywhere places them.
         */}
       {shownGroups.map((group) => (
-        <div key={group.title || 'all'} className="stage-card-group">
-          {group.title && (
+        <div key={groupTitle(group) || 'all'} className="stage-card-group">
+          {groupTitle(group) && (
             <h3 className="stage-drop-group-title">
-              {group.title}
-              {group.hint && <span className="hint"> -- {group.hint}</span>}
+              {groupTitle(group)}
+              {groupHint(group) && <span className="hint">{t('drops.hint', { hint: groupHint(group) ?? '' })}</span>}
             </h3>
           )}
           <div className="stage-card-grid">
@@ -241,13 +258,13 @@ export default function StageContentPage({ id, label, name, kind, release, group
               {card.node && card.node !== card.code && (
                 <span className="stage-card-node">{card.node}</span>
               )}
-              {card.hasBoss && <span className="stage-boss-badge">Boss</span>}
-              {card.badge && <span className="stage-variant-badge">{card.badge}</span>}
+              {card.hasBoss && <span className="stage-boss-badge">{t('list.boss')}</span>}
+              {badge(card) && <span className="stage-variant-badge">{badge(card)}</span>}
             </span>
             <span className="stage-card-foot">
               <span className="stage-card-name">{card.name}</span>
-              {card.forms.length > 0 && (
-                <span className="stage-card-forms">{card.forms.join(' \u00b7 ')} available</span>
+              {forms(card).length > 0 && (
+                <span className="stage-card-forms">{t('content.available', { forms: forms(card).join(' \u00b7 ') })}</span>
               )}
             </span>
               </Link>
@@ -257,7 +274,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
       ))}
 
       {query && matched === 0 && (
-        <p className="hint">No stage in this one matches that.</p>
+        <p className="hint">{t('content.none')}</p>
       )}
 
       <LoadOnScroll shown={shownCount} total={matched} onMore={() => setLimit((n) => n + CARD_PAGE)} />
@@ -266,12 +283,12 @@ export default function StageContentPage({ id, label, name, kind, release, group
 
   return (
     <>
-      <PageMeta title={label && label !== name ? `${label} ${name}` : name} description={`${name} in Arknights: its stages, the enemies on each, their drops and maps.`} path={`/stages/content/${encodeURIComponent(id)}`} image={poster} />
+      <PageMeta title={label && label !== name ? t('content.title', { code: label, name }) : name} description={t('content.description', { name })} path={`/stages/content/${encodeURIComponent(id)}`} image={poster} />
       {/* The section bar says where the page sits: its own scene is marked current, so the
           bar reads the same here as it does on the scene, and its link is the way back. */}
       <PageHeader
         slim
-        eyebrow={<>Rhodes Island // {MODE_LABELS[kind] || kind}{release && ` // ${release.slice(0, 4)}`}</>}
+        eyebrow={<>{release ? t('content.eyebrowYear', { mode: words.mode(kind), year: release.slice(0, 4) }) : t('content.eyebrow', { mode: words.mode(kind) })}</>}
         title={<StageTitle code={label} name={name} fallback={name} lead="name" />}
       />
       <TerminalNav current={scene.key} />
@@ -281,7 +298,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
             list is the fallback for anyone who wants to read the names. On RA the two
             are tabs of one panel; everywhere else there is no map and the list is the
             page. */}
-        {ra ? <RaMap nodes={ra} listLabel="Other operations" list={body} /> : body}
+        {ra ? <RaMap nodes={ra} listLabel={t('ra.other')} list={body} /> : body}
       </main>
     </>
   );
@@ -311,7 +328,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
   const rows = (indexData as StageSummary[]).filter((s) => s.contentId === id);
   // A stage's other forms are a toggle on its own page, so they are counted here
   // rather than given cards of their own.
-  const formsOf = new Map<string, string[]>();
+  const formsOf = new Map<string, StageVariant[]>();
   // Counted, not listed: an Integrated Strategies node with two alternates would
   // otherwise read "Variation 2 - Variation 3 available", which says the same thing
   // three times. "3 setups" is the fact -- how many fights sit behind this card.
@@ -322,11 +339,10 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
       setupsOf.set(row.variantOf, (setupsOf.get(row.variantOf) || 0) + 1);
       continue;
     }
-    const label = variantShortLabel(row.variant);
-    if (!label) continue;
+    if (!row.variant) continue;
     const seen = formsOf.get(row.variantOf);
-    if (seen) seen.push(label);
-    else formsOf.set(row.variantOf, [label]);
+    if (seen) seen.push(row.variant);
+    else formsOf.set(row.variantOf, [row.variant]);
   }
 
   // Integrated Strategies is sorted by the source's own order rather than by code,
@@ -356,14 +372,11 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
         node: isNode,
         name: s.name || '',
         hasBoss: !!s.hasBoss,
-        badge: s.variantOf == null ? variantLabel(s.variant) : null,
+        badge: s.variantOf == null ? s.variant : null,
         art: stage ? getStagePreviewFile(stage) : null,
         // Setups lead: they are alternate cuts of THIS fight, where a form is a
         // different mode of it.
-        forms: [
-          ...(setupsOf.has(s.slug) ? [`${(setupsOf.get(s.slug) || 0) + 1} setups`] : []),
-          ...(formsOf.get(s.slug) || []),
-        ],
+        forms: { setups: setupsOf.get(s.slug) || 0, variants: formsOf.get(s.slug) || [] },
       };
     });
 
@@ -387,7 +400,7 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
   // climbs floors, and 179 nodes in one flat grid says nothing about which are
   // reachable together. Every other content stays one group, which is the order
   // its stages are played in.
-  let groups: CardGroup[] = [{ title: '', hint: null, cards }];
+  let groups: CardGroup[] = [{ floor: null, cards }];
   if (content.kind === 'integrated_strategies') {
     const byFloor = new Map<number, StageCard[]>();
     const rest: StageCard[] = [];
@@ -403,15 +416,9 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/st
     }
     groups = [...byFloor.entries()]
       .sort((a, b) => a[0] - b[0])
-      .map(([floor, list]) => ({ title: `Floor ${floor}`, hint: null, cards: list }));
-    if (rest.length) {
-      groups.push({
-        title: 'Nodes with no floor',
-        hint: "the level path names a category rather than a floor, and the dataset does not translate it",
-        cards: rest,
-      });
-    }
-    if (!groups.length) groups = [{ title: '', hint: null, cards }];
+      .map(([floor, list]) => ({ floor, cards: list }));
+    if (rest.length) groups.push({ floor: 'none', cards: rest });
+    if (!groups.length) groups = [{ floor: null, cards }];
   }
 
   return {

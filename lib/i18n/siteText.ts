@@ -37,6 +37,21 @@ export function defineText<M extends Messages>(feature: string, title: string, m
   return { feature, title, messages };
 }
 
+/**
+ * One feature's catalogue from a part kept in a file of its own and the rest. A component every
+ * page loads (the nav, the music player, a consent prompt) imports only its part, so the shared
+ * bundle does not carry the feature's whole page text; the feature's pages, Admin and
+ * lib/i18n/catalogues.ts use the joined catalogue. Keys stay `feature:key` either way, so
+ * translations made before the split still match. scripts/tests/test-site-text.ts holds the
+ * shared bundle's catalogues to a budget.
+ */
+export function joinText<A extends Messages, B extends Messages>(part: TextCatalogue<A>, rest: TextCatalogue<B>): TextCatalogue<A & B> {
+  if (part.feature !== rest.feature) throw new Error(`joinText joins one feature's parts: ${part.feature} and ${rest.feature}`);
+  const both = Object.keys(part.messages).filter(key => Object.hasOwn(rest.messages, key));
+  if (both.length) throw new Error(`${rest.feature}: a key is in one part only: ${both.join(', ')}`);
+  return { feature: rest.feature, title: rest.title, messages: { ...part.messages, ...rest.messages } };
+}
+
 /** A message's address across the whole site: `chrome:settings.title`. */
 export const textKey = (feature: string, key: string) => `${feature}:${key}`;
 

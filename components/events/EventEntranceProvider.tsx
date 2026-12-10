@@ -163,7 +163,14 @@ export default function EventEntranceProvider({ children }: { children: ReactNod
       const nextSession = { id: ++serial.current, entry: armed.entry, pathname: next.pathname };
       active.current = nextSession; setSession(nextSession);
     };
-    const cancel = (_error: unknown, href: string) => {
+    // Next marks an error `cancelled` when something else took over: a newer navigation (its own
+    // start, or Back's popstate, decides about the entrance) or a newer render. A render can
+    // supersede an earlier one to the same event, so the error names the page the reader is
+    // arriving at, and closing on it cut that arrival's entrance short (seen on a busy CI
+    // runner). Only a navigation that failed outright ends the entrance; one that never lands
+    // still ends on its own, by the load watchdog or the scene's end.
+    const cancel = (error: unknown, href: string) => {
+      if ((error as { cancelled?: boolean } | null)?.cancelled) return;
       const pathname = new URL(href, location.origin).pathname;
       if (pending.current?.pathname === pathname) pending.current = null;
       if (active.current?.pathname === pathname) finish();

@@ -120,9 +120,16 @@ export interface QueueTrack {
 export type QueueSource = MusicSource | null;
 
 /** What a queue action did, shown under the transport for a moment (pages/music). */
+/** What a notice says, worded by the page (components/music/strings.ts, notice.*). */
+export type MusicNoticeKey = 'filtered' | 'stuck' | 'pickSong' | 'catalogueFailed' | 'selectionUnavailable' | 'playingNow'
+  | 'unqueuable' | 'unqueuableEndfield' | 'unqueuableStreamSafe' | 'playingNext' | 'addedToQueue' | 'versionEnded'
+  | 'cleared' | 'restored' | 'needFavourite';
+
 export interface MusicNotice {
   id: number;
-  text: string;
+  key: MusicNoticeKey;
+  /** The song's title (none when the song is unknown: "This song"), or how many songs were cleared. */
+  params?: { title?: string; count?: number };
   /** Clear queue can be undone from the notice. */
   undo?: boolean;
   /** About playback itself (a song that would not start), not a queue action: it stays until the
@@ -130,8 +137,6 @@ export interface MusicNotice {
   playback?: boolean;
 }
 
-/** What the player says when a Monster Siren song made no sound, even from a fresh address. */
-export const STUCK_NOTICE = 'Couldn’t start this song. Tap Play to try again.';
 
 export type QueueSongResult = 'queued' | 'current' | 'unavailable';
 
@@ -255,7 +260,7 @@ interface MusicPlayerContextValue {
   removeFromQueue: (index: number) => void;
   /** Plays a song right away; the rest of the queue plays on after it. */
   playNow: (videoId: string) => void;
-  alternateVersion: { song: QueueTrack; label: string } | null;
+  alternateVersion: { song: QueueTrack; to: 'vocal' | 'instrumental'; fromStart: boolean } | null;
   switchVersion: () => void;
   /** Play next (right after the current song) or Add to queue (after the songs already queued). */
   queueSong: (videoId: string, where: Placement) => Promise<QueueSongResult>;
@@ -435,7 +440,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const setQueueSource = (source: QueueSource) => { queueSourceRef.current = source; setQueueSourceState(source); };
   const [notice, setNotice] = useState<MusicNotice | null>(null);
   const noticeIdRef = useRef(0);
-  const announce = (text: string, undo = false, playback = false) => { noticeIdRef.current += 1; setNotice({ id: noticeIdRef.current, text, undo, playback }); };
+  const announce = (key: MusicNoticeKey, params?: MusicNotice['params'], undo = false, playback = false) => { noticeIdRef.current += 1; setNotice({ id: noticeIdRef.current, key, ...(params ? { params } : {}), undo, playback }); };
   const dismissNotice = useCallback(() => setNotice(null), []);
   /** A play asked for: a notice about the last one that would not start is done with. */
   const clearPlaybackNotice = () => setNotice((current) => (current?.playback ? null : current));
@@ -663,7 +668,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     setEndfieldNotice(false);
     const from = endfieldNoticeFromRef.current;
     endfieldNoticeFromRef.current = null;
-    const destination = from?.isConnected && from.getClientRects().length ? from : document.querySelector<HTMLElement>('[aria-label="Music menu"]');
+    const destination = from?.isConnected && from.getClientRects().length ? from : document.querySelector<HTMLElement>('[data-music-menu]');
     destination?.focus({ preventScroll: true });
   }
 
@@ -692,7 +697,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const playingSong = fullCatalog.find(song => song.id === videoIdRef.current);
     if (playingSong && !songAllowed(next, playingSong)) {
       pausePlayback();
-      announce('Paused this song because it is excluded by your music filters.');
+      announce('filtered');
     }
     const result = refilterQueue({
       queue: queueRef.current, queueIndex: queueIndexRef.current,
@@ -1085,7 +1090,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           setVideoId(id);
           setCurrentTime(engine.getCurrentTime());
         }
-        announce(STUCK_NOTICE, false, true);
+        announce('stuck', undefined, false, true);
       };
 
       const onPlayerState = (data: number, engine: TrackEngine) => {
@@ -1282,7 +1287,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
             if (pendingPlayRef.current) {
               pendingPlayRef.current = false;
               if (q.length) engine.playVideo();
-              else if (!playAutoplayTrack()) { announce('Pick a song in Library or Discover.'); void router.push('/music?view=library'); }
+              else if (!playAutoplayTrack()) { announce('pickSong'); void router.push('/music?view=library'); }
             }
             setStarting(false);
           },
@@ -1525,7 +1530,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     }
     playingPlaylistIdRef.current = record.playingPlaylistId ?? null;
     setPlayingPlaylistId(playingPlaylistIdRef.current);
-    setQueueSource(record.source ?? (record.playingPlaylistId ? { name: 'Saved playlist', href: '/music?view=library&playlist=' + encodeURIComponent(record.playingPlaylistId), playlistId: record.playingPlaylistId } : null));
+    setQueueSource(record.source ?? (record.playingPlaylistId ? { name: 'Saved playlist', kind: 'savedPlaylist', href: '/music?view=library&playlist=' + encodeURIComponent(record.playingPlaylistId), playlistId: record.playingPlaylistId } : null));
     if (record.history) setHistory(record.history);
     pendingPlayRef.current = play;
     shuffleRef.current = record.shuffle;
@@ -1574,7 +1579,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     if (isPlayingRef.current || bufferingRef.current) pausePlayback();
     else if (videoIdRef.current && !catalogRef.current?.some(song => song.id === videoIdRef.current && !allowed(song))) player.playVideo();
     else if (queueRef.current.length) loadTrackAt(shuffleOrderRef.current?.[0] ?? 0);
-    else if (!playAutoplayTrack()) { announce('Pick a song in Library or Discover.'); void router.push('/music?view=library'); }
+    else if (!playAutoplayTrack()) { announce('pickSong'); void router.push('/music?view=library'); }
   }
 
   // Jumps playback to a SPECIFIC song by videoId -- used by the /music
@@ -1659,7 +1664,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     try {
       await buildQueueFromCatalog();
     } catch {
-      announce('Could not load the music catalogue. Try again.');
+      announce('catalogueFailed');
       return 0;
     }
     if (request !== collectionRequest.current) return 0;
@@ -1668,14 +1673,14 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const tracks = ids.flatMap(id => byId.get(id) ?? []);
     const index = selectedId ? tracks.findIndex(song => song.id === selectedId) : 0;
     if (!tracks.length || index < 0) {
-      announce('This selection is unavailable with your music settings.');
+      announce('selectionUnavailable');
       return 0;
     }
     // Take the complete collection at the moment Play was pressed. Later browsing cannot change it.
     playlistIdsRef.current = ids;
     playingPlaylistIdRef.current = source?.playlistId ?? null;
     setPlayingPlaylistId(playingPlaylistIdRef.current);
-    setQueueSource(source ?? { name: 'Library', href: '/music?view=library' });
+    setQueueSource(source ?? { name: 'Library', kind: 'library', href: '/music?view=library' });
     clearedRef.current = null;
     setCanUndoClear(false);
     // Explicit requests already lined up play before the new source continues.
@@ -1953,7 +1958,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const trackTitle = (id: string) => {
     const track = queueRef.current.find(track => track.id === id);
     const song = catalogRef.current?.find(song => song.id === id);
-    return songTitle(track?.title ?? song?.title ?? 'This song', track?.altTitle ?? song?.altTitle);
+    const title = track?.title ?? song?.title;
+    return title === undefined ? undefined : songTitle(title, track?.altTitle ?? song?.altTitle);
   };
 
   async function queueSong(id: string, where: Placement): Promise<QueueSongResult> {
@@ -1970,15 +1976,15 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const title = trackTitle(id);
     if (!result.ok) {
       const song = catalogRef.current?.find(entry => entry.id === id);
-      const why = song?.game === 'endfield' && !includeEndfieldRef.current ? ' while Endfield music is off'
-        : excludeCopyrightedRef.current && song && hasMusicClaimRisk(song, streamSafeRef.current) ? ' while stream-safe is on' : '';
-      announce(result.reason === 'current' ? `${title} is playing now.` : `${title} can’t be queued${why}.`);
+      const why = song?.game === 'endfield' && !includeEndfieldRef.current ? 'unqueuableEndfield' as const
+        : excludeCopyrightedRef.current && song && hasMusicClaimRisk(song, streamSafeRef.current) ? 'unqueuableStreamSafe' as const : 'unqueuable' as const;
+      announce(result.reason === 'current' ? 'playingNow' : why, { title });
       return result.reason;
     }
     discardForward();
     applyQueueState(result.state);
     if (playlistIdsRef.current && !playlistIdsRef.current.includes(id)) playlistIdsRef.current = [...playlistIdsRef.current, id];
-    announce(where === 'next' ? `Playing next: ${title}` : `Added to queue: ${title}`);
+    announce(where === 'next' ? 'playingNext' : 'addedToQueue', { title });
     return 'queued';
   }
 
@@ -1998,7 +2004,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       at = Math.max(0, at + timing.offset);
       const duration = route.kind === 'msr' ? audioRef.current?.versionDuration(route.cid) : undefined;
       if (at >= (duration ?? timing.duration)) {
-        announce('The other version has already ended.', false, true);
+        announce('versionEnded', undefined, false, true);
         return;
       }
     }
@@ -2048,7 +2054,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     playlistIdsRef.current = cleared.queue.map(track => track.id);
     playingPlaylistIdRef.current = null; setPlayingPlaylistId(null);
     setQueueSource(null);
-    announce(`Cleared ${state.queue.length - cleared.queue.length} songs from the queue.`, true);
+    announce('cleared', { count: state.queue.length - cleared.queue.length }, true);
   }
 
   function undoClearQueue() {
@@ -2063,7 +2069,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     playlistIdsRef.current = saved.playlistIds;
     playingPlaylistIdRef.current = saved.playingPlaylistId; setPlayingPlaylistId(saved.playingPlaylistId);
     setQueueSource(saved.source);
-    announce('Restored the queue.');
+    announce('restored');
   }
 
 
@@ -2151,8 +2157,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       if (onFavourites && !isPlayingRef.current && !bufferingRef.current && !queueSourceRef.current
         && !queueRef.current.length && !resumeRef.current?.queue.length) {
         const ids = [...favoritesRef.current];
-        if (!ids.length) announce('Add a song to Favourites to start playback.');
-        else void playPlaylist(ids, { name: FAVORITES_PLAYLIST_NAME, href: '/music?view=library&scope=favorites', playlistId: FAVORITES_PLAYLIST_ID });
+        if (!ids.length) announce('needFavourite');
+        else void playPlaylist(ids, { name: FAVORITES_PLAYLIST_NAME, kind: 'favourites', href: '/music?view=library&scope=favorites', playlistId: FAVORITES_PLAYLIST_ID });
         return;
       }
       togglePlay();

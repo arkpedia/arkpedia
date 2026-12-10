@@ -7,6 +7,7 @@ import {
   type Build,
   type Target,
 } from './calculator';
+import type { DamageUnit } from './sources';
 
 // Enemy-side durations from the game's ba.dt.*2 glossary entries.
 export const recoverySeconds: Record<string, number> = {
@@ -17,6 +18,9 @@ export const recoverySeconds: Record<string, number> = {
   Rampage: 15,
 };
 const EPS = 1e-8;
+/** What a burst count counts: the build's own strikes, or Cello's combined injury events. */
+export type BurstUnit = DamageUnit | 'injury-event';
+
 export function firstBurst(b: Build, target: Target, source: 'build' | 'summon' = 'summon') {
   const t = { ...target, burst: 'None' },
     goal = burstThreshold(t);
@@ -30,7 +34,7 @@ export function firstBurst(b: Build, target: Target, source: 'build' | 'summon' 
     seconds: null as number | null,
     repeat: null as number | null,
     recovery: null as number | null,
-    unit: (summon ? 'tick' : r.damageUnit) + 's',
+    unit: (summon ? 'tick' : r.damageUnit) as BurstUnit,
     amount: summon?.injury ?? injury,
     limited: false,
     summon: !!summon,
@@ -48,7 +52,7 @@ export function firstBurst(b: Build, target: Target, source: 'build' | 'summon' 
     let gauge = 0,
       ready = 0,
       events = 0;
-    out.unit = 'injury events';
+    out.unit = 'injury-event';
     while (Math.min(nextCast, nextAura) < end - EPS) {
       const time = Math.min(nextCast, nextAura);
       sp = Math.min(capacity, sp + time - previous);

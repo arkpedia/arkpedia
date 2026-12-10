@@ -5,8 +5,11 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import type { CostGroup, PlannerOperatorSummary } from '@/lib/operators/operatorTypes';
 import type { BuildPlan } from '@/lib/planner/build';
 import { compactBadge } from '@/lib/planner/format';
-import type { Goal } from '@/lib/planner/goals';
+import { goalPhrase, type Goal } from '@/lib/planner/goals';
+import type { Phrase } from '@/lib/planner/phrase';
+import { usePlannerText } from './usePlannerText';
 import XButton from '@/components/ui/XButton';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 import ModalDialog from '@/components/ui/ModalDialog';
 
 /**
@@ -37,7 +40,7 @@ export interface BuildStep {
   /** The game allows this next. */
   ready: boolean;
   /** Why not, when it does not -- "After E0 Lv50", "After rank 2". */
-  blocker: string;
+  blocker: Phrase | null;
   cost: CostGroup;
   /** The depot's answer, worked out only for a goal that is ready. */
   plan: BuildPlan | null;
@@ -74,14 +77,15 @@ function leadIcon(goal: Goal, cost: CostGroup, held: (name: string) => boolean):
  *  and Krooster both put it; the exact figure is in the title for the ones
  *  that get shortened. */
 function CostChip({ name, count, held }: { name: string; count: number; held: boolean }) {
+  const { t } = usePlannerText();
   const icon = held ? getMaterialIconPath(name) : null;
   return (
-    <span className="cost-chip" title={`${Math.ceil(count).toLocaleString()} ${name}`}>
+    <span className="cost-chip" title={t('build.chip', { count: Math.ceil(count).toLocaleString(), name })}>
       {icon
         ? <Image src={icon} alt={name} width={34} height={34} />
         /* EXP is a number an operator needs rather than a thing you hold, so it
            has no icon and gets its name instead. */
-        : <span className="cost-chip-noart">{name === 'EXP' ? 'EXP' : name.slice(0, 3)}</span>}
+        : <span className="cost-chip-noart">{name === 'EXP' ? t('build.exp') : name.slice(0, 3)}</span>}
       <b>{compactBadge(count)}</b>
     </span>
   );
@@ -105,6 +109,7 @@ export function BuildDialog({
   fromLabel: string;
   toLabel: string;
   steps: BuildStep[];
+  /** What the last build did, worded by the page. */
   note: string | null;
   canUndo: boolean;
   /** Whether a material has a picture on disk -- the depot catalogue. */
@@ -113,10 +118,11 @@ export function BuildDialog({
   onUndo: () => void;
   onClose: () => void;
 }) {
+  const { t, say } = usePlannerText();
   const ready = steps.filter((s) => s.ready && s.plan?.ok).length;
 
   return (
-    <ModalDialog className="build-box" ariaLabel={`Build ${name}`} onClose={onClose}>
+    <ModalDialog className="build-box" ariaLabel={t('build.label', { name })} onClose={onClose}>
       <div className="build-head">
           <span className="planner-buildface">
             <Image src={getOperatorIconPath(op)} alt="" width={44} height={44} />
@@ -125,49 +131,47 @@ export function BuildDialog({
           <span className="planner-buildwho">
             <span className="label-pair"><h2 className="entity-title entity-title-sm">{name}</h2></span>
             <span className="planner-buildfromto">
-              <i>from</i>
+              <i>{t('build.from')}</i>
               <b><PlannerStateLabel label={fromLabel} /></b>
               <em aria-hidden="true">&rarr;</em>
-              <span className="visually-hidden">to</span>
+              <span className="visually-hidden">{t('plan.to')}</span>
               <b className="planner-buildto"><PlannerStateLabel label={toLabel} /></b>
             </span>
           </span>
-          <XButton className="wizard-close" label="Close" onClick={onClose} />
+          <XButton className="wizard-close" label={t('build.close')} onClick={onClose} />
         </div>
 
         <div className="build-body">
           {steps.length === 0 ? (
             <p className="hint plan-hint">
-              Everything this plan targets is done. Set a further target on <b>{name}</b> and the
-              steps to it appear here.
+              {withSlots(t('build.allDone', { name: slot('name') }), { name: <b>{name}</b> })}
             </p>
           ) : (
             <>
               {/* Derived from the rows below, not asserted. */}
               <p className="hint plan-hint build-lede">
-                {steps.length} {steps.length === 1 ? 'step' : 'steps'} to go &middot;{' '}
-                {ready > 0
-                  ? `${ready} you can build right now`
-                  : 'none of them payable from your depot yet'}
+                {t(ready > 0 ? 'build.stepsReady' : 'build.stepsNone', { count: steps.length, ready })}
               </p>
               <div className="build-steps">
                 {steps.map(({ goal, ready: canDo, blocker, cost, plan }) => {
                   const ok = !!plan && plan.ok;
                   const lead = leadIcon(goal, cost, held);
+                  const blocked = blocker ? say(blocker) : '';
+                  const goalName = say(goalPhrase(goal));
                   const state = !canDo
-                    ? blocker
+                    ? blocked
                     : ok
-                      ? (Object.keys(plan.made).length ? 'Crafting on the way' : 'Covered')
-                      : `Short of ${(plan as { short: string[] }).short.join(', ')}`;
+                      ? t(Object.keys(plan.made).length ? 'build.crafting' : 'build.covered')
+                      : t('build.shortOf', { materials: (plan as { short: string[] }).short.join(', ') });
                   return (
                     <div key={goal.label} className={`build-step${!canDo ? ' locked' : ok ? ' ready' : ' short'}`}>
                       <span className={`build-lead${lead?.emblem ? ' emblem' : ''}`}>
                         {lead && <Image src={lead.src} alt="" width={34} height={34} />}
                       </span>
-                      <span className="build-goal"><b>{goal.label}</b></span>
+                      <span className="build-goal"><b>{goalName}</b></span>
                       <span className="build-cost">
                         {cost.filter((c) => Number(c.quantity) > 0).length === 0
-                          ? <i>Costs nothing</i>
+                          ? <i>{t('build.free')}</i>
                           : cost
                             .filter((c) => Number(c.quantity) > 0)
                             .map((c) => (
@@ -179,10 +183,10 @@ export function BuildDialog({
                         type="button"
                         className="primary btn-sm"
                         disabled={!ok}
-                        title={!canDo ? `${blocker} — the game does not allow this yet` : ok ? `Spend your depot on ${goal.label}` : state}
+                        title={!canDo ? t('build.notYet', { blocker: blocked }) : ok ? t('build.spend', { goal: goalName }) : state}
                         onClick={() => onBuild(goal)}
                       >
-                        Build
+                        {t('build.build')}
                       </button>
                     </div>
                   );
@@ -194,11 +198,11 @@ export function BuildDialog({
 
         <div className="wizard-foot">
           <p className="hint plan-hint build-note" role="status">
-            {note ?? 'Building spends the materials and moves the operator, one step at a time.'}
+            {note ?? t('build.note')}
           </p>
           <span className="wizard-foot-acts">
-            {canUndo && <button type="button" className="ghost" onClick={onUndo}>Undo</button>}
-            <button type="button" className="primary" onClick={onClose}>Done</button>
+            {canUndo && <button type="button" className="ghost" onClick={onUndo}>{t('build.undo')}</button>}
+            <button type="button" className="primary" onClick={onClose}>{t('build.done')}</button>
           </span>
         </div>
     </ModalDialog>

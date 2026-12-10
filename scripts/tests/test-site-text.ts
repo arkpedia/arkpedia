@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { SITE_TEXT, siteMessages } from '../../lib/i18n/catalogues';
-import { defineText, formatMessage, messagePlaceholders, parseMessage, sourceHash, translationProblem } from '../../lib/i18n/siteText';
+import path from 'node:path';
+import { SITE_TEXT, shippedSiteText, siteMessages } from '../../lib/i18n/catalogues';
+import { defineText, formatMessage, joinText, messagePlaceholders, parseMessage, sourceHash, translationProblem } from '../../lib/i18n/siteText';
 // @ts-expect-error A plain script: its count is the same one `--write` commits.
 import { countInlineText, COUNT_FILE, inlineText } from '../audits/count-inline-text.mjs';
 import { rewardLabelMessage } from '../../components/events/useRewardLabel';
@@ -14,6 +15,17 @@ import { COMMUNITY_TEXT, POLLS_TEXT } from '../../components/community/strings';
 import { pollNames } from '../../lib/polls/settings';
 import { resultChoices } from '../../lib/polls/pull-poll-share';
 import { VIDEO_TOPICS } from '../../lib/music/youtubeDiscovery';
+import { SKINS_TEXT } from '../../components/skins/strings';
+import { WINDOW_LABELS } from '../../lib/skins/skinAvailability';
+import { STORY_TEXT } from '../../components/story/strings';
+import { STORY_CATEGORIES } from '../../lib/story/storyLibrary';
+import { UNPLACED } from '../../lib/story/storyMap';
+import { WORLD_TEXT } from '../../components/world/strings';
+import { WORLD_CATEGORIES } from '../../lib/community/worldDirectory';
+import { INFO_TEXT } from '../../components/info/strings';
+import { CREDIT_GROUPS } from '../../lib/credits/sources';
+import { COMMON_TEXT } from '../../components/ui/strings';
+import { timingQualifier } from '../../lib/time/releaseTiming';
 
 test('a message fills its placeholders and picks a plural by the language\'s own rule', () => {
   assert.equal(formatMessage('Showing {server} times. Click for {next}', { server: 'Global', next: 'JP' }, 'en'), 'Showing Global times. Click for JP');
@@ -75,12 +87,34 @@ test('every catalogue has its own feature name, and every message an address of 
 test('a folder moved onto the text layer keeps no inline text, and the committed count is real', () => {
   /** Folders whose reader-facing text is all on the layer. One that regains an inline string
    *  would show English inside a translated page. */
-  const MOVED = ['components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison', 'components/gamemodes',
-    'components/events', 'components/schedule', 'components/pulls', 'components/gacha', 'components/community'];
+  const MOVED = [
+    'components/layout', 'components/home', 'components/ccb', 'components/operators', 'components/operator-comparison',
+    'components/gamemodes', 'components/events', 'components/schedule', 'components/pulls', 'components/gacha',
+    'components/community', 'components/base', 'components/planner', 'components/farming', 'components/recruitment',
+    'components/selectors', 'components/matrix', 'components/trends', 'components/dps', 'components/account',
+    'components/account-import', 'components/friends', 'components/privacy', 'components/music', 'components/music-guesser',
+    'components/minigames', 'components/skins', 'components/stages', 'components/enemies', 'components/techniques',
+    'components/story', 'components/site-updates', 'components/ui', 'components/survey'];
   /** Pages are counted together under `pages`, so a moved page is checked on its own. */
-  const MOVED_PAGES = ['pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx', 'pages/reward-tracker.tsx',
+  const MOVED_PAGES = [
+    'pages/events/[slug].tsx', 'pages/schedule.tsx', 'pages/pull-planner.tsx', 'pages/gacha-simulator.tsx',
+    'pages/reward-tracker.tsx', 'pages/base.tsx', 'pages/optimizer.tsx', 'pages/bases/whole-base-optimizer.tsx',
+    'pages/operator-planner.tsx', 'pages/farming.tsx', 'pages/recruitment.tsx', 'pages/recruitment/popout.tsx',
+    'pages/selector-tickets.tsx', 'pages/skin-planner.tsx', 'pages/tools/trends.tsx', 'pages/dps-calculator.tsx',
+    'pages/account.tsx', 'pages/friends.tsx', 'pages/friends/profile.tsx', 'pages/privacy.tsx',
+    'pages/cookies.tsx', 'pages/support.tsx', 'pages/skins.tsx', 'pages/whats-new.tsx',
+    'pages/about.tsx', 'pages/stages/content/[id].tsx', 'pages/game-modes/stronghold-protocol/stronghold-companion.tsx', 'pages/techniques.tsx',
+    'pages/synergies.tsx', 'pages/story.tsx', 'pages/story/read.tsx', 'pages/manga.tsx',
+    'pages/world.tsx', 'pages/credits.tsx', 'pages/search.tsx', 'pages/intro.tsx',
+    'pages/404.tsx', 'pages/500.tsx', 'pages/obtain-method.tsx',
     ...['statistics', 'support-units', 'projects'].map(page => `pages/community/${page}.tsx`),
-    ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`)];
+    ...['index', 'pull-or-skip', 'endfield-pull-or-skip', 'favourite-skins', 'power-scale', 'tier-list', 'chart-maker'].map(page => `pages/polls/${page}.tsx`),
+    ...['index', 'discover', '[albumId]'].map(page => `pages/music/${page}.tsx`),
+    ...['index', 'operator-guesser', 'music-guesser', 'stage-guesser', 'recruitment-guesser', 'color-palette'].map(page => `pages/games/${page}.tsx`),
+    ...['twitch', 'videos', 'youtube-live'].map(page => `pages/world/${page}.tsx`),
+    ...fs.readdirSync('pages/stages').filter(name => name.endsWith('.tsx')).map(name => `pages/stages/${name}`),
+    ...fs.readdirSync('pages/enemies').filter(name => name.endsWith('.tsx')).map(name => `pages/enemies/${name}`),
+    ...fs.readdirSync('pages/game-modes').filter(name => name.endsWith('.tsx')).map(name => `pages/game-modes/${name}`)];
   const fresh = countInlineText() as { total: number; byFolder: Record<string, number> };
   for (const folder of MOVED) assert.equal(fresh.byFolder[folder] ?? 0, 0, `${folder} has inline text again: node scripts/audits/count-inline-text.mjs --list ${folder}`);
   for (const page of MOVED_PAGES) assert.deepEqual(inlineText(page), [], `${page} has inline text again: node scripts/audits/count-inline-text.mjs --list ${page}`);
@@ -118,8 +152,8 @@ test('every reward row, tab and source the reward code names has a message', () 
 });
 
 test('a page on the text layer words how sure a date is through useTimingQualifier', () => {
-  // lib/time/releaseTiming.ts timingQualifier returns English: a moved page using it would show
-  // "Estimated" inside a translated page.
+  // lib/time/releaseTiming.ts timingQualifier returns English (the file is shared with the
+  // data importer, so it stays): a page using it would show "Estimated" inside a translated page.
   const offenders: string[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -128,9 +162,14 @@ test('a page on the text layer words how sure a date is through useTimingQualifi
       else if (/\.tsx?$/.test(entry.name) && /\btimingQualifier\b/.test(fs.readFileSync(at, 'utf8'))) offenders.push(at);
     }
   };
-  for (const root of ['components/events', 'components/schedule', 'components/home']) walk(root);
-  for (const page of ['pages/events/[slug].tsx', 'pages/schedule.tsx']) if (/\btimingQualifier\b/.test(fs.readFileSync(page, 'utf8'))) offenders.push(page);
+  for (const root of ['components', 'pages']) walk(root);
   assert.deepEqual(offenders, []);
+});
+
+test('the site words how sure a date is in the same English as the shared timing code', () => {
+  for (const timing of ['confirmed', 'datamined', 'cn-estimate', 'estimated', 'global-fallback'] as const) {
+    assert.equal(timing === 'confirmed' ? null : COMMON_TEXT.messages[`timing.${timing}`], timingQualifier(timing), timing);
+  }
 });
 
 test('the community words a record or answer the code also names in English the same way', () => {
@@ -142,3 +181,104 @@ test('the community words a record or answer the code also names in English the 
   }
   for (const { value, label } of VIDEO_TOPICS) assert.equal(COMMUNITY_TEXT.messages[`videos.topic.${value}`], label, value);
 });
+
+test('the database and story pages word a name the code also keeps in English the same way', () => {
+  // These English constants still feed search, specs and the code's own keys; the pages word
+  // them by id, so the two must not drift.
+  for (const [id, label] of Object.entries(WINDOW_LABELS)) assert.equal(SKINS_TEXT.messages[`window.${id}` as keyof typeof SKINS_TEXT.messages], label, id);
+  for (const [id, label] of STORY_CATEGORIES) assert.equal(STORY_TEXT.messages[`category.${id}` as keyof typeof STORY_TEXT.messages], label, id);
+  assert.equal(STORY_TEXT.messages['manga.unplaced'], UNPLACED);
+  for (const { value, label } of WORLD_CATEGORIES) assert.equal(WORLD_TEXT.messages[`section.${value}` as keyof typeof WORLD_TEXT.messages], label, value);
+  // A credits group without a message would show its English title on a translated page.
+  for (const group of CREDIT_GROUPS) assert.equal(INFO_TEXT.messages[`credits.group.${group.id}` as keyof typeof INFO_TEXT.messages], group.title, group.id);
+});
+
+/** The files `file` imports for their values (not `import type`), resolved like the app's build.
+ *  `dynamic`: also `import()`, which a server bundle includes but a page's shared bundle splits off. */
+function valueImports(file: string, dynamic: boolean): string[] {
+  const source = fs.readFileSync(file, 'utf8');
+  const specifiers = [
+    ...[...source.matchAll(/^\s*(?:import|export)\s+(?!type\b)[^;'"]*?\bfrom\s+['"]([^'"]+)['"]/gm)].map(match => match[1]),
+    ...[...source.matchAll(/^\s*import\s+['"]([^'"]+)['"]/gm)].map(match => match[1]),
+    ...(dynamic ? [...source.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)].map(match => match[1]) : []),
+  ];
+  return specifiers.flatMap(specifier => {
+    const base = specifier.startsWith('@/') ? specifier.slice(2) : specifier.startsWith('.') ? path.join(path.dirname(file), specifier) : null;
+    if (base === null) return [];
+    const found = ['', '.ts', '.tsx', '.js', '.mjs', '/index.ts', '/index.tsx'].map(end => base + end)
+      .find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+    return found && /\.(tsx?|m?js)$/.test(found) ? [path.normalize(found)] : [];
+  });
+}
+
+/** Every file `from` reaches through value imports, and the path to each. */
+function reach(from: string, dynamic: boolean): Map<string, string[]> {
+  const seen = new Map<string, string[]>([[path.normalize(from), [path.normalize(from)]]]);
+  const queue = [path.normalize(from)];
+  while (queue.length) {
+    const file = queue.shift()!;
+    for (const next of valueImports(file, dynamic)) {
+      if (seen.has(next)) continue;
+      seen.set(next, [...seen.get(file)!, next]);
+      queue.push(next);
+    }
+  }
+  return seen;
+}
+
+test('no API route imports the catalogues: they read the English the build shipped', () => {
+  // Next compiles API routes apart from pages, so a catalogue an API route reaches is bundled into
+  // the Worker a second time (lib/i18n/shippedSiteText.ts): 0.47 MB on 2026-12-09.
+  const CATALOGUES = path.normalize('lib/i18n/catalogues.ts');
+  // The walk itself finds a known importer, so a clean result below means something.
+  assert.ok(reach('components/dashboard/siteLanguagesDemo.ts', true).has(CATALOGUES), 'the import walk no longer finds the catalogues from a known importer');
+  const routes: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (/\.(tsx?|m?js)$/.test(entry.name)) routes.push(file);
+    }
+  };
+  walk('pages/api');
+  assert.ok(routes.length > 20, `only ${routes.length} API routes found`);
+  for (const route of routes) {
+    const via = reach(route, true).get(CATALOGUES);
+    assert.equal(via, undefined, `${route} reaches the catalogues: ${via?.join(' → ')}. Read readSiteText() (lib/i18n/shippedSiteText.ts) instead.`);
+  }
+});
+
+test('joinText puts one feature back together, and refuses two features or a key in both parts', () => {
+  const joined = joinText(defineText('demo', 'Part', { a: 'A' }), defineText('demo', 'Demo', { b: 'B' }));
+  assert.deepEqual(joined, { feature: 'demo', title: 'Demo', messages: { a: 'A', b: 'B' } });
+  assert.throws(() => joinText(defineText('demo', 'Demo', { a: 'A' }), defineText('other', 'Other', { b: 'B' })), /one feature's parts/);
+  assert.throws(() => joinText(defineText('demo', 'Demo', { a: 'A' }), defineText('demo', 'Demo', { a: 'Again' })), /a key is in one part only: a/);
+});
+
+test('the bundle every page loads carries only the text its own components show', () => {
+  // A component pages/_app.tsx loads (the nav, the music player, a consent prompt) imports a
+  // small part of its feature's catalogue (joinText in lib/i18n/siteText.ts), not the whole
+  // catalogue: on 2026-12-09 whole catalogues put 0.1 MB of page text (My Account, the privacy
+  // page, the base calculator's notes) into the JavaScript every page downloads before it can
+  // respond. The budget is on the catalogue files' source, comments included.
+  const BUDGET = 50_000;
+  const reached = reach('pages/_app.tsx', false);
+  // The walk itself finds a catalogue the shared bundle must carry, so a small total means something.
+  assert.ok(reached.has(path.normalize('components/layout/strings.ts')), 'the import walk no longer finds the header text from pages/_app.tsx');
+  assert.ok(!reached.has(path.normalize('lib/i18n/catalogues.ts')), `pages/_app.tsx reaches every catalogue: ${reached.get(path.normalize('lib/i18n/catalogues.ts'))?.join(' → ')}`);
+  const catalogues = [...reached.keys()].filter(file => file !== path.normalize('lib/i18n/siteText.ts') && /\bdefineText\(/.test(fs.readFileSync(file, 'utf8')))
+    .map(file => ({ file, bytes: fs.statSync(file).size, via: reached.get(file)!.join(' → ') }))
+    .sort((a, b) => b.bytes - a.bytes);
+  const total = catalogues.reduce((sum, { bytes }) => sum + bytes, 0);
+  assert.ok(total <= BUDGET, `pages/_app.tsx carries ${total} bytes of catalogues (budget ${BUDGET}). Give the component that every page loads a part of its own (joinText), or move the import behind a dynamic import:\n${catalogues.map(({ bytes, via }) => `  ${bytes}  ${via}`).join('\n')}`);
+});
+
+test('the shipped English is the catalogues, and the build writes it', () => {
+  const shipped = shippedSiteText();
+  assert.deepEqual(shipped.messages, siteMessages());
+  assert.deepEqual(shipped.features.map(({ feature }) => feature), SITE_TEXT.map(({ feature }) => feature));
+  const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts as Record<string, string>;
+  assert.match(scripts['generate:public'], /npx tsx scripts\/build\/build-site-text\.ts/);
+  assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_site-text/'));
+});
+

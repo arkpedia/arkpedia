@@ -1,7 +1,9 @@
-import { buildConditions, buildLabel, burstThreshold, calculate, profile, type Build, type Target } from './calculator';
+import { buildConditions, buildLabel, burstThreshold, calculate, profile, type Build, type DamageType, type Target } from './calculator';
 import { fallout, firstBurst } from './breakpoints';
 import { damageBasis, dpsLabel } from './damageLabels';
 import { healingMeasures } from './healing';
+import { SaidError } from '../i18n/said';
+import { elementText, inEnglish, say, wordModel, type ModelFormat, type ModelSaying } from './strings';
 
 export type ImageView = 'condensed' | 'detailed';
 interface ExportOptions {
@@ -15,7 +17,12 @@ interface ExportOptions {
   healingAllies?: number;
   series: { build: Build; value: string; colorToken: string; details?: string[] }[];
   timeline: HTMLTableElement | null;
+  /** Words the model's messages in the reader's language. */
+  format: ModelFormat;
 }
+
+/** Why the PNG could not be made. */
+type ImageFailure = 'create' | 'save';
 
 const width = 1080;
 const inset = 36;
@@ -23,7 +30,6 @@ const inner = width - inset * 2;
 
 const number = (n: number | null) =>
   n === null ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-const seconds = (n: number | null) => (n === null ? '—' : number(n) + ' s');
 
 // The live SVG already contains the sampled steps, gaps, zoom clipping and probe.
 // Inline its theme paint before decoding it as an independent image.
@@ -44,13 +50,15 @@ function plotImage(svg: SVGSVGElement, chartHeight: number) {
   return image;
 }
 
-function breakdown(b: Build, target: Target, allies: number) {
+function breakdown(b: Build, target: Target, allies: number, format: ModelFormat) {
+  const word = (saying: ModelSaying, separator?: string) => wordModel(format, saying, separator);
+  const seconds = (n: number | null) => (n === null ? '—' : format('image.seconds', { value: number(n) }));
   const r = calculate(b, target);
-  const basis = damageBasis(r);
+  const basis = word(damageBasis(r));
   const lines = [
     [
-      number(r.sourceAtk) + ' source ATK',
-      r.interval ? 'Repeats every ' + seconds(r.interval) : '',
+      format('image.sourceAtk', { atk: number(r.sourceAtk) }),
+      r.interval ? format('image.repeats', { seconds: seconds(r.interval) }) : '',
     ]
       .filter(Boolean)
       .join(' · '),
@@ -58,81 +66,70 @@ function breakdown(b: Build, target: Target, allies: number) {
   if (!r.healing || r.damage > 0) {
     lines.push(
       [
-        number(r.damage) + ' damage ' + basis,
-        r.dps !== null && number(r.dps) + ' ' + dpsLabel([b]),
-        r.element && number(r.injury) + ' injury ' + basis,
-        (r.injuryRate ?? 0) > 0 && number(r.injuryRate) + ' injury per second',
+        format('image.damage', { damage: number(r.damage), basis }),
+        r.dps !== null && format('image.dps', { dps: number(r.dps), label: word(dpsLabel([b])) }),
+        r.element && format('image.injury', { injury: number(r.injury), basis }),
+        (r.injuryRate ?? 0) > 0 && format('image.injuryRate', { rate: number(r.injuryRate) }),
       ].filter(Boolean).join(' · '),
       Object.entries(r.components)
         .filter(([, v]) => v > 0)
-        .map(([k, v]) => number(v) + ' ' + k + ' HP')
+        .map(([k, v]) => format('image.component', { amount: number(v), type: word(say(`damageType.${k as DamageType}`)) }))
         .join('   ·   '),
     );
   }
   if (r.healing) {
     const { direct, cast, conditional, note } = r.healing;
     const { healingPerHeal, hps, totalHealing, directTargets, regenerationRate, elementalPerSecond } = healingMeasures(b, r.healing, allies);
-    const recipients = directTargets + (directTargets === 1 ? ' ally' : ' allies');
-    if (direct) lines.push(number(healingPerHeal) + (direct.repeats ? ' per sequence' : ' per heal') + ' · every ' + seconds(direct.interval) + ' · ' + recipients);
+    const recipients = format('image.recipients', { count: directTargets });
+    if (direct) lines.push([
+      format(direct.repeats ? 'image.heal.perSequence' : 'image.heal.perHeal', { amount: number(healingPerHeal) }),
+      format('image.heal.every', { seconds: seconds(direct.interval) }),
+      recipients,
+    ].join(' · '));
     if (cast) {
-      lines.push(number(healingPerHeal) + ' HP on cast · ' + recipients);
-      lines.push(number(cast.barrier.amount) + ' shared Elemental Injury barrier · ' + seconds(cast.barrier.duration));
+      lines.push(format('image.heal.onCast', { amount: number(healingPerHeal) }) + ' · ' + recipients);
+      lines.push(format('image.heal.barrier', { amount: number(cast.barrier.amount) }) + ' · ' + seconds(cast.barrier.duration));
     }
-    if (regenerationRate) lines.push(number(regenerationRate) + ' regeneration per second');
-    if (elementalPerSecond !== null) lines.push(number(elementalPerSecond) + ' Elemental Injury recovery per second');
-    if (conditional) lines.push(conditional.label + ' · ' + number(conditional.amount) + ' per pop');
-    if (hps !== null) lines.push(number(hps) + ' HPS');
-    if (totalHealing !== null && !cast) lines.push(number(totalHealing) + ' HP per activation');
-    if (note) lines.push(note);
+    if (regenerationRate) lines.push(format('image.heal.regeneration', { amount: number(regenerationRate) }));
+    if (elementalPerSecond !== null) lines.push(format('image.heal.elemental', { amount: number(elementalPerSecond) }));
+    if (conditional) lines.push(word(conditional.label) + ' · ' + format('image.heal.perPop', { amount: number(conditional.amount) }));
+    if (hps !== null) lines.push(format('image.heal.hps', { amount: number(hps) }));
+    if (totalHealing !== null && !cast) lines.push(format('image.heal.perActivation', { amount: number(totalHealing) }));
+    if (note.length) lines.push(word(note));
   }
-  if (r.splash) lines.push(number(r.splash) + ' adjacent-target injury ' + basis);
-  if (r.periodic) lines.push(number(r.periodic) + ' additional injury per second');
+  if (r.splash) lines.push(format('image.splash', { amount: number(r.splash), basis }));
+  if (r.periodic) lines.push(format('image.periodic', { amount: number(r.periodic) }));
   if (r.empowered)
-    lines.push(
-      'Empowered attack · ' +
-        r.empowered.hits +
-        ' hits of ' +
-        number(r.empowered.damagePerHit) +
-        ' HP and ' +
-        number(r.empowered.injuryPerHit) +
-        ' injury',
-    );
+    lines.push(format('image.empowered', {
+      hits: r.empowered.hits, damage: number(r.empowered.damagePerHit), injury: number(r.empowered.injuryPerHit),
+    }));
   if (r.summon)
-    lines.push(
-      'Blood’s Whisper · full summon · ' +
-        r.summon.ticks +
-        ' ticks · ' +
-        number(r.summon.damage) +
-        ' Arts HP · ' +
-        number(r.summon.injury) +
-        ' potential injury',
-    );
+    lines.push(format('image.summon', { ticks: r.summon.ticks, damage: number(r.summon.damage), injury: number(r.summon.injury) }));
   if (r.element) {
     const sources: ('build' | 'summon')[] = r.summon && !b.plotSummon ? ['build', 'summon'] : ['build'];
     for (const source of sources) {
       const time = firstBurst(b, target, source);
-      const label = source === 'summon' || time.summon ? 'Blood’s Whisper' : r.element;
+      const label = source === 'summon' || time.summon ? format('summon.bloodsWhisper') : word(elementText(r.element));
       if (time.count === null) {
-        lines.push(
-          label + (time.limited ? ' · below threshold during this window' : ' · no burst from this source'),
-        );
+        lines.push(format(time.limited ? 'image.burst.belowThreshold' : 'image.burst.none', { label }));
         continue;
       }
-      const timing = [time.count + ' ' + time.unit + ' to burst'];
-      if (time.seconds !== null) timing.push('first ' + seconds(time.seconds));
-      if (time.recovery !== null) timing.push('recovery ' + seconds(time.recovery));
-      if (time.repeat !== null) timing.push('next interval ' + seconds(time.repeat));
-      else if (time.limited) timing.push('one burst this window');
+      const timing = [format('image.burst.toBurst', { count: format(`burst.count.${time.unit}`, { count: time.count }) })];
+      if (time.seconds !== null) timing.push(format('image.burst.first', { seconds: seconds(time.seconds) }));
+      if (time.recovery !== null) timing.push(format('image.burst.recovery', { seconds: seconds(time.recovery) }));
+      if (time.repeat !== null) timing.push(format('image.burst.next', { seconds: seconds(time.repeat) }));
+      else if (time.limited) timing.push(format('image.burst.once'));
       lines.push([label, ...timing].join(' · '));
     }
     const effect = fallout(r.element, target);
-    if (effect) lines.push('Fallout · ' + effect.count + ' × ' + number(effect.perHit) + ' elemental HP');
-    if (r.element === 'Rampage')
-      lines.push('Rampage fallout · ramps to 2,110 elemental damage per second before resistance over 15 s');
+    if (effect) lines.push(format('image.fallout', { count: effect.count, amount: number(effect.perHit) }));
+    if (r.element === 'Rampage') lines.push(format('image.rampage'));
   }
   for (const e of r.effects)
-    lines.push(e.label + ' · ' + number(e.amount) + ' ' + e.type + ' · ' + e.condition);
-  if (r.note) lines.push(r.note);
+    lines.push(format('image.effect', {
+      label: word(e.label), amount: number(e.amount), type: word(say(`damageType.${e.type}`)), condition: word(e.condition),
+    }));
+  if (r.note.length) lines.push(word(r.note));
   return lines.filter(Boolean);
 }
 
@@ -147,7 +144,9 @@ export async function renderComparisonImage({
   healingAllies,
   series,
   timeline,
+  format,
 }: ExportOptions) {
+  const word = (saying: ModelSaying, separator?: string) => wordModel(format, saying, separator);
   const box = svg.viewBox.baseVal;
   const chartHeight = Math.round((inner * box.height) / box.width);
   const image = plotImage(svg, chartHeight);
@@ -167,19 +166,17 @@ export async function renderComparisonImage({
     value,
     color: token(colorToken),
     dashed: index % 2 === 1,
-    label: [buildLabel(build), calculate(build, target).source, buildConditions(build)]
-      .filter(Boolean)
-      .join(' · '),
-    details: view === 'detailed' ? details ?? breakdown(build, target, healingAllies ?? 1) : [],
+    label: word([...buildLabel(build), calculate(build, target).source, ...buildConditions(build)], ' · '),
+    details: view === 'detailed' ? details ?? breakdown(build, target, healingAllies ?? 1, format) : [],
   }));
   // Capture the actual selected pair, activation delay and event rows on click.
   const deployment =
     view === 'detailed' && timeline
       ? {
-          title: timeline.getAttribute('aria-label') || 'Deployment timeline',
+          title: timeline.getAttribute('aria-label') || format('image.timeline'),
           lines: Array.from(timeline.tBodies[0].rows, (row) => {
             const [time, event, atk, damage] = Array.from(row.cells, (cell) => cell.textContent);
-            return [time, event, atk + ' ally ATK', damage !== '—' && damage + ' HP']
+            return [time, event, format('image.allyAtk', { atk: atk ?? '' }), damage !== '—' && format('image.hp', { amount: damage ?? '' })]
               .filter(Boolean)
               .join('   ·   ');
           }),
@@ -188,7 +185,7 @@ export async function renderComparisonImage({
   await Promise.all([image.decode(), document.fonts.ready]);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Your browser could not create the PNG.');
+  if (!ctx) throw new SaidError<ImageFailure>('create', inEnglish(say('image.error.create')));
   function layout(draw: boolean) {
     const c = ctx!;
     let y = inset;
@@ -217,7 +214,7 @@ export async function renderComparisonImage({
       }
       emit();
     }
-    textLine('ARKPEDIA  /  DPS CALCULATOR', 16, colors.teal, 700);
+    textLine(format('image.brand'), 16, colors.teal, 700);
     textLine(metric, 35, colors.text, 700);
     if (healingAllies !== undefined) {
       textLine(targetName, 19);
@@ -225,19 +222,19 @@ export async function renderComparisonImage({
       textLine(
         [
           targetName,
-          target.tier,
-          number(target.def) + ' DEF',
-          number(target.res) + ' RES',
-          number(target.injuryRes) + ' injury RES',
-          number(target.elementalRes) + ' elemental RES',
+          format(`tier.${target.tier}`),
+          format('image.def', { value: number(target.def) }),
+          format('image.res', { value: number(target.res) }),
+          format('image.injuryRes', { value: number(target.injuryRes) }),
+          format('image.elementalRes', { value: number(target.elementalRes) }),
         ].join('   ·   '),
         19,
       );
       textLine(
         [
-          'Probe · ' + probe,
-          number(burstThreshold(target)) + ' injury threshold',
-          'Active burst · ' + target.burst,
+          format('image.probe', { probe }),
+          format('image.threshold', { value: number(burstThreshold(target)) }),
+          format('image.activeBurst', { element: word(elementText(target.burst)) }),
         ].join('    /    '),
         17,
       );
@@ -285,9 +282,7 @@ export async function renderComparisonImage({
     if (view === 'detailed') {
       y += 10;
       textLine(
-        healingAllies !== undefined
-          ? 'Builds use 100% trust. Healing assumes the affected allies can receive the full heal. Timed totals estimate one skill activation.'
-          : 'Builds use 100% trust. DPS averages the source while active. Burst timing starts at first contact with an empty gauge on one surviving target.',
+        format(healingAllies !== undefined ? 'image.footer.healing' : 'image.footer.damage'),
         16,
       );
     }
@@ -303,7 +298,7 @@ export async function renderComparisonImage({
   layout(true);
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
-      (value) => (value ? resolve(value) : reject(new Error('Your browser could not save this PNG.'))),
+      (value) => (value ? resolve(value) : reject(new SaidError<ImageFailure>('save', inEnglish(say('image.error.save'))))),
       'image/png',
     ),
   );

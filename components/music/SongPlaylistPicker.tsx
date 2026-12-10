@@ -5,7 +5,11 @@ import XButton from '@/components/ui/XButton';
 import TransportIcon from './TransportIcons';
 import { useMusicPlayer } from '@/lib/music/musicPlayerContext';
 import { MUSIC_FAVORITES_EVENT, MUSIC_FAVORITES_KEY } from '@/lib/music/musicFavorites';
-import { addSongToPlaylists, MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY, readPlaylists, writePlaylists, isFavoritesPlaylistName, type MusicPlaylist } from '@/lib/music/musicPlaylists';
+import { addSongToPlaylists, MUSIC_PLAYLISTS_EVENT, MUSIC_PLAYLISTS_KEY, readPlaylists, writePlaylists, isFavoritesPlaylistName, FAVORITES_PLAYLIST_ID, type MusicPlaylist } from '@/lib/music/musicPlaylists';
+import { useNoticeText } from '@/components/community/notice';
+import { noteOf, type PlayerNote } from './notice';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 type Song = { id: string; title: string };
 
@@ -13,6 +17,7 @@ type Song = { id: string; title: string };
  *  hover/focus tooltip, so it reads apart from Add to queue; the player bar keeps its square +
  *  (`player`). */
 export default function SongPlaylistPicker({ song, player = false, row = false }: { song: Song; player?: boolean; row?: boolean }) {
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { open, setOpen, close, buttonRef, menuRef, menuStyle } = useAnchoredPopover(320);
   const id = useId();
   useEffect(() => { close(); }, [song.id, close]);
@@ -22,11 +27,11 @@ export default function SongPlaylistPicker({ song, player = false, row = false }
   }
   return <>
     <button ref={buttonRef} type="button" className={player ? "filter-chip music-playlist-add-btn" : row ? "ghost music-song-action" : "ghost"} disabled={!song.id} onClick={() => setOpen(value => !value)}
-      aria-label={row ? `Add to playlist: ${song.title}` : `Add ${song.title} to playlists`} title={row ? undefined : 'Add to playlist'} data-tip={row ? 'Add to playlist' : undefined}
+      aria-label={row ? text('picker.addTo', { title: song.title }) : text('picker.addSong', { title: song.title })} title={row ? undefined : text('menu.addToPlaylist')} data-tip={row ? text('menu.addToPlaylist') : undefined}
       aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? id : undefined}>
       <TransportIcon name="plus" size={18} />
     </button>
-    {open && createPortal(<div id={id} ref={menuRef} role="dialog" aria-label="Add to playlists"
+    {open && createPortal(<div id={id} ref={menuRef} role="dialog" aria-label={text('menu.addToPlaylists')}
       data-music-player-popover={player ? "" : undefined} className="music-song-playlists-popover" style={menuStyle}
       onBlur={event => {
         const next = event.relatedTarget as Node | null;
@@ -38,15 +43,17 @@ export default function SongPlaylistPicker({ song, player = false, row = false }
 }
 
 export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose: () => void; onBack?: () => void }) {
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const { playingPlaylistId } = useMusicPlayer();
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { closeRef.current?.focus({ preventScroll: true }); }, []);
   const [playlists, setPlaylists] = useState<MusicPlaylist[]>([]);
   const [selected, setSelected] = useState<string[]>(() => playingPlaylistId ? [playingPlaylistId] : []);
   const [name, setName] = useState('');
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState<PlayerNote | null>(null);
+  const noteText = useNoticeText(MUSIC_PLAYER_TEXT);
   useEffect(() => {
-    const read = () => { try { setPlaylists(readPlaylists(window.localStorage)); } catch { setNote('This browser could not load your playlists.'); } };
+    const read = () => { try { setPlaylists(readPlaylists(window.localStorage)); } catch { setNote({ key: 'picker.couldNotLoad' }); } };
     const storage = (event: StorageEvent) => { if (event.key === MUSIC_PLAYLISTS_KEY || event.key === MUSIC_FAVORITES_KEY || event.key === null) read(); };
     read();
     window.addEventListener(MUSIC_PLAYLISTS_EVENT, read);
@@ -65,25 +72,25 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
       // Preserve edits made in other tabs while this picker was open.
       store(addSongToPlaylists(readPlaylists(window.localStorage), pending, song.id));
       setSelected([]);
-      setNote(`Added to ${pending.length === 1 ? '1 playlist' : `${pending.length} playlists`}.`);
-    } catch (error) { setNote(error instanceof Error ? error.message : 'This browser could not save your playlists.'); }
+      setNote({ key: 'picker.addedTo', params: { count: pending.length } });
+    } catch (error) { setNote(noteOf(error, 'picker.couldNotSave')); }
   }
   function create() {
     try {
       const title = name.trim();
-      if (!title) throw new Error('Enter a playlist name.');
+      if (!title) { setNote({ key: 'playlists.enterName' }); return; }
       const latest = readPlaylists(window.localStorage);
-      if (isFavoritesPlaylistName(title) || latest.some(p => p.name === title)) throw new Error('Choose a different name for this playlist.');
+      if (isFavoritesPlaylistName(title) || latest.some(p => p.name === title)) { setNote({ key: 'playlists.differentName' }); return; }
       store([...latest, { id: crypto.randomUUID(), name: title, tracks: [song.id] }]);
       setName('');
-      setNote(`Created ${title} and added this song.`);
-    } catch (error) { setNote(error instanceof Error ? error.message : 'This browser could not save your playlists.'); }
+      setNote({ key: 'picker.created', params: { name: title } });
+    } catch (error) { setNote(noteOf(error, 'picker.couldNotSave')); }
   }
   return <>
     <div className="music-song-playlist-heading">
-      {onBack && <button type="button" className="ghost btn-icon btn-sm" aria-label="Back to song actions" onClick={onBack}><TransportIcon name="back" /></button>}
-      <b>Add to playlists</b>
-      <XButton ref={closeRef} label="Close playlist picker" onClick={onClose} />
+      {onBack && <button type="button" className="ghost btn-icon btn-sm" aria-label={text('menu.back')} onClick={onBack}><TransportIcon name="back" /></button>}
+      <b>{text('menu.addToPlaylists')}</b>
+      <XButton ref={closeRef} label={text('picker.close')} onClick={onClose} />
     </div>
     <p className="music-song-playlist-title">{song.title}</p>
     <div className="music-song-playlist-options">
@@ -91,18 +98,18 @@ export function PlaylistOptions({ song, onClose, onBack }: { song: Song; onClose
         const added = p.tracks.includes(song.id);
         return <label key={p.id} className="check music-song-playlist-option">
           <input type="checkbox" checked={added || selected.includes(p.id)} disabled={added} onChange={event => setSelected(ids => event.target.checked ? [...ids, p.id] : ids.filter(id => id !== p.id))} />
-          <span>{p.name}</span>
-          {added && <small className="hint">Added ✓</small>}
+          <span>{p.id === FAVORITES_PLAYLIST_ID ? text('nav.favourites') : p.name}</span>
+          {added && <small className="hint">{text('picker.added')}</small>}
         </label>;
-      }) : <p className="hint">No saved playlists yet.</p>}
+      }) : <p className="hint">{text('picker.none')}</p>}
     </div>
     <div className="music-song-playlist-add">
-      <button type="button" className="primary btn-sm" disabled={!pending.length} onClick={add}>Add to playlists</button>
+      <button type="button" className="primary btn-sm" disabled={!pending.length} onClick={add}>{text('menu.addToPlaylists')}</button>
     </div>
     <form className="music-song-playlist-create" onSubmit={event => { event.preventDefault(); create(); }}>
-      <input type="text" aria-label="New playlist name" placeholder="Playlist name…" maxLength={100} value={name} onChange={event => setName(event.target.value)} />
-      <button type="submit" className="ghost btn-sm">Create new playlist</button>
+      <input type="text" aria-label={text('playlists.newName')} placeholder={text('playlists.namePlaceholder')} maxLength={100} value={name} onChange={event => setName(event.target.value)} />
+      <button type="submit" className="ghost btn-sm">{text('picker.create')}</button>
     </form>
-    <p className="music-playlist-status hint" role="status">{note || '\u00a0'}</p>
+    <p className="music-playlist-status hint" role="status">{noteText(note) || '\u00a0'}</p>
   </>;
 }

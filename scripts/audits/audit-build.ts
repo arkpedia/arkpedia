@@ -19,7 +19,10 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { applyGoal, goalBlocker, goalReady, planBuild, plannerModules, priceGoal, spendBattleRecords } from '@/lib/planner/build';
+import { applyGoal, goalBlocker as blockerPhrase, goalReady, planBuild, plannerModules, priceGoal, spendBattleRecords } from '@/lib/planner/build';
+import { wordPhrase } from '@/lib/planner/phrase';
+import { formatMessage } from '@/lib/i18n/siteText';
+import { PLANNER_TEXT } from '@/components/planner/strings';
 import { goalsFor, type Goal } from '@/lib/planner/goals';
 import type { Depot } from '@/lib/planner/depot';
 import type { Owned } from '@/lib/planner/roster';
@@ -155,6 +158,9 @@ const asFrom = (o: Owned) => ({
 });
 const start: Owned = { elite: 0, level: 1, skillLevel: 1, masteries: {} };
 const target: Owned = { elite: 2, level: 60, skillLevel: 7, masteries: { 0: 1 }, modules: { 0: 0 } };
+/** Why a goal waits, as the English page words it. */
+const goalBlocker = (...args: Parameters<typeof blockerPhrase>) =>
+  wordPhrase(blockerPhrase(...args), (key, params) => formatMessage(PLANNER_TEXT.messages[key], params, 'en'));
 const goalsAt = (o: Owned) => goalsFor(rarity, skillCount, modules, asFrom(o), asFrom(target));
 
 const all = goalsAt(start);

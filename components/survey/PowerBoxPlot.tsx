@@ -1,4 +1,6 @@
 import { StatsRow } from '@/lib/results/types';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { POLLS_TEXT } from '@/components/community/strings';
 
 interface Props {
   row: StatsRow;
@@ -29,6 +31,7 @@ function gridlineValues(min:number,max:number,step:number): number[] {
 }
 
 export default function PowerBoxPlot({ row, width = 160, height = 46, showLabel = false, showGridlines = false, showScaleEnds = false, scale = {min:SCALE_MIN,max:SCALE_MAX,step:STEP} }: Props) {
+  const t = useSiteText(POLLS_TEXT);
   const padding = 6;
   const coordinate=(value:number)=>scaleX(value,width,padding,scale.min,scale.max);
   const needsLabelSpace = showGridlines || showScaleEnds;
@@ -45,7 +48,7 @@ export default function PowerBoxPlot({ row, width = 160, height = 46, showLabel 
   const xMean = coordinate(row.mean);
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} className="power-boxplot-svg" role="img" aria-label={`${row.operator_name}: average ${row.mean.toFixed(2)}, median ${row.median.toFixed(2)}, middle half ${row.q1.toFixed(2)} to ${row.q3.toFixed(2)}, 5th to 95th percentile ${row.p5.toFixed(2)} to ${row.p95.toFixed(2)}`}>
+    <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} className="power-boxplot-svg" role="img" aria-label={t('power.boxPlotLabel', { name: row.operator_name, mean: row.mean.toFixed(2), median: row.median.toFixed(2), q1: row.q1.toFixed(2), q3: row.q3.toFixed(2), p5: row.p5.toFixed(2), p95: row.p95.toFixed(2) })}>
       {showGridlines &&
         gridlineValues(scale.min,scale.max,scale.step).map((v) => {
           const x = coordinate(v);

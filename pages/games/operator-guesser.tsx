@@ -20,6 +20,8 @@ import { toGuesserOperator } from '@/lib/guesser/guesserPageData';
 import { matchesSearch, searchRelevance } from '@/lib/search/searchNormalize';
 import { buildHintPool, pickRandomOperator, shuffle, NOT_AVAILABLE, GuesserSkin } from '@/lib/guesser/guesserLogic';
 import { Hint, ALL_HINT_TYPES, HINT_GROUPS, HintType, ThemedLevel, THEMED_MODES } from '@/lib/guesser/guesserTypes';
+import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
+import { GAMES_TEXT } from '@/components/minigames/strings';
 
 import styles from '@/styles/games/guesser.module.css';
 import { operatorHref } from '@/lib/operators/operatorHref';
@@ -35,6 +37,7 @@ type GameStatus = 'notStarted' | 'playing' | 'won' | 'lost' | 'gaveUp';
 const NO_REPEAT_ROUNDS = 50;
 
 export default function GuesserPage({ operators, skins }: Props) {
+  const text = useSiteText(GAMES_TEXT);
   const [mountedAt] = useState(() => Date.now());
   const realOperators = useMemo(
     () =>
@@ -84,7 +87,7 @@ export default function GuesserPage({ operators, skins }: Props) {
      place and hands the space back as they scroll up. Per hint mode, because a mode
      change swaps the whole section. */
   const configurationFloor = useHeightFloor(hintMode);
-  const [zoomedHintImage, setZoomedHintImage] = useState<{ src: string; label: string } | null>(null);
+  const [zoomedHintImage, setZoomedHintImage] = useState<{ src: string; type: HintType } | null>(null);
 
   useEffect(() => {
     const dialog = zoomRef.current;
@@ -265,7 +268,7 @@ export default function GuesserPage({ operators, skins }: Props) {
 
   const shownCount = vasebreakerMode ? vasebreakerRevealOrder.length : revealedCount;
   const remaining = maxGuesses - wrongCount;
-  const modeLabel = hintMode === 'themed' ? `${selectedThemedMode?.label || 'Themed'} theme` : hintMode === 'ordered' ? 'Ordered' : 'Randomized';
+  const modeLabel = hintMode === 'themed' ? selectedThemedMode ? text('operator.modeThemed', { theme: text(`theme.${selectedThemedMode.level}`) }) : text('operator.modeThemedNone') : text(`mode.${hintMode}`);
   // The field's own Enter picks a highlighted suggestion (or the only one); the
   // submit button and a plain Enter fall back to an exact name.
   const candidate = suggestions.find((op) => op.name.toLowerCase() === input.trim().toLowerCase())
@@ -277,57 +280,57 @@ export default function GuesserPage({ operators, skins }: Props) {
 
   return (
     <>
-      <PageMeta title="Operator Guesser" description="Identify Arknights operators from their skills, stories and profiles. Choose your hints or try a themed challenge." path="/games/operator-guesser" />
-      <PageHeader eyebrow={<GamesEyebrow />} title="Operator Guesser" sub="Name the operator from their skills, stories and profile."
+      <PageMeta title={text('game.operator.name')} description={text('operator.description')} path="/games/operator-guesser" />
+      <PageHeader eyebrow={<GamesEyebrow />} title={text('game.operator.name')} sub={text('operator.sub')}
         actions={<>
           {(!vasebreakerMode || status === 'notStarted') && <GameLinks />}
-          {status !== 'notStarted' && <span className="badge">{modeLabel}{vasebreakerMode ? ' · Vasebreaker' : ''}</span>}
+          {status !== 'notStarted' && <span className="badge">{vasebreakerMode ? text('operator.badgeVasebreaker', { mode: modeLabel }) : modeLabel}</span>}
         </>} />
       <main className={styles.page}>
 
         {status === 'notStarted' ? (
           <div className={styles.setup}>
-            <div className={styles.roundSetup} aria-label="Round settings">
-              <SegmentedControl label="Hint order" value={hintMode}
-                options={GAME_MODES.map((mode) => ({ value: mode.id, label: mode.label, icon: <ModeIcon mode={mode.id} />, title: mode.description }))}
+            <div className={styles.roundSetup} aria-label={text('operator.roundSettings')}>
+              <SegmentedControl label={text('operator.hintOrder')} value={hintMode}
+                options={GAME_MODES.map((mode) => ({ value: mode, label: text(`mode.${mode}`), icon: <ModeIcon mode={mode} />, title: text(`mode.${mode}.description`) }))}
                 onChange={(mode) => { setHintMode(mode); setCustomizeOpen(mode === 'ordered'); if (mode === 'themed') setVasebreakerMode(false); }} />
               <div className={styles.setupControls}>
               <label className={styles.numberSetting}>
-                <span>Guesses</span>
+                <span>{text('operator.guesses')}</span>
                 <NumberInput className={styles.number} min={1} max={30} value={maxGuesses} onFocus={(e) => e.target.select()} onClick={(e) => e.currentTarget.select()} onChange={(e) => setMaxGuesses(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} />
               </label>
               {hintMode !== 'themed' && (
                 <div className={styles.revealSetting}>
-                  <SegmentedControl label="Reveal hints" value={vasebreakerMode ? 'vasebreaker' : 'automatic'}
-                    options={[{ value: 'automatic', label: 'Automatic' }, { value: 'vasebreaker', label: 'Vasebreaker' }]}
+                  <SegmentedControl label={text('operator.revealHints')} value={vasebreakerMode ? 'vasebreaker' : 'automatic'}
+                    options={[{ value: 'automatic', label: text('operator.automatic') }, { value: 'vasebreaker', label: text('operator.vasebreaker') }]}
                     onChange={(value) => setVasebreakerMode(value === 'vasebreaker')} />
                 </div>
               )}
               {hintMode !== 'themed' && !vasebreakerMode && (
                 <label className={styles.numberSetting}>
-                  <span>Hints / guess</span>
+                  <span>{text('operator.hintsPerGuess')}</span>
                   <NumberInput className={styles.number} min={1} max={10} value={hintsPerGuess} onFocus={(e) => e.target.select()} onClick={(e) => e.currentTarget.select()} onChange={(e) => setHintsPerGuess(Math.max(1, Math.min(10, Number(e.target.value) || 1)))} />
                 </label>
               )}
               <div className={styles.startArea}>
-                <button type="button" className="primary btn-sm" onClick={startRound} disabled={eligibleOperators.length === 0 || (hintMode === 'themed' && !themedLevel)}>Start round</button>
+                <button type="button" className="primary btn-sm" onClick={startRound} disabled={eligibleOperators.length === 0 || (hintMode === 'themed' && !themedLevel)}>{text('operator.start')}</button>
 
               </div>
               </div>
-              {eligibleOperators.length === 0 && <p className={styles.availability} role="status">{hintMode === 'themed' && !themedLevel ? 'Pick a theme to begin.' : 'Select hints with matching operators.'}</p>}
+              {eligibleOperators.length === 0 && <p className={styles.availability} role="status">{text(hintMode === 'themed' && !themedLevel ? 'operator.pickTheme' : 'operator.noMatches')}</p>}
             </div>
             <section ref={configurationFloor.ref} className={`op-section ${styles.configuration}`} aria-labelledby="guesser-mode-heading">
-              <h2 id="guesser-mode-heading">Hints</h2>
+              <h2 id="guesser-mode-heading">{text('operator.hints')}</h2>
 
               {hintMode === 'themed' ? (
                 <div>
-                  <h3>Pick a theme</h3>
-                  <p className={styles.supporting}>Each theme reveals its fixed set of hints at the start.</p>
-                  <div className={styles.themes} role="group" aria-label="Theme">
+                  <h3>{text('operator.pickThemeHeading')}</h3>
+                  <p className={styles.supporting}>{text('operator.themeHelp')}</p>
+                  <div className={styles.themes} role="group" aria-label={text('operator.theme')}>
                     {THEMED_MODES.map((mode) => (
                       <button key={mode.level} type="button" className={`btn-bare pick-card ${styles.theme}`} aria-pressed={themedLevel === mode.level} onClick={() => setThemedLevel(mode.level)}>
-                        <strong>{mode.label}<span aria-hidden="true">{themedLevel === mode.level ? '✓' : '+'}</span></strong>
-                        <span>{mode.hints.map((h) => ALL_HINT_TYPES.find((t) => t.type === h.type)?.label).join(' · ')}</span>
+                        <strong>{text(`theme.${mode.level}`)}<span aria-hidden="true">{themedLevel === mode.level ? '✓' : '+'}</span></strong>
+                        <span>{mode.hints.map((h) => text(`hint.${h.type}`)).join(' · ')}</span>
                       </button>
                     ))}
                   </div>
@@ -335,21 +338,19 @@ export default function GuesserPage({ operators, skins }: Props) {
               ) : (
                 <details className={styles.disclosure} open={customizeOpen}>
                   <summary onClick={(event) => { event.preventDefault(); setCustomizeOpen((open) => !open); }}>
-                    <span>Customize hints</span><span className="filter-chip-count">{hintOrder.length} selected</span>
+                    <span>{text('operator.customize')}</span><span className="filter-chip-count">{text('operator.selected', { count: hintOrder.length })}</span>
                   </summary>
                   <div className={styles.customizeBody}>
                     <p className={styles.supporting}>
-                      {hintMode === 'ordered'
-                        ? 'Select hints in the order you want them. Selecting a chosen hint keeps the sequence up to that point.'
-                        : 'Choose which clues can appear. A wrong guess reveals more hints.'}
+                      {text(hintMode === 'ordered' ? 'operator.orderedHelp' : 'operator.randomHelp')}
                     </p>
                     <div className={styles.selectionTools}>
-                      <button type="button" className="ghost" onClick={selectAllHints}>Select all</button>
-                      <button type="button" className="ghost" onClick={deselectAllHints}>Clear selection</button>
+                      <button type="button" className="ghost" onClick={selectAllHints}>{text('operator.selectAll')}</button>
+                      <button type="button" className="ghost" onClick={deselectAllHints}>{text('operator.clearSelection')}</button>
                     </div>
                     {HINT_GROUPS.map((group) => (
-                      <fieldset className={styles.hintGroup} key={group.label}>
-                        <legend>{group.label}</legend>
+                      <fieldset className={styles.hintGroup} key={group.id}>
+                        <legend>{text(`hintGroup.${group.id}`)}</legend>
                         <div className={styles.categories}>
                           {ALL_HINT_TYPES.filter((hint) => group.types.includes(hint.type)).map((hint) => {
                             const orderIndex = hintOrder.indexOf(hint.type);
@@ -357,7 +358,7 @@ export default function GuesserPage({ operators, skins }: Props) {
                             return (
                               <button key={hint.type} type="button" className={`filter-chip ${styles.category}`} aria-pressed={selected} onClick={() => toggleHintType(hint.type)}>
                                 <span className={styles.check} aria-hidden="true">{selected ? hintMode === 'ordered' ? orderIndex + 1 : '✓' : ''}</span>
-                                {hint.label}
+                                {text(`hint.${hint.type}`)}
                               </button>
                             );
                           })}
@@ -374,85 +375,82 @@ export default function GuesserPage({ operators, skins }: Props) {
           <div className={styles.round} data-vasebreaker={vasebreakerMode} data-finished={isOver} ref={roundRef}>
             <section className={styles.evidence} aria-labelledby="hints-heading">
               <div className={`op-section ${styles.hintsHeader}`}>
-                <div><h2 id="hints-heading">Your clues</h2>{!vasebreakerMode && <p>{hintMode === 'themed' ? 'All hints for this theme are revealed.' : 'Newest clues appear first.'}</p>}</div>
-                <span className={styles.hintCount}>{shownCount}<span> / {hintPool.length} revealed</span></span>
+                <div><h2 id="hints-heading">{text('operator.clues')}</h2>{!vasebreakerMode && <p>{text(hintMode === 'themed' ? 'operator.themedRevealed' : 'operator.newestFirst')}</p>}</div>
+                <span className={styles.hintCount}>{shownCount}<span>{text('operator.revealedOf', { total: hintPool.length })}</span></span>
               </div>
-              {vasebreakerMode && <div className={styles.clueGrid} role="group" aria-label="Reveal a clue">
+              {vasebreakerMode && <div className={styles.clueGrid} role="group" aria-label={text('operator.revealClue')}>
                 {hintPool.map((hint, index) => {
                   const revealed = vasebreakerRevealOrder.includes(index);
                   return <button key={index} type="button" className={`btn-bare ${styles.clueTile}`}
-                    aria-label={`${hint.label}, clue ${index + 1}${revealed ? ', revealed' : ', reveal'}`}
+                    aria-label={text(revealed ? 'operator.clueRevealed' : 'operator.clueReveal', { hint: text(`hint.${hint.type}`), number: index + 1 })}
                     aria-disabled={revealed || isOver} data-revealed={revealed}
                     onClick={() => { if (!revealed && !isOver) revealHintManually(index); }}>
-                    <span>{hint.label}</span><span aria-hidden="true">{revealed ? '✓' : '+'}</span>
+                    <span>{text(`hint.${hint.type}`)}</span><span aria-hidden="true">{revealed ? '✓' : '+'}</span>
                   </button>;
                 })}
               </div>}
               <div className={styles.hints} aria-live={vasebreakerMode ? 'polite' : undefined} aria-relevant="additions">
-                {shownIndices.map((index) => <HintCard key={index} hint={hintPool[index]} onZoom={setZoomedHintImage} />)}
+                {shownIndices.map((index) => <HintCard key={index} hint={hintPool[index]} onZoom={setZoomedHintImage} text={text} />)}
               </div>
               {!vasebreakerMode && shownCount < hintPool.length && !isOver && (
-                <p className={styles.moreHints}>{hintPool.length - shownCount} clues still hidden. Your next wrong guess reveals up to {hintsPerGuess} more.</p>
+                <p className={styles.moreHints}>{text('operator.stillHidden', { hidden: hintPool.length - shownCount, count: hintsPerGuess })}</p>
               )}
             </section>
 
-            <aside className={styles.answerPanel} ref={answerFieldRef} aria-label="Your answer">
+            <aside className={styles.answerPanel} ref={answerFieldRef} aria-label={text('operator.yourAnswer')}>
               <div role="status" className={styles.roundStatus}>
-                <span>{isOver ? 'Guesses used' : 'Guesses remaining'}</span>
-                <strong className={remaining <= 2 && !isOver ? styles.lastAttempts : undefined}>{isOver ? wrongCount + (status === 'won' ? 1 : 0) : remaining}<small> / {maxGuesses}</small></strong>
+                <span>{text(isOver ? 'operator.guessesUsed' : 'operator.guessesRemaining')}</span>
+                <strong className={remaining <= 2 && !isOver ? styles.lastAttempts : undefined}>{isOver ? wrongCount + (status === 'won' ? 1 : 0) : remaining}<small>{text('operator.outOf', { count: maxGuesses })}</small></strong>
               </div>
               {!isOver && (
                 <>
-                  <div className={styles.identity}><UnknownOperator /><div><h2>Who is it?</h2><p>Choose an operator to make a guess.</p></div></div>
+                  <div className={styles.identity}><UnknownOperator /><div><h2>{text('operator.whoIsIt')}</h2><p>{text('operator.chooseToGuess')}</p></div></div>
                   <form className={styles.guessForm} onSubmit={(e) => { e.preventDefault(); if (candidate) submitGuess(candidate.name); }}>
-                    <label htmlFor="guesser-input">Operator name</label>
-                    <SearchInput id="guesser-input" inputRef={inputRef} label="Operator name" name="guess" value={input} onChange={setInput}
-                      placeholder="Search operators…"
+                    <label htmlFor="guesser-input">{text('answer.label')}</label>
+                    <SearchInput id="guesser-input" inputRef={inputRef} label={text('answer.label')} name="guess" value={input} onChange={setInput}
+                      placeholder={text('operator.placeholder')}
                       suggestions={suggestions} getKey={(op) => op.name}
                       renderSuggestion={(op) => <><Image src={getOperatorIconPath(op)} alt="" width={32} height={32} /><span>{op.name}</span></>}
-                      onPick={(op) => submitGuess(op.name)} suggestLabel="Matching operators" emptyText="No matching operators. Try another name." />
-                    <button type="submit" className={`primary btn-sm ${styles.submit}`} disabled={!candidate}>Guess operator</button>
+                      onPick={(op) => submitGuess(op.name)} suggestLabel={text('operator.matching')} emptyText={text('operator.noMatching')} />
+                    <button type="submit" className={`primary btn-sm ${styles.submit}`} disabled={!candidate}>{text('operator.guessOperator')}</button>
                   </form>
                 </>
               )}
               <div role="status">
                 {isOver && (
                   <div className={styles.result} data-outcome={status}>
-                    <p className={styles.resultHeading}>{status === 'won' ? 'Operator identified' : status === 'lost' ? 'Out of guesses' : 'Answer revealed'}</p>
+                    <p className={styles.resultHeading}>{text(status === 'won' ? 'operator.identified' : status === 'lost' ? 'operator.outOfGuesses' : 'operator.answerRevealed')}</p>
                     <Link prefetch={false} href={operatorHref(target.name, null)} className={styles.answerCard}>
                       <Image className={target.rarity ? `tier-${rarityLevel(target.rarity)}` : undefined} src={getOperatorIconPath(target)} alt="" width={88} height={88} />
-                      <span><strong>{target.name}</strong><span className={styles.answerMeta}>{target.rarity ? <><Rarity n={rarityLevel(target.rarity)} /> · </> : null}{target.class}</span><small>View operator profile</small></span>
+                      <span><strong>{target.name}</strong><span className={styles.answerMeta}>{target.rarity ? <><Rarity n={rarityLevel(target.rarity)} /> · </> : null}{target.class}</span><small>{text('operator.viewProfile')}</small></span>
                     </Link>
-                    <p>{status === 'won' ? `Found with ${wrongCount + 1} ${wrongCount === 0 ? 'guess' : 'guesses'} and ${shownCount} ${shownCount === 1 ? 'clue' : 'clues'}.` : 'Try another operator, or adjust the challenge.'}</p>
+                    <p>{status === 'won' ? text('operator.found', { guesses: wrongCount + 1, clues: shownCount }) : text('operator.tryAnother')}</p>
                   </div>
                 )}
               </div>
-              {isOver && <div className={styles.resultActions}><button type="button" className="primary" onClick={startRound}>Play again</button><button type="button" onClick={changeSettings}>Change settings</button></div>}
+              {isOver && <div className={styles.resultActions}><button type="button" className="primary" onClick={startRound}>{text('operator.playAgain')}</button><button type="button" onClick={changeSettings}>{text('operator.changeSettings')}</button></div>}
               <div className={styles.history} data-empty={wrongCount === 0}>
-                <h3>Previous guesses{wrongCount > 0 && <span>{wrongCount}</span>}</h3>
+                <h3>{text('operator.previous')}{wrongCount > 0 && <span>{wrongCount}</span>}</h3>
                 <div role="status">
-                  {wrongGuesses.length > 0 ? <ol>{wrongGuesses.map((name, i) => <li key={`${i}-${name}`}><span>{name}</span><span aria-label="Incorrect">×</span></li>)}</ol> : <p>No guesses yet.</p>}
+                  {wrongGuesses.length > 0 ? <ol>{wrongGuesses.map((name, i) => <li key={`${i}-${name}`}><span>{name}</span><span aria-label={text('operator.incorrect')}>×</span></li>)}</ol> : <p>{text('operator.noGuesses')}</p>}
                 </div>
               </div>
-              {!isOver && <button type="button" className={`ghost ${styles.giveUp}`} onClick={giveUp}>Give up and reveal answer</button>}
+              {!isOver && <button type="button" className={`ghost ${styles.giveUp}`} onClick={giveUp}>{text('operator.giveUp')}</button>}
             </aside>
           </div>
         )}
       </main>
-      <dialog ref={zoomRef} className={styles.zoom} aria-label="Enlarged skill icon" onCancel={() => setZoomedHintImage(null)} onClose={() => setZoomedHintImage(null)} onClick={(e) => { if (e.target === e.currentTarget) setZoomedHintImage(null); }}>
-        {zoomedHintImage && <div className={styles.zoomBody}><button type="button" className="ghost" onClick={() => setZoomedHintImage(null)}>Close image</button><Image src={zoomedHintImage.src} alt={zoomedHintImage.label} width={360} height={360} sizes="(max-width: 480px) 80vw, 360px" /><p>{zoomedHintImage.label}</p></div>}
+      <dialog ref={zoomRef} className={styles.zoom} aria-label={text('operator.enlargedIcon')} onCancel={() => setZoomedHintImage(null)} onClose={() => setZoomedHintImage(null)} onClick={(e) => { if (e.target === e.currentTarget) setZoomedHintImage(null); }}>
+        {zoomedHintImage && <div className={styles.zoomBody}><button type="button" className="ghost" onClick={() => setZoomedHintImage(null)}>{text('operator.closeImage')}</button><Image src={zoomedHintImage.src} alt={text(`hint.${zoomedHintImage.type}`)} width={360} height={360} sizes="(max-width: 480px) 80vw, 360px" /><p>{text(`hint.${zoomedHintImage.type}`)}</p></div>}
       </dialog>
     </>
   );
 }
 
-const GAME_MODES = [
-  { id: 'randomized', label: 'Randomized', description: 'A different mix of clues each round.' },
-  { id: 'ordered', label: 'Ordered', description: 'Choose the sequence of your hints.' },
-  { id: 'themed', label: 'Themed', description: 'A fixed set of clues. Pick your difficulty.' },
-] as const;
+/** Worded by id (components/minigames/strings.ts `mode.<id>`). */
+const GAME_MODES = ['randomized', 'ordered', 'themed'] as const;
 
-function ModeIcon({ mode }: { mode: typeof GAME_MODES[number]['id'] }) {
+function ModeIcon({ mode }: { mode: typeof GAME_MODES[number] }) {
   return <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {mode === 'randomized' ? <><path d="M3 6h3c4 0 8 12 12 12h3M3 18h3c4 0 8-12 12-12h3M18 3l3 3-3 3M18 15l3 3-3 3" /></> : mode === 'ordered' ? <><path d="M9 5h12M9 12h12M9 19h12" /><circle cx="3" cy="5" r="1" /><circle cx="3" cy="12" r="1" /><circle cx="3" cy="19" r="1" /></> : <><path d="m12 2 10 5-10 5L2 7l10-5ZM2 12l10 5 10-5M2 17l10 5 10-5" /></>}
   </svg>;
@@ -462,10 +460,15 @@ function UnknownOperator() {
   return <div className={styles.unknownPortrait} aria-hidden="true"><svg viewBox="0 0 80 96" fill="none"><path d="M5 18V5h13M62 5h13v13M5 78v13h13M62 91h13V78" stroke="currentColor" /><circle cx="40" cy="33" r="14" fill="currentColor" opacity=".16" /><path d="M14 77c0-18 10-29 26-29s26 11 26 29" fill="currentColor" opacity=".16" /><text x="40" y="70" textAnchor="middle" fill="currentColor" fontSize="40" fontFamily="var(--font-display)">?</text></svg></div>;
 }
 
-function HintCard({ hint, onZoom }: { hint: Hint; onZoom: (image: { src: string; label: string }) => void }) {
+function HintCard({ hint, onZoom, text }: { hint: Hint; onZoom: (image: { src: string; type: HintType }) => void; text: SiteText<typeof GAMES_TEXT.messages> }) {
+  const label = text(`hint.${hint.type}`);
+  // A hint's value is the record's own text; what the code says about it is worded here.
+  const value = hint.value === NOT_AVAILABLE ? text('hint.notAvailable')
+    : hint.obtain ? hint.obtain.map((method) => (method.kind === 'welfare' ? text('obtain.welfare', { unlock: method.unlock }) : text(`obtain.${method.kind}`))).join(', ')
+    : hint.value;
   return <article className={styles.hintCard}>
-    <h3>{hint.label}</h3>
-    {hint.isImage ? <button type="button" className={`btn-bare ${styles.imageHint}`} onClick={() => onZoom({ src: hint.value, label: hint.label })} aria-label={`Enlarge ${hint.label}`}><Image src={hint.value} alt={hint.label} width={56} height={56} /><span>Enlarge icon</span></button> : <p>{hint.value}</p>}
+    <h3>{label}</h3>
+    {hint.isImage ? <button type="button" className={`btn-bare ${styles.imageHint}`} onClick={() => onZoom({ src: hint.value, type: hint.type })} aria-label={text('operator.enlarge', { hint: label })}><Image src={hint.value} alt={label} width={56} height={56} /><span>{text('operator.enlargeIcon')}</span></button> : <p>{value}</p>}
   </article>;
 }
 

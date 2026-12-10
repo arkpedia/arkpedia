@@ -11,6 +11,22 @@ Each language catches up on its own, and nothing waits for a translation.
   `useSiteText(CATALOGUE)`.
   - Messages use `{name}` placeholders and `{count, plural, one {…} other {…}}`.
   - Every catalogue is listed in `SITE_TEXT` (`lib/i18n/catalogues.ts`).
+- **API routes never import the catalogues.** Next compiles API routes apart from pages, so an
+  imported catalogue lands in the Worker bundle twice. A route reads the English with
+  `readSiteText()` (`lib/i18n/shippedSiteText.ts`) instead.
+  - The build writes that file as `public/_site-text/en.json` (`generate:public`).
+  - In development, run `npx tsx scripts/build/build-site-text.ts` after changing a catalogue,
+    so Admin and the language endpoints see the new English.
+  - `scripts/tests/test-site-text.ts` fails if any route reaches `lib/i18n/catalogues.ts`.
+- **A component every page loads imports only its own part of a catalogue.** Anything
+  `pages/_app.tsx` reaches (the nav, the music player, the consent prompts, the chibi window)
+  ships in the JavaScript every page downloads, so a whole catalogue there costs every reader.
+  - Put those messages in a part file of the same feature (`components/music/playerStrings.ts`),
+    and join it into the catalogue with `joinText(PART, defineText(...))` in `strings.ts`.
+  - Keys stay `feature:key`, so translations made before a split still match. Pages, Admin and
+    `SITE_TEXT` keep using the joined catalogue.
+  - `scripts/tests/test-site-text.ts` holds the catalogues `pages/_app.tsx` reaches to 50,000
+    bytes, and prints the import path of each.
 - **AI translations:** `lib/i18n/starter/<lang>.json`, flat `feature:key` → text.
   - They are served as static files (`_starter-packs/`), never imported into a page.
   - Admin → Languages lays them under a language with "Fill from the AI translation".

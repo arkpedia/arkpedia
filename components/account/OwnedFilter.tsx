@@ -1,6 +1,8 @@
 import DataLink from './DataLink';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import type { AccountRecord, OwnedFilter as Filter } from '@/lib/account/accountStore';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { ACCOUNT_TEXT } from './strings';
 
 /** How many of the listed items the account owns and does not, under every other filter. */
 export interface OwnedCounts { owned: number; missing: number }
@@ -27,13 +29,14 @@ export default function OwnedFilter({ value, onChange, account, label, counts }:
   /** The group's accessible name: "Operators you own". */
   label: string;
 }) {
+  const text = useSiteText(ACCOUNT_TEXT);
   if (!account) {
     return <DataLink />;
   }
   const options = [
-    { value: 'all', label: 'All', count: counts.owned + counts.missing },
-    { value: 'owned', label: 'Owned', count: counts.owned },
-    { value: 'missing', label: 'Not owned', count: counts.missing },
+    { value: 'all', label: text('owned.all'), count: counts.owned + counts.missing },
+    { value: 'owned', label: text('owned.owned'), count: counts.owned },
+    { value: 'missing', label: text('owned.missing'), count: counts.missing },
   ] as const;
   return <SegmentedControl className="owned-filter" label={label} value={value} options={options} onChange={onChange} />;
 }

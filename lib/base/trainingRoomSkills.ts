@@ -1,5 +1,6 @@
 import type { BaseSkill } from '../operators/operatorTypes';
 import type { BaseRosters } from './baseGroupRosters';
+import { said, type BaseNote } from './note';
 
 export const TRAINING_CLASSES = ['Vanguard', 'Guard', 'Defender', 'Sniper', 'Caster', 'Medic', 'Supporter', 'Specialist'] as const;
 export interface TrainingTarget {
@@ -17,7 +18,7 @@ export interface TrainingContext {
   rosters: BaseRosters;
   worldlyPlight: number;
 }
-export interface TrainingSkillResult { speed: number; morale: number; timeMultiplier: number; note?: string }
+export interface TrainingSkillResult { speed: number; morale: number; timeMultiplier: number; note?: BaseNote }
 
 export function canTrainMastery(operator: { rarity?: number | null }): boolean {
   return typeof operator.rarity === 'number' && operator.rarity >= 4;
@@ -49,9 +50,9 @@ export function trainingSkillContribution(operatorName: string, skill: BaseSkill
   else if (name === 'Sharing the Joy') { result.speed = 0.01 * ctx.worldlyPlight; result.morale = 1; }
   else if (name === 'Think Before Acting') {
     result.timeMultiplier = ctx.target.instantTrainingReady && ctx.target.class === 'Guard' && ctx.target.mastery === 1 ? 0 : 1;
-    result.note = 'Consumes accumulated Martial Arts to finish a Guard M1 immediately when the counter is ready.';
+    result.note = said('skill.training.martialArts');
   } else if (/next training time/i.test(text)) {
-    result.note = 'The next mastery must start after this trainer has trained the same trainee for 5 consecutive hours. Leaving before it starts clears the prepared reduction.';
+    result.note = said('skill.training.preparedReduction');
   } else {
     const classes = TRAINING_CLASSES.filter(c => new RegExp(`\\b${c}\\b`).test((/training speed/i.test(text) ? text.split(/;|\bif\b/i)[0] : text)));
     if (classes.length && !classes.includes(ctx.target.class as typeof TRAINING_CLASSES[number])) return result;

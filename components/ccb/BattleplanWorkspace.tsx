@@ -36,6 +36,7 @@ const riskSection = (id: string) => `ccb-risk-${id}`;
  *  enemy and operator panels. */
 export default function BattleplanWorkspace({ seasons: battleplanSeasons, operators, operatorIcons, source, stageTileLegend, hiddenSpawnsPlaced, matrix, mode = 'ccb' }: BattleplanData & { mode?: 'ccb' | 'matrix' }) {
   const t = useSiteText(CCB_TEXT);
+  const m = useSiteText(MATRIX_TEXT);
   const { lang } = useContext(SiteTextContext);
   const matrixMode = mode === 'matrix';
   const seasons = useMemo(() => matrixMode ? matrixSeasons(matrix) : battleplanSeasons, [matrixMode, matrix, battleplanSeasons]);
@@ -266,11 +267,11 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
         {map.logo && <CcbGlyph kind="stagelogo" id={map.logo} className={styles.categoryGlyph} />}
         <div>
           <h2 className="entity-title entity-title-sm">{mapDisplayName}</h2>
-          <span className={styles.kicker}>{matrixStage ? `${MATRIX_TEXT.batch(season.number)} · ${matrixStage.code}` : t('seasonLabel', { number: season.number })} · {areaDisplayName}</span>
+          <span className={styles.kicker}>{matrixStage ? `${m('batch', { number: season.number })} · ${matrixStage.code}` : t('seasonLabel', { number: season.number })} · {areaDisplayName}</span>
         </div>
       </div>
       <nav className={styles.sectionNav} aria-label={t('nav.jump')}>
-        <a href="#ccb-battlefields" className={styles.sectionLink} aria-current={activeSection === 'ccb-battlefields' ? 'location' : undefined}>{matrixMode ? MATRIX_TEXT.stagesJump : t('nav.battlefields')}</a>
+        <a href="#ccb-battlefields" className={styles.sectionLink} aria-current={activeSection === 'ccb-battlefields' ? 'location' : undefined}>{matrixMode ? m('stagesJump') : t('nav.battlefields')}</a>
         {matrixMode && <a href="#ccb-indicators" className={styles.sectionLink} aria-current={activeSection === 'ccb-indicators' ? 'location' : undefined}>{t('nav.indicators')}</a>}
         <a href="#ccb-stage" className={styles.sectionLink} aria-current={activeSection === 'ccb-stage' ? 'location' : undefined}>{t('nav.stage')}</a>
         <a href="#ccb-enemies" className={styles.sectionLink} aria-current={activeSection === 'ccb-enemies' ? 'location' : undefined}>{t('nav.enemies')}</a>
@@ -281,8 +282,8 @@ export default function BattleplanWorkspace({ seasons: battleplanSeasons, operat
         {!matrixMode && <button type="button" className={`ghost btn-sm ${styles.mobileRisks}`} aria-haspopup="dialog" onClick={() => openRisks(null)}>{t('risks.title')}</button>}
         <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => setDialog('presets')}>{t('presets.button')}</button>
         <div className={styles.riskReadout}>
-          <span className={styles.kicker}>{matrixMode ? MATRIX_TEXT.score : t('risks.totalRisk')}</span>
-          <output aria-label={matrixMode ? MATRIX_TEXT.score : t('risks.score')} aria-live="polite">{matrixMode ? '' : '▲ '}{score}</output>
+          <span className={styles.kicker}>{matrixMode ? m('score') : t('risks.totalRisk')}</span>
+          <output aria-label={matrixMode ? m('score') : t('risks.score')} aria-live="polite">{matrixMode ? '' : '▲ '}{score}</output>
           <span className={styles.groupScore}> / {max}</span>
         </div>
       </div>

@@ -8,12 +8,12 @@
 import { writeBuying } from './buying';
 import { writeCrafting } from './crafting';
 import { writeDepot, type Depot } from './depot';
-import { unheldSummary } from './foreignImport';
+import { unheldSummary, type UnheldSay } from './foreignImport';
 import { replacePlannerGoals } from './plannerStorage';
 import { writeRoster } from './roster';
-import { describeTransfer, type ParsedTransfer } from './transfer';
+import { describeTransfer, type ParsedTransfer, type TransferSay } from './transfer';
 
-export function storePlannerTransfer(parsed: ParsedTransfer, depotNames: readonly string[]): string {
+export function storePlannerTransfer(parsed: ParsedTransfer, depotNames: readonly string[], say?: TransferSay, unheld?: UnheldSay): string {
   const catalogue = new Set(depotNames);
   const skipped: string[] = [];
   if (parsed.depot) {
@@ -37,5 +37,5 @@ export function storePlannerTransfer(parsed: ParsedTransfer, depotNames: readonl
     writeBuying(new Set(kept));
   }
   if (parsed.goals) replacePlannerGoals(parsed.goals.selectedNames, parsed.goals.builderStates);
-  return describeTransfer(parsed) + unheldSummary(skipped);
+  return describeTransfer(parsed, say, unheld) + unheldSummary(skipped, unheld);
 }

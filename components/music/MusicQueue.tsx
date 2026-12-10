@@ -14,10 +14,15 @@ import { queuePlaybackPositions, songTitle } from '@/lib/music/musicPolish';
 import { createSongIndex } from '@/lib/music/songSearch';
 import { gameSearchNames, songAllowed } from '@/lib/music/songFilter';
 import { MUSIC_VIEW_HREF } from './MusicNav';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { sourceName } from './sourceName';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_PLAYER_TEXT } from '@/components/music/playerStrings';
 
 const PAGE_SIZE = 50;
 
 export default function MusicQueue({ shown, close }: { shown: boolean; close?: ReactNode }) {
+  const text = useSiteText(MUSIC_PLAYER_TEXT);
   const {
     queue, queueIndex, queueLoading, excludeCopyrighted, streamSafe, includeEndfield, shuffle, shuffleOrder, shufflePosition, videoId, favorites, queued, queueSource, queueView, history, playHistory, libraryTracks, repeatMode,
     canUndoClear, playQueueIndex, reorderQueue, reorderShuffleOrder, moveQueueItemToTop, removeFromQueue, toggleFavorite, noAutoplay, toggleNoAutoplay, clearQueue,
@@ -72,9 +77,9 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
   const rest = displayList.slice(boundary + 1 + run);
 
   const sections = [
-    { key: 'now', title: playing ? 'Now playing' : 'Up first', rows: nowRow.filter(e => matches(e.song)), offset: 0 },
-    { key: 'queued', title: 'Added by you', rows: nextInQueue.filter(e => matches(e.song)), offset: 1 },
-    { key: 'rest', title: queueSource ? 'Next from ' + queueSource.name : 'Up next', rows: rest.filter(e => matches(e.song)), offset: 1 + run },
+    { key: 'now', title: text(playing ? 'queue.nowPlaying' : 'queue.upFirst'), rows: nowRow.filter(e => matches(e.song)), offset: 0 },
+    { key: 'queued', title: text('queue.addedByYou'), rows: nextInQueue.filter(e => matches(e.song)), offset: 1 },
+    { key: 'rest', title: queueSource ? text('queue.nextFrom', { source: sourceName(queueSource, text) }) : text('queue.upNext'), rows: rest.filter(e => matches(e.song)), offset: 1 + run },
   ];
   const restShown = q ? sections[2].rows : sections[2].rows.slice(0, visible);
 
@@ -104,7 +109,7 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
         playNext: isCurrent ? undefined : () => moveQueueItemToTop(queueIdx),
         favorite: { on: favorites.has(song.id), toggle: () => toggleFavorite(song.id) },
         playlist: true,
-        remove: isCurrent ? undefined : { run: () => removeFromQueue(queueIdx), label: 'Remove from queue' },
+        remove: isCurrent ? undefined : { run: () => removeFromQueue(queueIdx), label: text('action.removeFromQueue') },
         reorder: isCurrent ? undefined : { canUp, canDown, up: () => drag.move(displayPos, displayPos - 1), down: () => drag.move(displayPos, displayPos + 1) },
       }}
     />;
@@ -114,57 +119,57 @@ export default function MusicQueue({ shown, close }: { shown: boolean; close?: R
   return (
     <section className="music-queue-panel music-queue-view" aria-labelledby="music-queue-heading">
       <div className="music-song-list-heading">
-        <h2 className="section-title" id="music-queue-heading">Your queue</h2>
+        <h2 className="section-title" id="music-queue-heading">{text('queue.heading')}</h2>
         <div className="music-queue-tools">
           {canUndoClear
-            ? <button type="button" className="ghost btn-sm" onClick={undoClearQueue}>Undo clear</button>
-            : queue.length > 0 && <button type="button" className="ghost btn-sm" onClick={clearQueue} disabled={queue.length === 1 && current >= 0}>Clear queue</button>}
+            ? <button type="button" className="ghost btn-sm" onClick={undoClearQueue}>{text('queue.undoClear')}</button>
+            : queue.length > 0 && <button type="button" className="ghost btn-sm" onClick={clearQueue} disabled={queue.length === 1 && current >= 0}>{text('queue.clear')}</button>}
           {close}
         </div>
       </div>
-      {queueSource && <p className="hint music-view-hint">Playing from <Link href={queueSource.href}>{queueSource.name}</Link></p>}
-      {history.position > 0 && <button type="button" className="ghost btn-sm music-queue-history-toggle" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>History · {history.position}</button>}
-      {repeatMode === 'one' && currentTrack && <p className="hint">Repeat one · {songTitle(currentTrack.title, currentTrack.altTitle)}</p>}
+      {queueSource && <p className="hint music-view-hint">{withSlots(text('source.playingFrom', { source: slot('source') }), { source: <Link href={queueSource.href}>{sourceName(queueSource, text)}</Link> })}</p>}
+      {history.position > 0 && <button type="button" className="ghost btn-sm music-queue-history-toggle" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>{text('queue.historyCount', { count: history.position })}</button>}
+      {repeatMode === 'one' && currentTrack && <p className="hint">{text('queue.repeatOne', { title: songTitle(currentTrack.title, currentTrack.altTitle) })}</p>}
       {autoplayVideoId && currentTrack && <Link href={MUSIC_VIEW_HREF.player} shallow scroll={false} className="music-queue-now">
         <span className="music-queue-now-art"><AlbumCover coverPath={currentTrack.cover ?? null} size={48} className="music-queue-now-cover" /></span>
-        <span className="music-queue-now-copy"><span className="label-tag">{forward.length ? 'Now playing' : 'Autoplay now'}</span><b>{songTitle(currentTrack.title, currentTrack.altTitle)}</b><span>{currentTrack.artist || currentTrack.album}</span></span>
+        <span className="music-queue-now-copy"><span className="label-tag">{text(forward.length ? 'queue.nowPlaying' : 'queue.autoplayNow')}</span><b>{songTitle(currentTrack.title, currentTrack.altTitle)}</b><span>{currentTrack.artist || currentTrack.album}</span></span>
         <TransportIcon name="nowPlaying" size={22} />
       </Link>}
-      {(queue.length > (close ? 12 : 0) || search) && <SearchInput label="Search the queue" name="queue-search" placeholder="Search the queue…" value={search} onChange={setSearch} />}
+      {(queue.length > (close ? 12 : 0) || search) && <SearchInput label={text('queue.search')} name="queue-search" placeholder={text('queue.searchPlaceholder')} value={search} onChange={setSearch} />}
       <div ref={list} onScroll={event => { queueView.current.scrollTop = event.currentTarget.scrollTop; }} className={`music-queue-list${drag.nativeDragging ? ' music-queue-native-drag' : ''}`} data-song-list data-reorder-list>
-        {queueLoading && !displayList.length && <p className="hint" role="status">Loading the queue…</p>}
-        {!queueLoading && !displayList.length && !autoplayVideoId && <div className="music-queue-empty-state"><TransportIcon name="queue" size={32} /><h3>Your queue is empty</h3><div className="music-queue-tools"><Link href={MUSIC_VIEW_HREF.library} shallow scroll={false} prefetch={false} className="ghost btn-sm">Browse Library</Link><Link href={MUSIC_VIEW_HREF.discover} scroll={false} prefetch={false} className="ghost btn-sm">Discover music</Link></div></div>}
-        {showHistory && <section aria-label="History"><h3>Recently played</h3>{previous.map(({ track, position }) => track && <SongRow key={position} song={track} onPlay={() => playHistory(position)} actions={{ playlist: true }} />)}</section>}
+        {queueLoading && !displayList.length && <p className="hint" role="status">{text('queue.loading')}</p>}
+        {!queueLoading && !displayList.length && !autoplayVideoId && <div className="music-queue-empty-state"><TransportIcon name="queue" size={32} /><h3>{text('queue.empty')}</h3><div className="music-queue-tools"><Link href={MUSIC_VIEW_HREF.library} shallow scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.browseLibrary')}</Link><Link href={MUSIC_VIEW_HREF.discover} scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.discover')}</Link></div></div>}
+        {showHistory && <section aria-label={text('queue.history')}><h3>{text('queue.recentlyPlayed')}</h3>{previous.map(({ track, position }) => track && <SongRow key={position} song={track} onPlay={() => playHistory(position)} actions={{ playlist: true }} />)}</section>}
         {sections.map(section => (section.rows.length > 0 || (section.key === 'now' && forward.length > 0)) && (
           <Fragment key={section.key}>
             {section.rows.length > 0 && <h3 className="music-queue-section-title">{section.title}{section.key === 'queued' && <span className="music-heading-count"> · {nextInQueue.length}</span>}</h3>}
             {(section.key === 'rest' ? restShown : section.rows).map(entry => row(entry))}
-            {section.key === 'now' && forward.length > 0 && <><h3>Up next</h3>{forward.map(({ track, position }) => track && matches(track) && <SongRow key={position} song={track} onPlay={() => playHistory(position)} actions={{ playlist: true }} />)}</>}
+            {section.key === 'now' && forward.length > 0 && <><h3>{text('queue.upNext')}</h3>{forward.map(({ track, position }) => track && matches(track) && <SongRow key={position} song={track} onPlay={() => playHistory(position)} actions={{ playlist: true }} />)}</>}
           </Fragment>
         ))}
         {!q && shown && <LoadOnScroll shown={visible} total={sections[2].rows.length} onMore={() => setVisible(n => n + PAGE_SIZE)} />}
         {displayList.length > 0 && upcoming === 0 && !forward.length && !q && (!autoplay || repeatMode !== 'off') && (
           <div className="music-queue-empty-next">
-            <p className="hint music-queue-empty-next-text">{repeatMode === 'all' ? 'Repeats from ' + songTitle(displayList[0].song.title, displayList[0].song.altTitle) : repeatMode === 'one' ? 'This song repeats.' : 'Nothing plays after this song.'}</p>
+            <p className="hint music-queue-empty-next-text">{repeatMode === 'all' ? text('queue.repeatsFrom', { title: songTitle(displayList[0].song.title, displayList[0].song.altTitle) }) : text(repeatMode === 'one' ? 'queue.repeatsSong' : 'queue.nothingAfter')}</p>
             <div className="music-queue-tools">
-              <Link href={MUSIC_VIEW_HREF.library} shallow scroll={false} prefetch={false} className="ghost btn-sm">Add from Library</Link>
+              <Link href={MUSIC_VIEW_HREF.library} shallow scroll={false} prefetch={false} className="ghost btn-sm">{text('queue.addFromLibrary')}</Link>
 
             </div>
           </div>
         )}
-        {q && sections.every(s => !s.rows.length) && !(showHistory && previous.length) && !forward.some(entry => entry.track && matches(entry.track)) && <p className="hint">No songs in the queue match your search.</p>}
-        <section className="music-autoplay" aria-label="Autoplay from library">
+        {q && sections.every(s => !s.rows.length) && !(showHistory && previous.length) && !forward.some(entry => entry.track && matches(entry.track)) && <p className="hint">{text('queue.noMatch')}</p>}
+        <section className="music-autoplay" aria-label={text('autoplay.label')}>
           <div className="music-autoplay-heading">
-            <button type="button" className="btn-bare music-autoplay-disclosure" aria-label="Autoplay from library" aria-expanded={showAutoplay} onClick={() => setShowAutoplay(value => !value)}>
+            <button type="button" className="btn-bare music-autoplay-disclosure" aria-label={text('autoplay.label')} aria-expanded={showAutoplay} onClick={() => setShowAutoplay(value => !value)}>
               <span className="music-autoplay-glyph"><TransportIcon name="shuffle" size={22} /></span>
-              <span><b>Autoplay from library</b><span className="label-tag">{autoplayTracks.length} songs</span></span><TransportIcon name={showAutoplay ? 'up' : 'down'} size={14} />
+              <span><b>{text('autoplay.label')}</b><span className="label-tag">{text('autoplay.count', { count: autoplayTracks.length })}</span></span><TransportIcon name={showAutoplay ? 'up' : 'down'} size={14} />
             </button>
-            <div className="music-autoplay-controls"><InfoPopover label="About autoplay"><p>{autoplay ? 'Plays after your queue ends. Repeat all keeps repeating your chosen queue.' : 'Off. Only your chosen songs will play.'}</p></InfoPopover><label className="check"><input type="checkbox" aria-label="Autoplay from library" checked={autoplay} onChange={event => setAutoplay(event.target.checked)} />{autoplay ? 'On' : 'Off'}</label></div>
+            <div className="music-autoplay-controls"><InfoPopover label={text('autoplay.about')}><p>{text(autoplay ? 'autoplay.on.help' : 'autoplay.off.help')}</p></InfoPopover><label className="check"><input type="checkbox" aria-label={text('autoplay.label')} checked={autoplay} onChange={event => setAutoplay(event.target.checked)} />{text(autoplay ? 'autoplay.on' : 'autoplay.off')}</label></div>
           </div>
           {showAutoplay && <>
             {noAutoplay.size > 0 && <p className="hint music-autoplay-kept-out">
-              {noAutoplay.size === 1 ? '1 song is' : `${noAutoplay.size} songs are`} kept out of autoplay.{' '}
-              <button type="button" className="ghost btn-sm" onClick={() => clearNoAutoplay()}>Let {noAutoplay.size === 1 ? 'it' : 'them all'} back</button>
+              {text('autoplay.keptOut', { count: noAutoplay.size })}{' '}
+              <button type="button" className="ghost btn-sm" onClick={() => clearNoAutoplay()}>{text('autoplay.letBack', { count: noAutoplay.size })}</button>
             </p>}
             <div className="music-autoplay-list">
               {autoplayShown.slice(0, autoplayVisible).map(track => <SongRow key={track.id} marker="music-autoplay-row" song={track}

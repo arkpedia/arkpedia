@@ -8,7 +8,14 @@ import catalogue from '../../data/material-catalogue.json';
 import { createCraftTools, type Formula } from '../../lib/planner/craft';
 import { createSourceTools } from '../../lib/planner/sources';
 import type { FarmingTier } from '../../lib/farming/farmingTypes';
-import { shortfallHint } from '../../lib/planner/shortfallHint';
+import { shortfallHint as hintPhrase } from '../../lib/planner/shortfallHint';
+import { wordPhrase } from '../../lib/planner/phrase';
+import { formatMessage } from '../../lib/i18n/siteText';
+import { PLANNER_TEXT } from '../../components/planner/strings';
+
+/** The sentence as the English page words it (lib/planner/shortfallHint.ts hands back a phrase). */
+const shortfallHint = (...args: Parameters<typeof hintPhrase>) =>
+  wordPhrase(hintPhrase(...args), (key, params) => formatMessage(PLANNER_TEXT.messages[key], params, 'en'));
 
 /*
  * The sentence under the planner's shortfall cards (lib/planner/shortfallHint.ts), from

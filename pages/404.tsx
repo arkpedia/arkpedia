@@ -1,6 +1,8 @@
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
+import { INFO_TEXT } from '@/components/info/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /**
  * Not found. Without this file Next rendered its own page: pure black with white
@@ -9,20 +11,21 @@ import PageHeader from '@/components/ui/PageHeader';
  * nothing to serve.
  */
 export default function NotFoundPage() {
+  const t = useSiteText(INFO_TEXT);
   return (
     <>
-      <PageMeta title="Page not found" description="The page you asked for is not on Arkpedia." noindex />
+      <PageMeta title={t('error.404.title')} description={t('error.404.description')} noindex />
       <PageHeader
-        eyebrow="Rhodes Island // Error 404"
-        title="Page not found"
-        sub="Nothing lives at this address. It may have moved, or the link may be mistyped."
+        eyebrow={t('error.404.eyebrow')}
+        title={t('error.404.heading')}
+        sub={t('error.404.sub')}
       />
       <main>
-        <nav className="error-page-links" aria-label="Where to go instead">
-          <Link prefetch={false} href="/" className="btn primary">Home</Link>
-          <Link prefetch={false} href="/operators" className="btn">Operators</Link>
-          <Link prefetch={false} href="/schedule" className="btn">Schedule</Link>
-          <Link prefetch={false} href="/stages" className="btn">Stages</Link>
+        <nav className="error-page-links" aria-label={t('error.instead')}>
+          <Link prefetch={false} href="/" className="btn primary">{t('error.home')}</Link>
+          <Link prefetch={false} href="/operators" className="btn">{t('error.operators')}</Link>
+          <Link prefetch={false} href="/schedule" className="btn">{t('error.schedule')}</Link>
+          <Link prefetch={false} href="/stages" className="btn">{t('error.stages')}</Link>
         </nav>
       </main>
     </>

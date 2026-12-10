@@ -135,12 +135,3 @@ function stagesToRun(names: string[]): { codes: string[]; covers: number } {
 }
 return { sourceFor, stagesToRun };
 }
-
-export const SOURCE_LABELS: Record<SourceKind, { tag: string; title: string; note: string }> = {
-  workshop: { tag: 'Workshop', title: 'Craft or promote', note: 'no stage runs needed' },
-  factory: { tag: 'Factory', title: 'Make in the base', note: 'no stage runs needed' },
-  certificate: { tag: 'Certificate store', title: 'Buy with certificates', note: 'always open' },
-  event: { tag: 'Event store', title: 'Buy with event currency', note: 'before the event ends' },
-  farm: { tag: 'Farm', title: 'Run these stages', note: 'codes are the drop sources' },
-  unknown: { tag: 'Elsewhere', title: 'No listed source', note: 'not in the farming guide' },
-};

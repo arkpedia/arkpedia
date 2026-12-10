@@ -1,5 +1,7 @@
 import type { StageLayout } from '@/lib/minigames/stageGuesser';
 import { stageTileMark, tileStyle } from '@/lib/stages/stageTiles';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { GAMES_TEXT } from './strings';
 
 const CELL = 32;
 const GAP = 3;
@@ -8,8 +10,9 @@ const PAD = 14;
 /** The stage browser's tile language, without routes, units or identifying labels. */
 export default function StageLayoutMap({ layout, selectedTile = null, onSelect }: { layout: StageLayout; selectedTile?: number | null; onSelect?: (index: number) => void }) {
   const { rows, cols, tileGrid, tileLegend } = layout;
+  const text = useSiteText(GAMES_TEXT);
   return <svg viewBox={`0 0 ${cols * (CELL + GAP) - GAP + PAD * 2} ${rows * (CELL + GAP) - GAP + PAD * 2}`}
-    role="img" aria-label="Stage layout to identify" preserveAspectRatio="xMidYMid meet">
+    role="img" aria-label={text('stage.map')} preserveAspectRatio="xMidYMid meet">
     {tileGrid.map((row, r) => row.map((index, c) => {
       const tile = tileLegend[index];
       const style = tileStyle({ k: tile.key, high: tile.height === 'high', build: tile.deployable, walk: tile.walkable, fly: tile.flyable });

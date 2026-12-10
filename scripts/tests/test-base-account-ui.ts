@@ -8,6 +8,7 @@ import { defaultProductionSpots } from '../../lib/base/baseConfig';
 import { basePresetConfiguration, readSavedBasePresets, type SavedBasePreset } from '../../lib/base/baseSavedPresets';
 import type { GameAccountMap } from '../../lib/planner/gameAccount';
 import type { BaseOperator } from '../../lib/operators/operatorTypes';
+import { baseEnglish } from '../../lib/base/noteEnglish';
 
 const map: GameAccountMap = { version: 1, chars: {
   char_silverash: { name: 'SilverAsh', modules: {} },
@@ -87,7 +88,7 @@ test('rotation detects exhaustion on a return shift, permits dorm recovery and n
   const plan = readRotationPlan({ version: 1, startHour: 8, shifts: [{ id: 'a', presetId: 'Work', hours: 16 }, { id: 'b', presetId: 'Rest', hours: 4 }] });
   const stages = analyzeRotation(plan, [work, rest]);
   assert.deepEqual(stages[0].warnings, []); assert.equal(stages[1].moraleAfter.SilverAsh, 12);
-  assert(stages[2].warnings.some(w => w.includes('after 12.0h')));
+  assert(stages[2].warnings.some(w => baseEnglish(w).includes('after 12.0h')));
   const noRecovery = analyzeRotation({ ...plan, shifts: [plan.shifts[0], { ...plan.shifts[1], presetId: 'Idle' }] }, [work, idle]);
   assert.equal(noRecovery[1].moraleAfter.SilverAsh, 8);
   assert.equal(analyzeRotation(plan, [work, rest], { SilverAsh: 6 })[0].moraleAfter.SilverAsh, 0);
@@ -96,9 +97,9 @@ test('rotation detects exhaustion on a return shift, permits dorm recovery and n
 test('rotation safely handles deleted setups, old presets and unowned operators', () => {
   const work = preset('Work', 'prod1', 1), old = { ...work, rotationRates: undefined };
   const plan = readRotationPlan({ version: 1, startHour: 8, shifts: [{ id: 'a', presetId: 'Work', hours: 12 }] });
-  assert(analyzeRotation(plan, [old], {}, new Set())[0].warnings.some(w => w.includes('not in the imported roster')));
-  assert(analyzeRotation(plan, [old])[0].warnings.some(w => w.includes('rates are missing')));
-  assert(analyzeRotation(plan, [])[0].warnings.some(w => w.includes('deleted')));
+  assert(analyzeRotation(plan, [old], {}, new Set())[0].warnings.some(w => baseEnglish(w).includes('not in the imported roster')));
+  assert(analyzeRotation(plan, [old])[0].warnings.some(w => baseEnglish(w).includes('rates are missing')));
+  assert(analyzeRotation(plan, [])[0].warnings.some(w => baseEnglish(w).includes('deleted')));
   assert.deepEqual(readRotationPlan({ version: 1, startHour: Infinity, shifts: [{ id: 'a', presetId: 'Work', hours: NaN }] }), { version: 1, startHour: 8, shifts: [] });
   assert.deepEqual(readSavedBasePresets([{ ...work, rotationRates: { SilverAsh: Infinity, Fake: 2 }, assignments: { prod1: [{ operatorName: 'SilverAsh', eliteLevel: 'Elite 2', level: 40 }] } }], new Set(['SilverAsh']))[0].rotationRates, {});
 });
@@ -109,7 +110,7 @@ test('rotation rejects duplicate shift IDs and warns about changing buildings mi
   assert.equal(parsed.shifts.length, 1);
   const work = preset('Work', 'prod1', 1), rest = { ...preset('Rest', 'dormitory1', -1), facilityLevels: { prod1: 2 } };
   const stages = analyzeRotation({ ...parsed, shifts: [...parsed.shifts, { id: 'b', presetId: 'Rest', hours: 12 }] }, [work, rest]);
-  assert(stages[1].warnings.some(w => w.includes('same layout')));
+  assert(stages[1].warnings.some(w => baseEnglish(w).includes('same layout')));
   assert.equal(readSavedBasePresets([{ ...work, rotationRates: 'bad' }], new Set(['SilverAsh']))[0].rotationRates, undefined);
 });
 

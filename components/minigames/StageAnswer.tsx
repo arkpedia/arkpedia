@@ -2,45 +2,48 @@ import { useRef, useMemo, useState } from 'react';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { resolveStageAnswer, searchStageAnswers, StageAnswer as Answer, StageSearchMode } from '@/lib/minigames/stageGuesser';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { GAMES_TEXT } from './strings';
 import common from '@/styles/games/minigames.module.css';
 import styles from '@/styles/games/stage-guesser.module.css';
 
 export default function StageAnswer({ stages, onGuess, mode, onModeChange, onTypingChange }: { stages: Answer[]; onGuess: (slug: string) => void; mode: StageSearchMode; onTypingChange: (typing: boolean) => void; onModeChange: (mode: StageSearchMode) => void }) {
   const [input, setInput] = useState('');
-  const [notice, setNotice] = useState('');
+  const text = useSiteText(GAMES_TEXT);
+  const [notice, setNotice] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const suggestions = useMemo(() => searchStageAnswers(input, stages, mode), [input, stages, mode]);
   function choose(stage: Answer) {
-    onGuess(stage.slug); setInput(''); setNotice('');
+    onGuess(stage.slug); setInput(''); setNotice(false);
     inputRef.current?.focus({ preventScroll: true });
   }
   return <form className={`${common.answerForm} ${styles.answerForm}`} onSubmit={(event) => {
     event.preventDefault();
     const stage = resolveStageAnswer(input, stages);
     if (stage) choose(stage);
-    else setNotice('Choose a stage from the suggestions. No guess used.');
+    else setNotice(true);
   }}>
-    <label htmlFor="stage-answer">{mode === 'connections' ? 'Stage, event or chapter' : 'Stage code or name'}</label>
+    <label htmlFor="stage-answer">{text(mode === 'connections' ? 'stage.answer.connections' : 'stage.answer.stages')}</label>
     {/* Focus bubbles in React: focusing the field is what starts the phone's typing
         view (the map, the field and the list fitted above the keyboard). */}
     <div className={styles.search} onFocus={() => onTypingChange(true)}>
-      <SearchInput id="stage-answer" inputRef={inputRef} label={mode === 'connections' ? 'Stage, event or chapter' : 'Stage code or name'}
-        value={input} onChange={(value) => { setInput(value); setNotice(''); }}
-        placeholder={mode === 'connections' ? 'Stage, Under Tides, chapter 8…' : 'Type a code or stage title…'}
+      <SearchInput id="stage-answer" inputRef={inputRef} label={text(mode === 'connections' ? 'stage.answer.connections' : 'stage.answer.stages')}
+        value={input} onChange={(value) => { setInput(value); setNotice(false); }}
+        placeholder={text(mode === 'connections' ? 'stage.answer.connectionsPlaceholder' : 'stage.answer.stagesPlaceholder')}
         suggestions={suggestions} getKey={(stage) => stage.slug}
         renderSuggestion={(stage) => <span className={styles.stageOption}><strong>{stage.code}</strong><span>{stage.name}</span>{mode === 'connections' && <small>{stage.source}</small>}</span>}
-        onPick={choose} suggestLabel="Stage suggestions" emptyText="No stages match this search." />
+        onPick={choose} suggestLabel={text('stage.answer.suggestions')} emptyText={text('stage.answer.none')} />
     </div>
-    <button className="primary" type="submit" disabled={!input.trim()}>Guess stage</button>
+    <button className="primary" type="submit" disabled={!input.trim()}>{text('stage.answer.guess')}</button>
     <details className={`${common.disclosure} ${styles.searchSettings}`}>
-      <summary>Search settings</summary>
+      <summary>{text('stage.answer.settings')}</summary>
       <div className={styles.searchModes}>
-        <SegmentedControl label="Answer search" value={mode}
-          options={[{ value: 'stages', label: 'Codes & titles' }, { value: 'connections', label: 'Events & chapters' }]}
-          onChange={(next) => { onModeChange(next); setNotice(''); }} />
-        <p className={styles.searchHelp} id="stage-search-help">{mode === 'connections' ? 'Try “Under Tides” or “chapter 8”, then choose a stage. Searches all Global stages.' : 'Search by stage code or title across all Global stages.'}</p>
+        <SegmentedControl label={text('stage.answer.search')} value={mode}
+          options={[{ value: 'stages', label: text('stage.answer.modeStages') }, { value: 'connections', label: text('stage.answer.modeConnections') }]}
+          onChange={(next) => { onModeChange(next); setNotice(false); }} />
+        <p className={styles.searchHelp} id="stage-search-help">{text(mode === 'connections' ? 'stage.answer.connectionsHelp' : 'stage.answer.stagesHelp')}</p>
       </div>
     </details>
-    {notice && <p className={common.notice} role="status">{notice}</p>}
+    {notice && <p className={common.notice} role="status">{text('stage.answer.notice')}</p>}
   </form>;
 }

@@ -1,8 +1,9 @@
-import { defineText } from '@/lib/i18n/siteText';
+import { defineText, joinText } from '@/lib/i18n/siteText';
+import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
 
 /** The operator pages' own text: the roster, an operator's page and its panels. The game's
  *  own words on those pages (skills, talents, traits, profiles) are records, not this. */
-export const OPERATOR_TEXT = defineText('operators', 'Operators', {
+export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators', 'Operators', {
   // An operator's page: its header, artwork and section menu.
   'page.eyebrow': 'Rhodes Island //',
   'page.roster': 'Operator roster',
@@ -58,19 +59,6 @@ export const OPERATOR_TEXT = defineText('operators', 'Operators', {
   'skills.activation': 'Activation',
   'skills.initialSp': 'Initial SP',
   'skills.spCost': 'SP cost',
-  'voiceLanguage.japanese': 'Japanese',
-  'voiceLanguage.chinese': 'Chinese',
-  'voiceLanguage.english': 'English',
-  'voiceLanguage.korean': 'Korean',
-  'voiceLanguage.mandarin': 'Mandarin',
-  'voiceLanguage.regionalChinese': 'Regional Chinese',
-  'voiceLanguage.cantonese': 'Cantonese',
-  'voiceLanguage.collaboration': 'Collaboration',
-  'voiceLanguage.russian': 'Russian',
-  'voiceLanguage.italian': 'Italian',
-  'voiceLanguage.spanish': 'Spanish',
-  'voiceLanguage.german': 'German',
-  'voiceLanguage.french': 'French',
   'modules.effect.newTrait': 'New trait',
   // A game term's explanation when it works both ways (Corrosion on an enemy, and on an operator).
   'keywords.againstEnemies': 'Against enemies: {text}',
@@ -213,6 +201,24 @@ export const OPERATOR_TEXT = defineText('operators', 'Operators', {
   'obtain.recruitment': 'Recruitment',
   'obtain.recruitment-only': 'Recruitment only',
   'obtain.welfare': 'Welfare',
+  'obtain.shop': 'Shop operator',
+
+  // /obtain-method.
+  'obtainPage.title': 'Obtain Method',
+  'obtainPage.description': 'How each Arknights operator is obtained: headhunting, recruitment, events, the store or welfare.',
+  'obtainPage.eyebrow': 'Rhodes Island // Obtain method',
+  'obtainPage.heading': 'Obtain Method',
+  'obtainPage.sub': "Every operator, grouped by how they're actually obtained.",
+  'obtainPage.sections': 'How they are obtained',
+  'obtainPage.limited': 'Limited Headhunting',
+  'obtainPage.standard': 'Standard Headhunting',
+  'obtainPage.kernel': 'Kernel Headhunting',
+  'obtainPage.recruitment': 'Pure Recruitment',
+  'obtainPage.welfare': 'Welfare',
+  'obtainPage.limitedType': 'Limited banner type',
+  'obtainPage.welfareSource': 'Welfare source',
+  'obtainPage.all': 'All',
+  'obtainPage.none': 'No operators match this category.',
   'limited.Celebration': 'Celebration',
   'limited.Festival': 'Festival',
   'limited.Carnival': 'Carnival',
@@ -226,51 +232,12 @@ export const OPERATOR_TEXT = defineText('operators', 'Operators', {
   'welfare.limited': 'Limited',
 
   // The chibi viewer and the chibis that walk on the page.
-  'chibi.button': 'Chibi',
   'chibi.viewer': 'Chibi viewer',
-  'chibi.viewerOf': 'Chibi viewer — {label}',
   'chibi.canvas': '{label} chibi',
   'chibi.tapHint': 'Tap to interact · Drag to move',
   'chibi.dragHint': 'Drag chibi onto the page',
   'chibi.loading': 'Loading chibi…',
   'chibi.loadFailed': 'This chibi could not load. Try another facing or reopen the viewer.',
-  'chibi.animationsFailed': 'Some animations could not load. Reopen the viewer to retry.',
-  'chibi.move': 'Move chibi viewer',
-  'chibi.moveHint': 'Drag to move · Arrow keys to move',
-  'chibi.facing': 'Chibi facing',
-  'chibi.front': 'Front',
-  'chibi.back': 'Back',
-  'chibi.close': 'Close chibi viewer',
-  'chibi.missing': 'Chibi artwork for this outfit is not in the current asset catalogue.',
-  'chibi.animation': 'Chibi animation',
-  'chibi.play': 'Play',
-  'chibi.pause': 'Pause',
-  'chibi.playSelected': 'Play selected animation',
-  'chibi.returnToViewer': 'Return to viewer',
-  'chibi.walkOnPage': 'Walk on page',
-  'chibi.addAnother': 'Add another',
-  'chibi.voiceLanguage': 'Tap voice language',
-  'chibi.volume': 'Chibi volume',
-  'chibi.resizeFrom': 'Resize chibi viewer from {edge}',
-  'chibi.resizeHint': 'Drag to resize · Arrow keys to resize',
-  'chibi.edge.n': 'top',
-  'chibi.edge.ne': 'top right',
-  'chibi.edge.e': 'right',
-  'chibi.edge.se': 'bottom right',
-  'chibi.edge.s': 'bottom',
-  'chibi.edge.sw': 'bottom left',
-  'chibi.edge.w': 'left',
-  'chibi.edge.nw': 'top left',
-  'chibi.size': 'Chibi size',
-  'chibi.sizeLabel': 'Size',
-  'chibi.smaller': 'Make chibi smaller',
-  'chibi.sizePercent': 'Chibi size percentage',
-  'chibi.larger': 'Make chibi larger',
-  'chibi.roaming': '{label} roaming chibi',
-  'chibi.roamingHint': 'Tap to interact · Enter or Space to interact · Drag or arrow keys to move · Escape to dismiss',
-  'chibi.dismiss': 'Dismiss roaming chibi',
-  'chibi.resume': 'Resume walking',
-  'chibi.pauseWalking': 'Pause walking',
 
   // The artists and voice actors pages.
   'credits.artists': 'Artists',
@@ -524,4 +491,4 @@ export const OPERATOR_TEXT = defineText('operators', 'Operators', {
   'compare.caption': 'Operator base stats and differences from the baseline',
   'compare.stat': 'Stat',
   'compare.empty': 'Choose operators to compare their stats side by side.',
-});
+}));

@@ -5,7 +5,10 @@ import PageHeader from '@/components/ui/PageHeader';
 import { ContentImg } from '@/components/content/ContentImage';
 import { withContentPage } from '@/lib/content/server';
 import { formatDayMonthYear } from '@/lib/pulls/format';
-import { UNPLACED, type StoryManga } from '@/lib/story/storyMap';
+import { type StoryManga } from '@/lib/story/storyMap';
+import { STORY_TEXT } from '@/components/story/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
  * Every official Arknights comic on the Global site, each linking to its pages there. The site's
@@ -21,36 +24,37 @@ interface Props {
 }
 
 export default function MangaPage({ manga }: Props) {
+  const t = useSiteText(STORY_TEXT);
   return (
     <>
-      <PageMeta title="Arknights Manga" description="The official Arknights manga and comics, with where to read each." path="/manga" />
+      <PageMeta title={t('manga.title')} description={t('manga.description')} path="/manga" />
       {/* Reached from the Story page's card, so the way back is to it: a crumb in the eyebrow,
           as the community pages have. */}
-      <PageHeader eyebrow={<>{'Rhodes Island // '}<Link prefetch={false} href="/story">Story</Link>{' // Manga'}</>} title="Arknights Manga"
-        sub={<>Every official comic from the <a href="https://www.arknights.global/" target="_blank" rel="noopener noreferrer">Global site</a>, read there for free.</>}
+      <PageHeader eyebrow={withSlots(t('manga.eyebrow', { story: slot('story') }), { story: <Link prefetch={false} href="/story">{t('manga.eyebrowStory')}</Link> })} title={t('manga.heading')}
+        sub={withSlots(t('manga.sub', { link: slot('link') }), { link: <a href="https://www.arknights.global/" target="_blank" rel="noopener noreferrer">{t('manga.globalSite')}</a> })}
         />
       <main>
         <section className="op-section" aria-labelledby="manga-list">
-          <h2 id="manga-list">Official comics <span className="hint">{manga.length}</span></h2>
+          <h2 id="manga-list">{t('manga.list')} <span className="hint">{manga.length}</span></h2>
           <ul className="directory-grid directory-grid-wide manga-grid">
             {manga.map((comic) => (
               <li key={comic.id} className="panel directory-card manga-card">
-                <a className="manga-cover" href={comic.url} target="_blank" rel="noopener noreferrer" aria-label={`${comic.title}: all chapters (opens in a new tab)`}>
+                <a className="manga-cover" href={comic.url} target="_blank" rel="noopener noreferrer" aria-label={t('manga.cover', { title: comic.title })}>
                   {comic.image ? <ContentImg src={`/${comic.image}`} alt="" /> : <span className="manga-cover-missing">{comic.title}</span>}
                 </a>
                 <div className="manga-body">
                   <p className="manga-meta hint">
-                    {comic.updated && <>Updated {formatDayMonthYear(comic.updated)}</>}
+                    {comic.updated && t('manga.updated', { date: formatDayMonthYear(comic.updated) })}
                     {comic.updated && comic.chapters ? ' · ' : ''}
-                    {comic.chapters ? `${comic.chapters} chapter${comic.chapters === 1 ? '' : 's'}` : ''}
+                    {comic.chapters ? t('manga.chapters', { count: comic.chapters }) : ''}
                   </p>
                   <h3 className="entity-title entity-title-sm entity-title-name">{comic.title}</h3>
                   {comic.description && <p className="manga-description">{comic.description}</p>}
-                  <p className="manga-place hint">On the story map: {comic.section ?? UNPLACED}</p>
+                  <p className="manga-place hint">{t('manga.place', { section: comic.section ?? t('manga.unplaced') })}</p>
                   <div className="manga-actions">
-                    <a className="btn btn-sm ghost" href={comic.url} target="_blank" rel="noopener noreferrer">All chapters ↗</a>
+                    <a className="btn btn-sm ghost" href={comic.url} target="_blank" rel="noopener noreferrer">{t('manga.all')}</a>
                     {comic.latestUrl && comic.chapters && comic.chapters > 1 && (
-                      <a className="btn btn-sm ghost" href={comic.latestUrl} target="_blank" rel="noopener noreferrer">Latest chapter ↗</a>
+                      <a className="btn btn-sm ghost" href={comic.latestUrl} target="_blank" rel="noopener noreferrer">{t('manga.latest')}</a>
                     )}
                   </div>
                 </div>

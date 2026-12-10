@@ -1,0 +1,28 @@
+import { defineText } from '@/lib/i18n/siteText';
+
+/**
+ * The Farming Guide's own text: its page, the legend of stage kinds and the tier footnote.
+ * Material names, stage codes ("Event Store" among them) and event names are the guide's
+ * records (data/farming-tiers.json) and are printed as they are.
+ */
+export const FARMING_TEXT = defineText('farming', 'Farming Guide', {
+  'page.title': 'Farming Guide',
+  'page.description': 'Which Arknights stages drop each material right now, with event boosts and the best sanity rates.',
+  'page.eyebrow': 'Rhodes Island // Logistics Support',
+  // The legend: each kind's name, drawn in its colour as {label}, and what it means.
+  'legend.eventActive.label': 'Farming stages',
+  'legend.eventActive': '{label} should be farmed actively during an ongoing event to also obtain event currency.',
+  'legend.efficient.label': 'Efficient stages',
+  'legend.efficient': '{label} save sanity in the long run through side drops.',
+  'legend.focused.label': 'Focused stages',
+  'legend.focused': '{label} are slightly less sanity efficient, but have a higher drop rate for the featured resource. Best for if you don\'t care about most side drops.',
+  'legend.alternative.label': 'Alternative stages',
+  'legend.alternative': '{label} should be farmed sparingly. Farm strictly what is necessary until you unlock a better stage.',
+  // {source} is a link to Penguin Statistics.
+  'dropReports': 'Drop reports: {source} · CC BY-NC 4.0.',
+  'penguin': 'Penguin Statistics',
+  'tier': 'Tier {n}',
+  'footnote': 'Apart from Orirock Cubes, avoid farming Tier 1 and Tier 2 materials. Farm only when urgently required.',
+  // A stage chip that opens where its material comes from.
+  'showSource': '{stage} — show source',
+});

@@ -3,6 +3,8 @@ import ModeMark from '@/components/stages/ModeMark';
 import { useRouter } from 'next/router';
 import { useEffect, useRef, useState } from 'react';
 import { useNavOffset } from '@/lib/hooks/useNavOffset';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { STAGES_TEXT } from './strings';
 
 /**
  * The Terminal's section bar, the way the game puts it: a row of hexagonal marks
@@ -25,8 +27,8 @@ import { useNavOffset } from '@/lib/hooks/useNavOffset';
  * (styles/stages/stages-terminal.css).
  */
 export interface TerminalSection {
-  key: string;
-  label: string;
+  /** Also its name's message: `terminal.<key>` (./strings.ts). */
+  key: 'terminal' | 'score' | 'supplies' | 'regular' | 'exploration' | 'seasonal' | 'all';
   href?: string;
   /** The section's emblem in public/mode-marks/, drawn as a mask. */
   mark?: string;
@@ -43,13 +45,13 @@ export const TERMINAL_SECTIONS: TerminalSection[] = [
   // the set; those two keep a glyph. Long-Term Exploration takes Integrated Strategies'
   // mark and Seasonal Challenge takes Contingency Contract's -- the mode each of those
   // scenes leads with.
-  { key: 'terminal', label: 'Terminal', href: '/stages', glyph: '◈' },
-  { key: 'score', label: 'Score', href: '/stages/score', mark: 'score.svg' },
-  { key: 'supplies', label: 'Supplies', href: '/stages/supplies', mark: 'supplies.svg' },
-  { key: 'regular', label: 'Regular Tasks', href: '/stages/regular', mark: 'regular-tasks.svg' },
-  { key: 'exploration', label: 'Long-Term Exploration', href: '/stages/exploration', mark: 'integrated-strategies.svg' },
-  { key: 'seasonal', label: 'Seasonal Challenge', href: '/stages/seasonal', mark: 'contingency-contract.svg' },
-  { key: 'all', label: 'All Operations', href: '/stages/all', glyph: '▤' },
+  { key: 'terminal', href: '/stages', glyph: '◈' },
+  { key: 'score', href: '/stages/score', mark: 'score.svg' },
+  { key: 'supplies', href: '/stages/supplies', mark: 'supplies.svg' },
+  { key: 'regular', href: '/stages/regular', mark: 'regular-tasks.svg' },
+  { key: 'exploration', href: '/stages/exploration', mark: 'integrated-strategies.svg' },
+  { key: 'seasonal', href: '/stages/seasonal', mark: 'contingency-contract.svg' },
+  { key: 'all', href: '/stages/all', glyph: '▤' },
 ];
 
 /** A section's emblem, or its stand-in glyph. */
@@ -60,6 +62,7 @@ function Mark({ section }: { section: TerminalSection }) {
 
 export default function TerminalNav({ current }: { current: string }) {
   const { pathname } = useRouter();
+  const t = useSiteText(STAGES_TEXT);
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement | null>(null);
 
@@ -97,7 +100,7 @@ export default function TerminalNav({ current }: { current: string }) {
     <nav
       ref={bar}
       className="terminal-bar"
-      aria-label="Terminal sections"
+      aria-label={t('terminal.sections')}
       style={top == null ? undefined : { top: `${top}px` }}
     >
       <div className="terminal-bar-inner" ref={menu}>
@@ -112,7 +115,7 @@ export default function TerminalNav({ current }: { current: string }) {
           onClick={() => setOpen((v) => !v)}
         >
           <Mark section={here} />
-          <span className="terminal-tab-label">{here.label}</span>
+          <span className="terminal-tab-label">{t(`terminal.${here.key}`)}</span>
           <span className="terminal-bar-burger" aria-hidden="true" />
         </button>
 
@@ -125,9 +128,9 @@ export default function TerminalNav({ current }: { current: string }) {
           const active = s.key === current || (s.href && s.href === pathname);
           if (!s.href) {
             return (
-              <span key={s.key} className="tab" aria-disabled="true" title="Not built yet">
+              <span key={s.key} className="tab" aria-disabled="true" title={t('terminal.notBuilt')}>
                 <Mark section={s} />
-                <span className="terminal-tab-label">{s.label}</span>
+                <span className="terminal-tab-label">{t(`terminal.${s.key}`)}</span>
               </span>
             );
           }
@@ -142,7 +145,7 @@ export default function TerminalNav({ current }: { current: string }) {
               aria-current={active ? 'page' : undefined}
             >
               <Mark section={s} />
-              <span className="terminal-tab-label">{s.label}</span>
+              <span className="terminal-tab-label">{t(`terminal.${s.key}`)}</span>
             </Link>
           );
         })}

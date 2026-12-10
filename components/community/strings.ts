@@ -914,6 +914,8 @@ export const POLLS_TEXT = defineText('polls', 'Community polls', {
   'power.stat.median': 'Median',
   'power.stat.q3': 'Q3',
   'power.stat.p95': '95th pct',
+  // A box plot read aloud (components/survey/PowerBoxPlot.tsx): the figures are written to two places.
+  'power.boxPlotLabel': '{name}: average {mean}, median {median}, middle half {q1} to {q3}, 5th to 95th percentile {p5} to {p95}',
 
   // The makers' sample cards on the polls page.
   'maker.elite0': 'Elite 0 base stats',

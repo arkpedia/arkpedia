@@ -1,4 +1,5 @@
 import { calculate, mitigate, normalize, profile, type Build, type Target } from './calculator';
+import { say, type ModelText } from './strings';
 
 export function deploymentSequence(
   silver: Build,
@@ -29,16 +30,16 @@ export function deploymentSequence(
   const normal = calculate({ ...b, skill: 0 }, target);
   const before = normal.atk,
     active = calculate(b, target).atk;
-  const events = [{ time: 0, label: 'Ally deployed', atk: before, damage: 0 }];
+  const events: { time: number; label: ModelText; atk: number; damage: number }[] = [{ time: 0, label: say('deploy.allyDeployed'), atk: before, damage: 0 }];
   if (allyRank && Number.isFinite(activeAt)) {
     const hit = nightRaid ? mitigate(active * allyRank.atk_scale, 'Physical', target) : 0;
     events.push({
       time: activeAt,
       label: nightRaid
-        ? 'Night Raid hit'
+        ? say('deploy.nightRaidHit')
         : bloodyOpus
-          ? 'Bloody Opus · ' + allyRank.times + ' charges'
-          : 'Ally skill active',
+          ? say('deploy.bloodyOpus', { charges: allyRank.times })
+          : say('deploy.allySkill'),
       atk: active,
       damage: hit,
     });
@@ -59,7 +60,7 @@ export function deploymentSequence(
     atk = impactAtk ?? atk;
     events.push({
       time,
-      label: 'Stored S2 strike ' + (n + 1),
+      label: say('deploy.storedStrike', { number: n + 1 }),
       atk,
       damage: mitigate(atk * rank.atk_scale, 'Physical', target),
     });

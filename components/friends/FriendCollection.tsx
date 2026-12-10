@@ -8,12 +8,18 @@ import XButton from '@/components/ui/XButton';
 import type { FriendFile } from '@/lib/account/friendFile';
 import type { FriendOperator, FriendSkin } from '@/lib/account/friendCatalogue';
 import { matchesSearch } from '@/lib/search/searchNormalize';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { FRIENDS_TEXT } from './strings';
 import styles from './Friends.module.css';
 
 export default function FriendCollection({ friend, operators, skins, view, onClose, own = false, inline = false }: {
   friend: FriendFile; operators: FriendOperator[]; skins: FriendSkin[]; view: 'operators' | 'skins'; onClose: () => void; own?: boolean; inline?: boolean;
 }) {
   const modal = useRef<HTMLDialogElement>(null);
+  const text = useSiteText(FRIENDS_TEXT), names = useOfficialRecordNames();
+  const whose = own ? 'own' : 'player';
   const [query, setQuery] = useState('');
   const [rarity, setRarity] = useState('all');
   const [sort, setSort] = useState('built');
@@ -50,49 +56,50 @@ export default function FriendCollection({ friend, operators, skins, view, onClo
     element.showModal();
     return () => { element.close(); document.body.style.overflow = overflow; focus?.focus({ preventScroll: true }); };
   }, [inline]);
-  const heading = `${friend.account.doctor ?? 'Player'} · ${view === 'operators' ? 'Operators' : 'Skins'}`;
+  const heading = text(`collection.heading.${view}`, { name: friend.account.doctor ?? text('player') });
   const content = <>
-      {!inline && <div className={styles.dialogHead}><h2 className="entity-title">{heading}</h2><XButton onClick={onClose} label={`Close ${own ? 'your' : "player's"} ${view}`} /></div>}
+      {!inline && <div className={styles.dialogHead}><h2 className="entity-title">{heading}</h2><XButton onClick={onClose} label={text(`collection.close.${whose}.${view}`)} /></div>}
         <div className={styles.filters}>
-          <SearchInput label={`Search ${own ? 'your' : 'player'} ${view}`} placeholder={view === 'operators' ? 'Search operators…' : 'Search skins…'} value={query} onChange={setQuery} />
+          <SearchInput label={text(`collection.search.${whose}.${view}`)} placeholder={text(`collection.placeholder.${view}`)} value={query} onChange={setQuery} />
           {view === 'operators' && <>
-            <StyledSelect label="Operator rarity" value={rarity} onChange={setRarity} options={[{value:'all',label:'All rarities'}, ...[6,5,4,3,2,1].map(n=>({value:String(n),label:`${n}★`}))]} />
-            <StyledSelect label="Sort operators" value={sort} onChange={setSort} options={[{value:'built',label:'Built level'},{value:'rarity',label:'Rarity'},{value:'name',label:'Name'}]} />
+            <StyledSelect label={text('collection.rarity')} value={rarity} onChange={setRarity} options={[{value:'all',label:text('collection.rarityAll')}, ...[6,5,4,3,2,1].map(n=>({value:String(n),label:text('collection.rarityOption', { count: n })}))]} />
+            <StyledSelect label={text('collection.sort')} value={sort} onChange={setSort} options={[{value:'built',label:text('collection.sortBuilt')},{value:'rarity',label:text('collection.sortRarity')},{value:'name',label:text('collection.sortName')}]} />
           </>}
         </div>
-        <div className={styles.collection} tabIndex={0} aria-label={`${own ? 'Your' : 'Friend'} ${view === 'operators' ? 'operator' : 'skin'} collection`}>
+        <div className={styles.collection} tabIndex={0} aria-label={text(`collection.label.${whose}.${view}`)}>
           {view === 'operators' ? <div className={styles.operatorGrid}>
             {owned.map(op => {
               const build = friend.roster[op.name];
-              const summary = build ? `E${build.elite} Level ${build.level}, skill rank ${build.skillLevel}` : 'Build level not recorded';
-              return <button key={op.name} type="button" className={`btn-bare lift ${styles.operator}`} disabled={op.rarity < 1 || op.rarity > 6} aria-haspopup="dialog" aria-label={`${op.name}: ${summary}. Open operator preview`}
+              const summary = build ? text('collection.build', { elite: build.elite, level: build.level, rank: build.skillLevel }) : text('collection.buildMissing');
+              const name = names.operatorName(op.name);
+              return <button key={op.name} type="button" className={`btn-bare lift ${styles.operator}`} disabled={op.rarity < 1 || op.rarity > 6} aria-haspopup="dialog" aria-label={text('collection.operator', { operator: name, summary })}
                 onClick={() => setPreview({name:op.name,rarity:op.rarity,icon:op.icon,build,rosterContext:true})}>
                 <span className={styles.buildMarks}>
-                  {build ? <><ContentImg src={`/profile-ui/elite_${build.elite}.webp`} alt={`Elite ${build.elite}`} /><span>LV <b>{build.level}</b></span>
-                    {build.potential != null && <ContentImg src={`/profile-ui/potential_${build.potential - 1}_small.webp`} alt={`Potential ${build.potential}`} />}</> : <span>Build unknown</span>}
+                  {build ? <><ContentImg src={`/profile-ui/elite_${build.elite}.webp`} alt={text('collection.elite', { elite: build.elite })} /><span>{withSlots(text('collection.level', { level: slot('level') }), { level: <b>{build.level}</b> })}</span>
+                    {build.potential != null && <ContentImg src={`/profile-ui/potential_${build.potential - 1}_small.webp`} alt={text('collection.potential', { potential: build.potential })} />}</> : <span>{text('collection.buildUnknown')}</span>}
                 </span>
                 <span className={styles.portrait} data-rarity={op.rarity}><ContentImg src={op.icon} alt="" /></span>
-                <span className={styles.operatorName}>{op.name}</span>
+                <span className={styles.operatorName}>{name}</span>
                 <span className={styles.skills}>
-                  {build && Array.from({length:Math.max(op.skills, ...Object.keys(build.masteries).map(i=>Number(i)+1), 0)}, (_, i) => <span key={i} title={`Skill ${i + 1}: ${build.masteries[i] ? `Mastery ${build.masteries[i]}` : `Rank ${build.skillLevel}`}`}>
-                    <small>S{i+1}</small>{build.masteries[i] ? <ContentImg src={`/essential-icons/M${build.masteries[i]}.webp`} alt={`Skill ${i+1} Mastery ${build.masteries[i]}`} /> : <b>{build.skillLevel}</b>}
+                  {build && Array.from({length:Math.max(op.skills, ...Object.keys(build.masteries).map(i=>Number(i)+1), 0)}, (_, i) => <span key={i} title={build.masteries[i] ? text('collection.skillMastery', { skill: i + 1, mastery: build.masteries[i] }) : text('collection.skillRank', { skill: i + 1, rank: build.skillLevel })}>
+                    <small>S{i+1}</small>{build.masteries[i] ? <ContentImg src={`/essential-icons/M${build.masteries[i]}.webp`} alt={text('collection.skillMasteryIcon', { skill: i + 1, mastery: build.masteries[i] })} /> : <b>{build.skillLevel}</b>}
                   </span>)}
                 </span>
                 <span className={styles.modules}>{build && Object.entries(build.modules ?? {}).map(([index, stage]) => {
                   const mod = op.modules.find(module => module.index === Number(index));
-                  return <span key={index} title={`${mod?.label ?? `Module ${Number(index)+1}`} Stage ${stage+1}`}>
-                    {mod?.mark && <ContentImg src={mod.mark} alt={mod.label} />}<small>{mod?.label.split('-').pop() ?? `Mod ${Number(index)+1}`}<b>{stage+1}</b></small>
+                  return <span key={index} title={text('collection.moduleStage', { module: mod?.label ?? text('collection.module', { number: Number(index) + 1 }), stage: stage + 1 })}>
+                    {mod?.mark && <ContentImg src={mod.mark} alt={mod.label} />}<small>{mod?.label.split('-').pop() ?? text('collection.moduleShort', { number: Number(index) + 1 })}<b>{stage+1}</b></small>
                   </span>;
                 })}</span>
               </button>;
             })}
-            {!owned.length && <p className="hint">No operators match.</p>}
+            {!owned.length && <p className="hint">{text('collection.noOperators')}</p>}
           </div> : <div className={styles.skinGrid}>
             {outfits.map(outfit => <button type="button" key={outfit.id} data-skin-id={outfit.id} className={`btn-bare lift ${styles.skin}`} aria-haspopup="dialog" onClick={() => setSkin(outfit)} disabled={!outfit.image}>
-              <span>{outfit.image ? <ContentImg src={outfit.image} alt="" /> : <small>Artwork unavailable</small>}</span>
-              <b>{outfit.model ?? 'Unknown operator'}</b><span>{outfit.name}</span>
+              <span>{outfit.image ? <ContentImg src={outfit.image} alt="" /> : <small>{text('collection.artUnavailable')}</small>}</span>
+              <b>{outfit.model != null ? names.operatorName(outfit.model) : text('collection.unknownOperator')}</b><span>{names.outfitName({ name: outfit.name, model: outfit.model, skinId: outfit.id })}</span>
             </button>)}
-            {!outfits.length && <p className="hint">No skins match.</p>}
+            {!outfits.length && <p className="hint">{text('collection.noSkins')}</p>}
           </div>}
         </div>
       {/* Keep the gallery mounted, and keep the overlay inside a friend's native dialog top layer. */}
@@ -100,7 +107,7 @@ export default function FriendCollection({ friend, operators, skins, view, onClo
         const viewable = outfits.filter((o) => !!o.image);
         const idx = viewable.findIndex((o) => o.id === skin.id);
         const canCycle = idx >= 0 && viewable.length > 1;
-        return <SkinZoomOverlay image={skin.image} name={`${skin.model ?? 'Unknown operator'} — ${skin.name}`}
+        return <SkinZoomOverlay image={skin.image} name={text('collection.skinName', { operator: skin.model != null ? names.operatorName(skin.model) : text('collection.unknownOperator'), skin: names.outfitName({ name: skin.name, model: skin.model, skinId: skin.id }) })}
           onPrev={canCycle ? () => setSkin(viewable[(idx - 1 + viewable.length) % viewable.length]) : undefined}
           onNext={canCycle ? () => setSkin(viewable[(idx + 1) % viewable.length]) : undefined}
           positionLabel={canCycle ? `${idx + 1} / ${viewable.length}` : undefined}

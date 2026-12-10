@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Section } from './storyChapters';
+import { SaidError } from '@/lib/i18n/said';
 
 export const STORY_PROGRESS_KEY = 'arkpedia.story-progress.v1';
 export const STORY_PROGRESS_EVENT = 'arkpediaStoryProgressChanged';
@@ -8,16 +9,19 @@ export const MAX_STORY_BYTES = 2 * 1024 * 1024;
 /** Timo's chapter IDs and section indices, the same identifiers used by reader links. */
 export type StoryProgress = Record<string, number[]>;
 const EMPTY: StoryProgress = {};
+/** What a story progress file can be refused for; the story catalogue words each (STORY_TEXT error.*). */
+export type StoryFileProblem = 'invalid' | 'tooMany' | 'tooLarge' | 'notStoryFile';
+const refuse = (kind: StoryFileProblem, english: string) => new SaidError(kind, english);
 
 export function validateStoryProgress(value: unknown): StoryProgress {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 2000) throw new Error('Invalid story progress.');
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 2000) throw refuse('invalid', 'Invalid story progress.');
   const progress: StoryProgress = {};
   let total = 0;
   for (const [chapter, parts] of Object.entries(value)) {
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(chapter) || ['__proto__', 'constructor', 'prototype'].includes(chapter)
-      || !Array.isArray(parts) || parts.length > 10000 || !parts.every(n => Number.isInteger(n) && n >= 0 && n < 10000)) throw new Error('Invalid story progress.');
+      || !Array.isArray(parts) || parts.length > 10000 || !parts.every(n => Number.isInteger(n) && n >= 0 && n < 10000)) throw refuse('invalid', 'Invalid story progress.');
     total += parts.length;
-    if (total > 100000) throw new Error('This story file contains too many parts.');
+    if (total > 100000) throw refuse('tooMany', 'This story file contains too many parts.');
     if (parts.length) progress[chapter] = [...new Set(parts)].sort((a, b) => a - b);
   }
   return progress;
@@ -27,10 +31,10 @@ export function parseStoryProgress(raw: string | null): StoryProgress | null {
   try { return validateStoryProgress(JSON.parse(raw)); } catch { return null; }
 }
 export function parseStoryFile(text: string): StoryProgress {
-  if (text.length > MAX_STORY_BYTES) throw new Error('Choose a story progress file smaller than 2 MB.');
+  if (text.length > MAX_STORY_BYTES) throw refuse('tooLarge', 'Choose a story progress file smaller than 2 MB.');
   let file;
-  try { file = JSON.parse(text); } catch { throw new Error('Choose an Arkpedia story progress JSON file.'); }
-  if (!file || file.kind !== STORY_FILE_KIND || file.version !== 1) throw new Error('Choose an Arkpedia story progress JSON file.');
+  try { file = JSON.parse(text); } catch { throw refuse('notStoryFile', 'Choose an Arkpedia story progress JSON file.'); }
+  if (!file || file.kind !== STORY_FILE_KIND || file.version !== 1) throw refuse('notStoryFile', 'Choose an Arkpedia story progress JSON file.');
   return validateStoryProgress(file.progress);
 }
 export function formatStoryFile(progress: StoryProgress, now = new Date()): string {
@@ -40,12 +44,14 @@ export function storyFilename(now = new Date()): string { return `arkpedia-story
 export function chapterRead(progress: StoryProgress, chapter: string, sections: Section[]): boolean {
   return sections.length > 0 && sections.every(([index]) => progress[chapter]?.includes(index));
 }
+/** How far a chapter is read: none of it, all of it, or a share (worded by the story catalogue's progress.*). */
+export type ChapterStatus = { kind: 'unread' } | { kind: 'read' } | { kind: 'partial'; percent: number };
 /** Only parts in the current chapter count; old/imported indices cannot inflate progress. */
-export function chapterProgress(progress: StoryProgress, chapter: string, sections: Section[]): { label: string; next: number } {
+export function chapterProgress(progress: StoryProgress, chapter: string, sections: Section[]): { status: ChapterStatus; next: number } {
   const read = new Set(progress[chapter] ?? []);
   const done = sections.filter(([index]) => read.has(index)).length;
   return {
-    label: done === 0 ? 'Unread' : done === sections.length ? 'Read' : `${Math.round(done / sections.length * 100)}% read`,
+    status: done === 0 ? { kind: 'unread' } : done === sections.length ? { kind: 'read' } : { kind: 'partial', percent: Math.round(done / sections.length * 100) },
     next: sections.find(([index]) => !read.has(index))?.[0] ?? sections[0]?.[0] ?? 0,
   };
 }

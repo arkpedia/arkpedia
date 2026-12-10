@@ -4,24 +4,27 @@ import PageMeta from '@/components/layout/PageMeta';
 import { useLiveTwitchStreams } from '@/lib/community/useLiveTwitchStreams';
 import { CommunityEyebrow, TwitchCard } from '@/components/community/StreamCards';
 import PageHeader from '@/components/ui/PageHeader';
+import { WORLD_TEXT } from '@/components/world/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 type Props = Record<string, never>;
 
 export default function TwitchLivePage() {
   const { streams: twitchStreams, available: hasTwitchCreds, loading } = useLiveTwitchStreams();
+  const t = useSiteText(WORLD_TEXT);
   return (
     <>
-      <PageMeta title="Live on Twitch" description="Arknights streams live on Twitch right now." path="/community/twitch" />
+      <PageMeta title={t('twitchPage.title')} description={t('twitchPage.description')} path="/community/twitch" />
 
-      <PageHeader eyebrow={<CommunityEyebrow />} title="Live on Twitch"
-        sub={loading ? 'Checking live Arknights streams…' : hasTwitchCreds ? `${twitchStreams.length} streams live right now in the Arknights category.` : 'Arknights streams from the community.'} />
+      <PageHeader eyebrow={<CommunityEyebrow />} title={t('twitchPage.heading')}
+        sub={loading ? t('twitchPage.checking') : hasTwitchCreds ? t('twitchPage.live', { count: twitchStreams.length }) : t('twitchPage.fallback')} />
 
       <main>
         {twitchStreams.length === 0 ? (
           <div className="waiting-box">
-            <h2>{loading ? 'Checking live streams…' : hasTwitchCreds ? 'No streams live right now' : 'Live feed unavailable'}</h2>
-            {!hasTwitchCreds && <p className="hint">We can’t check who is live at the moment.</p>}
-            <a href="https://www.twitch.tv/directory/category/arknights" className="ghost" target="_blank" rel="noopener noreferrer">Browse Arknights on Twitch</a>
+            <h2>{t(loading ? 'twitch.checking' : hasTwitchCreds ? 'twitchPage.none' : 'live.unavailable')}</h2>
+            {!hasTwitchCreds && <p className="hint">{t('live.unavailableNote')}</p>}
+            <a href="https://www.twitch.tv/directory/category/arknights" className="ghost" target="_blank" rel="noopener noreferrer">{t('twitchPage.browse')}</a>
           </div>
         ) : (
           <div className="video-grid">

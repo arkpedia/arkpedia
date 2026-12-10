@@ -6,6 +6,8 @@ import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { openSpectrumInput, primeSpectrumContext } from '@/lib/music/spectrumInput';
 import { nativeAudioPlugin } from '@/lib/music/nativeAudio';
 import { observeNativeSpectrum } from '@/lib/music/nativeSpectrum';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { MUSIC_TEXT } from '@/components/music/strings';
 
 const bands = 48;
 const lowHz = 62.5;
@@ -15,6 +17,7 @@ const plotHeight = 48;
 interface SpectrumProps { playing: boolean; engine: EngineKind; trackId: string }
 
 function Spectrum({ playing, engine, trackId }: SpectrumProps) {
+  const text = useSiteText(MUSIC_TEXT);
   const gradient = useId();
   const svg = useRef<SVGSVGElement>(null);
   const trace = useRef<SVGPathElement>(null);
@@ -82,7 +85,7 @@ function Spectrum({ playing, engine, trackId }: SpectrumProps) {
     };
   }, [engine, playing, reducedMotion, trackId]);
 
-  const status = !playing ? 'Paused' : reducedMotion ? 'Reduced motion' : engine === 'youtube' ? 'Spectrum unavailable for YouTube playback' : 'Live spectrum unavailable';
+  const status = text(!playing ? 'visualizer.paused' : reducedMotion ? 'visualizer.reducedMotion' : engine === 'youtube' ? 'visualizer.youtube' : 'visualizer.unavailable');
   return (
     <>
       <span className="music-spectrum-plot">
@@ -104,7 +107,7 @@ function Spectrum({ playing, engine, trackId }: SpectrumProps) {
         <span className="music-spectrum-status">{status}</span>
       </span>
       <span className="music-spectrum-axis" aria-hidden="true">
-        <span>62.5 Hz</span><span>250 Hz</span><span>1 kHz</span><span>4 kHz</span><span>16 kHz</span>
+        <span>{text('visualizer.hz', { value: '62.5' })}</span><span>{text('visualizer.hz', { value: '250' })}</span><span>{text('visualizer.khz', { value: '1' })}</span><span>{text('visualizer.khz', { value: '4' })}</span><span>{text('visualizer.khz', { value: '16' })}</span>
       </span>
     </>
   );
@@ -138,11 +141,12 @@ function OriginalWaves({ volume }: { volume: number }) {
 }
 
 export default function MusicWaveVisualizer({ volume, ...spectrum }: SpectrumProps & { volume: number }) {
+  const text = useSiteText(MUSIC_TEXT);
   const descriptionId = useId();
   const mode = useSiteSetting('musicVisualizer');
   const waves = mode === 'waves';
-  const action = waves ? 'Switch to frequency spectrum' : 'Switch to original waves';
-  const description = waves ? 'Original decorative waves.' : 'Bass from 62.5 to 250 Hz, mids to 4 kHz and highs to 16 kHz. Height shows signal level from −90 to −18 dB.';
+  const action = text(waves ? 'visualizer.toSpectrum' : 'visualizer.toWaves');
+  const description = text(waves ? 'visualizer.wavesAbout' : 'visualizer.spectrumAbout');
   return <button type="button" className="btn-bare music-wave-visualizer" data-playing={spectrum.playing}
     aria-label={action} aria-describedby={descriptionId} title={description + ' ' + action}
     onClick={() => {

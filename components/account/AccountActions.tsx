@@ -7,6 +7,10 @@ import type { ContentRelease } from '@/lib/content/types';
 import { useCloudSync } from '@/lib/cloud-account/SyncProvider';
 import ImportDialog from './ImportDialog';
 import ProfileAvatar from './ProfileAvatar';
+import { NoticeError, useNoticeText, type Notice } from '@/components/community/notice';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { ACCOUNT_SHARED_TEXT } from './sharedStrings';
+import { accountNotice, type SharedAccountKey } from './accountNotice';
 const DataDialog = dynamic(() => import('./DataDialog'), { ssr: false });
 const AvatarPicker = dynamic(() => import('./AvatarPicker'), { ssr: false });
 const CloudAccountPanel = dynamic(() => import('./CloudAccountPanel'), { ssr: false });
@@ -18,7 +22,8 @@ export const useAccountActions = () => useContext(Context);
 export default function AccountActions({ children }: { children: ReactNode }) {
   const [action, setAction] = useState<Action | null>(null);
   const [loaded, setLoaded] = useState<{ tables: Record<string, unknown>; release: ContentRelease | null } | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<Notice<SharedAccountKey> | null>(null);
+  const text = useSiteText(ACCOUNT_SHARED_TEXT), notice = useNoticeText(ACCOUNT_SHARED_TEXT);
   const [attempt, setAttempt] = useState(0);
   const opener = useRef<HTMLElement | null>(null);
   const restoreFocus = useRef(false);
@@ -68,25 +73,25 @@ export default function AccountActions({ children }: { children: ReactNode }) {
     // Load the deployment's account props only when needed, without changing routes
     // or bundling game tables into the shared header. Keep its release with its tables.
     const buildId = JSON.parse(document.getElementById('__NEXT_DATA__')?.textContent ?? '{}').buildId;
-    setError('');
+    setError(null);
     void fetchAsset(`${router.basePath}/_next/data/${encodeURIComponent(buildId)}/account.json`, { signal: controller.signal }).then(async response => {
-      if (!response.ok) throw new Error('Import tools could not load. Please try again.');
+      if (!response.ok) throw new NoticeError<'actions.loadFailed'>({ key: 'actions.loadFailed' });
       const { pageProps } = await response.json();
-      if (!pageProps?.__contentTables || !['game-account-map', 'import-aliases', 'material-catalogue'].every(name => pageProps.__contentTables[name] != null)) throw new Error('Import tools could not load. Please try again.');
+      if (!pageProps?.__contentTables || !['game-account-map', 'import-aliases', 'material-catalogue'].every(name => pageProps.__contentTables[name] != null)) throw new NoticeError<'actions.loadFailed'>({ key: 'actions.loadFailed' });
       setLoaded({ tables: pageProps.__contentTables, release: pageProps.__contentRelease ?? null });
-    }).catch(error => { if (!controller.signal.aborted) setError(error.message); });
+    }).catch(error => { if (!controller.signal.aborted) setError(accountNotice(error, 'actions.loadFailed')); });
     return () => controller.abort();
   }, [action, localTables, loaded, router.basePath, attempt]);
-  const avatar = <AvatarPicker head={<div className="account-profile-summary"><ProfileAvatar /><h3>Profile picture</h3></div>} />;
+  const avatar = <AvatarPicker head={<div className="account-profile-summary"><ProfileAvatar /><h3>{text('actions.picture')}</h3></div>} />;
   return <Context.Provider value={{ open: value => {
     const active = document.activeElement as HTMLElement | null;
     const menu = active?.closest('.action-popover');
     opener.current = menu ? [...document.querySelectorAll<HTMLElement>('[aria-controls]')].find(element => element.getAttribute('aria-controls') === menu.id) ?? active : active;
-    setError(''); setSettingsTab(onboarding ? 'saving' : 'profile'); setAction(value); }, close }}>
+    setError(null); setSettingsTab(onboarding ? 'saving' : 'profile'); setAction(value); }, close }}>
     {children}
-    {!onboarding && action === 'import' && (localTables || loaded ? <ContentContext.Provider value={localTables ? release : loaded!.release}><ContentTablesContext.Provider value={localTables ? tables : loaded!.tables}><DataDialog onClose={close} /></ContentTablesContext.Provider></ContentContext.Provider> : <ImportDialog title="Import / export" onClose={close}><p role={error ? 'alert' : 'status'}>{error || 'Loading import tools…'}</p>{error && <button type="button" onClick={() => setAttempt(value => value + 1)}>Retry</button>}</ImportDialog>)}
+    {!onboarding && action === 'import' && (localTables || loaded ? <ContentContext.Provider value={localTables ? release : loaded!.release}><ContentTablesContext.Provider value={localTables ? tables : loaded!.tables}><DataDialog onClose={close} /></ContentTablesContext.Provider></ContentContext.Provider> : <ImportDialog title={text('data.open')} onClose={close}><p role={error ? 'alert' : 'status'}>{notice(error) || text('actions.loading')}</p>{error && <button type="button" onClick={() => setAttempt(value => value + 1)}>{text('actions.retry')}</button>}</ImportDialog>)}
     {(onboarding || action === 'settings') && (sync.status === 'unavailable'
-      ? <ImportDialog title="Account settings" onClose={close}>{avatar}</ImportDialog>
+      ? <ImportDialog title={text('actions.settings')} onClose={close}>{avatar}</ImportDialog>
       : <CloudAccountPanel key={`${settingsTab}:${onboarding}`} settingsOnly initialSettings={onboarding ? 'saving' : settingsTab} onboarding={onboarding} pictureContent={avatar} onSettingsClose={close} onOpenData={() => { close(); setAction('import'); }} />)}
   </Context.Provider>;
 }

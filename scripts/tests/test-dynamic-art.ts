@@ -13,6 +13,7 @@ import { contentUrl } from '../../lib/content/urls';
 import { readGolden } from '../particles/golden';
 import { SPINE_RUNTIMES_LICENSE } from '../../lib/credits/spineLicense';
 import { LINKS } from '../../lib/nav/navLinks';
+import { INFO_TEXT } from '../../components/info/strings';
 
 /*
  * Animated outfit art (lib/skins/dynamicArt.ts): the pointer each page attaches, how the focused
@@ -533,7 +534,9 @@ test('the Spine Runtimes License ships beside the runtime and on /credits, word 
   assert.match(SPINE_RUNTIMES_LICENSE, /^Spine Runtimes License Agreement\n/);
   assert.match(SPINE_RUNTIMES_LICENSE, /Copyright \(c\) 2013-2019, Esoteric Software LLC/);
   const credits = fs.readFileSync('pages/credits.tsx', 'utf8');
-  assert.match(credits, /<summary>Spine Runtimes License<\/summary>/);
+  // The disclosure's name is on the text layer (INFO_TEXT credits.spineLicence); the licence itself is not.
+  assert.match(credits, /<summary>\{t\('credits\.spineLicence'\)\}<\/summary>/);
+  assert.equal(INFO_TEXT.messages['credits.spineLicence'], 'Spine Runtimes License');
   assert.match(credits, /<pre className="credits-licence">\{SPINE_RUNTIMES_LICENSE\}<\/pre>/);
   // Reachable from every page: the nav links it.
   assert.ok(LINKS.some((link) => link.href === '/credits'), 'the nav links /credits');

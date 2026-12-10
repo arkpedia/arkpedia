@@ -12,12 +12,14 @@ import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import type { SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateText from '@/components/site-updates/SiteUpdateText';
+import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
    Changed / Fixed as short bold titles to skim, each with one quieter line, the title linking to
    the page it is about. Opening it clears the dot on the nav's What's new. */
 
-const KINDS = [['added', 'Added'], ['changed', 'Changed'], ['fixed', 'Fixed']] as const;
+const KINDS = ['added', 'changed', 'fixed'] as const;
 
 function Item({ item }: { item: ChangeItem }) {
   return (
@@ -32,6 +34,7 @@ function Item({ item }: { item: ChangeItem }) {
 
 export default function ChangelogPage() {
   // UTC on the server and first client render, then group and label in the same local zone.
+  const t = useSiteText(SITE_UPDATES_TEXT);
   const [timeZone, setTimeZone] = useState('UTC');
   const [updates, setUpdates] = useState<SiteUpdate[]>([]);
   const discovery = usePageDiscovery();
@@ -64,18 +67,18 @@ export default function ChangelogPage() {
   }, [discovery, timeZone, updates]);
   return (
     <>
-      <PageMeta title="What's new" description="What changed on Arkpedia, release by release." path="/changelog" />
-      <PageHeader eyebrow="Rhodes Island // What's new" title="What's new"
-        sub="What was added, changed and fixed on Arkpedia, newest first." />
+      <PageMeta title={t('page.title')} description={t('page.description')} path="/changelog" />
+      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')}
+        sub={t('page.sub')} />
       <main>
         {days.map((entry) => (
           <section key={entry.day} className="op-section changelog-entry" aria-labelledby={`changes-${entry.day}`}>
             {/* When it reached the site, in the reader's own time zone. */}
             <h2 id={`changes-${entry.day}`}><time dateTime={entry.at} title={formatInstant(entry.at, 'minute', timeZone)}>{formatInstant(entry.at, 'day', timeZone)}</time>{entry.title && <span className="hint changelog-title">{entry.title}</span>}</h2>
             <div className="changelog-groups">
-            {KINDS.map(([kind, label]) => entry[kind]?.length ? (
+            {KINDS.map((kind) => entry[kind]?.length ? (
               <div key={kind} className={`changelog-group is-${kind}`}>
-                <h3>{label}</h3>
+                <h3>{t(`kind.${kind}`)}</h3>
                 <ul>{entry[kind]!.map((item, index) => <Item key={`${item.title}-${index}`} item={item} />)}</ul>
               </div>
             ) : null)}

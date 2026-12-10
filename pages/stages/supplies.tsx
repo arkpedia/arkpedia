@@ -14,7 +14,7 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import { getSupplyCards } from '@/lib/stages/terminal';
 import type { SupplyCard } from '@/lib/stages/terminal';
 import { WEEKDAYS } from '@/lib/stages/stageTypes';
-import { countOf } from '@/lib/stages/stageText';
+import { useStageText } from '@/components/stages/useStageText';
 import { serverWeekday, serverOffsetLabel, SERVER_TIME } from '@/lib/time/servers.mjs';
 
 /**
@@ -48,20 +48,21 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
   const today = clock ? serverWeekday(new Date(clock), server) : buildDay;
   const [picked, setPicked] = useState<string | null>(null);
   const day = picked ?? today;
+  const words = useStageText();
+  const { t } = words;
 
   return (
     <>
-      <PageMeta title="Supplies" description="The Arknights supply stages: which are open today and what each drops." path="/stages/supplies" />
+      <PageMeta title={t('supplies.title')} description={t('supplies.description')} path="/stages/supplies" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="supplies.svg" className="head-mark" />Rhodes Island // Daily rotation</>}
-        title="Supplies"
-        sub={<>
-          The rotating operations. Pick a day to see what it opens -- it starts on{' '}
-          {today.toLowerCase()}, which is today on the {server.toUpperCase()} server. The day turns over
-          at {String(SERVER_TIME[server].resetHour).padStart(2, '0')}:00 {serverOffsetLabel(server)}, so it can still be yesterday in game while your own clock has
-          moved on.
-        </>}
+        eyebrow={<><ModeMark name="supplies.svg" className="head-mark" />{t('supplies.eyebrow')}</>}
+        title={t('supplies.heading')}
+        sub={<>{t('supplies.sub', {
+          day: words.weekdayInline(today),
+          server: server.toUpperCase(),
+          time: `${String(SERVER_TIME[server].resetHour).padStart(2, '0')}:00 ${serverOffsetLabel(server)}`,
+        })}</>}
       />
       <TerminalNav current="supplies" />
 
@@ -72,16 +73,16 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
             goes back to following the clock. */}
         <SegmentedControl
           className="supply-schedule"
-          label="Weekday"
+          label={t('supplies.weekday')}
           value={day}
           onChange={(d) => setPicked(d === today ? null : d)}
           options={WEEKDAYS.map((d) => ({
             value: d,
-            ariaLabel: d === today ? `${d}, today` : d,
+            ariaLabel: d === today ? t('supplies.todayLabel', { day: words.weekday(d) }) : words.weekday(d),
             label: (
               <>
-                <span>{d.slice(0, 3)}</span>
-                {d === today && <span className="supply-day-mark">Today</span>}
+                <span>{words.weekdayShort(d)}</span>
+                {d === today && <span className="supply-day-mark">{t('supplies.today')}</span>}
               </>
             ),
           }))}
@@ -102,21 +103,21 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
                   {card.mark
                     ? <Image src={card.mark} alt="" width={96} height={96} className="supply-card-mark" />
                     : <span className="terminal-row-art-none" />}
-                  {!open && <span className="supply-card-shut">Currently locked</span>}
+                  {!open && <span className="supply-card-shut">{t('supplies.locked')}</span>}
                 </span>
                 <span className="supply-card-body">
                   <span className="supply-card-code">{card.label}</span>
                   <span className="supply-card-name">{card.name}</span>
                   <span className="supply-card-days">
-                    {always ? 'Always open.' : `Open on ${card.days.map((d) => d.slice(0, 3)).join('/')}`}
+                    {always ? t('supplies.alwaysOpen') : t('supplies.openOn', { days: card.days.map((d) => words.weekdayShort(d)).join(t('supplies.daysJoin')) })}
                   </span>
                   {/* One pip per stage, as the game marks how deep the operation runs. */}
                   <span className="supply-pips" aria-hidden="true">
                     {Array.from({ length: card.stages }, (_, i) => <span key={i} className="supply-pip" />)}
                   </span>
                   <span className="supply-card-meta">
-                    {countOf(card.stages, 'stage')}
-                    {card.sanity ? ` · ${card.sanity[0]}-${card.sanity[1]} sanity` : ''}
+                    {t('count.stage', { count: card.stages })}
+                    {card.sanity ? t('supplies.sanity', { min: card.sanity[0], max: card.sanity[1] }) : ''}
                   </span>
                 </span>
               </Link>

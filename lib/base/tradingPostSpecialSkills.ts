@@ -1,4 +1,5 @@
 import type { BaseRosters } from './baseGroupRosters';
+import { said, type BaseNote } from './note';
 
 export interface TradingPostContext {
   tradingPostLevel: number;
@@ -32,8 +33,8 @@ export interface TradingPostSkillResult {
   selfMorale?: number; // decimal per hour, positive = more consumption -- THIS operator only, not room-wide
   allOperatorsBonus?: number; // decimal per hour, positive = more consumption -- applies to EVERY operator in the room, including self (e.g. Firewhistle's Warm-Up)
   overridesOthersEfficiency?: boolean;
-  note?: string;
-  formula?: string; // human-readable derivation of the orderEfficiency/orderLimit number above, shown in the "explain this facility" breakdown. Optional and populated incrementally, not required on every handler.
+  note?: BaseNote;
+  formula?: BaseNote; // human-readable derivation of the orderEfficiency/orderLimit number above, shown in the "explain this facility" breakdown. Optional and populated incrementally, not required on every handler.
 }
 
 
@@ -53,7 +54,7 @@ export const TRADING_POST_SPECIAL_SKILLS: Record<string, Handler> = {
   'Terra Research Commission|Lovable Felynes': (ctx) => ({
     orderEfficiency: 0.05 + 0.03 * ctx.felvineTotal,
     orderLimit: 2,
-    formula: `0.05 + 0.03 \u00d7 Felvine(${ctx.felvineTotal}) = +${((0.05 + 0.03 * ctx.felvineTotal) * 100).toFixed(1)}%`,
+    formula: said('formula.felvineTrading', { felvine: ctx.felvineTotal, percent: ((0.05 + 0.03 * ctx.felvineTotal) * 100).toFixed(1) }),
   }),
   'U-Official|Naive Negotiator': () => ({
     orderEfficiency: 0.1,
@@ -85,14 +86,14 @@ export const TRADING_POST_SPECIAL_SKILLS: Record<string, Handler> = {
   // Cross-facility: distinct Factory product types currently running.
   'Quartz|Precise Scheduling': (ctx) => ({
     orderEfficiency: 0.3 + 0.02 * ctx.distinctFactoryProductCount,
-    formula: `0.3 + 0.02 \u00d7 distinct Factory products in base(${ctx.distinctFactoryProductCount}) = +${((0.3 + 0.02 * ctx.distinctFactoryProductCount) * 100).toFixed(1)}%`,
+    formula: said('formula.distinctProducts', { count: ctx.distinctFactoryProductCount, percent: ((0.3 + 0.02 * ctx.distinctFactoryProductCount) * 100).toFixed(1) }),
   }),
 
   // Same-Trading-Post pairing conditions.
   'Lappland|Hidden Purpose α': (ctx) =>
     ctx.sameRoomOperatorNames.includes('Texas')
-      ? { selfMorale: -0.1, orderLimit: 2, formula: 'Texas is in this Trading Post \u2192 +2 order limit, -0.1 self Morale/hr' }
-      : { formula: 'Texas is NOT in this Trading Post \u2192 no effect' },
+      ? { selfMorale: -0.1, orderLimit: 2, formula: said('formula.texasHere') }
+      : { formula: said('formula.texasAway') },
   'Lappland|Hidden Purpose β': (ctx) => (ctx.sameRoomOperatorNames.includes('Texas') ? { selfMorale: -0.1, orderLimit: 4 } : {}),
   'Texas|Feud': (ctx) => (ctx.sameRoomOperatorNames.includes('Lappland') ? { selfMorale: 0.3, orderEfficiency: 0.65 } : {}),
   'Texas|Tacit Understanding': (ctx) => (ctx.sameRoomOperatorNames.includes('Exusiai') ? { selfMorale: -0.3 } : {}),
@@ -213,7 +214,7 @@ export const TRADING_POST_SPECIAL_SKILLS: Record<string, Handler> = {
     const present = ['Ines', 'W'].filter((n) => ctx.allPlacedNames.includes(n)).length;
     return {
       orderEfficiency: 0.3 + 0.05 * present,
-      formula: `0.30 + 0.05 \u00d7 ${present} of Ines/W placed = +${((0.3 + 0.05 * present) * 100).toFixed(1)}%`,
+      formula: said('formula.inesW', { present, percent: ((0.3 + 0.05 * present) * 100).toFixed(1) }),
     };
   },
 

@@ -55,4 +55,5 @@ export interface PlotPoint {
   flag?: boolean;
 }
 
-export interface PlotNoun { one: string; many: string }
+/** What the plot shows, which picks the words that name it. */
+export type PlotNoun = 'operator' | 'enemy';

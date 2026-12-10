@@ -12,6 +12,8 @@ import YouTubeVideoGallery from '@/components/community/YouTubeVideoGallery';
 import SearchInput from '@/components/ui/SearchInput';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import PageHeader from '@/components/ui/PageHeader';
+import { WORLD_TEXT } from '@/components/world/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
   videos: YouTubeVideo[];
@@ -21,15 +23,16 @@ interface Props {
 
 export default function VideosPage({ videos, videoContext, now }: Props) {
   const [query, setQuery] = useQueryState('q');
+  const t = useSiteText(WORLD_TEXT);
   const clock = useReaderClock(now, { tickMs: 60_000, onFocus: true });
   return (
     <>
-      <PageMeta title="Videos" description="The latest Arknights videos from official and community YouTube channels." path="/community/videos" />
+      <PageMeta title={t('videos.title')} description={t('videos.description')} path="/community/videos" />
 
-      <PageHeader eyebrow={<CommunityEyebrow />} title="Videos" sub={`${videos.length} videos from the configured channels.`} />
+      <PageHeader eyebrow={<CommunityEyebrow />} title={t('videos.heading')} sub={t('videos.sub', { count: videos.length })} />
 
       <main>
-        <SearchInput label="Search videos or creators" placeholder="Video or creator" value={query} onChange={setQuery} />
+        <SearchInput label={t('youtube.search')} placeholder={t('youtube.searchPlaceholder')} value={query} onChange={setQuery} />
         <YouTubeVideoGallery videos={videos} query={query} now={clock} context={videoContext} grouped={false} />
       </main>
     </>

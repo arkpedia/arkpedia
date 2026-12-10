@@ -4,6 +4,7 @@ import { chapterRows, readerLink, type Section } from '@/lib/story/storyChapters
 import type { StoryLink } from '@/lib/story/storyMap';
 import { useState } from 'react';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useStoryWords } from './useStoryWords';
 import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, writeStoryProgress } from '@/lib/story/storyProgress';
 
 /*
@@ -22,22 +23,24 @@ import { chapterProgress, readStoryProgress, setStoryPart, useStoryProgress, wri
 export default function ChapterDialog({ link, image, sections, onClose }: { link: StoryLink & { url: string; story: string }; image: { src: string; ratio: number } | null; sections: Section[]; onClose: () => void }) {
   const progress = useStoryProgress();
   const officialNames = useOfficialRecordNames();
-  const status = chapterProgress(progress, link.story, sections);
+  const words = useStoryWords();
+  const { t } = words;
+  const { status, next } = chapterProgress(progress, link.story, sections);
   const [note, setNote] = useState('');
   const isRead = (index: number) => !!progress[link.story]?.includes(index);
   function mark(index: number, read: boolean) {
     try { writeStoryProgress(setStoryPart(readStoryProgress(window.localStorage), link.story, index, read)); setNote(''); }
-    catch { setNote('This browser could not save your story progress.'); }
+    catch { setNote(t('chapter.saveFailed')); }
   }
   const rows = chapterRows(sections);
   const stages = rows.filter((row) => row.before !== undefined || row.after !== undefined).length;
   const open = (index: number, label: string, kind: string) => (
     <span className={`story-chapter-part story-chapter-${kind}`}>
-      <button type="button" className="btn-bare btn-icon story-read-check" aria-label={`Mark ${label} as ${isRead(index) ? 'unread' : 'read'}`} aria-pressed={isRead(index)}
-        onClick={() => { try { const latest = readStoryProgress(window.localStorage); writeStoryProgress(setStoryPart(latest, link.story, index, !latest[link.story]?.includes(index))); setNote(''); } catch { setNote('This browser could not save your story progress.'); } }}><span aria-hidden="true">✓</span></button>
+      <button type="button" className="btn-bare btn-icon story-read-check" aria-label={t('chapter.mark', { label, state: t(isRead(index) ? 'chapter.markUnread' : 'chapter.markRead') })} aria-pressed={isRead(index)}
+        onClick={() => { try { const latest = readStoryProgress(window.localStorage); writeStoryProgress(setStoryPart(latest, link.story, index, !latest[link.story]?.includes(index))); setNote(''); } catch { setNote(t('chapter.saveFailed')); } }}><span aria-hidden="true">✓</span></button>
       <a className="ghost btn-sm" href={readerLink(link.url, index)} target="_blank" rel="noopener noreferrer"
         onClick={() => mark(index, true)} onAuxClick={event => { if (event.button === 1) mark(index, true); }}
-        aria-label={`${label} (opens Timo's reader in a new tab)`}>{kind === 'read' ? 'Read' : kind === 'before' ? 'Before' : 'After'}</a>
+        aria-label={t('chapter.opens', { label })}>{t(kind === 'read' ? 'chapter.readButton' : kind === 'before' ? 'chapter.before' : 'chapter.after')}</a>
     </span>
   );
   return (
@@ -45,23 +48,23 @@ export default function ChapterDialog({ link, image, sections, onClose }: { link
       <div className="story-chapter-top">
         {image && <ContentImg className="story-chapter-art" src={image.src} alt="" style={{ aspectRatio: String(image.ratio) }} />}
         <div className="story-chapter-head">
-          <span className="hint">{stages ? `${stages} stage${stages === 1 ? '' : 's'} · ` : ''}{sections.length} {sections.length === 1 ? 'part' : 'parts'}, in Timo&apos;s story reader</span>
+          <span className="hint">{stages ? t('chapter.stages', { count: stages }) : ''}{t('chapter.parts', { count: sections.length })}</span>
           <div className="story-chapter-actions">
-            <a className="primary btn-sm" href={readerLink(link.url, status.next)} target="_blank" rel="noopener noreferrer"
-              onClick={() => mark(status.next, true)} onAuxClick={event => { if (event.button === 1) mark(status.next, true); }}>{status.label === 'Read' ? 'Read again' : 'Continue reading'} <span aria-hidden="true">↗</span></a>
-            <span className="hint" role="status">{status.label}</span>
+            <a className="primary btn-sm" href={readerLink(link.url, next)} target="_blank" rel="noopener noreferrer"
+              onClick={() => mark(next, true)} onAuxClick={event => { if (event.button === 1) mark(next, true); }}>{t(status.kind === 'read' ? 'chapter.readAgain' : 'chapter.continue')} <span aria-hidden="true">↗</span></a>
+            <span className="hint" role="status">{words.progress(status)}</span>
             <div className="story-chapter-bulk">
             <button type="button" className="ghost btn-sm" onClick={() => {
               try {
                 const latest = readStoryProgress(window.localStorage);
                 writeStoryProgress({ ...latest, [link.story]: [...new Set([...(latest[link.story] ?? []), ...sections.map(([index]) => index)])] });
                 setNote('');
-              } catch { setNote('This browser could not save your story progress.'); }
-            }}>Mark as read</button>
+              } catch { setNote(t('chapter.saveFailed')); }
+            }}>{t('chapter.markAllRead')}</button>
             <button type="button" className="ghost btn-sm" onClick={() => {
               try { const next = { ...readStoryProgress(window.localStorage) }; delete next[link.story]; writeStoryProgress(next); setNote(''); }
-              catch { setNote('This browser could not save your story progress.'); }
-            }}>Mark as unread</button>
+              catch { setNote(t('chapter.saveFailed')); }
+            }}>{t('chapter.markAllUnread')}</button>
             </div>
           </div>
         </div>
@@ -76,8 +79,8 @@ export default function ChapterDialog({ link, image, sections, onClose }: { link
               <span className="story-chapter-name">{row.name}</span>
               <span className="story-chapter-buttons">
                 {row.read !== undefined && open(row.read, label, 'read')}
-                {row.before !== undefined && open(row.before, `${label}, before the operation`, 'before')}
-                {row.after !== undefined && open(row.after, `${label}, after the operation`, 'after')}
+                {row.before !== undefined && open(row.before, t('chapter.beforeLabel', { label }), 'before')}
+                {row.after !== undefined && open(row.after, t('chapter.afterLabel', { label }), 'after')}
               </span>
             </li>
           );

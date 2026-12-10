@@ -3,44 +3,55 @@ import Link from 'next/link';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import InformationLayout from '@/components/ui/InformationLayout';
+import { slot, withSlots } from '@/components/pulls/withSlots';
+import { PRIVACY_TEXT } from '@/components/privacy/strings';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+
+/** Names, addresses and storage names: the same in every language. */
+const MAINTAINER = { name: 'JungerMin', email: 'jungermin@arkpedia.net' }, OWNER = { name: 'Kukkikaze', email: 'kukkikaze@arkpedia.net' };
+const LOCAL_STORAGE = 'localStorage', SESSION_STORAGE = 'sessionStorage';
+const SECTIONS = ['contact', 'browser', 'accounts', 'community', 'imports', 'media', 'providers', 'rights'] as const;
+
 export default function PrivacyPage() {
-  return <><PageMeta title="Privacy notice" description="How Arkpedia handles your data." path="/privacy" />
-    <PageHeader eyebrow="Rhodes Island // Privacy" title="Privacy notice" sub="What Arkpedia stores, why it is used, and the choices you have." />
-    <InformationLayout sections={[{id:'contact',label:'Contact'}, {id:'browser',label:'Browser saves'}, {id:'accounts',label:'Accounts & cloud saves'}, {id:'community',label:'Community sharing'}, {id:'imports',label:'Game imports'}, {id:'media',label:'Analytics & media'}, {id:'providers',label:'Service providers'}, {id:'rights',label:'Your rights'}]}><section id="contact" className="information-section reading-copy"><p className="hint">Updated 13 November 2026</p><h2 className="entity-title">Who to contact</h2>
-      <p>Arkpedia’s current maintainer and privacy contact, based in Switzerland, is <span className="information-name">JungerMin</span>: <a href="mailto:jungermin@arkpedia.net">jungermin@arkpedia.net</a>. Kukkikaze is the site’s founder and owner.</p>
-      <p>For sponsorships and inquiries unrelated to the Arkpedia website, contact <span className="information-name">Kukkikaze</span> at <a href="mailto:kukkikaze@arkpedia.net">kukkikaze@arkpedia.net</a>.</p>
-    </section><section id="browser" className="information-section reading-copy"><h2 className="entity-title">Browsing and browser saves</h2>
-      <p>You can browse without an Arkpedia account. Features you use may save your theme, selected server, plans, favourites, playlists, story progress, imported friend profiles, imported game data and pull archive in <strong>localStorage</strong> or <strong>sessionStorage</strong> on your device. Profile-picture choices also stay in this browser.</p>
-      <p>Browser data remains until you remove it, your browser clears it, or a feature replaces it. Import / export lets you back up and clear Arkpedia’s browser data. Clearing browser data does not delete an Arkpedia cloud account.</p>
-    </section><section id="accounts" className="information-section reading-copy"><h2 className="entity-title">Optional Arkpedia accounts and cloud saves</h2>
-      <p>On deployments offering sign-in, Google or Discord supplies account identifiers and email information needed for login. Arkpedia stores authentication records, session information and the username and catalogue profile picture you choose. Provider profile pictures are not used as your public Arkpedia avatar.</p>
-      <p>Cloud saving has separate controls for personal settings and plans, pull history, and imported game snapshots. Depending on what you enable, saves can include your game UID and Doctor name, operators and builds, skins, inventory, stage progress and base information. Your imports and pull archive are private account data.</p>
-      <p>Account records remain while the account exists. Cloud saves and archives remain until you delete them, stop saving the relevant category, or delete your Arkpedia account. Account settings offers category controls and deletion. Deleted data may remain in restricted disaster-recovery backups for up to 30 days. Backups are not used for normal account access.</p>
-    </section><section id="community" className="information-section reading-copy"><h2 className="entity-title">Optional community sharing</h2>
-      <p>Where community sharing is available, Account settings → Community offers separate, initially off choices for aggregate statistics, sharing your imported friend tag, and opening friend requests. Private cloud saving does not enable any of them. You can contribute without saving your full game snapshot to the cloud.</p>
-      <p>Operator and outfit statistics use only operator ownership, promotions and levels, masteries (including training in progress), module stages, owned outfits and equipped outfits from opted-in imports. Percentages use each opted-in game account’s latest import, regardless of age, and appear once a server has at least 10 contributors; individual owner groups may be smaller. Visitors receive aggregate counts, not individual rosters or friend tags. A private keyed fingerprint of the game UID and server prevents duplicate contributions; the raw UID is not stored with community data.</p>
-      <p>The Contribute to community stats choice also includes anonymous squad, deployment and recorded skill-activation counts from saved runs across your game accounts. Saving replays alone does not enable community sharing. Public rankings need at least 10 replay contributors in the selected region or stage. You can withdraw this contribution without deleting private saves; turning off community stats removes these runs from public aggregates.</p>
-      <p>Music Discover’s daily chart counts one favourite per song per participating Arkpedia account. Accounts with Contribute to community stats enabled contribute their synced music favourites. Turning off this choice in Community sharing removes their favourites from the next daily chart. Only combined song counts are published.</p>
-      <p>The Drip Awards poll requires an Arkpedia account. Your ratings and ballot revisions are stored privately so you can update them. Visitors see combined results. Account deletion removes your account ballots. Pull or Skip also accepts anonymous entries: a secure, browser-specific cookie lasting up to one year identifies your entry so you can update it. Its operator choices and revision are stored when you submit. Drafts stay in browser storage, and share links include the choices in a URL fragment. Submitting with an account replaces this browser’s anonymous entry. Clearing the cookie loses access to an anonymous entry.</p>
-      <p>Sharing a friend tag and opening requests together publish your imported Doctor name and #number, avatar, banner, account level, operator and skin counts, server, currently equipped support units and their builds (including skill ranks, masteries, potential and worn outfits), open friend-slot count and import date in the <Link href="/community/support-units">support finder</Link>. Listings appear only with known open slots and imports no older than seven days. Imports are editable snapshots, not verified ownership; availability can change in-game. Public details can be copied by visitors.</p>
-      <p>New imports can update an existing sharing choice while Arkpedia is open. A manual game import may make one additional request for the friend-list count; Arkpedia retains the count, not other players’ IDs or profiles, and does not poll game services in the background.</p>
-      <p>Signed-in members can report that a listed player’s friend list is full or has room. We store the reporter’s account ID privately, the listed account, the import being checked, the observation and its time. Public results show only aggregate report counts from the last 24 hours. One observation per reporter counts; three full reports outnumbering Has room reports temporarily hide a listing. You can remove your own report; Stop all sharing removes all reports you made. A fresh import, withdrawal of the listing or deletion of either account removes the associated reports; older reports are excluded and may also be removed when you report again.</p>
-      <p>Shared snapshots remain until replaced, you turn off the relevant choice, use Stop all sharing, or delete your Arkpedia account. Support-listing expiry removes listings from results, not from storage. Withdrawal removes the active contribution or listing; minimal consent state remains until account deletion to prevent older requests from publishing again. Clearing browser data or stopping private cloud saving does not withdraw community sharing. Deleted community data may remain in restricted disaster-recovery backups for up to 30 days.</p>
-      <p>The Support page refreshes Kukkikaze’s Patreon acknowledgements daily. It displays active supporters’ public profile names and membership tiers, respecting hidden identities and private memberships. API credentials and refreshed tokens stay in private server storage; member emails, addresses and payment history are not published. If Patreon is temporarily unavailable, the last successful list remains available with its update date.</p>
-    </section><section id="imports" className="information-section reading-copy"><h2 className="entity-title">Importing from Arknights</h2>
-      <p><strong>Arkpedia’s servers and maintainers never receive, see or store your actual Yostar account token.</strong> Your browser exchanges it with Yostar/game services through an end-to-end encrypted TLS connection. Arkpedia’s relay forwards encrypted bytes it cannot decrypt; it can process connection metadata, but cannot read your token or the sign-in contents. Yostar credentials are excluded from Arkpedia cloud saves and backup exports.</p>
-      <p>If you explicitly choose to remember a game sign-in, the email, tokens and device information are stored <strong>only in your own browser</strong> for later imports, never on Arkpedia’s servers. Otherwise, tokens remain in browser memory for the import. Remove the remembered login in Import / export, or clear this browser’s site data. Never send these credentials in a privacy request.</p>
-    </section><section id="media" className="information-section reading-copy"><h2 className="entity-title">Analytics and external media</h2>
-      <p>Optional analytics is off until you allow it in <Link href="/cookies">Privacy choices</Link>. Arkpedia uses Cloudflare Web Analytics for usage/performance statistics. Account records and imported game data are not sent as analytics events.</p>
-      <p>External playback asks permission before loading the YouTube player or starting external music. YouTube/Google and Monster Siren may receive connection information when you allow playback. Public images and thumbnails can also load from external hosts as you browse.</p>
-      <p>You can withdraw optional choices at any time. Applying a withdrawal reloads the page to stop already loaded analytics and media. The providers’ own privacy policies apply to their services.</p>
-    </section><section id="providers" className="information-section reading-copy"><h2 className="entity-title">Service providers and reasons for processing</h2>
-      <p>Cloudflare provides hosting, delivery and optional analytics. Cloudflare hosts account storage on account-enabled deployments. GitHub hosts project sources and some public assets. Hosting and relay providers receive ordinary connection information such as IP addresses, request times, requested resources and browser details for delivery, reliability and security.</p>
-      <p>Requested account, import and storage features are processed to provide those services. Security and reliability processing supports the legitimate interest of running and protecting the site. Optional analytics and external playback use your consent. These providers may process data outside your country; their privacy and transfer information is linked below.</p>
-      <ul><li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a></li><li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a></li><li><a href="https://policies.google.com/privacy">Google privacy policy</a></li><li><a href="https://discord.com/privacy">Discord privacy policy</a></li></ul>
-    </section><section id="rights" className="information-section reading-copy"><h2 className="entity-title">Your choices and rights</h2>
-      <p>Use <Link href="/account">My account</Link> for exports and account settings, or <Link href="/cookies">Privacy choices</Link> to change optional services. Browser-only saves belong to the browser where they were made; Arkpedia cannot retrieve a local-only copy from another device.</p>
-      <p>Where applicable, you can request access, correction, deletion or portability, object to processing, request restriction, withdraw consent, and complain to your local data-protection authority. Contact the email above privately. We may need proportionate verification before acting on account data; do not post personal data in public GitHub issues.</p>
+  const text = useSiteText(PRIVACY_TEXT);
+  const choices = <Link href="/cookies">{text('prompt.choices')}</Link>;
+  return <><PageMeta title={text('notice.metaTitle')} description={text('notice.metaDescription')} path="/privacy" />
+    <PageHeader eyebrow={text('notice.eyebrow')} title={text('notice.title')} sub={text('notice.sub')} />
+    <InformationLayout sections={SECTIONS.map(id => ({ id, label: text(`notice.nav.${id}`) }))}><section id="contact" className="information-section reading-copy"><p className="hint">{text('notice.updated')}</p><h2 className="entity-title">{text('notice.contact.title')}</h2>
+      <p>{withSlots(text('notice.contact.maintainer', { name: slot('name'), email: slot('email') }), { name: <span className="information-name">{MAINTAINER.name}</span>, email: <a href={`mailto:${MAINTAINER.email}`}>{MAINTAINER.email}</a> })}</p>
+      <p>{withSlots(text('notice.contact.sponsors', { name: slot('name'), email: slot('email') }), { name: <span className="information-name">{OWNER.name}</span>, email: <a href={`mailto:${OWNER.email}`}>{OWNER.email}</a> })}</p>
+    </section><section id="browser" className="information-section reading-copy"><h2 className="entity-title">{text('notice.browser.title')}</h2>
+      <p>{withSlots(text('notice.browser.saves', { local: slot('local'), session: slot('session') }), { local: <strong>{LOCAL_STORAGE}</strong>, session: <strong>{SESSION_STORAGE}</strong> })}</p>
+      <p>{text('notice.browser.lasts')}</p>
+    </section><section id="accounts" className="information-section reading-copy"><h2 className="entity-title">{text('notice.accounts.title')}</h2>
+      <p>{text('notice.accounts.signIn')}</p>
+      <p>{text('notice.accounts.saving')}</p>
+      <p>{text('notice.accounts.retention')}</p>
+    </section><section id="community" className="information-section reading-copy"><h2 className="entity-title">{text('notice.community.title')}</h2>
+      <p>{text('notice.community.choices')}</p>
+      <p>{text('notice.community.statistics')}</p>
+      <p>{text('notice.community.replays')}</p>
+      <p>{text('notice.community.music')}</p>
+      <p>{text('notice.community.polls')}</p>
+      <p>{withSlots(text('notice.community.supports', { finder: slot('finder') }), { finder: <Link href="/community/support-units">{text('notice.community.finder')}</Link> })}</p>
+      <p>{text('notice.community.updates')}</p>
+      <p>{text('notice.community.reports')}</p>
+      <p>{text('notice.community.retention')}</p>
+      <p>{text('notice.community.patreon')}</p>
+    </section><section id="imports" className="information-section reading-copy"><h2 className="entity-title">{text('notice.imports.title')}</h2>
+      <p>{withSlots(text('notice.imports.token', { lead: slot('lead') }), { lead: <strong>{text('notice.imports.tokenLead')}</strong> })}</p>
+      <p>{withSlots(text('notice.imports.remember', { only: slot('only') }), { only: <strong>{text('notice.imports.only')}</strong> })}</p>
+    </section><section id="media" className="information-section reading-copy"><h2 className="entity-title">{text('notice.media.title')}</h2>
+      <p>{withSlots(text('notice.media.analytics', { choices: slot('choices') }), { choices })}</p>
+      <p>{text('notice.media.playback')}</p>
+      <p>{text('notice.media.withdraw')}</p>
+    </section><section id="providers" className="information-section reading-copy"><h2 className="entity-title">{text('notice.providers.title')}</h2>
+      <p>{text('notice.providers.hosting')}</p>
+      <p>{text('notice.providers.reasons')}</p>
+      <ul><li><a href="https://www.cloudflare.com/privacypolicy/">{text('notice.providers.cloudflare')}</a></li><li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">{text('notice.providers.github')}</a></li><li><a href="https://policies.google.com/privacy">{text('notice.providers.google')}</a></li><li><a href="https://discord.com/privacy">{text('notice.providers.discord')}</a></li></ul>
+    </section><section id="rights" className="information-section reading-copy"><h2 className="entity-title">{text('notice.rights.title')}</h2>
+      <p>{withSlots(text('notice.rights.where', { account: slot('account'), choices: slot('choices') }), { account: <Link href="/account">{text('notice.rights.account')}</Link>, choices })}</p>
+      <p>{text('notice.rights.request')}</p>
     </section></InformationLayout></>;
 }
 

@@ -17,7 +17,7 @@ export function upgradeCostGroups(
   op: PlannerOperator,
   b: BuilderState,
   levels: LevelTable,
-): { name: string; cost: CostGroup }[] {
+): { kind: 'leveling' | 'skills' | 'modules'; cost: CostGroup }[] {
   const leveling = new Map<string, number>();
   const level = computeLevelCostRemaining(
     levels,
@@ -65,8 +65,8 @@ export function upgradeCostGroups(
       );
   }
   return [
-    { name: "Level & promotion", cost: totalsToCostGroup(leveling) },
-    { name: "Skills", cost: totalsToCostGroup(skills) },
-    { name: "Modules", cost: totalsToCostGroup(modules) },
+    { kind: "leveling", cost: totalsToCostGroup(leveling) },
+    { kind: "skills", cost: totalsToCostGroup(skills) },
+    { kind: "modules", cost: totalsToCostGroup(modules) },
   ];
 }

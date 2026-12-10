@@ -9,6 +9,8 @@ import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { toServerTime } from '@/lib/time/servers.mjs';
 import type { AccountRecord, SupportUnit } from '@/lib/account/accountStore';
 import type { GameAccountMap } from '@/lib/planner/gameAccount';
+import { useSiteText } from '@/lib/i18n/useSiteText';
+import { ACCOUNT_TEXT } from './strings';
 
 /*
  * The account's profile, drawn as the game's own profile card: the business card style's
@@ -64,21 +66,26 @@ export function SupportTile({ unit, full, map, showSelectedMastery = false }: { 
   const src = unit.skin && portrait ? portraitPath(unit.skin) : unit.rarity != null ? getOperatorIconPath({ name: unit.name, rarity: unit.rarity }) : null;
   const moduleMark = unit.module ? moduleMarkPath(unit.module, map.moduleTypes) : null;
   const skill = unit.skillId && skillArt ? skillIconPath(unit.skillId, map.skillIcons) : null;
+  const text = useSiteText(ACCOUNT_TEXT);
+  const details = [text('tile.level', { elite: ELITE[unit.elite] ?? '', level: unit.level }),
+    ...(unit.potential ? [text('tile.potential', { potential: unit.potential })] : []),
+    ...(unit.skill ? [text('tile.skill', { skill: unit.skill })] : []),
+    ...(showSelectedMastery && unit.skillMastery != null ? [text('tile.mastery', { mastery: unit.skillMastery })] : unit.allMastered ? [text('tile.allMastered')] : [])];
   return (
-    <div className={`account-card-support${full ? ' is-full' : ''}`} title={`${unit.name}: ${ELITE[unit.elite] ?? ''} Lv ${unit.level}${unit.potential?`, potential ${unit.potential}`:''}${unit.skill ? `, skill ${unit.skill}` : ''}${showSelectedMastery&&unit.skillMastery!=null?`, M${unit.skillMastery}`:unit.allMastered ? ', every skill at M3' : ''}`}>
+    <div className={`account-card-support${full ? ' is-full' : ''}`} title={text('tile.title', { operator: unit.name, details: details.join(text('tile.separator')) })}>
       {src && <ContentImg key={src} className={unit.skin && portrait ? 'account-card-support-icon account-card-support-portrait' : 'account-card-support-icon'} src={src} alt={unit.name} onError={unit.skin && portrait ? () => setPortrait(false) : undefined} />}
-      <span className="account-card-support-level"><small>LV</small>{unit.level}</span>
+      <span className="account-card-support-level"><small>{text('card.lv')}</small>{unit.level}</span>
       <span className="account-card-support-marks">
         {/* Full length, the game adds the potential above the elite mark, and the module and
             the lent skill at the foot. */}
-        {unit.potential >= 1 && unit.potential <= 6 && <ContentImg className="account-card-support-potential" src={UI(`potential_${unit.potential - 1}_small`)} alt={`Potential ${unit.potential}`} />}
+        {unit.potential >= 1 && unit.potential <= 6 && <ContentImg className="account-card-support-potential" src={UI(`potential_${unit.potential - 1}_small`)} alt={text('tile.potentialIcon', { potential: unit.potential })} />}
         {ELITE[unit.elite] && <ContentImg className="account-card-support-elite" src={UI(`elite_${unit.elite}`)} alt={ELITE[unit.elite]} />}
-        {showSelectedMastery?!!unit.skillMastery&&<ContentImg className="account-card-support-mastery" src={`/essential-icons/M${unit.skillMastery}.webp`} alt={`Selected skill Mastery ${unit.skillMastery}`} />:unit.allMastered && <ContentImg className="account-card-support-mastery" src={UI('spec_max_icon')} alt="Every skill at Mastery 3" />}
+        {showSelectedMastery?!!unit.skillMastery&&<ContentImg className="account-card-support-mastery" src={`/essential-icons/M${unit.skillMastery}.webp`} alt={text('tile.selectedMastery', { mastery: unit.skillMastery })} />:unit.allMastered && <ContentImg className="account-card-support-mastery" src={UI('spec_max_icon')} alt={text('tile.everyMastery')} />}
       </span>
       {(moduleMark || skill) && (
         <span className="account-card-support-kit">
-          {moduleMark && <span className="account-card-support-module"><ContentImg src={moduleMark} alt="Module" /></span>}
-          {skill && <ContentImg className="account-card-support-skill" src={skill} alt={`Skill ${unit.skill ?? ''}`} onError={() => setSkillArt(false)} />}
+          {moduleMark && <span className="account-card-support-module"><ContentImg src={moduleMark} alt={text('tile.module')} /></span>}
+          {skill && <ContentImg className="account-card-support-skill" src={skill} alt={text('tile.skillIcon', { skill: unit.skill ?? '' })} onError={() => setSkillArt(false)} />}
         </span>
       )}
     </div>
@@ -151,6 +158,8 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
   const [asShare, setAsShare] = useState(false);
   const [fullLength, setFullLength] = useState(false);
   const [medalsOpen, setMedalsOpen] = useState(false);
+  const text = useSiteText(ACCOUNT_TEXT);
+  const doctor = account.doctor ?? text('doctor');
   // Every operator the Global game has, Amiya once: what the game's percentage divides by.
   const globalOperators = useMemo(() => Object.values(map.chars).filter((char) => char.global && !char.formOf).length, [map]);
   const hiredCount = profile.hired ?? account.operators.length;
@@ -166,7 +175,7 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
         <span className="account-card-level">
           <ContentImg src={UI('level_bg')} alt="" />
           <b>{profile.level}</b>
-          <small>LV</small>
+          <small>{text('card.lv')}</small>
         </span>
       )}
     </div>
@@ -180,13 +189,13 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
         <div key={id} className={`account-card-box account-card-assist${fullLength ? ' is-full' : ''}`}>
           {/* The game's switch: the units full length, with their module and skill, and back. */}
           <button type="button" className="btn-bare account-card-switch account-card-assist-switch" aria-pressed={fullLength}
-            aria-label={fullLength ? 'Show the support units as tiles' : 'Show the support units full length'} onClick={() => setFullLength(!fullLength)}>
+            aria-label={text(fullLength ? 'card.supportsTiles' : 'card.supportsFull')} onClick={() => setFullLength(!fullLength)}>
             <ContentImg key={`assist-${fullLength}`} src={UI('style_change_icon')} alt="" />
           </button>
           <div className="account-card-assist-label">
             <ContentArt className="account-card-icon" src={UI('assist_icon')} aria-hidden="true" />
-            <b>Support Unit</b>
-            <small>Support Unit</small>
+            <b>{text('card.supportUnit')}</b>
+            <small>{text('card.supportUnit')}</small>
           </div>
           <div className="account-card-supports">
             {(profile.supports ?? []).map((unit) => <SupportTile key={unit.name} unit={unit} full={fullLength} map={map} />)}
@@ -197,9 +206,9 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
     if (id === 'module_medal') {
       if (profile.medals?.length) return (
         <button key={id} type="button" className="btn-bare account-card-box account-card-medal-box account-card-medal-link"
-          aria-label="Show medal collection" aria-haspopup="dialog" title="Show medal collection" onClick={() => setMedalsOpen(true)}>
+          aria-label={text('card.showMedals')} aria-haspopup="dialog" title={text('card.showMedals')} onClick={() => setMedalsOpen(true)}>
           <MedalBoard medals={profile.medals} names={map.medals ?? {}} />
-          <span className="account-card-medal-hint">View medals ↗</span>
+          <span className="account-card-medal-hint">{text('card.viewMedals')}</span>
         </button>
       );
       return (
@@ -213,9 +222,9 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
           <ContentImg className="account-card-modules-bg" src={UI('module_collection_bg')} alt="" aria-hidden="true" />
           <ContentArt className="account-card-icon" src={UI('module_collection_bg_icon')} aria-hidden="true" />
           <dl>
-            <div><dt>Modules collected</dt><dd>{modules?.collected ?? '—'}</dd></div>
-            <div><dt>STAGE3 Module</dt><dd>{modules?.stage3 ?? '—'}</dd></div>
-            <div><dt>Operators with Modules</dt><dd>{modules?.operators ?? '—'}</dd></div>
+            <div><dt>{text('card.modulesCollected')}</dt><dd>{modules?.collected ?? '—'}</dd></div>
+            <div><dt>{text('card.stage3')}</dt><dd>{modules?.stage3 ?? '—'}</dd></div>
+            <div><dt>{text('card.modulesOperators')}</dt><dd>{modules?.operators ?? '—'}</dd></div>
           </dl>
         </div>
       );
@@ -225,7 +234,7 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
       <div key={id} className="account-card-box account-card-mainline">
         <ContentImg className="account-card-mainline-art" src={UI('mainline_human')} alt="" aria-hidden="true" />
         <ContentArt className="account-card-icon" src={UI('mainline_icon')} aria-hidden="true" />
-        <div><small>Main Theme</small><b>{episode === null ? '—' : episode === 0 ? 'Prologue' : `Episode ${episode}`}</b></div>
+        <div><small>{text('card.mainTheme')}</small><b>{episode === null ? '—' : episode === 0 ? text('card.prologue') : text('card.episode', { episode })}</b></div>
       </div>
     );
   };
@@ -243,50 +252,51 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
       {/* Over the assistant and under the side's text, which would sit on the bright art. */}
       {assistant && <span className="account-card-assistant-scrim" aria-hidden="true" />}
       <div className="account-card-side">
-        {hired && <p className="account-card-tag"><span>Hired</span><b>{hired.getUTCFullYear()}-{hired.getUTCMonth() + 1}-{hired.getUTCDate()}</b></p>}
+        {hired && <p className="account-card-tag"><span>{text('card.hired')}</span><b>{hired.getUTCFullYear()}-{hired.getUTCMonth() + 1}-{hired.getUTCDate()}</b></p>}
         <div className="account-card-marks" aria-hidden="true"><ContentArt className="account-card-mark-dots" src={UI('no_use_icon_circle')} /><ContentArt className="account-card-mark-x" src={UI('no_use_icon_x')} /></div>
         {plain ? (
-          profile.secretary && <div className="account-card-theme"><span>Assistant</span><b>{profile.secretary}</b></div>
+          profile.secretary && <div className="account-card-theme"><span>{text('card.assistant')}</span><b>{profile.secretary}</b></div>
         ) : theme && (
           <div className="account-card-theme">
-            <span>Theme</span>
+            <span>{text('card.theme')}</span>
             <b>{theme}</b>
             {subtitle && <small>{subtitle}</small>}
           </div>
         )}
         <div className="account-card-prts" aria-hidden="true">
           <ContentImg src={UI('rhodes_island_decor')} alt="" />
-          <small>Data provided by PRTS</small>
+          <small>{text('card.prts')}</small>
         </div>
         <div className="account-card-outfits">
           <ContentImg className="account-card-outfits-decor" src={UI('decor_skin')} alt="" aria-hidden="true" />
-          <CollectionLink onClick={onSkins} href="/skins?owned=missing" className="account-card-outfits-count account-card-link" title={onSkins ? `Show ${collectionOwner === 'self' ? 'your' : "friend's"} skins` : "The outfits you don't have"}>
+          <CollectionLink onClick={onSkins} href="/skins?owned=missing" className="account-card-outfits-count account-card-link" title={text(onSkins ? `card.showSkins.${collectionOwner}` : 'card.missingSkins')}>
             <ContentImg src={UI('icon_skin')} alt="" aria-hidden="true" />
-            <span>Outfits Owned</span>
+            <span>{text('card.outfitsOwned')}</span>
             <b>{outfits}</b>
           </CollectionLink>
         </div>
         <div className="account-card-hiring">
-          <p className="account-card-tag"><span>Operator Hiring Progress</span><ContentImg src={UI('human_resource')} alt="" aria-hidden="true" /></p>
+          <p className="account-card-tag"><span>{text('card.hiringProgress')}</span><ContentImg src={UI('human_resource')} alt="" aria-hidden="true" /></p>
           <div className="account-card-hired-row">
             {/* The game's switch: the count, or the share of every Global operator hired. */}
             <button type="button" className="btn-bare account-card-switch" aria-pressed={asShare}
-              aria-label={asShare ? 'Show the operators hired as a count' : 'Show the operators hired as a percentage'} onClick={() => setAsShare(!asShare)}>
+              aria-label={text(asShare ? 'card.hiredCount' : 'card.hiredShare')} onClick={() => setAsShare(!asShare)}>
               <ContentImg key={`hired-${asShare}`} src={UI('style_change_icon')} alt="" />
             </button>
-            <CollectionLink onClick={onOperators} href="/operators?owned=missing" className="account-card-hired account-card-link" title={onOperators ? `Show ${collectionOwner === 'self' ? 'your' : "friend's"} operators` : "The operators you don't have"}>
+            <CollectionLink onClick={onOperators} href="/operators?owned=missing" className="account-card-hired account-card-link" title={text(onOperators ? `card.showOperators.${collectionOwner}` : 'card.missingOperators')}>
               {asShare ? `${((100 * hiredCount) / Math.max(1, globalOperators)).toFixed(1)}%` : hiredCount}
             </CollectionLink>
           </div>
           {/* The emblems, or the game's tower: one cell, so the switch moves nothing below. */}
           <div className="account-card-hiring-art">
-          <ContentArt className="account-card-process" src={UI('operator_collect_bg')} role="img" aria-label="Operators process" {...hiddenUnless(asShare)} />
+          <ContentArt className="account-card-process" src={UI('operator_collect_bg')} role="img" aria-label={text('card.process')} {...hiddenUnless(asShare)} />
           {!!map.nations?.length && (
             <div className="account-card-nations" {...hiddenUnless(!asShare)}>
               {map.nations.map((nation) => {
                 const { total = 0, missing = [] } = nations.get(nation) ?? {};
                 const complete = total > 0 && missing.length === 0;
-                const label = `${nation}: ${total - missing.length} of ${total} hired${missing.length ? `. Not yet: ${missing.join(', ')}` : ''}`;
+                const label = missing.length ? text('card.nationMissing', { nation, hired: total - missing.length, total, missing: missing.join(text('card.join')) })
+                  : text('card.nation', { nation, hired: total - missing.length, total });
                 return (
                   <CollectionLink key={nation} onClick={onOperators} href={`/operators?faction=${encodeURIComponent(ROSTER_FACTION[nation] ?? nation)}${complete ? '' : '&owned=missing'}`}
                     className={`account-card-nation${complete ? ' is-complete' : ''}`} title={label} aria-label={label}>
@@ -301,12 +311,12 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
         </div>
         {(collectionOwner === 'self' || !!profile.medals?.length || !!profile.medalCollection?.length) && (!profile.medals?.length || !panels.includes('module_medal')) && (
           <button type="button" className="btn-sm account-card-box account-card-view-medals" aria-haspopup="dialog" onClick={() => setMedalsOpen(true)}>
-            View medals ↗
+            {text('card.viewMedals')}
           </button>
         )}
       </div>
       <div className="account-card-simple" {...hiddenUnless(collapsed)}>
-        <div className="account-card-name"><b>{account.doctor ?? 'Doctor'}</b>{profile.uid && <span>ID {profile.uid}</span>}</div>
+        <div className="account-card-name"><b>{doctor}</b>{profile.uid && <span>{text('card.id', { uid: profile.uid })}</span>}</div>
         {avatar}
       </div>
       <div className="account-card-main" {...hiddenUnless(!collapsed)}>
@@ -314,14 +324,14 @@ export default function ProfileCard({ account, map, outfits, outfitArt, outfitNa
           {head && <ContentImg className="account-card-head-art" src={head} alt="" />}
           {avatar}
           <div className="account-card-name">
-            <b>{account.doctor ?? 'Doctor'}</b>
-            {profile.uid && <span>ID {profile.uid}</span>}
+            <b>{doctor}</b>
+            {profile.uid && <span>{text('card.id', { uid: profile.uid })}</span>}
           </div>
         </div>
         {panels.map(panel)}
       </div>
       <button type="button" className="btn-bare account-card-extend" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}
-        aria-label={collapsed ? 'Show the profile details' : 'Hide the profile details'} title={collapsed ? 'Show the details' : 'Hide the details'}>
+        aria-label={text(collapsed ? 'card.showDetails' : 'card.hideDetails')} title={text(collapsed ? 'card.showDetailsShort' : 'card.hideDetailsShort')}>
         <ContentImg src={UI('extend_btn')} alt="" />
       </button>
     </div>
