@@ -460,6 +460,4 @@ test('ensureGameRarities prevents empty operator pools on game switch', () => {
   // Switching to Arknights preserves active rarities, and restores [6, 5] when empty.
   assert.deepEqual(ensureGameRarities('arknights', [6, 4]), [6, 4]);
   assert.deepEqual(ensureGameRarities('arknights', []), [6, 5]);
-
-  // Eyebrow swaps only the organization prefix while preserving localized section labels.
 });
