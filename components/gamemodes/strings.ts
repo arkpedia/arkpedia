@@ -26,7 +26,6 @@ export const STRONGHOLD_TEXT = defineText('stronghold', 'Stronghold companion', 
 
   // The launcher on the Stronghold Protocol page.
   'launch.name': 'Stronghold Companion',
-  'launch.kind': 'Tool',
   'launch.about': 'A small companion app that keeps track of your run and recommends operators, from Kukkikaze’s own experience of the mode.',
   'launch.pipTitle': 'Picture-in-Picture: a small window the system keeps above the game, so it stays readable while you play.',
   'launch.close': 'Close',

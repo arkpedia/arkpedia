@@ -920,7 +920,6 @@
   "stronghold:page.ontop": "सामान्य टैब गेम के ऊपर नहीं रह सकता। Chrome या Edge पर Stronghold पेज का {button} बटन ऊपर रहने वाली विंडो खोलता है—वरना इसे दूसरी स्क्रीन पर या विंडोड गेम के पास रखें।",
   "stronghold:page.ok": "ठीक है",
   "stronghold:launch.name": "Stronghold साथी",
-  "stronghold:launch.kind": "टूल",
   "stronghold:launch.about": "एक छोटा साथी ऐप जो आपके रन पर नज़र रखता है और Kukkikaze के इस मोड के अनुभव के आधार पर ऑपरेटर्स सुझाता है।",
   "stronghold:launch.pipTitle": "Picture-in-Picture: एक छोटी विंडो जिसे सिस्टम गेम के ऊपर रखता है ताकि खेलते समय पढ़ना आसान रहे।",
   "stronghold:launch.close": "बंद करें",

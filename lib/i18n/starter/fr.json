@@ -910,7 +910,6 @@
   "stronghold:page.ontop": "Un onglet ne peut pas rester au-dessus du jeu. Sur Chrome ou Edge, le bouton {button} de la page Stronghold en ouvre un qui le peut — sinon, gardez celui-ci sur un second écran, ou à côté du jeu en mode fenêtré.",
   "stronghold:page.ok": "OK",
   "stronghold:launch.name": "Compagnon Stronghold",
-  "stronghold:launch.kind": "Outil",
   "stronghold:launch.about": "Une petite application compagnon qui suit votre partie et recommande des opérateurs, d’après l’expérience personnelle de Kukkikaze dans ce mode.",
   "stronghold:launch.pipTitle": "Picture-in-Picture : une petite fenêtre que le système garde au-dessus du jeu, pour qu’elle reste lisible pendant que vous jouez.",
   "stronghold:launch.close": "Fermer",

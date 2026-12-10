@@ -111,7 +111,7 @@
   list-style: none;
 }
 .credits-disclosure > summary::-webkit-details-marker { display: none; }
-.credits-disclosure > summary::after { content: '+'; font: 400 15px var(--font-mono); color: var(--text-dim); }
+.credits-disclosure > summary::after { content: '+'; font: 400 15px var(--font-body); color: var(--text-dim); }
 .credits-disclosure[open] > summary::after { content: '\2212'; }
 .credits-disclosure > summary:hover,
 .credits-disclosure > summary:focus-visible { border-color: var(--teal); color: var(--teal); }

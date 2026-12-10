@@ -269,7 +269,7 @@
 }
 .site-search-dir-code {
   font: 600 11px/1 var(--font-mono);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--text-faint);
 }
 .site-search-dir-title {

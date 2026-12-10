@@ -398,7 +398,8 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'supplies.alwaysOpen': 'Always open.',
   'supplies.openOn': 'Open on {days}',
   'supplies.daysJoin': '/',
-  'supplies.sanity': ' · {min}-{max} sanity',
+  // A no-break hyphen and space keep "10-30 sanity" in one piece when the facts line wraps.
+  'supplies.sanity': ' · {min}\u2011{max}\u00a0sanity',
   'weekdayShort.Monday': 'Mon',
   'weekdayShort.Tuesday': 'Tue',
   'weekdayShort.Wednesday': 'Wed',

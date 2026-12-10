@@ -920,7 +920,6 @@
   "stronghold:page.ontop": "Una pestaña no puede quedar encima del juego. En Chrome o Edge, el botón {button} de la página de Stronghold abre una ventana que sí lo hace; de lo contrario, mantenla en una segunda pantalla o junto al juego en ventana.",
   "stronghold:page.ok": "Aceptar",
   "stronghold:launch.name": "Asistente de Stronghold",
-  "stronghold:launch.kind": "Herramienta",
   "stronghold:launch.about": "Una pequeña app complementaria que sigue tu partida y recomienda operadores, basada en la experiencia de Kukkikaze en el modo.",
   "stronghold:launch.pipTitle": "Imagen en imagen: una ventana pequeña que el sistema mantiene encima del juego para leerla mientras juegas.",
   "stronghold:launch.close": "Cerrar",

@@ -920,7 +920,6 @@
   "stronghold:page.ontop": "Um separador não pode ficar por cima do jogo. No Chrome ou Edge, o botão {button} da página do Stronghold abre uma janela que fica — caso contrário, mantenha isto num segundo ecrã ou ao lado do jogo em janela.",
   "stronghold:page.ok": "OK",
   "stronghold:launch.name": "Companheiro de Stronghold",
-  "stronghold:launch.kind": "Ferramenta",
   "stronghold:launch.about": "Uma pequena aplicação complementar que acompanha a sua partida e recomenda operadores, com base na experiência do próprio Kukkikaze no modo.",
   "stronghold:launch.pipTitle": "Picture-in-Picture: uma pequena janela que o sistema mantém por cima do jogo, ficando legível enquanto joga.",
   "stronghold:launch.close": "Fechar",

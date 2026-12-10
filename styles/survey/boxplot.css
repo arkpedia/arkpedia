@@ -154,11 +154,13 @@
   width: 100%;
   min-width: 620px;
   border-collapse: collapse;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: left;
 }
+/* The figures; the operator's name (the first cell) and the headings stay in the body face. */
+.stats-table td:not(:first-child) { font-family: var(--font-mono); }
 .stats-table tbody tr:hover { background: var(--panel-dim); }
 .stats-table th, .stats-table td {
   border-bottom: 1px solid var(--line-soft);

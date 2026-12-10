@@ -910,7 +910,6 @@
   "stronghold:page.ontop": "タブはゲームの上に重ねて表示できません。ChromeまたはEdgeなら、Strongholdページの{button}ボタンで最前面に表示できるウィンドウを開けます。それ以外の場合は、サブモニターに置くか、ウィンドウ表示のゲームの横に並べてください。",
   "stronghold:page.ok": "OK",
   "stronghold:launch.name": "Strongholdコンパニオン",
-  "stronghold:launch.kind": "ツール",
   "stronghold:launch.about": "ランの状況を記録し、オペレーターをおすすめする小さなコンパニオンアプリです。おすすめはKukkikaze自身のこのモードでの経験に基づいています。",
   "stronghold:launch.pipTitle": "ピクチャー・イン・ピクチャー：システムがゲームの上に表示し続ける小さなウィンドウです。プレイ中でも読めます。",
   "stronghold:launch.close": "閉じる",

@@ -4021,9 +4021,7 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               can be a column beside them instead of the buttons sitting underneath it
               across the whole width of the page. */}
           <span className="gm-co-launchsay">
-            {/* What KIND of thing this is. It sits on a page of reference tables and is
-                the one item on it that DOES something. */}
-            <b><span className="gm-co-launchkind">{tr('launch.kind')}</span>{tr('launch.name')}</b>
+            <b>{tr('launch.name')}</b>
           {/* "Open the companion" named a thing nobody had met. This says what it is
               FOR, and whose opinion it is. The picks are a playbook, not a solver, and
               a reader should know that before taking one. */}

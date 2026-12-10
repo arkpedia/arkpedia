@@ -393,9 +393,10 @@
 .base-rotation-notice { margin-bottom: var(--heading-gap); }
 
 .base-room-elite-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
   align-self: center;
@@ -469,7 +470,7 @@
 }
 .base-room-team-elite {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 7px 8px;
   background: transparent;
@@ -726,7 +727,8 @@
   letter-spacing: 0.02em;
 }
 .base-facility-ambience-badge {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--text-faint);
   letter-spacing: 0.02em;
@@ -1186,7 +1188,8 @@
   margin-bottom: 18px;
 }
 .base-setup-kind-tally {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--text-dim);
 }
@@ -1221,6 +1224,7 @@
 .base-setup-spot-name {
   font-family: var(--font-body);
   font-size: 11px;
+  font-weight: 600;
   color: var(--text-faint);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1323,6 +1327,7 @@
 .base-breakdown-morale-title {
   font-family: var(--font-body);
   font-size: 11px;
+  font-weight: 600;
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1332,7 +1337,8 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   padding: 2px 0;
 }
@@ -1400,6 +1406,7 @@
 .base-facility-settings-label {
   font-family: var(--font-body);
   font-size: 11px;
+  font-weight: 600;
   color: var(--text-faint);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1450,7 +1457,7 @@
   grid-column: 1 / -1;
   text-align: left;
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-dim);
   border-top: 1px solid var(--line-soft);
@@ -1470,7 +1477,7 @@
   padding: 6px 10px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-dim);
 }
@@ -1542,7 +1549,7 @@
 .base-production-mode { flex-basis: 100%; margin: 0; }
 .base-production-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .base-production-metric + .base-production-metric { padding-left: 24px; border-left: 1px solid var(--line-soft); }
-.base-production-label { font-family: var(--font-body); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.base-production-label { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
 .base-production-metric strong { font-size: 22px; line-height: 1.15; font-family: var(--font-display); font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; }
 .base-production-power { margin-left: auto; text-align: right; }
 .base-production-power.prod-danger strong { color: var(--danger); }
@@ -1813,9 +1820,10 @@
   border-left: 1px solid var(--line-soft);
 }
 .whole-base-total-cell dt {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -1845,10 +1853,10 @@
 .whole-base-room-table th {
   padding: 9px 16px;
   text-align: left;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
   border-bottom: 1px solid var(--line);
@@ -1874,6 +1882,9 @@
 .whole-base-room-table td.whole-base-num {
   text-align: right;
   white-space: nowrap;
+}
+/* Figures only: the column headings above them stay in the body face. */
+.whole-base-room-table td.whole-base-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -1902,6 +1913,7 @@
 .whole-base-meta-label {
   font-family: var(--font-body);
   font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);

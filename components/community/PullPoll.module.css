@@ -3,7 +3,7 @@
 .key, .sync, .actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 18px; }
 .key { padding:12px 14px; margin-bottom:10px; background:var(--panel-grad); border:1px solid var(--line); border-radius:var(--radius-frame); font-size:13px; }
 .key > :last-child { margin-left:auto; }
-.key b { font-family:var(--font-display); font-weight:700; letter-spacing:.1em; text-transform:uppercase; margin-right:6px; }
+.key b { font-family:var(--font-display); font-weight:700; letter-spacing:.06em; text-transform:uppercase; margin-right:6px; }
 .key [data-choice="pull"] b { color:var(--teal); }
 .key [data-choice="maybe"] b { color:var(--amber); }
 .key [data-choice="skip"] b { color:var(--danger); }

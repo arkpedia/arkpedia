@@ -155,8 +155,10 @@
 }
 .planner-buildfromto i {
   font-style: normal;
+  font-family: var(--font-body);
+  font-weight: 600;
   font-size: 11px;
-  letter-spacing: .06em;
+  letter-spacing: .04em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -171,10 +173,11 @@
    whose subject is the operator named above it. */
 .planner-need-headline { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .planner-need-headcount {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 500;
   font-size: 11px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 /* Simple planner: an operator dossier, with upgrade costs beside the artwork. */
@@ -217,7 +220,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .simple-build-summary small { font:500 11px/1.2 var(--font-body); letter-spacing:.06em; text-transform:uppercase; color:var(--text-faint); }
 .simple-build-summary b { font-family:var(--font-display); font-size:22px; white-space:nowrap; }
 .simple-build-summary b span { color:var(--text-bright); }
-.simple-state-arrow { font-family:var(--font-mono); font-size:15px; color:var(--text-faint); }
+.simple-state-arrow { font-family:var(--font-body); font-size:15px; color:var(--text-faint); }
 .simple-build-remove { margin-left:auto; }
 
 .simple-upgrade-labels { display:flex; flex:1 1 180px; flex-wrap:wrap; gap:6px; color:var(--text-dim); font-size:11px; }
@@ -558,12 +561,13 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .depot-tile .want {
   display: block;
   margin-top: 4px;
-  font-family: var(--font-mono);
-  font-weight: 400;
+  font-family: var(--font-body);
+  font-weight: 600;
   font-size: 11px;
   line-height: 1.2;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 .depot-tile.short .want { color: var(--amber); }
@@ -585,7 +589,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   border-radius: 0;
   background: var(--panel-2);
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: 15px;
   line-height: 1;
@@ -814,9 +818,10 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 }
 .recipe-row .per {
   margin-left: 5px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 .recipe-row .where {
@@ -1357,7 +1362,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   font-weight: 600;
   font-size: 11px;
   font-style: normal;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   /* --text-dim, for the same reason the panel heads use it: this head lifts its
      ground 3.5% and --text-faint measured 4.42:1 on it, just under AA -- on the
@@ -1558,11 +1563,12 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 }
 .wizard-count {
   flex: none;
-  font-family: var(--font-mono);
-  font-weight: 500;
+  font-family: var(--font-body);
+  font-weight: 600;
   font-size: 11px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 
@@ -1815,7 +1821,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .planner-sanity-amount { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .planner-sanity-amount img { flex-shrink: 0; object-fit: contain; }
 /* When the events being counted finish covering an operator's materials (components/planner/PlanRows.tsx). */
-.plan-ready-by { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--teal); white-space: nowrap; cursor: help; }
+.plan-ready-by { font-family: var(--font-body); font-size: 11px; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--teal); white-space: nowrap; cursor: help; }
 /* One row per permanent mode in the Farming method pop-up: the toggle, a CN-only tag, what it adds. */
 .planner-farming-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .planner-farming-mode > small { color: var(--text-dim); font-size: 11px; margin-left: auto; }
@@ -1827,7 +1833,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .planner-sanity-lead { font-size: 12px; color: var(--text-dim); }
 .planner-sanity-amount.large { gap: 8px; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
 .planner-sanity-source { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; color: var(--text-dim); }
-.planner-sanity-tag { font-style: normal; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border-radius: var(--radius); border: 1px solid var(--line); color: var(--text-dim); cursor: help; }
+.planner-sanity-tag { font-style: normal; font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 3px 7px; border-radius: var(--radius); border: 1px solid var(--line); color: var(--text-dim); cursor: help; }
 .planner-sanity-uncounted { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11px; color: var(--text-dim); }
 .planner-sanity-uncounted em { font-style: normal; font-family: var(--font-body); font-size: 11px; letter-spacing: 0.04em; padding: 2px 6px; border-radius: var(--radius); background: var(--panel-2); }
 @media (max-width: 720px) {

@@ -343,8 +343,8 @@
 }
 
 .storageDuration {
-  font: 500 11px/1.3 var(--font-mono);
-  letter-spacing: 0.06em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
 }

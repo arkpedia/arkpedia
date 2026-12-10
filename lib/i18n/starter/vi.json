@@ -920,7 +920,6 @@
   "stronghold:page.ontop": "Một tab không thể ghim trên game. Trên Chrome hoặc Edge, nút {button} của trang Stronghold sẽ mở cửa sổ ghim được — nếu không, hãy đặt trang này ở màn hình thứ hai hoặc cạnh cửa sổ game.",
   "stronghold:page.ok": "OK",
   "stronghold:launch.name": "Trợ lý Stronghold",
-  "stronghold:launch.kind": "Công cụ",
   "stronghold:launch.about": "Ứng dụng trợ lý nhỏ giúp theo dõi lượt chơi và gợi ý cán sự, dựa trên kinh nghiệm của Kukkikaze với chế độ này.",
   "stronghold:launch.pipTitle": "Hình trong hình: cửa sổ nhỏ luôn hiển thị trên game để bạn dễ xem trong lúc chơi.",
   "stronghold:launch.close": "Đóng",

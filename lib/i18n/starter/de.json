@@ -920,7 +920,6 @@
   "stronghold:page.ontop": "Ein Tab kann nicht über dem Spiel bleiben. In Chrome oder Edge öffnet die Schaltfläche „{button}“ der Stronghold-Seite ein Fenster, das immer im Vordergrund bleibt – ansonsten nutze einen zweiten Bildschirm oder spiele im Fenstermodus daneben.",
   "stronghold:page.ok": "OK",
   "stronghold:launch.name": "Stronghold-Begleiter",
-  "stronghold:launch.kind": "Tool",
   "stronghold:launch.about": "Eine kleine Begleit-App, die deinen Run verfolgt und Operatoren empfiehlt – basierend auf Kukkikazes eigener Erfahrung mit dem Modus.",
   "stronghold:launch.pipTitle": "Bild-in-Bild: ein kleines Fenster, das das System über dem Spiel hält, damit es beim Spielen lesbar bleibt.",
   "stronghold:launch.close": "Schließen",

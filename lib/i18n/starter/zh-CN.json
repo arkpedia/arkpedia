@@ -910,7 +910,6 @@
   "stronghold:page.ontop": "标签页无法显示在游戏上方。在 Chrome 或 Edge 中，Stronghold 页面的 {button} 按钮可以打开一个能置顶的窗口——否则请把它放在第二块屏幕上，或放在窗口化的游戏旁边。",
   "stronghold:page.ok": "确定",
   "stronghold:launch.name": "Stronghold 助手",
-  "stronghold:launch.kind": "工具",
   "stronghold:launch.about": "一个小巧的助手应用，帮你记录本局进度并推荐干员，内容来自 Kukkikaze 自己玩这个模式的经验。",
   "stronghold:launch.pipTitle": "画中画：由系统保持在游戏上方的小窗口，让你在游玩时也能看清内容。",
   "stronghold:launch.close": "关闭",

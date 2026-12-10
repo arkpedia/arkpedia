@@ -920,7 +920,6 @@
   "stronghold:page.ontop": "แท็บปกติไม่สามารถลอยอยู่เหนือเกมได้ บน Chrome หรือ Edge ปุ่ม {button} ในหน้า Stronghold จะเปิดหน้าต่างที่ลอยทับได้ หรือไม่อย่างนั้นให้วางไว้บนหน้าจอที่สองหรือข้างหน้าต่างเกม",
   "stronghold:page.ok": "ตกลง",
   "stronghold:launch.name": "ตัวช่วย Stronghold",
-  "stronghold:launch.kind": "เครื่องมือ",
   "stronghold:launch.about": "แอปตัวช่วยขนาดเล็กที่ติดตามรอบการเล่นและแนะนำโอเปอเรเตอร์ จากประสบการณ์ตรงของ Kukkikaze ในโหมดนี้",
   "stronghold:launch.pipTitle": "Picture-in-Picture: หน้าต่างขนาดเล็กที่ระบบวางลอยเหนือเกม เพื่อให้อ่านได้ตลอดขณะเล่น",
   "stronghold:launch.close": "ปิด",

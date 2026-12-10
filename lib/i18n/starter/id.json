@@ -920,7 +920,6 @@
   "stronghold:page.ontop": "Tab biasa tidak bisa melayang di atas game. Di Chrome atau Edge, tombol {button} pada halaman Stronghold membuka jendela yang selalu di atas—jika tidak, letakkan di layar kedua atau di samping game mode jendela.",
   "stronghold:page.ok": "OK",
   "stronghold:launch.name": "Pendamping Stronghold",
-  "stronghold:launch.kind": "Alat",
   "stronghold:launch.about": "Aplikasi pendamping ringkas yang melacak sesimu dan merekomendasikan operator, berdasarkan pengalaman Kukkikaze dalam mode ini.",
   "stronghold:launch.pipTitle": "Picture-in-Picture: jendela kecil yang selalu berada di atas game agar tetap mudah dibaca saat bermain.",
   "stronghold:launch.close": "Tutup",

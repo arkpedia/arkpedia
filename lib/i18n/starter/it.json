@@ -920,7 +920,6 @@
   "stronghold:page.ontop": "Una scheda non può restare sopra il gioco. Su Chrome o Edge, il pulsante {button} della pagina Stronghold apre una finestra che ci riesce; altrimenti tienila su un secondo schermo o accanto al gioco in finestra.",
   "stronghold:page.ok": "OK",
   "stronghold:launch.name": "Assistente Stronghold",
-  "stronghold:launch.kind": "Strumento",
   "stronghold:launch.about": "Una piccola app di supporto che tiene traccia della tua partita e consiglia gli operatori, nata dall'esperienza di Kukkikaze nella modalità.",
   "stronghold:launch.pipTitle": "Picture-in-Picture: una piccola finestra che il sistema mantiene sopra il gioco, così resta leggibile mentre giochi.",
   "stronghold:launch.close": "Chiudi",

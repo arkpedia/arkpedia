@@ -910,7 +910,6 @@
   "stronghold:page.ontop": "分頁無法顯示在遊戲上方。在 Chrome 或 Edge 中，Stronghold 頁面的 {button} 按鈕可以開啟一個能置頂的視窗 — 否則請把它放在第二個螢幕上，或放在視窗化的遊戲旁邊。",
   "stronghold:page.ok": "確定",
   "stronghold:launch.name": "Stronghold 小幫手",
-  "stronghold:launch.kind": "工具",
   "stronghold:launch.about": "一個小巧的輔助應用程式，幫你記錄對局進度並推薦幹員，內容來自 Kukkikaze 自己玩這個模式的經驗。",
   "stronghold:launch.pipTitle": "子母畫面：由系統保持在遊戲上方的小視窗，讓你在遊玩時也能看清楚內容。",
   "stronghold:launch.close": "關閉",
