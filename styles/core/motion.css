@@ -816,10 +816,12 @@
   [data-guess-deal] > :nth-child(n + 6) { animation-delay: 280ms; }
   @keyframes guess-deal { from { opacity: 0; translate: 0 -8px; } }
   [data-guess-result] { animation: panel-in 0.24s ease; }
-  /* The win: the answer's picture comes out of a blur into focus, its name is drawn in. */
-  [data-guess-result="won"] [data-guess-portrait] { animation: guess-focus 0.7s var(--ease-land); }
+  /* The win: the answer's picture lands in its frame, its name is drawn in. Never a blur:
+     a blurred portrait reads as the blurred-picture clue other guessers play with, a
+     hint this game does not give (owner, 2026-12-10). */
+  [data-guess-result="won"] [data-guess-portrait] { animation: guess-portrait 0.45s var(--ease-land); }
   [data-guess-result="won"] [data-guess-name] { animation: title-draw 0.5s var(--ease-land) 0.12s backwards; }
-  @keyframes guess-focus { from { filter: blur(10px) saturate(0.2) brightness(1.4); scale: 1.06; } }
+  @keyframes guess-portrait { from { opacity: 0; scale: 0.9; } }
 }
 
 /* --- Pick and show: a list beside its record ---------------------------------------------
