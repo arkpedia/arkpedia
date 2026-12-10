@@ -1074,10 +1074,10 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 }
 
 /* Pull or Skip: joined choices, operator portraits and stamped verdicts. */
-.poll-banner-surface { background:var(--panel); border:1px solid var(--card-border); border-left:3px solid var(--line); border-radius:var(--radius); }
-.poll-banner-surface[data-verdict="pull"], .poll-banner-surface[data-verdict="custom"] { border-left-color:var(--teal); }
-.poll-banner-surface[data-verdict="maybe"] { border-left-color:var(--amber); }
-.poll-banner-surface[data-verdict="skip"] { border-left-color:var(--text-faint); }
+.poll-banner-surface { background:var(--panel); border:1px solid var(--card-border); border-radius:var(--radius); }
+.poll-banner-surface[data-verdict="pull"], .poll-banner-surface[data-verdict="custom"] { border-color:color-mix(in srgb, var(--teal) 60%, transparent); }
+.poll-banner-surface[data-verdict="maybe"] { border-color:color-mix(in srgb, var(--amber) 60%, transparent); }
+.poll-banner-surface[data-verdict="skip"] { border-color:var(--text-faint); }
 .poll-banner-surface[data-verdict="skip"] .poll-portrait, .poll-banner-surface[data-verdict="skip"] img { filter:grayscale(1); opacity:.5; }
 .poll-portrait { position:relative; display:inline-block; flex:none; width:52px; height:52px; background:var(--well); overflow:hidden; vertical-align:middle; }
 .poll-portrait > span:first-child { position:absolute; inset:0; display:grid; place-items:center; font-family:var(--font-display); font-weight:700; color:var(--text-faint); }

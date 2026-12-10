@@ -39,9 +39,9 @@
 /* Toasts: stacked under the site header at the window's end, beside the bell that keeps
    them. Up there they cover neither a save bar nor the music player. */
 .toasts { position: fixed; inset-inline-end: 20px; top: calc(var(--nav-h, 60px) + 12px); z-index: 60; display: grid; gap: 8px; width: min(24rem, calc(100vw - 40px)); pointer-events: none; }
-.toast { pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 12px 10px 12px 12px; border: 1px solid var(--line); border-inline-start: 3px solid var(--teal); border-radius: var(--radius-frame); background: var(--panel-2); box-shadow: 0 12px 32px rgb(0 0 0 / 0.45); color: var(--text); }
-.toast[data-tone="error"] { border-inline-start-color: var(--danger); }
-.toast[data-tone="info"] { border-inline-start-color: var(--text-dim); }
+.toast { pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 12px 10px 12px 12px; border: 1px solid color-mix(in srgb, var(--teal) 60%, transparent); border-radius: var(--radius-frame); background: var(--panel-2); box-shadow: 0 12px 32px rgb(0 0 0 / 0.45); color: var(--text); }
+.toast[data-tone="error"] { border-color: color-mix(in srgb, var(--danger) 60%, transparent); }
+.toast[data-tone="info"] { border-color: var(--line); }
 .toastGlyph { display: inline-flex; flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: var(--radius-control); background: var(--teal-dim); color: var(--teal); }
 [data-tone="error"] > .toastGlyph { background: var(--danger-dim); color: var(--danger); }
 [data-tone="info"] > .toastGlyph { background: var(--row-grad-hi); color: var(--text); }

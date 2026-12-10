@@ -1673,7 +1673,7 @@ dialog.modal-overlay::backdrop {
 .image-viewport img { pointer-events: none; transform-origin: center; }
 .release-status-panel[data-release-status] {
   --release-status-colour: var(--cat-grey);
-  border-inline-start: 3px solid var(--release-status-colour);
+  border-color: color-mix(in srgb, var(--release-status-colour) 60%, transparent);
   background: color-mix(in srgb, var(--release-status-colour) 8%, var(--panel));
 }
 .release-status-panel[data-release-status='published'] { --release-status-colour: var(--cat-green); }

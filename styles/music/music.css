@@ -912,10 +912,10 @@ body [data-music-clearance] main { padding-bottom: calc(var(--page-gutter) + 76p
   .music-workspace-content .music-lyrics-scroll { padding: 16px; }
 }
 
-.music-workspace-content .music-song-row { border-color: transparent; border-left: 2px solid transparent; border-bottom-color: var(--line-soft); background: transparent; }
+.music-workspace-content .music-song-row { border-color: transparent; border-bottom-color: var(--line-soft); background: transparent; }
 .music-workspace-content .music-song-row:hover { background: var(--panel-2); }
 .music-workspace-content .music-song-row[aria-current="true"],
-.music-workspace-content .music-song-row.active { border-left-color: var(--teal); background: var(--teal-dim); }
+.music-workspace-content .music-song-row.active { border-color: var(--teal); background: var(--teal-dim); }
 .music-workspace-content .music-song-row .music-song-row-actions > button { border-color: var(--line-soft); background: transparent; }
 .music-workspace-content .music-song-row .music-song-row-actions > button:is(:hover, :focus-visible):where(:not(:disabled)) { border-color: var(--teal); background: var(--panel); color: var(--teal); }
 .music-workspace-content .music-song-row .music-song-favorite[aria-pressed="true"] { border-color: var(--teal); background: var(--teal-dim); color: var(--teal); }

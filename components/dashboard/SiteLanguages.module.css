@@ -66,11 +66,11 @@
 .refused code { margin-inline-end: 6px; font-size: 0.75rem; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; padding-inline: 12px; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
 .rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; gap: 8px 16px; padding: 10px 12px; border: 1px solid var(--line-soft); border-inline-start: 3px solid var(--line); border-radius: var(--radius); }
-.row[data-state="reviewed"] { border-inline-start-color: var(--cat-green); }
-.row[data-state="unchecked"] { border-inline-start-color: var(--amber); }
-.row[data-state="outdated"] { border-inline-start-color: var(--danger); }
-.row[data-dirty] { border-inline-start-color: var(--teal); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; gap: 8px 16px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); }
+.row[data-state="reviewed"] { border-color: color-mix(in srgb, var(--cat-green) 55%, transparent); }
+.row[data-state="unchecked"] { border-color: color-mix(in srgb, var(--amber) 55%, transparent); }
+.row[data-state="outdated"] { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.row[data-dirty] { border-color: var(--teal); }
 .row[data-problem] { border-color: var(--danger); }
 .source { display: grid; gap: 4px; min-width: 0; }
 .source p { line-height: 1.45; overflow-wrap: anywhere; color: var(--text-bright); }

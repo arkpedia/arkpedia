@@ -712,10 +712,10 @@
   padding: 14px 16px;
   margin-bottom: 14px;
   /* A content card: no resting frame (maintainer, 2026-09-26), teal on hover and focus.
-     Amber down the leading edge only while it is running, the colour the home board's
-     lead uses for "open now"; a teal edge and a teal wash marked it whatever its state. */
+     While it is running an amber dot leads its dates, the colour the home board's lead
+     uses for "open now" (.regular-now-dot); a teal edge and a teal wash once marked it
+     whatever its state. */
   border: 1px solid transparent;
-  border-left: 2px solid transparent;
   background: var(--panel-2);
   text-decoration: none;
   color: inherit;
@@ -723,8 +723,19 @@
   border-radius: var(--radius-control);
 }
 /* SSS's block is not a link but a panel holding its tower cards: a passive frame. */
-div.regular-now { border-color: var(--line-soft); border-left-color: var(--line); }
-.regular-now.live { border-left-color: var(--amber); }
+div.regular-now { border-color: var(--line-soft); }
+div.regular-now.live { border-color: color-mix(in srgb, var(--amber) 60%, transparent); }
+/* The Annihilation card is a picture card, borderless at rest (DESIGN.md), so "open now"
+   is the schedule's status dot in amber ahead of its dates, on both cards. */
+.regular-now-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  vertical-align: 0.05em;
+}
 a.regular-now:hover, a.regular-now:focus-visible { border-color: var(--teal); }
 a.regular-now:hover .regular-now-go, a.regular-now:focus-visible .regular-now-go { border-color: var(--teal); color: var(--teal); }
 a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
@@ -1053,9 +1064,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
     border-bottom: 1px solid var(--line-soft);
   }
   .terminal-tabs > .tab:last-child { border-bottom: 0; }
-  /* The current tab is marked along its leading edge here: the bar's own underline
-     idiom has nothing to underline in a column. */
-  .terminal-tabs > .tab[aria-current="page"] { box-shadow: inset 2px 0 0 var(--teal); }
+  /* The current tab is ringed here: the bar's own underline idiom has nothing to
+     underline in a column. */
+  .terminal-tabs > .tab[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--teal); }
   .terminal-tabs > .tab::after { display: none; }
 }
 @media (max-width: 700px) {

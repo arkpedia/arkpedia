@@ -705,10 +705,9 @@
   margin: 14px 0 0;
   text-align: left;
   padding: 13px 14px;
-  border: 1px solid var(--teal-dim);
-  /* One teal edge down the side: how this site marks a block that DOES something
-     rather than reports something. */
-  border-left: 3px solid var(--teal);
+  /* A teal frame: how this site marks a block that DOES something rather than
+     reports something. */
+  border: 1px solid color-mix(in srgb, var(--teal) 55%, transparent);
   border-radius: var(--radius-frame);
   background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%);
   font-family: var(--font-body);
@@ -718,7 +717,6 @@
 }
 .gm-toplanner:hover {
   border-color: var(--teal);
-  border-left-color: var(--teal);
   background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 13%, transparent), transparent 55%);
 }
 /* The launcher is a panel holding two choices, not a button, so it does not light up
@@ -736,16 +734,14 @@
      this variant is a heading over a sentence, and centred prose reads as a poster
      rather than as something to read. */
   text-align: left;
-  /* One teal edge down the side, which is how this site marks a block that is doing
-     something rather than reporting something -- the tips on this very screen wear it.
-     It replaces the corner brackets, which were the wrong amount of ceremony for a
-     band that sits between a title and a row of tabs. */
-  border-left: 3px solid var(--teal);
+  /* The teal frame it shares with .gm-toplanner marks a block that is doing something
+     rather than reporting something. It replaces the corner brackets, which were the
+     wrong amount of ceremony for a band between a title and a row of tabs. */
   background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%);
 }
 /* A panel holding two choices, not a button, so it does not light up as one under the
    cursor. Its own buttons do. */
-.gm-co-launch:hover { border-color: var(--teal-dim); border-left-color: var(--teal); background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%); }
+.gm-co-launch:hover { border-color: color-mix(in srgb, var(--teal) 55%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 55%); }
 .gm-co-launch.current { border-color: var(--teal); }
 /* Takes the width the buttons do not, so the sentence sets the band's height and the
    buttons sit centred against it however long it runs. */
@@ -2686,13 +2682,14 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
    whichever theme the reader was in. */
 .gm-co-allyeffect-all em { color: var(--teal); }
 
-/* The tip, between the alliances and the operators. Amber and bordered on one edge
-   only: it is guidance the player can act on -- the same amber the needs lines use --
-   and a full box would make a paragraph of advice look like a warning. */
+/* The tip, between the alliances and the operators. A soft amber frame: it is guidance
+   the player can act on -- the same amber the needs lines use -- held at 40% so a
+   paragraph of advice does not read as a warning. */
 .gm-co-tip {
   margin: 0;
   padding: 7px 9px;
-  border-left: 2px solid var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  border-radius: var(--radius);
   background: rgb(245 166 35 / 0.06);
   font-size: 11px;
   line-height: 1.55;
@@ -2701,7 +2698,7 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
 /* The "2 Committed operators, remove one" tip -- a conflict to resolve
    rather than routine advice, so it wears --danger instead of the amber
    every other tip shares. */
-.gm-co-tip-danger { border-left-color: var(--danger); color: var(--danger); }
+.gm-co-tip-danger { border-color: color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger); }
 /* New Player mode's overflow note, under the capped roster. */
 .gm-co-newplayer-overflow {
   margin: 4px 0 0;

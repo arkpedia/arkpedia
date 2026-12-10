@@ -380,7 +380,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   flex-wrap: wrap;
   margin: 0 0 12px;
   padding: 9px 12px;
-  border-left: 2px solid var(--teal);
+  border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--teal) 6%, transparent);
 }
@@ -802,11 +802,11 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   padding: 7px 10px;
   background: var(--panel-dim);
   border-radius: var(--radius);
-  /* Covered reads teal, short reads amber, at the edge rather than in the
+  /* Covered reads teal, short reads amber, in the row's frame rather than in the
      text -- the numbers in the row have their own job. */
-  border-left: 2px solid color-mix(in srgb, var(--teal) 50%, transparent);
+  border: 1px solid color-mix(in srgb, var(--teal) 50%, transparent);
 }
-.recipe-row.short { border-left-color: color-mix(in srgb, var(--amber) 50%, transparent); }
+.recipe-row.short { border-color: color-mix(in srgb, var(--amber) 50%, transparent); }
 .recipe-row > img { width: 24px; height: 24px; object-fit: contain; }
 .recipe-row .name {
   min-width: 0;

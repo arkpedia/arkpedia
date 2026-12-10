@@ -102,6 +102,7 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
               <span className="regular-now-text">
                 <span className="regular-now-name">{liveZone?.name ?? live.slug}</span>
                 <span className="regular-now-meta">
+                  {running && <span className="regular-now-dot" aria-hidden="true" />}
                   {running
                     ? t('regular.until', { date: day(live.end, server), weeks: t('count.week', { count: weeksLeft(live.end, clock) }) })
                     : t('regular.ranUntil', { date: day(live.end, server) })}
@@ -122,6 +123,7 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
               <span className="regular-now-text">
                 <span className="regular-now-name">{season.name}</span>
                 <span className="regular-now-meta">
+                  {seasonRunning && <span className="regular-now-dot" aria-hidden="true" />}
                   {t('regular.seasonNumber', { number: season.number })}
                   {seasonRunning
                     ? t('regular.until', { date: day(season.end, server), weeks: t('count.week', { count: weeksLeft(season.end, clock) }) })

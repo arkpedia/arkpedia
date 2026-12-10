@@ -1218,6 +1218,7 @@ and rate-up and returning operators use horizontal rows.
 
 ### Don't:
 - **Don't** put a resting border or a frame on a picture card, or a gradient or resting shadow on any card (rule 2, The Flat Means Solid Rule).
+- **Don't** mark a box's state with a coloured stripe down one side (a one-sided border, an inset shadow or a pseudo-element bar). A coloured state is a full 1px border in that colour (usually mixed 50-60% toward transparent), an inset 1px ring where a row must not shift (`box-shadow: inset 0 0 0 1px`), or, on a picture card that has no resting frame, a status dot ahead of its text (`.regular-now-dot`). The maintainer chose full borders over tints on 2026-12-10; `audit:styles` (`sideStripe`, strict) fails a new stripe, and `SIDE_STRIPE_OK` lists the drawn shapes that only look like one (the checkbox tick, a resize grip, a chart legend's line sample).
 - **Don't** use teal for decoration, headings other than section headings, resting links, rarity or categories.
 - **Don't** use amber for headings.
 - **Don't** write a literal radius, a pill, a literal control height or a native `<select>`.

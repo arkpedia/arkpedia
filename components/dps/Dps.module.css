@@ -106,7 +106,6 @@
   padding: 12px;
   background: var(--well);
   border: 1px solid var(--line-soft);
-  border-left: 3px solid;
   border-radius: var(--radius);
 }
 .buildName {
@@ -376,6 +375,8 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
 }
+/* Not a stripe on a box: a line sample of the plot's series, a legend key. Its colour
+   and dash are the plotted line's (SurvivalPlot, ComparisonPlot set them inline). */
 .targetResults span {
   border-inline-start: 3px solid;
   padding-inline-start: 8px;
@@ -476,8 +477,9 @@
 .breakdown {
   font-weight: 400;
   margin-top: 8px;
-  padding-left: 10px;
-  border-left: 2px solid var(--line);
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
 }
 .breakdown dl {
   margin: 8px 0;

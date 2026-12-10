@@ -93,7 +93,7 @@
 
 .choice {
   padding: 10px 14px;
-  border-left: 2px solid var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 50%, transparent);
   border-radius: var(--radius);
   background: var(--panel-2);
   color: var(--text-bright);

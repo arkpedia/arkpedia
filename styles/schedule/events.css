@@ -25,7 +25,7 @@
   transition: border-color 0.15s ease;
 }
 .events-row.is-live {
-  border-left: 3px solid var(--danger-solid);
+  border-color: color-mix(in srgb, var(--danger-solid) 70%, transparent);
 }
 @media (hover: hover) {
   .events-row:has(.events-row-main:hover) { border-color: var(--teal); }

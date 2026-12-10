@@ -81,6 +81,11 @@
  *                  (the class alone, no context) carries a margin, align-self or
  *                  justify-self: the primitive draws the control, its placements place it.
  *                  .back-btn shipped with both, off-height and off-centre in control rows
+ *   sideStripe     a bar down one side of a box: a border-left/right or
+ *                  border-inline-start/end 2px or wider, or an inset box-shadow offset
+ *                  sideways. A coloured edge is a full border in that colour (or an
+ *                  inset 0 0 0 1px ring where nothing may move); SIDE_STRIPE_OK names the
+ *                  few that are not boxes (a legend's line sample, a tick's strokes)
  *   xButton        (r10 x-buttons) a close or remove × drawn as its own button: a
  *                  <button>, or any element with an onClick, whose whole content is a ×
  *                  glyph (×, ✕, ✖, x, &times;, &#10005;, a quoted one, one chosen by a
@@ -596,6 +601,24 @@ function xButtons(tsxFiles) {
 }
 /* === end r10 x-buttons ============================================================ */
 
+/** A side stripe that is not a stripe on a box, and why. path + ' ' + selector. */
+const SIDE_STRIPE_OK = {
+  'styles/core/arkpedia-theme.css .check > input[type="checkbox"]::before': 'the tick: two strokes of a box turned 45 degrees',
+  'styles/core/shared.css .chibi-window-resize-se::after': "a resize grip: a corner's two strokes",
+  'components/dps/Dps.module.css .targetResults span': "a legend key: a sample of the plot's line, its colour and dash set inline",
+};
+const SIDE_PROP = /^border-(?:left|right|inline-start|inline-end)(?:-width)?$/;
+function sideStripes(path, selector, decls) {
+  if (SIDE_STRIPE_OK[`${path} ${selector}`]) return [];
+  const out = [];
+  for (const d of decls) {
+    const wide = SIDE_PROP.test(d.prop) && /(?:^|\s)(?:[2-9]|\d{2,})(?:\.\d+)?px\b/.test(d.value);
+    const inset = d.prop === 'box-shadow' && /\binset\s+-?(?:[1-9]\d*)(?:\.\d+)?px\s+0(?:px)?\s/.test(d.value);
+    if (wide || inset) out.push(`${path}: ${selector} { ${d.prop}: ${d.value} }`);
+  }
+  return out;
+}
+
 function collect() {
   const cssFiles = [...walk('styles', ['.css']), ...walk('components', ['.css'])];
   const owners = new Map();   // class -> Set<file>
@@ -603,7 +626,7 @@ function collect() {
     collisions: [], fontSizes: [], rawHex: [], literalHex: [], literalRadius: [], rarityLiteral: [], oldTeal: [],
     pills: [], h1Rules: [], fontWeights: [], nativeControls: [], scrollbarThumb: [], primaryToggle: [],
     tealDecoration: [], checkboxPrimitive: [], tglOutsideToolbar: [],
-    headingRules: [], cardShading: [],
+    headingRules: [], cardShading: [], sideStripe: [],
   };
   const tsxFiles = [...walk('pages', ['.tsx']), ...walk('components', ['.tsx'])];
   const hClasses = headingClasses(tsxFiles);
@@ -683,6 +706,7 @@ function collect() {
           out.tealDecoration.push(`${path}: ${resting.join(', ')} { ${d.prop} }`);
         }
       }
+      out.sideStripe.push(...sideStripes(path, selector, decls));
       for (const d of decls) {
         if (d.prop.includes('radius') && /\b9{3,}px\b/.test(d.value)) out.pills.push(`${path}: ${selector}`);
         if (d.prop.includes('radius') && /(?:^|\s)50%/.test(d.value)) {
@@ -824,6 +848,8 @@ LABELS.controlHeight = 'a literal height or min-height on a control outside styl
 STRICT.push('controlHeight');
 LABELS.primitiveLayout = 'a row-control primitive (CONTROL_PRIMITIVES but .primary and .btn) with no var(--control-h) height in styles/core, or with a margin, align-self or justify-self on its own rule -- the primitive is the look and the height; a placement that needs room or alignment says so with a contextual selector (.modal-box > .back-btn)';
 STRICT.push('primitiveLayout');
+LABELS.sideStripe = 'a bar down one side of a box (a border-left/right or inline-start/end 2px or wider, or a sideways inset shadow) -- give the box a full 1px border in that colour, or an inset 0 0 0 1px ring where nothing may move; SIDE_STRIPE_OK lists the few that are not boxes';
+STRICT.push('sideStripe');
 // r10 x-buttons
 LABELS.xButton = 'a close or remove × drawn as its own button -- render components/ui/XButton (.btn-x: no border, a square hit area, a required label; DESIGN.md rule 21). An icon button that is not a × (a chevron, a trash can) is read as one when its aria-label starts Close/Remove/Drop/Clear/Dismiss/Exit/Collapse: name it for what it does ("Hide the list", "Fold the section", "Delete") or give it a text label';
 STRICT.push('xButton');

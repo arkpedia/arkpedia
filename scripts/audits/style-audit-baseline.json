@@ -101,6 +101,7 @@
     "styles/stages/stages.css: .stage-card-art-none { background } gradient",
     "styles/stages/stages.css: .stage-card-art::after { background } gradient"
   ],
+  "sideStripe": [],
   "stretchedChoices": [],
   "deadPrimitives": [],
   "liveBadge": [],

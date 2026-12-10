@@ -200,7 +200,6 @@
      keeps the event's hue and clears 3:1 in both themes whatever the poster colour
      (a 45% accent measured 1.2:1 on the dark posters). */
   border: 1px solid color-mix(in srgb, var(--bar-accent, var(--teal)) 55%, var(--text));
-  border-left: 3px solid var(--bar-accent, var(--teal));
   color: var(--text);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
