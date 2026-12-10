@@ -120,6 +120,7 @@ __pycache__/
 /data/
 /public/enemies-index.json
 /public/medal-catalogue.json
+/public/official-medal-text-*.json
 /public/operator-deploy.json
 /public/profile-avatars.json
 /public/stages-index.json

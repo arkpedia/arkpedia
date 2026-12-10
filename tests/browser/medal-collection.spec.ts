@@ -130,3 +130,48 @@ test('legacy imports show only confirmed displayed medals; catalogue failures ca
   await dialog.getByRole('combobox', { name: 'Medal ownership' }).click();
   await expect(dialog.getByRole('option', { name: 'Unobtained', exact: true })).toHaveAttribute('aria-disabled', 'true');
 });
+
+test('official medal text is lazy, searchable and keeps the collection IDs', async ({ page }, info) => {
+  const medal = catalogue.medals.find((m: { id: string }) => m.id === pyrite.medals[0]);
+  const paths: string[] = [];
+  await page.addInitScript(({ account, theme }) => {
+    localStorage.setItem('arkpediaAccount', JSON.stringify(account));
+    localStorage.setItem('theme', theme);
+  }, { account: own, theme: info.project.name === 'mobile' ? 'light' : 'dark' });
+  await page.route(url => url.pathname === '/api/site-text' && url.searchParams.get('lang') === 'ja', route => route.fulfill({
+    json: { lang: 'ja', name: '日本語', version: 'test', messages: {} },
+  }));
+  await page.route(/\/official-medal-text-(?:ja|ko|zh-CN)\.json$/, route => {
+    paths.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: { version: 1, lang: 'ja',
+      medals: { [medal.id]: { name: '検証用勲章', requirement: '検証用条件' } },
+      sets: { [pyrite.id]: { name: '検証用セット' } },
+      categories: { [pyrite.type]: { name: '検証用カテゴリー' } },
+    } });
+  });
+  await page.goto('/account?lang=ja');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  expect(paths).toEqual([]);
+  await page.getByRole('button', { name: 'Show medal collection', exact: true }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Medal Doctor · Medals' });
+  const group = dialog.getByRole('article').filter({ hasText: '検証用セット' });
+  await expect(group.getByRole('heading')).toHaveAttribute('lang', 'ja');
+  await expect(group.locator('[data-medal-id]').first()).toHaveAttribute('data-medal-id', medal.id);
+  await expect(group).toContainText('✓ Completed');
+  await dialog.getByRole('combobox', { name: 'Medal category' }).click();
+  const category = dialog.getByRole('option', { name: '検証用カテゴリー' });
+  await expect(category.locator('[lang="ja"]')).toHaveText('検証用カテゴリー');
+  await category.click();
+  await dialog.getByRole('button', { name: 'Full medal list', exact: true }).click();
+  const search = dialog.getByRole('searchbox', { name: 'Search medals' });
+  await search.fill('検証用勲章');
+  const row = dialog.getByRole('article');
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole('heading')).toHaveAttribute('lang', 'ja');
+  await expect(row.locator('small[lang="ja"]')).toHaveText('検証用条件');
+  if (medal.description) await expect(row.locator('p[lang="en"]')).toHaveText(medal.description);
+  await search.fill(medal.name);
+  await expect(row.getByRole('heading', { name: '検証用勲章' })).toBeVisible();
+  expect(paths).toEqual(['/official-medal-text-ja.json']);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
