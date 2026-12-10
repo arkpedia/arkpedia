@@ -1,6 +1,6 @@
 import Image from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
-import { SITE_SEARCH_KIND_LABEL, siteSearchIcon, siteSearchLabel, siteSearchOffSite, type SiteSearchEntry, type SiteSearchKind } from '@/lib/search/siteSearch';
+import { SITE_SEARCH_KIND_LABEL, siteSearchIcon, siteSearchLabel, siteSearchOffSite, siteSearchSub, type SiteSearchEntry, type SiteSearchKind } from '@/lib/search/siteSearch';
 
 const KIND_MONOGRAM: Record<SiteSearchKind, string> = {
   page: 'PG',
@@ -35,8 +35,8 @@ export default function SiteSearchRow({ entry }: { entry: SiteSearchEntry }) {
         ? <Image className="site-search-art" src={art} alt="" width={32} height={32} />
         : <span className="site-search-art site-search-art-blank" aria-hidden="true">{KIND_MONOGRAM[entry.kind]}</span>}
       <span className="site-search-text">
-        <span className="site-search-title">{siteSearchLabel(entry)}</span>
-        {entry.sub && <span className="site-search-sub">{entry.sub}</span>}
+        <span className="site-search-title" lang={entry.official?.lang}>{siteSearchLabel(entry)}</span>
+        {siteSearchSub(entry) && <span className="site-search-sub">{siteSearchSub(entry)}</span>}
       </span>
       <span className="site-search-kind">{SITE_SEARCH_KIND_LABEL[entry.kind]}{siteSearchOffSite(entry) && ' ↗'}</span>
     </>
