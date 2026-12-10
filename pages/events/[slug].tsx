@@ -89,6 +89,7 @@ import { placedEventVideos } from '@/lib/dashboard/readerVideoPlacements';
 import { eventVideoSource } from '@/lib/events/eventVideoSource';
 import type { EventVideo } from '@/lib/events/eventVideos';
 import { RewardTile } from '@/components/events/RewardTile';
+import { RewardName } from '@/components/content/ItemName';
 import { rewardSkin } from '@/lib/events/rewardArtwork';
 import { outfitRewardName } from '@/lib/events/outfitRewardName.mjs';
 import { normalizeRewardSummary, rewardSummary, type RewardSummary } from '@/lib/events/rewardSummary';
@@ -227,6 +228,7 @@ function RewardTotalsRow({ totals }: { totals: RewardTotal[] }) {
  * icon's bottom-right corner, rather than as inline text next to the name. */
 function RewardStorePanelGrid({ items }: { items: ResolvedRewardItem[] }) {
   const text = useSiteText(EVENT_TEXT);
+  const { rewardName, itemName } = useOfficialRecordNames();
   if (items.length === 0) return <p className="hint">{text('rewards.nothing')}</p>;
   return (
     <div className="sidescroll event-rewards-grid">
@@ -234,17 +236,18 @@ function RewardStorePanelGrid({ items }: { items: ResolvedRewardItem[] }) {
         const stock = stockLimit(item.stock);
         const availability = stock !== null ? text('rewards.stock', { count: stock.toLocaleString('en-US') })
           : /unlimited|∞/i.test(item.stock) ? text('rewards.unlimited') : text('rewards.stockUnknown');
-        const priceLabel = item.price !== null ? `${item.price} ${item.currency}` : item.currency ? text('rewards.exchange') : text('rewards.free');
+        const currency = item.currency ? itemName(item.currency) : item.currency;
+        const priceLabel = item.price !== null ? `${item.price} ${currency}` : item.currency ? text('rewards.exchange') : text('rewards.free');
         return <RewardClick key={`${item.name}-${i}`} name={item.name} className="panel event-reward-panel">
           <div className="event-reward-icon-wrap">
             {item.iconPath && (
-              <Image src={item.iconPath} alt={item.name} width={40} height={40} style={{ objectFit: 'contain' }} />
+              <Image src={item.iconPath} alt={rewardName(item.name)} width={40} height={40} style={{ objectFit: 'contain' }} />
             )}
             <span className="event-reward-qty-badge">×{item.quantity}</span>
           </div>
           <div className="event-reward-panel-text">
-            <span className="event-reward-panel-name">{item.name}</span>
-            <span className="event-reward-panel-meta" title={item.currency ? `${item.price !== null ? priceLabel : item.currency} · ${availability}` : undefined}>
+            <span className="event-reward-panel-name"><RewardName name={item.name} /></span>
+            <span className="event-reward-panel-meta" title={item.currency ? `${item.price !== null ? priceLabel : currency} · ${availability}` : undefined}>
               <span>{priceLabel}</span>
               {item.currency && <span className="event-reward-panel-stock">{availability}</span>}
             </span>

@@ -16,8 +16,12 @@ import type { FarmingIncoming, FarmingMethod } from '@/lib/planner/farmingMethod
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import type { PlannerKey } from '@/lib/planner/phrase';
 import { usePlannerText } from './usePlannerText';
+import ItemName from '@/components/content/ItemName';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 type PlannerT = ReturnType<typeof usePlannerText>['t'];
+/** A material's name as the reader's client prints it (useOfficialRecordNames().itemName). */
+type ItemNameOf = (name: string) => string;
 
 /** A material's source on its card, and what a recipe row says of one with no other tag. */
 const SOURCE_TAG: Record<SourceKind, PlannerKey> = {
@@ -58,7 +62,7 @@ const SOURCE_NOTE: Record<SourceKind, PlannerKey> = {
  * same fact said twice, in a chip, in the space where a stage code would have
  * told the reader where to go.
  */
-function sourceTags(name: string, short: number, lookup: (name: string) => Source, t: PlannerT): { text: string }[] {
+function sourceTags(name: string, short: number, lookup: (name: string) => Source, t: PlannerT, itemName: ItemNameOf): { text: string }[] {
   const source = lookup(name);
   if (source.kind === 'farm') return source.stages.slice(0, 3).map((code) => ({ text: code }));
   if (source.buy) {
@@ -67,8 +71,8 @@ function sourceTags(name: string, short: number, lookup: (name: string) => Sourc
          about the shop, and "180 Purchase Certificates" is the thing you have
          to go and get. */
       text: source.buy.price && short > 0
-        ? t('source.buyTotal', { count: (source.buy.price * short).toLocaleString(), currency: source.buy.currency })
-        : t('source.buyCurrency', { currency: source.buy.currency }),
+        ? t('source.buyTotal', { count: (source.buy.price * short).toLocaleString(), currency: itemName(source.buy.currency) })
+        : t('source.buyCurrency', { currency: itemName(source.buy.currency) }),
     }];
   }
   if (source.kind === 'workshop' || source.kind === 'factory') return [];
@@ -77,8 +81,8 @@ function sourceTags(name: string, short: number, lookup: (name: string) => Sourc
 
 /** The same, for a row that has no other place to say where a material comes
  *  from -- so it never comes back empty. */
-function whereChips(name: string, short: number, lookup: (name: string) => Source, t: PlannerT): { text: string }[] {
-  const tags = sourceTags(name, short, lookup, t);
+function whereChips(name: string, short: number, lookup: (name: string) => Source, t: PlannerT, itemName: ItemNameOf): { text: string }[] {
+  const tags = sourceTags(name, short, lookup, t, itemName);
   return tags.length ? tags : [{ text: t(SOURCE_TAG[lookup(name).kind]) }];
 }
 
@@ -95,12 +99,13 @@ function whereChips(name: string, short: number, lookup: (name: string) => Sourc
  *  (DepotGrid), so a count can be corrected where it is read rather than in the depot below. */
 function HaveStepper({ name, have, onChange }: { name: string; have: number; onChange: (name: string, next: number) => void }) {
   const { t } = usePlannerText();
+  const shown = useOfficialRecordNames().itemName(name);
   return (
     <span className="depot-stepper recipe-stepper">
-      <button type="button" aria-label={t('recipe.fewer', { name })} disabled={have <= 0} onClick={() => onChange(name, have - 1)}>&minus;</button>
-      <input type="number" min={0} inputMode="numeric" value={have || ''} placeholder="0" aria-label={t('recipe.have', { name })}
+      <button type="button" aria-label={t('recipe.fewer', { name: shown })} disabled={have <= 0} onClick={() => onChange(name, have - 1)}>&minus;</button>
+      <input type="number" min={0} inputMode="numeric" value={have || ''} placeholder="0" aria-label={t('recipe.have', { name: shown })}
         onChange={(event) => onChange(name, Math.max(0, Math.floor(Number(event.target.value) || 0)))} />
-      <button type="button" aria-label={t('recipe.more', { name })} onClick={() => onChange(name, have + 1)}>+</button>
+      <button type="button" aria-label={t('recipe.more', { name: shown })} onClick={() => onChange(name, have + 1)}>+</button>
     </span>
   );
 }
@@ -129,6 +134,7 @@ function RecipeTree({
   const [openIngredient, setOpenIngredient] = useState<string | null>(null);
   const { formulaFor, isDeclarable, sourceFor } = usePlannerContent();
   const { t } = usePlannerText();
+  const { itemName } = useOfficialRecordNames();
   const recipe = formulaFor(name);
   if (!recipe) return null;
 
@@ -190,13 +196,13 @@ function RecipeTree({
                       aria-expanded={open}
                       onClick={() => setOpenIngredient(open ? null : r.name)}
                     >
-                      {r.name}
+                      <ItemName name={r.name} />
                     </button>
-                  ) : r.name}
+                  ) : <ItemName name={r.name} />}
                   <span className="per">{t('recipe.each', { count: r.per })}</span>
                 </span>
                 <span className="where">
-                  {whereChips(r.name, r.short, sourceFor, t).map((tag) => <em key={tag.text}>{tag.text}</em>)}
+                  {whereChips(r.name, r.short, sourceFor, t, itemName).map((tag) => <em key={tag.text}>{tag.text}</em>)}
                 </span>
                 <span className="have"><HaveStepper name={r.name} have={r.have} onChange={onDepotChange} /> <span>/ {r.need}</span></span>
                 {r.short > 0
@@ -237,7 +243,7 @@ function RecipeTree({
         <span className="recipe-foot-acts">
           {offerable.slice(0, 2).map((r) => (
             <button key={r.name} type="button" className="ghost btn-sm" onClick={() => onCraftingToggle(r.name)}>
-              {t('recipe.craftToo', { name: r.name })}
+              {t('recipe.craftToo', { name: itemName(r.name) })}
             </button>
           ))}
           {onClose && (
@@ -273,6 +279,8 @@ function NeedCard({
 }) {
   const { formulaFor, isDeclarable, sourceFor, unitSanity } = usePlannerContent();
   const { t } = usePlannerText();
+  const { itemName } = useOfficialRecordNames();
+  const shown = itemName(row.name);
   const recipe = formulaFor(row.name);
   const sanityEach = unitSanity(row.name);
   const declared = crafting.has(row.name);
@@ -293,7 +301,7 @@ function NeedCard({
     <>
       <MaterialIcon name={row.name} size={34} />
       <span className="need-card-who">
-        <b>{row.name}</b>
+        <b><ItemName name={row.name} /></b>
         <i>{t(SOURCE_TAG[source.kind])}</i>
       </span>
       <span className="need-card-count">
@@ -313,7 +321,7 @@ function NeedCard({
     <div className={`need-card${open ? ' open' : ''}${row.short === 0 ? ' met' : ''}`}>
       {/* The whole head opens the recipe, not just the name. */}
       {recipe
-        ? <button type="button" className="btn-bare need-card-top need-card-open" aria-expanded={open} aria-label={t(open ? 'need.hideRecipe' : 'need.showRecipe', { name: row.name })} onClick={onOpen}>{head}</button>
+        ? <button type="button" className="btn-bare need-card-top need-card-open" aria-expanded={open} aria-label={t(open ? 'need.hideRecipe' : 'need.showRecipe', { name: shown })} onClick={onOpen}>{head}</button>
         : <div className="need-card-top">{head}</div>}
 
       <div className="need-card-bar">
@@ -331,16 +339,16 @@ function NeedCard({
               {row.readyBy && <> <b>{t('farming.by', { date: row.readyBy })}</b></>}
             </li>
           )}
-          {bought && <li className="is-craft">{t('need.buying', { count: (row.fromBuying ?? 0).toLocaleString(), currency: storePrice?.currency ?? t('need.certificate') })}</li>}
+          {bought && <li className="is-craft">{t('need.buying', { count: (row.fromBuying ?? 0).toLocaleString(), currency: storePrice ? itemName(storePrice.currency) : t('need.certificate') })}</li>}
           {crafted && <li className="is-craft">{t('need.crafting', { count: row.fromCrafting.toLocaleString() })}</li>}
           {(crafts.length > 0 || buys.length > 0) && row.direct > 0 && <li>{withSlots(t('need.forUpgrades', { count: slot('count') }), { count: <b>{row.direct.toLocaleString()}</b> })}</li>}
-          {crafts.map(([product, count]) => <li key={product} className="is-craft">{withSlots(t('need.forCrafting', { count: slot('count'), product }), { count: <b>{count.toLocaleString()}</b> })}</li>)}
-          {buys.map(([product, count]) => <li key={product} className="is-craft">{withSlots(t('need.forBuying', { count: slot('count'), product }), { count: <b>{count.toLocaleString()}</b> })}</li>)}
+          {crafts.map(([product, count]) => <li key={product} className="is-craft">{withSlots(t('need.forCrafting', { count: slot('count'), product: itemName(product) }), { count: <b>{count.toLocaleString()}</b> })}</li>)}
+          {buys.map(([product, count]) => <li key={product} className="is-craft">{withSlots(t('need.forBuying', { count: slot('count'), product: itemName(product) }), { count: <b>{count.toLocaleString()}</b> })}</li>)}
         </ul>
       )}
 
       <div className="need-card-tags">
-        {sourceTags(row.name, row.short, sourceFor, t).map((tag) => <em key={tag.text}>{tag.text}</em>)}
+        {sourceTags(row.name, row.short, sourceFor, t, itemName).map((tag) => <em key={tag.text}>{tag.text}</em>)}
         {row.short > 0 && sanityEach && (
           /* An estimate, and said so in the title as well as the tilde. */
           <em className="need-card-sanity" title={t(sanityEach.via === 'farm' ? 'need.sanityFarm' : sanityEach.via === 'convert' ? 'need.sanityConvert' : 'need.sanityCraft', { sanity: sanityEach.sanity.toLocaleString(), stage: sanityEach.stage ?? '' })}>
@@ -354,10 +362,10 @@ function NeedCard({
           <label
             className="check need-card-craft"
             title={declared
-              ? t('need.craftOn', { name: row.name })
-              : t('need.craftOff', { name: row.name, recipe: recipe.costs.filter((c) => c.name !== 'LMD').map((c) => t('need.recipePart', { count: c.count, name: c.name })).join(' + ') })}
+              ? t('need.craftOn', { name: shown })
+              : t('need.craftOff', { name: shown, recipe: recipe.costs.filter((c) => c.name !== 'LMD').map((c) => t('need.recipePart', { count: c.count, name: itemName(c.name) })).join(' + ') })}
           >
-            <input type="checkbox" checked={declared} aria-label={t('need.craftLabel', { name: row.name })} onChange={() => onCraftingToggle(row.name)} />
+            <input type="checkbox" checked={declared} aria-label={t('need.craftLabel', { name: shown })} onChange={() => onCraftingToggle(row.name)} />
             {t('need.craft')}
           </label>
         ) : null}
@@ -366,10 +374,10 @@ function NeedCard({
           <label
             className="check need-card-craft"
             title={bought
-              ? t('need.buyOn', { name: row.name })
-              : t('need.buyOff', { name: row.name, price: storePrice.price, currency: storePrice.currency })}
+              ? t('need.buyOn', { name: shown })
+              : t('need.buyOff', { name: shown, price: storePrice.price, currency: itemName(storePrice.currency) })}
           >
-            <input type="checkbox" checked={buying.has(row.name)} aria-label={t('need.buyLabel', { name: row.name })} onChange={() => onBuyingToggle(row.name)} />
+            <input type="checkbox" checked={buying.has(row.name)} aria-label={t('need.buyLabel', { name: shown })} onChange={() => onBuyingToggle(row.name)} />
             {t('need.buy')}
           </label>
         )}
@@ -408,7 +416,7 @@ function CurrencyCard({
       <div className="need-card-top">
         <MaterialIcon name={kind === 'LMD' ? 'LMD' : 'Drill Battle Record'} size={34} />
         <span className="need-card-who">
-          <b>{kind}</b>
+          <b>{kind === 'LMD' ? <ItemName name="LMD" /> : kind}</b>
           <i>{t(kind === 'LMD' ? 'need.currency' : 'need.battleRecords')}</i>
         </span>
         <span className="need-card-count">
@@ -657,7 +665,7 @@ export function ShortfallList({
             {sanity.uncounted.length > 0 && (
               <span className="planner-sanity-uncounted">
                 <span>{t('farming.sanityUncounted')}</span>
-                {sanity.uncounted.map((name) => <em key={name}>{name}</em>)}
+                {sanity.uncounted.map((name) => <em key={name}><ItemName name={name} /></em>)}
               </span>
             )}
           </div>
@@ -688,6 +696,7 @@ export function OperatorBill({
      the module-level sourceFor, which answered from the deploy's bundled tables. */
   const { sourceFor } = usePlannerContent();
   const { t } = usePlannerText();
+  const { itemName } = useOfficialRecordNames();
   const rows = useMemo(() => {
     const out: { name: string; need: number; short: number }[] = [];
     for (const item of bill) {
@@ -740,9 +749,9 @@ export function OperatorBill({
           <div key={r.name} className="short-row">
             <div className="short-row-main">
               <MaterialIcon name={r.name} size={30} />
-              <span className="name">{r.name}</span>
+              <span className="name"><ItemName name={r.name} /></span>
               <span className="where">
-                {whereChips(r.name, r.short, sourceFor, t).map((tag) => <em key={tag.text}>{tag.text}</em>)}
+                {whereChips(r.name, r.short, sourceFor, t, itemName).map((tag) => <em key={tag.text}>{tag.text}</em>)}
               </span>
               <span className="have">
                 <b>{(r.need - r.short).toLocaleString()}</b><span> / {r.need.toLocaleString()}</span>
