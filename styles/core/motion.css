@@ -780,6 +780,36 @@
   @keyframes panel-in { from { opacity: 0; } }
 }
 
+/* --- Games hub: each card's drawing plays a beat of its game -------------------------------
+   components/minigames/GamePreview.tsx. Under the pointer or on keyboard focus: the clues
+   are read one by one, the clip plays on, the five colours fan out, the enemies' path
+   lights up from the red box to the blue, the tags are dealt. The card itself still lifts
+   (.lift); only the drawing inside it moves. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-game-preview] [data-frame] { transform-box: fill-box; transform-origin: center; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-game-preview] [data-redaction] { transform-origin: left center; transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.36s ease; }
+  [data-game-preview="operator"] li:nth-child(2) [data-redaction] { transition-delay: 0.12s; }
+  [data-game-preview="operator"] li:nth-child(3) [data-redaction] { transition-delay: 0.24s; }
+  [data-game-preview] [data-playhead] { transition: transform 1.4s linear; }
+  [data-game-preview="palette"] > span { transition: translate 0.42s cubic-bezier(0.16, 1, 0.3, 1), scale 0.42s cubic-bezier(0.16, 1, 0.3, 1); transition-delay: calc(var(--i) * 35ms); }
+  [data-game-preview="recruitment"] > span { transition: translate 0.34s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, color 0.2s ease; transition-delay: calc(var(--i, 3) * 60ms); }
+  @media (hover: hover) {
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-frame] { transform: scale(0.9); }
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-redaction] { transform: scaleX(0.4); background-color: var(--teal); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] [data-playhead] { transform: scaleX(1); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] > div:first-child > span { animation: hub-wave 0.5s ease-in-out infinite alternate; animation-delay: calc(var(--bar) * -0.5s); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="palette"] > span { translate: calc((var(--i) - 2) * 7px) calc((var(--i) - 2) * (var(--i) - 2) * -2px); scale: 1 1.08; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="stage"] [data-step]:not([data-tile="r"], [data-tile="b"]) { animation: hub-path 1.6s ease-out infinite; animation-delay: calc(var(--step) * 90ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span { translate: 0 -4px; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span:last-child { border-color: var(--teal); color: var(--teal); }
+  }
+  @keyframes hub-wave { from { scale: 1 0.55; } }
+  @keyframes hub-path {
+    0%, 100% { background-color: color-mix(in srgb, var(--danger) 14%, var(--line-soft)); }
+    20% { background-color: var(--danger); }
+  }
+}
+
 /* --- Not found: the brackets close in on the number ------------------------------------
    /404 and /500 (components/errors/ErrorScreen.tsx) frame their status in the Operator
    Guesser's corner brackets; on arrival they close in from a little wider, once. */
