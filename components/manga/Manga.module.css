@@ -16,6 +16,9 @@
   flex: 0 1 220px;
   min-width: 170px;
 }
+/* The select fills the slot it holds open for its widest arc, rather than sitting at its
+   own value's width inside it: the Reset that appears beside it was 36px off, not 10. */
+.arcSelectControl { width: 100%; }
 
 .count {
   margin: 0 0 0 auto;

@@ -95,6 +95,7 @@ export default function MangaPage({ manga }: Props) {
             </div>
             <div className={styles.arcSelect}>
               <StyledSelect
+                className={styles.arcSelectControl}
                 label={t('manga.arcLabel')}
                 value={arc}
                 onChange={setArc}

@@ -332,3 +332,13 @@ button.farming-stage-chip[aria-expanded="true"] {
   color: var(--amber);
   font-weight: 700;
 }
+
+/* Three tiles across a phone leave each chip ~80px: "Event Store" broke over two lines
+   and "Semi-Synthetic Solvent" over three, which pushed its codes below the row's.
+   A little less side padding and a step down in the name keep both to their lines.
+   Last in the file so it follows the rules it narrows. */
+@media (max-width: 600px) {
+  .farming-tile-open { padding-left: 5px; padding-right: 5px; }
+  .farming-material-name-open { font-size: 12px; }
+  .farming-stage-chip { padding-left: 3px; padding-right: 3px; }
+}

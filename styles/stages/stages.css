@@ -722,6 +722,12 @@
 }
 .stage-mode-search { flex: 1 1 auto; }
 .stage-mode-searchrow .stage-count { white-space: nowrap; }
+/* On a phone the count took a fifth of the row, and the field's own words ("Search an
+   event, chapter or stage code") were cut off after "ch". The count goes under it. */
+@media (max-width: 520px) {
+  .stage-mode-searchrow { flex-wrap: wrap; row-gap: 6px; }
+  .stage-mode-search { flex-basis: 100%; }
+}
 
 .stage-mode-grid {
   display: grid;
