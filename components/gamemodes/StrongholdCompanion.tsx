@@ -2896,7 +2896,9 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                   one and picking it here is recording a fact, not a plan. */}
               <h3 className="gm-co-substep">
                 {tr('setup.boss')}
-                <em className={boss ? 'set' : undefined}>{boss ?? tr('setup.none')}</em>
+                <em className={boss ? 'set' : undefined} lang={bossNow ? names.boss(bossNow).lang : undefined}>
+                  {bossNow ? names.boss(bossNow).text : boss ?? tr('setup.none')}
+                </em>
               </h3>
               {/* Faces only. Boss names run to "'Samivilinn,' the Resolution of the Very
                   North", and in a window people keep deliberately narrow that wrapped
@@ -2912,8 +2914,8 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
                       type="button"
                       className={`gm-co-boss${on ? ' on' : ''}`}
                       aria-pressed={on}
-                      aria-label={tr('setup.bossLabel', { boss: names.boss(b.name), hp: hpShort(b.hp.standard) })}
-                      title={tr('setup.bossTitle', { boss: names.boss(b.name), hp: hpShort(b.hp.standard) })}
+                      aria-label={tr('setup.bossLabel', { boss: names.boss(b).text, hp: hpShort(b.hp.standard) })}
+                      title={tr('setup.bossTitle', { boss: names.boss(b).text, hp: hpShort(b.hp.standard) })}
                       onClick={() => withShift(() => setBoss(on ? null : b.name))}
                     >
                       <Badge name={b.name} icon={b.icon} />
@@ -3469,14 +3471,14 @@ export default function StrongholdCompanion({ data, picker, standalone }: Props)
               to beat. Only once it has been recorded, so a run that skipped setup is
               not told about a boss it never named. */}
           {bossNow && (
-            <div className="gm-co-threat on gm-co-bosstile" title={tr('boss.title', { boss: names.boss(bossNow.name), hp: hpShort(bossNow.hp.standard) })}>
+            <div className="gm-co-threat on gm-co-bosstile" title={tr('boss.title', { boss: names.boss(bossNow).text, hp: hpShort(bossNow.hp.standard) })}>
               {/* The face alone. The pools beside it are turning a name over into a
                   need, and a fourth tile printing a number held still next to that was
                   the only thing in the row asking to be read rather than recognised.
                   Name and HP are on the tooltip, and said once for a screen reader. */}
               <Badge name={bossNow.name} icon={bossNow.icon} />
               <span className="visually-hidden">
-                {tr('boss.label', { boss: names.boss(bossNow.name), hp: hpShort(bossNow.hp.standard) })}
+                {tr('boss.label', { boss: names.boss(bossNow).text, hp: hpShort(bossNow.hp.standard) })}
               </span>
             </div>
           )}
