@@ -40,6 +40,16 @@ type Query = Record<string, string | string[] | undefined>;
  * still asked for on its page, and a key leaves this list once the router's query shows it
  * (checked at every write and when each write lands).
  */
+/**
+ * The address's value a page takes once the router is ready, or null to keep what it has. A
+ * key the reader set before then keeps the reader's value: on a slow load the field took their
+ * typing, then the old address's query (from before a reload) was put back over it, while the
+ * typed one still went into the address (music-audio-truth.spec.ts on CI, 2026-12-10).
+ */
+export function hydratedValue(raw: unknown, setBeforeReady: boolean): string | null {
+  return !setBeforeReady && typeof raw === 'string' && raw !== '' ? raw : null;
+}
+
 const asked = new Map<string, Map<string, string>>();
 
 /** `query` with every pending write applied, and the writes it already shows dropped from
@@ -77,6 +87,7 @@ export function useQueryState(key: string, defaultValue = '', scopeOf = pathOf):
   const router = useRouter();
   const [value, setValue] = useState(defaultValue);
   const appliedRef = useRef(false);
+  const setRef = useRef(false);
   const writeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The router identity changes on every route event; the write callback
   // reads it through a ref so the debounce timer always sees current state.
@@ -86,8 +97,8 @@ export function useQueryState(key: string, defaultValue = '', scopeOf = pathOf):
   useEffect(() => {
     if (!router.isReady || appliedRef.current) return;
     appliedRef.current = true;
-    const raw = router.query[key];
-    if (typeof raw === 'string' && raw !== '') setValue(raw);
+    const raw = hydratedValue(router.query[key], setRef.current);
+    if (raw !== null) setValue(raw);
   }, [router.isReady, router.query, key]);
 
   useEffect(() => () => {
@@ -130,6 +141,7 @@ export function useQueryState(key: string, defaultValue = '', scopeOf = pathOf):
   }, [router.events, key, defaultValue]);
 
   const set = useCallback((v: string) => {
+    setRef.current = true;
     setValue(v);
     if (writeTimerRef.current) clearTimeout(writeTimerRef.current);
     const page = pathOf(routerRef.current.asPath);
@@ -172,6 +184,7 @@ export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, st
   const valueRef = useRef(value);
   valueRef.current = value;
   const appliedRef = useRef(false);
+  const setKeys = useRef(new Set<string>());
   const writeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const routerRef = useRef(router);
   routerRef.current = router;
@@ -179,13 +192,13 @@ export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, st
   useEffect(() => {
     if (!router.isReady || appliedRef.current) return;
     appliedRef.current = true;
-    const read: Record<K, string> = { ...defaults };
+    const read: Record<K, string> = { ...valueRef.current };
     let changed = false;
     for (const key of Object.keys(defaults) as K[]) {
-      const raw = router.query[key];
-      if (typeof raw === 'string' && raw !== '') { read[key] = raw; changed = true; }
+      const raw = hydratedValue(router.query[key], setKeys.current.has(key));
+      if (raw !== null) { read[key] = raw; changed = true; }
     }
-    if (changed) setValue(read);
+    if (changed) { valueRef.current = read; setValue(read); }
   }, [router.isReady, router.query, defaults]);
 
   useEffect(() => () => {
@@ -228,6 +241,7 @@ export function useQueryRecord<K extends string>(defaults: Readonly<Record<K, st
   }, [router.events, defaults]);
 
   const set = useCallback((patch: Partial<Record<K, string>>) => {
+    for (const key of Object.keys(patch)) setKeys.current.add(key);
     const next = { ...valueRef.current, ...patch };
     valueRef.current = next;
     setValue(next);
