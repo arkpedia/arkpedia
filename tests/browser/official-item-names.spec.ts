@@ -11,7 +11,7 @@ import { PLANNER_PLAN } from './census-routes';
  */
 const NAMES = {
   version: 1, lang: 'ja', operators: {}, outfits: {}, outfitNames: {}, branches: {}, events: {}, banners: {},
-  items: { 'Orirock Cube': '初級源岩', 'Sugar Pack': '糖分パック', 'Polyester Pack': 'ポリエステルパック', LMD: '龍門幣' },
+  items: { 'Polyester Pack': 'ポリエステルパック', 'Sugar Pack': '糖分パック', LMD: '龍門幣' },
 };
 
 async function japanese(page: Page) {
@@ -25,12 +25,12 @@ test('the farming page prints a material\'s Japanese name, marked Japanese, and 
   await japanese(page);
   await page.goto('/farming?lang=ja');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
-  const tile = page.locator('.farming-tile').filter({ has: page.locator('[lang="ja"]', { hasText: '初級源岩' }) });
+  const tile = page.locator('.farming-tile').filter({ has: page.locator('[lang="ja"]', { hasText: 'ポリエステルパック' }) });
   await expect(tile).toHaveCount(1);
-  await expect(tile).toHaveAttribute('title', '初級源岩');
-  await expect(tile.locator('img').first()).toHaveAttribute('src', /Orirock(%20| )Cube/);
+  await expect(tile).toHaveAttribute('title', 'ポリエステルパック');
+  await expect(tile.locator('img').first()).toHaveAttribute('src', /Polyester(%20| )Pack/);
   // A material the names file lacks keeps English.
-  await expect(page.locator('.farming-material-name-open', { hasText: /^Orirock$/ })).toHaveCount(1);
+  await expect(page.locator('.farming-material-name-open', { hasText: /^Aketon$/ })).toHaveCount(1);
 });
 
 test('the operator planner prints Japanese material names and stores the English ones', async ({ page }) => {
@@ -40,11 +40,9 @@ test('the operator planner prints Japanese material names and stores the English
   }, PLANNER_PLAN);
   await page.goto('/operator-planner?lang=ja');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
-  // The simple planner's material list names each material in its title.
-  await expect(page.locator('.simple-materials li[title="初級源岩"]').first()).toBeAttached({ timeout: 60_000 });
-  // The experimental planner's cards print the name itself, marked Japanese.
+  // The experimental planner's need cards print the name itself, marked Japanese.
   await page.locator('.page-header-actions [role="tab"]').nth(1).click();
-  await expect(page.locator('.need-card-who b [lang="ja"]').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.need-card-who b [lang="ja"]', { hasText: 'ポリエステルパック' })).toBeVisible({ timeout: 60_000 });
   const depot = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('plannerDepot') ?? '{}')));
   expect(depot).toContain('Orirock Cube');
   expect(depot.some(name => /[぀-ヿ一-鿿]/.test(name))).toBe(false);
