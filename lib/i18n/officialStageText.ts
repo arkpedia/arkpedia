@@ -42,6 +42,9 @@ export interface OfficialStageTextSlice {
   storylines: Record<string, string>;
   tiles: Record<string, OfficialNamedText>;
   devices: Record<string, OfficialNamedText>;
+  /** The content ids that have a descriptions file, so a stage of any other content (Integrated
+   *  Strategies, Contingency Contract, Reclamation) asks for none. Written by the builder. */
+  described?: string[];
 }
 
 /** One content's stage descriptions in one language, by slug. */
@@ -121,7 +124,8 @@ export function stageDescriptionFiles(source: OfficialStageTextSource | null, la
 type Fetcher = (input: string, init?: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
 const isSlice = (value: unknown, lang: OfficialNameLanguage): value is OfficialStageTextSlice =>
-  plain(value) && value.version === 1 && value.lang === lang && plain(value.contents) && plain(value.storylines) && plain(value.tiles) && plain(value.devices);
+  plain(value) && value.version === 1 && value.lang === lang && plain(value.contents) && plain(value.storylines) && plain(value.tiles) && plain(value.devices)
+  && (value.described === undefined || (Array.isArray(value.described) && value.described.every(id => typeof id === 'string')));
 const isDescriptions = (value: unknown, lang: OfficialNameLanguage): value is StageDescriptionsFile =>
   plain(value) && value.version === 1 && value.lang === lang && plain(value.descriptions);
 

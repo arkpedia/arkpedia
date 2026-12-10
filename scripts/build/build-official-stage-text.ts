@@ -23,10 +23,11 @@ const stages = text ? fs.readdirSync(stagesDir).filter(file => file.endsWith('.j
 // Rewritten whole, so a content the text no longer covers leaves no stale file behind.
 fs.rmSync(path.join(root, 'public/stage-text'), { recursive: true, force: true });
 for (const lang of STAGE_TEXT_LANGUAGES) {
-  const slice = officialStageTextSlice(text, lang);
+  const files = stageDescriptionFiles(text, lang, stages);
+  // Which contents have a descriptions file, so a stage page asks only for one that exists.
+  const slice = { ...officialStageTextSlice(text, lang), described: [...files.keys()].sort() };
   const destination = path.join(root, 'public', officialStageTextPath(lang));
   fs.writeFileSync(destination, `${JSON.stringify(slice)}\n`);
-  const files = stageDescriptionFiles(text, lang, stages);
   let described = 0;
   for (const [contentId, file] of files) {
     const at = path.join(root, 'public', decodeURIComponent(stageDescriptionsPath(lang, contentId)));

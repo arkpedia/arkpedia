@@ -18,6 +18,7 @@ const TEXT = {
   storylines: { act_0: '覚醒' },
   tiles: { tile_wall: { name: '高台', description: '遠距離ユニットが配置可能なマス、通過不可' } },
   devices: { trap_002_emp: { name: 'EMP発生装置', description: null } },
+  described: ['main_1'],
 };
 const DESCRIPTIONS = {
   version: 1, lang: 'ja',
@@ -26,6 +27,9 @@ const DESCRIPTIONS = {
 
 async function official(page: Page) {
   const fetched: string[] = [];
+  await page.route(url => url.pathname === '/api/site-text' && url.searchParams.get('lang') === 'ja', route => route.fulfill({
+    json: { lang: 'ja', name: '日本語', version: 'test', messages: {} },
+  }));
   await page.route(url => /\/(?:official-names-ja(?:-records)?|official-stage-text-[\w-]+)\.json$|\/stage-text\//.test(url.pathname), route => {
     const file = new URL(route.request().url()).pathname;
     fetched.push(file.replace(/^.*\/public/, ''));
@@ -53,7 +57,12 @@ test('a Japanese reader reads a stage\'s page in the game\'s own Japanese', asyn
   const row = page.locator('.stage-row.selected .stage-row-name');
   await expect(row).toHaveText('暴君');
   await expect(row).toHaveAttribute('lang', 'ja');
-  await expect(page.locator('.stage-rail-filter .stage-pick-name', { hasText: '暗黒時代・下' }).first()).toBeVisible();
+  const chapterFilter = page.locator('.stage-rail-filter button').filter({ hasText: '暗黒時代・下' });
+  await expect(chapterFilter).toBeVisible();
+  // Its open list heads the act with the client's act title.
+  await chapterFilter.click();
+  await expect(page.getByRole('listbox').getByText('Main Story -- 覚醒', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
   // The legend over the map: the tile and the device in the client's words.
   const legend = page.locator('.stage-legend-overlay');
   await expect(legend.locator('.stage-legend [lang="ja"]', { hasText: '高台' })).toHaveCount(1);
@@ -82,6 +91,15 @@ test('the chapter page and the Score scene name the chapter and the act in Japan
   await expect(act).toHaveCount(1);
   await expect(act).toHaveAttribute('lang', 'ja');
   await expect(page.locator('.score-node-name', { hasText: '暗黒時代・下' }).first()).toBeVisible();
+});
+
+test('a stage whose chapter has no descriptions file asks for none', async ({ page }) => {
+  const fetched = await official(page);
+  await page.goto('/stages/browse?s=0-1&lang=ja');
+  await expect(page.locator('.stage-row.selected')).toBeVisible();
+  await expect.poll(() => fetched.includes('/official-stage-text-ja.json')).toBe(true);
+  await page.waitForLoadState('networkidle');
+  expect(fetched.filter(file => file.startsWith('/stage-text/'))).toEqual([]);
 });
 
 test('an English reader fetches no stage text and reads English', async ({ page }) => {

@@ -281,7 +281,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
      (lib/i18n/officialStageText.ts). Display only: the legend, the groups and their order keep
      the English names. */
   const official = useOfficialStageText();
-  const officialDescription = useStageDescription(stage.slug, stage.content?.id);
+  const officialDescription = useStageDescription(stage.slug, stage.content?.id, official);
   const playback = useMemo(() => {
     const speedByEnemy: Record<string, number> = {};
     for (const d of Object.values(enemyDetails)) {

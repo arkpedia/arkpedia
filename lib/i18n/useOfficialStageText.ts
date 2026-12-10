@@ -19,6 +19,9 @@ export interface OfficialStageText {
   tile: (key: string | null | undefined) => OfficialNamedText | null;
   /** A device's or supplied operator's name and description by its key. */
   device: (key: string | null | undefined) => OfficialNamedText | null;
+  /** Whether a content's stages have a descriptions file: false where the names file says not,
+   *  null while it has not arrived or predates the list (then the file is asked for). */
+  described: (contentId: string | null | undefined) => boolean | null;
 }
 
 /* One download per file for the whole visit. */
@@ -55,18 +58,21 @@ export function useOfficialStageText(): OfficialStageText {
     storyline: groupId => own(slice?.storylines, groupId),
     tile: key => own(slice?.tiles, key),
     device: key => own(slice?.devices, key),
+    described: contentId => (!contentId ? false : slice?.described ? slice.described.includes(contentId) : null),
   }), [slice, lang, ready]);
 }
 
 /**
  * One stage's description in the reader's language, from its content's file, or null to keep
- * the English. Only the file of the stage on screen is fetched.
+ * the English. Only the file of the stage on screen is fetched, once the names file
+ * (`stageText`, the caller's useOfficialStageText) has said that content has one.
  */
-export function useStageDescription(slug: string, contentId: string | null | undefined): { lang: string; text: string } | null {
+export function useStageDescription(slug: string, contentId: string | null | undefined, stageText: OfficialStageText): { lang: string; text: string } | null {
   const { lang } = useContext(SiteTextContext);
   const contentUrl = useContentUrl();
   const official = officialNameLanguage(lang);
-  const url = official && contentId ? contentUrl(stageDescriptionsPath(official, contentId)) : null;
+  const wanted = stageText.ready && stageText.described(contentId) !== false;
+  const url = official && contentId && wanted ? contentUrl(stageDescriptionsPath(official, contentId)) : null;
   const [loaded, setLoaded] = useState<{ url: string; file: StageDescriptionsFile | null } | null>(null);
   useEffect(() => {
     if (!official || !url || !contentId) return;

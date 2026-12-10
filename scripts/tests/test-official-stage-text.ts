@@ -75,7 +75,7 @@ test('the files are read from the content release, as the other generated record
   // Every file the builder writes is one export.mjs publishes.
   const exporter = fs.readFileSync('scripts/content/export.mjs', 'utf8');
   assert.match(exporter, /build-official-stage-text\.ts/);
-  assert.match(exporter, /record-text\|stage-text\)/);
+  assert.match(exporter, /[|(]stage-text[|)][^\n]*\\\/\.\+\\\.json\$/);
   assert.match(exporter, /official-stage-text-\(\?:ja\|ko\|zh-CN\)/);
 });
 
@@ -96,7 +96,8 @@ test('the builder writes the names files and the descriptions, empty while the d
     fs.writeFileSync(path.join(root, 'data/stages/1-7.json'), JSON.stringify({ slug: '1-7', content: { id: 'main_1' } }));
     fs.writeFileSync(path.join(root, 'data/stages/1-8.json'), JSON.stringify({ slug: '1-8', content: { id: 'main_1' } }));
     run();
-    for (const lang of STAGE_TEXT_LANGUAGES) assert.deepEqual(read(`official-stage-text-${lang}.json`), officialStageTextSlice(SOURCE, lang));
+    // Each names file lists the contents that have a descriptions file, for the page to skip the rest.
+    for (const lang of STAGE_TEXT_LANGUAGES) assert.deepEqual(read(`official-stage-text-${lang}.json`), { ...officialStageTextSlice(SOURCE, lang), described: ['main_1'] });
     assert.deepEqual(read('stage-text/ja/main_1.json'), { version: 1, lang: 'ja', descriptions: { '1-7': SOURCE.descriptions['1-7'].ja } });
     assert.deepEqual(Object.keys(read('stage-text/zh-CN/main_1.json').descriptions), ['1-7', '1-8']);
     // Rewritten whole: a content the text no longer covers leaves no file behind.
@@ -120,6 +121,9 @@ test('the browser reads the release\'s file, then the deployment\'s, then keeps 
   // Another language's file, a file of another shape, or nothing: English.
   assert.equal(await loadOfficialStageText(releaseUrl, 'ko', answers({ [releaseUrl]: slice, '/official-stage-text-ko.json': slice })), null);
   assert.equal(await loadOfficialStageText(releaseUrl, 'ja', answers({ [releaseUrl]: { version: 1, lang: 'ja' } })), null);
+  assert.equal(await loadOfficialStageText(releaseUrl, 'ja', answers({ [releaseUrl]: { ...slice, described: 'main_1' } })), null);
+  const listed = { ...slice, described: ['main_1'] };
+  assert.deepEqual(await loadOfficialStageText(releaseUrl, 'ja', answers({ [releaseUrl]: listed })), listed);
   assert.equal(await loadOfficialStageText(releaseUrl, 'ja', async () => { throw new Error('offline'); }), null);
   const file = stageDescriptionFiles(SOURCE, 'ja', STAGES).get('main_1');
   assert.deepEqual(await loadStageDescriptions('/stage-text/ja/main_1.json', 'ja', 'main_1', answers({ '/stage-text/ja/main_1.json': file })), file);
