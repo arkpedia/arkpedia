@@ -52,8 +52,42 @@ export async function checkedWorkersBuild(source, github) {
   return approvePilotRelease({ repository: REPOSITORY, runId: run.id, source, github });
 }
 
-export async function deployWorkersBuild({ source, build, github, provider, sleep }) {
-  const checked = await checkedWorkersBuild(source, github);
+const WAITABLE_CHECK_ERRORS = new Set([
+  'Pilot release refused: Check is not successful and complete',
+  'Workers build release refused: no main Check for this source; retry the Cloudflare build after Check succeeds',
+]);
+
+export async function waitForCheckedWorkersBuild(
+  source,
+  github,
+  { waitMs = 0, pollMs = 15_000, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), now = () => Date.now() } = {},
+) {
+  const deadline = now() + waitMs;
+  let lastError;
+  for (;;) {
+    try {
+      return await checkedWorkersBuild(source, github);
+    } catch (error) {
+      lastError = error;
+      if (!(waitMs > 0) || !WAITABLE_CHECK_ERRORS.has(error?.message) || now() >= deadline) throw error;
+      const main = await github(`repos/${REPOSITORY}/branches/main`).catch(() => null);
+      if (main?.commit?.sha && main.commit.sha !== source) throw error;
+      const runs = await github(`repos/${REPOSITORY}/actions/workflows/check.yml/runs?event=push&branch=main&head_sha=${source}&per_page=1`).catch(() => null);
+      const summary = runs?.workflow_runs?.[0];
+      const run = summary?.id ? await github(`repos/${REPOSITORY}/actions/runs/${summary.id}`).catch(() => summary) : null;
+      if (run?.status === 'completed') {
+        if (run.conclusion === 'success') return checkedWorkersBuild(source, github);
+        throw error;
+      }
+      const delay = Math.min(pollMs, Math.max(0, deadline - now()));
+      if (delay <= 0) throw lastError;
+      await sleep(delay);
+    }
+  }
+}
+
+export async function deployWorkersBuild({ source, build, github, provider, sleep, checkWaitMs = 0, checkPollMs = 15_000 }) {
+  const checked = await waitForCheckedWorkersBuild(source, github, { waitMs: checkWaitMs, pollMs: checkPollMs, ...(sleep ? { sleep } : {}) });
   return publishPilotRelease({ source, checkRun: checked.checkRun, build, provider, sleep,
     approve: async () => {
       const current = await checkedWorkersBuild(source, github);
@@ -61,8 +95,8 @@ export async function deployWorkersBuild({ source, build, github, provider, slee
     } });
 }
 
-export async function stageWorkersBuild({ source, build, github, provider, review = uploadAppReview }) {
-  const { checkRun } = await checkedWorkersBuild(source, github);
+export async function stageWorkersBuild({ source, build, github, provider, review = uploadAppReview, sleep, checkWaitMs = 0, checkPollMs = 15_000 }) {
+  const { checkRun } = await waitForCheckedWorkersBuild(source, github, { waitMs: checkWaitMs, pollMs: checkPollMs, ...(sleep ? { sleep } : {}) });
   const previous = provider.observe();
   await provider.health(previous);
   const reviewOrigin = await review(source);
@@ -82,7 +116,7 @@ async function main() {
   const build = readPilotBuild(source, codeFingerprint(source));
   execFileSync(process.execPath, ['scripts/deploy/check-public-assets-ready.mjs'], { stdio: 'inherit' });
   const release = process.env.ARKPEDIA_APP_RELEASE_MODE === 'staged' ? stageWorkersBuild : deployWorkersBuild;
-  const result = await release({ source, build, github: githubReader(), provider: createPilotProvider() });
+  const result = await release({ source, build, github: githubReader(), provider: createPilotProvider(), checkWaitMs: 12 * 60_000, checkPollMs: 15_000 });
   mkdirSync('.cache', { recursive: true });
   writeFileSync('.cache/workers-build-release.json', JSON.stringify({ ...result, cloudflareBuild: process.env.WORKERS_CI_BUILD_UUID }, null, 2) + '\n');
   console.log(JSON.stringify(result, null, 2));
