@@ -129,6 +129,8 @@ __pycache__/
 /public/dps-survival.json
 # One file per official language (scripts/build/build-official-names.ts).
 /public/official-names-*.json
+# One file per official language (scripts/build/build-official-skin-text.ts).
+/public/official-skin-text-*.json
 # One file per operator and official language (scripts/build/build-official-record-text.ts).
 /public/record-text/
 # Tables the Worker reads from its static files (scripts/build/ship-tables.mjs).
