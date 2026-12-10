@@ -6,6 +6,7 @@ import ResponsiveSkinArtwork from './ResponsiveSkinArtwork';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { HOME_TEXT } from '@/components/home/strings';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const PIXELS_PER_SECOND = 36;
 
@@ -21,12 +22,16 @@ type Props = {
 
 function SkinCardContent({ skin }: { skin: Skin }) {
   const prices = parsePrices(skin.howToObtain);
+  // The game's own names in the reader's language, printed only.
+  const official = useOfficialRecordNames();
+  const model = official.operator(skin.model);
+  const name = official.outfit(skin.skinId);
   return <>
     <span className="skin-shelf-art">
       {skin.image && <ResponsiveSkinArtwork src={skin.image} alt="" width={144} height={192} sizes="144px" draggable={false} />}
     </span>
-    {skin.model && <span className="skin-shelf-model">{skin.model}</span>}
-    <span className="skin-shelf-name">{skin.name}</span>
+    {skin.model && <span className="skin-shelf-model" lang={model ? official.lang : undefined}>{model ?? skin.model}</span>}
+    <span className="skin-shelf-name" lang={name ? official.lang : undefined}>{name ?? skin.name}</span>
     {prices.length > 0 && <span className="skin-shelf-price"><PriceDisplay prices={prices} /></span>}
   </>;
 }

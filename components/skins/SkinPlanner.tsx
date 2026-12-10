@@ -15,6 +15,7 @@ import { SKINS_TEXT } from './strings';
 import { openSkinCollections } from '@/lib/pulls/currentPlan';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialSkinText } from '@/lib/i18n/useOfficialSkinText';
 
 type Text = SiteText<typeof SKINS_TEXT.messages>;
 
@@ -51,6 +52,24 @@ function shopCountdown(shop: { start: string; end: string }, today: string, t: T
   if (today < shop.start) { const n = days(today, shop.start); return n === 1 ? t('planner.opensTomorrow') : t('planner.opensIn', { count: n }); }
   const n = days(today, shop.end);
   return n <= 0 ? t('planner.closesToday') : n === 1 ? t('planner.closesTomorrow') : t('planner.closesIn', { count: n });
+}
+
+/** An outfit's details in the artwork viewer, with the game's own words in the reader's
+ *  language; mounted only while one is open, so only then is that text fetched. */
+function PlannedSkinDetails({ skin, t }: { skin: PlannedSkin; t: Text }) {
+  const names = useOfficialRecordNames();
+  const text = useOfficialSkinText();
+  const name = names.outfit(skin.skinId) ?? names.outfitByName(skin.operator, skin.name);
+  const operator = names.operator(skin.operator);
+  const series = text.series(skin.series);
+  const description = skin.description ? text.description(skin.skinId) : null;
+  return <div>
+    <h2 lang={name ? names.lang : undefined}>{name ?? skin.name}</h2>
+    <p><span lang={operator ? names.lang : undefined}>{operator ?? skin.operator}</span> · <span lang={series ? text.lang : undefined}>{series ?? skin.series}</span> · {t('planner.op', { op: skin.op })}</p>
+    {skin.illustrator && <p>{t('planner.illustrator', { name: skin.illustrator })}</p>}
+    {skin.description && <p lang={description ? text.lang : undefined}>{description ?? skin.description}</p>}
+    {skin.howToObtain && <p>{skin.howToObtain}</p>}
+  </div>;
 }
 
 /** Reserve the card's artwork space, but give the image a URL only near the reader. */
@@ -208,7 +227,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
           onPrev={canCycle ? () => setViewing(viewable[(idx - 1 + viewable.length) % viewable.length]) : undefined}
           onNext={canCycle ? () => setViewing(viewable[(idx + 1) % viewable.length]) : undefined}
           positionLabel={canCycle ? t('position', { index: idx + 1, total: viewable.length }) : undefined}
-          details={<div><h2>{viewing.name}</h2><p>{viewing.operator} · {viewing.series} · {t('planner.op', { op: viewing.op })}</p>{viewing.illustrator && <p>{t('planner.illustrator', { name: viewing.illustrator })}</p>}{viewing.description && <p>{viewing.description}</p>}{viewing.howToObtain && <p>{viewing.howToObtain}</p>}</div>} onClose={() => setViewing(null)} />;
+          details={<PlannedSkinDetails skin={viewing} t={t} />} onClose={() => setViewing(null)} />;
       })()}
 
       <div className="skin-plan-main">
