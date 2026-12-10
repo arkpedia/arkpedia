@@ -3,6 +3,7 @@ import { ContentKind } from '@/lib/enemies/enemyTypes';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { matchesSearch } from '@/lib/search/searchNormalize';
+import { ChevronGlyph } from './StyledSelect';
 
 /** One piece of content that can be selected in an appearance filter. */
 export interface ContentPickerOption {
@@ -185,7 +186,9 @@ export default function ContentPicker({
       >
         {selected?.label && <span className="enemy-index">{selected.label}</span>}
         <span className="enemy-appear-trigger-name">{selected?.name}</span>
-        <span className="enemy-appear-caret" aria-hidden="true">▾</span>
+        {/* StyledSelect's chevron, so this reads as the same control as every other
+            dropdown on the site. */}
+        <ChevronGlyph className="enemy-appear-caret" />
       </button>
 
       {open && (

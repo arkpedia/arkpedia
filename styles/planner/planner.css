@@ -186,7 +186,7 @@
 .simple-search-text small { color:var(--text-dim); font-size:11px; }
 .simple-search-add { margin-left:auto; color:var(--text-dim); }
 /* The per-operator view is components/ui/Tabs (.tabs / .tab, arkpedia-theme.css): only
-   its place is this file's. It wraps rather than scrolling sideways. */
+   its place is this file's. On a phone it scrolls sideways like every Tabs strip. */
 .simple-operator-tabs { margin-bottom:12px; }
 /* One card, the shared .panel (styles/core/arkpedia-theme.css: its ground, edge and depth),
    the art on the same ground: the art column was a well of page ground (--bg) beside it. */
