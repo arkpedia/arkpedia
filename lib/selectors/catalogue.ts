@@ -5,6 +5,7 @@ import { getSkillList, type Operator } from '@/lib/operators/operatorTypes';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { howToUseVideoId } from './howToUse';
+import { EXTRA_SELECTOR_COPY } from './editorial';
 import { announcedRewards } from '@/lib/events/announcements';
 import { formatTicketPackName } from '@/lib/events/ticketAcquisition';
 import { publicFileExists } from '@/lib/assets/publicAssets';
@@ -113,7 +114,7 @@ export function buildSelectorCatalogue() {
   const announced: Record<string, TicketDetails> = { ...eventRewards.tickets,
     'Top Operator Transfer Permit - Starter': {
       source: 'https://closure.wiki/items/voucher_recruitR6_pick5301',
-      description: 'Choose one of these six operators with the beginner login reward.',
+      ...EXTRA_SELECTOR_COPY['Top Operator Transfer Permit - Starter'],
       operators: ['Blaze', 'Exusiai', 'SilverAsh', 'Saria', 'Mountain', 'Thorns'],
     },
   };
@@ -221,8 +222,7 @@ export function buildSelectorCatalogue() {
     return { name, iconPath: getOperatorIconPath(op), href: operatorHref(name, null), howToUseVideoId: howToUseVideoId(op) };
   }) }));
   const name = 'Newcomer Special Headhunting Pack';
-  tickets[name] = { source: newcomerGroup.source, description: 'Compare the three ticket pools. Each score adds the points of all three operators.',
-    note: 'JP preview. A ticket guarantees one random 6★ from the chosen pool, not all three. Global availability awaits confirmation.',
+  tickets[name] = { source: newcomerGroup.source, ...EXTRA_SELECTOR_COPY[name],
     acquisition: 'paid',
     packName: 'Newcomer / Welcome Special Headhunting Pack',
     operators: pools.flatMap(pool => pool.operators), pools };
