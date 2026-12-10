@@ -202,7 +202,6 @@
   "home:ticker.annihilation": "Annihilation สิ้นสุดใน {time}",
   "home:ticker.sss": "SSS สิ้นสุดใน {time}",
   "home:ticker.sssSeason": "ซีซัน SSS สิ้นสุดใน {time}",
-  "home:ticker.chips": "{classes} เปิดให้ฟาร์มตอนนี้!",
   "home:ticker.days": "{count, plural, other {# วัน}}",
   "home:ticker.hours": "{count, plural, other {# ชั่วโมง}}",
   "home:ticker.minutes": "{count, plural, other {# นาที}}",

@@ -202,7 +202,6 @@
   "home:ticker.annihilation": "Annihilation {time} में समाप्त होगा",
   "home:ticker.sss": "SSS {time} में समाप्त होगा",
   "home:ticker.sssSeason": "SSS सीज़न {time} में समाप्त होगा",
-  "home:ticker.chips": "{classes} अभी उपलब्ध हैं!",
   "home:ticker.days": "{count, plural, one {# दिन} other {# दिन}}",
   "home:ticker.hours": "{count, plural, one {# घंटा} other {# घंटे}}",
   "home:ticker.minutes": "{count, plural, one {# मिनट} other {# मिनट}}",

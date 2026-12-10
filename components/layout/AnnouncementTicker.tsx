@@ -70,7 +70,11 @@ export default function AnnouncementTicker({ sssCycle, maintenance }: { sssCycle
       const spoken = (reminder: Reminder) => {
         const piece = reminder.say;
         if (!piece) return reminder.text;
+        if (piece.kind === 'allResources') return say('ticker.allResources');
         if (piece.kind === 'chips') return say('ticker.chips', { classes: piece.classes.join(', ') });
+        if (piece.kind === 'resources') {
+          return say('ticker.resources', { resources: piece.resources.map((key) => say(`ticker.resource.${key}`)).join(', ') });
+        }
         const left = piece.remaining;
         const time = left.unit === 'underMinute' ? say('ticker.underMinute') : say(`ticker.${left.unit}`, { count: left.count });
         return say(`ticker.${piece.kind}`, { time });

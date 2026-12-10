@@ -184,7 +184,6 @@
   "home:ticker.annihilation": "L’Annihilation se termine dans {time}",
   "home:ticker.sss": "Le SSS se termine dans {time}",
   "home:ticker.sssSeason": "La saison SSS se termine dans {time}",
-  "home:ticker.chips": "{classes} disponibles en ce moment !",
   "home:ticker.days": "{count, plural, one {# jour} other {# jours}}",
   "home:ticker.hours": "{count, plural, one {# heure} other {# heures}}",
   "home:ticker.minutes": "{count, plural, one {# minute} other {# minutes}}",
