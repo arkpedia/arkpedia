@@ -18,6 +18,7 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 import { canonicalUrl } from '@/lib/seo/site';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 
 interface Props {
   /** Enough grid rows to paint immediately. The full 1,585 arrive from
@@ -51,6 +52,7 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
   );
   const contentUrl = useContentUrl();
   const t = useSiteText(ENEMIES_TEXT);
+  const names = useOfficialEnemyStageNames(true);
   const router = useRouter();
   /* The enemy the address names, else the first: worked out once the router has read the
      address. A static page's first render has no query, even at ?e=<slug>, so reading it
@@ -78,9 +80,10 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
 
   /* The record's own name, once it is known. Every one of these used to share a
      single title -- there were 1,585 URLs and not one of them said what it was. */
-  const title = detail ? t('page.titleNamed', { name: detail.enemy.name }) : t('page.title');
-  const description = detail
-    ? t('page.descriptionNamed', { name: detail.enemy.name })
+  const name = detail ? names.enemy(detail.enemy.slug) ?? detail.enemy.name : null;
+  const title = name ? t('page.titleNamed', { name }) : t('page.title');
+  const description = name
+    ? t('page.descriptionNamed', { name })
     : t('page.description');
   const canonical = canonicalUrl('/enemies');
 
@@ -131,7 +134,7 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
         <title key="title">{title}</title>
         <meta key="description" name="description" content={description} />
         <link key="canonical" rel="canonical" href={canonical} />
-        <meta key="og:title" property="og:title" content={detail ? t('page.ogTitleNamed', { name: detail.enemy.name }) : t('page.ogTitle')} />
+        <meta key="og:title" property="og:title" content={name ? t('page.ogTitleNamed', { name }) : t('page.ogTitle')} />
         <meta key="og:description" property="og:description" content={description} />
         <meta key="og:url" property="og:url" content={canonical} />
       </Head>

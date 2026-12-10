@@ -13,6 +13,7 @@ import { buildSchedule, stateAt, PlaybackPath } from '@/lib/stages/stagePlayback
 import { Stage, StageDevice, StageDrop, StageGeometry, StageEnemyDetail, StageEnemyEntry, StageSummary, TileLegend, RARITY_ORDER, UNRANKED, rosterRank } from '@/lib/stages/stageTypes';
 import { useStageText } from './useStageText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import { STAGES_TEXT } from './strings';
 import { withSlots, slot } from '@/components/pulls/withSlots';
 import { tileStyle, stageTileMark, ROUTE_COLORS, TileMark } from '@/lib/stages/stageTiles';
@@ -510,6 +511,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   // The enemy whose handbook record is open over the page, with what this stage says
   // about it: the record opens from the faces under Enemies.
   const [enemyRecord, setEnemyRecord] = useState<StageEnemyRecord | null>(null);
+  // The enemies' own names in the reader's language, for the faces' labels (display only).
+  const enemyNames = useOfficialEnemyStageNames(true);
   const closeEnemyRecord = useCallback(() => setEnemyRecord(null), []);
   /** The game's briefing: its render of the stage, the description and the drops.
    *  Forced on where there is no schematic, since that is all the section has. */
@@ -2235,7 +2238,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       // group on the worst page -- so identity has to include
                       // the name, or they collide as one face.
                       const id = e.slug || `${e.name || 'unnamed'}-${e.index ?? ''}`;
-                      const name = e.name || e.slug || t('enemies.unnamed');
+                      const name = enemyNames.enemy(e.slug) ?? (e.name || e.slug || t('enemies.unnamed'));
                       // Under May appear the heading has already said so, so the count is
                       // just a count. In Always it is an addition to a certainty and stays
                       // marked: this enemy turns up, and sometimes three more of it.

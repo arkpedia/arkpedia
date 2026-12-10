@@ -23,6 +23,7 @@ import {
   useLingering, writeExcluded,
 } from './TrendParts';
 import { TRENDS_TEXT } from './strings';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import css from './Trends.module.css';
 
 /* The handbook's own record, loaded the first time a reader opens one from the card. */
@@ -51,6 +52,9 @@ function plotAxis(t: SiteText<typeof TRENDS_TEXT.messages>, axis: EnemyAxis, log
 
 export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) {
   const t = useSiteText(TRENDS_TEXT);
+  /* The game's own names in the reader's language on the chosen enemy's card and the pins. The
+     chart, the table and the search keep the English names they order and match by. */
+  const enemyNames = useOfficialEnemyStageNames(true);
   const ranks = useMemo(() => pick(ENEMY_RANKS, t('enemies.allRanks')), [t]);
   const movements = useMemo(() => pick(ENEMY_MOVEMENTS, t('enemies.anyMovement')), [t]);
   const positions = useMemo(() => pick(ENEMY_POSITIONS, t('enemies.anyRange')), [t]);
@@ -185,7 +189,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
         {pinsOpen && <ul className={css.pins}>
           {[...pins].map(slug => {
             const enemy = bySlug.get(slug);
-            const name = enemy?.name ?? slug;
+            const name = enemyNames.enemy(slug) ?? enemy?.name ?? slug;
             const plottedPin = points.some(point => point.enemy.slug === slug);
             return <li key={slug} className={css.pin}>
               <div className={css.pinFields}>
@@ -221,7 +225,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
             {fullscreen && fullscreenControl}
             <p className={css.empty}>{t(!all && !failed ? 'chart.loading' : 'enemies.empty')}</p>
           </div>}
-        <span className="visually-hidden" role="status">{selected && !card.leaving && t('card.selected.enemy', { name: selected.name })}</span>
+        <span className="visually-hidden" role="status">{selected && !card.leaving && t('card.selected.enemy', { name: enemyNames.enemy(selected.slug) ?? selected.name })}</span>
         {selected && <aside ref={detailRef} data-trends-selection data-trends-card data-leaving={card.leaving || undefined} className={`panel ${css.detail}`} aria-label={t('card.label.enemy')}
           onKeyDown={event => {
             if (event.key === 'Escape' && !event.defaultPrevented &&
@@ -238,7 +242,7 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
                   onClick={event => {
                     event.currentTarget.focus({ preventScroll: true });
                     setRecordOpen(true);
-                  }}>{selected.name}</button>
+                  }} lang={enemyNames.enemy(selected.slug) ? enemyNames.lang : undefined}>{enemyNames.enemy(selected.slug) ?? selected.name}</button>
                 <span>{[selected.index, selected.rank, selected.race].filter(Boolean).join(' · ')}</span>
               </div>
             </div>

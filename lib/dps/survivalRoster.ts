@@ -25,6 +25,9 @@ export interface CalculatorRoster {
   version: typeof calculatorRosterVersion;
   operators: Profile[];
   enemyIcons: Record<string, string>;
+  /** Each enemy's handbook slug by its game id, for its official name in the reader's language
+   *  (display only). Absent in a roster written before it: the tools then print English. */
+  enemySlugs?: Record<string, string>;
 }
 
 const moduleCode = (module: Profile['module'] | undefined) => module?.name.replace(/-Δ$/, '-D');

@@ -131,6 +131,8 @@ __pycache__/
 /public/official-names-*.json
 # One file per official language (scripts/build/build-official-skin-text.ts).
 /public/official-skin-text-*.json
+# One file per enemy and official language, and each language's races (scripts/build/build-official-enemy-text.ts).
+/public/enemy-text/
 # One file per operator and official language (scripts/build/build-official-record-text.ts).
 /public/record-text/
 # One file per operator and official language (scripts/build/build-official-operator-story.ts).
