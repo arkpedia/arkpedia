@@ -383,6 +383,22 @@ test.describe('motion never moves the layout', () => {
       // "41m 5s" and "41m 11s", and the box of the text read as moved by motion
       // (/, 2026-09-30, Stronghold Protocol's last 22 hours).
       const instant = Date.now();
+      // One load first, not measured, so none of the four is the route's cold load. The
+      // first of them is always one with motion, and the cold load is the slow one (each
+      // context starts with an empty browser cache, so what is cold is the server: its
+      // first render of the page, the image optimizer's first resize of each picture). A
+      // shift that a load's timing decides then landed on the motion side alone and read
+      // as motion's (/operators/Amiya, 2026-12-09: 0.0117 against 0.0103, the outfit
+      // picker 891 -> 767, from a rule that matched only once the whole document had
+      // streamed in; tests/browser/streamed-layout.spec.ts holds that one now).
+      const warm = await contextFor(browser, info, 'reduce');
+      const warmPage = await warm.newPage();
+      await readOnly(warmPage);
+      await refuseWebfonts(warmPage);
+      await warmPage.goto(route);
+      await settle(warmPage);
+      await imagesIn(warmPage);
+      await warm.close();
       for (const [motion, again] of loads) {
         const context = await contextFor(browser, info, motion);
         await context.addInitScript(CLS_PROBE);

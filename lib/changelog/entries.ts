@@ -34,6 +34,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    at: '2026-12-09T22:27:00Z',
+    fixed: [{
+      title: 'Operator artwork holds still as it loads',
+      detail: 'On a computer, the artwork, its caption and the outfit picker no longer jump up as the rest of an operator page arrives.',
+      href: '/operators',
+    }],
+  },
+  {
     at: '2026-12-08T08:30:00Z',
     added: [{
       title: 'Choose your game server in Settings',
