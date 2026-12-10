@@ -255,9 +255,9 @@
     repeating-linear-gradient(-45deg, transparent 0 12px, color-mix(in srgb, var(--teal) 14%, transparent) 12px 24px);
 }
 .gameSweep[data-game-sweep="arknights"] .gameSweepBeam {
-  height:36vh; min-height:160px; max-height:340px; inset:0 -4% auto -4%;
+  width:56vw; min-width:260px; max-width:680px; inset:-10% 0 -10% auto;
   background:
-    linear-gradient(180deg, transparent 0%, var(--teal-dim) 45%, color-mix(in srgb, var(--teal) 28%, transparent) 86%, var(--teal) 97%, transparent 100%),
+    linear-gradient(270deg, transparent 0%, var(--teal-dim) 45%, color-mix(in srgb, var(--teal) 28%, transparent) 86%, var(--teal) 97%, transparent 100%),
     repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--teal) 12%, transparent) 3px 4px);
 }
 .gameSweepStamp {

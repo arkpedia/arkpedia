@@ -96,13 +96,13 @@ export function useMakerGame(
   return { game, sweep, switchGame, clearSweep };
 }
 
-/** Tactical ~420ms full-viewport sweep played only on explicit Arknights <-> Endfield switch.
+/** Tactical ~900ms full-viewport sweep played only on explicit Arknights <-> Endfield switch.
  *  Pointer-transparent, aria-hidden, GPU-composited (transform + opacity in motion.css), and
  *  automatically cleared after animation ends or under prefers-reduced-motion. */
 export function GameSwitchOverlay({ game, seq, onDone }: { game: TierGame; seq: number; onDone: () => void }) {
   const T = useTierListStrings();
   useEffect(() => {
-    const timer = window.setTimeout(onDone, 480);
+    const timer = window.setTimeout(onDone, 1050);
     return () => window.clearTimeout(timer);
   }, [seq, onDone]);
   return (
