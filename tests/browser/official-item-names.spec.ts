@@ -11,10 +11,13 @@ import { PLANNER_PLAN } from './census-routes';
  */
 const NAMES = {
   version: 1, lang: 'ja', operators: {}, outfits: {}, outfitNames: {}, branches: {}, events: {}, banners: {},
-  items: { 'Polyester Pack': 'ポリエステルパック', 'Sugar Pack': '糖分パック', LMD: '龍門幣' },
+  items: { 'Polyester Pack': 'ポリエステルパック', 'Sugar Pack': '糖分パック', LMD: '龍門幣', 'Originite Prime': '純正源石' },
 };
 
 async function japanese(page: Page) {
+  await page.route(url => url.pathname === '/api/site-text' && url.searchParams.get('lang') === 'ja', route => route.fulfill({
+    json: { lang: 'ja', name: '日本語', version: 'test', messages: {} },
+  }));
   await page.route(url => /\/official-names-ja\.json$/.test(url.pathname), route => route.fulfill({ json: NAMES }));
   await page.addInitScript(() => {
     localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() }));
@@ -31,6 +34,16 @@ test('the farming page prints a material\'s Japanese name, marked Japanese, and 
   await expect(tile.locator('img').first()).toHaveAttribute('src', /Polyester(%20| )Pack/);
   // A material the names file lacks keeps English.
   await expect(page.locator('.farming-material-name-open', { hasText: /^Aketon$/ })).toHaveCount(1);
+});
+
+test('the outfit price icon uses the official name and its language without changing the currency', async ({ page }) => {
+  await japanese(page);
+  await page.goto('/skins?skin=The%20Law&lang=ja');
+  const price = page.locator('dialog.skin-modal .skin-detail-price');
+  const currency = price.getByRole('img', { name: '純正源石' });
+  await expect(currency).toHaveAttribute('lang', 'ja');
+  await expect(currency).toHaveAttribute('src', /originite/i);
+  await expect(price).toContainText('18');
 });
 
 test('the operator planner prints Japanese material names and stores the English ones', async ({ page }) => {
