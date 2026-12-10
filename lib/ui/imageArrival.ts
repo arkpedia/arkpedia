@@ -1,5 +1,5 @@
 /**
- * Images fade in as they arrive (r11 quiet polish, docs/development/ui-primitives.md
+ * Images fade in as they arrive (r11 quiet polish, DESIGN.md
  * rule 23). CSS cannot see when an <img> finishes loading, so this tells it, with two
  * attributes styles/core/motion.css reads (under prefers-reduced-motion: no-preference
  * only):

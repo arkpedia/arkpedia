@@ -184,7 +184,7 @@
   --scrim-control-border: rgba(255, 255, 255, 0.25);
 
   /* A panel's, a card's and a row's surface. ONE colour each: the site is flat and matte
-     (docs/development/ui-primitives.md, "Cards are flat and matte"). They were two-stop
+     (DESIGN.md, "Cards are flat and matte"). They were two-stop
      top-to-bottom gradients, lit from above, and the owner read every card as a raised
      slab (2026-10-29); each kept its top stop. The names stay, so no rule changed. */
   --panel-grad: #18212a;
@@ -209,7 +209,7 @@
   --frame-max: 1320px;
   --page-gutter: 24px;
 
-  /* ONE CONTROL HEIGHT (ui-primitives rule 4). Every control in a row -- a chip, a
+  /* ONE CONTROL HEIGHT (DESIGN.md rule 4). Every control in a row -- a chip, a
      .tgl, a ghost, danger or .btn-sm button, a square .btn-icon, the search field,
      the StyledSelect trigger, a number input -- is var(--control-h) tall, so the
      things in a row share one height and one centre line. The 2026-09-26 census found
@@ -232,7 +232,7 @@
        --card-inset   a picture card's text from its flush art: the card's teal hover
                       edge boxes it, so the text keeps one inset (video, roster,
                       stage-mode, skin and supply cards used 10, 11, 12 and 14px)
-     docs/development/ui-primitives.md rules 15-17; tests/browser/cards-and-headings
+     DESIGN.md rules 15-17; tests/browser/cards-and-headings
      .spec.ts and page-bounds.spec.ts measure them. */
   --heading-gap: 14px;
   --section-gap: 36px;
@@ -555,7 +555,7 @@ html { scrollbar-gutter: stable; }
    routes with reduced motion and found them running. So all of them stop here: a state
    change is instant. Transitions only -- an animation can be a state as well as a
    motion (a fill that ends hidden), so each one keeps its own override in its own file,
-   after it (docs/development/ui-primitives.md, rule 23). */
+   after it (DESIGN.md, rule 23). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }

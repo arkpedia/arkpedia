@@ -348,7 +348,7 @@ function NeedCard({
           </em>
         )}
         {recipe && isDeclarable(row.name) ? (
-          /* Whether to craft this one is on or off, so it is a checkbox (ui-primitives
+          /* Whether to craft this one is on or off, so it is a checkbox (DESIGN.md
              rule 3): it was a button drawing its own tick box, in a --line border
              beside the stage codes. Named for its material, since every card has one. */
           <label

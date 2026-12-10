@@ -1413,7 +1413,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                       them already means "owned" (recordOwned writes the roster),
                       but an operator you own and have not touched is E0 Lv1 too,
                       and only this can tell that apart from one you do not have.
-                      On or off, so a checkbox (ui-primitives rule 3): it was a
+                      On or off, so a checkbox (DESIGN.md rule 3): it was a
                       button drawing its own tick box. */}
                   <label className="check">
                     <input

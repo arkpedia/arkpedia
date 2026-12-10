@@ -3,7 +3,7 @@ import { fixturePageProps, fontsSettled, openFilters, openPullableSimulator, pla
 
 /*
  * Motion: option C, "Quiet polish" (maintainer, 2026-09-26), and the LIVE badge's
- * blinking dot (docs/development/ui-primitives.md rule 23). Every transition and
+ * blinking dot (DESIGN.md rule 23). Every transition and
  * animation the site adds is in styles/core/motion.css under prefers-reduced-motion:
  * no-preference (audit:styles, motionScope, holds the stylesheets to that); this holds
  * the rendered page to what that is for:

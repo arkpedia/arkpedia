@@ -6,8 +6,7 @@
 - [Release status](development/release-status.md): one read-only report for www, dev and Cloudflare.
 - [Repository map](repository-map.md): ownership, feature locations, and placement rules.
 - [Development setup](development/setup.md): local development, checks, and deployment.
-- [Design system](development/design-system.md): page patterns, cards versus lists, responsive behavior, and the site-wide route inventory. Start here for UI work.
-- [UI primitives and tokens](development/ui-primitives.md): exact tokens, shared component APIs, and the migration ratchets every page change follows.
+- [Design system](../DESIGN.md): tokens, the numbered UI rules, shared component APIs, page patterns, the site-wide route inventory and the style ratchets. Start here for UI work.
 - [Runtime content](development/runtime-content.md): reviewed game updates without a website rebuild.
 - [Sponsored slots](development/sponsored-slots.md): where sponsor artwork may appear, and how a campaign starts and ends without a deploy.
 - [Data pipelines](development/data-pipelines.md): the refresh steps that stay here, the nightly compile, and base-skill audits. The import itself is documented in arkpedia-data's `docs/importer.md`.

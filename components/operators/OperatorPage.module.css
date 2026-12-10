@@ -101,7 +101,7 @@
   border-top: 2px solid var(--teal);
   border-radius: var(--radius-frame);
   background: var(--panel-grad);
-  /* r11 quiet polish: a boxed panel's soft depth (docs/development/ui-primitives.md rule 23). */
+  /* r11 quiet polish: a boxed panel's soft depth (DESIGN.md rule 23). */
   box-shadow: var(--shadow-panel);
   container: operatorDetails / inline-size;
   --panel-inset: 16px;
@@ -116,7 +116,7 @@
 .identity :global(.op-header-text) { min-width: 0; }
 /* Rarity, class and branch beside the section menu. */
 .identity :global(.op-name-row) { display: grid; grid-template-columns: minmax(0, 1fr) 140px; align-items: start; gap: 12px; margin: 0 0 6px; }
-/* One line (ui-primitives rule 4): the meta's first line -- the stars, the class, the
+/* One line (DESIGN.md rule 4): the meta's first line -- the stars, the class, the
    branch when it fits -- sits on the section menu's centre line, and a branch that wraps
    starts a line below it. Centred on the menu, the two-line meta put the menu 15px above
    the branch name beside it and between the two lines. Each item is one 20px line (the
@@ -138,7 +138,7 @@
    rather than left at normal: the Inter subsets the site loads (pages/_app.tsx) draw
    no ★, so a system face does (Hiragino on a Mac, 23px at normal). Under Next 14 a build
    that could not fetch the Google Fonts stylesheet to inline it made every operator's
-   header 3px taller, and so does a page whose webfonts are refused (ui-primitives rule 19). */
+   header 3px taller, and so does a page whose webfonts are refused (DESIGN.md rule 19). */
 .identity :global(.op-sticky-meta) > :global(.rarity) { font-family: var(--font-body); font-size: 15px; letter-spacing: 0.06em; line-height: var(--meta-line); }
 .sectionMenu { min-width: 0; }
 .sectionMenu > div { width: 100%; }
@@ -191,7 +191,7 @@
 .creditGroups dt > button { display: inline-flex; align-items: center; gap: 5px; }
 .creditGroups svg { flex-shrink: 0; }
 .creditGroups dd { margin: 0; overflow-wrap: anywhere; }
-/* One line (ui-primitives rule 4): the label (icon, language code, 28px tall above)
+/* One line (DESIGN.md rule 4): the label (icon, language code, 28px tall above)
    centres on the name's first line. A name is a 28px popover button when the credit
    has related operators and plain text when it has none, so each name line is held at
    28px too; the label sat 4px above the button with both top-aligned. */

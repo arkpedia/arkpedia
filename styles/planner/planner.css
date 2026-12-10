@@ -295,7 +295,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .simple-editor-title { display:flex; align-items:center; gap:12px; }
 .simple-editor-title img { flex-shrink:0; object-fit:contain; }
 
-/* The search field and Clear share one centre line (ui-primitives rule 4). The 44px
+/* The search field and Clear share one centre line (DESIGN.md rule 4). The 44px
    button sat 5px below the 38px field's centre (8px on a phone): the row was top-
    aligned with a 2px nudge, and the field's own 16px bottom margin is part of the box
    a centred row centres, so the space under the field belongs to the row. */
@@ -968,7 +968,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   overflow: hidden;
 }
 /* The first panel starts where Simple's search does, 24px under the header hairline
-   (main's padding; ui-primitives rule 15). The 16px spaces a panel from the one above
+   (main's padding; DESIGN.md rule 15). The 16px spaces a panel from the one above
    it; on the first it put Experimental 16px lower than Simple, so everything under the
    mode tabs moved on each switch between the two. */
 .plan-panel:first-child { margin-top: 0; }
@@ -1427,7 +1427,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
  * stood 45px next to a 35px Back.
  *
  * So every button in the foot has the row size, one control height (.btn-sm's
- * metrics, var(--control-h), ui-primitives rule 4), and the row carries its
+ * metrics, var(--control-h), DESIGN.md rule 4), and the row carries its
  * hierarchy in fill and weight instead of size. (It stated the old 8px/14px
  * padding, which left a primary at 33px beside a 36px ghost once ghosts took the
  * token.)
@@ -1589,7 +1589,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 /* The goals step's own furniture inside the dialog. */
 .wizard-headline { flex: 1 1 auto; min-width: 0; border: 0; padding: 0; margin: 0; }
 /* The roster window's one row above the four blocks: what this window is
-   asking, and the Owned checkbox (the .check primitive, ui-primitives rule 3; it was a
+   asking, and the Owned checkbox (the .check primitive, DESIGN.md rule 3; it was a
    button drawing its own tick box). It held a tab strip before the two questions
    became two windows. */
 .wizard-tabrow {

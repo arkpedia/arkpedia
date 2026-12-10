@@ -65,7 +65,7 @@
 
 /* Read each update in order, with a comfortable line length on wide screens. */
 .changelog-group ul { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
-/* The mark is drawn flush with the section's edge, as every first line on the site is (ui-primitives
+/* The mark is drawn flush with the section's edge, as every first line on the site is (DESIGN.md
    rule 17), the title and its line hanging beside it: + added, • changed, ✓ fixed. */
 .changelog-group li {
   display: grid;

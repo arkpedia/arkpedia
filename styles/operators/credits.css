@@ -132,7 +132,7 @@
 .credit-uncredited-panel { padding: 14px 16px; }
 
 /* A picture tile: no resting frame, the teal edge on hover and keyboard focus, its fill
-   clipped inside the transparent border (docs/development/ui-primitives.md). */
+   clipped inside the transparent border (DESIGN.md). */
 .credit-op {
   box-sizing: border-box;
   display: grid;

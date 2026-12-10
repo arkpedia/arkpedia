@@ -3,7 +3,7 @@ import { bannerWithDetails, fontsSettled, seedPlanner } from './census-routes';
 import { tabAlign } from './tab-align';
 
 /*
- * components/ui/Tabs: the site's one tab strip (docs/development/ui-primitives.md,
+ * components/ui/Tabs: the site's one tab strip (DESIGN.md,
  * "Tabs"). Before r9 no page rendered role="tablist": the eleven real tab groups were
  * SegmentedControl chips or buttons of their own, in four looks, and the .tabs / .tab
  * primitive sat unused in arkpedia-theme.css.

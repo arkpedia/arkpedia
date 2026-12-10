@@ -108,7 +108,7 @@ function surfaces(theme: Map<string, string>): [string, Rgba][] {
   return out;
 }
 
-/* The site is flat and matte (docs/development/ui-primitives.md, "Cards are flat and matte"):
+/* The site is flat and matte (DESIGN.md, "Cards are flat and matte"):
    the surface tokens every panel, card and row paints are one colour each, and the Stronghold
    kit's bevel pair is one colour twice. They were top-to-bottom gradients, lit from above,
    until the owner read every card as a raised slab (2026-10-29). */

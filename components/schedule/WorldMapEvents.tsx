@@ -256,7 +256,7 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
   return (
     <div className={`world-map-wrap${isFullscreen ? ' fullscreen' : ''}`}>
       {/* One button in both states, so focus stays on it: fullscreen, it is the ×
-          that closes the view, and takes the × look (ui-primitives rule 21). */}
+          that closes the view, and takes the × look (DESIGN.md rule 21). */}
       <button
         type="button"
         className={`${isFullscreen ? 'btn-x' : 'btn-icon'} world-map-fullscreen-btn`}

@@ -91,7 +91,7 @@ export function tabPanelProps(id: string, value: string | number) {
  * does. --text-dim at rest, --text on hover, --teal with a 2px --teal underline when
  * current. The server draws the underline as each tab's ::after; once the browser has
  * measured the current tab, one indicator per strip (.tabs-indicator) takes over in
- * the same paint and slides from tab to tab (docs/development/ui-primitives.md, rule 23).
+ * the same paint and slides from tab to tab (DESIGN.md, rule 23).
  *
  * Pick-one VALUES (a sort order, a level, a filter) are not tabs: they stay
  * SegmentedControl. Links between routes take the same .tabs / .tab classes on

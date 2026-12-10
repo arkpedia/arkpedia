@@ -1246,7 +1246,7 @@ main.enemy-page {
   aspect-ratio: 1;
   background: var(--panel);
   border: 1px solid transparent;
-  background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
+  background-clip: padding-box; /* the resting border shows nothing (DESIGN.md rule 2) */
   border-radius: var(--radius);
   overflow: hidden;
 }

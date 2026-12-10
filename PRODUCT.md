@@ -52,7 +52,7 @@ Records come from the game's own datamined tables (Global first, then CN), with 
 ## Evidence on Hand
 
 - The live app in this repo: `pages/`, `components/`, `lib/`, `styles/`.
-- Design and UI docs: `docs/development/design-system.md`, `ui-primitives.md`, `ux-review.md`; release flow in `docs/development/admin-release-queue.md`.
+- Design and UI docs: `DESIGN.md` (the design system) and `docs/development/ux-review.md`; release flow in `docs/development/admin-release-queue.md`.
 - Canonical records in `arkpedia-data/source/`; art in `arkpedia-image-assets`, `arkpedia-skin-assets` and `arkpedia-sd-assets`.
 - No testimonials, user counts or press exist to quote: don't invent any.
 

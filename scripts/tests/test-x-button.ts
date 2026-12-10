@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import XButton from '../../components/ui/XButton';
 
 /*
- * components/ui/XButton as the server renders it (ui-primitives rule 21; the rendered
+ * components/ui/XButton as the server renders it (DESIGN.md rule 21; the rendered
  * look -- no border, square, the press off the glyph -- is tests/browser/x-buttons.spec.ts).
  * A × is a button with a name, never a submit, drawn as a path, and a page's class only
  * adds to .btn-x: it never replaces it.

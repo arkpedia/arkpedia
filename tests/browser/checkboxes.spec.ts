@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { PLANNER_PLAN, plannerExperimental, readOnly } from './census-routes';
 
 /*
- * Booleans and options are checkboxes (docs/development/ui-primitives.md rule 3).
+ * Booleans and options are checkboxes (DESIGN.md rule 3).
  *
  * #64 turned eleven of them into highlighted buttons -- the /pulls income sources, the
  * past-rewards and sparking settings, /recruitment's 4★+ filter, the music guesser's

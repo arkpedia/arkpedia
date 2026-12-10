@@ -109,7 +109,7 @@
   font-variant-numeric: tabular-nums;
 }
 .music-time:last-child { text-align: right; }
-/* The transport buttons are square at the control height (ui-primitives rule 4). */
+/* The transport buttons are square at the control height (DESIGN.md rule 4). */
 .music-player-bottombar-controls > button,
 .music-transport-buttons > button,
 .music-transport-buttons > .music-list-btn,

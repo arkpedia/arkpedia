@@ -291,7 +291,7 @@ async function pageBounds(page: Page, t: Target, width: 1440 | 390, p: string): 
   expect.soft(fresh, `${p}${route} at ${key}: new bounds offences. ${detail.join('; ')}`).toEqual([]);
   expect.soft(stale, `${p}${route} at ${key}: fixed -- remove ${stale.join(', ')} from page-bounds-baseline.json (UPDATE_BOUNDS_BASELINE=1)`).toEqual([]);
   expect.soft(strays.map((x) => `${x.parent} > ${x.child} starts ${x.dx}px right of the parent's edge (led by ${x.by}; ${x.flush} starts on it)`),
-    `${p.replace('[page-bounds]', '[stack-align]')}${route} at ${key}: stack-align -- a first line set in from its section's edge (docs/development/ui-primitives.md rule 17)`).toEqual([]);
+    `${p.replace('[page-bounds]', '[stack-align]')}${route} at ${key}: stack-align -- a first line set in from its section's edge (DESIGN.md rule 17)`).toEqual([]);
   return seen;
 }
 

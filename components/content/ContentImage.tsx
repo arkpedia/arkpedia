@@ -7,7 +7,7 @@ import { assetUrl, encodeAssetPath } from '@/lib/assets/assetUrl';
 
 /*
  * Every picture on the site is one of these two, and both wait for the reader
- * (docs/development/ui-primitives.md, "Images load as the reader nears them"): an image
+ * (DESIGN.md, "Images load as the reader nears them"): an image
  * normally waits until it comes within the browser's lazy-load distance of the screen,
  * and decoded off the main thread. The one way to fetch at once is `priority`, which
  * also asks for the image first (fetchpriority="high"): it is for a page's hero, the

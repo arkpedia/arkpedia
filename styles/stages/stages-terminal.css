@@ -37,7 +37,7 @@
   z-index: 30;
   border-bottom: 1px solid var(--line-soft);
   /* A plain ground. It carried a teal wash, and teal is the site's "on" colour only
-     (docs/development/ui-primitives.md rule 1); the current tab is what is on here. */
+     (DESIGN.md rule 1); the current tab is what is on here. */
   background: var(--panel);
 }
 /* The site frame: the nav, the header and main share --frame-max and --page-gutter, and
@@ -77,7 +77,7 @@
 
 /* --- the collapsed bar, under the mobile breakpoint --------------------------
    Hidden on a desktop, where all seven tabs fit. The menu button is a control, so it
-   is var(--control-h) tall like the search field and chips under it (ui-primitives
+   is var(--control-h) tall like the search field and chips under it (DESIGN.md
    rule 4); sized by its padding it was 37px on a phone and 40 at 721-900px, against
    their 40 and 36. */
 .terminal-bar-toggle {
@@ -562,7 +562,7 @@
    inside the teal hover edge (5px and a 1px transparent border); the list and the mode
    cards are drawn out by that 6px, so the art starts on the panel's edge under the
    heading and --heading-gap below it, and the edge draws in the panel's padding
-   (docs/development/ui-primitives.md rules 15 and 17). */
+   (DESIGN.md rules 15 and 17). */
 .terminal-list {
   display: flex;
   flex-direction: column;
@@ -943,7 +943,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   aspect-ratio: 16 / 9;
   overflow: hidden;
   /* A ground for the reward to read against, flat: cards are matte (docs/development/
-     ui-primitives.md, "Cards are flat and matte"); a radial "pit" lit it from inside
+     DESIGN.md, "Cards are flat and matte"); a radial "pit" lit it from inside
      until 2026-10-29. */
   background: var(--panel-2);
 }

@@ -67,7 +67,7 @@
    .section-title (shared.css) and the button inside it takes the h2's voice, whether the
    tier is open or not -- the chevron says which, not a colour. The body hangs from the
    header on a shared edge, so the heading gap under this h2 is 0 by design (a
-   disclosure header, docs/development/ui-primitives.md rule 15). */
+   disclosure header, DESIGN.md rule 15). */
 .farming-accordion {
   display: flex;
   flex-direction: column;

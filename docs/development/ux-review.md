@@ -1,7 +1,7 @@
 # UX review before merging
 
 Review the changed reader journey, not just the first screen. Use the
-[design system](design-system.md) and [shared primitives](ui-primitives.md).
+[design system](../../DESIGN.md) and [shared primitives](../../DESIGN.md#components).
 Record what was checked in the PR, with screenshots or browser evidence where useful.
 N/A is valid with a reason; unchecked behavior is not verified behavior.
 

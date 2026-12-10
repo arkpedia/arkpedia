@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { arrivalOf } from '../../lib/ui/imageArrival';
 
 /*
- * lib/ui/imageArrival's sorting (r11 quiet polish, docs/development/ui-primitives.md
+ * lib/ui/imageArrival's sorting (r11 quiet polish, DESIGN.md
  * rule 23): only an image that has drawn nothing is held for its fade, so holding it
  * changes nothing on screen, and an image already in when it enters the page is never
  * faded (the browser half is tests/browser/motion.spec.ts).

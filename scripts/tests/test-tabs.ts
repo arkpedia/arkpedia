@@ -88,7 +88,7 @@ test('removable tabs say Delete removes them, except the one that stays', () => 
 });
 
 test('the sliding underline is in the server markup, hidden, one per strip, after the tabs', () => {
-  // r11 quiet polish (docs/development/ui-primitives.md rule 23): the bar is rendered on
+  // r11 quiet polish (DESIGN.md rule 23): the bar is rendered on
   // the server as well, so hydration adds no element; it is aria-hidden, takes no Tab
   // stop, and the strip carries no data-slide yet, so the first paint is each tab's own
   // static ::after (arkpedia-theme.css) until the browser has measured the current tab.

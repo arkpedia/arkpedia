@@ -12,7 +12,7 @@ reference pages or local planners. See [Setup](docs/development/setup.md).
 Run the checks relevant to your change. `npm run check:local` covers types,
 application tests, lint and style checks; see [Setup](docs/development/setup.md) for
 Python dependencies. For UI changes, follow the
-[design system](docs/development/design-system.md) and check desktop/mobile and
+[design system](DESIGN.md) and check desktop/mobile and
 dark/light themes, including the affected interactions.
 
 Use synthetic account fixtures. Do not include real account exports, passwords,

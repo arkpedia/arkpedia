@@ -32,7 +32,7 @@
      (base)    — secondary; the default when no class is given
      .ghost    — tertiary / dense toolbars
      .danger   — destructive
-   Two heights (ui-primitives rule 4): a base or .primary button standing on its own
+   Two heights (DESIGN.md rule 4): a base or .primary button standing on its own
    is a 44px call to action (14px, padding 12/24); EVERYTHING in a row of controls is
    var(--control-h) -- .ghost and .danger always, a base or .primary button through
    .btn-sm, a square icon button through .btn-icon. The height is a min-height and the
@@ -174,7 +174,7 @@ a.btn-icon,
   line-height: 1;
 }
 
-/* === r10 x-buttons: the × that closes or removes (ui-primitives rule 21) ===========
+/* === r10 x-buttons: the × that closes or removes (DESIGN.md rule 21) ===========
    components/ui/XButton. No border and no box at rest -- it reads as the glyph -- and
    the whole square round the glyph is the hit area, var(--control-h) each way (a dense
    spot: 12px less, and never under 24px whatever the token). --text-dim at rest, --text on
@@ -276,7 +276,7 @@ a.ghost, a.primary, a.danger, a.btn { text-decoration: none; }
    a picture card: no resting border (maintainer, 2026-09-28), the teal edge on hover and
    keyboard focus, and picked stays the teal edge over --teal-dim. The border stays 1px
    and transparent, so nothing moves, and the card's fill is clipped inside it so the
-   edge shows nothing at rest. ui-primitives rule 2. */
+   edge shows nothing at rest. DESIGN.md rule 2. */
 .pick-card.pick-card-picture:where(:not(.is-selected, [aria-pressed="true"], [aria-selected="true"], [aria-checked="true"])) {
   border-color: transparent;
 }

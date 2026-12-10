@@ -2,7 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react';
 
 /**
  * The × that closes or removes something: a dialog, a drawer, a popover, a plan row, a
- * banner goal, a queued track, a search field's text (ui-primitives rule 21).
+ * banner goal, a queued track, a search field's text (DESIGN.md rule 21).
  *
  * It has no border and no box at rest, so it reads as the glyph alone, and the whole
  * square around the glyph is the hit area: a press a few pixels off the × still lands

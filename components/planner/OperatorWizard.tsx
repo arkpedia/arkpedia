@@ -116,7 +116,7 @@ export function OperatorWizard({
        by its name ("Surtr — Set starting level"), and the first Tab reaches the ×.
        Not to the × itself: the Simple search opens this dialog from a text field,
        and Chromium carries :focus-visible from a field to whatever script focuses
-       next, so the borderless × (ui-primitives rule 21) opened inside the site's
+       next, so the borderless × (DESIGN.md rule 21) opened inside the site's
        teal focus ring, a box round the glyph, for a reader who had only clicked. */
     if (step === 'one') dialogRef.current?.focus({ preventScroll: true });
     const body = boxRef.current?.querySelector('.wizard-body');

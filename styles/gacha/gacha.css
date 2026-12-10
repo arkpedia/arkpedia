@@ -377,7 +377,7 @@
 .operator-preview-dialog[open] { display: flex; align-items: center; justify-content: center; }
 .operator-preview-dialog::backdrop { background: rgba(4, 7, 10, 0.75); backdrop-filter: blur(2px); }
 .gacha-pull-preview { display: flex; flex-direction: column; max-width: min(1050px, 100%); height: min(90vh, 900px); max-height: 90vh; padding: 18px; overflow: hidden; }
-/* The close button sits on the header's centre line (ui-primitives rule 4): the space
+/* The close button sits on the header's centre line (DESIGN.md rule 4): the space
    under the title belongs to the header, not the title, or a centred row centres it. */
 .gacha-pull-preview-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .gacha-pull-preview-header h2 { margin: 2px 0 0; overflow-wrap: anywhere; }

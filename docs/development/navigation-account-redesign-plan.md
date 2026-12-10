@@ -217,7 +217,7 @@ Current owners: `styles/core/shared.css`, `styles/core/nav.css`,
 `PullHistory`, `ProfileCard`, `FriendCollection` and the content/asset helpers.
 Coordinate account/schema work with the accounts owner before implementation.
 
-Read alongside [design system](design-system.md), [UI primitives](ui-primitives.md)
+Read alongside [design system](../../DESIGN.md), [UI primitives](../../DESIGN.md#components)
 and [UX review](ux-review.md). Readability guidance supports bounded prose inside
 wider layouts: [USWDS typography](https://designsystem.digital.gov/components/typography/).
 Help content must be perceivable and dismissible with keyboard/touch, following

@@ -23,7 +23,7 @@
 
 /* --- the cards -------------------------------------------------------------------- */
 
-/* A picture card (ui-primitives rule 2): no resting border, the teal edge on hover and
+/* A picture card (DESIGN.md rule 2): no resting border, the teal edge on hover and
    keyboard focus, the .lift hover from motion.css. The portraits sit at the foot, so the
    rows line up whatever the definition's length. */
 .technique-card {

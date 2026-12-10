@@ -16,7 +16,7 @@ export const getStaticProps = devOnlyStaticProps;
 /*
  * The UI primitives, all on one page, for building and checking them under
  * `npm run dev` (it is a 404 in production, like every page under /dev). Each block is
- * the snippet docs/development/ui-primitives.md gives, so what you see here is what a
+ * the snippet DESIGN.md gives, so what you see here is what a
  * page gets. Layout here is inline on purpose: nothing on this page is a pattern.
  */
 const row: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 14 };
@@ -193,7 +193,7 @@ export default function UiPrimitivesPage() {
 
         <section className="op-section" id="directories">
           <h2>Reference directories</h2>
-          <p className="hint">Shared directory grid and card surfaces. These groups contain individual links; the group itself is not clickable. See docs/development/design-system.md for when to use cards or rows.</p>
+          <p className="hint">Shared directory grid and card surfaces. These groups contain individual links; the group itself is not clickable. See DESIGN.md for when to use cards or rows.</p>
           <ul className="directory-grid">
             {[
               { title: 'People', text: 'Named credits with their operators.', href: '/artists', label: 'Browse artists' },

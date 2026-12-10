@@ -445,7 +445,7 @@ export function collectMotion(root) {
 }
 
 export const MOTION_LABELS = {
-  motionScope: `motion outside ${MOTION_FILE} (a transition, an animation or an @keyframes; MOTION_LEGACY lists what predates it, each with its reason, and only shrinks), or a rule in it outside @media (prefers-reduced-motion: no-preference), or a :hover in it outside @media (hover: hover) -- docs/development/ui-primitives.md rule 23`,
+  motionScope: `motion outside ${MOTION_FILE} (a transition, an animation or an @keyframes; MOTION_LEGACY lists what predates it, each with its reason, and only shrinks), or a rule in it outside @media (prefers-reduced-motion: no-preference), or a :hover in it outside @media (hover: hover) -- DESIGN.md rule 23`,
 };
 
 // `node scripts/audits/audit-motion.mjs --list` prints what it finds, for writing the list.

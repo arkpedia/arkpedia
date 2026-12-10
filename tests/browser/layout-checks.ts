@@ -30,7 +30,7 @@ import { tabAlign } from './tab-align';
  * --teal since 2026-09-29, never amber) -- and, in the dark theme, sits --heading-gap (14px) above
  * the first content under it, consecutive stacked .op-sections are --section-gap (36px)
  * apart, and every .entity-title is 22px at most and no larger than the section h2
- * above it (docs/development/ui-primitives.md rules 15 and 16). Gaps are box geometry,
+ * above it (DESIGN.md rules 15 and 16). Gaps are box geometry,
  * so +-2px holds on CI's Linux fonts. tests/browser/section-census.ts measures, and
  * says what it leaves out (a disclosure header, a board of panels) and why.
  * The look runs in both themes, the gaps once (dark), and the light theme on the desktop
@@ -253,7 +253,7 @@ export async function tokenColour(page: Page, token: string) {
 }
 
 /* ---- The button voice stays on buttons (r9 controls) --------------------------------
- * Buttons are Rajdhani, uppercase, 0.09em (ui-primitives). A card that is a <button>
+ * Buttons are Rajdhani, uppercase, 0.09em (DESIGN.md). A card that is a <button>
  * takes .btn-bare, which skips the base button rule; without it the card inherits the
  * rule's uppercase and tracking onto its own font. The 2026-09-26 census found the
  * Stronghold enemy rows (.gm-row) and the Isomorph row (.gm-opwho) in Inter 16,
@@ -371,7 +371,7 @@ export const BOUNDS_EXCLUDED: Record<string, string> = {
   'recruitment/popout': 'full-bleed by design: hides the site chrome for a pop-out window',
   'home': 'redirects to /', 'events/index': 'redirects to /schedule', 'music/[albumId]': 'redirects to /music',
   'dev/index': 'development only (404 in production: measured through /404 below)',
-  'dev/ui': 'development only: the primitives gallery (docs/development/ui-primitives.md)',
+  'dev/ui': 'development only: the primitives gallery (DESIGN.md)',
   'optimizer': 'development only (404 in production)',
   'release-queue-preview': 'Preview-only release queue demo (404 in production)',
   'admin-preview': 'Preview-only Admin review (404 in production)',
@@ -564,7 +564,7 @@ export async function tabAlignBothThemes(page: Page): Promise<string[]> {
 }
 /* --- r9 first-gap and stack-align (headings-spacing) --------------------------------
  * first-gap: every page starts its content 24px under the header hairline (main's
- * padding-top; docs/development/ui-primitives.md rule 15). The census measured 24px on
+ * padding-top; DESIGN.md rule 15). The census measured 24px on
  * 43 views and 12-44px on 13: a section h2's inherited 18px top margin (/community 42),
  * a first paragraph's own margin (/support 40, /base 35), an empty state's 20px margin
  * (Twitch, YouTube live 44), /farming's own 12px. Two documented others:
@@ -678,7 +678,7 @@ export function imageLoading({ allowed, fold }: { allowed: EagerAllowed[]; fold:
  * ==================================================================================== */
 
 /*
- * One line (docs/development/ui-primitives.md rule 4): in a row, a button, input or
+ * One line (DESIGN.md rule 4): in a row, a button, input or
  * select and the text beside it share one vertical centre, and the controls in it
  * share one height, --control-h.
  *

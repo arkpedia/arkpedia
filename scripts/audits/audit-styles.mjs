@@ -51,7 +51,7 @@
  *                  :focus, :active, :checked, [aria-pressed|selected|current|checked|
  *                  expanded], or a class for current, active, armed, live, on, open,
  *                  selected, picked or over). Teal means "on" or "current" and nothing
- *                  else (ui-primitives rule 1). Only the stylesheets in
+ *                  else (DESIGN.md rule 1). Only the stylesheets in
  *                  TEAL_DECORATION_SCOPE, the families already clean; 2026-09-26 the
  *                  others still held about 190 such rules
  *   checkboxPrimitive  an <input type="checkbox"> in TSX that is not inside a <label>
@@ -91,7 +91,7 @@
  *                  net x-buttons.spec.ts casts on screen), and whose class list lacks
  *                  btn-x (or tab-remove, a removable tab's × span). A × is
  *                  components/ui/XButton: no border, a square hit area, a required label
- *                  (docs/development/ui-primitives.md rule 21)
+ *                  (DESIGN.md rule 21)
  *   motionScope    (r11 quiet polish) a transition, animation or @keyframes outside
  *                  styles/core/motion.css (MOTION_LEGACY lists what predates it, each with
  *                  its reason, and fails on a stale entry), or a rule in motion.css outside
@@ -264,7 +264,7 @@ const CHECKBOX_INPUT = /<input\b(?:=>|[^>])*?\btype=(?:"checkbox"|'checkbox'|\{\
 /** A <label> opening tag whose class list names .check: a quoted class list, or a
  *  template literal, that has `check` as a whole class name. */
 const CHECK_LABEL = /^<label\b(?:=>|[^>])*?\bclassName=\{?\s*(['"`])(?:(?!\1)[\s\S])*?(?<![\w-])check(?![\w-])/;
-/* cardShading: a card is flat and matte (docs/development/ui-primitives.md, "Cards are flat and
+/* cardShading: a card is flat and matte (DESIGN.md, "Cards are flat and
    matte"). A rule whose subject is a card-like class (a card, tile, portrait, avatar, thumb,
    cover or dossier) may not paint a gradient of its own, a bevel or inset shadow, a resting
    drop shadow or a drop-shadow() filter: its ground is a token (var(--panel-grad), the roster
@@ -298,7 +298,7 @@ const CONTROL_ELEMENT = /^(?:button|select|textarea|input(?![^\s]*\[type=["']?(?
 const CONTROL_HEIGHT_EXEMPT = [
   // Not controls in a row.
   [/^styles\/gamemodes\/gamemodes\.css: [^{]*\.gm-co-/, 'the Stronghold companion: a dense play-beside-the-game window with its own compact scale (full-bleed by design; page-bounds excludes it too)'],
-  [/^styles\/gacha\/gacha\.css: \.gacha-action \{/, 'the /gacha X1/X10 pull row: the reference page keeps its 42px action row (docs/development/ui-primitives.md)'],
+  [/^styles\/gacha\/gacha\.css: \.gacha-action \{/, 'the /gacha X1/X10 pull row: the reference page keeps its 42px action row (DESIGN.md)'],
   [/^styles\/gacha\/gacha\.css: \.gacha-(?:banner-sidebar-item|details-featured) \{/, 'the /gacha banner list and featured-operator cards: picture cards on the reference page, sized by their art'],
   [/^styles\/home\/front\.css: \.front-gacha-thumb \{/, 'the home banner thumbnails: pictures that switch the banner, sized by the art'],
   [/^styles\/survey\/boxplot\.css: \.results-page \.results-chip \{/, 'the /results operator portraits: draggable picture tiles'],
@@ -314,7 +314,7 @@ const CONTROL_HEIGHT_EXEMPT = [
   [/^styles\/survey\/boxplot\.css: \.stats-table-sort \{/, "the /results table's column sort buttons: sized with the table's header row, in cells beside header text, not a row of controls"],
 ];
 /** A radius of 50% draws a circle, which is right only for an avatar, a dot, an image or
- *  a slider thumb; every control and surface takes a radius token (ui-primitives rule 10). */
+ *  a slider thumb; every control and surface takes a radius token (DESIGN.md rule 10). */
 const ROUND_OK = /(?:^|[-_.\s])(?:dots?|avatar|portrait|icon|img|image|photo)(?=$|[-_\s:.[\]>)])|(?:^|[\s>])img(?=$|[.:[\s])|::?-(?:webkit-slider|moz-range)-thumb/;
 /** A control is never round, whatever else its name says: a <button>, a class naming a
  *  button (btn, button: .btn-icon, .close-btn, .pulls-help-button) or a control primitive.
@@ -395,7 +395,7 @@ function bareButtonClasses(tsxFiles) {
 }
 /** Of `candidates`, the classes a rule draws a control's box round at rest: a `border`
  *  (or `border-color`) in var(--control-border), the boundary only real controls carry
- *  (ui-primitives rule 2; a large pressable surface carries --card-border), on a subject
+ *  (DESIGN.md rule 2; a large pressable surface carries --card-border), on a subject
  *  with no pseudo-class (a hover or focus edge is a picture card's, not a boundary). */
 function boxedClasses(cssFiles, candidates) {
   const out = new Set();
@@ -809,11 +809,11 @@ const LABELS = {
   nativeControls: 'a native <select> or role="listbox" outside components/ui -- use components/ui/StyledSelect or SearchInput',
   scrollbarThumb: 'a scrollbar thumb in --line or --line-soft (1.31:1, invisible) -- drop the override and inherit :root\'s --text-faint',
   primaryToggle: "a class swapped between 'primary' and 'ghost' -- a toggle is a .filter-chip with aria-pressed; --teal-fill is for primary actions only",
-  checkboxPrimitive: 'a checkbox outside a <label className="check"> -- a boolean or an option is the .check checkbox (styles/core/arkpedia-theme.css, docs/development/ui-primitives.md)',
+  checkboxPrimitive: 'a checkbox outside a <label className="check"> -- a boolean or an option is the .check checkbox (styles/core/arkpedia-theme.css, DESIGN.md)',
   tglOutsideToolbar: `a .tgl outside a toolbar (TGL_SCOPE: ${TGL_SCOPE.length ? TGL_SCOPE.join(', ') : 'none'}) -- a setting or an option is a .check checkbox, a pick-one is SegmentedControl, an independent filter is a .filter-chip with aria-pressed`,
-  headingRules: 'heading paint (size, colour, tracking, case) on an h2/h3 outside styles/core/shared.css -- a section heading is .op-section h2 or .section-title, a sub-section the global h3, a name .entity-title (22px at most), a micro-label .label-tag (docs/development/ui-primitives.md rule 16)',
+  headingRules: 'heading paint (size, colour, tracking, case) on an h2/h3 outside styles/core/shared.css -- a section heading is .op-section h2 or .section-title, a sub-section the global h3, a name .entity-title (22px at most), a micro-label .label-tag (DESIGN.md rule 16)',
   tealDecoration: `teal on a selector that names no state, in ${TEAL_DECORATION_SCOPE.join(', ')} -- teal means "on" or "current"; recolour it (--text-dim, --heading for a heading) or qualify the selector with the state it marks`,
-  cardShading: 'a gradient, bevel or inset shadow, resting drop shadow or drop-shadow() filter on a card-like class -- a card is flat and matte: the card ground var(--panel-grad) (an art ground var(--row-grad)), a transparent or --line-soft edge, and the hover lift as its only shadow (docs/development/ui-primitives.md, "Cards are flat and matte"); a scrim over art is accepted here with its reason',
+  cardShading: 'a gradient, bevel or inset shadow, resting drop shadow or drop-shadow() filter on a card-like class -- a card is flat and matte: the card ground var(--panel-grad) (an art ground var(--row-grad)), a transparent or --line-soft edge, and the hover lift as its only shadow (DESIGN.md, "Cards are flat and matte"); a scrim over art is accepted here with its reason',
   ...CHOICE_BADGE_LABELS,
 };
 
@@ -825,7 +825,7 @@ STRICT.push('controlHeight');
 LABELS.primitiveLayout = 'a row-control primitive (CONTROL_PRIMITIVES but .primary and .btn) with no var(--control-h) height in styles/core, or with a margin, align-self or justify-self on its own rule -- the primitive is the look and the height; a placement that needs room or alignment says so with a contextual selector (.modal-box > .back-btn)';
 STRICT.push('primitiveLayout');
 // r10 x-buttons
-LABELS.xButton = 'a close or remove × drawn as its own button -- render components/ui/XButton (.btn-x: no border, a square hit area, a required label; docs/development/ui-primitives.md rule 21). An icon button that is not a × (a chevron, a trash can) is read as one when its aria-label starts Close/Remove/Drop/Clear/Dismiss/Exit/Collapse: name it for what it does ("Hide the list", "Fold the section", "Delete") or give it a text label';
+LABELS.xButton = 'a close or remove × drawn as its own button -- render components/ui/XButton (.btn-x: no border, a square hit area, a required label; DESIGN.md rule 21). An icon button that is not a × (a chevron, a trash can) is read as one when its aria-label starts Close/Remove/Drop/Clear/Dismiss/Exit/Collapse: name it for what it does ("Hide the list", "Fold the section", "Delete") or give it a text label';
 STRICT.push('xButton');
 // r11 quiet polish: motion lives in styles/core/motion.css (scripts/audits/audit-motion.mjs)
 Object.assign(LABELS, MOTION_LABELS);

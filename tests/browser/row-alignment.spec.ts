@@ -5,7 +5,7 @@ import { CENSUS_STATES, fontsSettled, openCensus, openFilters, readOnly, refuseW
 import { census, censusWidth, expectOnlyAllowed, TOLERANCE } from './layout-checks';
 
 /*
- * One line (docs/development/ui-primitives.md rule 4): in a row, a button, input or
+ * One line (DESIGN.md rule 4): in a row, a button, input or
  * select and the text beside it share one vertical centre, and the controls in it
  * share one height, --control-h.
  *

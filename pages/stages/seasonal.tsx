@@ -24,7 +24,7 @@ import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
  *
  * Simulation Training (the Holographic Combat Matrix) had a dashed placeholder panel
  * here saying the pipeline has no rows for it. A placeholder waits until it has content
- * (docs/development/ui-primitives.md, migration step 9), so it is gone.
+ * (DESIGN.md, migration step 9), so it is gone.
  */
 type Props = SeasonalChallenge;
 

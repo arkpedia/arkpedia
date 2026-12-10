@@ -853,7 +853,7 @@
   border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--panel-2);
-  background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
+  background-clip: padding-box; /* the resting border shows nothing (DESIGN.md rule 2) */
   color: var(--text);
   text-decoration: none;
 }
@@ -1079,7 +1079,7 @@
   border-radius: var(--radius-frame);
   background: rgb(11 14 19 / 0.82);
   backdrop-filter: blur(2px);
-  /* A fixed dark plate in both themes, so a fixed ink (ui-primitives rule 24): the cost
+  /* A fixed dark plate in both themes, so a fixed ink (DESIGN.md rule 24): the cost
      glyph is a mask in currentColor, and the theme's --text drew it dark on dark in the
      light theme. */
   color: var(--scrim-ink);

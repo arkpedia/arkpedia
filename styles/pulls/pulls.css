@@ -315,7 +315,7 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 /* The skin panel's two field captions in one voice, the page's own ("Until" beside the
    forecast date): "Event shop" was 16px regular over "Search this shop" at 16px 600. */
 
-/* Centred (ui-primitives rule 4): once a banner is picked its trigger grows to hold the
+/* Centred (DESIGN.md rule 4): once a banner is picked its trigger grows to hold the
    portraits, and a top-aligned date field sat 9px above its centre. */
 /* The date column is the Pull calculation's Until field's 144px: at its own width the
    picker's calendar icon sat against the year. */
@@ -369,7 +369,7 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-select-portraits { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .pulls-select-portraits img { display:block; width:40px; height:40px; object-fit:contain; flex-shrink:0; }
 /* In the closed trigger the portraits fit the control height, so the banner picker is
-   one control height beside the date field (ui-primitives rule 4); the open list keeps
+   one control height beside the date field (DESIGN.md rule 4); the open list keeps
    the 40px portraits. */
 .pulls-select-portraits.is-compact { flex-wrap:nowrap; overflow:hidden; }
 .pulls-select-portraits.is-compact img { width:calc(var(--control-h) - 10px); height:calc(var(--control-h) - 10px); }

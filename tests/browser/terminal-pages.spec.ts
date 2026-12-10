@@ -446,7 +446,7 @@ test('the Terminal bar is one row from the first paint, or its menu where one ro
 /*
  * The Terminal home is a board of boxed panels, spaced by its grid's 14px gap, where it has
  * two columns; folded to one column under 900px it is a column of sections, --section-gap
- * (36px) apart, as /pulls' and /recruitment's boxed sections are on a phone (ui-primitives
+ * (36px) apart, as /pulls' and /recruitment's boxed sections are on a phone (DESIGN.md
  * rule 15). The rule said 14 at every width while the stylesheet said 36 on a phone; this
  * holds the two to one answer. Box edges only.
  */

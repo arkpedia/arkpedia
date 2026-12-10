@@ -2,7 +2,7 @@
    blinking dot from option A. Every transition and animation the site adds from here on
    is in this file (audit:styles, motionScope), and every rule in it sits inside
    prefers-reduced-motion: no-preference, so a reader who asked for less motion gets
-   none of it: the page is the same, still (docs/development/ui-primitives.md, rule 23).
+   none of it: the page is the same, still (DESIGN.md, rule 23).
 
    What moves, and only ever by paint (transform, opacity, filter, clip-path, colour) --
    nothing here changes a layout box, so no motion can move the page
@@ -15,7 +15,7 @@
      - music overlays rise or glide into place when opened;
      - the LIVE badge's dot blinks.
    And from "Lively" (owner, 2026-12-10), the blocks at the end of this file: moments that
-   answer something the reader did (docs/development/ui-primitives.md, rule 23).
+   answer something the reader did (DESIGN.md, rule 23).
    The static half of the option -- the panels' soft depth (--shadow-panel), the dot
    itself -- is paint, not motion, and lives with the primitives in arkpedia-theme.css
    and the family stylesheets, so reduced motion keeps it.

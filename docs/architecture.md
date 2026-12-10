@@ -9,7 +9,7 @@ has its own Worker, cache, queue and accounts at `preview.arkpedia.net`.
 Next routes live in `pages/`. Each page's adjacent `.route.json` declares its release,
 sitemap, navigation and request clock policy. The app, release tools and route tests
 read the same page declarations. Feature components and CSS modules live together.
-See the [repository map](repository-map.md) and [design system](development/design-system.md).
+See the [repository map](repository-map.md) and [design system](../DESIGN.md).
 
 ## Content and artwork
 

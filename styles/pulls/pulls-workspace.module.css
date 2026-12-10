@@ -226,7 +226,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-frame);
   background: var(--panel-grad);
-  /* r11 quiet polish: a boxed panel's soft depth (docs/development/ui-primitives.md rule 23). */
+  /* r11 quiet polish: a boxed panel's soft depth (DESIGN.md rule 23). */
   box-shadow: var(--shadow-panel);
 }
 .page .resourceHeading { margin: 16px 16px 0; }
@@ -292,7 +292,7 @@
   .planHeading .add { margin-left: auto; }
 }
 
-/* One line (ui-primitives rule 4). A goal row's values sit on the centre line of the
+/* One line (DESIGN.md rule 4). A goal row's values sit on the centre line of the
    Pulls input and the remove button beside them: the caption under a value
    (Estimated, 3 free, Shortfall) hangs below it out of the flow. In the flow it took
    14px under every value, so Until, Available, All goals and Left sat 9px above the
@@ -315,7 +315,7 @@
 .planFooter { align-items: baseline; }
 
 /* The banner cell and the three disclosure rows are large pressable surfaces: the
-   quieter --card-border at rest, the teal hover of any control (ui-primitives rule 2). */
+   quieter --card-border at rest, the teal hover of any control (DESIGN.md rule 2). */
 .bannerIdentity:not(:hover), .utilities button:not([aria-expanded=true]):not(:hover) { border-color: var(--card-border); }
 
 /* The wishlist frame's summary is wider than the column it gets on a phone -- 218px of
