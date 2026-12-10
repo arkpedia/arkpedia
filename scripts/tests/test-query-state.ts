@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyPendingWrites, landedValue, leavesPage, pathOf } from '../../lib/hooks/useQueryState';
+import { applyPendingWrites, hydratedValue, landedValue, leavesPage, pathOf } from '../../lib/hooks/useQueryState';
 
 test('page changes are distinct from query and hash changes', () => {
   // Discover's search, then the nav's Library link: the write must not send the reader back.
@@ -39,4 +39,13 @@ test('a full navigation to the same page sets the key from its address; a shallo
   assert.equal(landedValue('/music/discover', '/music/discover?q=endf', true, 'q', ''), null);
   // Another page: this one is leaving.
   assert.equal(landedValue('/music/discover', '/music?view=library', false, 'q', ''), null);
+});
+
+test('once the router is ready, the address fills a field the reader has not typed in, and never one they have', () => {
+  assert.equal(hydratedValue('amiya', false), 'amiya');
+  // Typed before the router was ready (a slow load after a reload): the typing stays.
+  assert.equal(hydratedValue('Yanking(Instrumental)', true), null);
+  assert.equal(hydratedValue('', false), null);
+  assert.equal(hydratedValue(undefined, false), null);
+  assert.equal(hydratedValue(['a', 'b'], false), null);
 });
