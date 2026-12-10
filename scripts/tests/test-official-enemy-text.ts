@@ -138,7 +138,8 @@ test('the browser reads the release\'s files, then the deployment\'s, then keeps
 test('the content release publishes the files and the deployment writes its own copy', () => {
   const exporter = fs.readFileSync('scripts/content/export.mjs', 'utf8');
   assert.ok(exporter.includes("['scripts/build/build-official-enemy-text.ts']"), 'the release builds them');
-  assert.ok(/record-text\|enemy-text\)\\\/\.\+\\\.json/.test(exporter), 'and publishes the folder');
+  // In any place among the folders: other folders join the same list.
+  assert.ok(/[|(]enemy-text[|)][^\n]*\\\/\.\+\\\.json/.test(exporter), 'and publishes the folder');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> };
   assert.ok(pkg.scripts['generate:public'].includes('scripts/build/build-official-enemy-text.ts'), 'prebuild and predev write the fail-safe copy');
 });
