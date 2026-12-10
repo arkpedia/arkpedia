@@ -135,6 +135,9 @@ __pycache__/
 /public/record-text/
 # One file per operator and official language (scripts/build/build-official-operator-story.ts).
 /public/operator-story/
+# Stage text per official language, descriptions per content (scripts/build/build-official-stage-text.ts).
+/public/official-stage-text-*.json
+/public/stage-text/
 # Tables the Worker reads from its static files (scripts/build/ship-tables.mjs).
 /public/_tables/
 /public/_guide-drafts/
