@@ -29,6 +29,7 @@ const heads: Record<string, string> = {
   'yuanyan3060/ArknightsGameResource': commit('3'), 'PuppiizSunniiz/ArknightsGameData_YoStar': commit('4'),
   'ArknightsAssets/ArknightsAssets2': commit('5'),
   'ArknightsAssets/ArknightsAssets2:cn': commit('6'),
+  'rmxlinux/EndfieldData': commit('7'),
 };
 const resolveAll = async (repository: string, branch: string) => heads[branch === 'cn' ? `${repository}:cn` : repository];
 
@@ -45,6 +46,8 @@ test('every mirror the refresh reads is pinned to one commit, under its own vari
     { branch: 'en', commit: commit('5'), variable: 'ARKPEDIA_PIN_ARKNIGHTSASSETS_ARKNIGHTSASSETS2', source: 'resolved' });
   assert.equal(lock.repositories['ArknightsAssets/ArknightsAssets2:cn'].commit, commit('6'));
   assert.equal(lock.repositories['ArknightsAssets/ArknightsAssets2:cn'].variable, 'ARKPEDIA_PIN_ARKNIGHTSASSETS_ARKNIGHTSASSETS2_CN');
+  assert.deepEqual(lock.repositories['rmxlinux/EndfieldData'],
+    { branch: 'main', commit: commit('7'), variable: 'ARKPEDIA_PIN_RMXLINUX_ENDFIELDDATA', source: 'resolved' });
 });
 
 test('a mirror that cannot be reached keeps the last known commit, and never fails the pin', async () => {

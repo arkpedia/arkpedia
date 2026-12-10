@@ -1,6 +1,7 @@
 .workspace { box-sizing: border-box; max-width: var(--frame-max); margin-inline: auto; padding: var(--page-gutter); display: grid; gap: var(--heading-gap); }
 .heading, .actions, .filters { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .heading h2, .heading h3, .workspace p, .dialog p { margin: 0; }
+.headingActions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .picker, .columns { display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); gap: 12px; align-items: end; }
 .picker { max-width: 52rem; }
 .picker label, .pickerField, .fields label { display: grid; gap: 4px; min-width: 0; }
@@ -12,12 +13,15 @@
 .row { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 10px; border-top: 1px solid var(--line-soft); }
 .rowReorderable { grid-template-columns: auto auto minmax(0, 1fr) auto; }
 .row[data-removed] .thumb { opacity: 0.45; filter: grayscale(1); }
+.rowActions { display: flex; align-items: center; gap: 4px; }
 .grip { display: inline-flex; align-items: center; justify-content: center; width: 28px; min-height: 36px; border-radius: var(--radius-control); color: var(--text-dim); font-size: var(--text-lg); line-height: 1; }
 .grip:hover:not(:disabled), .grip:focus-visible { color: var(--text); background: var(--well); }
 .grip:disabled { opacity: 0.45; cursor: default; }
 .thumb { display: block; flex: none; width: 128px; height: 72px; border-radius: var(--radius-control); background: var(--well); object-fit: cover; }
 .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.placementHead, .suggestion, .preview { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.placementHead, .suggestion, .preview { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+.placementActions { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; flex-wrap: wrap; }
+.livePageLink { display: inline-flex; align-items: center; gap: 5px; }
 .suggestion { gap: 8px; }
 .glyph { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--well); color: var(--text-dim); }
 .glyph svg { width: 58%; height: 58%; }
