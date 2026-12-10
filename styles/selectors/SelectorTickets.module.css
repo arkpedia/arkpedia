@@ -39,10 +39,10 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -53,7 +53,7 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   line-height: 1.45;
 }
@@ -142,10 +142,10 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -162,10 +162,10 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -186,7 +186,7 @@
 
 .cardSource {
   color: var(--text-dim);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   line-height: 1.4;
 }
@@ -203,7 +203,7 @@
 
 .poolCount {
   color: var(--text-faint);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -282,10 +282,10 @@
 
 .rulesTag {
   color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -314,7 +314,7 @@
   background: var(--well);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
 }
 

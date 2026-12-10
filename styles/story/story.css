@@ -114,10 +114,10 @@ a.story-list-card:focus-visible .story-list-title { color: var(--teal); }
      40px short of the Before / After columns below them. Full width, edge to edge with them. */
   .story-chapter-actions { flex: 1 1 100%; }
 }
-.story-list-progress { margin-left: auto; flex-shrink: 0; color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; }
+.story-list-progress { margin-left: auto; flex-shrink: 0; color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .story-library-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: var(--heading-gap); }
 .story-library-search { flex: 1; min-width: min(240px, 100%); }
-.story-library-count { color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; white-space: nowrap; }
+.story-library-count { color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .story-library .story-list-card { border-color: var(--card-border); text-align: left; }
 /* Reading state is data: colour only the status label, keeping the grid quiet. */
 .story-list-card[data-read-state="read"] .story-list-progress { color: var(--cat-green); }

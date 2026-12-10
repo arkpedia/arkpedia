@@ -1283,7 +1283,6 @@ export default function BasePage({ operators }: Props) {
       <>
         <div>
           <PageHeader
-            eyebrow={t('page.eyebrow')}
             title={editingExistingLayout ? t('setup.editTitle') : t('setup.title')}
             actions={<div className="base-view-controls">{optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>{t('page.optimize')}</button>}{wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">{t('page.wholeBase')}</Link>}{rotationPlan.shifts.length > 0 && <button type="button" className="ghost" onClick={() => setShowRotationPlan(true)}>{t('setup.rotation')}</button>}</div>}
             sub={editingExistingLayout ? t('setup.editSub') : t('setup.sub')}
@@ -1484,7 +1483,6 @@ export default function BasePage({ operators }: Props) {
 
       <div>
       <PageHeader
-        eyebrow={t('page.eyebrow')}
         title={t('page.title')}
         sub={t('page.sub')}
         actions={<div className="base-view-controls sidescroll">

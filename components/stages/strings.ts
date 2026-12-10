@@ -295,10 +295,9 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'enemyStat.effectRes': 'Effect Res',
   'enemyStat.race': 'Race',
 
-  // The stage pages' heads. "Rhodes Island // …" is the eyebrow every page wears.
+  // The stage pages' heads.
   'all.title': 'All Operations',
   'all.description': 'Every Arknights stage in one list, searchable by code and name.',
-  'all.eyebrow': 'Rhodes Island // Every chapter and event',
   'all.heading': 'All Operations',
   'all.sub': "Every chapter, event and mode the game has run -- the Terminal's own sections show what is open and what is permanent, this shows the lot.",
   'browse.title': '{stage} -- Stage -- Arkpedia',
@@ -307,9 +306,7 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'browse.descriptionAll': 'Every Arknights stage, with its map, enemies and drops.',
   'browse.ogTitle': '{stage} — Stages',
   'browse.ogTitleAll': 'Stages',
-  // {stages} is "Stages", linked to the Terminal; {content} the stage's chapter or event.
-  'browse.eyebrow': 'Rhodes Island // {stages} // {content}',
-  'browse.eyebrowAll': 'Rhodes Island // {stages}',
+  // The trail's first crumb, linked to the Terminal.
   'browse.stages': 'Stages',
   'browse.heading': 'Stages',
   'browse.pick': 'Pick a stage from the list.',
@@ -319,8 +316,8 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   // A chapter's or event's page: its stages as cards.
   'content.title': '{code} {name}',
   'content.description': '{name} in Arknights: its stages, the enemies on each, their drops and maps.',
-  'content.eyebrow': 'Rhodes Island // {mode}',
-  'content.eyebrowYear': 'Rhodes Island // {mode} // {year}',
+  // The page's sub: its mode, and the year it opened.
+  'content.modeYear': '{mode} · {year}',
   'content.onMap': '{count} of {total} are on the map',
   'content.noRender': '{count} without an in-game render',
   'content.noRenderPoster': '{count} without an in-game render, showing this event’s art instead',
@@ -341,31 +338,29 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'count.season': '{count} {count, plural, one {season} other {seasons}}',
   'count.week': '{count} {count, plural, one {week} other {weeks}}',
   'count.operation': '{count} {count, plural, one {operation} other {operations}}',
+  // The code the game files a content under, leading a card's facts line ("CF · 22 stages").
+  'meta.code': '{code} · ',
 
   // Long-Term Exploration.
   'explore.title': 'Long-Term Exploration',
   'explore.description': 'The Arknights long-term exploration modes and their current seasons.',
-  'explore.eyebrow': 'Rhodes Island // Permanent modes',
   'explore.heading': 'Long-Term Exploration',
   'explore.sub': 'The two modes that are always open: every Integrated Strategies theme, and every season of Reclamation Algorithm.',
-  'explore.current': 'Current',
 
   // Regular Tasks.
   'regular.title': 'Regular Tasks',
   'regular.description': 'The Arknights regular tasks: Annihilation, supply stages and the weekly and daily resets.',
-  'regular.eyebrow': 'Rhodes Island // Always open',
   'regular.heading': 'Regular Tasks',
   'regular.sub': 'The two modes that never close and never stay the same: Annihilation rotates its map, Stationary Security Service runs seasons.',
   'regular.annihilation': 'Annihilation Operation',
-  'regular.rotatingNow': 'Rotating now',
-  'regular.lastRotation': 'Last rotation',
   'regular.until': 'until {date} · {weeks} left',
   'regular.ranUntil': 'ran until {date}',
   'regular.openMap': 'Open the map',
   'regular.everyZone': 'Every zone',
   'regular.sss': 'Stationary Security Service',
-  'regular.seasonNow': 'Season now · #{number}',
-  'regular.lastSeason': 'Last season · #{number}',
+  'regular.seasonNumber': '#{number} · ',
+  // A tower card's facts: new or brought back, then its size.
+  'regular.towerMeta': '{tag} · {stages}',
   'regular.rerun': 'Re-run',
   'regular.new': 'New',
   'regular.everyTower': 'Every tower',
@@ -373,31 +368,27 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   // Score.
   'score.title': 'Score',
   'score.description': 'The Arknights score modes and their current seasons.',
-  'score.eyebrow': 'Rhodes Island // Story lines',
   'score.heading': 'Score',
   'score.sub': "Every storyline the game has run, in its own order. The main story's four acts first, then the side-story lines by the code the game files them under.",
   'score.mainTheme': 'Main Theme',
   'score.storyLines': 'Story Lines',
   'score.act': 'Act {label}',
-  'score.mainStory': 'Main Story',
-  'score.storyLine': 'Story Line',
   'score.year': ' · {year}',
+  // A line's code beside its count of events ("RL · 6").
+  'score.lineCount': '{code} · {count}',
 
   // Seasonal Challenge.
   'seasonal.title': 'Seasonal Challenge',
   'seasonal.description': 'The Arknights seasonal challenge modes and their current rotations.',
-  'seasonal.eyebrow': 'Rhodes Island // Challenge modes',
   'seasonal.heading': 'Seasonal Challenge',
   'seasonal.sub': 'The challenge modes: {modes}, with every season each of them has run.',
   'seasonal.listJoin': ', ',
   'seasonal.listLast': '{rest} and {last}',
   'seasonal.cc': 'Contingency Contract',
-  'seasonal.latest': 'Latest',
 
   // Supplies.
   'supplies.title': 'Supplies',
   'supplies.description': 'The Arknights supply stages: which are open today and what each drops.',
-  'supplies.eyebrow': 'Rhodes Island // Daily rotation',
   'supplies.heading': 'Supplies',
   'supplies.sub': 'The rotating operations. Pick a day to see what it opens -- it starts on {day}, which is today on the {server} server. The day turns over at {time}, so it can still be yesterday in game while your own clock has moved on.',
   'supplies.weekday': 'Weekday',
@@ -426,7 +417,6 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   // The Terminal home.
   'home.title': 'Terminal',
   'home.description': 'The Arknights Terminal: the main story, events, permanent modes and what is open right now.',
-  'home.eyebrow': 'Rhodes Island // Operations board',
   'home.heading': 'Terminal',
   'home.link.farming': 'Farming guide',
   'home.link.enemies': 'Enemy handbook',
@@ -438,11 +428,7 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'home.daysShort': '{count}d',
   'home.exploration': 'Long-Term Exploration',
   'home.allThemes': 'All themes and seasons',
-  'home.leadOpen': 'Open now',
-  'home.leadRecent': 'Most recent',
-  'home.leadOpenCoded': '{code} · Open now',
-  'home.leadRecentCoded': '{code} · Most recent',
   'home.daysLeft': ' · {count} days left',
   'home.ranUntil': ' · ran until {date}',
-  'home.modeMeta': '{count} · {stages}',
+  'home.modeMeta': '{mode} · {count} · {stages}',
 });

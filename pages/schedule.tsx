@@ -376,7 +376,6 @@ export default function SchedulePage({ events: globalEvents, operators: exported
           views sit in the one 1040px frame: the calendar used main-wide (1320px), so the page
           changed width with the view. */}
       <PageHeader
-        eyebrow={text('page.eyebrow')}
         title={view === 'calendar' ? text('page.calendar') : text('page.events')}
       />
       {syncOpen && <CalendarSubscription server={server} birthdays={showBirthdays} collabs={view === 'calendar' ? showOtherGames : undefined} onClose={() => setSyncOpen(false)} />}
@@ -726,14 +725,13 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 </div>
                 <div className="schedule-panel-content">
                   <div className="schedule-panel-intro">
-                    {eventKind && <p className="hint">{eventKind}</p>}
                     <h2 className="entity-title schedule-panel-title" lang={ownDisplay?.name ? official.lang : undefined}>{ownDisplay?.name ?? eventTitle(displayEvent.name)}</h2>
                     {displayEvent.externalGame ? <>
-                      <p className="hint">{text('panel.collab', { region: displayEvent.externalGame.region })}</p>
+                      <p className="hint">{[eventKind, text('panel.collab', { region: displayEvent.externalGame.region })].filter(Boolean).join(' · ')}</p>
                       <p>{displayEvent.externalGame.launchOnly ? text('panel.releaseDay', { dates: displayEvent.global.dateRange?.split('–')[0] ?? '' }) : text('panel.availability', { dates: displayEvent.global.dateRange ?? '' })}</p>
                       <a href={displayEvent.externalGame.source} target="_blank" rel="noopener noreferrer" className="ghost btn-sm schedule-panel-event-link">{text('panel.announcement')}</a>
                     </> : displayEvent.modeId ? <>
-                      <p className="hint">{[text('panel.launch', { date: displayEvent.global.releaseDate ?? '' }), scheduleTimingLabel(displayEvent, qualifier), text('panel.permanentMode')].filter(Boolean).join(' · ')}</p>
+                      <p className="hint">{[eventKind, text('panel.launch', { date: displayEvent.global.releaseDate ?? '' }), scheduleTimingLabel(displayEvent, qualifier), text('panel.permanentMode')].filter(Boolean).join(' · ')}</p>
                       {displayEvent.global.note && <p className="hint">{displayEvent.global.note}</p>}
                       <p className="hint">{text('panel.cnLaunch', { date: displayEvent.cn.releaseDate ?? '' })}</p>
                       <Link prefetch={false} href={`/events/${encodeURIComponent(displayEvent.name)}`} className="ghost btn-sm schedule-panel-event-link">{text('panel.eventPage')}</Link>
@@ -741,7 +739,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     </> : (
                       <div className="schedule-panel-meta">
                         <div>
-                          <p className="hint">{displayEvent.global.dateRange ?? displayEvent.global.note}</p>
+                          <p className="hint">{[eventKind, displayEvent.global.dateRange ?? displayEvent.global.note].filter(Boolean).join(' · ')}</p>
                           {displayEvent.global.dateRange && scheduleTimingLabel(displayEvent, qualifier) && <p className="hint">{scheduleTimingLabel(displayEvent, qualifier)}</p>}
                         </div>
                         <Link prefetch={false} href={displayEvent.bannerName ? { pathname: "/gacha-simulator", query: { banner: displayEvent.bannerName } } : `/events/${encodeURIComponent(displayEvent.name)}`} className="ghost btn-sm schedule-panel-event-link">{displayEvent.bannerName ? text('panel.bannerPage') : text('panel.eventPage')}</Link>

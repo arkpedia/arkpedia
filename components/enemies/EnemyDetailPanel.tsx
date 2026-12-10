@@ -499,16 +499,11 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
   const activeTab = tabs.some((t) => t.key === tab) ? tab : tabs[0]?.key;
   return (
     <>
-        {/* The handbook's own heading order: race, then code and name, then how it
-            fights. The picture is no longer up here -- it belongs beside the stat
-            grid below, which is where the game puts it. */}
+        {/* Code and name, then how it fights, then its race. The picture is no longer
+            up here -- it belongs beside the stat grid below, which is where the game
+            puts it. */}
         <div className="enemy-hero">
           <div className="enemy-hero-text">
-            {/* Always rendered, empty or not. 937 of the 1,585 enemies have no race
-                upstream, and letting the line collapse moved the name, the portrait
-                and every stat under it up by a row -- so the whole panel jumped as
-                you clicked between a Sarkaz and a slug. */}
-            <div className="enemy-race">{enemy.race || ''}</div>
             <div className="enemy-hero-name">
               {enemy.index && <span className="enemy-code">{enemy.index}</span>}
               <h2 ref={nameRef} className={nameSizeClass(enemy.name)}>{enemy.name}</h2>
@@ -591,6 +586,12 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                 </span>
               </span>
             </div>
+            {/* The race, in the meta lines under the name rather than as a label over it.
+                Always rendered, empty or not: 937 of the 1,585 enemies have no race
+                upstream, and letting the line collapse moved the portrait and every
+                stat under it up by a row -- so the panel jumped as you clicked between
+                a Sarkaz and a slug. */}
+            <div className="enemy-race">{enemy.race || ''}</div>
           </div>
         </div>
         {/* Picture left, the grid right, exactly as the handbook arranges them --

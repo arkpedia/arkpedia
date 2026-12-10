@@ -46,7 +46,7 @@ export default function FindFriends({operators,saved,onAdd,onOpen,onClose}:{oper
     </div>
     <p className={styles.findStatus} role="status">{busy?text('find.finding'):text('find.count',{count:rows.length})}</p>
     {error&&<div className={`notice notice-danger ${styles.errorRow}`} role="alert"><span>{say(error)}</span><button type="button" className="btn-sm ghost" onClick={()=>setAttempt(value=>value+1)}>{text('find.retry')}</button></div>}
-    {!busy&&!error&&!rows.length&&<div className={`panel ${styles.statePanel}`}><p className={styles.stateEyebrow}>{text('find.emptyEyebrow')}</p><h3 className="entity-title entity-title-xs">{text('find.emptyTitle')}</h3><p className={styles.stateBody}>{text('find.empty')}</p></div>}
+    {!busy&&!error&&!rows.length&&<div className={`panel ${styles.statePanel}`}><h3 className="entity-title entity-title-xs">{text('find.emptyTitle')}</h3><p className={styles.stateBody}>{text('find.empty')}</p></div>}
     <div className={styles.friendList}>{rows.map(row=><SharedFriendCard key={row.id} summary={{player:row,collectionShared:row.collectionShared,supportsShared:row.supportsShared,profileUpdatedAt:null}} map={map} operators={operators} onOpen={()=>onOpen(row.id)} actions={<>
       <button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={()=>onOpen(row.id)}>{text('find.view')}</button>
       <button type="button" className="btn-sm" disabled={saved.includes(row.id)} onClick={()=>{try{onAdd(row.id);setMessage({key:'find.followed',params:{tag:row.friendTag}});}catch(reason){setError(friendsNotice(reason,'find.followFailed'));}}}>{saved.includes(row.id)?text('find.following'):text('find.follow')}</button>

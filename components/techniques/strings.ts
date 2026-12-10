@@ -33,7 +33,6 @@ export const TECHNIQUES_TEXT = defineText('techniques', 'Techniques and synergie
   // /techniques.
   'page.title': 'Techniques',
   'page.description': 'Arknights techniques: the mechanics behind skills and talents, with the operators that use each one.',
-  'page.eyebrow': 'Rhodes Island // Skill effects',
   'page.heading': 'Techniques',
   'page.sub': "{techniques} techniques across {operators} operators' skills, talents, traits and modules. Pick one to see who has it, and where.",
   'page.search': 'Search techniques or operators',
@@ -80,7 +79,6 @@ export const TECHNIQUES_TEXT = defineText('techniques', 'Techniques and synergie
   // /synergies.
   'synergies.title': 'Synergies',
   'synergies.description': 'Arknights operator synergies: which skills, talents and modules work together, grouped by effect.',
-  'synergies.eyebrow': 'Rhodes Island // Faction and class buffs',
   'synergies.heading': 'Synergies',
   'synergies.sub': "{factions} factions and {classes} classes that an operator's skill, talent or module buffs. Pick one to see who grants what, and who it reaches.",
   'synergies.search': 'Search synergies or operators',

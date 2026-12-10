@@ -512,7 +512,7 @@ code, kbd, samp { font-family: var(--font-mono); }
   border: 1px solid var(--teal);
   border-radius: 4px;
   padding: 10px 16px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 13px;
   text-decoration: none;
 }
@@ -550,7 +550,7 @@ html { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
-/* The page header: eyebrow, h1, optional .sub and actions, and a hairline under it.
+/* The page header: an optional trail, the h1, optional .sub and actions, and a hairline under it.
    Render it with components/ui/PageHeader, as a SIBLING of <main> -- never inside
    it, or it starts a gutter to the right of the content (the /obtain-method bug).
    The bare element selector is what every page written before PageHeader relies on;
@@ -562,7 +562,7 @@ header,
   max-width: var(--frame-max);
   margin: 0 auto;
 }
-/* A tool page that needs its first screen for the tool: same eyebrow, same h1 size,
+/* A tool page that needs its first screen for the tool: the same h1 size,
    less air around them. */
 .page-header.page-header-slim { padding-top: 16px; padding-bottom: 12px; }
 .page-header.page-header-slim h1 { margin-bottom: 4px; }
@@ -583,31 +583,29 @@ div.page-header-sticky-actions { box-sizing: border-box; max-width: var(--frame-
 .page-header-sticky-actions > .page-header-actions { margin-top: 0; }
 @media (max-width: 640px) {
 }
-/* The page header's two lines carry a line height of their own, the one the webfont's
-   "normal" gives (JetBrains Mono 11px: 14px; Rajdhani 30px: 38px, 24px: 30px). At
-   "normal" each line was as tall as the face drawing it: the fallback's 13px and 35px
-   (28px on a phone) until the webfonts arrived (display=swap), and then everything under
-   the header moved down 4px (3px on a phone), on every page. tests/browser/row-alignment
-   .spec.ts loads the header with Google Fonts refused and fails a height that differs. */
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 0.14em;
-  color: var(--teal);
-  text-transform: uppercase;
+/* Where the page sits: links to the pages above it, in the body face, above the h1.
+   It carries a line height of its own (18px), as the h1 does, so the fallback face and
+   the webfont draw it at one height and nothing under the header moves when the font
+   arrives (tests/browser/row-alignment.spec.ts loads it with the webfonts refused). */
+.page-trail {
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
 }
-/* A crumb inside an eyebrow is part of the eyebrow, not a browser link. Nothing
-   here styles anchor colour, so the breadcrumb came out in the UA's own blue and
-   then went purple once you had visited the page it points at -- one crumb teal,
-   the next purple, with teal separators between them. The underline stays: that
-   is what says it is a link. */
-.eyebrow a,
-.eyebrow a:visited,
-.eyebrow a:hover,
-.eyebrow a:active {
+.page-trail ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.page-trail li + li::before { content: "/"; margin: 0 8px; color: var(--text-faint); }
+/* A crumb is a link: underlined, in the trail's own ink, teal under the pointer. */
+.page-trail a,
+.page-trail a:visited {
   color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
 }
+.page-trail a:hover,
+.page-trail a:focus-visible { color: var(--teal); text-decoration-color: currentColor; }
 /* A link inside PROSE -- .sub and .hint are the site's two body-text classes.
    Not a bare `a` selector, which is what I reached for first and which turned the
    whole site nav teal: those links carry no colour of their own and inherit one, so a
@@ -615,7 +613,7 @@ div.page-header-sticky-actions { box-sizing: border-box; max-width: var(--frame-
    anchors affected are the ones in running text, which had no colour and were coming
    out in the browser's blue -- then its purple once visited, which on this ground is
    invisible. Teal both ways: on a wiki a link you have followed is not less of a link.
-   .eyebrow a below says the same thing for the breadcrumb. */
+   .page-trail a above says the same thing for the breadcrumb. */
 .sub a,
 .hint a,
 .info-popover-copy a,
@@ -774,7 +772,7 @@ main {
   border-radius: 4px;
   font-size: 13px;
   margin-bottom: 20px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
 }
 .toolbar {
   display: flex;
@@ -895,9 +893,12 @@ a.primary:where(:has(~ :is(button, a).ghost)),
    placed in a flex row (the /skins "518 of 518 outfits" beside Reset filters) sits on
    the row's centre line instead of riding 9px high on its own bottom margin. A hint
    paragraph or block keeps the 18px gap below it; an inline span never had one. */
+/* The site's small print: a sentence, so the body face. Monospace is for figures, dates,
+   timers and codes, where columns of characters line up; a sentence set in it read as a
+   terminal costume. */
 .hint {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 12px;
   color: var(--text-faint);
 }
 :where(p, div).hint { margin-bottom: 18px; }
@@ -985,8 +986,10 @@ a.primary:where(:has(~ :is(button, a).ghost)),
   border-radius: 4px;
 }
 .info-row-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--text-faint);
   text-transform: uppercase;
 }
@@ -1179,7 +1182,7 @@ dialog.modal-overlay::backdrop {
   text-decoration: none;
 }
 .back-btn:hover { border-color: var(--teal); color: var(--teal); }
-/* Above what it leaves: a sheet's content, or a page header's eyebrow. Room under it, and
+/* Above what it leaves: a sheet's content, or a page header's title. Room under it, and
    its own width in a grid cell or a flex column -- the operator page's header is a grid on
    a desktop -- never the container's. The page header by its class, not the element:
    <header> is also a dialog's title bar (ImportDialog), an event pack's head and the
@@ -1400,7 +1403,7 @@ dialog.modal-overlay::backdrop {
   border-radius: 0;
   background: var(--panel);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   cursor: pointer;
 }
 .enemy-face img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
@@ -1637,9 +1640,9 @@ dialog.modal-overlay::backdrop {
 .chibi-roaming .chibi-furniture-sleep { top: 34.4444%; }
 @media (max-width: 650px) { .chibi-window .chibi-viewer { height: min(180px, max(60px, calc(100dvh - 220px))); } }
 
-/* Compact tool header: one title/action row, with the section eyebrow above it. */
+/* Compact tool header: one title/action row, with the trail above it. */
 .page-header-compact { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
-.page-header-compact > .eyebrow { grid-column: 1 / -1; }
+.page-header-compact > .page-trail { grid-column: 1 / -1; }
 .page-header-compact > .page-header-actions { margin-top: 0; }
 .page-header-compact > h1 { margin-bottom: 0; }
 
@@ -1648,7 +1651,7 @@ dialog.modal-overlay::backdrop {
   font-family: var(--font-body);
   font-style: italic;
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   text-transform: none;
   letter-spacing: normal;

@@ -39,7 +39,7 @@ body.front-page-no-scroll {
   align-items: center;
   gap: 4px 10px;
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -138,8 +138,8 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   align-items: center;
   min-height: 24px;
   margin: -2px 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 12px;
   color: var(--text-dim);
   text-decoration: none;
   white-space: nowrap;
@@ -320,8 +320,9 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   text-overflow: ellipsis;
 }
 .front-events-dot-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   line-height: 1.25;
   color: var(--text-dim);
   white-space: nowrap;
@@ -448,7 +449,7 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
 }
 .front-material-item span {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.3;
   color: var(--text-dim);
 }
@@ -564,9 +565,8 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   color: var(--teal);
 }
 .front-community-event-kind {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
+  font-family: var(--font-body);
+  font-size: 12px;
   color: var(--text-dim);
 }
 .front-community-event-country {

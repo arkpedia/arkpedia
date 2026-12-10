@@ -7,7 +7,6 @@ import { communityVideoSource } from '@/lib/music/communityVideoSource';
 import { loadVideoDiscoveryContext } from '@/lib/music/youtubeContextServer';
 import type { VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
 import { useReaderClock } from '@/lib/time/readerClock';
-import { CommunityEyebrow } from '@/components/community/StreamCards';
 import YouTubeVideoGallery from '@/components/community/YouTubeVideoGallery';
 import SearchInput from '@/components/ui/SearchInput';
 import { useQueryState } from '@/lib/hooks/useQueryState';
@@ -29,7 +28,7 @@ export default function VideosPage({ videos, videoContext, now }: Props) {
     <>
       <PageMeta title={t('videos.title')} description={t('videos.description')} path="/community/videos" />
 
-      <PageHeader eyebrow={<CommunityEyebrow />} title={t('videos.heading')} sub={t('videos.sub', { count: videos.length })} />
+      <PageHeader trail={[{ href: '/world', label: t('page.heading') }]} title={t('videos.heading')} sub={t('videos.sub', { count: videos.length })} />
 
       <main>
         {/* In the gallery's toolbar, beside the category select, as on the World page's YouTube

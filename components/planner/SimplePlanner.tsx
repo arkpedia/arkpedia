@@ -370,7 +370,6 @@ export function SimplePlanner({
         </>
       ) : (
         <div className="simple-empty panel">
-          <span className="simple-empty-code" aria-hidden="true">{t('simple.emptyCode')}</span>
           <h2 className="section-title">{t('simple.emptyTitle')}</h2>
           <p>{t('simple.emptyLead')}</p>
         </div>

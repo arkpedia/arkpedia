@@ -23,7 +23,7 @@ export default function CommunityProjectsPage({ chibis }: { chibis: { name: stri
   const projects = record.projects.map(project => ({ ...project, href: project.href ?? project.wiki!, platform: project.platform ?? new URL(project.wiki!).hostname }));
   return <>
     <PageMeta title={text('projects.metaTitle')} description={text('projects.metaDescription')} path="/community/projects" />
-    <PageHeader eyebrow={text('projects.eyebrow')} title={text('projects.title')} sub={<>{text('projects.sub')} <InfoPopover label={text('projects.aboutLabel')}><p>{text('projects.about')}</p></InfoPopover></>} />
+    <PageHeader title={text('projects.title')} sub={<>{text('projects.sub')} <InfoPopover label={text('projects.aboutLabel')}><p>{text('projects.about')}</p></InfoPopover></>} />
     <main>
       <div className={`community-projects-grid ${styles.grid}`}>
         {projects.map(project => {

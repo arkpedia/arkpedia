@@ -53,8 +53,8 @@
 }
 .video-scroller .video-card:hover .video-card-title { color: var(--teal); }
 .video-scroller .video-card-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text-faint);
   margin: 0;
 }
@@ -130,8 +130,8 @@
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
 }
-.video-published { margin: 0; font-family: var(--font-mono); font-size: 10px; color: var(--text-faint); }
-.video-relevance { margin: 0; font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
+.video-published { margin: 0; font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
+.video-relevance { margin: 0; font-family: var(--font-body); font-size: 11px; color: var(--text-dim); }
 .video-title {
   font-family: var(--font-display);
   font-weight: 700;

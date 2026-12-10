@@ -7,7 +7,6 @@ import { defineText } from '@/lib/i18n/siteText';
  */
 export const MATRIX_TEXT = defineText('matrix', 'Holographic Combat Matrix', {
   title: 'Holographic Combat Matrix',
-  eyebrow: 'Simulation Training // Holographic Combat Matrix',
   description: 'Pick a batch and a stage of the Holographic Combat Matrix, choose its base and extra indicators, and see the score against the medal thresholds.',
   loading: 'Loading the Holographic Combat Matrix…',
   loadError: 'The Holographic Combat Matrix could not load.',

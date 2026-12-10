@@ -131,7 +131,7 @@ export default function SearchPage() {
     <>
       {/* A results page is not a page of its own to a search engine. */}
       <PageMeta title={q ? t('search.titleNamed', { query: q }) : t('search.title')} description={t('search.description')} path="/search" noindex />
-      <PageHeader eyebrow={t('search.eyebrow')} title={t('search.heading')} sub={t('search.sub')} />
+      <PageHeader title={t('search.heading')} sub={t('search.sub')} />
       <main className="site-search-page">
         <SearchInput
           label={t('search.field')}

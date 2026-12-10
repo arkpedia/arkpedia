@@ -129,7 +129,6 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/techniques" />
       <PageHeader stickyActions
-        eyebrow={t('page.eyebrow')}
         title={t('page.heading')}
         sub={<>{t('page.sub', { techniques: groups.length, operators: totalOperators })}</>}
         actions={<div className="roster-controls technique-controls">
@@ -198,7 +197,6 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                 {views.slice(0, visible).map(({ group, kind, shown: ops }) => (
                   <li key={group.name}>
                     <button type="button" className="btn-bare directory-card technique-card lift" aria-haspopup="dialog" onClick={() => setOpenName(group.name)}>
-                      <span className="technique-card-eyebrow">{[words.kind(kind), ...group.umbrellaNames].join(' · ')}</span>
                       <span className="technique-card-head">
                         <span className="entity-title entity-title-sm entity-title-name">{group.name}</span>
                         <span className="technique-card-count">
@@ -206,6 +204,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                           <span className="visually-hidden">{t('page.operatorsHidden')}</span>
                         </span>
                       </span>
+                      <span className="technique-card-kind">{[words.kind(kind), ...group.umbrellaNames].join(' · ')}</span>
                       {group.definition && <span className="technique-card-definition">{group.definition}</span>}
                       <OperatorFaces faces={ops} max={7} />
                     </button>

@@ -1,7 +1,7 @@
 import useVolumeFeedback from '@/components/ui/useVolumeFeedback';
 import { withContentPage } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
-import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
+import GameLinks from '@/components/minigames/GameLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -115,7 +115,7 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
 
   return <>
     <PageMeta title={gamesText('game.music.name')} description={text('page.description')} path="/games/music-guesser" />
-    <PageHeader eyebrow={<GamesEyebrow />} title={gamesText('game.music.name')} sub={text('page.sub')}
+    <PageHeader trail={[{ href: '/games', label: gamesText('eyebrow.games') }]} title={gamesText('game.music.name')} sub={text('page.sub')}
       actions={<><GameLinks /><Link className={`ghost btn-sm ${styles.libraryLink}`} href="/music" prefetch={false}>{text('page.library')}</Link></>} />
     <main className={styles.page} data-setup={!round}>
       <div hidden={Boolean(round)}><MusicSetup songs={songs} groups={groups} settings={settings} setSettings={setSettings} asOf={asOf} count={eligible.length} ready={ready} start={start} /></div>

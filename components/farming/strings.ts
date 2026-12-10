@@ -8,7 +8,6 @@ import { defineText } from '@/lib/i18n/siteText';
 export const FARMING_TEXT = defineText('farming', 'Farming Guide', {
   'page.title': 'Farming Guide',
   'page.description': 'Which Arknights stages drop each material right now, with event boosts and the best sanity rates.',
-  'page.eyebrow': 'Rhodes Island // Logistics Support',
   // The legend: each kind's name, drawn in its colour as {label}, and what it means.
   'legend.eventActive.label': 'Farming stages',
   'legend.eventActive': '{label} should be farmed actively during an ongoing event to also obtain event currency.',

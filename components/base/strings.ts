@@ -183,7 +183,6 @@ export const BASE_TEXT = defineText('base', 'Base', {
   // The page.
   'page.title': 'Base',
   'page.description': 'Arknights base planning: facilities, operator base skills, rotations and daily production.',
-  'page.eyebrow': 'Rhodes Island // Base Layout',
   'page.sub': 'Staff your rooms, compare setups and plan the next shift.',
   'page.optimize': 'Optimize base',
   'page.wholeBase': 'Whole-base optimizer (Alpha)',

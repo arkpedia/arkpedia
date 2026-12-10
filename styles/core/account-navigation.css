@@ -64,6 +64,6 @@
 
 
 .header-action-menu { box-sizing: border-box; z-index: 100; margin-top: 0; }
-.header-action-menu > p.label-tag { margin: 6px 10px 4px; font-size: 10px; }
+.header-action-menu > p.label-tag { margin: 6px 10px 4px; }
 .header-action-menu .theme-toggle-menu { width: 100%; height: auto; min-height: var(--control-h); margin: 0; border: 0; justify-content: flex-start; text-align: left; }
 .header-action-menu .theme-toggle-menu img { width: 19px; height: 19px; }

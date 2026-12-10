@@ -83,7 +83,7 @@ export default function CommunityHub({
   const creators = directory.creators.filter(creator => creator.category === category && (!needle || `${creator.name} ${creator.works.map(work => work.character).join(' ')}`.toLocaleLowerCase().includes(needle)));
   return <>
     <PageMeta title={t('page.title')} description={t('page.description')} path="/community" />
-    <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')} sub={t('page.sub')} />
+    <PageHeader title={t('page.heading')} sub={t('page.sub')} />
     <main>
       <StickyControls><Tabs label={t('page.sections')} id="world-sections" value={category} options={sections} onChange={value => { hold.capture(); setCategory(value); setQuery(''); }} /></StickyControls>
       <div {...tabPanelProps('world-sections', category)} ref={hold.ref} style={hold.style}>

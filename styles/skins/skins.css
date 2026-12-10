@@ -15,7 +15,7 @@
   width: 100%;
 }
 .skins-filter-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.skins-wishlist-total { grid-column: 1 / -1; margin: 0; color: var(--text-dim); font: 11px var(--font-mono); }
+.skins-wishlist-total { grid-column: 1 / -1; margin: 0; color: var(--text-dim); font: 12px var(--font-body); font-variant-numeric: tabular-nums; }
 
 /* --- results ------------------------------------------------------------------------ */
 .skins-results:focus { outline: none; }
@@ -51,13 +51,13 @@
   background: var(--panel-2);
 }
 .skin-image-wrap img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
-.skin-image-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-faint); font: 11px var(--font-mono); }
+.skin-image-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-faint); font: 11px var(--font-body); }
 /* --card-inset (shared.css), the one inset of a picture card's text (10px, 8px on a
    phone, before). */
 .skin-card-info { display: flex; flex: 1; flex-direction: column; gap: 3px; width: 100%; min-width: 0; padding: var(--card-inset); border-top: 1px solid var(--line-soft); }
-.skin-card-operator { min-height: 1.3em; color: var(--text-dim); font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.02em; }
+.skin-card-operator { min-height: 1.3em; color: var(--text-dim); font: 500 11px/1.3 var(--font-body); }
 .skin-card-name { font: 700 15px/1.25 var(--font-display); letter-spacing: 0.01em; color: var(--text-bright); overflow-wrap: anywhere; }
-.skin-card-status { margin-top: auto; padding-top: 3px; color: var(--text-dim); font: 400 11px/1.35 var(--font-mono); text-wrap: balance; }
+.skin-card-status { margin-top: auto; padding-top: 3px; color: var(--text-dim); font: 400 11px/1.35 var(--font-body); text-wrap: balance; }
 .skin-card-art-meta {
   position: absolute;
   inset: auto 0 0;
@@ -68,7 +68,7 @@
   align-items: baseline;
   gap: 6px;
   padding: 5px var(--card-inset) 7px;
-  font: 600 11px/1.25 var(--font-mono);
+  font: 600 11px/1.25 var(--font-body);
   font-variant-numeric: tabular-nums;
 }
 .skin-card-available { color: var(--amber); font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
@@ -158,8 +158,8 @@
 .skin-detail-info p { margin: 0; }
 .skin-detail-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .skin-detail-identity > a { font-weight: 600; }
-.skin-detail-identity > span { color: var(--text-dim); font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
-.skin-detail-art figcaption { margin-top: 8px; color: var(--text-dim); font: 400 11px/1.4 var(--font-mono); }
+.skin-detail-identity > span { color: var(--text-dim); font: 600 11px/1.4 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
+.skin-detail-art figcaption { margin-top: 8px; color: var(--text-dim); font: 400 12px/1.4 var(--font-body); }
 .skin-detail-expand {
   position: absolute;
   bottom: 8px;
@@ -169,7 +169,7 @@
   border-radius: var(--radius);
   color: var(--text-dim);
   background: color-mix(in srgb, var(--panel) 92%, transparent);
-  font: 500 11px/1.3 var(--font-mono);
+  font: 500 11px/1.3 var(--font-body);
 }
 @media (hover: hover) {
   .skin-detail-art-button:hover .skin-detail-expand { border-color: var(--teal); color: var(--teal); }
@@ -187,9 +187,10 @@
 .skin-detail-acquisition-heading > div:first-child { flex: 1; }
 .skin-detail-acquisition-heading h3 { margin: 0 0 4px; }
 .skin-detail-price { display: grid; justify-items: end; gap: 4px; font-size: 22px; font-variant-numeric: tabular-nums; }
-.skin-detail-price small, .skin-detail-date { color: var(--text-dim); font: 400 11px/1.4 var(--font-mono); }
+.skin-detail-price small { color: var(--text-dim); font: 400 11px/1.4 var(--font-body); }
+.skin-detail-date { color: var(--text-dim); font: 400 11px/1.4 var(--font-mono); }
 .skin-detail-release { font-size: 13px; }
-.skin-detail-release summary { cursor: pointer; font: 500 12px/1.4 var(--font-mono); color: var(--text-dim); }
+.skin-detail-release summary { cursor: pointer; font: 500 12px/1.4 var(--font-body); color: var(--text-dim); }
 @media (hover: hover) {
   .skin-detail-release summary:hover { color: var(--text); }
 }
@@ -294,7 +295,7 @@
 }
 @media (max-width: 480px) {
   .skin-grid { grid-template-columns: repeat(2, 1fr); }
-  .skin-card-art-meta { gap: 4px; padding-inline: 8px; font-size: 10px; }
+  .skin-card-art-meta { gap: 4px; padding-inline: 8px; }
 }
 
 /* Reserve a separate row for illustration variants, never a blank slot beside Still/Animated. */
@@ -342,7 +343,7 @@
 .skin-shelf-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .skin-shelf-model, .skin-shelf-name, .skin-shelf-price { padding-inline: 4px; }
 .skin-shelf-model {
-  font: 400 10px/1.35 var(--font-mono);
+  font: 400 11px/1.35 var(--font-body);
   color: var(--text-dim);
   padding-top: 4px;
 }

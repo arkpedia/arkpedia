@@ -7,7 +7,6 @@ export const SCHEDULE_TEXT = defineText('schedule', 'Schedule', {
   // The page: its two views, picked from the header's Schedule menu.
   'page.title': 'Schedule',
   'page.titleCalendar': 'Schedule calendar',
-  'page.eyebrow': 'Rhodes Island // Schedule',
   'page.events': 'Events',
   'page.calendar': 'Calendar',
 

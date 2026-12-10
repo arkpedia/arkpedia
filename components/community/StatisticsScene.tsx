@@ -82,6 +82,6 @@ export function StatisticsHero({ data, battle, rankings, lead, leadLabel }: { da
       <dd className={styles.heroNumber}>{total.value === null ? <span className={styles.count}>—</span> : <CountUp value={total.value} format={(v) => v.toLocaleString('en-US')} />}</dd>
     </div>)}</dl>
     <div className={styles.heroArt} data-stats-hero-art>{lead?.entity.art && <ResponsiveSkinArtwork key={lead.entity.name} src={lead.entity.art} alt="" sizes="360px" className={styles.heroImage} />}</div>
-    {lead && <p className={styles.heroCaption}><span className="eyebrow">{leadLabel}</span><strong className="entity-title entity-title-sm entity-title-name">{lead.operator?names.operatorName(lead.entity.name):lead.entity.name}</strong></p>}
+    {lead && <p className={styles.heroCaption}><strong className="entity-title entity-title-sm entity-title-name">{lead.operator?names.operatorName(lead.entity.name):lead.entity.name}</strong><span className={styles.heroLabel}>{leadLabel}</span></p>}
   </section>;
 }

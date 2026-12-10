@@ -92,7 +92,7 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/farming" />
 
-      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} />
+      <PageHeader title={t('page.title')} />
 
       <main>
         <div className="farming-legend farming-legend-top">

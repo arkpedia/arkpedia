@@ -52,7 +52,6 @@ export default function NotFoundPage() {
     <>
       <PageMeta title={t('error.404.title')} description={t('error.404.description')} noindex />
       <PageHeader
-        eyebrow={t('error.404.eyebrow')}
         title={t('error.404.heading')}
         sub={t('error.404.sub')}
       />
@@ -90,8 +89,8 @@ export default function NotFoundPage() {
             <nav className={styles.routeGrid} aria-label={t('error.instead')}>
               {visibleRoutes.map(route => (
                 <Link key={route.href} prefetch={false} href={route.href} className={styles.routeCard}>
-                  <span className={styles.routeTag}>{t(route.tag)}</span>
                   <span className={styles.routeTitle}>{t(route.title)}</span>
+                  <span className={styles.routeTag}>{t(route.tag)}</span>
                   <p className={styles.routeDesc}>{t(route.desc)}</p>
                 </Link>
               ))}

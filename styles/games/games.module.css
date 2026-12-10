@@ -38,13 +38,6 @@
   gap: 4px;
   min-width: 0;
 }
-.kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
 .card h2 { margin: 0; }
 .card p { margin: 4px 0 0; max-width: 65ch; font-size: 13px; line-height: 1.6; color: var(--text-dim); }
 .card:hover,

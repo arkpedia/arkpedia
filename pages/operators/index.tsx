@@ -499,7 +499,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
     <>
       <PageMeta title={text('roster.metaTitle')} description="Every Arknights operator with class, rarity, faction and release date, filterable and searchable." path="/operators" />
 
-      <PageHeader stickyActions eyebrow={text('roster.eyebrow')} title={text('roster.title')}
+      <PageHeader stickyActions title={text('roster.title')}
         sub={<>
           {text(showUnreleased ? 'roster.countCN' : 'roster.countGlobal', { count: shown.length.toLocaleString('en-US') })}
           {relatedLinks.map(link => (

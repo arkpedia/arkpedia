@@ -805,10 +805,11 @@ export default function EventDetailPage({
       </div>}
       <PageHeader slim={!!activeImage} inlineTrail={!!activeImage} className={activeImage ? 'artwork-heading' : undefined}
         back={{ href: '/schedule', label: text('page.events') }}
-        eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
+        trail={[{ href: '/schedule', label: text('page.events') }]}
         title={activeImage ? displayTitle : ownEvent?.name ?? name}
-        /* Each part whole, so a phone breaks the line between them, not inside "CN-based". */
-        sub={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean)
+        /* Each part whole, so a phone breaks the line between them, not inside "CN-based". Over
+           artwork the title drops the "[Rerun]" tag, so the kind leads the line instead. */
+        sub={[activeImage ? eventKind : null, text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean)
           .map((part, index) => <span key={part}>{index > 0 && ' · '}<span className="event-header-part">{part}</span></span>)}
       />
 

@@ -64,7 +64,7 @@ export default function StoryPage({ map, chapters = {}, library: publishedLibrar
   return (
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/story" />
-      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')} actions={
+      <PageHeader title={t('page.heading')} actions={
           <button type="button" className="ghost btn-sm" onClick={() => setTransfer(true)}>{t('page.transfer')}</button>
         }
         />

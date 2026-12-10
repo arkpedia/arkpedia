@@ -122,7 +122,7 @@ export default function TerminalNav({ current }: { current: string }) {
         {/* The site's tab look (.tabs / .tab in arkpedia-theme.css), on links: these
             move between routes, so they are <a aria-current="page">, not role="tab".
             Packed from the frame's left edge like every tab strip -- the row was
-            centred, which put TERMINAL 27px right of the eyebrow and h1 under it. */}
+            centred, which put TERMINAL 27px right of the header and h1 above it. */}
         <div className={`tabs terminal-tabs${open ? ' open' : ''}`}>
         {TERMINAL_SECTIONS.map((s) => {
           const active = s.key === current || (s.href && s.href === pathname);

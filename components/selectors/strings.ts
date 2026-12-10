@@ -9,7 +9,6 @@ import { defineText } from '@/lib/i18n/siteText';
 export const SELECTORS_TEXT = defineText('selectors', 'Selector Tickets', {
   'page.title': 'Selector Tickets',
   'page.description': 'Which operators each Arknights selector ticket can pick, and how to choose.',
-  'page.eyebrow': 'Rhodes Island // Guides',
   'page.sub': 'Compare the current 6★ selectors for your roster.',
   // {doctor} is a slot: the account's name in bold.
   'account.using': 'Using {doctor} · {server}',

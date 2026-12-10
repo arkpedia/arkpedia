@@ -1,7 +1,7 @@
 import NumberInput from '@/components/ui/NumberInput';
 import PageMeta from '@/components/layout/PageMeta';
 import { withContentPage } from '@/lib/content/server';
-import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
+import GameLinks from '@/components/minigames/GameLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
@@ -281,7 +281,7 @@ export default function GuesserPage({ operators, skins }: Props) {
   return (
     <>
       <PageMeta title={text('game.operator.name')} description={text('operator.description')} path="/games/operator-guesser" />
-      <PageHeader eyebrow={<GamesEyebrow />} title={text('game.operator.name')} sub={text('operator.sub')}
+      <PageHeader trail={[{ href: '/games', label: text('eyebrow.games') }]} title={text('game.operator.name')} sub={text('operator.sub')}
         actions={<>
           {(!vasebreakerMode || status === 'notStarted') && <GameLinks />}
           {status !== 'notStarted' && <span className="badge">{vasebreakerMode ? text('operator.badgeVasebreaker', { mode: modeLabel }) : modeLabel}</span>}

@@ -91,7 +91,7 @@ test('community projects link to the current release and reference pages keep th
   await page.goto('/community/projects');
   await expect(page.locator('a.primary', { hasText: 'Get desktop chibis' })).toHaveAttribute('href', 'https://github.com/arkpedia/arkpedia-desktop-chibis/releases/latest');
   await page.goto('/techniques');
-  await expect(page.locator('.page-header .eyebrow')).toHaveText('Rhodes Island // Skill effects');
+  await expect(page.locator('.page-header h1')).toHaveText('Techniques');
   await page.goto('/operators');
   await expect(page.locator('.roster-reference')).toHaveCount(0);
 });

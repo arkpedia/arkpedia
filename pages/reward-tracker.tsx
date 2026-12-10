@@ -148,7 +148,7 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
   return (
     <>
       <PageMeta title={text('tracker.title')} description={text('tracker.description')} path="/free-op" />
-      <PageHeader eyebrow={text('tracker.eyebrow')} title={text('tracker.title')}
+      <PageHeader title={text('tracker.title')}
         sub={text('tracker.sub')}
         actions={<><DataLink /><Link prefetch={false} href="/pull-planner" className="ghost btn-sm">{text('page.title')}</Link><InfoPopover label={text('tracker.about')}><p>{text('tracker.aboutText')}</p></InfoPopover></>} />
       <main className="free-op-page">

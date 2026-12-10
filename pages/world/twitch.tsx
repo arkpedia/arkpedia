@@ -2,7 +2,7 @@ import { withSiteTables } from '@/lib/content/server';
 import { GetStaticProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
 import { useLiveTwitchStreams } from '@/lib/community/useLiveTwitchStreams';
-import { CommunityEyebrow, TwitchCard } from '@/components/community/StreamCards';
+import { TwitchCard } from '@/components/community/StreamCards';
 import PageHeader from '@/components/ui/PageHeader';
 import { WORLD_TEXT } from '@/components/world/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -16,7 +16,7 @@ export default function TwitchLivePage() {
     <>
       <PageMeta title={t('twitchPage.title')} description={t('twitchPage.description')} path="/community/twitch" />
 
-      <PageHeader eyebrow={<CommunityEyebrow />} title={t('twitchPage.heading')}
+      <PageHeader trail={[{ href: '/world', label: t('page.heading') }]} title={t('twitchPage.heading')}
         sub={loading ? t('twitchPage.checking') : hasTwitchCreds ? t('twitchPage.live', { count: twitchStreams.length }) : t('twitchPage.fallback')} />
 
       <main>

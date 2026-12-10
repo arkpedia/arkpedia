@@ -41,7 +41,6 @@ export default function SeasonalPage({ ccb, challenges }: Props) {
       <PageMeta title={t('seasonal.title')} description={t('seasonal.description')} path="/stages/seasonal" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="contingency-contract.svg" className="head-mark" />{t('seasonal.eyebrow')}</>}
         title={t('seasonal.heading')}
         sub={<>{t('seasonal.sub', { modes: listed })}</>}
       />
@@ -77,9 +76,8 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
           {latest.mapless && <NoMapNote />}
         </span>
         <span className="explore-hero-text">
-          <span className="explore-hero-kind">{latest.label || t('seasonal.latest')}</span>
           <span className="explore-hero-name">{officialNames.eventName(latest.name)}</span>
-          <span className="explore-hero-meta">{t(`count.${noun}`, { count: latest.count })}</span>
+          <span className="explore-hero-meta">{latest.label ? t('meta.code', { code: latest.label }) : ''}{t(`count.${noun}`, { count: latest.count })}</span>
         </span>
       </ContentCardLink>
       {rest.length > 0 && (

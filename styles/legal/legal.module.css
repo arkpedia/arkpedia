@@ -12,7 +12,7 @@
 }
 
 .updatedTag {
-  font: 500 11px/1.3 var(--font-mono);
+  font: 600 11px/1.3 var(--font-body);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -33,9 +33,9 @@
   min-width: 0;
 }
 
-.eyebrowTag {
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
+.topicMeta {
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -68,16 +68,16 @@
   color: var(--text-bright);
 }
 
-.monoLink {
-  font: 500 12px/1.4 var(--font-mono);
+.contactLink {
+  font: 500 12px/1.4 var(--font-body);
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
 
-.monoLink:hover,
-.monoLink:focus-visible {
+.contactLink:hover,
+.contactLink:focus-visible {
   color: var(--teal);
 }
 
@@ -99,8 +99,8 @@
 .calloutLabel {
   display: block;
   margin-bottom: 6px;
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -173,7 +173,6 @@
   padding: 16px 18px;
 }
 
-/* The well's label sits where the relay panel's does, beside it in the row. */
 .importGrid .calloutLabel {
   margin-bottom: 0;
 }
@@ -187,13 +186,8 @@
   min-width: 0;
 }
 
-/* A block, as the well's label beside it is: inline, it sat in a body-height line box ~6px lower. */
-.securityPanel > .eyebrowTag {
-  display: block;
-}
-
 .securityPanel p {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 13px;
   line-height: 1.7;
   color: var(--text);
@@ -238,14 +232,14 @@
 }
 
 .providerRole {
-  font: 500 10px/1.3 var(--font-mono);
+  font: 600 11px/1.3 var(--font-body);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
 
 .providerArrow {
-  font: 500 13px/1 var(--font-mono);
+  font: 500 13px/1 var(--font-body);
   color: var(--text-dim);
   flex-shrink: 0;
 }
@@ -279,8 +273,8 @@
 }
 
 .statusBadge {
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   padding: 2px 8px;
   border-radius: var(--radius);
@@ -349,7 +343,7 @@
 }
 
 .storageDuration {
-  font: 500 10px/1.3 var(--font-mono);
+  font: 500 11px/1.3 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);

@@ -228,7 +228,7 @@ function BannerDetails({ banner, dateLabel, onClose, onSelect, previewOpen }: {
       onClose={onClose}
     >
       <div className="gacha-details-header">
-        <div><span className="gacha-pull-preview-rarity">{dateLabel}</span><h2 id="gacha-details-title">{say('details.title')}</h2><p>{banner.label}</p></div>
+        <div><h2 id="gacha-details-title">{say('details.title')}</h2><p>{banner.label}</p><p>{dateLabel}</p></div>
         <XButton ref={closeButton} className="gacha-preview-close" onClick={onClose} label={say('details.close')} />
       </div>
       <div className="gacha-details-rates" aria-label={say('details.rates')}>
@@ -610,7 +610,6 @@ export default function GachaSimulator({ pools, banners: globalBanners, fallback
       <PageMeta title={say('page.title')} description={say('page.description')} path="/gacha" />
 
       <PageHeader
-        eyebrow={say('page.eyebrow')}
         title={say('page.title')}
         actions={headerLinks.length > 0 ? <>
           {headerLinks.map(link => (

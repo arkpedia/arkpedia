@@ -20,7 +20,6 @@ export const SITE_UPDATES_TEXT = defineText('site-updates', 'Site updates', {
 
   'page.title': "What's new",
   'page.description': 'What changed on Arkpedia, release by release.',
-  'page.eyebrow': "Rhodes Island // What's new",
   'page.heading': "What's new",
   'page.sub': 'What was added, changed and fixed on Arkpedia, newest first.',
   'kind.added': 'Added',

@@ -14,7 +14,6 @@ import { defineText } from '@/lib/i18n/siteText';
 export const TRENDS_TEXT = defineText('trends', 'Trends', {
   'page.title': 'Trends',
   'page.description': 'Plot Arknights operator stats, skill bonuses and community stats across Global release dates, and compare enemy stats by introduction date.',
-  'page.eyebrow': 'Tools // Operator and enemy statistics',
 
   'view.label': 'Trends view',
   'view.operators': 'Operators',

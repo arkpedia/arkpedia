@@ -5,7 +5,6 @@ import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
  *  own words on those pages (skills, talents, traits, profiles) are records, not this. */
 export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators', 'Operators', {
   // An operator's page: its header, artwork and section menu.
-  'page.eyebrow': 'Rhodes Island //',
   'page.roster': 'Operator roster',
   'page.artwork': 'Operator artwork',
   'page.enlarge': 'Enlarge {operator} artwork: {outfit}',
@@ -117,7 +116,6 @@ export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators
   // The roster.
   'roster.title': 'Operator roster',
   'roster.metaTitle': 'Operator Roster',
-  'roster.eyebrow': 'Rhodes Island // Personnel Archive',
   'roster.countGlobal': '{count} Global operators',
   'roster.countCN': '{count} upcoming CN operators',
   'roster.related.compare': 'Compare',
@@ -211,7 +209,6 @@ export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators
   // /obtain-method.
   'obtainPage.title': 'Obtain Method',
   'obtainPage.description': 'How each Arknights operator is obtained: headhunting, recruitment, events, the store or welfare.',
-  'obtainPage.eyebrow': 'Rhodes Island // Obtain method',
   'obtainPage.heading': 'Obtain Method',
   'obtainPage.sub': "Every operator, grouped by how they're actually obtained.",
   'obtainPage.sections': 'How they are obtained',
@@ -261,8 +258,6 @@ export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators
   'credits.artists': 'Artists',
   'credits.voiceActors': 'Voice actors',
   'credits.tabTitle': '{title} — Arkpedia',
-  'credits.eyebrow.art': 'Rhodes Island // Art credits',
-  'credits.eyebrow.voice': 'Rhodes Island // Voice credits',
   'credits.sub.art': 'Everyone credited with an operator’s artwork, its promotions and its outfits.',
   'credits.sub.voice': 'Everyone credited with an operator’s voice, in every language the game ships.',
   'credits.switch': 'Credits',
@@ -487,7 +482,6 @@ export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators
 
   // The operator comparison tool (/tools/operator-comparison).
   'compare.pageTitle': 'Operator Comparison',
-  'compare.eyebrow': 'Tools // Personnel archive',
   'compare.baselineOf': '{operator}, baseline',
   'compare.baseline': 'Baseline',
   'compare.clear': 'Clear baseline',

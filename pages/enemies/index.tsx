@@ -135,11 +135,10 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
         <meta key="og:description" property="og:description" content={description} />
         <meta key="og:url" property="og:url" content={canonical} />
       </Head>
-      {/* The page needs a title like every other section has one -- an eyebrow and
-          an h1, the same shape as the operator roster. There is no breadcrumb: the
-          grid beside this IS the handbook, so a link back led to the page you are
-          already on. */}
-      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')} />
+      {/* The page needs a title like every other section has one, the same shape as
+          the operator roster. There is no trail: the grid beside this IS the
+          handbook, so a link back led to the page you are already on. */}
+      <PageHeader title={t('page.heading')} />
       {/* Locked to the viewport and sized from its own offset, so the nav can
           change height without this needing a new magic number. Below 900px the
           stylesheet lets the page scroll normally instead. */}

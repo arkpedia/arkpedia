@@ -32,7 +32,7 @@ export default function IntroPage() {
 
   return <div className={styles.frame}>
     <PageMeta title={t('intro.title')} description={t('intro.description')} noindex />
-    <PageHeader title={t('intro.heading')} eyebrow="Arkpedia" slim />
+    <PageHeader title={t('intro.heading')} slim />
     <main>
       <section className={`panel ${styles.step}`} aria-labelledby="intro-step-title">
         <div className={styles.heading}>

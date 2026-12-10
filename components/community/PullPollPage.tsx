@@ -243,7 +243,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   }
   return <>
     {children}
-    <PageHeader className={endfield ? 'endfield-poll' : undefined} slim back={{href:'/polls',label:text('gate.back')}} eyebrow={endfield ? text('page.eyebrowEndfield') : text('gate.eyebrow')} title={text(`name.${edition}`)} sub={endfield ? text('page.subEndfield') : text('page.sub')}/>
+    <PageHeader className={endfield ? 'endfield-poll' : undefined} slim back={{href:'/polls',label:text('gate.back')}} title={text(`name.${edition}`)} sub={endfield ? text('page.subEndfield') : text('page.sub')}/>
     <main className={endfield ? `${styles.page} endfield-poll` : styles.page}>
       {policy.open && <PollTiming poll={policy}/>}
       {policy.open && filters.view === 'results' && !policy.results && <p className="notice">{text('page.resultsHidden')}</p>}

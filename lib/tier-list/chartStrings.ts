@@ -14,7 +14,6 @@ export const CHART_NAME = chartRoute.nav[0].label;
 export const CHART_PATH = '/polls/chart-maker';
 
 export const CHART_TEXT = defineText('chart-maker', 'Chart maker', {
-  eyebrow: 'Rhodes Island // Community',
   sub: 'Place operators on a labelled grid, a bingo board, or anywhere between two axes.',
   description: 'Make an Arknights chart, a bingo board, or a chart with two axes of your own.',
 
@@ -115,7 +114,6 @@ export function chartStrings(text: Say, name: string) {
   return {
     title: name,
     navLabel: name,
-    eyebrow: text('eyebrow'),
     sub: text('sub'),
     description: text('description'),
 

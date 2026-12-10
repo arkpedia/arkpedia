@@ -97,11 +97,11 @@
   border-bottom: 1px solid var(--line-soft);
 }
 .timeline-weekday-row-large span {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--text-dim);
   text-align: center;
 }
@@ -177,7 +177,7 @@
   align-self: stretch;
   min-width: 0;
   margin: 0 2px 2px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 500;
   padding: 3px 8px;
@@ -236,7 +236,7 @@
 .map-pin { cursor: pointer; }
 .map-pin-timer {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   fill: var(--text);
   paint-order: stroke;
@@ -292,8 +292,8 @@
 .map-tooltip-link {
   display: inline-block;
   margin-top: 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 12px;
   color: var(--teal);
   text-decoration: none;
   border-bottom: 1px dotted var(--teal-dim);
@@ -399,7 +399,7 @@
 
 @media (max-width: 900px) {
   .timeline-daybox, .timeline-daybox-lanes { padding: 3px 4px; }
-  .timeline-daynum-large { font-size: 9px; }
+  .timeline-daynum-large { font-size: 11px; }
 }
 @media (max-width: 520px) {
   .schedule-fullscreen-panel { border-left: 0; box-shadow: none; }
@@ -421,7 +421,7 @@
 }
 .schedule-panel-skin-price {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   text-align: center;
 }

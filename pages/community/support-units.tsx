@@ -69,7 +69,7 @@ export default function SupportUnits({operators}:Props){
   const active=[...Object.entries({server:server!=='en'&&Object.hasOwn(SERVERS,server)?common(`server.${server as keyof typeof SERVERS}`):'',elite:elite!==''?text('supports.tag.elite',{level:elite}):'',skill:skill?text('supports.tag.skill',{number:skill}):'',mastery:mastery!==''?text('supports.tag.mastery',{rank:mastery}):'',levels:minLevel!=='1'||maxLevel!=='90'?text('supports.tag.levels',{min:minLevel,max:maxLevel}):''})].filter(([,v])=>v).map(([key,label])=>({key,label,remove:()=>{hold.capture();if(key==='operator')setQuery('');if(key==='server')setServer('en');if(key==='elite')setElite('');if(key==='skill')setSkill('');if(key==='mastery')setMastery('');if(key==='levels'){setMinLevel('1');setMaxLevel('90');}}}));
   return <>
     <PageMeta title={text('supports.metaTitle')} description={text('supports.metaDescription')} path="/community/support-units" noindex />
-    <PageHeader eyebrow={text('supports.eyebrow')} title={text('supports.title')} sub={text('supports.sub')}
+    <PageHeader title={text('supports.title')} sub={text('supports.sub')}
       stickyActions actions={<div className={`${styles.filters} ${styles.supportToolbar}`}>
         <div className={styles.supportSearches}><SearchInput label={text('supports.search')} value={tag} onChange={value=>{hold.capture();setTag(value);}} placeholder={text('supports.searchPlaceholder')} suggestions={choices} getKey={op=>op.name} renderSuggestion={op=><span>{names.operatorName(op.name)}</span>} onPick={op=>{hold.capture();setQuery(op.name);setTag('');}} suggestLabel={text('supports.suggestions')} />
         </div>

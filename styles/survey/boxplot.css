@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-dim);
 }
@@ -75,7 +75,7 @@
   gap: 2px;
 }
 .boxplot-zoom-stat-label {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   text-transform: uppercase;
 }

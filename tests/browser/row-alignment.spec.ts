@@ -368,14 +368,14 @@ test("the /music queue's titles keep their room at the one row height", async ({
 /*
  * The page header and the game switcher do not move when the webfonts arrive. They load
  * with font-display: swap, so the first paint is in the fallback face (and every paint,
- * where the font files never arrive). The eyebrow and the h1 were "normal" line
+ * where the font files never arrive). The trail (then an eyebrow) and the h1 were "normal" line
  * height, as tall as the face drawing them, so everything under the header moved down 4px
  * (3 on a phone) on every page when Rajdhani and JetBrains Mono came in; and the switcher
  * wrapped where its labels ran out of room, which the face decides: at 390px its "Stage"
  * tab jumped 260px from the second row to the first, and from 480 to 720px rows and the
  * music guesser's library link came and went (GameLinks.module.css). This loads every game
  * (every page that renders the switcher) with the webfonts and with the webfont files refused,
- * and compares: the eyebrow's and the h1's height per line, and where each thing in the
+ * and compares: the trail's and the h1's height per line, and where each thing in the
  * header's actions sits, the switcher's tabs by row. Box edges and line counts only, no
  * text widths, so it is the same test on CI's Linux fonts.
  */
@@ -396,7 +396,7 @@ test('the page header and the game switcher keep their rows when the webfonts ar
     const rowTops = [...new Set(tabs.map((t) => Math.round(t.getBoundingClientRect().top)))].sort((a, b) => a - b);
     return {
       webfont: Array.from(document.fonts).some((f) => f.family.replace(/["']/g, '') === 'Rajdhani' && f.status === 'loaded'),
-      eyebrow: perLine(header.querySelector('.eyebrow')),
+      trail: perLine(header.querySelector('.page-trail')),
       h1: perLine(header.querySelector('h1')),
       actions: actions ? Array.from(actions.children).map((el) => `${el.tagName.toLowerCase()} at +${Math.round(el.getBoundingClientRect().top - top)}`) : [],
       tabs: tabs.map((t) => `${t.textContent?.trim()} on row ${rowTops.indexOf(Math.round(t.getBoundingClientRect().top)) + 1}`),
@@ -424,7 +424,7 @@ test('the page header and the game switcher keep their rows when the webfonts ar
         }
         expect(m.webfont, `${key}: the first paint's face, not Rajdhani`).toBe(false);
         const loaded = seen[key];
-        expect(Math.abs(m.eyebrow! - loaded.eyebrow!), `${key}: the eyebrow is ${m.eyebrow}px a line in the fallback, ${loaded.eyebrow} in the webfont`).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(m.trail! - loaded.trail!), `${key}: the trail is ${m.trail}px a line in the fallback, ${loaded.trail} in the webfont`).toBeLessThanOrEqual(0.5);
         expect(Math.abs(m.h1! - loaded.h1!), `${key}: the h1 is ${m.h1}px a line in the fallback, ${loaded.h1} in the webfont`).toBeLessThanOrEqual(0.5);
         expect(m.tabs, `${key}: the switcher's rows in the fallback face`).toEqual(loaded.tabs);
         expect(m.strip, `${key}: the switcher's height in the fallback face`).toBe(loaded.strip);

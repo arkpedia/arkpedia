@@ -4,7 +4,6 @@ import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import Rail from '@/components/ui/Rail';
-import ModeMark from '@/components/stages/ModeMark';
 import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getModeCardsOfKind } from '@/lib/stages/terminal';
@@ -32,7 +31,6 @@ export default function ExplorationPage({ is, ra }: Props) {
       <PageMeta title={t('explore.title')} description={t('explore.description')} path="/stages/exploration" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="integrated-strategies.svg" className="head-mark" />{t('explore.eyebrow')}</>}
         title={t('explore.heading')}
         sub={<>{t('explore.sub')}</>}
       />
@@ -65,9 +63,8 @@ function Mode({ kind, cards }: { kind: string; cards: StageModeCard[] }) {
             : <span className="terminal-row-art-none" />}
         </span>
         <span className="explore-hero-text">
-          <span className="explore-hero-kind">{latest.label || t('explore.current')}</span>
           <span className="explore-hero-name">{officialNames.eventName(latest.name)}</span>
-          <span className="explore-hero-meta">{t('count.stage', { count: latest.count })}</span>
+          <span className="explore-hero-meta">{latest.label ? t('meta.code', { code: latest.label }) : ''}{t('count.stage', { count: latest.count })}</span>
         </span>
       </Link>
 

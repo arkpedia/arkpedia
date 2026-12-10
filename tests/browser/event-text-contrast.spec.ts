@@ -54,7 +54,7 @@ for (const theme of ['dark', 'light']) test(`event text stays readable over brig
   for (const art of ['#fff', '#000']) {
     await page.locator('.event-page-art').evaluate((el, art) => { (el as HTMLElement).style.background = art; }, art);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await readableText(page, '.artwork-heading h1, .artwork-heading .sub, .artwork-heading .eyebrow, .event-jump-link, .event-detail-lineup h4, .event-detail-featured-op');
+    await readableText(page, '.artwork-heading h1, .artwork-heading .sub, .artwork-heading .page-trail, .event-jump-link, .event-detail-lineup h4, .event-detail-featured-op');
     await page.locator('#event-section-panel-rewards').evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'start' }));
     await readableText(page, '#event-section-panel-rewards .event-section-head h3, #event-section-panel-rewards .artwork-glass > .hint, #event-section-panel-rewards .artwork-glass .tab, .reward-summary-group h4, .reward-summary-tile');
   }

@@ -22,8 +22,8 @@
 }
 
 .codeEyebrow {
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -35,8 +35,8 @@
 }
 
 .statusTag {
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   padding: 3px 8px;
   border-radius: var(--radius);
@@ -80,7 +80,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  font: 500 11px/1.4 var(--font-mono);
+  font: 500 11px/1.4 var(--font-body);
 }
 
 .telemetryKey {
@@ -118,8 +118,8 @@
 }
 
 .routeTag {
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }

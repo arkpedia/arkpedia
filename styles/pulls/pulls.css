@@ -56,9 +56,10 @@
 .pulls-field-box input[readonly] { color: var(--text-dim); cursor: default; }
 .pulls-field-unit {
   padding: 0 11px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--text-faint);
 }
 
@@ -107,7 +108,7 @@
    two sums the forecast adds, ruled above. */
 .pulls-report { width: 100%; table-layout: fixed; border-collapse: collapse; font: 13px var(--font-body); }
 .pulls-report th, .pulls-report td { padding: 7px 8px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: middle; }
-.pulls-report thead th { color: var(--text-faint); font: 600 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.pulls-report thead th { color: var(--text-faint); font: 600 11px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .pulls-report tbody th { color: var(--text); font-weight: 500; }
 .pulls-report th, .pulls-report td { overflow-wrap: anywhere; }
 .pulls-report th:first-child { width: 28%; }
@@ -115,7 +116,7 @@
 .pulls-report td:last-child, .pulls-report th:last-child { width: 24%; text-align: right; color: var(--text-bright); font-variant-numeric: tabular-nums; }
 .pulls-available-report td:last-child, .pulls-available-report th:last-child { width: 16%; }
 .pulls-report tr.muted th, .pulls-report tr.muted td { color: var(--text-faint); }
-.pulls-report .pulls-report-group th { padding-top: 16px; text-align: left; color: var(--teal); font: 600 12px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.pulls-report .pulls-report-group th { padding-top: 16px; text-align: left; color: var(--teal); font: 600 12px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .pulls-report-sum th, .pulls-report-sum td { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 600; }
 .pulls-report-sum td:last-child { font: 600 18px var(--font-display); }
 .pulls-report .pulls-tick { display: inline-flex; margin-left: 10px; }
@@ -255,7 +256,7 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-copy-row > b { font-size: 12px; }
 .pulls-copy-row dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
 .pulls-copy-row dl > div { text-align: center; padding: 7px 2px; background: var(--panel); border-radius: var(--radius); }
-.pulls-copy-row dt { font-size: 10px; color: var(--text-dim); }
+.pulls-copy-row dt { font-size: 11px; color: var(--text-dim); }
 .pulls-copy-row dd { margin: 4px 0 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 1000px) {
   .pulls-goals-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }

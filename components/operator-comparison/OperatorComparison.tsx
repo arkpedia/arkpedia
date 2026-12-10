@@ -174,7 +174,7 @@ export default function OperatorComparison({ operators }: { operators: Compariso
           </table>
         </ScrollRow>
       </> : <div className={css.empty}>
-        <p className={css.emptyEyebrow}>{text('compare.emptyTitle')}</p>
+        <p className={css.emptyTitle}>{text('compare.emptyTitle')}</p>
         <p className={css.emptyCopy}>{text('compare.emptyBody')}</p>
       </div>}
     </section>

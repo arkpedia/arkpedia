@@ -39,8 +39,8 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-2);
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
@@ -74,9 +74,9 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-2);
-  font: 500 10px/1.3 var(--font-mono);
+  font: 500 11px/1.3 var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-dim);
   white-space: nowrap;
@@ -114,8 +114,7 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-2);
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.05em;
+  font: 500 11px/1.3 var(--font-body);
   color: var(--text-dim);
 }
 
@@ -164,7 +163,6 @@
 .credit-op:focus-visible .credit-op-name { color: var(--teal); }
 .credit-op-credit {
   color: var(--text-dim);
-  font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.45;
   overflow-wrap: anywhere;

@@ -374,13 +374,11 @@ export const PLANNER_TEXT = defineText('planner', 'Operator Planner', {
   'simple.loadFailedFor': 'Could not load materials for {names}…',
   'simple.loadingFor': 'Loading {names}…',
   'simple.emptyTitle': 'Who are you building?',
-  'simple.emptyCode': '00 // STANDBY',
   'simple.emptyLead': 'Search an operator to set their current level and goal.',
 
   // The page (pages/operator-planner.tsx).
   'page.title': 'Operator Planner',
   'page.description': 'Plan Arknights operator promotions, skill masteries and modules, and see every material you still need.',
-  'page.eyebrow': 'Rhodes Island // Operator Development',
   'page.mode': 'Planner mode',
   'page.simple': 'Simple',
   'page.experimental': 'Experimental',
@@ -444,7 +442,6 @@ export const PLANNER_TEXT = defineText('planner', 'Operator Planner', {
   // The Skin Planner page's own header (pages/skin-planner.tsx); the planner itself is components/skins.
   'skinPlanner.title': 'Skin Planner',
   'skinPlanner.description': 'Plan the Arknights outfits you want, with their prices, shop windows and the Originite Prime they add up to.',
-  'skinPlanner.eyebrow': 'Rhodes Island // Skin Planner',
   'skinPlanner.heading': 'Skin planner',
   // {link} is a slot: a link to the Pull Planner, worded by skinPlanner.pullPlanner.
   'skinPlanner.sub': 'The outfits you want, by the event shop that sells them and when. The {link} sets your OP against the same plan.',

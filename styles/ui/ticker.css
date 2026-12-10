@@ -53,7 +53,7 @@
 
 .ticker-text {
   padding: 0 24px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;

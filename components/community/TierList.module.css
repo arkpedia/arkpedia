@@ -58,7 +58,7 @@
 .tile[data-svg-mark] img { object-fit:contain; padding:calc(var(--tile) * .14); box-sizing:border-box; }
 /* The name plate, as the enemy handbook's tiles carry theirs: a fixed scrim along the bottom
    edge, so its ink is the scrim's in both themes. One line for whose it is, one for which. */
-.plate { display:none; position:absolute; left:0; right:0; bottom:0; padding:2px 3px; background:rgb(0 0 0 / 74%); color:var(--scrim-ink); font-size:9px; line-height:1.25; text-align:center; pointer-events:none; }
+.plate { display:none; position:absolute; left:0; right:0; bottom:0; padding:2px 3px; background:rgb(0 0 0 / 74%); color:var(--scrim-ink); font-size:10px; line-height:1.25; text-align:center; pointer-events:none; }
 .tile[data-wide] .plate { padding:2px 5px; font-size:10px; }
 .maker[data-names] .plate { display:block; }
 .plate > span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
@@ -243,7 +243,7 @@
 .shareMode h3 { margin:0 0 2px; }
 .shareMode p { margin:0; font-size:13px; line-height:1.45; color:var(--text-dim); }
 .shareStatus { margin:12px 0 0; }
-.shareLink { display:block; box-sizing:border-box; width:100%; margin-top:8px; font-family:var(--font-mono); font-size:12px; }
+.shareLink { display:block; box-sizing:border-box; width:100%; margin-top:8px; font-family:var(--font-body); font-size:12px; }
 .dialogActions { display:flex; flex-wrap:wrap; gap:8px; }
 .done { margin-left:auto; }
 
@@ -266,7 +266,7 @@
 .gameSweepStamp {
   position:relative; padding:7px 14px; border:1px solid var(--teal); border-radius:var(--radius);
   background:var(--teal-fill); color:var(--teal-ink);
-  font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  font-family:var(--font-body); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
   white-space:nowrap; will-change:transform, opacity;
 }
 @media (prefers-reduced-motion: reduce) {

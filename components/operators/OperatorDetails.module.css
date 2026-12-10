@@ -3,7 +3,7 @@
 .stats h2, .files h2 { margin: 0 0 var(--heading-gap); }
 .buildControls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 24px; }
 .promotion, .moduleControls { min-width: 0; margin: 0; padding: 0; border: 0; }
-.promotion legend, .moduleControls legend { margin-bottom: 7px; color: var(--text-dim); font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.promotion legend, .moduleControls legend { margin-bottom: 7px; color: var(--text-dim); font: 600 11px/1.3 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .promotionOptions, .moduleOptions, .moduleLevels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 /* Promotion, module and module level are .filter-chip toggles (the boundary, the
    teal hover, teal on --teal-dim when picked); these rules only size them. */
@@ -24,12 +24,12 @@
 }
 .moduleOptions button:disabled { cursor: not-allowed; }
 .moduleLevels { flex-wrap: nowrap; }
-.moduleLevels > span { margin-right: 2px; color: var(--text-dim); font: 500 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.moduleLevels > span { margin-right: 2px; color: var(--text-dim); font: 600 11px/1 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 /* A summon has a level and no trust: its one control takes the row. */
 .controlsSingle { grid-template-columns: minmax(0, 1fr); }
 .control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 10px; align-items: center; min-width: 0; }
-.control label { color: var(--text-dim); font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.control label { color: var(--text-dim); font: 600 11px/1.3 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .numeric { display: flex; align-items: center; gap: 7px; color: var(--text-dim); font-size: 13px; }
 .numeric input { width: 76px; min-width: 0; min-height: var(--control-h); padding: 0 9px; font: 600 15px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-bright); background: var(--panel); border: 1px solid var(--control-border); border-radius: var(--radius); }
 .numeric input:hover { border-color: var(--teal); }

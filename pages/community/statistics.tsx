@@ -79,7 +79,7 @@ export default function CommunityStatistics({operators}:Props){
   const unavailable=error?<p className={`notice notice-danger ${styles.noticeAction}`} role="status"><span>{say(error)}</span><button className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('statistics.retry')}</button></p>:!data?<p role="status">{text('statistics.loading')}</p>:(selected?.value==='clears'?data.stageClears:selected?.value==='stage-coverage'?data.stageCoverage:battle?data.battles:data.roster)==null?<p className="notice" role="status">{text(battle?filters.stage?'statistics.waiting.battleStage':'statistics.waiting.battleRegion':'statistics.waiting.roster',{count:COMMUNITY_MIN_SAMPLE})}</p>:null;
   return <>
     <PageMeta title={text('statistics.metaTitle')} description={text('statistics.metaDescription')} path="/community/statistics"/>
-    <PageHeader eyebrow={text('statistics.eyebrow')} slim title={text('statistics.title')} sub={text('statistics.sub')} stickyActions actions={<div className={styles.pageControls}>
+    <PageHeader slim title={text('statistics.title')} sub={text('statistics.sub')} stickyActions actions={<div className={styles.pageControls}>
       <Tabs label={text('statistics.categories')} id="community-statistics-kind" value={battle?'battles':'roster'} onChange={section=>{hold.capture();set({section,metric:'',q:''});}} options={[{value:'roster',label:text('statistics.roster')},{value:'battles',label:text('statistics.battles')}]}/>
       {tools}
     </div>}/>

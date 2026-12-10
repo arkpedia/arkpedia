@@ -32,8 +32,8 @@ export default function SynergyRecord({ group, emblem, onClose }: { group: Syner
       <div className="synergy-record-head">
         <SynergyEmblem group={group} emblem={emblem} size={48} />
         <div>
-          <p className="technique-record-eyebrow">{kind}</p>
           <h2 className="entity-title technique-record-title">{group.name}</h2>
+          <p className="technique-record-kind">{kind}</p>
         </div>
       </div>
       <p className="technique-record-definition">

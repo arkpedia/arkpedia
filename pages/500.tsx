@@ -50,7 +50,6 @@ export default function ServerErrorPage() {
     <>
       <PageMeta title={t('error.500.title')} description={t('error.500.description')} noindex />
       <PageHeader
-        eyebrow={t('error.500.eyebrow')}
         title={t('error.500.heading')}
         sub={t('error.500.sub')}
       />
@@ -90,8 +89,8 @@ export default function ServerErrorPage() {
             <nav className={styles.routeGrid} aria-label={t('error.instead')}>
               {visibleRoutes.map(route => (
                 <Link key={route.href} prefetch={false} href={route.href} className={styles.routeCard}>
-                  <span className={styles.routeTag}>{t(route.tag)}</span>
                   <span className={styles.routeTitle}>{t(route.title)}</span>
+                  <span className={styles.routeTag}>{t(route.tag)}</span>
                   <p className={styles.routeDesc}>{t(route.desc)}</p>
                 </Link>
               ))}

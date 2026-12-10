@@ -1,18 +1,10 @@
 import { formatChapterTime } from '@/lib/ui/formatSeconds';
-import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
 import { YouTubeVideo } from '@/lib/music/youtube';
 import { TwitchStream } from '@/lib/community/twitch';
 import { videoDate } from '@/lib/music/youtubeDiscovery';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
-import { withNodes } from '@/lib/i18n/messageNodes';
 import { COMMUNITY_TEXT } from './strings';
-
-/** The community pages' eyebrow: the section, with a crumb back to the hub. */
-export function CommunityEyebrow() {
-  const text = useSiteText(COMMUNITY_TEXT);
-  return <>{withNodes(params => text('eyebrow.world', params), { world: <Link href="/world" prefetch={false}>{text('eyebrow.worldLink')}</Link> })}</>;
-}
 
 export function VideoCard({ v, live, relevanceLabel }: { v: YouTubeVideo; live?: boolean; relevanceLabel?: string }) {
   const locale = useSiteLocale();

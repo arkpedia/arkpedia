@@ -83,8 +83,8 @@
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -121,7 +121,7 @@
   box-sizing: border-box;
   border: 1px solid var(--line-soft);
   background: var(--panel-2);
-  font: 600 10px/1 var(--font-mono);
+  font: 600 11px/1 var(--font-body);
   letter-spacing: 0.06em;
   color: var(--text-faint);
 }
@@ -145,13 +145,13 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-2);
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
 .site-search-more {
-  font: 500 12px/1.3 var(--font-mono);
+  font: 500 12px/1.3 var(--font-body);
   color: var(--teal);
 }
 
@@ -167,7 +167,7 @@
 }
 .site-search-page-count {
   margin: 0;
-  font: 400 12px/1.4 var(--font-mono);
+  font: 400 12px/1.4 var(--font-body);
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
@@ -180,7 +180,7 @@
 .site-search-filter-count {
   margin-left: 5px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   opacity: 0.78;
 }
@@ -268,7 +268,7 @@
   gap: 8px;
 }
 .site-search-dir-code {
-  font: 600 10px/1 var(--font-mono);
+  font: 600 11px/1 var(--font-mono);
   letter-spacing: 0.08em;
   color: var(--text-faint);
 }

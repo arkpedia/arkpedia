@@ -35,11 +35,11 @@
     align-items: end;
     padding-inline-end: var(--page-gutter);
   }
-  .frame > header > :global(.eyebrow), .frame > header > h1 { grid-column: 1; padding-inline-end: 12px; }
+  .frame > header > :global(.page-trail), .frame > header > h1 { grid-column: 1; padding-inline-end: 12px; }
   .frame > header > :global(.page-header-actions) { grid-column: 2; grid-row: 1 / span 2; margin: 0 0 4px; min-width: 0; }
   .frame > header > :global(.page-header-actions) > * { flex: 1; min-width: 0; }
   /* In the narrow artwork pane, give long operator names their own row. */
-  .frame.infoExpanded > header > :global(.eyebrow), .frame.infoExpanded > header > h1 { grid-column: 1 / -1; margin-inline-end: var(--banner-space); }
+  .frame.infoExpanded > header > :global(.page-trail), .frame.infoExpanded > header > h1 { grid-column: 1 / -1; margin-inline-end: var(--banner-space); }
   .frame.infoExpanded > header > :global(.page-header-actions) { grid-row: 3; margin: 4px 0 0; }
 }
 .page {
@@ -242,7 +242,7 @@
    manual skill is not "on". */
 .skillMetrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); }
 .skillMetrics > div { min-width: 0; padding: 8px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-.skillMetrics dt { margin-bottom: 4px; color: var(--text-dim); font: 500 10px/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.skillMetrics dt { margin-bottom: 4px; color: var(--text-dim); font: 600 11px/1.3 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .skillMetrics dd { margin: 0; color: var(--text-bright); font: 600 13px/1.35 var(--font-mono); font-variant-numeric: tabular-nums; }
 /* The skill facts' colours, the same on /gacha's operator preview (.gacha-preview-skill-fact):
    automatic is teal, manual activation and offensive/defensive recovery are amber, SP is blue. */
@@ -290,7 +290,7 @@
 .masterySkill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--text-bright); font-weight: 600; text-decoration: none; }
 .masterySkill:hover, .masterySkill:focus-visible { color: var(--teal); text-decoration: underline; }
 .priorityOrder { color: var(--amber); font-family: var(--font-mono); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.priorityKind { margin-left: auto; color: var(--text-dim); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.priorityKind { margin-left: auto; color: var(--text-dim); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .masteryCard p { margin: 8px 0 0; font-size: 13px; line-height: 1.6; }
 .promotionTier { margin: 0; }
 .promotionTier + .promotionTier { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line-soft); }

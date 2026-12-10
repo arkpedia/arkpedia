@@ -265,7 +265,6 @@ export default function WholeBaseOptimizerPage() {
           (.page-header > .back-btn), and the links and run controls its actions row. */}
       <PageHeader
         back={{ href: '/base', label: t('lab.back') }}
-        eyebrow={t('whole.eyebrowAlpha')}
         title={<span className="whole-base-title-row">{t('whole.title')} <span className="whole-base-alpha-badge">{t('whole.alpha')}</span></span>}
         sub={t('whole.subAlpha')}
         actions={<>
@@ -297,21 +296,18 @@ export default function WholeBaseOptimizerPage() {
         <section className="op-section" aria-label={t('whole.overview')}>
           <div className="whole-base-overview-grid">
             <div className="panel whole-base-overview-box">
-              <p className="label-tag">{t('whole.strategyIndex', { n: '01' })}</p>
               <h2 className="entity-title entity-title-xs whole-base-overview-title">{t('whole.balanced')}</h2>
               <p className="whole-base-strategy-desc">
                 {t('whole.overview.balanced')}
               </p>
             </div>
             <div className="panel whole-base-overview-box">
-              <p className="label-tag">{t('whole.strategyIndex', { n: '02' })}</p>
               <h2 className="entity-title entity-title-xs whole-base-overview-title">{t('whole.total')}</h2>
               <p className="whole-base-strategy-desc">
                 {t('whole.overview.total')}
               </p>
             </div>
             <div className="panel whole-base-overview-box">
-              <p className="label-tag">{t('whole.overview.poolTag')}</p>
               <h2 className="entity-title entity-title-xs whole-base-overview-title">{t('whole.overview.poolTitle')}</h2>
               <p className="whole-base-strategy-desc">
                 {t('whole.overview.pool')}
@@ -327,7 +323,6 @@ export default function WholeBaseOptimizerPage() {
         {!loading && !results && !error && (
           <section className="op-section" aria-labelledby="whole-base-empty-heading">
             <div className="panel whole-base-empty">
-              <p className="label-tag">{t('whole.ready')}</p>
               <h2 id="whole-base-empty-heading" className="entity-title entity-title-sm whole-base-empty-title">
                 {t('whole.noneTitle')}
               </h2>

@@ -9,14 +9,6 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { GAMES_TEXT } from '@/components/minigames/strings';
 import styles from '@/styles/games/games.module.css';
 
-const GAME_KINDS = {
-  guesser: 'hub.kind.guesser',
-  music: 'hub.kind.music',
-  theme: 'hub.kind.theme',
-  stages: 'hub.kind.stages',
-  recruitment: 'hub.kind.recruitment',
-} as const satisfies Record<(typeof GAMES)[number]['icon'], string>;
-
 /**
  * Vector tile-layout glyph for Stage Guesser so all five cards share the same crisp
  * stroke icon language (ICONS.stages uses a masked bitmap that can render blank when
@@ -36,7 +28,7 @@ export default function GamesPage() {
   const text = useSiteText(GAMES_TEXT);
   return <>
     <PageMeta title={text('hub.title')} description={text('hub.description')} path="/games" />
-    <PageHeader eyebrow={text('hub.eyebrow')} title={text('hub.title')} sub={text('hub.sub')} />
+    <PageHeader title={text('hub.title')} sub={text('hub.sub')} />
     <main>
       <ul className={styles.games} aria-label={text('hub.choose')}>
         {GAMES.map((game) => <li key={game.href} className={styles.item}>
@@ -46,7 +38,6 @@ export default function GamesPage() {
                 {game.icon === 'stages' ? STAGE_MAP_ICON : ICONS[game.icon]}
               </span>
               <div className={styles.copy}>
-                <span className={styles.kind}>{text(GAME_KINDS[game.icon])}</span>
                 <h2 id={`game-${game.icon}`} className="entity-title">{text(`game.${game.id}.name`)}</h2>
                 <p>{text(`game.${game.id}.description`)}</p>
               </div>

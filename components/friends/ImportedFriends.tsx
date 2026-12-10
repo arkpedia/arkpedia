@@ -152,7 +152,6 @@ export default function ImportedFriends({ operators, skins }: Props) {
         </div>
       </section> : !shared.ids.length&&<section className={`panel ${styles.empty}`} aria-labelledby="following-empty-heading">
         <div className={styles.emptyHead}>
-          <p className={styles.stateEyebrow}>{text('following.emptyEyebrow')}</p>
           <h2 id="following-empty-heading" className="entity-title entity-title-sm">{text('following.emptyTitle')}</h2>
           <p className={styles.stateBody}>{text('following.emptyBody')}</p>
         </div>

@@ -9,7 +9,7 @@ export default function ReleaseQueuePreview() {
   const [sampleRevision, setSampleRevision] = useState(0);
   return <>
     <PageMeta title="Release queue preview" description="Try reviewing and publishing a sample Arkpedia release." noindex />
-    <PageHeader eyebrow="Arkpedia // Editorial workspace" title="Releases" slim compact actions={
+    <PageHeader title="Releases" slim compact actions={
       <button type="button" className="ghost btn-sm" onClick={() => {
         sessionStorage.removeItem(releaseQueueDemoKey);
         setSampleRevision(revision => revision + 1);

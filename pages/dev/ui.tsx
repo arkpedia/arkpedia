@@ -55,7 +55,6 @@ export default function UiPrimitivesPage() {
     <>
       <Head><title>UI primitives — Arkpedia dev</title></Head>
       <PageHeader
-        eyebrow="Rhodes Island // Development"
         title="UI primitives"
         sub="Every shared control, as components/ui renders it. Toggle the theme to check both."
         actions={<SegmentedControl label="View" value={view} onChange={setView} options={[{ value: 'grid', label: 'Grid' }, { value: 'list', label: 'List' }, { value: 'table', label: 'Table' }]} />}

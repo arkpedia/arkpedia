@@ -89,7 +89,6 @@ function PullHistoryDetails({ imported, history, read, map, onImport }: { import
 
   if (!imported && !history) return (
     <div className="panel account-tab-empty">
-      <span className="label-tag">{text('pulls.emptyTag')}</span>
       <h2 className="entity-title entity-title-sm">{text('pulls.emptyTitle')}</h2>
       <p className="hint account-empty-note">{text('pulls.emptyBody')}</p>
       {onImport && <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={onImport}>{text('page.emptyAction')}</button>}

@@ -263,7 +263,7 @@ export default function SkinsGallery({ skins, now, availabilityWindows, dynamicA
     <>
       <PageMeta title={t('gallery.title')} description={t('gallery.description')} path="/skins" />
 
-      <PageHeader stickyActions eyebrow={t('gallery.eyebrow')} title={t('gallery.heading')} sub={t('gallery.sub', { count: skins.length })}
+      <PageHeader stickyActions title={t('gallery.heading')} sub={t('gallery.sub', { count: skins.length })}
         actions={<div className="skins-controls">
             <SearchInput className="skins-search" label={t('gallery.search')} name="skin-search" placeholder={t('gallery.searchPlaceholder')} value={search} onChange={setSearch} />
             {/* On a phone everything but the search folds into the Filters sheet. */}

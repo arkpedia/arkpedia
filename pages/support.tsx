@@ -70,7 +70,6 @@ export default function SupportPage() {
       <PageMeta title={text('metaTitle')} description={text('metaDescription')} path="/support" />
 
       <PageHeader
-        eyebrow={text('eyebrow')}
         title={text('title')}
         sub={text('metaDescription')}
       />
@@ -84,11 +83,8 @@ export default function SupportPage() {
 
           <div className={styles.optionsGrid}>
             <div className={`panel support-option ${styles.optionPanel}`}>
-              <div className={styles.optionHead}>
-                <span className={styles.optionIndex}>{text('option.community')}</span>
-                <span className={styles.optionBadge}>{text('badge.free')}</span>
-              </div>
               <h3>{text('free.title')}</h3>
+              <span className={styles.optionBadge}>{text('badge.free')}</span>
               <p className={styles.optionCopy}>{text('free.copy')}</p>
               <div className={styles.optionActions}>
                 <a href="https://discord.gg/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title={text('social.discord')}>
@@ -117,11 +113,8 @@ export default function SupportPage() {
             </div>
 
             <div className={`panel support-option ${styles.optionPanel}`}>
-              <div className={styles.optionHead}>
-                <span className={styles.optionIndex}>{text('option.contribute')}</span>
-                <span className={styles.optionBadge}>{text('badge.volunteer')}</span>
-              </div>
               <h3>{text('labour.title')} <span aria-hidden="true">😈</span></h3>
+              <span className={styles.optionBadge}>{text('badge.volunteer')}</span>
               <p className={styles.optionCopy}>{text('labour.copy')}</p>
               <div className={styles.optionActions}>
                 <a href="https://docs.google.com/forms/d/e/1FAIpQLScZFB0C0ZlejjrDqrLCm1_I9w4D4F_kmhOtNQJlQ7hIriVIRg/viewform?usp=sharing&ouid=112457249459874066057" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title={text('labour.form')}>
@@ -144,11 +137,8 @@ export default function SupportPage() {
             </div>
 
             <div className={`panel support-option ${styles.optionPanel}`}>
-              <div className={styles.optionHead}>
-                <span className={styles.optionIndex}>{text('option.hosting')}</span>
-                <span className={styles.optionBadge}>{text('social.patreon')}</span>
-              </div>
               <h3>{text('expenses.title')} <span aria-hidden="true">🥲</span></h3>
+              <span className={styles.optionBadge}>{text('social.patreon')}</span>
               <p className={styles.optionCopy}>{text('expenses.copy')}</p>
               <div className={styles.optionActions}>
                 <a href="https://patreon.com/kukkikaze" target="_blank" rel="noopener noreferrer" className="btn btn-sm support-social-link" title={text('social.patreon')}>
@@ -239,7 +229,6 @@ export default function SupportPage() {
       >
         <div className={styles.dialogHead}>
           <div className={styles.dialogTitleGroup}>
-            <span className={styles.dialogEyebrow}>{text('join.eyebrow')}</span>
             <h2 id="join-team-title" className="entity-title entity-title-sm">{text('join.title')}</h2>
           </div>
           <XButton label={text('join.close')} onClick={() => setShowJoinModal(false)} />

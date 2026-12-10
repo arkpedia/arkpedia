@@ -24,8 +24,8 @@
 }
 
 .roleTag {
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -64,15 +64,15 @@
   color: var(--text-dim);
 }
 
-.monoLink {
-  font: 500 12px/1.4 var(--font-mono);
+.contactLink {
+  font: 500 12px/1.4 var(--font-body);
   color: var(--teal);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
-.monoLink:hover,
-.monoLink:focus-visible {
+.contactLink:hover,
+.contactLink:focus-visible {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -83,15 +83,6 @@
   border-radius: var(--radius-frame);
   background: var(--well);
   margin-top: 16px;
-}
-
-.disclaimerLabel {
-  display: block;
-  margin-bottom: 6px;
-  font: 500 10px/1.3 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-faint);
 }
 
 .disclaimerNote > .disclaimerText {

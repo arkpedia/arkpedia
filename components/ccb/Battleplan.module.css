@@ -44,7 +44,10 @@
 .statLabel { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Season hub and contract board */
-.kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+/* A label beside a figure or over a group (Max risk, Rotating sites) and the line under a title. */
+.kicker { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim); }
+/* A tile's meta line, under its name: the season's number, a site's region. */
+.tileMeta { font-size: 11px; line-height: 1.4; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .mapOriginal { display: block; }
 
 .hub { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; grid-template-areas: "seasons main sites" "foot foot foot"; gap: 16px; padding: 20px; background: var(--panel); border-radius: var(--radius); }
@@ -67,7 +70,7 @@
 .hubMainBand { grid-row: 1; grid-column: 1; align-self: end; position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--cc-fill); color: var(--scrim-ink-bright); }
 .hubPlace { display: grid; gap: 2px; min-width: 0; }
 .hubPlace strong { font-family: var(--font-display); font-size: 26px; line-height: 1.05; color: var(--scrim-ink-bright); }
-.hubMainBand .kicker, .hubMainBand .mapOriginal { color: var(--scrim-ink-bright); }
+.hubMainBand .tileMeta, .hubMainBand .mapOriginal { color: var(--scrim-ink-bright); }
 .hex { flex: none; display: grid; place-items: center; width: 96px; height: 104px; margin-top: -64px; background: var(--scrim-ground); color: var(--scrim-ink-bright); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .hexLogo { width: 62px; height: 62px; }
 .hubRisk { grid-row: 2; grid-column: 1; display: flex; align-items: baseline; justify-content: flex-end; gap: 10px; padding: 4px 16px 8px; background: var(--scrim-ground); }
@@ -80,12 +83,11 @@
 .siteTile strong { color: var(--text-bright); display: block; }
 .siteLogo { width: 44px; height: 44px; }
 .sitePlace { grid-column: 2; min-width: 0; }
-.siteArea { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
 .siteRisk { font-family: var(--font-mono); font-size: 12px; color: var(--text-bright); }
 .siteTile[aria-pressed="true"] { border-color: var(--teal); background: color-mix(in srgb, var(--cc) 14%, var(--well)); }
-.siteTile[aria-pressed="true"] .siteArea { color: var(--text); }
+.siteTile[aria-pressed="true"] .tileMeta { color: var(--text); }
 .siteTile:hover, .siteTile:focus-visible { border-color: var(--teal); }
-.hubFoot { grid-area: foot; margin: 0; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+.hubFoot { grid-area: foot; margin: 0; text-align: center; font-size: 11px; color: var(--text-dim); }
 
 .groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
 .group { flex: 1 1 auto; min-width: min(100%, 280px); max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -250,9 +252,10 @@
 }
 .canvasHandleText {
   writing-mode: vertical-rl;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .riskRail {

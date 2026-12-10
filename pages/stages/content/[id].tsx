@@ -289,8 +289,9 @@ export default function StageContentPage({ id, label, name, kind, release, group
           bar reads the same here as it does on the scene, and its link is the way back. */}
       <PageHeader
         slim
-        eyebrow={<>{release ? t('content.eyebrowYear', { mode: words.mode(kind), year: release.slice(0, 4) }) : t('content.eyebrow', { mode: words.mode(kind) })}</>}
         title={<StageTitle code={label} name={name} fallback={name} lead="name" />}
+        /* Which mode this is, and the year it opened: the page says it nowhere else. */
+        sub={release ? t('content.modeYear', { mode: words.mode(kind), year: release.slice(0, 4) }) : words.mode(kind)}
       />
       <TerminalNav current={scene.key} />
 

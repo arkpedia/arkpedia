@@ -49,7 +49,7 @@ export default function StoryReader({ chapters }: Props) {
   const read = !!selected && !!progress[`native_${key}`]?.includes(selected.index);
   return <>
     <PageMeta title={chapter ? t('reader.titleNamed', { title: chapter.title }) : t('reader.title')} description={t('reader.description')} path="/story/read" noindex />
-    <PageHeader className={styles.reader} eyebrow={t('reader.eyebrow')} title={chapter?.title ?? t('reader.title')} sub={t('reader.sub')} />
+    <PageHeader className={styles.reader} title={chapter?.title ?? t('reader.title')} sub={t('reader.sub')} />
     <main className={styles.reader}>
       <div className={styles.topRow}>
         <Link className="ghost btn-sm" href={{pathname:'/story',query:{view:'list',q:chapter?.title??''}}}>{t('reader.library')}</Link>

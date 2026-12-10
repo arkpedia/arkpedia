@@ -38,7 +38,7 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
   const note = missingRatings ? t('note.joined', { note: lead, missing: t('note.missing') }) : lead;
   return <>
     <PageMeta title={t('page.title')} description={t('page.description')} path="/selector-tickets" />
-    <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} sub={t('page.sub')} />
+    <PageHeader title={t('page.title')} sub={t('page.sub')} />
     <main>
       <div className={`panel ${s.accountBar}`}>
         <div className={s.accountLead}>

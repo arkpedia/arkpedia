@@ -457,16 +457,16 @@ test('staffing replaces the map with a wide readable grid and restores keyboard 
   await expect(source(page, 'Originium Shards')).toBeInViewport();
 });
 
-test('layout editing anchors the eyebrow and calculation uses the existing Staffing control', async ({ page }) => {
+test('layout editing anchors the page title and calculation uses the existing Staffing control', async ({ page }) => {
   await seedAccount(page); await begin(page); await fontsSettled(page);
   await page.evaluate(() => window.scrollTo(0, 0));
-  const eyebrow = page.locator('.page-header .eyebrow');
-  const before = await eyebrow.boundingBox();
+  const heading = page.locator('.page-header h1');
+  const before = await heading.boundingBox();
   await source(page, 'Edit layout').click();
-  const editing = await eyebrow.boundingBox();
+  const editing = await heading.boundingBox();
   expect(Math.abs(editing!.y - before!.y)).toBeLessThanOrEqual(1);
   await source(page, 'Cancel').click();
-  expect(Math.abs((await eyebrow.boundingBox())!.y - before!.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await heading.boundingBox())!.y - before!.y)).toBeLessThanOrEqual(1);
   await room(page, 'B102').click();
   await source(page, 'Calculation').click();
   await expect(source(page, '‹ Back to operators')).toHaveCount(0);
@@ -507,12 +507,12 @@ test('rotation is a modal with real preset choices, editable empty hours and dis
   await saveAs(page, 'Off');
   const assignments = await page.evaluate(() => localStorage.getItem('baseAssignments_v2'));
   await source(page, 'Edit rotation').scrollIntoViewIfNeeded();
-  const headingBefore = await page.locator('.page-header .eyebrow').boundingBox();
+  const headingBefore = await page.locator('.page-header h1').boundingBox();
   await source(page, 'Edit rotation').click();
   const dialog = page.getByRole('dialog', { name: 'Rotation', exact: true });
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate((el: HTMLDialogElement) => el.matches(':modal'))).toBe(true);
-  const headingAfter = await page.locator('.page-header .eyebrow').boundingBox();
+  const headingAfter = await page.locator('.page-header h1').boundingBox();
   expect(Math.abs(headingAfter!.y - headingBefore!.y)).toBeLessThanOrEqual(1);
   await dialog.getByRole('button', { name: 'Add shift', exact: true }).click();
   await dialog.getByRole('button', { name: 'Add shift', exact: true }).click();

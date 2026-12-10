@@ -945,7 +945,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
           (artwork | information) filling what is left, so on a desktop the page itself
           never scrolls and the information panel scrolls inside it. */}
       <div className={`${pageStyles.frame}${infoExpanded ? ` ${pageStyles.infoExpanded}` : ''}`} ref={frameRef}>
-      <PageHeader slim eyebrow={<>{text('page.eyebrow')} <Link prefetch={false} href="/operators">{text('page.roster')}</Link></>}
+      <PageHeader slim trail={[{ href: '/operators', label: text('page.roster') }]}
         title={ownName ? <span lang={official.lang}>{ownName}</span> : operator.name} actions={<OperatorSearch section={activeSection} />} />
 
       <main className={pageStyles.page} onClick={(event) => {

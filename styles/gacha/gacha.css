@@ -17,10 +17,11 @@
   min-width: 0;
 }
 .gacha-banner-date {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 400;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 .gacha-banner-main-image {
@@ -88,7 +89,7 @@
   justify-items: start;
   margin-bottom: 2px;
   color: var(--scrim-ink-dim);
-  font: 10px/1.35 var(--font-mono);
+  font: 11px/1.35 var(--font-body);
 }
 .gacha-composite-support { display: grid; grid-auto-rows: 1fr; border-inline-start: 1px solid var(--line-soft); }
 .gacha-composite-support-item {
@@ -101,7 +102,7 @@
 }
 .gacha-composite-support-item + .gacha-composite-support-item { border-top: 1px solid var(--line-soft); }
 .gacha-composite-support-art { position: relative; align-self: stretch; min-height: 44px; }
-.gacha-composite-shop { color: var(--amber); font: 10px/1.35 var(--font-mono); }
+.gacha-composite-shop { color: var(--amber); font: 11px/1.35 var(--font-body); }
 .gacha-composite-thumb { position: absolute; inset: 0; display: flex; justify-content: center; }
 .gacha-composite-thumb > span { position: relative; flex: 1 1 0; }
 .gacha-composite-thumb img { object-fit: cover; object-position: center 24%; }
@@ -142,9 +143,10 @@
   border-inline-start: 1px solid var(--line-soft);
 }
 .gacha-pity-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--text-faint);
   text-transform: uppercase;
 }
@@ -430,7 +432,7 @@
 .gacha-preview-loading { color: var(--text-dim); }
 .gacha-details-modal { max-width: min(900px, 100%); max-height: 90vh; padding: 20px; }
 .gacha-details-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
-.gacha-details-header h2 { margin: 2px 0 3px; }
+.gacha-details-header h2 { margin: 0 0 3px; }
 .gacha-details-header p { margin: 0; color: var(--text-dim); }
 .gacha-details-rates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .gacha-details-rates div { display: flex; justify-content: space-between; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--panel-2); font-family: var(--font-mono); }
@@ -596,8 +598,10 @@
   overflow: hidden;
 }
 .gacha-banner-sidebar-date {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 .gacha-banner-sidebar-item.active {
@@ -673,8 +677,9 @@
 .gacha-featured-chip-5 .gacha-featured-percent { color: var(--rarity-5); }
 /* Owned count in the active session: teal marks the obtained state cleanly beside the rate. */
 .gacha-featured-count {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--teal);
 }
 
@@ -704,7 +709,7 @@
   opacity: 0.7;
 }
 .gacha-owned-tag {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--danger);
 }

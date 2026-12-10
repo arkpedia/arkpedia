@@ -18,7 +18,7 @@ The canonical style is the `/operators` list page plus `/gacha`, as decided on 2
   - Not cards: a scrim over art (the profile name card's, a stage card's backdrop) is a gradient by necessity and stays; so do `/gacha`'s pull tiles (its 6★ glow and tutorial highlight are part of the reference page) and the hatched "no map" placeholder. These are the accepted entries of `audit:styles`' `cardShading` ratchet, which fails a gradient, an inset or resting shadow or a `drop-shadow()` on any rule whose subject is a card-like class (`card`, `tile`, `portrait`, `avatar`, `thumb`, `cover`, `dossier`); hover, focus and on states may carry the lift or a teal inset edge. A class named otherwise (a CSS module's `.operator`) is not seen by it: name a new card for what it is.
 - Buttons are Rajdhani, uppercase, with 0.09em tracking.
 - Controls in a row are one height, `--control-h` (36px, 40px at ≤720), and share one centre line.
-- The page header has a mono teal eyebrow above a 30px Rajdhani h1.
+- The page header has a 30px Rajdhani h1. Use the optional breadcrumb trail for actual parent links.
 - Everything sits in a 1040px frame with 24px gutters.
 - Radii come from the 2–4px family.
 - The operator detail page (`OperatorPage.module.css`) is being brought in line with this style. It is not a second reference. The one thing taken from it is `StyledSelect`.
@@ -64,7 +64,7 @@ CSS modules are used by the operator page, the games, the pulls workspace and `S
 5. **One hover rule.** On hover, the border and the text go to `--teal`. Destructive `.danger` controls are the exception: they stay red, and so are tabs: a tab has no border, and a hovered tab in teal would read as the current one, so its label goes from `--text-dim` to `--text`. So is the × that closes or removes (rule 21): it has no border either, so it goes from `--text-dim` to `--text` over a faint fill of that ink, which shows its hit area.
 6. **Rarity colour comes only from `--rarity-N`**, through `<Rarity>`, `.rarity-N`, `.tier-N` or `.tier-fill-N`. 5★ is never teal.
 7. **One frame.** The header, `main` and the nav share `--frame-max` (1040px) and `--page-gutter` (24px at every width). There are no per-feature gutters and no `main-wide`.
-8. **One page header**, `<PageHeader>`, placed as a sibling of `<main>`. Its `compact` variant keeps tool actions beside the title, with the eyebrow above both, to leave more of the first viewport for content.
+8. **One page header**, `<PageHeader>`, placed as a sibling of `<main>`. Its `compact` variant keeps tool actions beside the title, with any breadcrumbs above both, to leave more of the first viewport for content.
 9. **One dropdown**, `<StyledSelect>`. Never write a native `<select>` or a hand-built `role="listbox"` outside `components/ui`.
 10. **Radii come from tokens**: `var(--radius)` (2px) by default, `var(--radius-frame)` (3px) for an outer frame or a floating menu, and `var(--radius-control)` (4px) at most for a tile-like control. Never use a literal, never 999px pills, and never a 50% circle except on an avatar, a dot, an image or a slider thumb (the calendar's month steps and three help or close buttons were circles). A control is never round, whatever its name says: `.btn-icon` names the glyph it holds, not a picture. `audit:styles` (`pills`) rejects both, and never lets a button, a class naming one (`btn`, `button`) or a control primitive pass as a picture; `ROUND_EXEMPT` in `scripts/audits/audit-styles.mjs` names the four round things whose selectors do not say so.
 11. **Only loaded font weights.** Rajdhani 500/600/700, JetBrains Mono 400–700 and Inter 400–700 are loaded. Any other weight is faked by the browser as faux bold.
@@ -211,14 +211,13 @@ These apply to every page with no opt-in:
 
 ### PageHeader
 
-The eyebrow, the h1 (30px, 24px at ≤720), an optional lede, optional actions, and the hairline. It renders the same markup as the reference pages.
+The h1 (30px, 24px at ≤720), an optional breadcrumb trail, optional lede, optional actions, and the hairline. It renders the same markup as the reference pages.
 
 ```tsx
 import PageHeader from '@/components/ui/PageHeader';
 
 <>
   <PageHeader
-    eyebrow="Rhodes Island // Personnel Archive"
     title="Operator roster"
     sub="Every operator on Global and CN."        // optional
     actions={<>{/* search, SegmentedControl, buttons */}</>}  // optional
@@ -227,7 +226,7 @@ import PageHeader from '@/components/ui/PageHeader';
 </>
 ```
 
-- `eyebrow` and `title` are required. Give each section its own eyebrow: seven pages sharing "Rhodes Island // Terminal" is a finding.
+- `title` is required. Use `trail` for real parent links, supplying an array of `{ href, label }` entries. Omit it for top-level pages.
 - `slim` reduces the vertical padding for a tool whose first screen is the tool (stage terminals, Stronghold, music). The title size stays the same.
 - Render it **outside and before** `<main>`, never inside it. A header inside `main` starts 24px to the right of the content. The bounds test measures this.
 - Do not restyle the h1 (size, case, colour). `audit:styles` rejects h1 size or case rules outside `shared.css`.
@@ -739,7 +738,7 @@ pointer drag and keyboard zoom/pan inside the image area. Keep controls outside 
 area, bound panning to the image, and offer Fit image. Saving always uses the original blob.
 
 An artwork header retains PageHeader's left gutter. Use `inlineTrail` to place Back
-and the eyebrow on one row above its title.
+and the breadcrumbs on one row above its title.
 Keep the header bare; its title, text and controls still align with the inset body
 content. Bounds checks measure those contents separately from the header frame,
 just as for its shared sticky-action extension.

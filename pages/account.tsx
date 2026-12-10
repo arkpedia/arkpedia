@@ -29,7 +29,6 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { ACCOUNT_TEXT } from '@/components/account/strings';
 import SegmentedControl from '@/components/ui/SegmentedControl';
-// The eyebrow names Rhodes Island's AI as the reader's story has it: PRTS, ZOOT after Episode 15.
 
 /*
  * The reader's Arknights account (issue #94): what it holds, and Import / export
@@ -96,7 +95,7 @@ export default function AccountPage({ skins, operators }: Props) {
     <>
       <PageMeta title={text('page.metaTitle')} description={text('page.description')} path="/account" noindex />
 
-      <PageHeader eyebrow={text('page.eyebrow')} title={text(cloudAvailable ? 'page.title' : 'page.titleLocal')}
+      <PageHeader title={text(cloudAvailable ? 'page.title' : 'page.titleLocal')}
         sub={text(cloudAvailable ? 'page.sub' : 'page.subLocal')}
         actions={<><button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.importExport')}</button><button type="button" className="ghost btn-sm" aria-haspopup="dialog" onClick={() => actions.open('settings')}>{text('page.settings')}</button></>} />
 
@@ -110,7 +109,6 @@ export default function AccountPage({ skins, operators }: Props) {
         {tab === 'pulls' && <PullHistory key={account ? `${account.server}:${account.importedAt}` : 'empty'} account={account} map={map} onImport={() => actions.open('import')} />}
         {view && (account ? <FriendCollection key={view} inline own friend={makeFriendFile(account, shareableRoster(account, Object.values(others), readRoster()))} operators={collectionOperators} skins={collectionSkins} view={view} onClose={closePanel} /> : (
           <div className="panel account-tab-empty">
-            <span className="label-tag">{text('page.emptyTag')}</span>
             <h2 className="entity-title entity-title-sm">{text(`page.noView.${view}.title`)}</h2>
             <p className="hint account-empty-note">{text(`page.noView.${view}.body`)}</p>
             <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>
@@ -135,7 +133,6 @@ export default function AccountPage({ skins, operators }: Props) {
                grey wash, and the instruction on it read as a failed load. */
             <div className="account-card account-card-empty">
               <div className="account-empty">
-                <span className="label-tag">{text('page.emptyTag')}</span>
                 <h2 className="entity-title entity-title-sm">{text('page.emptyTitle')}</h2>
                 <p className="hint account-empty-note">{text('page.emptyBody')}</p>
                 <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={() => actions.open('import')}>{text('page.emptyAction')}</button>

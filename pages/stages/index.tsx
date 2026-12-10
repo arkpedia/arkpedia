@@ -88,7 +88,6 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
 
       <PageHeader
         slim
-        eyebrow={t('home.eyebrow')}
         title={t('home.heading')}
         actions={headerLinks.length > 0 ? <>
           {headerLinks.map(link => (
@@ -178,11 +177,11 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
       </span>
       <span className="terminal-lead-text">
         <span className="terminal-lead-head">
-          <span className="terminal-lead-kind">
-            {card.label ? t(live ? 'home.leadOpenCoded' : 'home.leadRecentCoded', { code: card.label }) : t(live ? 'home.leadOpen' : 'home.leadRecent')}
-          </span>
           <span className="terminal-lead-name">{officialNames.eventName(card.name)}</span>
+          {/* The panel's heading says whether it is open; the code the game files it under
+              leads the facts line rather than sitting as a label over the name. */}
           <span className="terminal-lead-meta">
+            {card.label ? t('meta.code', { code: card.label }) : ''}
             {t('count.stage', { count: card.count })}
             {card.end
               ? live ? t('home.daysLeft', { count: daysLeft(card.end, clock) }) : t('home.ranUntil', { date: ended(card.end, server) })
@@ -211,9 +210,8 @@ function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: str
           : <span className="terminal-row-art-none" />}
       </span>
       <span className="terminal-mode-text">
-        <span className="terminal-mode-kind">{words.mode(kind)}</span>
         <span className="terminal-mode-name">{officialNames.eventName(card.name)}</span>
-        <span className="terminal-mode-meta">{t('home.modeMeta', { count: t(`count.${noun}`, { count }), stages: t('count.stage', { count: card.count }) })}</span>
+        <span className="terminal-mode-meta">{t('home.modeMeta', { mode: words.mode(kind), count: t(`count.${noun}`, { count }), stages: t('count.stage', { count: card.count }) })}</span>
       </span>
     </Link>
   );

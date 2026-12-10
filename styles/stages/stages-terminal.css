@@ -52,7 +52,7 @@
 /* The row of tabs: the site's .tabs strip of .tab links (arkpedia-theme.css), packed
    from the frame's left edge. On a desktop this IS the bar; under 1040px it becomes
    the menu that the collapsed bar opens (the media query below). It was centred, which
-   put the first tab 27px right of the eyebrow and h1 under it.
+   put the first tab 27px right of the header and h1 above it.
    ONE row, never two, and never a scroll: in Rajdhani the seven tabs need 967px of the
    frame's 992, and until the webfont arrives (display=swap, about 100ms, or never where
    Google Fonts is blocked) the fallback face needs 1141px. As a wrapping .tabs strip the
@@ -91,9 +91,12 @@
   border-radius: var(--radius);
   background: var(--well);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  /* The current .tab standing in for the row, so it speaks as the tabs do
+     (arkpedia-theme.css: Rajdhani 600, 13px, 0.09em). */
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   text-align: left;
   cursor: pointer;
@@ -137,9 +140,10 @@
   border-bottom: 2px solid transparent;
   color: var(--text-dim);
   text-decoration: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -293,13 +297,6 @@
   flex-direction: column;
   min-width: 0;
 }
-.score-line-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
 .score-line-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -426,7 +423,7 @@
 .score-node-code {
   flex: 0 0 auto;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--text-dim);
 }
@@ -446,8 +443,8 @@
 .score-node-meta {
   display: block;
   margin-top: 2px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 
@@ -534,16 +531,6 @@
   gap: 3px;
   min-width: 0;
 }
-.terminal-lead-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  /* Amber only when it really is open: the same colour on a closed event would be the
-     board telling you to go and play something that ended. */
-  color: var(--text-dim);
-}
-.terminal-lead.live .terminal-lead-kind { color: var(--amber); }
 .terminal-lead-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -556,16 +543,15 @@
 .terminal-lead:hover .terminal-lead-name,
 .terminal-lead:focus-visible .terminal-lead-name { color: var(--teal); }
 .terminal-lead-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 .terminal-lead-action {
   flex: 0 0 auto;
-  font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
@@ -634,8 +620,7 @@
   white-space: nowrap;
 }
 .terminal-row-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
@@ -648,7 +633,7 @@
   background: var(--panel-2);
   border: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
@@ -694,13 +679,6 @@
   gap: 1px;
   min-width: 0;
 }
-.terminal-mode-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
 .terminal-mode-name {
   font-size: 13px;
   font-weight: 600;
@@ -708,8 +686,7 @@
   color: var(--text-bright);
 }
 .terminal-mode-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
@@ -773,14 +750,6 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   min-width: 0;
 }
-.regular-now-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.regular-now.live .regular-now-kind { color: var(--amber); }
 .regular-now-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -789,8 +758,8 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   text-transform: uppercase;
 }
 .regular-now-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 /* The affordance, in the site's button voice (.btn .btn-sm .ghost on the span); the
@@ -840,24 +809,16 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   padding: 8px 10px 8px 0;
   min-width: 0;
 }
-/* New or brought back. The new one leads the pair, so the tag confirms the order
-   rather than being the only way to work it out. */
-.regular-tower-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-.regular-tower-tag.rerun { color: var(--text-faint); }
 .regular-tower-name {
   font-size: 13px;
   line-height: 1.25;
   font-weight: 600;
 }
+/* New or brought back leads it. The new one leads the pair, so the word confirms the
+   order rather than being the only way to work it out. */
 .regular-tower-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* A crest is an object, not a scene: shown whole and dimmed to the ink weight of the
@@ -907,13 +868,6 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   padding-top: 10px;
 }
-.explore-hero-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
 .explore-hero-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -922,8 +876,8 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   text-transform: uppercase;
 }
 .explore-hero-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 .explore-rail { margin-top: 6px; }
@@ -952,10 +906,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
    TODAY tick under the real day, and losing it while you look at Thursday would make
    the strip a set of buttons rather than a schedule. */
 .supply-day-mark {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--amber);
 }
 
@@ -1015,9 +968,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   padding: 3px 6px;
   background: rgb(240 102 90 / 0.85);
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #1A0C0A;
 }
@@ -1028,12 +981,6 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   padding: var(--card-inset);
 }
-.supply-card-code {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--text-dim);
-}
 .supply-card-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -1043,8 +990,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   line-height: 1.15;
 }
 .supply-card-days {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
 }
 .supply-pips {
@@ -1060,8 +1006,8 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 /* Open on the day picked: the on state, so teal. */
 .supply-card.open .supply-pip { background: var(--teal-dim); }
 .supply-card-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 
@@ -1135,7 +1081,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
     line-clamp: 2;
   }
   .score-line-name { font-size: 18px; }
-  .terminal-tab { padding: 9px 10px 7px; gap: 6px; font-size: 10px; }
+  .terminal-tab { padding: 9px 10px 7px; gap: 6px; }
   .terminal-tab-mark { font-size: 15px; }
   .terminal-tab-mark.mode-mark { width: 16px; height: 16px; }
 }
@@ -1154,17 +1100,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   -webkit-mask-position: center;
   -webkit-mask-size: contain;
 }
-/* The scene's emblem, leading its eyebrow. It sat inside the h1, which started the
-   title's text 44px right of everything under it. */
-.head-mark {
-  width: 1.5em;
-  height: 1.5em;
-  margin-right: 0.6em;
-  vertical-align: -0.45em;
-  /* The eyebrow's own ink (PageHeader), whatever that is. */
-  color: currentColor;
-}
-/* And large in a panel's corner, the way the game watermarks its own -- behind
+/* Large in a panel's corner, the way the game watermarks its own -- behind
    everything, and out of the way of the header pill in the other corner. At the 0.07
    this started on it was doing nothing but costing a request: an emblem this fine has
    most of its area in thin strokes, so it needs several times the alpha a solid shape
@@ -1210,9 +1146,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   background: rgb(10 14 18 / 0.86);
   border-top: 1px solid var(--line-soft);
   border-left: 1px solid var(--line-soft);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   /* A fixed dark plate over the card's art, so a fixed ink (--text-faint read 2.44:1 on it
      in the light theme and 3.98:1 in the dark). */
@@ -1280,9 +1216,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -1295,7 +1231,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   /* No wheel to hold a key over. */
   .ra-zoom-hint { display: none; }
 }
-.ra-zoom-reset { padding: 2px 8px; font-size: 10px; }
+.ra-zoom-reset { padding: 2px 8px; font-size: 11px; }
 /* Size-limited, like the base planner's viewport: the map is a window on the desert
    rather than a picture as tall as the desert is wide. 70vh so the whole thing is
    visible on a laptop without scrolling the page to see its own bottom edge. */
@@ -1353,7 +1289,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 .ra-tag-chip { fill: #333333; }
 .ra-tag-kind {
   fill: #aaaaaa;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
 }
 .ra-tag-name {
   fill: white;

@@ -201,7 +201,6 @@ export default function OptimizerPage() {
           (.page-header > .back-btn), and the run controls its actions row. */}
       <PageHeader
         back={{ href: '/base', label: t('lab.back') }}
-        eyebrow={t('lab.eyebrow')}
         title={t('optimizer.title')}
         sub={t('optimizer.sub')}
         actions={isLocal ? (

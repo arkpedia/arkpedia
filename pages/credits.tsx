@@ -37,12 +37,11 @@ export default function CreditsPage() {
   return (
     <>
       <PageMeta title={t('credits.title')} description={t('credits.description')} path="/credits" />
-      <PageHeader eyebrow={t('credits.eyebrow')} title={t('credits.heading')}
+      <PageHeader title={t('credits.heading')}
         sub={t('credits.sub')} />
       <main>
         <section className="op-section">
           <div className="panel credits-intro-panel">
-            <span className="credits-intro-label">{t('credits.introLabel')}</span>
             <p className="credits-intro">{t('credits.intro')}</p>
             <nav className="credits-jump-nav" aria-label={t('credits.jumpLabel')}>
               {CREDIT_GROUPS.map((group) => (
@@ -92,7 +91,6 @@ export default function CreditsPage() {
           </div>
           <div className="credits-licences-stack">
             <div className="panel credits-licence-block">
-              <span className="credits-intro-label">{t('credits.runtimesLabel')}</span>
               <p className="credits-copy">
                 {t('credits.spine')}{' '}
                 <a href="https://esotericsoftware.com/spine-runtimes-license" target="_blank" rel="noopener noreferrer">{t('credits.licence')} ↗</a>
@@ -105,7 +103,6 @@ export default function CreditsPage() {
               </details>
             </div>
             <div className="panel credits-licence-block credits-fonts">
-              <span className="credits-intro-label">{t('credits.fontsLabel')}</span>
               <p className="credits-copy">{t('credits.fonts', { fonts })}</p>
               <ul className="credits-font-list">
                 {WEBFONTS.map((font) => (

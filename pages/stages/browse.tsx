@@ -4,14 +4,12 @@ import { withContentPage } from '@/lib/content/server';
 import { GetStaticProps } from 'next';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import Link from 'next/link';
 import StageList from '@/components/stages/StageList';
 import PageHeader from '@/components/ui/PageHeader';
 import StageTitle from '@/components/stages/StageTitle';
 import { useEffect, useRef, useState } from 'react';
 import { getStageTypeCounts } from '@/lib/stages/stages';
 import { useStageText } from '@/components/stages/useStageText';
-import { withSlots, slot } from '@/components/pulls/withSlots';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { canonicalUrl } from '@/lib/seo/site';
 import StageDetailPanel, { type StageDetailData } from '@/components/stages/StageDetailPanel';
@@ -127,8 +125,7 @@ function useStageSwitchFloor(stageKey: string | null) {
  * arrives as a static file written by scripts/build-stage-details.ts.
  */
 export default function StagesBrowsePage({ typeCounts, now }: Props) {
-  const words = useStageText();
-  const { t } = words;
+  const { t } = useStageText();
   const contentUrl = useContentUrl();
   const router = useRouter();
   /* The stage the address names: undefined until the router has read the address, null
@@ -193,18 +190,15 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
           slim
           /* The crumbs are the way back: the chapter or event is a page of its own --
              its stages as cards -- so the crumb that names it goes there. A stage
-             whose content the dataset does not name keeps the plain text. There used
-             to be a separate "< chapter" link above this saying the same thing. */
-          eyebrow={<>
-            {withSlots(t('browse.eyebrow', { stages: slot('stages'), content: slot('content') }), {
-              stages: <Link prefetch={false} href="/stages">{t('browse.stages')}</Link>,
-              content: detail.stage.content?.id ? (
-                <Link prefetch={false} href={`/stages/content/${detail.stage.content.id}`}>{detail.stage.content.name}</Link>
-              ) : (
-                detail.stage.zone?.name || words.type(detail.stage.stage_type)
-              ),
-            })}
-          </>}
+             whose content the dataset does not name has no page to go back to, so its
+             trail stops at Stages; the detail panel's kind badge still names its type.
+             There used to be a separate "< chapter" link above this saying the same thing. */
+          trail={[
+            { href: '/stages', label: t('browse.stages') },
+            ...(detail.stage.content?.id
+              ? [{ href: `/stages/content/${detail.stage.content.id}`, label: detail.stage.content.name }]
+              : []),
+          ]}
           /* 166 mode levels have no code and 306 no name, and one stage
              (level_rogue4_b-9) has neither -- it rendered an empty heading. Fall back
              the way the list rows do, so a page always says what it is. stageTitle()
@@ -213,7 +207,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
           title={<StageTitle code={detail.stage.code} name={detail.stage.name} fallback={detail.stage.slug} lead="code" />}
         />
       ) : (
-        <PageHeader slim eyebrow={<>{withSlots(t('browse.eyebrowAll', { stages: slot('stages') }), { stages: <Link prefetch={false} href="/stages">{t('browse.stages')}</Link> })}</>} title={t('browse.heading')} />
+        <PageHeader slim trail={[{ href: '/stages', label: t('browse.stages') }]} title={t('browse.heading')} />
       )}
 
       <main>

@@ -60,7 +60,7 @@
    above it: that says whether to care, this says when. */
 .event-list-range {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 
@@ -109,8 +109,8 @@
   border-radius: var(--radius);
   background: var(--scrim-ground);
   color: var(--scrim-ink);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
 }
 
 @media (max-width: 640px) {
@@ -161,15 +161,15 @@
   font-size: 13px;
 }
 .world-dir-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
 .world-ext-arrow {
   flex: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 12px;
   color: var(--text-faint);
 }
@@ -217,7 +217,7 @@
 .world-web-event:focus-visible { border-color: var(--teal); }
 .world-web-event-art { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: contain; border-radius: var(--radius); background: var(--panel-2); margin-bottom: 4px; }
 .world-web-event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.world-web-event-region { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
+.world-web-event-region { font-family: var(--font-body); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
 .world-web-event-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 15px; line-height: 1.3; color: var(--text-bright); }
 .world-web-event-dates { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
 .world-web-event-close { font-family: var(--font-mono); font-size: 11px; color: var(--amber); }
@@ -264,7 +264,7 @@
 .community-project-copy { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 16px; }
 .community-project-copy > h2, .community-project-copy > p { margin: 0; }
 .community-project-copy > p { color: var(--text-dim); line-height: 1.6; }
-.community-project-platform { margin-top: auto; color: var(--text-dim); font: 12px var(--font-mono); overflow-wrap: anywhere; }
+.community-project-platform { margin-top: auto; color: var(--text-dim); font: 12px var(--font-body); overflow-wrap: anywhere; }
 .community-project-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .community-project-actions > a { white-space: normal; text-align: center; }
 .community-project-desktop { position: relative; display: grid; place-items: center; width: 100%; height: 100%; background: linear-gradient(135deg, var(--panel-2), var(--teal-dim)); }

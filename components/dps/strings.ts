@@ -408,7 +408,6 @@ export const DPS_TEXT = defineText('dps', 'DPS Calculator', {
   // The page.
   'page.title': 'DPS Calculator',
   'page.description': 'Compare operator damage, healing and elemental burst timing, or test survival against an enemy.',
-  'page.eyebrow': 'Tools // Combat analysis',
   'page.modes': 'Calculator mode',
   'page.mode.comparison': 'Damage & healing',
   'page.mode.survival': 'Survival',

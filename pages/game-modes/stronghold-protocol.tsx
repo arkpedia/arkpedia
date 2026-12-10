@@ -2,7 +2,6 @@ import { withContentPage } from '@/lib/content/server';
 import PageMeta from '@/components/layout/PageMeta';
 import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
-import Link from 'next/link';
 import PageHeader from '@/components/ui/PageHeader';
 import StyledSelect, { type SelectOption } from '@/components/ui/StyledSelect';
 import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
@@ -26,7 +25,6 @@ import XButton from '@/components/ui/XButton';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
-import { slot, withSlots } from '@/components/pulls/withSlots';
 
 type Picker = ReturnType<typeof alliancesForPicker>;
 
@@ -632,12 +630,11 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
     if (!open || open.owner !== owner) return null;
         const { detail } = open;
     const shown = ((): {
-          eyebrow: string; title: string; icon?: string | null; trail?: ReactNode; body: ReactNode;
+          title: string; icon?: string | null; trail?: ReactNode; body: ReactNode;
         } | null => {
           const g = data.enemyGroups.find((x) => x.group === detail.id);
           if (!g) return null;
           return {
-            eyebrow: t('enemies.poolEyebrow'),
             title: g.group,
             icon: g.icon ?? null,
             trail: <span className="gm-tag">{g.enemies.length}</span>,
@@ -687,7 +684,6 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
         <div className="gm-sheethead">
           {shown.icon !== undefined && <Badge name={shown.title} icon={shown.icon} />}
           <div className="gm-modaltitle">
-            <div className="eyebrow">{shown.eyebrow}</div>
             <h3 className="entity-title entity-title-xs">{shown.title}</h3>
           </div>
           {shown.trail}
@@ -701,8 +697,8 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
     <>
       <PageMeta title={t('sp.title')} description={t('sp.description')} path="/gamemodes/stronghold-protocol" />
 
-      {/* The eyebrow's crumb is the way back to Game Modes: it was a separate
-          "< Game Modes" link above the eyebrow, saying the same thing twice.
+      {/* The trail is the way back to Game Modes: it was a separate "< Game Modes"
+          link above the old eyebrow, saying the same thing twice.
           No blurb. What the page holds is what the buttons below say it holds.
           The companion banner is the header's action: the one way out to a run in
           progress, as against this page, which is the reference you read beforehand.
@@ -711,7 +707,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
           second page spent the gesture on navigating and then wanted another one. */}
       <PageHeader
         slim
-        eyebrow={withSlots(t('sp.eyebrow', { link: slot('link') }), { link: <Link prefetch={false} href="/game-modes">{t('sp.eyebrowLink')}</Link> })}
+        trail={[{ href: '/game-modes', label: t('sp.eyebrowLink') }]}
         title={t('sp.heading')}
         actions={<StrongholdCompanion data={data} picker={buildableAlliances(picker)} />}
       />
@@ -1218,7 +1214,6 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
             <div className="gm-sheethead">
               <Badge name={ISOMORPH} icon={isomorph?.icon ?? null} />
               <div className="gm-modaltitle">
-                <div className="eyebrow">{t('isomorph.eyebrow')}</div>
                 <h3 className="entity-title entity-title-xs">{ISOMORPH}</h3>
               </div>
             </div>
@@ -1253,7 +1248,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
             if (!b) return null;
             return (
               <div className="gm-bosshp">
-                <p className="eyebrow gm-bosshp-kicker">
+                <p className="gm-bosshp-round">
                   {t(b.hidden ? 'bosses.hiddenRound' : 'bosses.round', { round: b.round })}
                 </p>
                 <div className="gm-hptable">

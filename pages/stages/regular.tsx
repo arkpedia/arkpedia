@@ -79,7 +79,6 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
       <PageMeta title={t('regular.title')} description={t('regular.description')} path="/stages/regular" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="regular-tasks.svg" className="head-mark" />{t('regular.eyebrow')}</>}
         title={t('regular.heading')}
         sub={<>{t('regular.sub')}</>}
       />
@@ -101,7 +100,6 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                   : <span className="terminal-row-art-none" />}
               </span>
               <span className="regular-now-text">
-                <span className="regular-now-kind">{t(running ? 'regular.rotatingNow' : 'regular.lastRotation')}</span>
                 <span className="regular-now-name">{liveZone?.name ?? live.slug}</span>
                 <span className="regular-now-meta">
                   {running
@@ -122,11 +120,9 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
           {season && (
             <div className={`regular-now season${seasonRunning ? ' live' : ''}`}>
               <span className="regular-now-text">
-                <span className="regular-now-kind">
-                  {t(seasonRunning ? 'regular.seasonNow' : 'regular.lastSeason', { number: season.number })}
-                </span>
                 <span className="regular-now-name">{season.name}</span>
                 <span className="regular-now-meta">
+                  {t('regular.seasonNumber', { number: season.number })}
                   {seasonRunning
                     ? t('regular.until', { date: day(season.end, server), weeks: t('count.week', { count: weeksLeft(season.end, clock) }) })
                     : t('regular.ranUntil', { date: day(season.end, server) })}
@@ -144,12 +140,9 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                           : <span className="terminal-row-art-none" />}
                       </span>
                       <span className="regular-tower-text">
-                        <span className={`regular-tower-tag${rerun ? ' rerun' : ''}`}>
-                          {t(rerun ? 'regular.rerun' : 'regular.new')}
-                        </span>
                         <span className="regular-tower-name">{card.name}</span>
                         <span className="regular-tower-meta">
-                          {t('count.stage', { count: card.count })}
+                          {t('regular.towerMeta', { tag: t(rerun ? 'regular.rerun' : 'regular.new'), stages: t('count.stage', { count: card.count }) })}
                         </span>
                       </span>
                     </Link>

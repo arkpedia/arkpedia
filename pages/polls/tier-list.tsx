@@ -4,7 +4,7 @@ import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import TierListMaker from '@/components/community/TierListMaker';
 import { withContentPage } from '@/lib/content/server';
-import { makerEyebrow, type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
+import { type TierCatalogue, type TierGame } from '@/lib/tier-list/catalogue';
 import { useTierListStrings } from '@/lib/tier-list/useMakerStrings';
 
 interface Props { catalogue: TierCatalogue }
@@ -15,7 +15,7 @@ export default function TierListPage({ catalogue }: Props) {
   const endfield = game === 'endfield';
   return <>
     <PageMeta title={T.title} description={T.description} path="/polls/tier-list" />
-    <PageHeader slim className={endfield ? 'endfield-poll' : undefined} eyebrow={makerEyebrow(T.eyebrow, game)} title={T.title} sub={T.sub} />
+    <PageHeader slim className={endfield ? 'endfield-poll' : undefined} title={T.title} sub={T.sub} />
     <main className={endfield ? 'endfield-poll' : undefined} data-maker-theme="">
       <TierListMaker catalogue={catalogue} onGameChange={setGame} />
     </main>

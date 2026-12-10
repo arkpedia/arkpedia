@@ -36,7 +36,7 @@ export default function PublicFriendPage({operators,skins}:Props) {
   return <>
     <PageMeta title={record?text('profile.titleNamed',{tag:record.player.friendTag}):text('profile.title')} description={text('page.description')} path="/friends/profile" noindex />
     <PageHeader
-      eyebrow={<>{withSlots(text('profile.eyebrow',{following:slot('following')}),{following:<Link prefetch={false} href="/account?panel=following">{text('page.following')}</Link>})}</>}
+      trail={[{href:'/account?panel=following',label:text('page.following')}]}
       title={record?.player.friendTag??text('profile.title')}
       sub={importedAt?<>{withSlots(text('page.imported',{date:slot('date')}),{date:<time dateTime={importedAt}>{new Date(importedAt).toLocaleDateString(undefined,{dateStyle:'medium'})}</time>})}</>:text('profile.subEmpty')}
       actions={<><Link className="btn btn-sm ghost" href="/account?panel=following">{text('page.following')}</Link>
@@ -46,7 +46,6 @@ export default function PublicFriendPage({operators,skins}:Props) {
     <main>
       {record?<SharedProfileContent record={record} operators={catalogue} skins={skins} standalone />:error?(
         <section className={`panel ${styles.statePanel}`} aria-labelledby="shared-profile-error">
-          <p className={styles.stateEyebrow}>{text('profile.state.unavailable')}</p>
           <h2 id="shared-profile-error" className="entity-title entity-title-sm">{text('page.unavailable')}</h2>
           <p role="alert" className={styles.stateBody}>{say(friendsSaid(error))}</p>
           <div className={styles.stateActions}>
@@ -56,7 +55,6 @@ export default function PublicFriendPage({operators,skins}:Props) {
         </section>
       ):ready&&!isFriendLinkId(id)?(
         <section className={`panel ${styles.statePanel}`} aria-labelledby="shared-profile-empty">
-          <p className={styles.stateEyebrow}>{text('profile.state.linkRequired')}</p>
           <h2 id="shared-profile-empty" className="entity-title entity-title-sm">{text('page.chooseTitle')}</h2>
           <p className={styles.stateBody}>{text('profile.chooseBody')}</p>
           <div className={styles.stateActions}>
@@ -65,7 +63,6 @@ export default function PublicFriendPage({operators,skins}:Props) {
         </section>
       ):(
         <section className={`panel ${styles.statePanel}`}>
-          <p className={styles.stateEyebrow}>{text('profile.state.loading')}</p>
           <p role="status" className={styles.stateBody}>{text('profile.checking')}</p>
         </section>
       )}

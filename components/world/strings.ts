@@ -7,7 +7,6 @@ import { defineText } from '@/lib/i18n/siteText';
 export const WORLD_TEXT = defineText('world', 'World', {
   'page.title': 'World',
   'page.description': 'Arknights community events, streams, videos and projects from around the world.',
-  'page.eyebrow': 'Rhodes Island // Around the world',
   'page.heading': 'World',
   'page.sub': 'Events, creators and communities.',
   'page.sections': 'World sections',

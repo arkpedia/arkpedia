@@ -616,7 +616,6 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         sentence-case h1 inside main, 12px from the edge on a phone. The shared Import / export
         action opens over this page (components/account/DataLink). */}
     <PageHeader
-      eyebrow={text('page.eyebrow')}
       title={text('page.title')}
       sub={server === 'en' ? undefined : <>{text('page.serverNote', { server: server.toUpperCase(), offset: serverOffsetLabel(server) })}</>}
       actions={<>

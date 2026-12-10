@@ -416,7 +416,7 @@ export default function DpsCalculator(props: CalculatorProps) {
           description: t('page.description'),
           path: '/dps-calculator',
         })} />
-      <PageHeader title={<>{t('page.title')} <BetaLabel /></>} eyebrow={t('page.eyebrow')} slim />
+      <PageHeader title={<>{t('page.title')} <BetaLabel /></>} slim />
       <main className={css.page}>
         <Tabs id={modeId} label={t('page.modes')} options={modes.map(value => ({ value, label: t(`page.mode.${value}`) }))} value={mode} onChange={value => {
           if (value === mode) return;

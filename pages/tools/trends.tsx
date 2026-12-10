@@ -27,7 +27,7 @@ export default function TrendsPage({ operators, profiles, enemyContents, now, li
     <PageMeta title={t('page.title')} path="/tools/trends" noindex={!listed}
       description={t('page.description')}
       jsonLd={toolJsonLd({ name: t('page.title'), description: t('page.description'), path: '/tools/trends' })} />
-    <PageHeader title={t('page.title')} eyebrow={t('page.eyebrow')} slim />
+    <PageHeader title={t('page.title')} slim />
     <Trends operators={operators} reviewed={profiles} now={now} enemyContents={enemyContents} />
   </>;
 }

@@ -85,7 +85,6 @@ export const SKINS_TEXT = defineText('skins', 'Skins', {
   // The Skins gallery.
   'gallery.title': 'Skins Gallery',
   'gallery.description': 'Every Arknights outfit with its art, series, price and when it is on sale on Global.',
-  'gallery.eyebrow': 'Rhodes Island // Wardrobe',
   'gallery.heading': 'Skins',
   'gallery.sub': '{count} outfits · Global availability',
   'gallery.search': 'Search skins',

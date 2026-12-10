@@ -20,7 +20,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 0;
-  font: 400 11px/1.4 var(--font-mono);
+  font: 400 11px/1.4 var(--font-body);
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -50,10 +50,10 @@
 .skin-plan-art img { position: absolute; inset: 0; }
 .skin-plan-art > [aria-hidden="true"] { position: absolute; top: 0; left: 0; right: 0; display: block; }
 .skin-plan-art img, .skin-plan-noart { display: block; width: 100%; height: 100%; object-fit: contain; }
-.skin-plan-noart { display: grid; place-items: center; font: 11px var(--font-mono); color: var(--text-faint); }
+.skin-plan-noart { display: grid; place-items: center; font: 11px var(--font-body); color: var(--text-faint); }
 .skin-plan-view { display: flex; flex: 1; flex-direction: column; width: 100%; text-align: left; color: inherit; }
 .skin-plan-card-text { display: flex; flex: 1; flex-direction: column; gap: 3px; padding: var(--card-inset); border-top: 1px solid var(--line-soft); overflow-wrap: anywhere; }
-.skin-plan-card-operator { color: var(--text-dim); font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.02em; }
+.skin-plan-card-operator { color: var(--text-dim); font: 500 11px/1.3 var(--font-body); letter-spacing: 0; }
 .skin-plan-card-text b { min-height: 2.5em; font: 700 15px/1.25 var(--font-display); letter-spacing: 0.01em; color: var(--text-bright); }
 @media (hover: hover) {
   .skin-plan-view:hover .skin-plan-card-text b { color: var(--teal); }
@@ -74,8 +74,8 @@
   color: var(--text-bright);
 }
 .skin-plan-card-foot strong {
-  font: 600 11px/1 var(--font-mono);
-  letter-spacing: 0.03em;
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
@@ -136,8 +136,8 @@
   border: 1px solid var(--line-soft);
 }
 .skin-plan-total-primary > span {
-  font: 600 11px/1.2 var(--font-mono);
-  letter-spacing: 0.05em;
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-dim);
 }
@@ -152,7 +152,7 @@
 .skin-plan-op-value > span { display: inline-flex; align-items: baseline; gap: 4px; }
 .skin-plan-op-value img { object-fit: contain; flex-shrink: 0; }
 .skin-plan-op-value small {
-  font: 500 11px/1 var(--font-mono);
+  font: 600 11px/1 var(--font-body);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-dim);
@@ -169,8 +169,8 @@
 }
 .skin-plan-deadlines h4 {
   margin: 0 0 8px;
-  font: 600 10px/1.2 var(--font-mono);
-  letter-spacing: 0.06em;
+  font: 600 11px/1.2 var(--font-body);
+  letter-spacing: 0.04em;
   color: var(--text-faint);
   text-transform: uppercase;
 }
@@ -197,7 +197,7 @@
   font-variant-numeric: tabular-nums;
 }
 .skin-plan-deadline-meta {
-  font: 400 11px/1.35 var(--font-mono);
+  font: 400 11px/1.35 var(--font-body);
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }

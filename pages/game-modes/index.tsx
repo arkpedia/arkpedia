@@ -92,7 +92,6 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
       />
       <PageHeader
         slim
-        eyebrow={t('index.eyebrow')}
         title={t('index.heading')}
         sub={t('index.sub')}
       />
@@ -113,7 +112,6 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
                       <ModeMark name={m.mark} className="gm-modemark" />
                     </span>
                     <div className="gm-mode-copy">
-                      <span className="gm-mode-kind">{t('hub.kind')}</span>
                       <h3 className="entity-title">{said.name}</h3>
                       <p className="gm-mode-blurb">{said.blurb}</p>
                     </div>

@@ -62,7 +62,7 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
   const leaders=useMemo(()=>skinRatingRows(result?.ranking??[],skins,'skins').slice(0,3).map(row=>({...row,href:`/polls/favourite-skins?view=results&detail=${encodeURIComponent(row.id)}`})),[result,skins]);
   return <>
     <PageMeta title={text('index.metaTitle')} description={text('index.metaDescription')} path="/polls"/>
-    <PageHeader slim eyebrow={text('index.eyebrow')} title={text('index.title')} sub={text('index.sub')}/>
+    <PageHeader slim title={text('index.title')} sub={text('index.sub')}/>
     <main className={styles.page}>
       <h2 className="section-title">{heading}</h2>
       {!hasOpen && !featured.length && <p className="hint" role="status">{settingsError ? text('gate.loadFailed') : polls ? text('index.none') : text('index.loading')}</p>}
@@ -73,8 +73,8 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
       {drip?.open && <section className={`panel ${styles.feature}`} aria-labelledby="drip-awards-title">
         <div className={styles.featureBody}>
           <div className={styles.copy}>
-            <span className="label-tag">{text('index.dripTag')}</span>
             <h2 id="drip-awards-title" className={`entity-title entity-title-name ${styles.title}`}>{text('name.favourite-skins')}</h2>
+            <span className="label-tag">{text('index.dripTag')}</span>
             <p className={styles.subtitle}>{text('drip.subtitle')}</p>
             <p className={styles.invitation}>{text('index.dripInvite')}</p>
             <PollTiming poll={drip}/>
@@ -96,8 +96,8 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
         {previous.filter(id => id !== 'power-scale').map(closedCard)}
         {previous.includes('power-scale') && power && (power.results ? <Link className={`directory-card lift ${styles.archive}`} href="/polls/power-scale" aria-label={text('index.powerResults')}>
           <div className={styles.archiveCopy}>
-            <span className="label-tag">{text('card.closed')}</span>
             <h3 className={`entity-title entity-title-name ${styles.archiveTitle}`}>{text('name.power-scale')}</h3>
+            <span className="label-tag">{text('card.closed')}</span>
             <p>{text('index.powerHint')}</p>
             <span className={styles.archiveAction}>{text('index.explore')} <span aria-hidden="true">↗</span></span>
           </div>

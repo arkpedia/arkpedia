@@ -155,8 +155,8 @@
 }
 .planner-buildfromto i {
   font-style: normal;
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 11px;
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -214,14 +214,14 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .simple-build-summary .simple-state-link { display:grid; gap:3px; min-width:120px; text-align:left; background:var(--well); border:1px solid var(--control-border); border-radius:var(--radius); padding:8px 12px; color:var(--text); }
 .simple-build-summary .simple-state-link:hover { border-color:var(--teal); color:var(--teal); }
 .simple-build-summary .simple-state-link:focus-visible { outline:2px solid var(--teal); outline-offset:3px; }
-.simple-build-summary small { font:500 10px/1.2 var(--font-mono); letter-spacing:0.08em; text-transform:uppercase; color:var(--text-faint); }
+.simple-build-summary small { font:500 11px/1.2 var(--font-body); letter-spacing:.06em; text-transform:uppercase; color:var(--text-faint); }
 .simple-build-summary b { font-family:var(--font-display); font-size:22px; white-space:nowrap; }
 .simple-build-summary b span { color:var(--text-bright); }
 .simple-state-arrow { font-family:var(--font-mono); font-size:15px; color:var(--text-faint); }
 .simple-build-remove { margin-left:auto; }
 
 .simple-upgrade-labels { display:flex; flex:1 1 180px; flex-wrap:wrap; gap:6px; color:var(--text-dim); font-size:11px; }
-.simple-upgrade-labels > span { white-space:nowrap; padding:3px 8px; border:1px solid var(--line-soft); border-radius:var(--radius); background:var(--well); font:500 11px/1.4 var(--font-mono); color:var(--text-dim); }
+.simple-upgrade-labels > span { white-space:nowrap; padding:3px 8px; border:1px solid var(--line-soft); border-radius:var(--radius); background:var(--well); font:500 11px/1.4 var(--font-body); color:var(--text-dim); }
 .simple-cost-groups section { border-top:1px solid var(--line); margin-top:16px; padding-top:12px; }
 .simple-cost-groups h3 { margin:0 0 10px; }
 .simple-materials { list-style:none; padding:0; margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; }
@@ -236,7 +236,6 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
    (--heading-gap) are shared.css's .op-section h2. */
 .simple-all { padding:24px; } /* .panel (the shared card) */
 .simple-empty { padding:56px 24px; text-align:center; }
-.simple-empty-code { display:inline-block; margin-bottom:12px; padding:3px 9px; border:1px solid var(--line); border-radius:var(--radius); background:var(--well); font:500 10px/1.4 var(--font-mono); letter-spacing:0.12em; color:var(--text-faint); }
 .simple-empty p { margin:0; color:var(--text-dim); } /* --heading-gap under the heading, not the paragraph's own 1em */
 /* The starting levels' lock (OperatorStateForm `locked`): a fieldset only for the disabled state it
    gives every control inside, so none of its own box. */
@@ -329,14 +328,14 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 /* The level field is one control-height box: its LEVEL label beside the number, on the
    row's centre line with the slider and MAX (it was a 48px label-over-value stack). */
 .state-level-field { display:flex; flex-direction:row; align-items:center; flex:none; gap:6px; min-height:var(--control-h); padding:0 8px; border:1px solid var(--control-border); border-radius:var(--radius); background:var(--bg); cursor:text; }
-.state-level-field > span { font:600 10px/1 var(--font-body); letter-spacing:.06em; }
+.state-level-field > span { font:600 11px/1 var(--font-body); letter-spacing:.06em; }
 .state-level-field > span { color:var(--text-dim); }
 .state-level .state-level-field .state-level-number { width:3ch; min-width:0; flex:none; height:auto; padding:0; border:0; border-radius:0; background:transparent; cursor:text; }
 .state-level-field:hover { border-color:var(--teal); }
 .state-level-field:focus-within { border-color:var(--teal); outline:2px solid var(--teal); outline-offset:2px; }
 .state-level-field .state-level-number:focus-visible { outline:none; }
 
-.simple-state-link .simple-state-action { display: block; margin-top: 6px; color: var(--text-dim); font: 500 11px/1.4 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.simple-state-link .simple-state-action { display: block; margin-top: 6px; color: var(--text-dim); font: 500 11px/1.4 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 
 /* ===========================================================================
    The planner's depot, crafting and experimental screens. These were
@@ -383,16 +382,16 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   background: color-mix(in srgb, var(--teal) 6%, transparent);
 }
 .key-hint b {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 500;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
-  letter-spacing: 0.12em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--teal);
 }
 .key-hint span {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: 11px;
   line-height: 1.4;
@@ -452,7 +451,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .state-block-why {
   display: block;
   margin-top: 9px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: 11px;
   line-height: 1.45;
@@ -488,9 +487,9 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .skill-row .name i {
   display: block;
   margin-top: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
   color: var(--text-faint);
 }
@@ -561,7 +560,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   margin-top: 4px;
   font-family: var(--font-mono);
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -686,9 +685,9 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.3;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -729,7 +728,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: 11px;
   line-height: 1;
@@ -745,16 +744,16 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   border-radius: 50%;
   background: var(--teal);
   color: var(--teal-ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 700;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
   font-style: normal;
 }
 
 .craft-none {
   text-align: right;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: 11px;
   line-height: 1;
@@ -775,11 +774,11 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 500;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.4;
-  letter-spacing: 0.12em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -825,9 +824,9 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   align-items: center;
   gap: 4px;
   flex-wrap: wrap;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -1075,11 +1074,11 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .need-card-who i {
   display: block;
   margin-top: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
-  letter-spacing: 0.1em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -1096,11 +1095,11 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .need-card-count i {
   display: block;
   margin-top: 3px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 500;
-  font-size: 9px;
+  font-size: 11px;
   font-style: normal;
-  letter-spacing: 0.12em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -1130,8 +1129,8 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   padding: 3px 7px;
   border-radius: var(--radius);
   background: var(--well);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   letter-spacing: 0.04em;
   color: var(--text-dim);
 }
@@ -1189,9 +1188,9 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .plan-who i {
   display: block;
   margin-top: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   font-style: normal;
   color: var(--text-faint);
 }
@@ -1226,7 +1225,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .plan-progress .note {
   flex: 1 1 auto;
   min-width: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: 11px;
   line-height: 1.3;
@@ -1538,9 +1537,9 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   display: block;
   margin-top: 3px;
   min-height: 1.2em;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   font-style: normal;
   color: var(--text-dim);
@@ -1678,8 +1677,8 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
    and at 5px the overhang of one landed on the icon of the next. */
 .build-cost { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
 .build-cost > i {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-style: normal;
   color: var(--text-faint);
 }
@@ -1701,7 +1700,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   box-shadow: 0 0 0 1px var(--line-soft);
   font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
   color: var(--text-bright);
   font-variant-numeric: tabular-nums;
@@ -1717,15 +1716,15 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--well);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.04em;
   color: var(--text-dim);
 }
 
 .build-state {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-weight: 400;
   font-size: 11px;
   line-height: 1.3;
@@ -1820,7 +1819,7 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 /* One row per permanent mode in the Farming method pop-up: the toggle, a CN-only tag, what it adds. */
 .planner-farming-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .planner-farming-mode > small { color: var(--text-dim); font-size: 11px; margin-left: auto; }
-.planner-farming-cn { font-style: normal; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; color: var(--amber); cursor: help; }
+.planner-farming-cn { font-style: normal; font-family: var(--font-body); font-size: 11px; letter-spacing: 0.04em; color: var(--amber); cursor: help; }
 
 /* The sanity estimate under the list's foot: the figure, what it is an estimate of, what it leaves out. */
 .planner-sanity-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-top: 12px; padding: 12px 16px; border-radius: var(--radius); background: var(--well); }
@@ -1828,9 +1827,9 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .planner-sanity-lead { font-size: 12px; color: var(--text-dim); }
 .planner-sanity-amount.large { gap: 8px; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
 .planner-sanity-source { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 12px; color: var(--text-dim); }
-.planner-sanity-tag { font-style: normal; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 7px; border-radius: var(--radius); border: 1px solid var(--line); color: var(--text-dim); cursor: help; }
+.planner-sanity-tag { font-style: normal; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border-radius: var(--radius); border: 1px solid var(--line); color: var(--text-dim); cursor: help; }
 .planner-sanity-uncounted { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11px; color: var(--text-dim); }
-.planner-sanity-uncounted em { font-style: normal; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; padding: 2px 6px; border-radius: var(--radius); background: var(--panel-2); }
+.planner-sanity-uncounted em { font-style: normal; font-family: var(--font-body); font-size: 11px; letter-spacing: 0.04em; padding: 2px 6px; border-radius: var(--radius); background: var(--panel-2); }
 @media (max-width: 720px) {
   .planner-sanity-strip { gap: 8px 16px; padding: 12px; }
   .planner-sanity-source { margin-left: 0; }

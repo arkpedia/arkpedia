@@ -665,7 +665,7 @@
   /* Tier List & Chart Maker (pages/polls/tier-list.tsx, chart-maker.tsx): smooth accent
      palette transition between Arknights teal and Endfield signal yellow, plus the ~900ms
      GPU-only tactical sweep played on explicit game switch (L->R for Endfield, R->L for Arknights). */
-  .page-header:has(+ main[data-maker-theme]) .eyebrow,
+  .page-header:has(+ main[data-maker-theme]) .page-trail,
   [data-maker-theme] h2 {
     transition: color 240ms ease, border-color 240ms ease, background-color 240ms ease;
   }

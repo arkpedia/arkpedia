@@ -15,7 +15,7 @@ for (const theme of ['dark','light']) test(`event artwork fills the page behind 
   expect(pageBox.y).toBeGreaterThan(0);
   expect(headingBox.y-pageBox.y).toBeLessThan(40);
   const back=(await header.locator('.back-btn').boundingBox())!;
-  const trail=(await header.locator('.eyebrow').boundingBox())!;
+  const trail=(await header.locator('.page-trail').boundingBox())!;
   expect(Math.abs((back.y+back.height/2)-(trail.y+trail.height/2))).toBeLessThan(1);
   await expect(page.getByRole('heading',{level:1})).toHaveText("The Masses' Travels");
   await expect(page.locator('.event-detail-right.artwork-surface')).toHaveCount(0);

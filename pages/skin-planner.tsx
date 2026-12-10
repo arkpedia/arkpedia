@@ -53,7 +53,7 @@ export default function SkinPlannerPage({ catalogue, collections: globalCollecti
   return (
     <>
       <PageMeta title={t('skinPlanner.title')} description={t('skinPlanner.description')} path="/skin-planner" />
-      <PageHeader eyebrow={t('skinPlanner.eyebrow')} title={t('skinPlanner.heading')}
+      <PageHeader title={t('skinPlanner.heading')}
         sub={withSlots(t('skinPlanner.sub', { link: slot('link') }), { link: <Link prefetch={false} href="/pull-planner">{t('skinPlanner.pullPlanner')}</Link> })} />
       <main>
         <section className="op-section">

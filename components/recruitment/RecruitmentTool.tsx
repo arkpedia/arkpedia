@@ -200,7 +200,6 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
           </header>
         ) : (
           <PageHeader
-            eyebrow={t('eyebrow')}
             title={t('title')}
             sub={t('sub')}
           />

@@ -14,8 +14,8 @@
   min-height: var(--control-h);
 }
 .stage-count {
-  font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 /* Clear is a plain .ghost at the control height (it was a one-off 26px/11px). */
@@ -68,10 +68,10 @@
 .stage-provenance { margin-top: 14px; line-height: 1.6; }
 
 .stage-variant-badge, .stage-boss-badge, .stage-kind-badge {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   padding: 2px 5px;
   border-radius: var(--radius-frame);
   border: 1px solid var(--line);
@@ -116,10 +116,10 @@
   background: var(--panel);
 }
 .stage-stat-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--text-faint);
 }
 .stage-stat-value {
@@ -252,8 +252,7 @@
   overflow: hidden;
 }
 .stage-drop-sub {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -431,12 +430,12 @@
 }
 .stage-enemy-kv-label {
   color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
-.stage-enemy-kv-value { font-family: var(--font-mono); font-size: 11px; }
+.stage-enemy-kv-value { font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Battle timeline: play/pause, a scrubber, and the clock. */
 .stage-playback {
@@ -547,7 +546,7 @@
 }
 .stage-list-col .stage-row-name { font-size: 12px; color: var(--text-dim); }
 .stage-list-col .stage-row-code { font-size: 13px; }
-.stage-list-col .stage-row-zone { font-size: 10px; color: var(--text-faint); }
+.stage-list-col .stage-row-zone { font-size: 11px; color: var(--text-faint); }
 /* One column, now that nothing sits to the right of the name. */
 .stage-list-col .stage-row { grid-template-columns: minmax(0, 1fr); }
 /* Selection is colour only -- the transparent left border is already there in
@@ -653,7 +652,7 @@
    glyph beside it, and drawn in SVG user units, which the map scales with. */
 .stage-wait-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   paint-order: stroke;
   stroke: #0b0f14;
@@ -675,8 +674,8 @@
   border-left: 2px solid var(--line);
 }
 .stage-desc-tag {
-  font-family: var(--font-mono);
   font-size: 11px;
+  font-weight: 600;
   color: var(--amber);
   margin-right: 7px;
 }
@@ -773,7 +772,7 @@
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 15px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--text-faint);
 }
 /* "Running now" is .badge-live (arkpedia-theme.css), the site's one live badge: it
@@ -826,8 +825,8 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
   overflow: hidden;
   white-space: normal;
@@ -918,7 +917,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 10px;
+  font-size: 11px;
   align-self: flex-start;
   background: color-mix(in srgb, var(--scrim-ground) 72%, transparent);
 }
@@ -932,7 +931,7 @@
    path talking, not the game's own label. */
 .stage-card-node {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: rgb(255 255 255 / 0.72);
   align-self: center;
@@ -969,8 +968,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--scrim-amber);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
@@ -1101,9 +1100,8 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-frame);
   background: rgb(11 14 19 / 0.82);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  letter-spacing: 0.02em;
   color: rgb(255 255 255 / 0.72);
 }
 
@@ -1123,10 +1121,10 @@
   color: var(--scrim-ink);
 }
 .stage-hud-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.04em;
   /* A 55% white read 3.74:1 on the chip's 72% plate over light art; --scrim-ink 4.8:1. */
   color: var(--scrim-ink);
 }
@@ -1245,7 +1243,7 @@
   .stage-hud-dp { gap: 5px; padding: 1px 7px 1px 6px; }
   .stage-hud-dp-value { font-size: 18px; }
   .stage-hud-dp .stage-stat-glyph { width: 15px; height: 15px; }
-  .stage-hud-limit { padding: 1px 6px; font-size: 10px; }
+  .stage-hud-limit { padding: 1px 6px; }
 
 }
 
@@ -1345,8 +1343,7 @@ button.stage-tile-pop-close:hover { color: white; }
 }
 .stage-tile-pop-at,
 .stage-tile-pop-facts {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: rgb(255 255 255 / 0.62);
 }
@@ -1399,7 +1396,7 @@ button.stage-tile-pop-close:hover { color: white; }
 .stage-legend-count {
   margin-left: 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   /* The legend's ground follows the theme, so its ink does: a fixed white at 62%, from
      when the ground was a dark scrim, read 1.06:1 in the light theme. */
   color: var(--text-dim);
@@ -1479,7 +1476,6 @@ button.stage-tile-pop-close:hover { color: white; }
   align-items: center;
   min-height: var(--op-h);
   padding: 0 6px;
-  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-faint);
 }
@@ -1544,7 +1540,7 @@ button.stage-tile-pop-close:hover { color: white; }
   bottom: 0;
   padding: 2px 3px;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   letter-spacing: 0.01em;
   color: var(--text-bright);

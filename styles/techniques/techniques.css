@@ -18,9 +18,6 @@
   margin: 0 0 14px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--line-soft);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -34,23 +31,22 @@
   flex-direction: column;
   gap: 8px;
 }
-.technique-card-eyebrow {
+/* What kind of technique it is (or, on /synergies, faction or class): a meta line under
+   the name, in the body face. It was a mono caps label over the name. */
+.technique-card-kind {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 14px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--text-faint);
 }
+.technique-card > .technique-card-kind { margin-top: -4px; }
 .technique-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: -2px;
 }
 .technique-card-count {
   flex: none;
@@ -66,7 +62,7 @@
   color: var(--text-bright);
 }
 /* The unfiltered total beside what the filters left: "12/64". */
-.technique-card-of { font-size: 10px; font-weight: 400; color: var(--text-faint); }
+.technique-card-of { font-size: 11px; font-weight: 400; color: var(--text-faint); }
 /* Two lines at most; the record has the rest. */
 .technique-card-definition {
   display: -webkit-box;
@@ -125,9 +121,8 @@
 .synergy-card-head { display: flex; align-items: center; gap: 12px; }
 .synergy-card-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .synergy-card-reach {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* The faction's emblem or the class glyph: white art as a mask in --text, on a well. */
@@ -168,8 +163,8 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--well);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 16px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -182,17 +177,15 @@
 @media (max-width: 700px) {
   .record-dialog.technique-record { width: calc(100vw - 12px); }
 }
-.technique-record-eyebrow {
-  margin: 0 40px 4px 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
 /* An .entity-title: the paint is core's, the place is the record's (clear of the ×). */
 .technique-record-title { margin: 0 40px 8px 0; }
+/* The kind (or faction / class) under the name: a meta line, not a label over it. */
+.technique-record-kind {
+  margin: -4px 40px 10px 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-dim);
+}
 .technique-record-definition { margin: 0 0 10px; max-width: 680px; font-size: 13px; line-height: 1.55; color: var(--text-dim); }
 /* An umbrella's stacking rule, under the definition. */
 .technique-record-note {
@@ -294,9 +287,9 @@
   border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--amber) 10%, transparent);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--amber);
 }
@@ -317,7 +310,7 @@
   border-radius: var(--radius);
   background: var(--well);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text);
 }
@@ -329,6 +322,7 @@
 .synergy-source-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .synergy-record-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
 .synergy-record-head .technique-record-title { margin-bottom: 0; }
+.synergy-record-head .technique-record-kind { margin: 2px 40px 0 0; }
 
 @media (max-width: 640px) {
   .technique-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }

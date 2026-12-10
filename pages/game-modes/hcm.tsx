@@ -2,7 +2,6 @@ import dynamic from 'next/dynamic';
 import { useCallback, useState } from 'react';
 import type { GetServerSideProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
-import ModeMark from '@/components/stages/ModeMark';
 import PageHeader from '@/components/ui/PageHeader';
 import BattleplanLoading from '@/components/ccb/BattleplanLoading';
 import { MATRIX_TEXT } from '@/components/matrix/strings';
@@ -34,7 +33,7 @@ export default function MatrixPage({ catalogueUrl, listed, matrixSummary }: Matr
       jsonLd={gameModeJsonLd({ name: t('title'), description: t('description'), path: '/game-modes/hcm' })}
     />
     <PageHeader slim inlineTrail back={{ href: '/game-modes', label: modes('index.back') }}
-      eyebrow={<><ModeMark name="holographic-combat-matrix.svg" className="head-mark" />{t('eyebrow')}</>} title={t('title')} />
+      trail={[{ href: '/game-modes', label: modes('index.back') }]} title={t('title')} />
     {!loaderActive && <BattleplanLoading mode="matrix" matrixSummary={matrixSummary} />}
     <BattleplanLoader catalogueUrl={catalogueUrl} mode="matrix" matrixSummary={matrixSummary} onReady={handleReady} />
   </>;

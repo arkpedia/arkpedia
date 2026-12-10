@@ -5,7 +5,7 @@ import type { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
+import GameLinks from '@/components/minigames/GameLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
@@ -71,7 +71,7 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
   }
   return <>
     <PageMeta title={text('game.palette.name')} description={text('palette.description')} path="/games/color-palette" />
-    <PageHeader eyebrow={<GamesEyebrow />} title={text('game.palette.name')} sub={text('palette.sub')} actions={<GameLinks />} />
+    <PageHeader trail={[{ href: '/games', label: text('eyebrow.games') }]} title={text('game.palette.name')} sub={text('palette.sub')} actions={<GameLinks />} />
     <main className={styles.page}>
       {!target ? <section className={`op-section ${styles.panel} ${styles.setup}`} aria-labelledby="palette-setup-title">
         <div className={styles.intro}><h2 id="palette-setup-title">{text('palette.setupTitle')}</h2><p className={styles.muted}>{text('palette.setupIntro')}</p></div>

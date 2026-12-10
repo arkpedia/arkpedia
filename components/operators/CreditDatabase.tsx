@@ -193,7 +193,6 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
     <>
       <Head><title>{text('credits.tabTitle', { title })}</title></Head>
       <PageHeader stickyActions
-        eyebrow={text(`credits.eyebrow.${role}`)}
         title={title}
         sub={text(`credits.sub.${role}`)}
         actions={<div className="roster-controls credit-controls">

@@ -9,7 +9,6 @@ export const STORY_TEXT = defineText('story', 'Story', {
   // The page.
   'page.title': 'Story',
   'page.description': 'The Arknights main story and event stories in order, with where each chapter sits.',
-  'page.eyebrow': 'Rhodes Island // Story',
   'page.heading': 'Story',
   'page.transfer': 'Import / export',
   'page.read': 'Read the story',
@@ -109,7 +108,6 @@ export const STORY_TEXT = defineText('story', 'Story', {
   'reader.titleNamed': '{title} · Story reader',
   'reader.title': 'Story reader',
   'reader.description': 'Read released event stories from the English game scripts.',
-  'reader.eyebrow': 'Arknights // Story',
   'reader.sub': 'English game text. Choices and their alternate dialogue are shown in reading order.',
   'reader.library': '← Story library',
   'reader.choose': 'Choose a story from the library',
@@ -134,8 +132,8 @@ export const STORY_TEXT = defineText('story', 'Story', {
   // /manga.
   'manga.title': 'Arknights Manga',
   'manga.description': 'The official Arknights manga and comics, with where to read each.',
-  'manga.eyebrow': 'Rhodes Island // {story} // Manga',
-  'manga.eyebrowStory': 'Story',
+  // The trail's crumb back to /story.
+  'manga.trailStory': 'Story',
   'manga.heading': 'Arknights Manga',
   'manga.sub': 'Every official comic from the {link}, read there for free.',
   'manga.globalSite': 'Global site',

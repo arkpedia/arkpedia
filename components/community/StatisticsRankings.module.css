@@ -20,7 +20,7 @@
 .heroStat { display:flex; flex-direction:column-reverse; justify-content:flex-end; gap:4px; min-width:0; }
 .heroStat + .heroStat { padding-left:28px; border-left:1px solid var(--line-soft); }
 .heroNumber { margin:0; font-family:var(--font-display); font-size:30px; font-weight:700; line-height:1; color:var(--text-bright); font-variant-numeric:tabular-nums; }
-.heroLabel { margin:0; font-family:var(--font-mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-dim); }
+.heroLabel { margin:0; font-family:var(--font-body); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-dim); }
 .heroArt { position:absolute; top:-18%; right:0; width:420px; height:136%; pointer-events:none; }
 .heroImage { width:100%; height:100%; object-fit:contain; object-position:center; mask-image:linear-gradient(to right, transparent 0, black 35%); -webkit-mask-image:linear-gradient(to right, transparent 0, black 35%); }
 .heroCaption { position:relative; grid-column:2; display:flex; flex-direction:column; gap:2px; align-self:end; justify-self:end; margin:0; padding:8px 12px; border:1px solid var(--line-soft); border-radius:var(--radius); background:color-mix(in srgb, var(--panel) 92%, transparent); text-align:right; }
@@ -34,7 +34,7 @@
 .cardImage { width:100%; height:100%; }
 .rankingCard > :not(.cardArt) { position:relative; }
 .cardTitle { margin-bottom:4px; }
-.cardUnit { display:block; color:var(--text-dim); font-family:var(--font-mono); font-size:11px; letter-spacing:0.05em; text-transform:uppercase; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line-soft); }
+.cardUnit { display:block; color:var(--text-dim); font-family:var(--font-body); font-size:11px; letter-spacing:0.05em; text-transform:uppercase; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid var(--line-soft); }
 .preview { display:grid; gap:8px; flex:1; }
 .previewRow { display:grid; grid-template-columns:18px auto minmax(0,1fr) auto; gap:8px; align-items:center; min-height:44px; }
 .previewRow + .previewRow { padding-top:8px; border-top:1px solid var(--line-soft); }
@@ -49,9 +49,9 @@
 .previewRank[data-rank="2"] { color:var(--podium-silver); }
 .previewRank[data-rank="3"] { color:var(--podium-bronze); }
 .previewName { font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
-.previewName small { display:block; color:var(--text-dim); font-family:var(--font-mono); font-size:11px; }
+.previewName small { display:block; color:var(--text-dim); font-family:var(--font-body); font-size:11px; }
 .number { font-variant-numeric:tabular-nums; white-space:nowrap; }
-.cardFooter { display:flex; justify-content:space-between; align-items:center; padding-top:10px; margin-top:12px; border-top:1px solid var(--line-soft); color:var(--text-dim); font-family:var(--font-mono); font-size:11px; letter-spacing:0.05em; text-transform:uppercase; }
+.cardFooter { display:flex; justify-content:space-between; align-items:center; padding-top:10px; margin-top:12px; border-top:1px solid var(--line-soft); color:var(--text-dim); font-family:var(--font-body); font-size:11px; letter-spacing:0.05em; text-transform:uppercase; }
 @media (hover:hover) { .rankingCard:hover .cardFooter { color:var(--teal); } }
 .rankingCard:focus-visible .cardFooter { color:var(--teal); }
 .cardEmpty { min-height:152px; color:var(--text-dim); font-size:13px; }
@@ -60,7 +60,7 @@
 .dialogControls { display:grid; gap:8px; }
 .rankingSummary { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:14px; padding-bottom:10px; border-bottom:1px solid var(--line-soft); }
 .rankingTable { width:100%; border-collapse:collapse; }
-.rankingTable th { padding:10px 8px; border-bottom:1px solid var(--line); text-align:left; font-family:var(--font-mono); font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim); }
+.rankingTable th { padding:10px 8px; border-bottom:1px solid var(--line); text-align:left; font-family:var(--font-body); font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim); }
 .rankingTable td { padding:12px 8px; border-bottom:1px solid var(--line-soft); text-align:left; }
 @media (hover:hover) { .rankingTable tbody tr:hover { background:color-mix(in srgb, var(--panel-2) 65%, transparent); } }
 .rankingTable th:last-child, .rankingTable td:last-child { text-align:right; }
@@ -90,7 +90,7 @@
   .heroStats { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 10px; }
   .heroStat + .heroStat { padding-left:10px; }
   .heroNumber { font-size:26px; }
-  .heroLabel { font-size:10px; letter-spacing:0.04em; }
+  .heroLabel { font-size:11px; letter-spacing:0.04em; }
   .heroArt { top:auto; bottom:-10%; width:190px; height:66%; right:-16%; opacity:0.4; }
   .heroCaption { grid-column:1; align-self:end; justify-self:start; padding:6px 10px; text-align:left; }
   .cardArt { width:58%; }

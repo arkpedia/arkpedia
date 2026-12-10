@@ -6,7 +6,7 @@ import { enrichWithLiveStatus, YouTubeVideo } from '@/lib/music/youtube';
 import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
 import { resolvedYouTubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
 import { filterArknightsVideos } from '@/lib/music/contentFilter';
-import { CommunityEyebrow, VideoCard } from '@/components/community/StreamCards';
+import { VideoCard } from '@/components/community/StreamCards';
 import PageHeader from '@/components/ui/PageHeader';
 import { WORLD_TEXT } from '@/components/world/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -22,7 +22,7 @@ export default function YouTubeLivePage({ liveNow, hasYouTubeApiKey }: Props) {
     <>
       <PageMeta title={t('youtubeLive.title')} description={t('youtubeLive.description')} path="/community/youtube-live" />
 
-      <PageHeader eyebrow={<CommunityEyebrow />} title={t('youtubeLive.heading')}
+      <PageHeader trail={[{ href: '/world', label: t('page.heading') }]} title={t('youtubeLive.heading')}
         sub={hasYouTubeApiKey ? t('youtubeLive.live', { count: liveNow.length }) : t('youtubeLive.fallback')} />
 
       <main>

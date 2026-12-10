@@ -3,7 +3,7 @@
 .viewControls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
 .tile { min-width:0; display:flex; flex-direction:column; align-items:stretch; text-align:left; }
 .tile > span { font-size:11px; line-height:1.4; overflow-wrap:anywhere; margin-top:4px; }
-.tile > small { font-size:10px; color:var(--text-dim); }
+.tile > small { font-size:11px; color:var(--text-dim); }
 .tile > span > button { width:100%; min-height:var(--control-h); justify-content:flex-start; text-align:left; font-family:var(--font-display); font-size:13px; font-weight:700; text-transform:none; letter-spacing:0.01em; color:var(--text-bright); }
 .rankingArt { display:flex; align-items:center; justify-content:center; min-width:var(--control-h); min-height:var(--control-h); }
 .tableScroll > table { flex:1 0 1000px; }

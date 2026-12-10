@@ -97,7 +97,7 @@ export default function ChangelogPage() {
   return (
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/changelog" />
-      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.heading')}
+      <PageHeader title={t('page.heading')}
         sub={t('page.sub')} />
       <main>
         <div ref={hold.ref} style={hold.style}>

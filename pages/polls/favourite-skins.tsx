@@ -107,7 +107,7 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
   };
   return <>
     <PageMeta title={text('drip.metaTitle')} description={text('drip.metaDescription')} path="/polls/favourite-skins"/>
-    <PageHeader slim back={{href:'/polls',label:text('gate.back')}} eyebrow={text('gate.eyebrow')} title={text('name.favourite-skins')} sub={text('drip.subtitle')}/>
+    <PageHeader slim back={{href:'/polls',label:text('gate.back')}} title={text('name.favourite-skins')} sub={text('drip.subtitle')}/>
     <main>
       {policy.open && <PollTiming poll={policy}/>}
       {policy.open && filters.view === 'results' && !policy.results && <p className="notice">{text('page.resultsHidden')}</p>}

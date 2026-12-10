@@ -87,7 +87,6 @@ export default function SynergiesPage({ groups, emblems }: Props) {
     <>
       <PageMeta title={t('synergies.title')} description={t('synergies.description')} path="/synergies" />
       <PageHeader stickyActions
-        eyebrow={t('synergies.eyebrow')}
         title={t('synergies.heading')}
         sub={<>{t('synergies.sub', { factions, classes: groups.length - factions })}</>}
         actions={<div className="roster-controls technique-controls">
@@ -133,8 +132,8 @@ export default function SynergiesPage({ groups, emblems }: Props) {
                       <span className="synergy-card-head">
                         <SynergyEmblem group={group} emblem={emblems[group.name] ?? null} size={40} />
                         <span className="synergy-card-title">
-                          <span className="technique-card-eyebrow">{t(group.type === 'class' ? 'synergies.class' : 'synergies.faction')}</span>
                           <span className="entity-title entity-title-sm entity-title-name">{group.name}</span>
+                          <span className="technique-card-kind">{t(group.type === 'class' ? 'synergies.class' : 'synergies.faction')}</span>
                         </span>
                       </span>
                       <span className="synergy-buffs">

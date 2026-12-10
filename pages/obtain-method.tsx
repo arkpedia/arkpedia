@@ -183,10 +183,8 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
       <PageMeta title={text('obtainPage.title')} description={text('obtainPage.description')} path="/obtain-method" />
 
       {/* Outside <main>, like every page header: nested inside it, the title started
-          24px right of the grid it heads. The way back to the roster is the eyebrow's
-          crumb rather than a separate button. */}
+          24px right of the grid it heads. */}
       <PageHeader
-        eyebrow={text('obtainPage.eyebrow')}
         title={text('obtainPage.heading')}
         sub={text('obtainPage.sub')}
       />

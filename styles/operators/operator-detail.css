@@ -232,7 +232,6 @@
   background: var(--panel);
   border: 1px solid var(--line);
   color: var(--text-dim);
-  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
 }
@@ -428,7 +427,9 @@
   color: var(--teal);
 }
 .op-skill-technique-related-more span {
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.02em;
   color: var(--text-dim);
@@ -572,9 +573,9 @@
   background: var(--panel-2);
 }
 .op-skill-range-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -588,8 +589,7 @@
   line-height: 1;
 }
 .op-skill-range-note {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 

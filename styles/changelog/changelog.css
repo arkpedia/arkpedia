@@ -31,7 +31,7 @@
 .changelog-title { display: block; margin-top: 8px; font-family: var(--font-body); text-transform: none; letter-spacing: 0; }
 .changelog-day-counts {
   margin: 6px 0 0;
-  font: 500 11px/1.4 var(--font-mono);
+  font: 500 12px/1.4 var(--font-body);
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
@@ -58,7 +58,7 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--panel-2);
-  font: 500 10px/1.4 var(--font-mono);
+  font: 500 11px/1.4 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
@@ -86,7 +86,7 @@
   background: color-mix(in srgb, var(--status-positive) 12%, transparent);
   content: '+';
   color: var(--status-positive);
-  font: 700 12px/1 var(--font-mono);
+  font: 700 12px/1 var(--font-body);
 }
 .changelog-group.is-changed li::before {
   content: '•';

@@ -105,16 +105,16 @@ h2.farming-accordion-title { margin: 0; }
   flex-shrink: 0;
 }
 .farming-tier-active {
-  font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--amber);
   letter-spacing: 0.02em;
   text-transform: none;
 }
 .farming-tier-count {
-  font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
   color: var(--text-dim);
   letter-spacing: 0.02em;
@@ -285,7 +285,7 @@ button.farming-stage-chip[aria-expanded="true"] {
   font-family: var(--font-mono);
   /* Was 8px. This is the event's remaining time -- "120 days", "NOW" -- which is
      the reason half this page is worth reading, not a footnote. */
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--cat-green);
@@ -318,8 +318,7 @@ button.farming-stage-chip[aria-expanded="true"] {
 }
 .farming-legend p { margin: 0; }
 .farming-legend-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 6px;
   border: 1px solid transparent;

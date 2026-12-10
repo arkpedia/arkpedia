@@ -57,7 +57,6 @@ export default function CookiesPage() {
         path="/cookies"
       />
       <PageHeader
-        eyebrow={text('cookies.eyebrow')}
         title={text('cookies.title')}
         sub={text('cookies.sub')}
       />
@@ -113,13 +112,13 @@ export default function CookiesPage() {
                 {text('cookies.mediaAbout')}
               </p>
               <div className={styles.subChoiceWell}>
-                <span className={styles.eyebrowTag}>{text('cookies.subOption')}</span>
                 <AutoplayMusicChoice
                   kind="event"
                   checked={events}
                   onChange={setEvents}
                   disabled={!ready || !externalMedia}
                 />
+                <span className={styles.topicMeta}>{text('cookies.subOption')}</span>
               </div>
             </div>
           </div>

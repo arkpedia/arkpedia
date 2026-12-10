@@ -24,7 +24,6 @@ export default function AllOperationsPage({ cards, counts, now }: Props) {
 
       <PageHeader
         slim
-        eyebrow={t('all.eyebrow')}
         title={t('all.heading')}
         sub={<>{t('all.sub')}</>}
       />

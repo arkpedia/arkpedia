@@ -14,13 +14,13 @@
   background: var(--panel-2);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
 }
 .base-extra-resources-title {
   color: var(--text-faint);
   text-transform: uppercase;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.05em;
 }
 .base-extra-resources-item {
@@ -57,7 +57,7 @@
 
 .base-resource-settings-hint {
   margin: 0 0 8px;
-  font-size: 10px;
+  font-size: 11px;
 }
 .base-resource-settings-hint:last-child {
   margin-bottom: 0;
@@ -80,7 +80,7 @@
   border: 1px solid var(--control-border);
   border-radius: var(--radius);
   color: var(--text);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 12px;
 }
 .base-sidebar-search:hover,
@@ -230,15 +230,15 @@
 }
 .base-op-placed-tag {
   align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 10px;
   color: var(--amber);
 }
 /* An operator the imported account does not have, listed with "Not owned too" to plan ahead. */
 .base-op-unowned-tag {
   align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 10px;
   color: var(--text-faint);
 }
 .base-sidebar-empty {
@@ -444,11 +444,11 @@
 }
 .base-room-team-n {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 .base-room-team-empty {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-faint);
   padding-right: 4px;
@@ -603,8 +603,8 @@
   min-width: 0;
 }
 .base-room-card-peak-locked {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 700;
   color: var(--amber);
   font-variant-numeric: tabular-nums;
@@ -705,8 +705,8 @@
 .base-facility-unbuilt:hover { border-color: var(--line); }
 .base-facility-unbuilt .base-facility-label { color: var(--text-faint); }
 .base-facility-unbuilt-note {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text-faint);
   margin-top: 3px;
 }
@@ -778,7 +778,7 @@
   gap: 4px;
   margin-top: 2px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .base-product-select {
@@ -978,8 +978,8 @@
   margin-top: auto;
 }
 .base-slot-name {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 11px;
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1018,7 +1018,7 @@
   gap: 8px;
 }
 
-.base-elite-badge { font-size: 9px; padding: 1px 5px; margin-left: 4px; }
+.base-elite-badge { font-size: 10px; padding: 1px 5px; margin-left: 4px; }
 .base-facility-capacity,
 .base-facility-morale {
   display: flex;
@@ -1117,7 +1117,7 @@
   width: 100%;
   margin-top: 2px;
   padding: 2px 4px;
-  font-size: 9px;
+  font-size: 11px;
   background: var(--panel);
   border: 1px solid var(--amber);
   border-radius: var(--radius);
@@ -1219,8 +1219,8 @@
   background: var(--panel-2);
 }
 .base-setup-spot-name {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text-faint);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1295,7 +1295,7 @@
   gap: 12px;
 }
 .base-setup-level-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 13px;
   color: var(--text);
   flex-shrink: 0;
@@ -1321,7 +1321,7 @@
   padding-top: 10px;
 }
 .base-breakdown-morale-title {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -1374,8 +1374,8 @@
 }
 
 .base-popover-subtitle {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 400;
   color: var(--text-faint);
   text-transform: none;
@@ -1398,8 +1398,8 @@
   display: contents;
 }
 .base-facility-settings-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text-faint);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1428,7 +1428,7 @@
   text-align: center;
 }
 .base-facility-settings-buttons button {
-  font-size: 10px;
+  font-size: 11px;
   padding: 4px 7px;
   letter-spacing: 0.02em;
 }
@@ -1451,7 +1451,7 @@
   text-align: left;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   border-top: 1px solid var(--line-soft);
   padding-top: 8px;
@@ -1501,7 +1501,7 @@
 .base-preset-picker { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 220px; color: var(--text-dim); font-size: 13px; }
 .base-preset-picker > :last-child { flex: 1; min-width: 0; }
 .base-preset-feedback { display: flex; align-items: baseline; gap: 12px; min-height: 1.4em; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); font-size: 11px; }
-.base-preset-state { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); flex-shrink: 0; }
+.base-preset-state { font-family: var(--font-body); font-size: 11px; color: var(--text-dim); flex-shrink: 0; }
 .base-preset-state.is-dirty { color: var(--amber); }
 .base-preset-state.is-saved { color: var(--status-positive); }
 .base-preset-message { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1542,7 +1542,7 @@
 .base-production-mode { flex-basis: 100%; margin: 0; }
 .base-production-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .base-production-metric + .base-production-metric { padding-left: 24px; border-left: 1px solid var(--line-soft); }
-.base-production-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.base-production-label { font-family: var(--font-body); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
 .base-production-metric strong { font-size: 22px; line-height: 1.15; font-family: var(--font-display); font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; }
 .base-production-power { margin-left: auto; text-align: right; }
 .base-production-power.prod-danger strong { color: var(--danger); }
@@ -1578,7 +1578,7 @@
 .base-overview-receptionRoom { --base-room-color: var(--cat-orange); --base-room-label: var(--cat-orange); }
 .base-overview-controlCenter { --base-room-tint: 18%; --base-room-label: var(--text-bright); }
 .base-overview-dormitory { --base-room-tint: 10%; }
-.base-overview-room-head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-dim); }
+.base-overview-room-head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-dim); }
 .base-overview-room-name { font-size: 15px; font-family: var(--font-display); font-weight: 700; line-height: 1.15; color: var(--base-room-label); }
 .base-overview-room-head > span:first-child { color: var(--base-room-label); }
 .base-overview-staff { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; min-height: 38px; }
@@ -1587,7 +1587,7 @@
 .base-overview-slot img { width: 36px; height: 36px; object-fit: contain; }
 .base-overview-result { margin-top: auto; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .base-overview-detail,
-.base-overview-deadline { font-size: 10px; line-height: 1.4; color: var(--text-dim); overflow-wrap: anywhere; }
+.base-overview-deadline { font-size: 11px; line-height: 1.4; color: var(--text-dim); overflow-wrap: anywhere; }
 .base-overview-deadline.prod-danger { color: var(--prod-danger); }
 .base-command-editor { min-width: 0; width: 300px; position: absolute; top: 0; right: 0; z-index: 80; box-shadow: var(--shadow-panel); }
 .base-command-editor:empty { display: none; }
@@ -1697,11 +1697,11 @@
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--amber) 12%, transparent);
   color: var(--amber);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: 0.1em;
+  letter-spacing: .06em;
   text-transform: uppercase;
   vertical-align: middle;
 }
@@ -1814,7 +1814,7 @@
 }
 .whole-base-total-cell dt {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -1846,7 +1846,7 @@
   padding: 9px 16px;
   text-align: left;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1900,15 +1900,15 @@
   gap: 6px 12px;
 }
 .whole-base-meta-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-faint);
   min-width: 148px;
 }
 .whole-base-meta-value {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
@@ -1923,7 +1923,7 @@
   background: var(--panel);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text);
 }
@@ -1948,6 +1948,6 @@
   .whole-base-room-cell { white-space: normal; }
   .whole-base-room-table td.whole-base-num { white-space: normal; }
   /* The unit under its value; the comparison's "Same" cell is the td itself and stays a table cell. */
-  span.whole-base-unit { display: block; font-size: 10px; }
+  span.whole-base-unit { display: block; font-size: 11px; }
   .whole-base-meta-label { min-width: 0; }
 }

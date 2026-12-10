@@ -26,7 +26,6 @@ export default function PrivacyPage() {
     <>
       <PageMeta title={text('notice.metaTitle')} description={text('notice.metaDescription')} path="/privacy" />
       <PageHeader
-        eyebrow={text('notice.eyebrow')}
         title={text('notice.title')}
         sub={text('notice.sub')}
       />
@@ -40,15 +39,12 @@ export default function PrivacyPage() {
 
           <div className={styles.summaryGrid}>
             <div className={`panel ${styles.summaryCard}`}>
-              <span className={styles.eyebrowTag}>{text('notice.summary.localTag')}</span>
               <p className={styles.summaryCopy}>{text('notice.summary.local')}</p>
             </div>
             <div className={`panel ${styles.summaryCard}`}>
-              <span className={styles.eyebrowTag}>{text('notice.summary.relayTag')}</span>
               <p className={styles.summaryCopy}>{text('notice.summary.relay')}</p>
             </div>
             <div className={`panel ${styles.summaryCard}`}>
-              <span className={styles.eyebrowTag}>{text('notice.summary.optInTag')}</span>
               <p className={styles.summaryCopy}>{text('notice.summary.optIn')}</p>
             </div>
           </div>
@@ -56,15 +52,13 @@ export default function PrivacyPage() {
           <h2 className="entity-title">{text('notice.contact.title')}</h2>
           <div className={styles.contactGrid}>
             <div className={`panel ${styles.contactCard}`}>
-              <span className={styles.eyebrowTag}>{text('notice.contact.maintainerTag')}</span>
               <span className={styles.contactPerson}><span className="information-name">{MAINTAINER.name}</span></span>
-              <a className={styles.monoLink} href={`mailto:${MAINTAINER.email}`}>{MAINTAINER.email}</a>
+              <a className={styles.contactLink} href={`mailto:${MAINTAINER.email}`}>{MAINTAINER.email}</a>
               <p className={styles.cardHint}>{text('notice.contact.maintainerHint')}</p>
             </div>
             <div className={`panel ${styles.contactCard}`}>
-              <span className={styles.eyebrowTag}>{text('notice.contact.ownerTag')}</span>
               <span className={styles.contactPerson}>{OWNER.name}</span>
-              <a className={styles.monoLink} href={`mailto:${OWNER.email}`}>{OWNER.email}</a>
+              <a className={styles.contactLink} href={`mailto:${OWNER.email}`}>{OWNER.email}</a>
               <p className={styles.cardHint}>{text('notice.contact.ownerHint', { name: OWNER.name })}</p>
             </div>
           </div>
@@ -107,7 +101,7 @@ export default function PrivacyPage() {
             <div className={`panel ${styles.topicPanel}`}>
               <div className={styles.topicHead}>
                 <span className={styles.topicTitle}>{text('notice.community.statsTitle')}</span>
-                <span className={styles.eyebrowTag}>{text('notice.community.statsTag')}</span>
+                <span className={styles.topicMeta}>{text('notice.community.statsTag')}</span>
               </div>
               <p>
                 {text('notice.community.statistics')}
@@ -117,7 +111,7 @@ export default function PrivacyPage() {
             <div className={`panel ${styles.topicPanel}`}>
               <div className={styles.topicHead}>
                 <span className={styles.topicTitle}>{text('notice.community.replaysTitle')}</span>
-                <span className={styles.eyebrowTag}>{text('notice.community.replaysTag')}</span>
+                <span className={styles.topicMeta}>{text('notice.community.replaysTag')}</span>
               </div>
               <p>
                 {text('notice.community.replays')}
@@ -130,7 +124,7 @@ export default function PrivacyPage() {
             <div className={`panel ${styles.topicPanel}`}>
               <div className={styles.topicHead}>
                 <span className={styles.topicTitle}>{text('notice.community.pollsTitle')}</span>
-                <span className={styles.eyebrowTag}>{text('notice.community.pollsTag')}</span>
+                <span className={styles.topicMeta}>{text('notice.community.pollsTag')}</span>
               </div>
               <p>
                 {text('notice.community.polls')}
@@ -140,7 +134,7 @@ export default function PrivacyPage() {
             <div className={`panel ${styles.topicPanel}`}>
               <div className={styles.topicHead}>
                 <span className={styles.topicTitle}>{text('notice.community.supportsTitle')}</span>
-                <span className={styles.eyebrowTag}>{text('notice.community.supportsTag')}</span>
+                <span className={styles.topicMeta}>{text('notice.community.supportsTag')}</span>
               </div>
               <p>{withSlots(text('notice.community.supports', { finder: slot('finder') }), { finder: <Link href="/community/support-units">{text('notice.community.finder')}</Link> })}</p>
               <p>
@@ -154,7 +148,7 @@ export default function PrivacyPage() {
             <div className={`panel ${styles.topicPanel} ${styles.topicSpan}`}>
               <div className={styles.topicHead}>
                 <span className={styles.topicTitle}>{text('notice.community.withdrawTitle')}</span>
-                <span className={styles.eyebrowTag}>{text('notice.community.withdrawTag')}</span>
+                <span className={styles.topicMeta}>{text('notice.community.withdrawTag')}</span>
               </div>
               <p>
                 {text('notice.community.retention')}
@@ -170,7 +164,6 @@ export default function PrivacyPage() {
           <h2 className="entity-title">{text('notice.imports.title')}</h2>
           <div className={styles.importGrid}>
             <div className={`panel ${styles.securityPanel}`}>
-              <span className={styles.eyebrowTag}>{text('notice.imports.relayTag')}</span>
               <p>{withSlots(text('notice.imports.token', { lead: slot('lead') }), { lead: <strong>{text('notice.imports.tokenLead')}</strong> })}</p>
             </div>
             <div className={styles.calloutWell}>

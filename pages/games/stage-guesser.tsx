@@ -7,7 +7,7 @@ import path from 'path';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
+import GameLinks from '@/components/minigames/GameLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
@@ -125,7 +125,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
 
   return <>
     <PageMeta title={text('game.stage.name')} description={text('stage.description')} path="/games/stage-guesser" />
-    <PageHeader eyebrow={<GamesEyebrow />} title={text('game.stage.name')} sub={text('stage.sub')} actions={<GameLinks />} />
+    <PageHeader trail={[{ href: '/games', label: text('eyebrow.games') }]} title={text('game.stage.name')} sub={text('stage.sub')} actions={<GameLinks />} />
     <main className={common.page}>
       {!target ? <section className={`op-section ${common.panel} ${common.setup}`} aria-labelledby="stage-setup-title">
         <div className={styles.setupGrid}>

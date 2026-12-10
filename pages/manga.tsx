@@ -73,10 +73,10 @@ export default function MangaPage({ manga }: Props) {
   return (
     <>
       <PageMeta title={t('manga.title')} description={t('manga.description')} path="/manga" />
-      {/* Reached from the Story page's card, so the way back is to it: a crumb in the eyebrow,
+      {/* Reached from the Story page's card, so the way back is to it: a crumb in the trail,
           as the community pages have. */}
       <PageHeader
-        eyebrow={showStoryLink ? withSlots(t('manga.eyebrow', { story: slot('story') }), { story: <Link prefetch={false} href="/story">{t('manga.eyebrowStory')}</Link> }) : t('manga.eyebrow', { story: t('manga.eyebrowStory') })}
+        trail={showStoryLink ? [{ href: '/story', label: t('manga.trailStory') }] : undefined}
         title={t('manga.heading')}
         sub={withSlots(t('manga.subSorted', { link: slot('link') }), { link: <a href="https://www.arknights.global/" target="_blank" rel="noopener noreferrer">{t('manga.globalSite')}</a> })}
         actions={showStoryLink ? <Link prefetch={false} className="btn btn-sm ghost" href="/story">{t('manga.storyMap')}</Link> : undefined}

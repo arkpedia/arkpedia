@@ -1159,9 +1159,8 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
       <PageMeta title={t('page.title')} description={t('page.description')} path="/planner" />
 
       {/* The site's page header: it was a 40px sentence-case h1 in a row of its own,
-          with no eyebrow and no hairline. The mode switch is the site's Tabs. */}
+          with no hairline. The mode switch is the site's Tabs. */}
       <PageHeader
-        eyebrow={t('page.eyebrow')}
         title={t('page.title')}
         actions={<div className="planner-head-actions">
           <Tabs

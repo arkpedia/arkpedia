@@ -34,6 +34,7 @@ export const COMMON_TEXT = defineText('common', 'Shared labels', {
 
   'back.title': 'Back (or to {label})',
   'back.label': 'Back',
+  'trail.label': 'Breadcrumb',
   'beta': 'Beta',
 
   // A content card with nothing behind it, and the Story Collection mark.
