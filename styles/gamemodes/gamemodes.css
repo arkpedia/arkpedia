@@ -189,6 +189,10 @@
 .gm-list { position: relative; }
 /* The operators sheet is drawn by the section, since the grid clips it. */
 .terminal-panel.gm-anchor { position: relative; }
+/* One tab's panel at a time. .terminal-panel is display:flex (stages-terminal.css),
+   which outranks the browser's [hidden] rule, so without this every panel drew at once
+   and the seven tabs switched nothing. */
+.gm-mode > .terminal-panel[hidden] { display: none; }
 /* Panels are separated by --section-gap, but the rule that does it is `.terminal-panel +
    .terminal-panel`, so it only ever fires on a panel that FOLLOWS one. Operators is
    the first panel in the scene now that the Filter panel it used to sit under is gone,
@@ -305,7 +309,17 @@
 .gm-mode .gm-opwho { --gm-badge: 52px; gap: 11px; }
 .gm-mode .gm-sheethead { --gm-badge: 60px; }
 .gm-mode .gm-opname b { font-size: 15px; }
-.gm-mode .gm-rowname { font-size: 13px; }
+/* A 58px row holds two lines of name beside its portrait, so a long boss name wraps
+   instead of ending at "'Samivilinn,' the R...". Two at most: the row never grows. */
+.gm-mode .gm-rowname {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+}
 .gm-mode .gm-optier { min-width: 28px; font-size: 12px; }
 .gm-mode .gm-feed { font-size: 10px; padding: 2px 7px; }
 .gm-mode .gm-tag { font-size: 10px; }
@@ -379,6 +393,13 @@
 /* The count rides the corner rather than sitting beside the glyph, which would put
    the tile back to being a row with a picture on it. */
 .gm-pool .gm-tag { position: absolute; right: 3px; bottom: 3px; }
+/* The pool glyphs are the game's white marks with a pale halo, drawn for a dark
+   ground: on the light theme's white tile they were a grey blur. Inverted, as the
+   site does for its other white game marks (.score-act-mark, .build-lead.emblem), and
+   turned back round the hue wheel so the halo keeps its own cool tint instead of
+   going brown. */
+:root[data-theme="light"] .gm-pool img,
+:root[data-theme="light"] .gm-co-threat .gm-badge img { filter: invert(1) hue-rotate(180deg); }
 
 /* --- the Isomorph's pairings ------------------------------------------------------ */
 
@@ -493,7 +514,8 @@
   height: 100%;
   box-sizing: border-box;
   padding: 22px 24px;
-  border: 1px solid var(--card-border);
+  /* A content card: no resting frame, teal on hover and focus (the games hub's card). */
+  border: 1px solid transparent;
   border-radius: var(--radius-frame);
   background: var(--panel-grad);
   color: var(--text);
@@ -593,7 +615,7 @@
   height: 100%;
   box-sizing: border-box;
   padding: 16px 18px;
-  border: 1px solid var(--line-soft);
+  border: 1px solid transparent;
   border-radius: var(--radius-frame);
   background: var(--panel-dim);
 }
@@ -860,7 +882,10 @@
    a 13.6k page (2026-09-25 review, GM-12). Only on the page (.gm-mode): the companion
    draws the same rows at 390px. */
 @media (min-width: 1100px) {
-  .gm-mode .gm-oplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+  .gm-mode .gm-oplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+  /* The two cards of a pair share one height (stretch), and the taller one's extra
+     space goes under the text rather than between the head and the text. */
+  .gm-mode .gm-oprow { align-content: start; }
 }
 .gm-oprow {
   display: grid;
@@ -876,6 +901,12 @@
   gap: 8px 10px;
   padding: 10px 12px;
 }
+/* A list with nothing in the third column (alliances, strategies, decisions) gives its
+   width to the name: "Multi-Round Bounties/OpFor: Quagmire" was cut at "Quagmi..." beside
+   2fr of empty column. The cost badge moves to the row's end. Page only (.gm-mode): the
+   companion keeps its own 390px rows. */
+.gm-mode .gm-oprow:has(> .gm-opfeeds:empty) { grid-template-columns: minmax(0, 1fr) auto; }
+.gm-mode .gm-opfeeds:empty { display: none; }
 /* An alliance the reader has switched on in the filter bar. Border and tint only:
    nothing may change size, or filtering would reflow the list under the cursor. */
 .gm-oprow.lit { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 5%, transparent); }
@@ -962,6 +993,10 @@ button.gm-opwho-rec:focus-visible .gm-opname b { color: var(--teal); }
 }
 .gm-opwhat .gm-effect { margin: 0 0 3px; font-size: 11px; line-height: 1.5; }
 .gm-opwhat .gm-effect:last-child { margin-bottom: 0; }
+/* The warning is one more line of the same text block, so it takes the effect's 3px,
+   not the 8px it keeps on its own elsewhere. */
+.gm-opwhat .gm-warn { margin: 0 0 3px; }
+.gm-opwhat .gm-warn:last-child { margin-bottom: 0; }
 /* The promoted form is the same operator later, not a second one, so it is quieter. */
 .gm-opwhat .gm-effect.promoted { color: var(--text-faint); }
 .gm-gainlabel {
@@ -2792,6 +2827,10 @@ body.gm-companionpage:not(.gm-popout) .gm-co-topbar { background: var(--panel); 
    row itself used to carry as a child of .gm-co-corewrap. */
 .gm-co-corewrap > .gm-co-railwrap { flex: 1 1 auto; min-width: 0; }
 .gm-co-corewrap > .gm-co-railwrap > .gm-co-corerow { flex: 1 1 auto; }
+/* And the same for the add-on row. Without a zero minimum the wrapper was as wide as
+   its fifteen chips, so the row never scrolled: on a 390px phone it ran out to 672px
+   and the whole companion page scrolled sideways. */
+.gm-co-allys > .gm-co-railwrap { flex: 1 1 auto; min-width: 0; }
 
 /* --- the soft bevel ----------------------------------------------------------------
    Every one of these was `background: none` -- an outline on the page's own ground,
@@ -2934,12 +2973,18 @@ body.gm-companionpage .gm-co-setup { min-height: 70dvh; }
 /* Beside the step count, dimmer than it: a build number is for a bug report, not
    something the reader needs while working through setup. */
 .gm-co-version {
-  margin-left: 7px;
   font-weight: 400;
   color: var(--text-faint);
   opacity: 0.75;
 }
+/* Two pieces, the count and the build, as flex items: when the row is short of room
+   the build drops under the count ("Step 1 of 3" over "v1.0") instead of the line
+   breaking inside the count. A count too long for the line on its own still wraps. */
 .gm-co-stepof {
+  display: inline-flex;
+  flex-wrap: wrap;
+  column-gap: 7px;
+  min-width: 0;
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.14em;

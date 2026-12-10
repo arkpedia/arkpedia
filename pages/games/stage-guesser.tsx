@@ -150,7 +150,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
             <p>{text('stage.rule3')}</p>
           </aside>
         </div>
-      </section> : <section className={`${common.round} ${styles.round} ${typing && playing ? styles.typing : ''}`} ref={roundRef} tabIndex={-1} aria-label={text('stage.challenge')}>
+      </section> : <section className={`op-section ${common.round} ${styles.round} ${typing && playing ? styles.typing : ''}`} ref={roundRef} tabIndex={-1} aria-label={text('stage.challenge')}>
         {typing && playing && <div className={styles.typingBar}><span>{text('stage.guessesLeft', { count: STAGE_MISTAKES - round.wrong.length })}</span><button type="button" className="ghost btn-sm" onMouseDown={(e) => e.preventDefault()} onClick={() => { document.getElementById('stage-answer')?.blur(); setTyping(false); }}>{text('stage.doneTyping')}</button></div>}
         <div className={common.roundTop}><h2>{text(playing ? 'stage.which' : round.status === 'won' ? 'stage.identified' : 'stage.theAnswer')}</h2><span>{text('stage.round', { number: roundNumber, collection: collectionLabel(collection) })}</span></div>
         <div className={styles.layout}>

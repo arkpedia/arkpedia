@@ -477,6 +477,9 @@
   flex-direction: column;
   padding: 14px;
 }
+/* display:flex above outranks the UA's [hidden] rule, so a tabbed page's inactive panels
+   (Stronghold Protocol) would all draw at once. */
+.terminal-panel[hidden] { display: none; }
 /* An .op-section's --section-gap foot is for sections stacked in a column; these sit on
    the home board's grid (gap 14px, a board of panels like the home page's) or stack with
    the margin below. */
@@ -651,6 +654,9 @@
   color: var(--text-dim);
 }
 .terminal-pill.live { color: var(--amber); border-color: var(--amber); }
+/* Down the Attention list the pills are a column: one width, so "7 Dec" does not end
+   short of "30 Nov" and give its row's name more room than the rest. */
+.terminal-row .terminal-pill { min-width: 4.6em; text-align: center; }
 
 /* The two permanent modes, pinned as the game pins Integrated Strategies. */
 .terminal-mode {
@@ -1114,6 +1120,20 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   .explore-hero-name { font-size: 18px; }
   .score-rail { --node-w: 200px; }
   .score-line.act .score-rail { --node-w: 148px; }
+  /* The rule above comes later than .crest-rail and outranks nothing, so it won: on a
+     phone every Annihilation zone crest was drawn 200px square, one and a half to a screen. */
+  .score-rail.crest-rail { --node-w: 116px; }
+  /* The corner emblem at its desktop size ran under a phone panel's heading
+     ("Stationary Security Service" ends where it starts). */
+  .terminal-panel > .panel-mark { width: 56px; height: 56px; }
+  /* A long event name ran out at "Positional Football C...". Two lines, then the ellipsis. */
+  .terminal-row-name {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
   .score-line-name { font-size: 18px; }
   .terminal-tab { padding: 9px 10px 7px; gap: 6px; font-size: 10px; }
   .terminal-tab-mark { font-size: 15px; }
@@ -1158,6 +1178,14 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   color: var(--text);
   opacity: 0.22;
   pointer-events: none;
+}
+/* A challenge mode's panel opens on its newest season's banner straight under the
+   heading, and the banner painted over all but the emblem's top 30px. There the emblem
+   keeps to the heading's band. */
+.seasonal-mode > .panel-mark {
+  top: 8px;
+  width: 40px;
+  height: 40px;
 }
 
 /* --- contents with no map ---------------------------------------------------
