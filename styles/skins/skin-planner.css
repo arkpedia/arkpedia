@@ -99,6 +99,10 @@
   padding: 16px;
   overflow-wrap: anywhere;
 }
+/* In the Pull Planner's Skin wishlist popup the sidebar sticks inside the dialog's own
+   scrolling body, which has no site nav over it: the page's nav-height offset held it
+   19px below the search beside it. */
+.pulls-skins-body .skin-plan-summary { top: 12px; }
 .skin-plan-summary-head {
   display: flex;
   align-items: baseline;

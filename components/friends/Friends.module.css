@@ -124,3 +124,6 @@
   .friendActions > * { min-width: 0; }
   .friendActions button { width: 100%; white-space: normal; }
 }
+/* Find players: the dialog body already holds the inset, so the search row starts on the
+   same edge as the count and the results under it (it sat 20px in, 14px down). */
+.filters.findFilters { padding: 0 0 12px; }

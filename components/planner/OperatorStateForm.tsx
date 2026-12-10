@@ -185,6 +185,7 @@ export function OperatorStateForm({
         <div className="state-skill-slider">
           <input
             type="range"
+            className="planner-level-slider"
             aria-label={t('form.skillLevel')}
             min={minSkillLevel}
             max={rankCap}

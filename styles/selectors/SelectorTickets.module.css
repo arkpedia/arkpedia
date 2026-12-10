@@ -73,9 +73,12 @@
   gap: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--card-border);
+  /* A picture card: no resting edge, the teal one on hover and focus. The 1px stays,
+     transparent, so the edge appearing moves nothing (as .skin-card). */
+  border: 1px solid transparent;
   border-radius: var(--radius-frame);
   background: var(--panel-grad);
+  background-clip: padding-box;
   color: var(--text);
   text-align: left;
   font: inherit;
@@ -241,8 +244,40 @@
   text-transform: uppercase;
 }
 
-.rulesSummary:hover {
+.rulesSummary:hover,
+.rulesSummary:focus-visible {
   color: var(--teal);
+}
+
+/* display:flex takes the summary's own disclosure triangle away: the chevron is its
+   affordance, turned over while the panel is open. */
+.rulesSummary {
+  list-style: none;
+}
+
+.rulesSummary::-webkit-details-marker {
+  display: none;
+}
+
+.rulesMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-dim);
+}
+
+.rulesChevron {
+  display: block;
+  flex: none;
+}
+
+.rulesSummary:hover .rulesChevron,
+.rulesSummary:focus-visible .rulesChevron {
+  color: var(--teal);
+}
+
+.rulesPanel[open] .rulesChevron {
+  transform: rotate(180deg);
 }
 
 .rulesTag {

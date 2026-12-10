@@ -230,7 +230,9 @@
 }
 @media (max-width: 600px) {
   .gacha-pity-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px; }
-  .gacha-pity-stat { min-height: 44px; }
+  /* Two to a row: a label that wraps ("Crossover guarantee (120)") would push its own
+     figure below its neighbour's, so the figures sit on the cell's foot instead. */
+  .gacha-pity-stat { min-height: 44px; justify-content: space-between; }
   .gacha-pity-stat + .gacha-pity-stat { padding-inline-start: 0; border-inline-start: 0; }
 }
 

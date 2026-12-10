@@ -280,6 +280,9 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 .state-skill-slider input { min-width:0; flex:1; accent-color:var(--teal); cursor:pointer; }
 .state-skill-slider output { min-width:24px; text-align:center; font-family:var(--font-display); font-size:26px; font-weight:700; color:var(--text-bright); }
 .state-skill-slider input:focus-visible { outline:2px solid var(--teal); outline-offset:5px; }
+/* The skill slider wears the level slider's track and thumb (.planner-level-slider): the
+   browser's own range, a thick framed bar, sat beside the thin one in the same dialog. */
+.state-skill-slider input:disabled { opacity:0.45; cursor:not-allowed; }
 
 .planner-state-label { display:inline-flex; align-items:center; gap:5px; }
 .simple-build-summary b { display:flex; align-items:center; gap:6px; }

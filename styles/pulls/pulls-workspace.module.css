@@ -16,7 +16,9 @@
 .walletNote { grid-column: 1 / -1; margin: 0; }
 /* The resources' lock (components/ui/LockToggle), in the row's last column. */
 .walletLock { justify-self: end; }
-.wallet input:not([type=checkbox]) { font: 700 22px/1 var(--font-display); font-variant-numeric: tabular-nums; padding: 0 10px; height: var(--control-h); }
+/* The field's frame (.pulls-field-box) carries the 1px border, so the input is the control
+   height less it: the four boxes and the lock button beside them are one height. */
+.wallet input:not([type=checkbox]) { font: 700 22px/1 var(--font-display); font-variant-numeric: tabular-nums; padding: 0 10px; height: calc(var(--control-h) - 2px); }
 .incomeRow { display: flex; align-items: center; gap: 24px; padding: 12px 20px; }
 .incomeRow :global(.pulls-recurring-grid) { flex: 1; }
 .rate { display: flex; align-items: baseline; gap: 8px; border-left: 1px solid var(--line); padding-left: 24px; white-space: nowrap; }
@@ -151,6 +153,9 @@
 .page .forecast { display:block; padding:14px 20px; }
 .calculationHeading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; }
 .calculationHeading .forecastDate { margin:0; }
+/* Follow last banner sets the Until date: it sits with the date on the right, not adrift
+   halfway between the heading and it. */
+.calculationHeading > :global(.check) { margin-left:auto; margin-right:12px; }
 .forecast dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) 1.2fr; gap:16px; }
 /* With the Skin wishlist's reservation as its own "− Skin planner" term (pages/pull-planner.tsx). A
    phone's two columns already fit four terms. */
@@ -273,6 +278,7 @@
   .rate { padding: 8px 0 0; margin-top: 4px; }
   .utilities { margin-inline: 12px; }
   .calculationHeading { flex-wrap: wrap; gap: 10px; }
+  .calculationHeading > :global(.check) { margin-right: 0; }
   .calculationHeading .forecastDate { margin-left: auto; }
   .page .forecast, .detailPanel { padding: 12px; }
   /* The empty plan's line starts where the heading above it does (it kept 16px). */

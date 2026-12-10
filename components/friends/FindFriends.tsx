@@ -38,7 +38,7 @@ export default function FindFriends({operators,saved,onAdd,onOpen,onClose}:{oper
     return()=>{clearTimeout(timer);controller.abort();};
   },[filters,cursor,attempt]);
   return <ImportDialog title={text('find.title')} onClose={onClose} className={styles.profileDialog}>
-    <div className={styles.filters}>
+    <div className={`${styles.filters} ${styles.findFilters}`}>
       <SearchInput label={text('find.search')} value={query} onChange={setQuery} placeholder={text('find.placeholder')} suggestions={choices} getKey={op=>op.name} renderSuggestion={op=><span>{op.name}</span>} onPick={op=>{setOperator(op.name);setQuery('');}} suggestLabel={text('find.suggestions')} />
       <StyledSelect label={text('find.server')} value={server} onChange={setServer} options={Object.keys(SERVERS).map(value=>({value,label:common(`server.${value as keyof typeof SERVERS}`)}))} />
       {operator&&<span className="filter-tag">{operator}<XButton dense label={text('find.removeOperator',{operator})} onClick={()=>setOperator('')} /></span>}

@@ -245,7 +245,9 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  max-width: 560px;
+  /* Room for the three "unlocks" below on one line each ("Namecard, medals & support"
+     wrapped at 560px); the note keeps its own 46ch measure. */
+  max-width: 640px;
   text-align: center;
 }
 .account-empty h2 { margin: 0; }

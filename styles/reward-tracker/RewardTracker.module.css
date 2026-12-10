@@ -39,10 +39,14 @@
   object-fit: contain;
 }
 
+/* The two pull totals, marked by a 2px bar down their left side. The bar's extra pixel
+   comes off the padding, so their icons and figures stay on the tiles' own left edge
+   (they sat 1px right of the tiles above). */
 .kpiTotal {
   background: var(--panel-2);
   border-color: var(--line);
   border-left: 2px solid var(--text-dim);
+  padding-left: 15px;
 }
 
 .kpiLabel {
@@ -180,9 +184,10 @@
 
 .welfareGuide,
 .welfareGuide:visited {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  /* Plain inline flow, so the ↗ follows the last word when the line wraps on a phone
+     (as flex items it stood alone at the far edge). */
+  display: block;
+  align-self: flex-start;
   color: var(--text-dim);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -257,6 +262,10 @@
     column-gap: 8px;
     row-gap: 1px;
     padding: 10px 10px;
+  }
+
+  .kpiTotal {
+    padding-left: 9px;
   }
 
   .kpiTile > img {

@@ -85,7 +85,10 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
       <details className={`panel ${s.rulesPanel}`}>
         <summary className={s.rulesSummary}>
           <span>{t('rules.title')}</span>
-          <span className={s.rulesTag}>{t('rules.tag')}</span>
+          <span className={s.rulesMeta}>
+            <span className={s.rulesTag}>{t('rules.tag')}</span>
+            <svg className={s.rulesChevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </span>
         </summary>
         <div className={s.rulesBody}>
           <div className={s.scoreLegend}>
