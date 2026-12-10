@@ -447,24 +447,19 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
      (/world's sections took three rows at 390px; an event's "First clears" took a row of
      its own). [role="tablist"] keeps the link strips (the Terminal bar's phone menu, an
      operator's class forms) as they are. The tabs keep their width and the bar is hidden:
-     the fade below says there is more. 2px of padding is room for the focus ring, which
-     the scroller would otherwise clip, set 0 off the tab; the inline margin gives it back
-     so the first label still starts on the heading's edge, the block margin is :where()
-     so a page's own spacing round its strip still wins. Tabs.tsx keeps the current tab in
-     view and marks which ends have more (data-more). */
+     the fade below says there is more. Keep the scrollport inside the section's inline
+     edges and draw focus inside the tab so both the label and focus ring stay in the frame.
+     Tabs.tsx keeps the current tab in view and marks which ends have more (data-more). */
   .tabs[role="tablist"] {
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding: 2px 4px;
-    margin-inline: -4px;
   }
-  :where(.tabs[role="tablist"]) { margin-block: -2px; }
   .tabs[role="tablist"]::-webkit-scrollbar { display: none; }
   .tabs[role="tablist"] > .tab { flex: none; }
-  .tabs[role="tablist"] > .tab:focus-visible { outline-offset: 0; }
+  .tabs[role="tablist"] > .tab:focus-visible { outline-offset: -2px; }
 }
 /* The edge cue of a strip that scrolls: the tabs fade out at an end that has more past it
    (the Stronghold companion's rails do the same, gamemodes.css). Only Tabs.tsx sets

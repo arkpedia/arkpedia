@@ -3,6 +3,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ContentTablesContext, useContentUrl } from '@/lib/content/context';
 import type { StageDetailData, StageRules } from '@/components/stages/StageDetailPanel';
+import { STAGES_TEXT } from '@/components/stages/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { CCB_TEXT } from './strings';
 
@@ -38,6 +39,7 @@ function loadStageDetail(url: string): Promise<StageDetailData> {
  *  under the ticked contracts' tile bans and enemy changes (`rules`). */
 export default function StageView({ slug, tileLegend, rules, note, embedded = false }: { slug: string; tileLegend: unknown; rules?: StageRules; note?: string; embedded?: boolean }) {
   const t = useSiteText(CCB_TEXT);
+  const stageText = useSiteText(STAGES_TEXT);
   const contentUrl = useContentUrl();
   const url = contentUrl(`/stage-detail/${encodeURIComponent(slug)}.json`);
   // This page is not a content page: the one table the panel reads comes with the catalogue.
@@ -70,7 +72,7 @@ export default function StageView({ slug, tileLegend, rules, note, embedded = fa
     {detail ? <ContentTablesContext.Provider value={tables}><StageDetailPanel key={detail.stage.slug} {...detail} now={now} rules={rules} embedded={embedded} /></ContentTablesContext.Provider>
       : failed === 'error'
         ? <div className="notice notice-danger stage-load-error" role="alert">
-            <p>{t('stage.viewError')}</p>
+            <p>{stageText('browse.failed')}</p>
             <button type="button" className="ghost btn-sm" onClick={() => setAttempt(n => n + 1)}>{t('retry')}</button>
           </div>
         : <p className="hint">{failed === 'missing' ? t('stage.viewFailed') : t('stage.viewLoading')}</p>}
