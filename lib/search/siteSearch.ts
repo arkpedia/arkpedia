@@ -72,6 +72,10 @@ export interface SiteSearchEntry {
   icon?: string;
   /** Enemies: the handbook has no icon for this one. */
   iconless?: true;
+  /** The game's own name in the reader's language (withOfficialNames), added in the browser and
+   *  never written to the index: the row prints it, and it matches as the title does (a stage's
+   *  as its name does). The English title stays the row's key, link and icon. */
+  official?: { name: string; lang: string };
 }
 
 export interface SiteSearchIndex {
@@ -93,9 +97,59 @@ export function siteSearchIcon(entry: SiteSearchEntry): string | null {
   return entry.icon ?? enemyIconFor(entry.title);
 }
 
-/** The row's first line: a stage reads its code and then its name ("1-7 The Dawn Will Come"). */
+/** The row's first line: a stage reads its code and then its name ("1-7 The Dawn Will Come"),
+ *  every row the official name in the reader's language where it has one. */
 export function siteSearchLabel(entry: SiteSearchEntry): string {
-  return entry.kind === 'stage' && entry.terms?.[0] ? `${entry.title} ${entry.terms[0]}` : entry.title;
+  if (entry.kind === 'stage') {
+    const name = entry.official?.name ?? entry.terms?.[0];
+    return name ? `${entry.title} ${name}` : entry.title;
+  }
+  return entry.official?.name ?? entry.title;
+}
+
+/** The row's second line: its own, else the English title under an official name, which tells
+ *  apart the rows the game names alike (Amiya's three forms are アーミヤ in Japan). */
+export function siteSearchSub(entry: SiteSearchEntry): string | undefined {
+  return entry.sub ?? (entry.official && entry.kind !== 'stage' ? entry.title : undefined);
+}
+
+/** The reader's language's official names a search row can carry (lib/i18n/useOfficialRecordNames). */
+export interface SiteSearchOfficialNames {
+  lang: string;
+  operator: (name: string) => string | null;
+  /** An event's by its full or short name, which is also what a game-mode content row is titled. */
+  event: (name: string) => string | null;
+  enemy: (slug: string | null) => string | null;
+  stage: (slug: string | null) => string | null;
+}
+
+/* An enemy's or a stage's slug, from the link its row was built with (siteSearchIndex.ts). */
+const slugIn = (href: string, key: string) => {
+  try { return new URL(href, 'https://arkpedia.invalid').searchParams.get(key); } catch { return null; }
+};
+
+function officialNameOf(entry: SiteSearchEntry, names: SiteSearchOfficialNames): string | null {
+  switch (entry.kind) {
+    case 'operator': return names.operator(entry.title);
+    case 'event': case 'content': return names.event(entry.title);
+    case 'enemy': return names.enemy(slugIn(entry.href, 'e'));
+    case 'stage': return names.stage(slugIn(entry.href, 's'));
+    default: return null;
+  }
+}
+
+/**
+ * The rows with the game's own names in the reader's language: a Japanese reader finds
+ * オリジムシ and reads it in the list. A name equal to the English title adds nothing.
+ * Display and matching only: the title, link and icon stay English.
+ */
+export function withOfficialNames(entries: readonly SiteSearchEntry[], names: SiteSearchOfficialNames): SiteSearchEntry[] {
+  return entries.map(entry => {
+    const name = officialNameOf(entry, names);
+    // A wiki alias may already be the official name: the row still prints it, and it still ranks as the title.
+    if (!name || name === entry.title) return entry;
+    return { ...entry, official: { name, lang: names.lang } };
+  });
 }
 
 export const SITE_SEARCH_PATH = '/site-search.json';
@@ -171,15 +225,29 @@ const normalize = (text: string, keepHyphens: boolean) => (keepHyphens
   ? normalizeForSearch(text.replace(/-/g, '~')).replace(/~/g, '-')
   : normalizeForSearch(text));
 
+/* A row's names as two lists: the ones that rank as its title (the title, and the official name
+   the row prints instead of it) and the others. A stage's official name is the name beside its
+   code, as its English name is: one of the others. */
+function namesOf(entry: SiteSearchEntry): { titles: unknown[]; terms: unknown[] } {
+  const official = entry.official?.name;
+  if (!official) return { titles: [entry.title], terms: entry.terms ?? [] };
+  return entry.kind === 'stage'
+    ? { titles: [entry.title], terms: [...(entry.terms ?? []), official] }
+    : { titles: [entry.title, official], terms: entry.terms ?? [] };
+}
+
 /* Each row's names, normalized once rather than on every keystroke: the index is the same
    array for the whole visit (useSiteSearch). One cache per hyphen rule. */
-const normalizedNames = [new WeakMap<SiteSearchEntry, (string | null)[]>(), new WeakMap<SiteSearchEntry, (string | null)[]>()];
-function normalizedNamesOf(entry: SiteSearchEntry, keepHyphens: boolean): (string | null)[] {
+type Names<T> = { titles: (T | null)[]; terms: (T | null)[] };
+const normalizedNames = [new WeakMap<SiteSearchEntry, Names<string>>(), new WeakMap<SiteSearchEntry, Names<string>>()];
+function normalizedNamesOf(entry: SiteSearchEntry, keepHyphens: boolean): Names<string> {
   const cache = normalizedNames[Number(keepHyphens)];
   let names = cache.get(entry);
   if (!names) {
     // The builder refuses a nameless row; this is the box staying up if a release has one anyway.
-    names = [entry.title, ...(entry.terms ?? [])].map((name) => (typeof name === 'string' ? normalize(name, keepHyphens) : null));
+    const each = (list: unknown[]) => list.map((name) => (typeof name === 'string' ? normalize(name, keepHyphens) : null));
+    const { titles, terms } = namesOf(entry);
+    names = { titles: each(titles), terms: each(terms) };
     cache.set(entry, names);
   }
   return names;
@@ -209,7 +277,7 @@ const KIND_RANK = Object.fromEntries(SITE_SEARCH_KINDS.map((kind, i) => [kind, i
 
 /** The folded forms the loose tiers compare: the whole name and each of its words. */
 interface Folded { whole: string; look: string; words: string[] }
-const foldedNames = new WeakMap<SiteSearchEntry, (Folded | null)[]>();
+const foldedNames = new WeakMap<SiteSearchEntry, Names<Folded>>();
 
 function foldName(name: string): Folded {
   const whole = foldForSearch(name);
@@ -219,10 +287,12 @@ function foldName(name: string): Folded {
   return { whole, look: lookalikeForSearch(whole), words };
 }
 
-function folded(entry: SiteSearchEntry): (Folded | null)[] {
+function folded(entry: SiteSearchEntry): Names<Folded> {
   let names = foldedNames.get(entry);
   if (!names) {
-    names = [entry.title, ...(entry.terms ?? [])].map((name) => (typeof name === 'string' ? foldName(name) : null));
+    const each = (list: unknown[]) => list.map((name) => (typeof name === 'string' ? foldName(name) : null));
+    const { titles, terms } = namesOf(entry);
+    names = { titles: each(titles), terms: each(terms) };
     foldedNames.set(entry, names);
   }
   return names;
@@ -258,21 +328,15 @@ const LOOSE_KINDS = (kind: SiteSearchKind) => kind !== 'video' && kind !== 'stre
 /* Another name ranks one tier under the same match on a title: a song whose English title
    is "Amiya" sits under Amiya (Guard), whose title only starts with it. */
 function scoreEntry(entry: SiteSearchEntry, query: string, words: string[], keepHyphens: boolean, loose: LooseQuery | null): SiteSearchResult | null {
-  const [title, ...terms] = normalizedNamesOf(entry, keepHyphens);
-  let onTitle = termScore(title, query, words);
-  let onTerm: number | null = null;
-  for (const term of terms) {
-    const s = termScore(term, query, words);
-    if (s !== null && (onTerm === null || s < onTerm)) onTerm = s;
-  }
+  const best = (scores: (number | null)[]) => scores.reduce<number | null>((low, s) => (s !== null && (low === null || s < low) ? s : low), null);
+  const { titles, terms } = normalizedNamesOf(entry, keepHyphens);
+  let onTitle = best(titles.map((title) => termScore(title, query, words)));
+  let onTerm = best(terms.map((term) => termScore(term, query, words)));
   if (onTitle === null && onTerm === null && loose && LOOSE_KINDS(entry.kind)) {
     const looseName = entry.kind === 'operator' && hasOperatorFormNumber(loose.folded) ? { ...loose, typos: 0 } : loose;
-    const [foldedTitle, ...foldedTerms] = folded(entry);
-    onTitle = foldedTitle ? looseScore(foldedTitle, looseName) : null;
-    for (const term of foldedTerms) {
-      const s = term ? looseScore(term, looseName) : null;
-      if (s !== null && (onTerm === null || s < onTerm)) onTerm = s;
-    }
+    const names = folded(entry);
+    onTitle = best(names.titles.map((title) => (title ? looseScore(title, looseName) : null)));
+    onTerm = best(names.terms.map((term) => (term ? looseScore(term, looseName) : null)));
   }
   if (onTitle === null && onTerm === null) return null;
   const termTier = onTerm === null ? Infinity : onTerm + 1;
