@@ -31,6 +31,7 @@ import { GAMES_TEXT } from '@/components/minigames/strings';
 import { MUSIC_GUESSER_TEXT } from '@/components/music-guesser/strings';
 import { MUSIC_TEXT } from '@/components/music/strings';
 import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
+import { CHANGELOG_TEXT } from '@/lib/changelog/strings';
 import { SKINS_TEXT } from '@/components/skins/strings';
 import { STAGES_TEXT } from '@/components/stages/strings';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
@@ -52,7 +53,7 @@ export const SITE_TEXT: readonly TextCatalogue[] = [
   EVENT_TEXT, PULLS_TEXT, GACHA_TEXT, COMMUNITY_TEXT, POLLS_TEXT, TIER_LIST_TEXT, CHART_TEXT, BASE_TEXT,
   BASE_CALC_TEXT, BASE_LAB_TEXT, PLANNER_TEXT, FARMING_TEXT, RECRUITMENT_TEXT, SELECTORS_TEXT, MATRIX_TEXT, DPS_TEXT,
   DPS_MODEL_TEXT, TRENDS_TEXT, ACCOUNT_TEXT, ACCOUNT_IMPORT_TEXT, FRIENDS_TEXT, PRIVACY_TEXT, SUPPORT_TEXT, MUSIC_TEXT,
-  GAMES_TEXT, MUSIC_GUESSER_TEXT, SITE_UPDATES_TEXT, SKINS_TEXT, STAGES_TEXT, ENEMIES_TEXT, TECHNIQUES_TEXT, STORY_TEXT,
+  GAMES_TEXT, MUSIC_GUESSER_TEXT, SITE_UPDATES_TEXT, CHANGELOG_TEXT, SKINS_TEXT, STAGES_TEXT, ENEMIES_TEXT, TECHNIQUES_TEXT, STORY_TEXT,
   WORLD_TEXT, GAME_MODES_TEXT, INFO_TEXT];
 
 /** `renamed`: the owner renamed this menu name or destination in Menu layout, so `english` is

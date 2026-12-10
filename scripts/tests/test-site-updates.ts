@@ -7,6 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DatabaseSync } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
 import SiteUpdateText from '../../components/site-updates/SiteUpdateText';
+import { readAnnouncementTranslations } from '../../lib/site-updates/translationReader';
+import { announcementDocument, announcementEdits, announcementLanguageQuery, announcementLines, translateAnnouncement } from '../../lib/site-updates/translations';
 import { deleteDraft, listDrafts, parseUpdate, publishDraft, readDraft, readPublishedImage, readPublishedUpdates, saveDraft } from '../../lib/site-updates/store';
 
 (globalThis as { React?: typeof React }).React = React;
@@ -22,13 +24,13 @@ const update = {
   ],
 };
 
-test('major updates remain private until an editor publishes the saved revision', async () => {
-  const sqlite = new DatabaseSync(':memory:');
-  const db = { prepare: (sql: string) => {
+function testDatabase(sqlite: DatabaseSync): D1Database {
+  return { prepare: (sql: string) => {
     const statement = sqlite.prepare(sql);
     return {
       all: async () => ({ results: statement.all() }),
       bind: (...args: (string | number)[]) => ({
+        all: async () => ({ results: statement.all(...args) }),
         first: async (column?: string) => {
           const row = statement.get(...args);
           return (column ? row?.[column] : row) ?? null;
@@ -36,6 +38,11 @@ test('major updates remain private until an editor publishes the saved revision'
       }),
     };
   } } as unknown as D1Database;
+}
+
+test('major updates remain private until an editor publishes the saved revision', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  const db = testDatabase(sqlite);
   try {
     sqlite.exec(readFileSync('migrations/accounts/0033_site_updates.sql', 'utf8'));
     const [starter] = await listDrafts(db);
@@ -101,4 +108,55 @@ test('SiteUpdateText renders bold, inline code, labeled links, bare URLs, and ke
     render(whatsNewSample),
     '• <strong>Interactive 3D Base Dormitory</strong> — Click furniture or chibis, or toggle <code>Chibis</code> in <a href="https://www.arkpedia.net/schedule">Events</a>.',
   );
+});
+
+test('announcement translations require current source fields and preserve English independently', () => {
+  const record = { ...parseUpdate(update), id: 'navigation', publishedAt: 100 };
+  const [title, body, image] = announcementLines(record, []);
+  const localizedTitle = 'Sample localized title';
+  const localizedAlt = 'Sample localized description';
+  const edits = announcementEdits(record.id, record, [{ key: title.key, value: localizedTitle }, { key: image.key, value: localizedAlt }]);
+  assert.ok(edits);
+  assert.equal(edits[0].document, announcementDocument(record.id));
+  assert.equal(edits[0].source, record.title);
+  assert.equal(announcementEdits(record.id, record, [{ key: title.key, value: 'x'.repeat(title.maxLength + 1) }]), null);
+  assert.equal(announcementEdits(record.id, record, [edits[0], edits[0]]), null);
+  assert.equal(announcementEdits(record.id, record, [{ key: body.key, value: '   ' }])?.[0].value, null);
+  const rows = [{ ...edits[0], value: localizedTitle }, { ...edits[1], value: localizedAlt }];
+  const shown = translateAnnouncement(record, 'ja', rows);
+  assert.equal(shown.title, localizedTitle);
+  assert.equal(shown.titleLang, 'ja');
+  assert.equal(shown.body, record.body);
+  assert.equal(shown.bodyLang, 'en');
+  assert.equal(shown.images[0].alt, localizedAlt);
+  assert.equal(shown.images[0].altLang, 'ja');
+  assert.equal(shown.images[0].src, record.images[0].src);
+  assert.equal(shown.images[1].alt, record.images[1].alt);
+  assert.equal(translateAnnouncement({ ...record, title: 'New source' }, 'ja', rows).title, 'New source');
+  assert.equal(translateAnnouncement(record, 'ja', [{ ...rows[0], source: 'Old source forced under the current hash' }]).title, record.title);
+  assert.equal(announcementLanguageQuery('en', true), '');
+  assert.equal(announcementLanguageQuery('zh-CN', true), 'lang=zh-CN&preview=1');
+});
+
+test('announcement reader uses only public languages or opted-in preview and falls back when storage is absent', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  const db = testDatabase(sqlite);
+  const record = { ...parseUpdate(update), id: 'navigation', publishedAt: 100 };
+  try {
+    assert.deepEqual(await readAnnouncementTranslations(db, [record], 'ja', true), [record]);
+    for (const migration of ['0043_site_languages.sql', '0044_content_translations.sql']) {
+      sqlite.exec(readFileSync(`migrations/accounts/${migration}`, 'utf8'));
+    }
+    sqlite.exec("INSERT INTO site_languages (code, name, native_name, status, updated_at) VALUES ('ja', 'Japanese', 'Japanese', 'preview', 'now')");
+    const [line] = announcementLines(record, []);
+    sqlite.prepare("INSERT INTO content_translations (language, document, key, source, value, origin, updated_at) VALUES ('ja', ?, ?, ?, 'Sample localized title', 'manual', 'now')")
+      .run(announcementDocument(record.id), line.key, line.source);
+    assert.deepEqual(await readAnnouncementTranslations(db, [record], 'ja', false), [record]);
+    assert.equal((await readAnnouncementTranslations(db, [record], 'ja', true))[0].title, 'Sample localized title');
+    assert.equal((await readAnnouncementTranslations(db, [{ ...record, id: 'another-record' }], 'ja', true))[0].title, record.title);
+    sqlite.exec("UPDATE site_languages SET status = 'live'");
+    assert.equal((await readAnnouncementTranslations(db, [record], 'ja', false))[0].title, 'Sample localized title');
+    sqlite.exec("UPDATE site_languages SET status = 'hidden'");
+    assert.deepEqual(await readAnnouncementTranslations(db, [record], 'ja', true), [record]);
+  } finally { sqlite.close(); }
 });

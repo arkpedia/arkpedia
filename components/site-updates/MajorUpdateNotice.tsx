@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import ImportDialog from '@/components/account/ImportDialog';
 import LocalTime from '@/components/ui/LocalTime';
@@ -6,7 +6,8 @@ import { PRIVACY_KEY, useAnalyticsDecision, useMediaDecision } from '@/lib/priva
 import type { SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateContent from './SiteUpdateContent';
 import styles from './SiteUpdate.module.css';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { announcementLanguageQuery } from '@/lib/site-updates/translations';
 import { SITE_UPDATES_TEXT } from './strings';
 
 const VISIT_KEY = 'arkpedia:site-update-first-visit';
@@ -15,7 +16,10 @@ const SEEN_KEY = 'arkpedia:site-update-last-seen';
 export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
   const t = useSiteText(SITE_UPDATES_TEXT);
   const [firstVisit, setFirstVisit] = useState<number | null>(null);
-  const [update, setUpdate] = useState<SiteUpdate | null>(null);
+  const { lang, preview } = useContext(SiteTextContext);
+  const query = announcementLanguageQuery(lang, preview);
+  const [notice, setNotice] = useState<{ query: string; row: SiteUpdate } | null>(null);
+  const update = notice?.query === query ? notice.row : null;
   const mediaDecided = useMediaDecision();
   const analyticsDecided = useAnalyticsDecision();
   const enabled = mediaDecided && analyticsDecided && !['/intro', '/whats-new', '/cookies'].includes(pathname) && !pathname.startsWith('/dashboard');
@@ -35,16 +39,16 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
     const controller = new AbortController();
     async function load() {
       try {
-        const response = await fetch('/api/site-updates?latest=1', { signal: controller.signal });
+        const response = await fetch(`/api/site-updates?latest=1${query ? `&${query}` : ''}`, { signal: controller.signal });
         if (!response.ok) return;
         const [latest] = await response.json() as SiteUpdate[];
         const seen = Number(localStorage.getItem(SEEN_KEY) ?? 0);
         if (!controller.signal.aborted && latest && latest.publishedAt > Math.max(visitedAt, seen) &&
-            !document.querySelector('dialog[open]')) setUpdate(latest);
+            !document.querySelector('dialog[open]')) setNotice({ query, row: latest });
       } catch { /* Optional announcement. */ }
     }
     const syncSeen = (event: StorageEvent) => {
-      if (event.key === SEEN_KEY) setUpdate(current => current && current.publishedAt > Number(event.newValue) ? current : null);
+      if (event.key === SEEN_KEY) setNotice(current => current && current.row.publishedAt > Number(event.newValue) ? current : null);
     };
     void load();
     window.addEventListener('focus', load);
@@ -54,16 +58,16 @@ export default function MajorUpdateNotice({ pathname }: { pathname: string }) {
       window.removeEventListener('focus', load);
       window.removeEventListener('storage', syncSeen);
     };
-  }, [firstVisit, enabled]);
+  }, [firstVisit, enabled, query]);
 
   if (!update || !enabled) return null;
   function close() {
     if (!update) return;
     try { localStorage.setItem(SEEN_KEY, String(update.publishedAt)); } catch {}
-    setUpdate(null);
+    setNotice(null);
   }
 
-  return <ImportDialog title={update.title} onClose={close}>
+  return <ImportDialog title={update.title} titleLang={update.titleLang} onClose={close}>
     <p className="hint"><LocalTime iso={new Date(update.publishedAt).toISOString()} precision="day" /></p>
     <SiteUpdateContent content={update} />
     <div className={styles.actions}>

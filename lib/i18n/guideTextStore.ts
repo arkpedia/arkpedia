@@ -14,6 +14,23 @@ export async function readContentTranslations(db: D1Database, language: string, 
   return results.map(row => ({ ...row, reviewed: row.reviewed === 1 }));
 }
 
+/** Translations for the exact documents a reader is already viewing. */
+export async function readContentTranslationDocuments(db: D1Database, language: string, documents: readonly string[]): Promise<Map<string, ContentTranslation[]>> {
+  const found = new Map<string, ContentTranslation[]>();
+  for (let start = 0; start < documents.length; start += 50) {
+    const group = documents.slice(start, start + 50);
+    const { results } = await db.prepare(`SELECT document, ${ROW} FROM content_translations
+      WHERE language = ? AND document IN (${group.map(() => '?').join(', ')})`)
+      .bind(language, ...group).all<Omit<ContentTranslation, 'reviewed'> & { document: string; reviewed: number }>();
+    for (const { document, reviewed, ...row } of results) {
+      const rows = found.get(document) ?? [];
+      rows.push({ ...row, reviewed: reviewed === 1 });
+      found.set(document, rows);
+    }
+  }
+  return found;
+}
+
 /** Stored lines per document prefix and language: what Admin's Languages view counts. */
 export async function contentTranslationCounts(db: D1Database, prefix: string): Promise<Record<string, { stored: number; reviewed: number }>> {
   const { results } = await db.prepare(`SELECT language, COUNT(*) AS stored, SUM(reviewed) AS reviewed FROM content_translations WHERE document LIKE ? GROUP BY language`)
