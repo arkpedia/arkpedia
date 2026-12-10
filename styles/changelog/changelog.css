@@ -35,6 +35,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
+.changelog-day-count { white-space: nowrap; }
 
 .changelog-groups {
   display: grid;

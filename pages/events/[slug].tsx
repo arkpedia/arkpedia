@@ -807,7 +807,9 @@ export default function EventDetailPage({
         back={{ href: '/schedule', label: text('page.events') }}
         eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
         title={activeImage ? displayTitle : ownEvent?.name ?? name}
-        sub={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean).join(' · ')}
+        /* Each part whole, so a phone breaks the line between them, not inside "CN-based". */
+        sub={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean)
+          .map((part, index) => <span key={part}>{index > 0 && ' · '}<span className="event-header-part">{part}</span></span>)}
       />
 
       <main className="event-detail-layout">

@@ -88,6 +88,10 @@ button.events-row-main.btn-bare { border: 0; background: transparent; padding: 0
 .events-row-qualifier {
   color: var(--text-faint);
 }
+/* The range and the qualifier each whole, the line breaking at the dot between them: on a
+   phone it broke inside "CN-based", then (the qualifier held alone) at the range's dash. */
+.events-row-date > span:first-child,
+.events-row-qualifier > span { white-space: nowrap; }
 .events-row-ops {
   display: flex;
   gap: 5px;
@@ -105,6 +109,9 @@ button.events-row-main.btn-bare { border: 0; background: transparent; padding: 0
   .events-row-name { font-size: 15px; }
   .events-row-plan { margin-left: auto; }
 }
+
+/* The header's release line: its parts wrap between, never inside "CN-based estimate". */
+.event-header-part { white-space: nowrap; }
 
 /* Event detail: shared page frame above a fixed artwork backdrop; one tab at a time. */
 .event-detail-layout {
@@ -594,8 +601,11 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
    share out what is left of a line (2026-10-05: a full-width row per kind left most of each
    row empty). A kind with more tiles than a line holds takes the line and wraps them. */
 .reward-summary { display: flex; flex-direction: column; gap: 12px; }
-.reward-summary-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.reward-summary-buttons { display: flex; gap: 8px; }
+/* The hint wraps beside the button; the button keeps the top right (on a phone it dropped to
+   a row of its own at the left). */
+.reward-summary-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.reward-summary-actions > :first-child { flex: 1 1 0; min-width: 0; }
+.reward-summary-buttons { display: flex; flex: none; gap: 8px; }
 .reward-summary-table { display: flex; flex-wrap: wrap; gap: 6px; }
 .reward-summary-row {
   flex: 1 1 auto;
@@ -1510,6 +1520,27 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   white-space: nowrap;
 }
 .event-dorm-controls { display: flex; flex: none; gap: 6px; }
+/* Show / Hide chibis holds its wider label's width, so the button stays put under the
+   pointer when it is pressed (Reset beside it stays too, disabled while they are hidden). */
+.event-dorm-toggle { display: inline-grid; }
+.event-dorm-toggle > span { grid-area: 1 / 1; }
+.event-dorm-toggle > .is-off { visibility: hidden; }
+/* A phone gave the hint ~100px beside the buttons, cut to "Interactive do...". It takes its
+   own row there, two lines held whatever the status says, so a tap never moves the stage. */
+@media (max-width: 560px) {
+  .event-dorm-toolbar { flex-wrap: wrap; }
+  .event-dorm-status {
+    flex: 1 1 100%;
+    line-height: 1.45;
+    min-height: 2.9em;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .event-dorm-controls { margin-inline-start: auto; }
+}
 .event-dorm-stage {
   position: relative;
   width: 100%;

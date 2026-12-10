@@ -32,8 +32,10 @@ export default function VideosPage({ videos, videoContext, now }: Props) {
       <PageHeader eyebrow={<CommunityEyebrow />} title={t('videos.heading')} sub={t('videos.sub', { count: videos.length })} />
 
       <main>
-        <SearchInput label={t('youtube.search')} placeholder={t('youtube.searchPlaceholder')} value={query} onChange={setQuery} />
-        <YouTubeVideoGallery videos={videos} query={query} now={clock} context={videoContext} grouped={false} />
+        {/* In the gallery's toolbar, beside the category select, as on the World page's YouTube
+            section: on its own it ran the frame's full width and sat flush on the select. */}
+        <YouTubeVideoGallery videos={videos} query={query} now={clock} context={videoContext} grouped={false}
+          toolbarStart={<SearchInput label={t('youtube.search')} placeholder={t('youtube.searchPlaceholder')} value={query} onChange={setQuery} />} />
       </main>
     </>
   );

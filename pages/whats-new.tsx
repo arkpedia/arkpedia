@@ -127,7 +127,8 @@ export default function ChangelogPage() {
                     <time dateTime={entry.at} title={formatInstant(entry.at, 'minute', timeZone)}>{formatInstant(entry.at, 'day', timeZone)}</time>
                     {entry.title && <span className="hint changelog-title">{entry.title}</span>}
                   </h2>
-                  {counts.length > 0 && <p className="changelog-day-counts">{counts.join(' · ')}</p>}
+                  {/* Each count whole: the narrow rail broke "1 added · 4 changed · 1" | "fixed". */}
+                  {counts.length > 0 && <p className="changelog-day-counts">{counts.map((part, index) => <span key={part}>{index > 0 && ' · '}<span className="changelog-day-count">{part}</span></span>)}</p>}
                 </div>
                 <div className="changelog-groups">
                   {KINDS.map((kind) => entry[kind]?.length ? (

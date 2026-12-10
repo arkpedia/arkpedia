@@ -413,7 +413,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               <div className="events-list">
                 {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
                   <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
-                    <div className="events-row-poster-wrap">{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</div>
+                    <div className="events-row-poster-wrap">{poster ? <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} /> : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}</div>
                     <div className="events-row-info"><span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{event.dateRange}</time></div>
                   </Link>
                 </div>; })}
@@ -449,7 +449,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                       <span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
                       <span className="events-row-date">
                         <span>{e.modeId ? text('list.launchDate', { date: e.dateRange }) : e.dateRange}</span>
-                        {when && <span className="events-row-qualifier">{` · ${when}`}</span>}
+                        {when && <span className="events-row-qualifier">{' · '}<span>{when}</span></span>}
                       </span>
                       {e.featuredOperators.length > 0 && (
                         <div className="events-row-ops">
@@ -661,6 +661,10 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                         const barKey = `${bar.key}-${wi}`;
                         const isSelected = selectedEvent?.name === bar.key;
                         const extractedColor = getEventColor(bar.key, colors);
+                        const barEvent = eventByName.get(bar.key);
+                        // A banner's record name carries the client's "[jo]" tag; the Events list
+                        // shows it through bannerDisplayName, and the bar says the same name.
+                        const barName = (barEvent && ownRow(barEvent)?.name) ?? (barEvent?.bannerName ? bannerDisplayName(bar.name) : bar.name);
                         return (
                           <button
                             key={barKey}
@@ -684,7 +688,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                             }}
                             onClick={event => openEvent(eventByName.get(bar.key)!, event.currentTarget)}
                           >
-                            {[(name => eventByName.get(bar.key)?.externalGame ? text('calendar.collabTag', { name }) : name)((eventByName.get(bar.key) && ownRow(eventByName.get(bar.key)!)?.name) ?? bar.name), scheduleTimingLabel(eventByName.get(bar.key), qualifier)].filter(Boolean).join(' · ')}
+                            {[barEvent?.externalGame ? text('calendar.collabTag', { name: barName }) : barName, scheduleTimingLabel(barEvent, qualifier)].filter(Boolean).join(' · ')}
                           </button>
                         );
                       })}
@@ -705,7 +709,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               drawer can animate both ways; closed, it is visibility: hidden, which takes it
               out of the tab order and the accessibility tree. */}
           {selectedEvent && <div className="schedule-panel-scrim" aria-hidden="true" />}
-          <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? ownDisplay?.name ?? displayEvent.name : text('panel.event')}>
+          <div ref={panelRef} inert={!selectedEvent} className={`schedule-fullscreen-panel${selectedEvent ? ' open' : ''}`} role="dialog" aria-label={displayEvent ? ownDisplay?.name ?? eventTitle(displayEvent.name) : text('panel.event')}>
             {displayEvent && (
               <div>
                 <div className="schedule-panel-artwork" key={displayEvent.name}>

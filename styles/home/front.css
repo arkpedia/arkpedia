@@ -118,8 +118,10 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
   padding: 12px 14px;
   flex-shrink: 0;
 }
+/* More air above and below the two picture panels, the same 14px sides as the panels under
+   them, so every panel heading starts on one edge. */
 .front-hero-row > .front-home-panel {
-  padding: 14px 16px;
+  padding: 14px;
 }
 .front-panel-head {
   display: flex;
