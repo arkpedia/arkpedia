@@ -121,6 +121,7 @@ const NAMED_AS_ADDRESSES: Record<string, string> = {
   'pages/api/dashboard/skin-shop-review.ts': 'components/dashboard/SkinShopReview.tsx',
   'pages/api/dashboard/summary.ts': 'components/dashboard/admin/AdminSummary.tsx',
   'pages/api/dashboard/videos.ts': 'components/dashboard/VideoPlacements.tsx',
+  'pages/api/dashboard/youtube-channels.ts': 'components/dashboard/YouTubeChannels.tsx',
   'pages/api/dashboard/music.ts': 'components/dashboard/MusicMetadata.tsx',
   'pages/api/dashboard/offline-events.ts': 'components/dashboard/OfflineEvents.tsx',
   'pages/api/dashboard/navigation.ts': 'components/dashboard/NavigationEditor.tsx',

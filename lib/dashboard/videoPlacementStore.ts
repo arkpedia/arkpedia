@@ -67,6 +67,27 @@ export async function saveVideoOrder(db: D1Database, target: string, videoIds: s
   return (await statement.run()).meta.changes === 1;
 }
 
+/** Delete an explicit display order for one placement with optimistic revision locking. */
+export async function deleteVideoOrder(db: D1Database, target: string, expectedRevision: number): Promise<boolean> {
+  if (expectedRevision <= 0) return false;
+  try {
+    const result = await db.prepare('DELETE FROM video_placement_order WHERE target = ? AND revision = ?')
+      .bind(target, expectedRevision).run();
+    return result.meta.changes === 1;
+  } catch (error) {
+    if (isMissingTable(error, 'video_placement_order')) return false;
+    throw error;
+  }
+}
+
+/** Delete a single video override row so an imported video reverts cleanly to its default. */
+export async function deleteVideoEdit(db: D1Database, target: string, videoId: string, expectedRevision: number): Promise<boolean> {
+  if (expectedRevision <= 0) return false;
+  const result = await db.prepare('DELETE FROM video_placement_edits WHERE target = ? AND video_id = ? AND revision = ?')
+    .bind(target, videoId, expectedRevision).run();
+  return result.meta.changes === 1;
+}
+
 export interface PlacementWrite { target: string; value: VideoValue; revision: number; removed: boolean }
 
 /** A move or replacement changes both records in one SQLite statement. Snapshot every expected

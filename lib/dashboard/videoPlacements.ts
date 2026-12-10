@@ -2,9 +2,9 @@ import { VIDEO_KIND_LABELS } from '../events/eventVideos';
 import { VIDEO_TOPICS } from '../music/youtubeDiscovery';
 
 export type VideoScope = 'community' | 'operator' | 'ccb' | 'hcm' | 'event';
-export interface VideoTarget { id: string; label: string; scope: VideoScope }
+export interface VideoTarget { id: string; label: string; scope: VideoScope; path?: string }
 export interface VideoValue { videoId: string; title: string; creator: string; kind: string; startSeconds: number }
-export interface VideoRow extends VideoValue { revision: number; customized: boolean; removed: boolean }
+export interface VideoRow extends VideoValue { revision: number; customized: boolean; removed: boolean; imported?: boolean }
 export interface VideoEdit { value: VideoValue; revision: number; removed: boolean }
 export interface VideoOrder { videoIds: string[]; revision: number }
 export interface VideoDocument { target: VideoTarget; rows: VideoRow[]; orderRevision?: number }

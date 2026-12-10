@@ -2,8 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardDatabase, dashboardRequest } from '@/lib/dashboard/access';
 import { evictEdgePageCache, publicPageOrigin, revalidatePublicPath } from '@/lib/dashboard/pageMaintenance';
 import { findVideoTarget, publicTarget, videoDocument, videoTargetCatalog } from '@/lib/dashboard/videoPlacementCatalog';
-import { placementChanges, placementOrderChange, VideoChangeError } from '@/lib/dashboard/videoPlacementChange';
-import { saveVideoEdits, saveVideoOrder } from '@/lib/dashboard/videoPlacementStore';
+import { placementChanges, placementOrderChange, placementResetOrderChange, placementRevertChange, VideoChangeError } from '@/lib/dashboard/videoPlacementChange';
+import { deleteVideoEdit, deleteVideoOrder, saveVideoEdits, saveVideoOrder } from '@/lib/dashboard/videoPlacementStore';
 
 export const config = { api: { bodyParser: { sizeLimit: '32kb' } } };
 
@@ -55,6 +55,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
       const pending = await refreshPublicVideoRoutes([target], env, req, res);
       return res.json({ saved: true, orderRevision: order.revision + 1, pending });
+    }
+    if (body.action === 'reset-order') {
+      const reset = placementResetOrderChange(body, doc);
+      if (!await deleteVideoOrder(db, target.id, reset.revision)) {
+        return res.status(409).json({ error: 'Another editor changed the video order. Reload and try again.' });
+      }
+      const pending = await refreshPublicVideoRoutes([target], env, req, res);
+      return res.json({ saved: true, orderRevision: 0, pending });
+    }
+    if (body.action === 'revert') {
+      const revert = placementRevertChange(body, doc);
+      if (!await deleteVideoEdit(db, target.id, revert.videoId, revert.revision)) {
+        return res.status(409).json({ error: 'Another editor changed this placement. Reload and try again.' });
+      }
+      const pending = await refreshPublicVideoRoutes([target], env, req, res);
+      return res.json({ saved: true, pending });
     }
     const destination = body.action === 'move' ? await findVideoTarget(body.destination) : target;
     if (!destination) return res.status(400).json({ error: 'Choose a published destination for the video.' });

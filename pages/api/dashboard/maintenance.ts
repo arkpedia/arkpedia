@@ -1,7 +1,13 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { acceptDashboardWrite, dashboardRequest } from '@/lib/dashboard/access';
-import { maintenanceStatus, publicPageOrigin, refreshPublicPage } from '@/lib/dashboard/pageMaintenance';
-import { REFRESH_PAGES } from '@/lib/dashboard/refreshPages';
+import {
+  maintenanceStatus,
+  publicPageOrigin,
+  refreshPublicPage,
+  refreshRouteBatch,
+  RELEASE_SWEEP_ROUTES,
+} from '@/lib/dashboard/pageMaintenance';
+import { normalizeRefreshPath } from '@/lib/dashboard/refreshPages';
 
 export default async function maintenance(req: NextApiRequest, res: NextApiResponse) {
   const session = await dashboardRequest(req, res);
@@ -21,11 +27,22 @@ export default async function maintenance(req: NextApiRequest, res: NextApiRespo
     return void res.status(405).end();
   }
   if (!acceptDashboardWrite(env, req, res)) return;
-  const route = req.body?.route;
-  if (req.body?.action !== 'refresh' || !REFRESH_PAGES.includes(route)) {
-    return void res.status(400).json({ error: 'Choose a supported page to refresh.' });
-  }
   if (!env.NEXT_INC_CACHE_R2_BUCKET) return void res.status(503).json({ error: 'Refresh storage is unavailable.' });
+
+  const action = req.body?.action;
+  if (action === 'refresh-release-routes') {
+    try {
+      const summary = await refreshRouteBatch(RELEASE_SWEEP_ROUTES, origin, req, res.revalidate, env.NEXT_INC_CACHE_R2_BUCKET);
+      return void res.json(summary);
+    } catch {
+      return void res.status(503).json({ error: 'Release route sweep failed. Try again.' });
+    }
+  }
+
+  const route = normalizeRefreshPath(req.body?.route);
+  if (action !== 'refresh' || !route) {
+    return void res.status(400).json({ error: 'Enter a valid root-relative public route to refresh.' });
+  }
   try {
     res.json(await refreshPublicPage(route, origin, req, res.revalidate, env.NEXT_INC_CACHE_R2_BUCKET));
   } catch {

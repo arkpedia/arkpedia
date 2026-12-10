@@ -35,11 +35,10 @@ for (const theme of ['dark', 'light']) {
     await expect(panel.getByRole('link', { name: /Seasonal guide/ })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=jNQXAC9IVRw&t=90s');
 
     await panel.getByRole('button', { name: 'Edit Seasonal guide' }).click();
-    await dialog.getByLabel('YouTube URL').fill('https://youtu.be/aqz-KE-bpKQ?t=2m');
-    await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Stage walkthrough');
+    await expect(dialog.getByLabel('YouTube URL')).toHaveJSProperty('readOnly', true);
     await dialog.getByLabel('Title', { exact: true }).fill('Revised guide');
     await dialog.getByRole('button', { name: 'Save video' }).click();
-    await expect(panel.getByRole('link', { name: /Revised guide/ })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=120s');
+    await expect(panel.getByRole('link', { name: /Revised guide/ })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=jNQXAC9IVRw&t=90s');
     await expect(panel.getByRole('link', { name: /Seasonal guide/ })).toHaveCount(0);
 
     await panel.getByRole('button', { name: 'Edit Revised guide' }).click();
@@ -59,6 +58,7 @@ for (const theme of ['dark', 'light']) {
 
     await panel.getByRole('button', { name: 'Edit Revised guide' }).click();
     await dialog.getByRole('button', { name: 'Remove from placement' }).click();
+    await page.getByRole('button', { name: 'Remove video' }).click();
     await expect(panel.getByRole('link', { name: /Revised guide/ })).toHaveCount(0);
     await panel.getByRole('checkbox', { name: /Show removed/ }).check();
     await panel.getByRole('button', { name: 'Restore Revised guide' }).click();

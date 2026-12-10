@@ -1,10 +1,23 @@
 import type { IncomingHttpHeaders } from 'node:http';
 import { publishedContentPointer } from '../content/release';
+import { RELEASE_REFRESH_ROUTES } from '../content/releaseRefresh';
 import { canonicalPublicHref } from '../nav/publicRoutes';
-import { REFRESH_PAGES, type MaintenanceStatus, type RefreshPage } from './refreshPages';
+import {
+  REFRESH_PAGES,
+  VERSION_CHECK_PAGES,
+  type BatchRefreshSummary,
+  type MaintenanceStatus,
+  type RefreshPage,
+} from './refreshPages';
 
 const prefix = 'dashboard/page-refresh/';
-const historyKey = (route: RefreshPage) => prefix + (route.slice(1) || 'home');
+const historyKey = (route: string) => prefix + (route.slice(1) || 'home');
+const VERSION_CHECK_SET = new Set<string>(VERSION_CHECK_PAGES);
+
+export const RELEASE_SWEEP_ROUTES: readonly string[] = [
+  ...new Set([...RELEASE_REFRESH_ROUTES, '/polls/tier-list', '/polls/chart-maker']),
+];
+
 interface RefreshHistory {
   list(options: { prefix: string }): Promise<{ objects: { key: string; uploaded: Date }[] }>;
   put(key: string, value: string): Promise<unknown>;
@@ -30,18 +43,27 @@ export async function servedRelease(href: string, route: RefreshPage) {
 }
 
 export async function maintenanceStatus(origin: string, bucket?: Pick<RefreshHistory, 'list'>): Promise<MaintenanceStatus> {
-  const [release, history, pages] = await Promise.all([
+  const [release, history, checked] = await Promise.all([
     publishedContentPointer().catch(() => undefined),
     bucket?.list({ prefix }).catch(() => undefined),
-    Promise.all(REFRESH_PAGES.map(async route => {
+    Promise.all(VERSION_CHECK_PAGES.map(async route => {
       const href = new URL(canonicalPublicHref(route), origin).href;
-      return { route, href, served: await servedRelease(href, route).catch(() => null) };
+      return [route, await servedRelease(href, route).catch(() => null)] as const;
     })),
   ]);
+  const servedByRoute = new Map<string, string | null>(checked);
   const refreshed = new Map(history?.objects.map(item => [item.key, item.uploaded.toISOString()]));
   return {
-    published: release?.release ?? null, checkedAt: new Date().toISOString(), historyAvailable: !!history,
-    pages: pages.map(page => ({ ...page, lastRefresh: refreshed.get(historyKey(page.route)) ?? null })),
+    published: release?.release ?? null,
+    checkedAt: new Date().toISOString(),
+    historyAvailable: !!history,
+    pages: REFRESH_PAGES.map(route => ({
+      route,
+      href: new URL(canonicalPublicHref(route), origin).href,
+      served: servedByRoute.get(route) ?? null,
+      lastRefresh: refreshed.get(historyKey(route)) ?? null,
+      versionChecked: VERSION_CHECK_SET.has(route),
+    })),
   };
 }
 
@@ -89,7 +111,7 @@ export async function evictEdgePageCache(route: string, origin: string, cache?: 
 }
 
 export async function refreshPublicPage(
-  route: RefreshPage, origin: string, req: { headers: IncomingHttpHeaders },
+  route: string, origin: string, req: { headers: IncomingHttpHeaders },
   revalidate: (path: string) => Promise<void>, bucket: Pick<RefreshHistory, 'put'>,
   edgeCache?: EdgeCache,
 ) {
@@ -101,4 +123,31 @@ export async function refreshPublicPage(
   } catch {
     return { refreshed: route, warning: 'Page refreshed. Its refresh time could not be saved.' };
   }
+}
+
+export async function refreshRouteBatch(
+  routes: readonly string[],
+  origin: string,
+  req: { headers: IncomingHttpHeaders },
+  revalidate: (path: string) => Promise<void>,
+  bucket: Pick<RefreshHistory, 'put'>,
+  edgeCache?: EdgeCache,
+  batchSize = 3,
+): Promise<BatchRefreshSummary> {
+  const succeeded: string[] = [];
+  const failed: { route: string; error: string }[] = [];
+  for (let i = 0; i < routes.length; i += batchSize) {
+    const slice = routes.slice(i, i + batchSize);
+    // Run each route sequentially inside a small controlled batch because revalidatePublicPath
+    // temporarily swaps req.headers on the shared request object.
+    for (const route of slice) {
+      try {
+        await refreshPublicPage(route, origin, req, revalidate, bucket, edgeCache);
+        succeeded.push(route);
+      } catch (error) {
+        failed.push({ route, error: error instanceof Error ? error.message : 'Refresh failed' });
+      }
+    }
+  }
+  return { succeeded, failed };
 }

@@ -19,7 +19,7 @@ import Link from 'next/link';
 import { placedCommunityVideos } from '@/lib/dashboard/readerVideoPlacements';
 import { enrichWithLiveStatus, YouTubeVideo } from '@/lib/music/youtube';
 import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
-import { youtubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
+import { resolvedYouTubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
 import { filterDiscoveryVideos } from '@/lib/music/youtubeDiscovery';
 import { loadVideoDiscoveryContext } from '@/lib/music/youtubeContextServer';
 import { readLocalVideoArchive } from '@/lib/music/youtubeArchiveServer';
@@ -43,6 +43,7 @@ const publishedWebEvents = async () => (await import('@/data/community-web-event
 
 interface Props {
   directory?: WorldDirectory;
+  creators?: YouTubeChannelConfig[];
   videos: YouTubeVideo[];
   videoArchive?: YouTubeVideo[];
   videoTopics?: VideoTopicAssignments;
@@ -55,13 +56,15 @@ interface Props {
 
 export default function CommunityHub({
   directory = { creators: [], webEvents: [], discord: [] },
+  creators: resolvedCreators,
   videos,
   videoContext,
   events,
   now,
 }: Props) {
   const { streams: twitchStreams, loading: twitchLoading, available: twitchAvailable } = useLiveTwitchStreams();
-  const { channels: YOUTUBE_CHANNELS } = useReleaseTable<{ channels: YouTubeChannelConfig[] }>('youtube-creators');
+  const { channels: fallbackChannels } = useReleaseTable<{ channels: YouTubeChannelConfig[] }>('youtube-creators');
+  const YOUTUBE_CHANNELS = resolvedCreators ?? fallbackChannels;
   const [categoryQuery, setCategory] = useQueryState('section', 'offline');
   const category: WorldCategory = WORLD_CATEGORIES.find(option => option.value === categoryQuery)?.value ?? 'offline';
   const [query, setQuery] = useQueryState('q');
@@ -110,7 +113,8 @@ async function withLiveFeeds(props: Props, context: GetStaticPropsContext): Prom
   // record keeps the campaigns it knows visible while an older directory is still live.
   const existing = props.directory ?? (await import('@/data/world-directory.json')).default as WorldDirectory;
   const directory = { ...existing, webEvents: mergeWebEvents(await publishedWebEvents(), existing.webEvents) };
-  const rawVideos = await getLatestVideos(await youtubeChannels(), VIDEOS_PER_CHANNEL, context);
+  const channels = await resolvedYouTubeChannels();
+  const rawVideos = await getLatestVideos(channels, VIDEOS_PER_CHANNEL, context);
   const youtubeApiKey = process.env.YOUTUBE_API_KEY;
   const enriched = await enrichWithLiveStatus(rawVideos, youtubeApiKey);
 
@@ -128,6 +132,7 @@ async function withLiveFeeds(props: Props, context: GetStaticPropsContext): Prom
     ...rest,
     events: await withPublishedOfflineEvents(props.events),
     directory,
+    creators: channels,
     videos,
     videoContext,
     hasYouTubeApiKey: Boolean(youtubeApiKey),
