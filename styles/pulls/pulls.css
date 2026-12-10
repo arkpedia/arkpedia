@@ -435,6 +435,10 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .free-op-welfare-card:hover, .free-op-welfare-card:focus-within { border-color: var(--teal); }
 .btn-bare.free-op-welfare-open { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto auto 1fr; align-items: center; row-gap: 2px; min-width: 0; padding: 0; text-align: left; cursor: pointer; }
 .btn-bare.free-op-welfare-open:focus-visible { outline: none; }
+/* The open button fills the card, so the card draws its keyboard ring (the site's 2px teal
+   outline): the border tint alone was the same as hover, and a keyboard reader could not
+   tell focus from a resting pointer. */
+.free-op-welfare-card:has(.free-op-welfare-open:focus-visible) { outline: 2px solid var(--teal); outline-offset: 2px; }
 .free-op-welfare-portrait { grid-row: 1 / span 3; align-self: start; }
 .free-op-welfare-open img, .free-op-welfare-blank { display: block; width: 64px; height: 64px; object-fit: contain; box-sizing: border-box; }
 .free-op-welfare-name { grid-column: 2; align-self: end; overflow: hidden; color: var(--text-bright); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

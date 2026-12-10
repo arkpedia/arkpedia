@@ -212,7 +212,11 @@
   transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 /* Reset throws the session away: the site's destructive colour, not amber. */
-.gacha-action-reset { border-color: var(--danger); background: var(--danger-dim); color: var(--danger); }
+/* Text on its own tint: the plain hue is tuned for a panel and fell under 4.5:1 on the
+   tint (3.7 to 4.4, 2026-12-10). A fifth of --text-bright pulls it toward the page's text,
+   lighter on dark and darker on light, the same hue; mixed here, on the element, so a
+   scope that restates the hue (.endfield-poll's yellow) is followed. */
+.gacha-action-reset { border-color: var(--danger); background: var(--danger-dim); color: color-mix(in srgb, var(--danger) 80%, var(--text-bright)); }
 .gacha-action-ten { background: var(--teal); color: var(--bg); }
 .gacha-action-ten:is(:hover, :focus-visible, :active) { color: var(--bg); }
 @media (hover: hover) {

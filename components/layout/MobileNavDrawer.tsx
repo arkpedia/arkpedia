@@ -47,7 +47,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
-  const barRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLElement | null>(null);
   /* Which of the drawer's sections is unfolded: one at a time. Each time the drawer opens, the section
      holding the current page is the one open, so the reader sees where they are and the rest of the
      menu is five headings, not twenty-odd links; opening another folds the open one away. */
@@ -214,8 +214,12 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
           run rather than the name of the website. Same element either way: barRef, the
           ResizeObserver behind --nav-h, the spacer and the view-transition layer all
           hang off it, and a second bar would need a second copy of every one. */}
-      <div
+      {/* A <nav>, so the menu, the home link and the search are in a landmark on a phone
+          (as the desktop .site-nav's are): as a bare div, a reader moving by landmark never
+          reached them. */}
+      <nav
         ref={barRef}
+        aria-label={t('bar.label')}
         className={`mobile-nav-bar${mobileNav ? ' mobile-nav-bar-override' : ''}`}
         onClick={(e) => {
           const target = e.target as HTMLElement;
@@ -257,7 +261,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
             not the time -- true, and not worth having one page's clock be a different
             clock. It fits: the back label ellipsises long before the strip has to. */}
         <HeaderUtilities search={search} mobile />
-      </div>
+      </nav>
       {/* Holds the fixed bar's place. Its height is --nav-h, measured off the bar by
           the effect above rather than the 52 it used to hardcode on the grounds that
           the bar's height never changes. It changed twice in one day. */}

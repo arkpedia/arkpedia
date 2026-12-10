@@ -75,7 +75,10 @@ export default function SupportPage() {
       />
 
       <main>
-        <section className="op-section">
+        <section className="op-section" aria-labelledby="support-options-heading">
+          {/* The three option panels are h3s under this: without it the outline went h1 -> h3.
+              Hidden because the intro sentence above the panels already says it on screen. */}
+          <h2 id="support-options-heading" className="visually-hidden">{text('options.heading')}</h2>
           <div className={styles.introBar}>
             <p className={styles.introText}>{text('intro')}</p>
             <span className={styles.introMeta}>{text('channels', { count: 3 })}</span>

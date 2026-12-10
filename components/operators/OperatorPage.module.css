@@ -246,9 +246,9 @@
 .skillMetrics dd { margin: 0; color: var(--text-bright); font: 600 13px/1.35 var(--font-mono); font-variant-numeric: tabular-nums; }
 /* The skill facts' colours, the same on /gacha's operator preview (.gacha-preview-skill-fact):
    automatic is teal, manual activation and offensive/defensive recovery are amber, SP is blue. */
-.skillMetrics > .skillMetricAuto { border-color: color-mix(in srgb, var(--teal) 55%, transparent); background: var(--teal-dim); color: var(--teal); }
-.skillMetrics > .skillMetricAmber { border-color: color-mix(in srgb, var(--amber) 60%, transparent); background: color-mix(in srgb, var(--amber) 15%, transparent); color: var(--amber); }
-.skillMetrics > .skillMetricSp { border-color: color-mix(in srgb, var(--cat-blue) 55%, transparent); background: color-mix(in srgb, var(--cat-blue) 12%, transparent); color: var(--cat-blue); }
+.skillMetrics > .skillMetricAuto { border-color: color-mix(in srgb, var(--teal) 55%, transparent); background: var(--teal-dim); color: color-mix(in srgb, var(--teal) 80%, var(--text-bright)); }
+.skillMetrics > .skillMetricAmber { border-color: color-mix(in srgb, var(--amber) 60%, transparent); background: color-mix(in srgb, var(--amber) 15%, transparent); color: color-mix(in srgb, var(--amber) 80%, var(--text-bright)); } /* on their tints, mixed toward the text to clear 4.5:1 (4.35 and 3.77 in light, 2026-12-10) */
+.skillMetrics > .skillMetricSp { border-color: color-mix(in srgb, var(--cat-blue) 55%, transparent); background: color-mix(in srgb, var(--cat-blue) 12%, transparent); color: color-mix(in srgb, var(--cat-blue) 80%, var(--text-bright)); }
 .skillMetrics > .skillMetricAuto dt, .skillMetrics > .skillMetricAmber dt, .skillMetrics > .skillMetricSp dt,
 .skillMetrics > .skillMetricAuto dd, .skillMetrics > .skillMetricAmber dd, .skillMetrics > .skillMetricSp dd { color: inherit; }
 .page :global(.op-skill-step-detail), .page :global(.op-module-detail) { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }

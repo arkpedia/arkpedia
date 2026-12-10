@@ -144,6 +144,7 @@ export const SUPPORT_TEXT = defineText('support', 'Support page', {
   'title': 'Support',
   'intro': 'There can be a lot more features for the site, but the site will also become more expensive to host if so. If you\'d like to support, you can support in three ways!',
   'channels': '{count, plural, one {# channel} other {# channels}}',
+  'options.heading': 'Ways to support',
   'badge.free': 'Free',
   'badge.volunteer': 'Volunteer',
   'free.title': 'For Free!',

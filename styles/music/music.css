@@ -93,6 +93,12 @@
 .music-seek {
   flex: 1;
   min-width: 0;
+  /* A 24px hit box (WCAG 2.5.8) for a thumb on a phone, where the native 16px input sat
+     close enough to the transport buttons that a drag caught them. The track and thumb
+     are drawn at their own size in the middle; the -4px margins give the 8px back, so the
+     player is exactly as tall as before. */
+  height: 24px;
+  margin-block: -4px;
 }
 .music-time {
   flex-shrink: 0;

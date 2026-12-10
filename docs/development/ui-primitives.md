@@ -154,7 +154,7 @@ card body and use `--amber` for the current availability label.
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `--teal` | #5fd9c6 | #07695a | On or current: text, borders, focus ring |
+| `--teal` | #5fd9c6 | #066455 | On or current: text, borders, focus ring |
 | `--teal-dim` | teal .14 | teal .12 | The fill behind a selected item. Teal text on it clears 4.5:1 in both themes. |
 | `--teal-fill` / `--teal-fill-hi` | #69e0cd / #7ee9d8 | #0a7f6c / #097565 | One colour each since 2026-10-29 (they were gradients).  **Primary actions only** (`.primary`), with `--teal-ink` text |
 | `--teal-ink` | #0a2621 | #FFFFFF | Text on a teal fill |

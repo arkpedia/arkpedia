@@ -75,7 +75,12 @@ export default function PageHeader({ trail, title, sub, actions, stickyActions =
       {actions && !stickyActions ? <div className="page-header-actions">{actions}</div> : null}
       <SponsoredSlot placement="header" />
     </header>
-    {actions && stickyActions ? <StickyControls className="page-header-sticky-actions"><div className="page-header-actions">{actions}</div></StickyControls> : null}
+    {/* Sticky actions sit between the header and <main>, outside both landmarks, so a
+        reader jumping by landmark (or skipping to the content) went straight past them.
+        Every page that pins its actions pins a search field and its filters (the roster,
+        /skins, /synergies, /techniques, the support units, the statistics, the credits),
+        which is the search landmark's own definition. */}
+    {actions && stickyActions ? <StickyControls className="page-header-sticky-actions"><div className="page-header-actions" role="search" aria-label={t('header.searchFilters')}>{actions}</div></StickyControls> : null}
     </>
   );
 }
