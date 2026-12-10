@@ -893,7 +893,11 @@ export default function Dorm3DStage({ themeId, scene, title, chibis, onUnavailab
 
     const gl = canvas.getContext('webgl', { alpha: false, antialias: true, powerPreference: 'default' });
     if (!gl) {
+      // Hand the room back to the flat preview, which keeps the same box: rendering
+      // nothing took ~490px out of the page above the reader (a browser that refuses
+      // WebGL, or one past its context limit).
       setWebglError(true);
+      onUnavailableRef.current?.();
       return;
     }
 
