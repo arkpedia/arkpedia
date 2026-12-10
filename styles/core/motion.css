@@ -23,7 +23,8 @@
    Loaded last (pages/_app.tsx), so at equal specificity these beat the transitions a
    primitive or a card already declares, which is why each list below restates those
    (a transition list replaces, it does not add). The timings are --ease, --dur-1 and
-   --dur-2 (styles/core/shared.css). */
+   --dur-2 (styles/core/shared.css), and --ease-land for the lively moments that arrive;
+   those run their own lengths (0.24s to 0.9s), each set by the moment it marks. */
 
 @media (prefers-reduced-motion: no-preference) {
   .schedule-event-art-frame { transition: opacity var(--dur-2) var(--ease); }
@@ -158,7 +159,7 @@
     animation: outfit-caption-out 200ms ease-in both;
   }
   [data-artwork-caption="enter"] > :is([data-caption-name], [data-caption-price]) {
-    animation: outfit-caption-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+    animation: outfit-caption-in 360ms var(--ease-land) 60ms both;
   }
   [data-artwork-caption="enter"] > [data-caption-price] { animation-delay: 90ms; }
   @keyframes outfit-caption-out {
@@ -679,8 +680,8 @@
   [data-maker-theme] .check > input[type="checkbox"] { transition: background-color 240ms ease, border-color 240ms ease; }
   [data-maker-theme] .check > input[type="checkbox"]::before { transition: transform 0.12s ease, border-color 240ms ease; }
   [data-game-sweep] { animation: maker-sweep-shell 900ms var(--ease) forwards; }
-  [data-game-sweep="endfield"] [data-game-sweep-beam] { animation: maker-sweep-endfield 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  [data-game-sweep="arknights"] [data-game-sweep-beam] { animation: maker-sweep-arknights 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  [data-game-sweep="endfield"] [data-game-sweep-beam] { animation: maker-sweep-endfield 820ms var(--ease-land) forwards; }
+  [data-game-sweep="arknights"] [data-game-sweep-beam] { animation: maker-sweep-arknights 820ms var(--ease-land) forwards; }
   [data-game-sweep="endfield"] [data-game-sweep-stamp] { animation: maker-stamp-endfield 900ms var(--ease) forwards; }
   [data-game-sweep="arknights"] [data-game-sweep-stamp] { animation: maker-stamp-arknights 900ms var(--ease) forwards; }
   @keyframes maker-sweep-shell {
@@ -732,7 +733,7 @@
   /* Only on arriving from another page of the site: RouteProgress holds data-route-arrival
      on the root from the click until the title has been drawn. A page opened from outside
      is simply there. */
-  :root[data-route-arrival] :where(.page-header) h1:not([data-route-left]) { animation: title-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+  :root[data-route-arrival] :where(.page-header) h1:not([data-route-left]) { animation: title-draw 0.5s var(--ease-land); }
   :root[data-route-arrival] .artwork-page .page-header h1 { animation: none; }
   @keyframes title-draw {
     from { clip-path: inset(0 100% 0 0); color: var(--teal); }
@@ -762,13 +763,13 @@
      `scale`, not `transform`, so a box positioned with a transform keeps it. */
   dialog.modal-overlay[open] > .modal-box,
   dialog:is(.account-dialog, .pulls-help-dialog, .event-details-dialog)[open]:not(.filter-sheet),
-  .record-dialog { animation: overlay-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+  .record-dialog { animation: overlay-rise 0.22s var(--ease-land); }
   dialog.modal-overlay[open]::backdrop,
   dialog:is(.account-dialog, .pulls-help-dialog, .event-details-dialog, .operator-preview-dialog)[open]:not(.filter-sheet)::backdrop,
   .record-dialog-back { animation: overlay-ground 0.18s ease; }
   .action-popover:not(.site-nav-pop),
   .record-popover,
-  [data-menu-pop] { animation: pop-drop 0.14s cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-menu-pop] { animation: pop-drop 0.14s var(--ease-land); }
   [data-menu-pop="up"] { animation-name: pop-lift; }
   @keyframes overlay-rise { from { opacity: 0; translate: 0 10px; scale: 0.985; } }
   @keyframes overlay-ground { from { opacity: 0; } }
@@ -801,13 +802,13 @@
   @keyframes guess-wrong {
     from { background-color: color-mix(in srgb, var(--danger) 26%, transparent); color: var(--danger); }
   }
-  [data-guess-new] { animation: guess-new 0.42s cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-guess-new] { animation: guess-new 0.42s var(--ease-land); }
   @keyframes guess-new {
     from { clip-path: inset(0 0 100% 0); opacity: 0.4; }
   }
-  [data-guess-count] { animation: guess-count 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-guess-count] { animation: guess-count 0.26s var(--ease-land); }
   @keyframes guess-count { from { opacity: 0; translate: 0 -0.4em; } }
-  [data-guess-deal] > * { animation: guess-deal 0.36s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  [data-guess-deal] > * { animation: guess-deal 0.36s var(--ease-land) backwards; }
   [data-guess-deal] > :nth-child(2) { animation-delay: 60ms; }
   [data-guess-deal] > :nth-child(3) { animation-delay: 120ms; }
   [data-guess-deal] > :nth-child(4) { animation-delay: 180ms; }
@@ -816,20 +817,23 @@
   @keyframes guess-deal { from { opacity: 0; translate: 0 -8px; } }
   [data-guess-result] { animation: panel-in 0.24s ease; }
   /* The win: the answer's picture comes out of a blur into focus, its name is drawn in. */
-  [data-guess-result="won"] img { animation: guess-focus 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
-  [data-guess-result="won"] :is(h2, h3, strong):first-of-type { animation: title-draw 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.12s backwards; }
+  [data-guess-result="won"] [data-guess-portrait] { animation: guess-focus 0.7s var(--ease-land); }
+  [data-guess-result="won"] [data-guess-name] { animation: title-draw 0.5s var(--ease-land) 0.12s backwards; }
   @keyframes guess-focus { from { filter: blur(10px) saturate(0.2) brightness(1.4); scale: 1.06; } }
 }
 
 /* --- Pick and show: a list beside its record ---------------------------------------------
    The enemy handbook and the stage browser show the record picked from the list beside it.
-   Each record is keyed on its slug, so a new pick mounts a new one: it fades in where the
-   last one stood, and the enemy's portrait settles into its frame. Nothing moves the
+   When the reader picks another, lib/ui/useDetailSwap.ts marks the pane for one run: the
+   new record comes up from half opacity where the last one stood (never from blank, so
+   the pane does not blink on every pick), and the enemy's portrait settles into its frame.
+   The first record a page opens on arrives with the page, unfaded. Nothing moves the
    column. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-detail-swap] > * { animation: panel-in 0.24s ease; }
-  [data-detail-swap] .enemy-hero-icon img { animation: detail-portrait 0.42s cubic-bezier(0.16, 1, 0.3, 1); }
-  @keyframes detail-portrait { from { opacity: 0; scale: 0.9; } }
+  [data-detail-swap] > * { animation: detail-swap 0.3s var(--ease); }
+  @keyframes detail-swap { from { opacity: 0.5; } }
+  [data-detail-swap] .enemy-hero-icon img { animation: detail-portrait 0.3s var(--ease-land); }
+  @keyframes detail-portrait { from { opacity: 0.4; scale: 0.92; } }
 }
 
 /* --- Music: the playing song's bars move while sound plays --------------------------------
@@ -861,24 +865,29 @@
    lights up from the red box to the blue, the tags are dealt. The card itself still lifts
    (.lift); only the drawing inside it moves. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-game-preview] [data-frame] { transform-box: fill-box; transform-origin: center; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-  [data-game-preview] [data-redaction] { transform-origin: left center; transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.36s ease; }
-  [data-game-preview="operator"] li:nth-child(2) [data-redaction] { transition-delay: 0.12s; }
-  [data-game-preview="operator"] li:nth-child(3) [data-redaction] { transition-delay: 0.24s; }
-  [data-game-preview] [data-playhead] { transition: transform 1.4s linear; }
-  [data-game-preview="palette"] > span { transition: translate 0.42s cubic-bezier(0.16, 1, 0.3, 1), scale 0.42s cubic-bezier(0.16, 1, 0.3, 1); transition-delay: calc(var(--i) * 35ms); }
-  [data-game-preview="recruitment"] > span { transition: translate 0.34s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, color 0.2s ease; transition-delay: calc(var(--i, 3) * 60ms); }
+  /* At rest, and on the way back: quick and all at once, so leaving a card puts its
+     drawing back without replaying the beat in reverse. */
+  [data-game-preview] :is([data-frame], [data-redaction], [data-playhead]),
+  [data-game-preview="palette"] > span,
+  [data-game-preview="recruitment"] > span { transition: transform var(--dur-1) var(--ease), translate var(--dur-1) var(--ease), scale var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+  [data-game-preview] [data-frame] { transform-box: fill-box; transform-origin: center; }
+  [data-game-preview] [data-redaction] { transform-origin: left center; }
+  /* Under the pointer or on keyboard focus: the beat, once. The loops (the waveform, the
+     path) run a set number of times and stop at rest, so a pointer left on a card while
+     its sentence is read does not keep it pulsing. */
   @media (hover: hover) {
-    :is(a:hover, a:focus-visible) > [data-game-preview] [data-frame] { transform: scale(0.9); }
-    :is(a:hover, a:focus-visible) > [data-game-preview] [data-redaction] { transform: scaleX(0.4); background-color: var(--teal); }
-    :is(a:hover, a:focus-visible) > [data-game-preview="music"] [data-playhead] { transform: scaleX(1); }
-    :is(a:hover, a:focus-visible) > [data-game-preview="music"] > div:first-child > span { animation: hub-wave 0.5s ease-in-out infinite alternate; animation-delay: calc(var(--bar) * -0.5s); }
-    :is(a:hover, a:focus-visible) > [data-game-preview="palette"] > span { translate: calc((var(--i) - 2) * 7px) calc((var(--i) - 2) * (var(--i) - 2) * -2px); scale: 1 1.08; }
-    :is(a:hover, a:focus-visible) > [data-game-preview="stage"] [data-step]:not([data-tile="r"], [data-tile="b"]) { animation: hub-path 1.6s ease-out infinite; animation-delay: calc(var(--step) * 90ms); }
-    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span { translate: 0 -4px; }
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-frame] { transform: scale(0.9); transition: transform 0.4s var(--ease-land); }
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-redaction] { transform: scaleX(0.4); background-color: var(--teal); transition: transform 0.36s var(--ease-land), background-color 0.36s ease; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="operator"] li:nth-child(2) [data-redaction] { transition-delay: 0.12s; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="operator"] li:nth-child(3) [data-redaction] { transition-delay: 0.24s; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] [data-playhead] { transform: scaleX(1); transition: transform 1.4s linear; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] > div:first-child > span { animation: hub-wave 0.35s ease-in-out 4 alternate; animation-delay: calc(var(--bar) * 0.03s); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="palette"] > span { translate: calc((var(--i) - 2) * 7px) calc((var(--i) - 2) * (var(--i) - 2) * -2px); scale: 1 1.08; transition: translate 0.42s var(--ease-land), scale 0.42s var(--ease-land); transition-delay: calc(var(--i) * 35ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="stage"] [data-step]:not([data-tile="r"], [data-tile="b"]) { animation: hub-path 1.6s ease-out; animation-delay: calc(var(--step) * 90ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span { translate: 0 -4px; transition: translate 0.34s var(--ease-land), border-color 0.2s ease, color 0.2s ease; transition-delay: calc(var(--i, 3) * 60ms); }
     :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span:last-child { border-color: var(--teal); color: var(--teal); }
   }
-  @keyframes hub-wave { from { scale: 1 0.55; } }
+  @keyframes hub-wave { to { scale: 1 0.55; } }
   @keyframes hub-path {
     0%, 100% { background-color: color-mix(in srgb, var(--danger) 14%, var(--line-soft)); }
     20% { background-color: var(--danger); }
@@ -889,6 +898,6 @@
    /404 and /500 (components/errors/ErrorScreen.tsx) frame their status in the Operator
    Guesser's corner brackets; on arrival they close in from a little wider, once. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-error-frame] svg { animation: error-frame-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards; }
+  [data-error-frame] svg { animation: error-frame-in 0.7s var(--ease-land) 0.1s backwards; }
   @keyframes error-frame-in { from { opacity: 0; scale: 1.25 1.35; } }
 }

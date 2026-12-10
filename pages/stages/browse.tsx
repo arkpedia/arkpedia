@@ -13,6 +13,7 @@ import { useStageText } from '@/components/stages/useStageText';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { canonicalUrl } from '@/lib/seo/site';
 import StageDetailPanel, { type StageDetailData } from '@/components/stages/StageDetailPanel';
+import { useDetailSwap } from '@/lib/ui/useDetailSwap';
 
 interface Props {
   typeCounts: Record<string, number>;
@@ -145,6 +146,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
   const [detail, setDetail] = useState<StageDetailData | null>(null);
   const [failed, setFailed] = useState(false);
   const switchFloor = useStageSwitchFloor(detail?.stage.slug ?? null);
+  useDetailSwap(switchFloor.ref, detail?.stage.slug ?? null);
 
   useEffect(() => {
     if (!slug) {
@@ -218,7 +220,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
           <StageList typeCounts={typeCounts} now={now} selectedSlug={slug} />
           {/* The detail column's cell, holding the height the last stage had while
               the reader is down the page (useStageSwitchFloor). */}
-          <div className="stage-detail-slot" ref={switchFloor.ref} style={switchFloor.style} data-detail-swap>
+          <div className="stage-detail-slot" ref={switchFloor.ref} style={switchFloor.style}>
             {detail ? (
               /* Keyed on the slug so the panel's own state -- playback, open
                  cards, the variant toggle -- starts fresh for each stage. */

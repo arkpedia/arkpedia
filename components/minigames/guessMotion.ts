@@ -7,7 +7,9 @@ import { replayMotion } from '@/lib/ui/replayMotion';
  *   data-guess-new     a clue or found answer just revealed, drawn in from the top;
  *   data-guess-wrong   a wrong answer, flashing the danger colour once as it is listed;
  *   data-guess-count   a counter keyed on its value, so each new value drops into place;
- *   data-guess-result  the round's outcome ("won" brings the answer into focus);
+ *   data-guess-result  the round's outcome; on "won" the answer comes into focus:
+ *   data-guess-portrait  the answer's picture, sharpening from a blur, and
+ *   data-guess-name    the answer's name, drawn in;
  *   data-guess-deal    a set dealt at the start of a round (tags, swatches), one by one.
  * All of it is off under reduced motion, where the games are exactly as they were.
  */

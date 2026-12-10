@@ -185,7 +185,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
                 <small>{round.hints < STAGE_HINTS ? text('stage.unlocksAfter', { hint: text(HINT_NAMES[round.hints]), count: STAGE_HINT_AT[round.hints] }) : text('stage.bothHints')}</small>
               </div>
             </> : <div className={styles.answer} role="status" data-guess-result={round.status}>
-              {notice?.key === 'stage.accepted' && <p>{noticeText}</p>}<strong className={styles.code}>{target.code}</strong><h3>{target.name}</h3>
+              {notice?.key === 'stage.accepted' && <p>{noticeText}</p>}<strong className={styles.code}>{target.code}</strong><h3 data-guess-name>{target.name}</h3>
               <p>{round.status === 'won' ? text('stage.found', { wrong: round.wrong.length, hints: round.hints }) : text(round.status === 'lost' ? 'stage.lost' : 'stage.revealed')}</p>
               <Link href={`/stages/browse?s=${encodeURIComponent(target.slug)}`} prefetch={false} className="btn">{text('stage.explore')}</Link>
             </div>}

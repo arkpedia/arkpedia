@@ -143,7 +143,7 @@ export default function EnemiesPage({ siblings, contents, firstSlug, statusCandi
           change height without this needing a new magic number. Below 900px the
           stylesheet lets the page scroll normally instead. */}
       <main className="enemy-page">
-        <EnemyBrowser seed={siblings} contents={contents} selectedSlug={slug ?? undefined}>
+        <EnemyBrowser seed={siblings} contents={contents} selectedSlug={slug ?? undefined} shownSlug={detail?.enemy.slug ?? null}>
           {detail ? (
             /* Keyed on the slug so the panel's own state -- level, tab, content
                picker -- starts fresh for each enemy instead of carrying the last

@@ -276,6 +276,9 @@
        --ease   a soft ease-out: quick to start, slow to land
        --dur-1  small feedback: a hover's lift, a press
        --dur-2  a move the eye follows: the tab underline sliding, an image fading in
+       --ease-land  a firmer ease-out with a long settle, for things that arrive: a
+                dialog rising, a title drawn in, a clue or a portrait landing
+                ("Lively", 2026-12-10)
      And two shadows, restated for the light theme below, lighter there:
        --shadow-panel  a boxed panel's soft depth off the ground. Quiet: a panel is a
                        big container, so it is shadowed less than a lifted card.
@@ -292,6 +295,7 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-1: 0.15s;
   --dur-2: 0.3s;
+  --ease-land: cubic-bezier(0.16, 1, 0.3, 1);
   --shadow-panel: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.22), 0 10px 24px -14px rgb(0 0 0 / 0.6);
   --shadow-lift: 0 8px 14px -6px rgb(0 0 0 / 0.75);
   --shadow-lift-tight: 0 3px 5px -4px rgb(0 0 0 / 0.85);

@@ -12,6 +12,7 @@ import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtua
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useDetailSwap } from '@/lib/ui/useDetailSwap';
 
 /**
  * Enemy icons skip Next's image optimizer.
@@ -107,11 +108,14 @@ interface Props {
   seed: EnemySummary[];
   contents: EnemyContent[];
   selectedSlug?: string;
+  /** The slug of the enemy whose detail is on screen, or null while none is: a change
+   *  from one to another is a pick, and the pane plays its swap (useDetailSwap). */
+  shownSlug: string | null;
   /** The open enemy's detail, shown when the filter panel is closed. */
   children?: React.ReactNode;
 }
 
-export default function EnemyBrowser({ seed, contents, selectedSlug, children }: Props) {
+export default function EnemyBrowser({ seed, contents, selectedSlug, shownSlug, children }: Props) {
   const contentUrl = useContentUrl();
   const t = useSiteText(ENEMIES_TEXT);
   // The whole index is fetched once rather than shipped with all 1,585 pages:
@@ -162,6 +166,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
   // has actually acted -- any pointer or key event is the signal, and a tile pick is
   // both.
   const detailRef = useRef<HTMLDivElement | null>(null);
+  useDetailSwap(detailRef, shownSlug);
   const firstRender = useRef(true);
   const interacted = useRef(false);
   useEffect(() => {
@@ -406,7 +411,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
           {shown.length === 0 && <p className="hint enemy-grid-empty">{t('browser.none')}</p>}
         </div>
 
-        <div className="enemy-detail-pane" ref={detailRef} data-detail-swap>
+        <div className="enemy-detail-pane" ref={detailRef}>
           {children}
         </div>
       </div>

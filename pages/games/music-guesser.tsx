@@ -142,7 +142,7 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
             <div role="status">
               {isOver && <div className={styles.result} data-won={round.status === 'won'} data-guess-result={round.status}>
                 <p>{text(round.status === 'won' ? 'round.found' : 'round.answerIs')}</p>
-                <h2>{round.song.altTitle || round.song.title}</h2>
+                <h2 data-guess-name>{round.song.altTitle || round.song.title}</h2>
                 {round.song.altTitle && round.song.altTitle !== round.song.title && <p className={styles.originalTitle}>{round.song.title}</p>}
                 {round.status === 'won' && <p>{text('round.identified', { count: round.attempts.length })}</p>}
                 {round.song.artists?.length ? <p className={styles.connectionResult}>{round.song.artists.join(', ')}</p> : null}

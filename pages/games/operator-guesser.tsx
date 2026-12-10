@@ -403,7 +403,7 @@ export default function GuesserPage({ operators, skins }: Props) {
             <aside className={styles.answerPanel} ref={answerFieldRef} aria-label={text('operator.yourAnswer')}>
               <div role="status" className={styles.roundStatus}>
                 <span>{text(isOver ? 'operator.guessesUsed' : 'operator.guessesRemaining')}</span>
-                <strong key={isOver ? 'over' : remaining} data-guess-count className={remaining <= 2 && !isOver ? styles.lastAttempts : undefined}>{isOver ? wrongCount + (status === 'won' ? 1 : 0) : remaining}<small>{text('operator.outOf', { count: maxGuesses })}</small></strong>
+                <strong className={remaining <= 2 && !isOver ? styles.lastAttempts : undefined}><span key={isOver ? 'over' : remaining} className={styles.count} data-guess-count>{isOver ? wrongCount + (status === 'won' ? 1 : 0) : remaining}</span><small>{text('operator.outOf', { count: maxGuesses })}</small></strong>
               </div>
               {!isOver && (
                 <>
@@ -424,8 +424,8 @@ export default function GuesserPage({ operators, skins }: Props) {
                   <div className={styles.result} data-outcome={status} data-guess-result={status}>
                     <p className={styles.resultHeading}>{text(status === 'won' ? 'operator.identified' : status === 'lost' ? 'operator.outOfGuesses' : 'operator.answerRevealed')}</p>
                     <Link prefetch={false} href={operatorHref(target.name, null)} className={styles.answerCard}>
-                      <Image className={target.rarity ? `tier-${rarityLevel(target.rarity)}` : undefined} src={getOperatorIconPath(target)} alt="" width={88} height={88} />
-                      <span><strong>{target.name}</strong><span className={styles.answerMeta}>{target.rarity ? <><Rarity n={rarityLevel(target.rarity)} /> · </> : null}{target.class}</span><small>{text('operator.viewProfile')}</small></span>
+                      <Image className={target.rarity ? `tier-${rarityLevel(target.rarity)}` : undefined} src={getOperatorIconPath(target)} alt="" width={88} height={88} data-guess-portrait />
+                      <span><strong data-guess-name>{target.name}</strong><span className={styles.answerMeta}>{target.rarity ? <><Rarity n={rarityLevel(target.rarity)} /> · </> : null}{target.class}</span><small>{text('operator.viewProfile')}</small></span>
                     </Link>
                     <p>{status === 'won' ? text('operator.found', { guesses: wrongCount + 1, clues: shownCount }) : text('operator.tryAnother')}</p>
                   </div>
