@@ -443,6 +443,38 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 .tab > .tab-remove { margin-inline-end: calc(4.8px - max(24px, calc(var(--control-h) - 12px)) / 2); }
 @media (max-width: 720px) {
   .tab { min-height: 36px; }
+  /* components/ui/Tabs on a phone: one row that scrolls sideways, never two or three
+     (/world's sections took three rows at 390px; an event's "First clears" took a row of
+     its own). [role="tablist"] keeps the link strips (the Terminal bar's phone menu, an
+     operator's class forms) as they are. The tabs keep their width and the bar is hidden:
+     the fade below says there is more. Keep the scrollport inside the section's inline
+     edges and draw focus inside the tab so both the label and focus ring stay in the frame.
+     Tabs.tsx keeps the current tab in view and marks which ends have more (data-more). */
+  .tabs[role="tablist"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .tabs[role="tablist"]::-webkit-scrollbar { display: none; }
+  .tabs[role="tablist"] > .tab { flex: none; }
+  .tabs[role="tablist"] > .tab:focus-visible { outline-offset: -2px; }
+}
+/* The edge cue of a strip that scrolls: the tabs fade out at an end that has more past it
+   (the Stronghold companion's rails do the same, gamemodes.css). Only Tabs.tsx sets
+   data-more, and only while the strip overflows, so a strip that fits is never faded. */
+.tabs[data-more="start"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 28px);
+  mask-image: linear-gradient(to right, transparent, black 28px);
+}
+.tabs[data-more="end"] {
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+.tabs[data-more="start end"] {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
 }
 /* r11 quiet polish: the sliding underline. One bar per <Tabs> strip, absolutely placed
    in the strip (so it takes no room and moves nothing), 1px wide and scaled to the
@@ -687,6 +719,11 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   font: 400 13px/1.3 var(--font-mono);
 }
 .search-input-wrap .search-input::placeholder { color: var(--text-faint); opacity: 1; }
+/* An empty field has no clear button, so the end padding that holds it goes back to the
+   placeholder (the clear only renders with text, which hides the placeholder). And a hint
+   longer than the field ends in an ellipsis instead of stopping mid-word: at 390px, in
+   the 16px phone face, "Search songs, albums or artists…" needed 307px and had 204. */
+.search-input-wrap .search-input:placeholder-shown { padding-right: 10px; text-overflow: ellipsis; }
 .search-input-wrap .search-input:hover { border-color: var(--teal); }
 .search-input-wrap .search-input:focus { border-color: var(--teal); }
 .search-input-icon {
@@ -901,6 +938,9 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
    moves. --dialog-top is the gap above it. One scroll: the header stays and the body scrolls
    in what is left, never the dialog itself as well (it scrolled twice, 2026-10-02). */
 .account-dialog { --dialog-top: max(16px, 6vh); width: min(var(--dialog-w, 560px), calc(100vw - var(--dialog-gutter, 32px))); max-height: calc(100dvh - var(--dialog-top) - 16px); padding: 0; margin: var(--dialog-top) auto auto; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--panel); color: var(--text); box-shadow: 0 20px 70px rgb(0 0 0 / 0.53); }
+/* It takes focus itself on open (ImportDialog), so the first Tab lands on the ×; the box is
+   the dialog, not a control, and draws no ring of its own. */
+.account-dialog:focus { outline: none; }
 .account-dialog::backdrop { background: rgb(0 0 0 / 0.6); backdrop-filter: blur(3px); }
 .account-dialog[open] { display: flex; flex-direction: column; }
 .account-dialog header { flex: none; align-self: stretch; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }

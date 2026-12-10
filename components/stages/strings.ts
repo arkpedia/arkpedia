@@ -314,6 +314,9 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'browse.heading': 'Stages',
   'browse.pick': 'Pick a stage from the list.',
   'browse.failed': 'That stage could not be loaded.',
+  // The stage's file answered 404: the address names no stage, and trying again cannot help.
+  'browse.missing': 'There is no stage at this address.',
+  'browse.retry': 'Try again',
   'browse.loading': 'Loading...',
 
   // A chapter's or event's page: its stages as cards.

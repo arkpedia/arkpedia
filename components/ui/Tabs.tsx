@@ -62,7 +62,37 @@ function underlineOf(strip: HTMLElement): { x: number; y: number; w: number } | 
   const h = parseFloat(box.height) || tab.offsetHeight;
   const left = (t.left + t.right) / 2 - w / 2;
   const bottom = (t.top + t.bottom) / 2 + h / 2;
-  return { x: left - s.left - strip.clientLeft, y: bottom - s.top - strip.clientTop - 2, w };
+  // In the strip's content coordinates: on a phone the strip scrolls sideways, and the bar
+  // is positioned in what scrolls, so where it is scrolled to is added back.
+  return { x: left - s.left - strip.clientLeft + strip.scrollLeft, y: bottom - s.top - strip.clientTop - 2 + strip.scrollTop, w };
+}
+
+/** How far inside the strip's edge the current tab is brought: clear of the edge fade. */
+const REVEAL_ROOM = 28;
+
+/** Marks which ends of a sideways-scrolling strip have more tabs past them (data-more="start
+ *  end"), for the edge fade in arkpedia-theme.css. A strip that fits carries nothing. */
+function markEdges(strip: HTMLElement) {
+  const max = strip.scrollWidth - strip.clientWidth;
+  const more = max > 1 ? [strip.scrollLeft > 1 && 'start', strip.scrollLeft < max - 1 && 'end'].filter(Boolean).join(' ') : '';
+  if (more) { if (strip.getAttribute('data-more') !== more) strip.setAttribute('data-more', more); }
+  else strip.removeAttribute('data-more');
+}
+
+/** Scrolls the strip itself -- never the page -- so the current tab is in view, clear of the
+ *  fade. scrollIntoView is not used: it also scrolls every scrolling ancestor, the page too. */
+function revealCurrent(strip: HTMLElement, smooth: boolean) {
+  if (strip.scrollWidth - strip.clientWidth <= 1) return;
+  const tab = strip.querySelector<HTMLElement>(':scope > [role="tab"][aria-selected="true"]');
+  if (!tab) return;
+  const s = strip.getBoundingClientRect();
+  const t = tab.getBoundingClientRect();
+  const delta = t.left < s.left + REVEAL_ROOM ? t.left - s.left - REVEAL_ROOM
+    : t.right > s.right - REVEAL_ROOM ? t.right - s.right + REVEAL_ROOM : 0;
+  const left = Math.max(0, Math.min(strip.scrollWidth - strip.clientWidth, strip.scrollLeft + delta));
+  if (Math.abs(left - strip.scrollLeft) < 1) return;
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  strip.scrollTo({ left, behavior: smooth && !still ? 'smooth' : 'auto' });
 }
 
 const slug = (value: string | number) => String(value).replace(/[^A-Za-z0-9_-]/g, '_');
@@ -94,6 +124,11 @@ export function tabPanelProps(id: string, value: string | number) {
  * Pick-one VALUES (a sort order, a level, a filter) are not tabs: they stay
  * SegmentedControl. Links between routes take the same .tabs / .tab classes on
  * <a aria-current="page"> instead of this component (TerminalNav, GameLinks).
+ *
+ * On a phone the strip is one row that scrolls sideways (arkpedia-theme.css): a fade at
+ * either end says more tabs are past it, and the current tab is scrolled into the strip
+ * when the strip first shows and whenever the value changes. It wrapped before, which put
+ * /world's sections on three rows and an event's "First clears" on a row of its own.
  *
  * Switching must not shorten the document (the Anti-Page Jump rule): onChange runs in
  * the click or key handler, so a page that holds the reader's place (a reserve taken in
@@ -161,6 +196,9 @@ export default function Tabs<V extends string | number>({
      the window resizing, the strip wrapping -- puts it in place at once: one
      ResizeObserver per strip, watching the strip and each of its tabs. */
   const optionKeys = options.map((o) => `${String(o.value)}:${o.disabled ? 1 : 0}`).join('|');
+  /* Whether the strip has been scrolled to its current tab yet: the first time is instant
+     (nothing on screen to animate from), later value changes glide. */
+  const revealed = useRef(false);
   useClientLayoutEffect(() => {
     const strip = list.current;
     const indicator = bar.current;
@@ -186,19 +224,26 @@ export default function Tabs<V extends string | number>({
       if (first) strip.setAttribute('data-slide', '');
     };
     place(false);
+    const firstReveal = !revealed.current;
+    revealCurrent(strip, !firstReveal);
+    revealed.current = true;
+    markEdges(strip);
+    const scrolled = () => markEdges(strip);
+    strip.addEventListener('scroll', scrolled, { passive: true });
     /* Checked again where a slide ends and once the webfonts are in, and put right at once
        if anything moved under it meanwhile: the bar is never left anywhere but under the
        current tab, whatever the cause. */
     const settle = (event: TransitionEvent) => { if (event.target === indicator) place(true); };
     indicator.addEventListener('transitionend', settle);
     let live = true;
-    document.fonts?.ready.then(() => { if (live) place(true); });
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => place(true));
-    const resized = () => place(true);
+    document.fonts?.ready.then(() => { if (live) { place(true); if (firstReveal) revealCurrent(strip, false); markEdges(strip); } });
+    const relaid = () => { place(true); markEdges(strip); };
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(relaid);
+    const resized = relaid;
     window.addEventListener('resize', resized);
     observer?.observe(strip);
     for (const tab of Array.from(strip.children)) if (tab !== indicator) observer?.observe(tab);
-    return () => { live = false; observer?.disconnect(); window.removeEventListener('resize', resized); indicator.removeEventListener('transitionend', settle); };
+    return () => { live = false; observer?.disconnect(); window.removeEventListener('resize', resized); indicator.removeEventListener('transitionend', settle); strip.removeEventListener('scroll', scrolled); };
   }, [value, optionKeys]);
 
   return (
