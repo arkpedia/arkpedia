@@ -78,6 +78,8 @@ for (const script of [
   ['scripts/build/build-official-skin-text.ts'],
   // Each official language's record text, one file per operator (lib/i18n/officialRecordText.ts).
   ['scripts/build/build-official-record-text.ts'],
+  // Each official language's story text (files, voice lines), one file per operator (lib/i18n/officialOperatorStory.ts).
+  ['scripts/build/build-official-operator-story.ts'],
   // Each official language's stage text, and its stage descriptions per content (lib/i18n/officialStageText.ts).
   ['scripts/build/build-official-stage-text.ts'],
 ]) execFileSync('node', ['node_modules/tsx/dist/cli.mjs', 'scripts/content/export-build.mjs', ...script], { env, stdio: 'inherit' });
@@ -101,7 +103,7 @@ for (const name of fs.readdirSync(release).filter(name => name.startsWith('entri
 }
 function walk(dir) { return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)]); }
 const files = {};
-const publicFiles = walk('public').filter(file => /^public\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text|stage-text)\/.+\.json$/.test(file)
+const publicFiles = walk('public').filter(file => /^public\/(?:stage-detail|enemy-detail|planner-data|stage-guesser|lyrics|record-text|stage-text|operator-story)\/.+\.json$/.test(file)
   || /^public\/(?:stages-index|enemies-index|operator-deploy|operator-search|music-catalogue|medal-catalogue|profile-avatars|site-search|dps-roster|dps-survival|official-names-(?:ja|ko|zh-CN)(?:-records)?|official-stage-text-(?:ja|ko|zh-CN)|official-skin-text-(?:ja|ko|zh-CN))\.json$/.test(file));
 for (const file of publicFiles.sort()) {
   const bytes = fs.readFileSync(file);
