@@ -28,6 +28,11 @@ export function parallelValidationPassed(jobs,runId,{audit=false}={}) {
 export function browserShardsPassed(jobs,runId,total,lane) {
   if (!Array.isArray(jobs) || !id(runId) || ![0,1,4,8].includes(total)) return false;
   const shards=jobs.filter(job => /^browser \(/.test(job?.name??''));
+  if (total === 0) {
+    // Lane-none PRs emit a skipped placeholder matrix job `browser (${{ matrix.index }}/${{ matrix.total }})`.
+    return shards.every(job => job.run_id === runId && job.status === 'completed' && job.conclusion === 'skipped'
+      && job.name === 'browser (${{ matrix.index }}/${{ matrix.total }})');
+  }
   if(shards.length!==total)return false;
   return Array.from({length:total},(_,i)=>i+1).every(index => completedJob(jobs,runId,'browser ('+index+'/'+total+')',
     [lane==='full'?'Desktop and mobile browser regressions':'Selected browser regressions','Record browser shard','Share browser shard evidence']));

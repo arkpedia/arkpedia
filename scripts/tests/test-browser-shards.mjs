@@ -100,6 +100,11 @@ test('a green merge coordinator cannot stand in for missing quality checks or un
   assert.equal(browserShardsPassed(shards(),17,8,'full'),true);
   assert.equal(browserShardsPassed(shards(4),17,4,'full'),true);
   assert.equal(browserShardsPassed(shards().slice(1),17,8,'full'),false);
+  assert.equal(browserShardsPassed([],17,0,'targeted'),true);
+  assert.equal(browserShardsPassed([{id:99,run_id:17,name:'browser (${{ matrix.index }}/${{ matrix.total }})',status:'completed',conclusion:'skipped',steps:[]}],17,0,'targeted'),true);
+  assert.equal(browserShardsPassed([{id:99,run_id:17,name:'browser (${{ matrix.index }}/${{ matrix.total }})',status:'completed',conclusion:'failure',steps:[]}],17,0,'targeted'),false);
+  assert.equal(browserShardsPassed([{id:99,run_id:17,name:'browser (${{ matrix.index }}/${{ matrix.total }})',status:'in_progress',conclusion:null,steps:[]}],17,0,'targeted'),false);
+  assert.equal(browserShardsPassed(shards(1),17,0,'targeted'),false);
   const noExecution=shards();noExecution[0].steps.shift();
   assert.equal(browserShardsPassed(noExecution,17,8,'full'),false);
   const run={id:17,status:'completed',conclusion:'success',path:'.github/workflows/check.yml',event:'push',

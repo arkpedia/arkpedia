@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { checkedWorkersBuild, deployWorkersBuild, githubReader, stageWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
+import { checkedWorkersBuild, deployWorkersBuild, githubReader, stageWorkersBuild, waitForCheckedWorkersBuild, workersBuildSource } from '../deploy/workers-build-release.mjs';
 import { appReviewConfig, uploadAppReview } from '../deploy/app-review-upload.mjs';
 import { REVIEW_COOKIE, reviewKey, signReview, verifyReview } from '../deploy/app-review-session.mjs';
 
@@ -188,4 +188,100 @@ test('GitHub requests never forward credentials through redirects or arbitrary p
   await assert.rejects(() => github('https://elsewhere.example'), /unexpected GitHub resource/);
   const denied = githubReader({ request: async () => new Response('private content', { status: 403 }), token: '' });
   await assert.rejects(() => denied(prefix), e => e.message.includes('HTTP 403') && !e.message.includes('private content'));
+});
+
+test('waitForCheckedWorkersBuild polls while main Check is pending and stages once it passes', async () => {
+  const f = fixture();
+  f.data[`${prefix}/actions/runs/123`].status = 'in_progress';
+  f.data[`${prefix}/actions/runs/123`].conclusion = null;
+  let elapsed = 0;
+  let sleeps = 0;
+  const fakeSleep = async ms => {
+    sleeps++;
+    elapsed += ms;
+    if (sleeps === 2) {
+      f.data[`${prefix}/actions/runs/123`].status = 'completed';
+      f.data[`${prefix}/actions/runs/123`].conclusion = 'success';
+    }
+  };
+  const approved = await waitForCheckedWorkersBuild(source, f.github, { waitMs: 60_000, pollMs: 10_000, sleep: fakeSleep, now: () => elapsed });
+  assert.equal(approved.checkRun, 123);
+  assert.equal(sleeps, 2);
+
+  // stageWorkersBuild also succeeds when Check finishes after initial preflight.
+  const f2 = fixture();
+  f2.data[`${prefix}/actions/runs/123`].status = 'queued';
+  f2.data[`${prefix}/actions/runs/123`].conclusion = null;
+  f2.provider.stage = () => ({ id: 'staged-v1' });
+  let stageSleeps = 0;
+  const staged = await stageWorkersBuild({
+    source,
+    ...f2,
+    review: async () => 'https://review.example',
+    sleep: async () => {
+      stageSleeps++;
+      f2.data[`${prefix}/actions/runs/123`].status = 'completed';
+      f2.data[`${prefix}/actions/runs/123`].conclusion = 'success';
+    },
+    checkWaitMs: 60_000,
+    checkPollMs: 5_000,
+  });
+  assert.equal(stageSleeps, 1);
+  assert.equal(staged.action, 'staged');
+  assert.equal(staged.version, 'staged-v1');
+});
+
+test('waitForCheckedWorkersBuild waits when Check run has not appeared yet and aborts on failure, moved main, or timeout', async () => {
+  // Run appears after 1 poll.
+  const fAppear = fixture();
+  const savedRuns = fAppear.data[runs];
+  fAppear.data[runs] = { workflow_runs: [] };
+  let appearClock = 0;
+  let appearSleeps = 0;
+  const appear = await waitForCheckedWorkersBuild(source, fAppear.github, {
+    waitMs: 30_000,
+    pollMs: 5_000,
+    now: () => appearClock,
+    sleep: async ms => {
+      appearSleeps++;
+      appearClock += ms;
+      fAppear.data[runs] = savedRuns;
+    },
+  });
+  assert.equal(appear.checkRun, 123);
+  assert.equal(appearSleeps, 1);
+
+  // Completed failure: 0 sleeps.
+  const fFail = fixture();
+  fFail.data[`${prefix}/actions/runs/123`].conclusion = 'failure';
+  let failClock = 0;
+  let failSleeps = 0;
+  await assert.rejects(
+    () => waitForCheckedWorkersBuild(source, fFail.github, { waitMs: 30_000, pollMs: 5_000, sleep: async ms => { failSleeps++; failClock += ms; }, now: () => failClock }),
+    /Check is not successful and complete/,
+  );
+  assert.equal(failSleeps, 0);
+
+  // Main moved: 0 sleeps.
+  const fMoved = fixture();
+  fMoved.data[`${prefix}/actions/runs/123`].status = 'in_progress';
+  fMoved.data[`${prefix}/branches/main`].commit.sha = 'c'.repeat(40);
+  let movedClock = 0;
+  let movedSleeps = 0;
+  await assert.rejects(
+    () => waitForCheckedWorkersBuild(source, fMoved.github, { waitMs: 30_000, pollMs: 5_000, sleep: async ms => { movedSleeps++; movedClock += ms; }, now: () => movedClock }),
+    /Check is not successful and complete/,
+  );
+  assert.equal(movedSleeps, 0);
+
+  // Timeout while still running.
+  const fTimeout = fixture();
+  fTimeout.data[`${prefix}/actions/runs/123`].status = 'in_progress';
+  let clock = 0;
+  let timeoutSleeps = 0;
+  await assert.rejects(
+    () => waitForCheckedWorkersBuild(source, fTimeout.github, { waitMs: 12_000, pollMs: 5_000, sleep: async ms => { timeoutSleeps++; clock += ms; }, now: () => clock }),
+    /Check is not successful and complete/,
+  );
+  assert.equal(timeoutSleeps, 3);
 });
