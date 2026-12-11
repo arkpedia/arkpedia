@@ -120,11 +120,11 @@ export default function SponsoredSlot({ placement, className = '' }: { placement
   return (
     <aside ref={ref} className={`sponsored-slot sponsored-slot--${placement} ${className}`.trim()} aria-label={own ? S.ownRegion : S.region(campaign.sponsor)} data-sponsor-campaign={campaign.id}>
       {own ? (
-        <Link key={campaign.id} className="sponsored-slot-art lift" style={box} href={campaign.url!} prefetch={false} aria-label={S.ownLinkLabel(alt.text)}>
+        <Link key={campaign.id} className="sponsored-slot-art" style={box} href={campaign.url!} prefetch={false} aria-label={S.ownLinkLabel(alt.text)}>
           {art}
         </Link>
       ) : campaign.url ? (
-        <a key={campaign.id} className="sponsored-slot-art lift" style={box} href={campaign.url} target="_blank" rel="sponsored noopener noreferrer" aria-label={S.linkLabel(campaign.sponsor, alt.text)}>
+        <a key={campaign.id} className="sponsored-slot-art" style={box} href={campaign.url} target="_blank" rel="sponsored noopener noreferrer" aria-label={S.linkLabel(campaign.sponsor, alt.text)}>
           {art}{tag}
         </a>
       ) : (

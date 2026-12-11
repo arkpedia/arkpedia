@@ -11,8 +11,11 @@
   width: 100%;
   overflow: hidden;
   background: var(--well);
+  /* The well stops inside the clear border, else it draws the frame itself (light theme). */
+  background-clip: padding-box;
   /* A picture card like any other (owner, 2026-12-11): no frame at rest; a linked one takes
-     the teal edge and the shared lift (.lift, styles/core/motion.css) on hover and focus. */
+     the teal edge and the shared lift (styles/core/motion.css) on hover and focus. Not the
+     .lift hook: specs hover every .lift on a page, and the header copy is hidden at some widths. */
   border: 1px solid transparent;
   border-radius: var(--radius-frame);
 }
