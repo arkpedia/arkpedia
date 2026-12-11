@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pendingSpecialBanner } from './pending-banner';
 
 for (const [event, banner, title] of [
   ['[Side Story ‐ Crossover] Sur le lac lune vivante', '[Crossover · Persona 3 Reload] Some Evening of White and Mystic Blue', 'Some Evening of White and Mystic Blue'],
@@ -48,9 +49,11 @@ test('datamined current pools and Orienteering forecasts keep distinct labels', 
   await expect(page.locator('.gacha-main-col')).toContainText('Datamined Global · 2026/10/23–2026/11/06');
   await expect(page.locator('.gacha-main-col')).toContainText('Ines');
   await expect(page.locator('.gacha-main-col')).toContainText('Zuo Le');
-  // A pending Orienteering in the pinned data (tests/browser/data-pin.json): its Global date is
-  // never labelled datamined, and its lineup awaits confirmation.
-  await page.goto("/gacha-simulator?banner=" + encodeURIComponent('Orienteering #8'));
+  // A pending special banner in the pinned data (pending-banner.ts): its Global date is never
+  // labelled datamined, and its lineup awaits confirmation.
+  const pending = await pendingSpecialBanner(page);
+  test.skip(!pending, 'no special banner in the pinned data awaits its Global lineup');
+  await page.goto("/gacha-simulator?banner=" + encodeURIComponent(pending!));
   await expect(page.getByText('Awaiting Global lineup confirmation.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pull one operator', exact: true })).toBeDisabled();
   await expect(page.locator('.gacha-main-col')).not.toContainText('Datamined');

@@ -221,8 +221,19 @@ async function hoverStill(target: Locator) {
 async function pictureHover(page: Page, cards: Awaited<ReturnType<typeof pictureCards>>, p: string) {
   const teal = await tokenColour(page, '--teal');
   const kinds = [...new Map(cards.filter((card) => !card.on).map((card) => [card.name, card])).values()];
-  for (const card of kinds) {
-    const target = page.locator(`[data-picture-card="${card.id}"]`);
+  for (const tagged of kinds) {
+    let card = tagged;
+    let target = page.locator(`[data-picture-card="${card.id}"]`);
+    // A card the page has since replaced is found again by its kind: the header's sponsored
+    // banner takes turns (SponsoredSlot useTurn), and each turn puts in a new element without
+    // the tag, so the hover waited for it until the test ran out (/pull-planner, 2026-12-11).
+    // Under the pointer it waits, so once found it stays.
+    if (!(await target.count())) {
+      const again = (await pictureCards(page)).find((c) => c.name === card.name && !c.on);
+      if (!again) continue;
+      card = again;
+      target = page.locator(`[data-picture-card="${card.id}"]`);
+    }
     if (!card.edged) {
       await page.keyboard.press('Shift');
       await target.focus();

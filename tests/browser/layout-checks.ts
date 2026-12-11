@@ -165,8 +165,13 @@ export async function pictureCards(page: Page): Promise<PictureCard[]> {
     const name = (el: Element) => el.tagName.toLowerCase() + [...el.classList].map((c) => `.${c}`).join('');
     const art = (value: string) => value.includes('url(');
     const cards: PictureCard[] = [];
+    // With a modal dialog open (the Pull Planner's Skin wishlist), the page behind it is inert:
+    // a reader cannot point at it, and the census hovered the header's banner under the
+    // dialog's own header until the test ran out. Only the dialog's cards are the state's.
+    const modal = Array.from(document.querySelectorAll('dialog[open]')).find((d) => d.matches(':modal'));
     for (const el of Array.from(document.querySelectorAll('a[href], button, [role="button"]'))) {
       if (!shown(el)) continue;
+      if ((modal && !modal.contains(el)) || el.closest('[inert]')) continue;
       const box = el.getBoundingClientRect();
       if (box.width < 40 || box.height < 40) continue;
       let picture: { node: Element; area: number } | null = null;

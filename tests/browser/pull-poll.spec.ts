@@ -30,6 +30,11 @@ async function dismissSubmissionSuccess(page:Page){
 const firstBanner=(page:Page)=>page.getByRole('article').first();
 const expand=async(page:Page)=>{const banner=firstBanner(page),button=banner.getByRole('button',{name:/^Potentials for/});if(await button.getAttribute('aria-expanded')==='false')await button.click();return banner;};
 const potential=(page:Page,n:number)=>firstBanner(page).getByRole('group',{name:/^Potential for/}).first().getByRole('button',{name:new RegExp(`^Potential ${n} for`)});
+/* The two tests that name a banner (Deterministic Chaos, Aphrissa, Pedro, Wulfenite) read the
+   poll at an instant when it is upcoming: the poll lists the banners still to come by the
+   reader's clock, and on the real one it ends on 2027-01-07, after which those tests found no
+   such banner. Its record stays in the data, so the instant holds through later data pins. */
+const DETERMINISTIC_CHAOS_UPCOMING = new Date('2026-12-15T12:00:00Z');
 test('share image retains decoded artwork and remains downloadable when another image never settles',async({page})=>{
   test.setTimeout(45000);
   await setup(page,'dark');
@@ -96,6 +101,7 @@ for(const theme of ['dark','light'])test(`higher potentials round-trip through t
       operatorBuilds:{Aphrissa:{elite:0,level:1,skillLevel:1,masteries:{},potential:1}},
     }));
   });
+  await page.clock.install({time:DETERMINISTIC_CHAOS_UPCOMING});
   await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});
   const banner=page.getByRole('article',{name:'Deterministic Chaos',exact:true});
   await banner.getByRole('button',{name:/^Potentials for/}).click();
@@ -110,6 +116,7 @@ for(const theme of ['dark','light'])test(`higher potentials round-trip through t
   const planner=await page.context().newPage();
   try{
     await setup(planner,theme);
+    await planner.clock.install({time:DETERMINISTIC_CHAOS_UPCOMING});
     await planner.goto('/pull-planner',{waitUntil:'domcontentloaded'});
     await planner.getByRole('button',{name:/^Edit .*Deterministic Chaos/}).click();
     const copies=planner.getByRole('combobox',{name:'Copies wanted of Aphrissa',exact:true});
@@ -195,6 +202,7 @@ for(const theme of ['dark','light'])test(`results default to simple banners with
 for(const theme of ['dark','light'])test(`ownership, new operators, and potential distribution (${theme})`,async({page},info)=>{
   const state=await setup(page,theme);
   await page.addInitScript(()=>{const operatorBuilds={Aphrissa:{elite:0,level:1,skillLevel:1,masteries:{},potential:5}};localStorage.setItem('plannerRoster',JSON.stringify(operatorBuilds));localStorage.setItem('arkpediaAccount',JSON.stringify({version:1,server:'en',importedAt:new Date().toISOString(),doctor:'Poll tester',operators:['Aphrissa'],skins:[],cleared:[],operatorBuilds}));});
+  await page.clock.install({time:DETERMINISTIC_CHAOS_UPCOMING});
   await page.goto('/polls/pull-or-skip',{waitUntil:'domcontentloaded'});await expect(page.getByRole('article',{name:/Kernel|Standard Pool|Joint Operation|Locating|Orienteering/})).toHaveCount(0);
   const banner=page.getByRole('article',{name:'Deterministic Chaos',exact:true});await expect(banner.getByText('Owned',{exact:true})).toBeVisible();await expect(banner.locator('.poll-potential[data-want=owned]')).toHaveText('P5');
   await banner.getByRole('button',{name:/^Potentials for/}).click();
