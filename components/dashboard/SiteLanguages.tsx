@@ -99,7 +99,9 @@ const TEXT = {
   missingNote: 'Readers see the English.',
   terms: 'Game terms',
   termsHelp: 'Translations that name a game term with another word than the game’s own. A note, not an error: a sentence may leave the word out.',
-  termNote: (en: string, forms: readonly string[]) => `“${en}” is ${forms.map(form => `“${form}”`).join(' or ')} in the game.`,
+  termNote: (en: string, forms: readonly string[]) => (forms.length === 1 && forms[0] === en
+    ? `Keep “${en}” in English, as the game writes it.`
+    : `“${en}” is ${forms.map(form => `“${form}”`).join(' or ')} in the game.`),
   noRows: 'No text matches.',
   rowsShown: (shown: number, total: number) => `${shown} of ${total} shown`,
   save: 'Save translations',
