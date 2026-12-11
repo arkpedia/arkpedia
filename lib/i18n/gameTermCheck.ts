@@ -32,7 +32,7 @@ export const ENGLISH_CLIENT_WORDS: Readonly<Record<string, GameTerm>> = {
   'class.caster': named('Caster'), 'class.medic': named('Medic'), 'class.supporter': named('Supporter', '(?<![\\p{L}\\p{N}])(?<!Cookie )Supporters?(?![\\p{L}\\p{N}])'),
   'class.specialist': named('Specialist'),
   'room.control-center': named('Control Center'), 'room.dormitory': named('Dormitory', '(?<![\\p{L}\\p{N}])Dormitor(?:y|ies)(?![\\p{L}\\p{N}])'),
-  'room.reception-room': named('Reception Room'), 'room.workshop': named('Workshop'), 'room.office': named('Office'), 'room.training-room': named('Training Room'),
+  'room.reception-room': named('Reception Room'), 'room.workshop': named('Workshop'), 'room.office': named('Office', '(?<![\\p{L}\\p{N}])(?<!Recruitment )Offices?(?![\\p{L}\\p{N}])'), 'room.training-room': named('Training Room'),
   'room.trading-post': named('Trading Post'), 'room.factory': named('Factory', '(?<![\\p{L}\\p{N}])Factor(?:y|ies)(?![\\p{L}\\p{N}])'), 'room.power-plant': named('Power Plant'),
   mastery: named('Mastery', '(?<![\\p{L}\\p{N}])Master(?:y|ies)(?![\\p{L}\\p{N}])'),
 };

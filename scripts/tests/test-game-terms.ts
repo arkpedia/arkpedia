@@ -65,6 +65,7 @@ test('a language read with the English client keeps the game\'s English words', 
   assert.deepEqual(termProblems('Two Guards and a Factory', 'Deux gardes et une usine', 'fr', GLOSSARY, 'site', {}).map(term => term.id), ['class.guard', 'room.factory']);
   assert.deepEqual(termProblems('Two Guards and 4 Factories', 'Deux Guards et 4 Factories', 'fr', GLOSSARY, 'site', {}), []);
   assert.deepEqual(termProblems('Stay on guard', 'Reste sur tes gardes', 'fr', GLOSSARY, 'site', {}), []);
+  assert.deepEqual(termProblems('Recruitment Office', 'Oficina de reclutamiento', 'es', GLOSSARY, 'site', {}), [], 'the Recruitment Office is no base Office');
   assert.deepEqual(termProblems('Thanks, Cookie Supporter', 'Merci, soutien Cookie', 'fr', GLOSSARY, 'site', {}), [], 'a Patreon tier is no Supporter');
   // A person's decided word still wins over the English.
   assert.deepEqual(termProblems('Deals Arts damage', 'Verursacht Arts-Schaden', 'de', GLOSSARY, 'game', { 'arts-damage': 'Arts-Schaden' }), []);
