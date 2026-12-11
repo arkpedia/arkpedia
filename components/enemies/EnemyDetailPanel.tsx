@@ -20,7 +20,7 @@ import {
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { enemyRankWord, enemyWord } from '@/components/enemies/enemyWords';
+import { enemyRankWord, enemyStatusWord, enemyWord } from '@/components/enemies/enemyWords';
 import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialEnemyRaces, useOfficialEnemyText } from '@/lib/i18n/useOfficialEnemyText';
 
@@ -714,7 +714,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
                 const immune = level.immunities.includes(st) || moot;
                 const row = <div className={`enemy-resist${immune ? ' immune' : ' vulnerable'}`}>
                     <span className="enemy-resist-mark" aria-hidden="true">{immune ? '\u2715' : '\u2713'}</span>
-                    <span className="enemy-resist-name">{st}</span>
+                    <span className="enemy-resist-name">{enemyStatusWord(t, st)}</span>
                     <span className="enemy-resist-verdict">
                       {t(moot ? 'detail.noEffect' : immune ? 'detail.immune' : 'detail.vulnerable')}
                     </span>

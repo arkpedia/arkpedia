@@ -22,6 +22,7 @@ import { OPERATOR_TEXT } from './strings';
 import { useAppearanceName } from './useAppearanceName';
 import { moduleEffectKind, useOperatorRecordText } from '@/lib/i18n/useOperatorRecordText';
 import type { ModuleEffectKind } from '@/lib/i18n/officialRecordText';
+import { useFacilityWord } from '@/components/base/facilityStrings';
 
 export type OperatorPreviewItem = Pick<PulledItem, 'name' | 'icon'> & { rarity: number; build?: Owned; rosterContext?: boolean; support?: SupportUnit; initialSkill?: number };
 
@@ -52,6 +53,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
   const [selectedStage, setSelectedStage] = useState(0);
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(OPERATOR_TEXT);
+  const facilityWord = useFacilityWord();
   // The record's text in the reader's language where the game's own client prints it; English otherwise.
   const recordText = useOperatorRecordText(details?.id);
   const appearanceName = useAppearanceName();
@@ -223,7 +225,7 @@ export function OperatorPreview({ item, onClose }: { item: OperatorPreviewItem; 
                   {baseSkill.icon && <ContentImg src={baseSkill.icon} alt="" width={36} height={36} />}
                   <div>
                     <strong>{recordText.baseSkill(baseSkill.buffId, baseSkill).name}</strong>
-                    {(baseSkill.facility || baseSkill.unlock) && <div className="gacha-preview-meta">{[baseSkill.facility, baseSkill.unlock].filter(Boolean).join(' · ')}</div>}
+                    {(baseSkill.facility || baseSkill.unlock) && <div className="gacha-preview-meta">{[facilityWord(baseSkill.facility), baseSkill.unlock].filter(Boolean).join(' · ')}</div>}
                     {recordText.baseSkill(baseSkill.buffId, baseSkill).description === baseSkill.description ? <p><BaseSkillText text={baseSkill.description} keywords={baseSkill.keywords} /></p>
                       : <p lang={recordText.lang ?? undefined}><CombatText text={recordText.baseSkill(baseSkill.buffId, baseSkill).description} /></p>}
                   </div>

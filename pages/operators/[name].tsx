@@ -91,6 +91,9 @@ import OperatorArtworkCaption from '@/components/operators/OperatorArtworkCaptio
 import { getOperatorArtworkCredits, ArtworkCredit } from '@/lib/operators/operatorArtworkCredits';
 import OperatorStatModifiers from '@/components/operators/OperatorStatModifiers';
 import OperatorFilesPanel from '@/components/operators/OperatorFilesPanel';
+import { useClassWord } from '@/components/operators/classStrings';
+import { useRecordLineWords, type RecordLineNames } from '@/components/operators/recordLineWords';
+import { useFacilityWord } from '@/components/base/facilityStrings';
 import OperatorVoiceLines from '@/components/operators/OperatorVoiceLines';
 import StyledSelect from '@/components/ui/StyledSelect';
 import pageStyles from '@/components/operators/OperatorPage.module.css';
@@ -497,6 +500,21 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const story = useOperatorStory(operator.internalName);
   const profile = operator.review?.official ? story.profile(operator.review.official) : null;
   const text = useSiteText(OPERATOR_TEXT);
+  const classWord = useClassWord();
+  const facilityWord = useFacilityWord();
+  // Promotion and file-unlock lines name the operator, its skills and talents in the reader's language.
+  const recordLineNames = useMemo<RecordLineNames>(() => ({
+    operator: english => official.operatorName(english),
+    skill: (english) => {
+      const index = getSkillList(operator).findIndex(skill => skill.name === english);
+      return index >= 0 ? recordText.skillName(index, english) : english;
+    },
+    talent: (english) => {
+      const index = (operator.talents ?? []).findIndex(talent => talent.name === english);
+      return index >= 0 ? recordText.talentName(index, english) : english;
+    },
+  }), [official, operator, recordText]);
+  const recordLines = useRecordLineWords(recordLineNames);
   const ownName = official.operator(operator.name);
   const ownBranch = official.branch(operator.branch);
   const positionWord = (position: string) => position === 'Melee' || position === 'Ranged' ? text(`position.${position}`) : position;
@@ -1027,7 +1045,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   <div className="op-sticky-meta">
                     {operator.rarity ? <Rarity n={rarityLevel(operator.rarity)} format="stars" /> : null}
                     {getClassIconPath(operator.class) && (
-                      <span className={pageStyles.classLabel}><OperatorGameIcon src={getClassIconPath(operator.class)!} label={operator.class || text('page.class')} size={20} /><span>{operator.class}</span></span>
+                      <span className={pageStyles.classLabel}><OperatorGameIcon src={getClassIconPath(operator.class)!} label={classWord(operator.class) || text('page.class')} size={20} /><span>{classWord(operator.class)}</span></span>
                     )}
                     {getBranchIconPath(operator.branch) && (
                       <OperatorRelationPopover label={ownBranch ?? (operator.branch || text('page.branch'))} title={text('page.branchOthers', { branch: ownBranch ?? operator.branch ?? '' })} operators={branchRelatedOperators} section={activeSection}>
@@ -1366,8 +1384,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                 {operator.promotion.map((tier, index) => (
                   <div key={index} className={pageStyles.promotionTier}>
                     <h3><OperatorGameIcon essential={tier.tier} label={tier.tier} size={36} /></h3>
-                    {tier.prerequisite && <p><OperatorStatModifiers text={tier.prerequisite} /></p>}
-                    {tier.upgrades.length > 0 && <ul>{tier.upgrades.map((upgrade, index) => <li key={index}>{upgrade}</li>)}</ul>}
+                    {tier.prerequisite && <p><OperatorStatModifiers text={recordLines.prerequisite(tier.prerequisite)} /></p>}
+                    {tier.upgrades.length > 0 && <ul>{tier.upgrades.map((upgrade, index) => <li key={index}>{recordLines.upgrade(upgrade)}</li>)}</ul>}
                     <CostRow cost={tier.cost} order={materialOrder} promotion />
                   </div>
                 ))}
@@ -1411,7 +1429,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                           <div>
                             <b>{shown.name}</b>
                             <p className="hint op-base-skill-meta">
-                              {bs.facility}
+                              {facilityWord(bs.facility)}
                               {bs.eliteLevel && (
 <OperatorGameIcon essential={bs.eliteLevel} label={bs.eliteLevel} size={24} />
                               )}
@@ -1621,7 +1639,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
 
             {operator.files?.length ? (
               <div id="operator-files" data-operator-section="files" tabIndex={-1} className={`op-section ${pageStyles.section}`}>
-                <OperatorFilesPanel key={`files-${operator.name}`} files={operator.files} story={story} />
+                <OperatorFilesPanel key={`files-${operator.name}`} files={operator.files} story={story} unlock={recordLines.unlock} />
               </div>
             ) : null}
 

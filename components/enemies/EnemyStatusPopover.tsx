@@ -6,6 +6,7 @@ import type { EnemyStatusOperatorGroup } from '@/lib/enemies/statusOperators';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { enemyStatusWord } from './enemyWords';
 
 export default function EnemyStatusPopover({
   status,
@@ -36,12 +37,12 @@ export default function EnemyStatusPopover({
     {open && createPortal(<div
       ref={menuRef}
       role="dialog"
-      aria-label={t('status.label', { status })}
+      aria-label={t('status.label', { status: enemyStatusWord(t, status) })}
       className="enemy-status-menu"
       style={menuStyle}
     >
       <div className="enemy-status-menu-head">
-        <div><strong>{status}</strong><span>{t(immune ? 'status.immune' : 'status.applicable')}</span></div>
+        <div><strong>{enemyStatusWord(t, status)}</strong><span>{t(immune ? 'status.immune' : 'status.applicable')}</span></div>
       </div>
       <div className="enemy-status-operator-list">
         {group.operators.map(operator => <Link

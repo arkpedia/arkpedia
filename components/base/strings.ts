@@ -1,4 +1,5 @@
-import { defineText } from '@/lib/i18n/siteText';
+import { defineText, joinText } from '@/lib/i18n/siteText';
+import { BASE_FACILITY_TEXT } from './facilityStrings';
 
 /**
  * The Base page's own text (feature `base`): the base map and its rooms, staffing, layout setup,
@@ -11,18 +12,7 @@ import { defineText } from '@/lib/i18n/siteText';
  * (lib/base/strings.ts). Numbers arrive already written: {percent} is a figure such as 12.5,
  * without its sign or %; {hours} is a figure of hours without its h.
  */
-export const BASE_TEXT = defineText('base', 'Base', {
-  // Facilities by kind. A numbered one is "Factory 2", "Dormitory 3".
-  'facility.controlCenter': 'Control Center',
-  'facility.dormitory': 'Dormitory',
-  'facility.receptionRoom': 'Reception Room',
-  'facility.workshop': 'Workshop',
-  'facility.office': 'Office',
-  'facility.trainingRoom': 'Training Room',
-  'facility.tradingPost': 'Trading Post',
-  'facility.factory': 'Factory',
-  'facility.powerPlant': 'Power Plant',
-  'facility.numbered': '{facility} {n}',
+export const BASE_TEXT = joinText(BASE_FACILITY_TEXT, defineText('base', 'Base', {
 
   // The zoomable map around the base (BaseMap).
   'map.label': 'Base floor plan',
@@ -500,4 +490,4 @@ export const BASE_TEXT = defineText('base', 'Base', {
   'summary.limitsText': 'Rotation uses the optimizer’s repeating simulation, including morale thresholds, storage and gold-funded LMD. Ramping skills are approximate. Excludes drones, crafting and training.',
   'reset.base': 'Reset base',
   'reset.setup': 'Start over (choose new formation)',
-});
+}));

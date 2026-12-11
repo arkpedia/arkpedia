@@ -122,6 +122,16 @@ export const ENEMIES_TEXT = defineText('enemies', 'Enemies', {
   'record.loading': 'Loading...',
 
   // A status's operators.
+  // The nine statuses an enemy is or is not immune to (lib/enemies/statusOperators.ts).
+  'statusName.Stun': 'Stun',
+  'statusName.Silence': 'Silence',
+  'statusName.Sleep': 'Sleep',
+  'statusName.Frozen': 'Frozen',
+  'statusName.Levitate': 'Levitate',
+  'statusName.Fear': 'Fear',
+  'statusName.Lure': 'Lure',
+  'statusName.Disarm': 'Disarm',
+  'statusName.Paralysis': 'Paralysis',
   'status.label': 'Operators who apply {status}',
   'status.immune': 'Immune here',
   'status.applicable': 'Can be applied',

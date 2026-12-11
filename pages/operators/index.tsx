@@ -48,6 +48,7 @@ import {
   rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type BirthdayWords, type RosterOperator, type RosterSort,
 } from '@/lib/operators/rosterSort';
 import type { CommunityRosterRankings } from '@/lib/community/rankings';
+import { useClassWord } from '@/components/operators/classStrings';
 
 interface Props {
   operators: RosterOperator[];
@@ -178,6 +179,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // filters and links keep the English name.
   const official = useOfficialRecordNames();
   const text = useSiteText(OPERATOR_TEXT);
+  const classWord = useClassWord();
   const limitedNoteText = useLimitedNoteText();
   const locale = useSiteLocale();
   const birthdayWords: BirthdayWords = {
@@ -388,7 +390,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   const hold = useSwitchHold('operators');
   const activeFilters: ActiveFilter[] = [
     ...rarityValues.map(value => ({ key: `rarity:${value}`, label: `${value}★`, remove: () => setRarityFilter(toggleFilter(rarityFilter, value)) })),
-    ...classValues.map(value => ({ key: `class:${value}`, label: value, remove: () => setClassFilter(toggleFilter(classFilter, value)) })),
+    ...classValues.map(value => ({ key: `class:${value}`, label: classWord(value), remove: () => setClassFilter(toggleFilter(classFilter, value)) })),
     ...branchValues.map(value => ({ key: `branch:${value}`, label: value, remove: () => setBranchFilter(toggleFilter(branchFilter, value)) })),
     ...factionValues.map(value => ({ key: `faction:${value}`, label: official.factionName(value), remove: () => setFactionFilter(toggleFilter(factionFilter, value)) })),
     ...(genderFilter !== 'all' ? [{ key: 'gender', label: genderFilter, remove: () => setGender('all') }] : []),
@@ -525,11 +527,11 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                     type="button"
                     key={c}
                     className="filter-chip roster-icon-chip"
-                    aria-label={c}
+                    aria-label={classWord(c)}
                     aria-pressed={classValues.includes(c)}
                     onClick={() => setClassFilter(toggleFilter(classFilter, c))}
                   >
-                    {iconPath && <OperatorGameIcon src={iconPath} label={c} size={24} />}
+                    {iconPath && <OperatorGameIcon src={iconPath} label={classWord(c)} size={24} />}
                   </button>
                 );
               })}
