@@ -1,4 +1,4 @@
 {
   "about": "The arkpedia-data commit the browser specs run against (npm run data:pull -- --pinned). Unit tests, the typecheck and every deployed build read the live release instead. Move it on purpose, in a pull request that updates whichever specs the newer records change; a nightly release can then never turn an unrelated pull request's Check red.",
-  "revision": "56c3b766cb79cad0861fcc6051f35fdbf8150255"
+  "revision": "cf79b7e18cfdf88c90009502fa47b450051ce87a"
 }
