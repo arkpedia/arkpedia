@@ -12,7 +12,7 @@ import { addLanguage, currentMessages, languagesMissing, readAllTranslations, re
 import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '../../lib/i18n/languages';
 import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
 import { formatMessage, messagePlaceholders, sourceHash } from '../../lib/i18n/siteText';
-import { draftProblem, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
+import { draftProblem, missingNumbers, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
 import { readSiteText, SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
 import { offlineEditorialId, recordEditorialKey } from '../../lib/i18n/recordEditorialText';
@@ -395,4 +395,12 @@ test('only published Admin offline events offer source-matched title overrides',
     assert.equal(offered.english, event.name);
     assert.equal(offered.hash, sourceHash(event.name));
   } finally { sqlite.close(); }
+});
+
+test('a draft keeps the English\'s numbers, and a scale word may become the language\'s own unit', () => {
+  const english = 'Exclude a joke enemy with 100 million HP.';
+  for (const kept of ['HP1億のネタ敵を除外', 'HP 1억의 적 제외', '排除HP1亿的敌人', 'Exclure un ennemi à 100 millions de PV']) assert.deepEqual(missingNumbers(english, kept), [], kept);
+  assert.deepEqual(missingNumbers(english, 'HP2億の敵'), ['100'], 'the value must match');
+  assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で3000龍門幣'), []);
+  assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で龍門幣'), ['3000']);
 });
