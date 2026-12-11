@@ -104,7 +104,10 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
           <div className={styles.archiveArt} role="group" aria-label={text('index.powerTop')}><LeaderFigures leaders={previousLeaders}/></div>
         </Link> : <div className={`panel ${styles.archive}`}><h3 className="entity-title">{text('name.power-scale')}</h3><span className="hint">{text('index.closedHidden')}</span></div>)}
       </section>}
-      <MakerSampleCards samples={makerSamples}/>
+      {/* The polls arrive from /api/polls/settings after the page is drawn and land above this
+          block, so until they do it keeps its place but stays unseen: shown at once it would
+          be drawn near the top and then pushed a screen down (a 0.31 layout shift at 1440). */}
+      <div className={styles.afterPolls} data-waiting={!polls && !settingsError ? '' : undefined}><MakerSampleCards samples={makerSamples}/></div>
     </main>
   </>;
 }

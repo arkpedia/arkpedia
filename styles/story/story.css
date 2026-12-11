@@ -15,6 +15,10 @@
 .story-map-viewport.is-dragging { cursor: grabbing; user-select: none; }
 .story-map-sizer { position: relative; overflow: hidden; }
 .story-map-board { position: absolute; left: 0; top: 0; font-family: var(--font-body); line-height: 1.25; }
+/* Until StoryMapView has measured its viewport the board is drawn at a guessed scale; it stays
+   unseen in the viewport's reserved box so it is not drawn there and then re-fitted (a 0.25
+   layout shift at 1440). Without scripts it never measures, so it shows as drawn. */
+@media (scripting: enabled) { .story-map-board[data-unmeasured] { visibility: hidden; } }
 /* Decoration only: a frame or connector drawn after a picture must not take its clicks. */
 .story-map-shape { position: absolute; overflow: visible; pointer-events: none; }
 /* An arrow's head (lineDrawing): Canva's triangle, filled and outlined in the line's colour at its
