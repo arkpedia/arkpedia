@@ -267,7 +267,7 @@
   justify-content: space-between;
   gap: 4px 8px;
   min-height: var(--control-h);
-  margin-bottom: 8px;
+  margin-bottom: var(--heading-gap);
 }
 .skin-shelf-head h2 { margin: 0; }
 .skin-shelf-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -295,13 +295,14 @@
   background: var(--well);
 }
 .skin-shelf-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.skin-shelf-model, .skin-shelf-name, .skin-shelf-price { padding-inline: 4px; }
 .skin-shelf-model {
   font: 400 10px/1.35 var(--font-mono);
   color: var(--text-dim);
   padding-top: 4px;
 }
 .skin-shelf-name { color: var(--text-bright); font-size: 12px; font-weight: 600; }
+/* A picture card's text keeps --card-inset from the flush art (shared.css), as on /skins. */
+.skin-shelf-model, .skin-shelf-name, .skin-shelf-price { padding-inline: var(--card-inset); }
 .skin-shelf-price { color: var(--amber); font: 500 11px var(--font-mono); }
 
 @media (max-width: 480px) {

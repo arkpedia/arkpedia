@@ -59,7 +59,7 @@ export function useSponsorCampaign(placement: SponsorSlot): SponsorCampaign | nu
  * on the slot and while the tab is hidden, and never turns for a reader who asked for reduced
  * motion. Preload the next campaign near its turn while the slot is in view.
  */
-function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCampaign[], placement: SponsorSlot): SponsorCampaign | null {
+function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCampaign[], placement: SponsorSlot): { shown: SponsorCampaign | null; turned: boolean } {
   const [turn, setTurn] = useState(0);
   const contentUrl = useContentUrl();
   const table = useContext(ContentTablesContext)['sponsor-campaigns'] as SponsorCampaignTable | undefined;
@@ -86,7 +86,9 @@ function useTurn(ref: React.RefObject<HTMLElement | null>, campaigns: SponsorCam
     }, seconds * 1000);
     return ()=>{observer.disconnect();view.clearTimeout(preload);view.clearInterval(timer);};
   }, [ref, count, current?.id, seconds, nextUrl, turn]);
-  return current ?? null;
+  // `turned` once a campaign has replaced another: only then does the new artwork fade in
+  // (motion.css). The first is the page's own picture, which may be in before hydration.
+  return { shown: current ?? null, turned: turn > 0 };
 }
 
 /** One image and link. The page header reserves a fixed desktop slot. Other placements
@@ -99,7 +101,7 @@ export default function SponsoredSlot({ placement, className = '' }: { placement
   const [failed, setFailed] = useState<string | null>(null);
   const ref = useRef<HTMLElement>(null);
   const first = all[0] ?? null;
-  const shown = useTurn(ref, turning ? all : all.slice(0, 1), placement);
+  const { shown, turned } = useTurn(ref, turning ? all : all.slice(0, 1), placement);
   const campaign = shown ?? first;
   const copy = useRecordEditorialText('record-sponsors');
   if (!campaign || !first) return null;
@@ -118,7 +120,7 @@ export default function SponsoredSlot({ placement, className = '' }: { placement
   // Arkpedia's own banner is not an advertisement: no "Ad" tag, and it opens in this tab.
   const tag = own ? null : <span className="sponsored-slot-tag">{S.tag}</span>;
   return (
-    <aside ref={ref} className={`sponsored-slot sponsored-slot--${placement} ${className}`.trim()} aria-label={own ? S.ownRegion : S.region(campaign.sponsor)} data-sponsor-campaign={campaign.id}>
+    <aside ref={ref} className={`sponsored-slot sponsored-slot--${placement} ${className}`.trim()} aria-label={own ? S.ownRegion : S.region(campaign.sponsor)} data-sponsor-campaign={campaign.id} data-turned={turned ? '' : undefined}>
       {own ? (
         <Link key={campaign.id} className="sponsored-slot-art" style={box} href={campaign.url!} prefetch={false} aria-label={S.ownLinkLabel(alt.text)}>
           {art}

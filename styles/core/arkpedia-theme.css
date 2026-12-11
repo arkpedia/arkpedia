@@ -614,9 +614,11 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
 }
 
 /* A short row at the foot of catalogue art. The fade keeps the artwork and text
-   visually connected while holding a legible, theme-matched ground behind the text. */
+   visually connected while holding a legible, theme-matched ground behind the text.
+   The ground is solid: at 94% the art showing through took the light theme's amber
+   ("Now Available" on /skins) to 4.34:1 over white art. */
 .art-meta-strip {
-  background: color-mix(in srgb, var(--panel-2) 94%, transparent);
+  background: var(--panel-2);
   color: var(--text);
 }
 .art-meta-strip::before {
@@ -625,7 +627,7 @@ a.ghost.panel:focus-visible { border-color: var(--teal); }
   inset: auto 0 100%;
   height: 20px;
   pointer-events: none;
-  background: linear-gradient(transparent, color-mix(in srgb, var(--panel-2) 94%, transparent));
+  background: linear-gradient(transparent, var(--panel-2));
 }
 .art-meta-accent { color: var(--scrim-amber); font-weight: 700; }
 .art-meta-ink {

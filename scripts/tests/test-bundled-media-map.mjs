@@ -127,4 +127,9 @@ test('the real build loader scopes an independent entrance revision but never dr
   // model entries to squeeze under the budget must be refused instead.
   await writeFile(join(root,'data/dynamic-art.json'),JSON.stringify({...dynamic,other:dynamic.url.replace(current,old)}));
   assert.throws(run,/Command failed/);
+  // A build without a content release skips the maps unless it asks for them, as the browser specs' build does.
+  await writeFile(join(root,'data/dynamic-art.json'),JSON.stringify(dynamic));
+  const disabled=async extra=>{execFileSync(process.execPath,['--import',pathToFileURL(mock).href,fileURLToPath(new URL('../build/load-media-delivery.mjs',import.meta.url))],{cwd:root,env:{...process.env,ARKPEDIA_CONTENT_DISABLED:'1',ARKPEDIA_PINNED_MEDIA:'',...extra},encoding:'utf8',stdio:'pipe'});return JSON.parse(await readFile(join(root,'.cache/native-media-delivery.json'),'utf8'));};
+  assert.deepEqual(await disabled({}),{});
+  assert.ok(Object.hasOwn((await disabled({ARKPEDIA_PINNED_MEDIA:'1'}))[repo][current].overrides,'models/char_0/abcdef123456'));
 });

@@ -62,6 +62,21 @@
       "parent": "article.banner.poll-banner-surface",
       "child": "div.bannerActions",
       "why": "a picture card: the joined verdict controls keeps --card-inset from the flush banner artwork in the supplied Pull or Skip mockup (/polls/pull-or-skip at mobile width)"
+    },
+    {
+      "parent": "button.btn-bare.skin-shelf-card",
+      "child": "span.skin-shelf-model",
+      "why": "a picture card: the operator line keeps --card-inset from the flush art (the home page's outfit shelf)"
+    },
+    {
+      "parent": "button.btn-bare.skin-shelf-card",
+      "child": "span.skin-shelf-name",
+      "why": "a picture card: the outfit name keeps --card-inset from the flush art (the home page's outfit shelf)"
+    },
+    {
+      "parent": "button.btn-bare.skin-shelf-card",
+      "child": "span.skin-shelf-price",
+      "why": "a picture card: the price keeps --card-inset from the flush art (the home page's outfit shelf)"
     }
   ]
 }
