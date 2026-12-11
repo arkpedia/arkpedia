@@ -6,8 +6,12 @@ import { validateMediaDelivery } from '../../lib/assets/mediaDelivery.mjs';
 import { fetchAsset } from '../../lib/assets/githubRetry.mjs';
 import { bundledMediaMap } from './bundled-media-map.mjs';
 
+// A build with no content release (ARKPEDIA_CONTENT_DISABLED=1) skips this, unless it asks for
+// the maps with ARKPEDIA_PINNED_MEDIA=1: Check's browser build does. Without them the specs
+// address each pinned revision as it stands, and a native revision only holds what changed
+// (arkpedia-sd-assets 915381e9 had none of Thorns' models), so chibis and art fail to load.
 const maps = {};
-if (process.env.ARKPEDIA_CONTENT_DISABLED !== '1') {
+if (process.env.ARKPEDIA_CONTENT_DISABLED !== '1' || process.env.ARKPEDIA_PINNED_MEDIA === '1') {
   const pins = new Map(Object.entries(JSON.parse(await fs.readFile('data/assets/revisions.json', 'utf8'))));
   const refs = [...pins].map(([repository, revision]) => ({ repository, revision }));
   for (const path of ['data/dynamic-art.json', 'data/chibi-art.json', 'data/medal-set-layouts.json', 'config/community-project-art.json', 'config/pull-poll-art.json']) {
