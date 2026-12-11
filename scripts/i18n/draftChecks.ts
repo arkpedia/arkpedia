@@ -1,5 +1,5 @@
 import { translationProblem } from '../../lib/i18n/siteText';
-import { CLIENT_TERM_LANGUAGES, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
+import { CLIENT_TERM_LANGUAGES, isEnglishClientLanguage, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
 
 /*
  * What a translated interface message must keep from its English, beyond what Admin asks of a
@@ -79,7 +79,26 @@ export function draftProblem(lang: string, english: string, translation: string 
  * way. Every caller passes the glossary, or null where the data has none yet.
  */
 export function draftTermNotes(lang: string, english: string, translation: string, glossary: GameTerms | null): string[] {
-  if (!glossary || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
+  if (!glossary || isEnglishClientLanguage(lang) || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
   return termProblems(english, translation, lang, glossary, 'site', {})
     .map(term => `"${term.en}" is ${term.expected.map(form => `"${form}"`).join(' or ')} in the game.`);
+}
+
+/** Labels that are a game word alone: an enemy status names itself in the game's English. */
+const KEPT_LABELS = /^enemies:statusName\./;
+
+/**
+ * For a language whose readers play the Global client in English (ENGLISH_CLIENT_LANGUAGES), the
+ * game's words a draft does not keep in English: the class and base room names, Sanity, Orundum,
+ * Elite, Potential, Mastery, the damage types and the rest (lib/i18n/gameTermCheck.ts), and the
+ * status labels whole. A problem, not a note: the English word is the one the reader meets in the
+ * game, so a draft that translates it sends them looking for a word the game never prints.
+ */
+export function draftKeptTermProblem(lang: string, key: string, english: string, translation: string, glossary: GameTerms | null): string | null {
+  if (!isEnglishClientLanguage(lang)) return null;
+  if (KEPT_LABELS.test(key)) return translation === english ? null : `Keep the game's word: "${english}".`;
+  if (!glossary) return null;
+  const scope = key.startsWith('record-') ? 'game' : 'site';
+  const lost = termProblems(english, translation, lang, glossary, scope, {});
+  return lost.length ? `Keep the game's English: ${lost.map(term => `"${term.en}"`).join(', ')}.` : null;
 }
