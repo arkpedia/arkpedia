@@ -16,6 +16,12 @@ export function enemyWord(t: (key: EnemyKey) => string, value: string): string {
   return Object.hasOwn(WORDS, value) ? t(WORDS[value]) : value;
 }
 
+/** One of the nine statuses (ENEMY_STATUSES), in the reader's language; any other value as written. */
+export function enemyStatusWord(t: (key: EnemyKey) => string, status: string): string {
+  const key = `statusName.${status}`;
+  return Object.hasOwn(ENEMIES_TEXT.messages, key) ? t(key as EnemyKey) : status;
+}
+
 export function enemyRankWord(t: (key: EnemyKey) => string, rank: string): string {
   return Object.hasOwn(RANKS, rank) ? t(RANKS[rank]) : rank;
 }

@@ -18,8 +18,10 @@ export const OPTIONAL = new Set(['game-terms.json']);
 export const GUIDE_DRAFTS = 'lib/i18n/guide-drafts';
 /** The site text's AI translations (lib/i18n/starterPacks.ts): public/_starter-packs/. */
 export const STARTER_PACKS = 'lib/i18n/starter';
+/** The written records' AI drafts (lib/i18n/starterPacks.ts, recordDrafts): public/_record-drafts/. */
+export const RECORD_DRAFTS = 'lib/i18n/record-drafts';
 /** Each source folder of JSON files and the folder of public/ it is served from. */
-export const SHIPPED_FOLDERS = { [GUIDE_DRAFTS]: '_guide-drafts', [STARTER_PACKS]: '_starter-packs' };
+export const SHIPPED_FOLDERS = { [GUIDE_DRAFTS]: '_guide-drafts', [STARTER_PACKS]: '_starter-packs', [RECORD_DRAFTS]: '_record-drafts' };
 
 export function shipTables(root = process.cwd()) {
   const out = path.join(root, 'public/_tables');

@@ -17,6 +17,7 @@ import { buildSynergyGroups, type SynergyGroup } from '@/lib/techniques/buildSyn
 import { SYNERGY_BUFFS, synergyBuffs, type SynergyBuff } from '@/lib/techniques/synergyBuffs';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useTechniqueText } from '@/components/techniques/useTechniqueText';
+import { useClassWord } from '@/components/operators/classStrings';
 
 interface Props {
   groups: SynergyGroup[];
@@ -38,6 +39,7 @@ function giverBuffs(group: SynergyGroup): Map<string, Set<SynergyBuff>> {
 
 export default function SynergiesPage({ groups, emblems }: Props) {
   const officialNames = useOfficialRecordNames();
+  const classWord = useClassWord();
   const words = useTechniqueText();
   const { t } = words;
   const [search, setSearch] = useQueryState('q');
@@ -60,10 +62,10 @@ export default function SynergiesPage({ groups, emblems }: Props) {
     const givers = group.entries.filter((e) => e.isContributor && (buff === 'all' || buffsOf.get(e.operatorName)!.has(buff)));
     const tags = SYNERGY_BUFFS.filter((b) => givers.some((e) => buffsOf.get(e.operatorName)!.has(b)));
     const localized = group.type === 'faction' ? officialNames.faction(group.name) : null;
-    const title = localized ?? group.name;
+    const title = localized ?? (group.type === 'class' ? classWord(group.name) : group.name);
     const hit = !query || matchesSearch(group.name, query) || matchesSearch(title, query) || group.entries.some((e) => matchesSearch(e.operatorName, query));
     return { group, title, titleLang: localized ? officialNames.lang : undefined, givers, tags, members: group.entries.length - group.entries.filter((e) => e.isContributor).length, hit };
-  }).filter((v) => v.hit && v.givers.length > 0 && (type === 'all' || v.group.type === type)), [groups, buffsByGroup, query, buff, type, officialNames]);
+  }).filter((v) => v.hit && v.givers.length > 0 && (type === 'all' || v.group.type === type)), [groups, buffsByGroup, query, buff, type, officialNames, classWord]);
 
   const listKey = [query, type, buff].join('|');
   const [shown, setShown] = useState({ key: listKey, count: PAGE });

@@ -46,7 +46,9 @@ test('the release builder registers all editorial categories with the reader add
     write('dps-enemy-presets', [{ levels: [{ defenseNote: 'Defense note' }, { defenseNote: 'Defense note' }] }]);
     write('sponsor-campaigns', { version: 1, campaigns: [campaign, { ...campaign, id: 'draft', status: 'draft' }] });
 
-    execFileSync(process.execPath, ['--import', path.resolve('node_modules/tsx/dist/loader.mjs'), path.resolve('scripts/build/build-record-editorial-text.ts')], { cwd: root });
+    execFileSync(process.execPath, ['--import', path.resolve('node_modules/tsx/dist/loader.mjs'), path.resolve('scripts/build/build-record-editorial-text.ts')],
+      // The technique groups are built by the app's own code, which imports through the app's path aliases.
+      { cwd: root, env: { ...process.env, TSX_TSCONFIG_PATH: path.resolve('tsconfig.json') } });
     const file = path.join(root, 'public/editorial-record-text.json');
     const rows = JSON.parse(readFileSync(file, 'utf8')) as SiteMessage[];
     const fields: [RecordEditorialFeature, string, string, string][] = [

@@ -1,11 +1,14 @@
 import fs from 'node:fs';
-import { RECORD_EDITORIAL_FILE, offlineEditorialId, packEditorialId, recordEditorialMessage, sponsorEditorialMessages, webEditorialId } from '../../lib/i18n/recordEditorialText';
+import { RECORD_EDITORIAL_FILE, storyMapLabelId, offlineEditorialId, packEditorialId, recordEditorialMessage, sponsorEditorialMessages, webEditorialId } from '../../lib/i18n/recordEditorialText';
 import type { SiteMessage } from '../../lib/i18n/catalogues';
 import type { CommunityEvent } from '../../lib/schedule/eventTypes';
 import type { WorldWebEvent } from '../../lib/community/worldDirectory';
 import { messagePlaceholders } from '../../lib/i18n/siteText';
 import { EXTRA_SELECTOR_COPY } from '../../lib/selectors/editorial';
 import { checkSponsorCampaigns, unifiedLootBarCampaigns } from '../../lib/sponsors/campaigns';
+import { buildTechniqueGroups } from '../../lib/techniques/buildTechniqueGroups';
+import { UMBRELLA_DESCRIPTIONS } from '../../lib/techniques/autoTechniques';
+import { withManga, type StoryMap } from '../../lib/story/storyMap';
 
 interface Project { id: string; category: string; description: string; action: string }
 interface Stage { slug: string; reason: string }
@@ -62,6 +65,30 @@ for (const { levels } of read<{ levels: { defenseNote?: string }[] }[]>('dps-ene
 }
 const sponsors = unifiedLootBarCampaigns(checkSponsorCampaigns(read('sponsor-campaigns', { version: 1, campaigns: [] })));
 collect(...sponsorEditorialMessages(sponsors.campaigns));
+const techniqueGroups = buildTechniqueGroups();
+for (const { name, definition } of techniqueGroups) {
+  collect(...recordEditorialMessage('record-techniques', name, 'name', name),
+    ...recordEditorialMessage('record-techniques', name, 'definition', definition));
+}
+// An umbrella's name prints on its members' cards beside their own, and heads its note.
+for (const name of new Set(techniqueGroups.flatMap(group => group.umbrellaNames))) collect(...recordEditorialMessage('record-techniques', name, 'name', name));
+for (const [name, note] of Object.entries(UMBRELLA_DESCRIPTIONS)) collect(...recordEditorialMessage('record-techniques', name, 'umbrella', note));
+const storyMap = read<Partial<StoryMap>>('story-map', {});
+// A map label has no id of its own: its words are its identity (storyMapLabelId). Free text
+// and the labels drawn inside shapes (OPTIONAL, COLLAB) print through the same MapText.
+// The comics section the page draws below the board (withManga) prints through it too; a
+// comic's own title there reads as record-manga words it.
+const drawn = storyMap.elements?.length ? withManga(storyMap as StoryMap).elements : [];
+for (const element of drawn) {
+  const words = element.type === 'text' ? (element.manga ? undefined : element.text) : element.type === 'shape' ? element.label?.text : undefined;
+  if (words?.trim()) collect(...recordEditorialMessage('record-story-map', storyMapLabelId(words), 'text', words));
+}
+for (const { id, title, description } of storyMap.manga ?? []) {
+  collect(...recordEditorialMessage('record-manga', id, 'title', title), ...recordEditorialMessage('record-manga', id, 'description', description));
+}
+for (const { id, name } of read<{ 'supporter-tier'?: { id: string | number; name: string }[] }>('patreon-supporters', {})['supporter-tier'] ?? []) {
+  collect(...recordEditorialMessage('record-support', String(id), 'name', name));
+}
 
 const unique = new Map<string, SiteMessage>();
 for (const row of messages) {

@@ -17,6 +17,8 @@ export interface StoryText {
   /** Wraps inside its width: the page's own texts (withManga), whose words the browser
    *  measures in the site's font. The board's texts break their own lines and never wrap. */
   wrap?: boolean;
+  /** The comic whose title this is (withManga): it reads as that comic's title does elsewhere. */
+  manga?: string;
 }
 
 export type StoryElement =
@@ -256,7 +258,7 @@ export function withManga(map: StoryMap): StoryMap {
     list.forEach((comic, index) => {
       const cx = x + pad + index * (card.width + card.gap);
       added.push({ type: 'picture', id: comic.id, image: comic.image, link: { title: comic.title, url: comic.url }, manga: true, x: cx, y: cy, width: card.width, height: card.height });
-      added.push(text(cx, cy + card.height + 24, card.width, comic.title, title, { wrap: true }));
+      added.push(text(cx, cy + card.height + 24, card.width, comic.title, title, { wrap: true, manga: comic.id }));
     });
     right = Math.max(right, x + w);
     x += w + 80;

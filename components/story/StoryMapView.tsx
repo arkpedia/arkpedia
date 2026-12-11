@@ -10,6 +10,8 @@ import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { ChapterStatus } from '@/lib/story/storyProgress';
 import { STORY_TEXT } from './strings';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { storyMapLabelId } from '@/lib/i18n/recordEditorialText';
 
 /*
  * The Arknights Story Map as its author laid it out (lib/story/storyMap.ts): the board is drawn
@@ -52,13 +54,18 @@ function textLines(text: StoryText, width: number): string[] {
 function MapText({ element: authored, scale, centered = false }: { element: StoryText & { x: number; y: number; width: number; height: number }; scale: number; centered?: boolean }) {
   // A label that is a nation's or faction's name alone reads by the game's own name for it.
   const officialNames = useOfficialRecordNames();
-  const faction = officialNames.faction(authored.text.trim());
-  const element = faction ? { ...authored, text: faction } : authored;
+  const record = useRecordEditorialText('record-story-map');
+  const comics = useRecordEditorialText('record-manga');
+  const faction = authored.manga ? null : officialNames.faction(authored.text.trim());
+  // A comic's title as the comic list words it (record-manga); any other label in the reader's
+  // language where translated (record-story-map).
+  const worded = faction ? null : authored.manga ? comics(authored.manga, 'title', authored.text) : record(storyMapLabelId(authored.text), 'text', authored.text);
+  const element = { ...authored, text: faction ?? worded!.text };
   const { x, y, width, height, size, align } = element;
   const lines = textLines(element, width);
   const at = centered || align === 'center' ? width / 2 : align === 'right' ? width : 0;
   const top = centered ? (height - lines.length * size * 1.25) / 2 : 0;
-  return <svg className={centered ? 'story-map-label' : 'story-map-text'} role="img" aria-label={element.text} lang={faction ? officialNames.lang : undefined}
+  return <svg className={centered ? 'story-map-label' : 'story-map-text'} role="img" aria-label={element.text} lang={faction ? officialNames.lang : worded!.lang}
     style={{ left: x * scale, top: y * scale, width: width * scale, height: height * scale }} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
     <text x={at} y={top + size} textAnchor={centered || align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start'}
       fontSize={size} fontWeight={element.bold ? 700 : 500} fontStyle={element.italic ? 'italic' : undefined}

@@ -1,9 +1,10 @@
 import { defineText, joinText } from '@/lib/i18n/siteText';
 import { OPERATOR_CHIBI_TEXT } from './chibiStrings';
+import { OPERATOR_CLASS_TEXT } from './classStrings';
 
 /** The operator pages' own text: the roster, an operator's page and its panels. The game's
  *  own words on those pages (skills, talents, traits, profiles) are records, not this. */
-export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators', 'Operators', {
+export const OPERATOR_TEXT = joinText(joinText(OPERATOR_CHIBI_TEXT, OPERATOR_CLASS_TEXT), defineText('operators', 'Operators', {
   // An operator's page: its header, artwork and section menu.
   'page.eyebrow': 'Rhodes Island //',
   'page.roster': 'Operator roster',
@@ -471,6 +472,29 @@ export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators
 
   'search.placeholder': 'Search operators…',
   'files.title': 'Operator files',
+  // The fixed lines an operator record writes (lib/operators/recordLines.ts). {name} is the
+  // operator's name, or a skill's or talent's, as the page prints it.
+  'promotion.level': 'Raise {name} to Level {level}.',
+  'promotion.eliteLevel': 'Raise {name} to Elite {elite} Level {level}.',
+  'promotion.levelOnly': 'Level {level}',
+  'promotion.eliteLevelOnly': 'Elite {elite} Level {level}',
+  'promotion.attributes': 'Maximum attributes increased.',
+  'promotion.dp': 'DP cost +{amount}.',
+  'promotion.block': 'Block +{amount}.',
+  'promotion.range': 'Range extended.',
+  'promotion.trait': 'Trait improved.',
+  'promotion.modules': 'Operator Modules available.',
+  'promotion.skill': 'New skill: {name}.',
+  'promotion.talent': 'New talent: {name}.',
+  'promotion.improved': '{name} improved.',
+  'promotion.becomes': '{from} becomes {to}.',
+  'files.unlock.trust': 'Unlocked at {trust} trust',
+  'files.unlock.elite': 'Unlocked at E{elite}',
+  'files.unlock.default': 'Unlocked by default',
+  'files.unlock.obtain': 'Obtain the operator',
+  'files.unlock.form': 'Unlocked with {form} form',
+  'files.unlock.trustWith': 'Have at least {trust}% Trust with {operator}',
+  'files.unlock.trustWithExactly': 'Have {trust}% Trust with {operator}',
 
   // The operator comparison tool (/tools/operator-comparison).
   'compare.pageTitle': 'Operator Comparison',

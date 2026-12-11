@@ -4,6 +4,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import SponsoredSlot, { useSponsorCampaign } from '@/components/ui/SponsoredSlot';
 import { withContentPage } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import LocalTime from '@/components/ui/LocalTime';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { SUPPORT_TEXT } from '@/components/privacy/strings';
@@ -16,6 +17,8 @@ const HANDLE = '@kukkikaze';
 export default function SupportPage() {
   const text = useSiteText(SUPPORT_TEXT);
   const fallbackSupporters = useReleaseTable<SupporterList>('patreon-supporters');
+  const tierRecord = useRecordEditorialText('record-support');
+  const tierName = (tier: { id: string | number; name: string }) => tierRecord(String(tier.id), 'name', tier.name);
   const [supporterStatus, setSupporterStatus] = useState<'loading' | 'ready' | 'fallback' | 'pending' | 'error'>('loading');
   const [supporterSnapshot, setSupporterSnapshot] = useState<SupporterSnapshot | null>(null);
   const [supporterAttempt, setSupporterAttempt] = useState(0);
@@ -148,7 +151,7 @@ export default function SupportPage() {
           <div className="panel supporters-tiers">
             {patreonSupporters['supporter-tier'].filter(tier => tier.supporters.length > 0).map(tier => (
               <div key={tier.id} className="supporter-tier">
-                <h3>{tier.name}</h3>
+                <h3 lang={tierName(tier).lang}>{tierName(tier).text}</h3>
                 <ul className="supporter-list">
                   {tier.supporters.map(supporter => <li key={supporter}>{supporter}</li>)}
                 </ul>

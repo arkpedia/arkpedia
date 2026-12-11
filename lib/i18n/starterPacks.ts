@@ -14,16 +14,26 @@ export async function starterPack(code: string, options?: ReadOptions): Promise<
   return readShippedFile<Record<string, string>>(`lib/i18n/starter/${code}.json`, `_starter-packs/${code}.json`, options);
 }
 
+/** The AI drafts of the written records' text (lib/i18n/recordEditorialText.ts) shipped for a
+ *  language (lib/i18n/record-drafts), read like the packs (public/_record-drafts). Kept apart
+ *  from the packs because a record's key holds a hash of its English: when the record changes,
+ *  its old draft simply matches nothing, where a pack holds only messages the site has. Every
+ *  starter language ships a file, empty where nothing is drafted. */
+export async function recordDrafts(code: string, options?: ReadOptions): Promise<Record<string, string> | null> {
+  if (!STARTER_LANGUAGES.includes(code)) return null;
+  return readShippedFile<Record<string, string>>(`lib/i18n/record-drafts/${code}.json`, `_record-drafts/${code}.json`, options);
+}
+
 /** A starter pack as edits a new language is created with: AI text, unchecked. An entry the
  *  text layer no longer has, or that no longer fits its English, is left out. So is one whose
  *  English the owner changed (a menu renamed in Menu layout): the shipped text translates the
  *  built-in label, and stored against the new name it would read as a current translation of
  *  words it was never made from. That string stays missing, for a person. */
 export async function starterEdits(code: string, messages: readonly SiteMessage[]): Promise<TranslationEdit[]> {
-  const pack = await starterPack(code);
-  if (!pack) return [];
+  const [pack, records] = await Promise.all([starterPack(code), recordDrafts(code)]);
+  if (!pack && !records) return [];
   const known = new Map(messages.map(message => [message.key, message]));
-  return Object.entries(pack).map(([key, value]): TranslationEdit => ({ key, value, reviewed: false, origin: 'ai' }))
+  return Object.entries({ ...records, ...pack }).map(([key, value]): TranslationEdit => ({ key, value, reviewed: false, origin: 'ai' }))
     .filter(edit => known.has(edit.key) && !known.get(edit.key)!.renamed && !editProblem(known, edit));
 }
 

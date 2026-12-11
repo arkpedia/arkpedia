@@ -6,7 +6,8 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
 
 /** `story` prints each file in the reader's client's words where it paired (useOperatorStory). */
-export default function OperatorFilesPanel({ files, story }: { files: OperatorFile[]; story: OperatorStoryLookups }) {
+/** `unlock` words a file's unlock line in the reader's language (useRecordLineWords). */
+export default function OperatorFilesPanel({ files, story, unlock }: { files: OperatorFile[]; story: OperatorStoryLookups; unlock: (english: string) => string }) {
   const text = useSiteText(OPERATOR_TEXT);
   return (
     <section className={styles.files} aria-label={text('files.title')}>
@@ -17,7 +18,7 @@ export default function OperatorFilesPanel({ files, story }: { files: OperatorFi
           <details key={file.section} className={styles.file}>
             <summary>
               <span className={styles.fileHeading} lang={shown.lang}>{shown.title}</span>
-              <span className={styles.unlock}><OperatorStatModifiers text={file.unlock} /></span>
+              <span className={styles.unlock}><OperatorStatModifiers text={unlock(file.unlock)} /></span>
             </summary>
             <div className={styles.fileText} lang={shown.lang}>{shown.text}</div>
           </details>
