@@ -34,7 +34,8 @@ export const ENGLISH_CLIENT_WORDS: Readonly<Record<string, GameTerm>> = {
   'room.control-center': named('Control Center'), 'room.dormitory': named('Dormitory', '(?<![\\p{L}\\p{N}])Dormitor(?:y|ies)(?![\\p{L}\\p{N}])'),
   'room.reception-room': named('Reception Room'), 'room.workshop': named('Workshop'), 'room.office': named('Office', '(?<![\\p{L}\\p{N}])(?<!Recruitment )Offices?(?![\\p{L}\\p{N}])'), 'room.training-room': named('Training Room'),
   'room.trading-post': named('Trading Post'), 'room.factory': named('Factory', '(?<![\\p{L}\\p{N}])Factor(?:y|ies)(?![\\p{L}\\p{N}])'), 'room.power-plant': named('Power Plant'),
-  mastery: named('Mastery', '(?<![\\p{L}\\p{N}])Master(?:y|ies)(?![\\p{L}\\p{N}])'),
+  // Mastery has no everyday sense on the site: "masteries" in a sentence is the game's.
+  mastery: { ...named('Mastery', '(?<![\\p{L}\\p{N}])Master(?:y|ies)(?![\\p{L}\\p{N}])'), caseSensitive: false },
 };
 /** The glossary with the words an English-client language keeps besides it. */
 const forLanguage = (glossary: GameTerms, lang: string): GameTerms =>
