@@ -12,7 +12,7 @@ import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getScoreLines, ScoreLine } from '@/lib/stages/terminal';
 import { actMark } from '@/lib/stages/actMarks';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames, useOfficialStageText } from '@/lib/i18n/useOfficialStageText';
 import { STAGES_TEXT } from '@/components/stages/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 
@@ -75,7 +75,10 @@ export default function ScorePage({ lines }: Props) {
 }
 
 function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
-  const officialNames = useOfficialRecordNames();
+  const contentName = useOfficialContentNames();
+  /* The line's or act's own name in the reader's language; its emblem keeps the English key. */
+  const stageText = useOfficialStageText();
+  const ownName = stageText.storyline(line.id);
   const t = useSiteText(STAGES_TEXT);
   const contentUrl = useContentUrl();
   const lineRef = useRef<HTMLDivElement>(null);
@@ -117,7 +120,7 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
           <span className="score-line-mark" aria-hidden="true">{line.code || '·'}</span>
         )}
         <span className="score-line-titles">
-          <span className="score-line-name">{line.name}</span>
+          <span className="score-line-name" lang={ownName ? stageText.lang : undefined}>{ownName ?? line.name}</span>
         </span>
         {/* The block's heading says main story or story line; the code the game files the
             line under is data, so it rides with the count. */}
@@ -147,7 +150,7 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
             </span>
             <span className="score-node-foot">
               {node.label && <span className="score-node-code">{node.label}</span>}
-              <span className="score-node-name">{officialNames.eventName(node.name)}</span>
+              <span className="score-node-name" lang={contentName(node.id, node.name).lang}>{contentName(node.id, node.name).name}</span>
             </span>
             <span className="score-node-meta">
               {t('count.stage', { count: node.stages })}

@@ -22,6 +22,7 @@ const AAK = {
   trait: 'HPが徐々に減少',
   potentials: ['配置コスト-1', null],
   baseSkills: { 'control_clue_cost[000]': { name: '神経質', description: '制御中枢配置時、体力消費量+1.5' } },
+  summons: { token_001_test: { name: 'トークン', description: '敵を1体までブロック' } },
   modules: {
     uniequip_002_haak: {
       name: 'GEE-X: フルーツ味の救急箱', missions: ['10回使用する', '2-8を★3でクリア'],
@@ -41,6 +42,7 @@ test('the data file cuts into one file per operator and language, keyed by game 
   assert.throws(() => recordTextFiles({ version: 2 } as unknown as OfficialRecordTextSource, 'ja'), /is not/);
   // A game id is a file name: nothing but an ASCII word gets through.
   assert.throws(() => recordTextFiles({ version: 1, text: { ja: { X: { id: '../../etc' } } } } as unknown as OfficialRecordTextSource, 'ja'), /is not an operator's text/);
+  assert.throws(() => recordTextFiles({ ...SOURCE, text: { ...SOURCE.text, ja: { Aak: { ...AAK, summons: { token_001_test: { description: 1 } } } } } } as unknown as OfficialRecordTextSource, 'ja'), /is not an operator's text/);
   assert.equal(recordTextId('char_002_amiya'), 'char_002_amiya');
   assert.equal(recordTextId('a/b'), null);
   assert.equal(recordTextId(undefined), null);
@@ -75,7 +77,7 @@ test('the release publishes the files, and the page reads only the release\'s', 
   assert.equal(contentUrl(recordTextPath('ja', 'char_225_haak'), release), releaseUrl);
   assert.equal(contentUrl(recordTextPath('zh-CN', 'char_225_haak'), release), `${release.baseUrl}/public/record-text/zh-CN/char_225_haak.json`);
   assert.ok(fs.readFileSync('scripts/content/export.mjs', 'utf8').includes('scripts/build/build-official-record-text.ts'), 'the export builds them');
-  assert.match(fs.readFileSync('scripts/content/export.mjs', 'utf8'), /\|record-text\)\\\/\.\+\\\.json\$/, 'and publishes the folder');
+  assert.match(fs.readFileSync('scripts/content/export.mjs', 'utf8'), /[|(]record-text[|)][^\n]*\\\/\.\+\\\.json\$/, 'and publishes the folder');
   const own = recordTextPath('ja', 'char_225_haak');
   const loads = async (from: Record<string, unknown>, local = false) => {
     const requests: string[] = [];
@@ -111,6 +113,11 @@ const module = (): OperatorModule => ({
 test('every lookup prints the client\'s words where the file has them, and the record\'s English otherwise', () => {
   const text = recordTextLookups(file());
   assert.equal(text.lang, 'ja');
+  assert.deepEqual(text.summon('token_001_test'), { name: 'トークン', description: '敵を1体までブロック' });
+  assert.equal(text.summon('token_002_test'), null);
+  assert.equal(text.summon('constructor'), null);
+  assert.equal(recordTextLookups(file('zh-CN')).summon('token_001_test'), null, 'an older record has no summon text');
+  assert.equal(recordTextLookups(null).summon('token_001_test'), null);
   assert.equal(text.skillName(0, 'Rapid Fire'), '高速射撃');
   assert.equal(text.skillLevel(0, 1, 'ASPD +35'), '攻撃速度+35');
   assert.equal(text.skillLevel(0, -1, 'ASPD +35'), 'ASPD +35', 'a level the record does not hold');

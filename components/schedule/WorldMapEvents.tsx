@@ -11,6 +11,9 @@ import { project, getEventStatus, MAP_WIDTH, MAP_HEIGHT } from '@/lib/maps/mapPr
 import { useShortCountdown } from '@/components/ui/useShortCountdown';
 import { withNodes } from '@/lib/i18n/messageNodes';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useCountryLabel } from '@/lib/i18n/useCountryLabel';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { offlineEditorialId } from '@/lib/i18n/recordEditorialText';
 import { SCHEDULE_TEXT } from './strings';
 import { XGlyph } from '@/components/ui/XButton';
 
@@ -56,6 +59,8 @@ function shortStatusLabel(status: 'upcoming' | 'live' | 'ended', startTime: stri
 export default function WorldMapEvents({ events, now: renderedAt }: { events: CommunityEvent[]; now: number }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const text = useSiteText(SCHEDULE_TEXT);
+  const countryLabel = useCountryLabel();
+  const eventTitle = useRecordEditorialText('record-community-events');
   const countdown = useShortCountdown();
   const [now, setNow] = useState(renderedAt);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -252,6 +257,7 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
 
 
   const activeEvent = activeIndex !== null ? withStatus[activeIndex] : null;
+  const activeTitle = activeEvent ? eventTitle(offlineEditorialId(activeEvent), 'title', activeEvent.name) : null;
 
   return (
     <div className={`world-map-wrap${isFullscreen ? ' fullscreen' : ''}`}>
@@ -329,8 +335,8 @@ export default function WorldMapEvents({ events, now: renderedAt }: { events: Co
                 )}
                 {activeEvent.status === 'ended' && <span className="badge badge-no-trade">{text('offline.ended')}</span>}
               </div>
-              <div className="map-tooltip-name">{activeEvent.name}</div>
-              <div className="hint">{activeEvent.country}</div>
+              <div className="map-tooltip-name" lang={activeTitle?.text !== activeEvent.name ? activeTitle?.lang : undefined}>{activeTitle?.text}</div>
+              <div className="hint">{countryLabel(activeEvent.country)}</div>
               <a href={activeEvent.url} target="_blank" rel="noreferrer" className="map-tooltip-link">
                 {text('map.view')}
               </a>

@@ -6,7 +6,7 @@ import { regionalBanners, regionalEvents, regionalPullBanners, regionalFreeRewar
 import { bannerFreePulls, type UpcomingBanner } from '../../lib/pulls/pulls';
 import { availableBannerFreePulls, planBudgets } from '../../lib/pulls/plan';
 import { parseBannerWindow } from '../../lib/gacha/realGachaBanners';
-import { getCurrentlyAvailableChipClasses, getActiveReminders } from '../../lib/schedule/opsSchedules';
+import { getCurrentlyAvailableChipClasses, getCurrentlyAvailableResources, getActiveReminders } from '../../lib/schedule/opsSchedules';
 import type { HeadhuntingBanner } from '../../lib/gacha/headhuntingBanners';
 import type { ScheduleEvent } from '../../lib/schedule/scheduleTypes';
 
@@ -132,4 +132,48 @@ test('official shop corrections replace older windows without reviving a closed 
   assert.equal(computeSkinCountdowns(new Date('2026-11-05T17:00:00Z'), selected).get('A / Outfit')?.live, true);
   assert.equal(computeSkinCountdowns(new Date('2026-11-19T11:00:00Z'), selected).get('A / Outfit')?.live, false, 'a stale confirmation cannot extend the shop');
   assert.equal(computeSkinCountdowns(new Date('2026-11-05T16:00:00Z'), selected).get('B / Other')?.live, true, 'unrelated stock is preserved');
+});
+
+test('ticker reminders report Chips Available, Resources Available (with regional forceOpen), and All Resource stages are open', () => {
+  const sssCycle = { version: 1 as const, cycleEnd: '2026-08-17T11:00:00Z', periodDays: 28 };
+  const monday = new Date('2026-10-19T12:00:00Z'); // Monday EN reset window
+  const mondayReminders = getActiveReminders(monday, sssCycle, 'en');
+  assert.equal(mondayReminders.find((r) => r.id === 'chips')?.text, 'Chips Available: Medic, Defender, Caster, Sniper');
+  assert.equal(mondayReminders.find((r) => r.id === 'resources')?.text, 'Resources Available: EXP, Building Materials, Purchase Certificates');
+  assert.equal(mondayReminders.some((r) => r.id === 'allResources'), false);
+
+  const tuesday = new Date('2026-10-20T12:00:00Z'); // Tuesday EN reset window
+  const tuesdayReminders = getActiveReminders(tuesday, sssCycle, 'en');
+  assert.equal(tuesdayReminders.find((r) => r.id === 'resources')?.text, 'Resources Available: LMD, EXP, Skill Summaries');
+
+  const wednesday = new Date('2026-10-21T12:00:00Z'); // Wednesday EN reset window: Vanguard, Supporter, Guard, Specialist
+  const wednesdayChips = getActiveReminders(wednesday, sssCycle, 'en').find((r) => r.id === 'chips');
+  assert.equal(wednesdayChips?.text, 'Chips Available: Vanguard, Supporter, Guard, Specialist');
+  assert.deepEqual(wednesdayChips?.say, { kind: 'chips', classes: ['Vanguard', 'Supporter', 'Guard', 'Specialist'] });
+
+  const fullSchedule: RegionalSchedule = {
+    sources: {},
+    weekly: {
+      weekly_1: [1, 4, 5, 7], weekly_2: [1, 2, 5, 6], weekly_3: [3, 4, 6, 7], weekly_4: [2, 3, 6, 7],
+      weekly_5: [1, 4, 6, 7], weekly_6: [2, 3, 5, 7], weekly_7: [1, 2, 3, 4, 5, 6, 7], weekly_8: [1, 3, 5, 6], weekly_9: [2, 4, 6, 7],
+    },
+    forceOpen: [{
+      startAt: '2026-10-18T19:00:00.000Z',
+      endAt: '2026-10-21T19:00:00.000Z',
+      timingSource: 'https://www.arknights.jp/news/test',
+      contentIds: ['weekly_1', 'weekly_2', 'weekly_3', 'weekly_4', 'weekly_5', 'weekly_6', 'weekly_7', 'weekly_8', 'weekly_9'],
+    }],
+  };
+  assert.deepEqual(
+    getCurrentlyAvailableResources(new Date('2026-10-19T00:00:00Z'), 'jp', { ...fullSchedule, forceOpen: undefined }).map((r) => r.key),
+    ['exp', 'buildingMaterials', 'purchaseCertificates'],
+  );
+  const allOpen = getActiveReminders(new Date('2026-10-19T00:00:00Z'), sssCycle, 'jp', fullSchedule);
+  assert.deepEqual(allOpen.find((r) => r.id === 'allResources'), {
+    id: 'allResources',
+    text: 'All Resource stages are open',
+    say: { kind: 'allResources' },
+  });
+  assert.equal(allOpen.some((r) => r.id === 'chips'), false);
+  assert.equal(allOpen.some((r) => r.id === 'resources'), false);
 });

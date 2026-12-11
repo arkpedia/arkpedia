@@ -288,6 +288,13 @@ for (const place of PLACES) {
     // the section under it is shorter (the arkpedia-ui skill: padding is not content a
     // sticky element can travel through), so for it the measure is the reader's place.
     const sticky = await list.evaluate((el) => getComputedStyle(el.closest('.gm-lookup') ?? el).position === 'sticky');
+    // Pictures and sections still arriving after the load move the strip with no press at all:
+    // a load-time shift, not the switch measured here (a slow runner showed the event page's
+    // banner settle 75px seconds in). Press once the page has held its height for half a second.
+    await page.waitForFunction(() => new Promise<boolean>((resolve) => {
+      const height = document.documentElement.scrollHeight;
+      setTimeout(() => resolve(document.documentElement.scrollHeight === height), 500);
+    }), undefined, { timeout: 15_000 });
     const moves: string[] = [];
     // Start from the first tab the page does NOT mark current and end on the one it
     // does, so every press is a switch: a strip whose state disagrees with what the

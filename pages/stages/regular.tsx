@@ -15,7 +15,7 @@ import { getRegularTasks, RegularTasks } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { STAGES_TEXT } from '@/components/stages/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 
 /**
  * Regular Tasks: Annihilation and Stationary Security Service.
@@ -43,6 +43,7 @@ const weeksLeft = (end: number, from: number) => Math.max(0, Math.round((end - f
 
 export default function RegularTasksPage({ rotations: globalRotations, zones, seasons: globalSeasons, towers, now }: Props) {
   const t = useSiteText(STAGES_TEXT);
+  const contentName = useOfficialContentNames();
   const { server, schedule } = useRegionalTime();
   const rotations = useMemo(() => server === 'en' ? globalRotations : schedule?.annihilation ?? [], [server, globalRotations, schedule]);
   const seasons = useMemo(() => server === 'en' ? globalSeasons : schedule?.sss ?? [], [server, globalSeasons, schedule]);
@@ -100,7 +101,7 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                   : <span className="terminal-row-art-none" />}
               </span>
               <span className="regular-now-text">
-                <span className="regular-now-name">{liveZone?.name ?? live.slug}</span>
+                <span className="regular-now-name" lang={liveZone ? contentName(liveZone.id, liveZone.name).lang : undefined}>{liveZone ? contentName(liveZone.id, liveZone.name).name : live.slug}</span>
                 <span className="regular-now-meta">
                   {running && <span className="regular-now-dot" aria-hidden="true" />}
                   {running
@@ -142,7 +143,7 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                           : <span className="terminal-row-art-none" />}
                       </span>
                       <span className="regular-tower-text">
-                        <span className="regular-tower-name">{card.name}</span>
+                        <span className="regular-tower-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
                         <span className="regular-tower-meta">
                           {t('regular.towerMeta', { tag: t(rerun ? 'regular.rerun' : 'regular.new'), stages: t('count.stage', { count: card.count }) })}
                         </span>
@@ -171,7 +172,7 @@ const ART_CLASS: Record<string, string | undefined> = {
 /** The back catalogue, at the size the other scenes use for a rail. Crests get a
  *  squarer frame than banner art: an emblem in a 3.12 strip is a sliver. */
 function ModeRail({ cards }: { cards: StageModeCard[] }) {
-  const officialNames = useOfficialRecordNames();
+  const contentName = useOfficialContentNames();
   const t = useSiteText(STAGES_TEXT);
   if (!cards.length) return null;
   const crests = cards.some((c) => c.artKind === 'crest');
@@ -186,7 +187,7 @@ function ModeRail({ cards }: { cards: StageModeCard[] }) {
               : <span className="score-node-art-none">{card.label || '--'}</span>}
           </span>
           <span className="score-node-foot">
-            <span className="score-node-name">{officialNames.eventName(card.name)}</span>
+            <span className="score-node-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
           </span>
           <span className="score-node-meta">{t('count.stage', { count: card.count })}</span>
         </Link>

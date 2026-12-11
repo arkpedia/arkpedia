@@ -20,6 +20,8 @@ import { compareStageSummaries } from '@/lib/stages/stageSort';
 import { matchesSearch } from '@/lib/search/searchNormalize';
 import indexData from '@/public/stages-index.json';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 
 /** Cards per press. A season of Integrated Strategies is 179 nodes, each with a
  *  map render behind it, and rendering the lot is 179 requests to the image
@@ -88,6 +90,10 @@ interface Props {
 export default function StageContentPage({ id, label, name, kind, release, groups, poster, ra, scene }: Props) {
   const words = useStageText();
   const { t } = words;
+  /* The game's own names for this content and its stages, in the reader's language: display
+     only, the search and the order keep the English. */
+  const stageNames = useOfficialEnemyStageNames(true);
+  const shown = useOfficialContentNames()(id, name);
   const groupTitle = (group: CardGroup) => ('title' in group ? group.title
     : group.floor === null ? '' : group.floor === 'none' ? t('content.noFloor') : t('content.floor', { floor: group.floor }));
   const groupHint = (group: CardGroup) => ('title' in group ? group.hint : group.floor === 'none' ? t('content.noFloorHint') : null);
@@ -263,7 +269,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
               {badge(card) && <span className="stage-variant-badge">{badge(card)}</span>}
             </span>
             <span className="stage-card-foot">
-              <span className="stage-card-name">{card.name}</span>
+              <span className="stage-card-name" lang={stageNames.stage(card.slug) ? stageNames.lang : undefined}>{stageNames.stage(card.slug) ?? card.name}</span>
               {forms(card).length > 0 && (
                 <span className="stage-card-forms">{forms(card).join(' · ')}</span>
               )}
@@ -289,7 +295,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
           bar reads the same here as it does on the scene, and its link is the way back. */}
       <PageHeader
         slim
-        title={<StageTitle code={label} name={name} fallback={name} lead="name" />}
+        title={<span lang={shown.lang}><StageTitle code={label} name={shown.name} fallback={shown.name} lead="name" /></span>}
         /* Which mode this is, and the year it opened: the page says it nowhere else. */
         sub={release ? t('content.modeYear', { mode: words.mode(kind), year: release.slice(0, 4) }) : words.mode(kind)}
       />

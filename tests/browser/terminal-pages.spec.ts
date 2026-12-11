@@ -49,6 +49,14 @@ test('Stronghold section tabs stay clickable once the lookup bar pins under the 
   // The nav collapses over a transition; the bar re-measures when it settles.
   await page.waitForTimeout(900);
   const hits = await tabs.evaluateAll((buttons) => buttons.map((button) => {
+    const strip = button.parentElement!;
+    const viewport = strip.getBoundingClientRect();
+    const before = button.getBoundingClientRect();
+    // On a phone the later tabs can be offscreen. Scroll only the strip before
+    // checking each tab's hit target so the lookup bar stays pinned.
+    if (before.left < viewport.left || before.right > viewport.right) {
+      strip.scrollLeft += (before.left + before.right - viewport.left - viewport.right) / 2;
+    }
     const box = button.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     return { label: button.textContent, top: Math.round(box.top), ok: !!hit && button.contains(hit) };

@@ -52,6 +52,23 @@ type Props<T extends SelectOption> = CommonProps<T> & (
   | { multiple: true; value: readonly string[]; onChange: (value: string[]) => void }
 );
 
+/** The dropdown's chevron: the one mark that says "this opens a list". Exported so a
+ *  picker that is not a StyledSelect yet (ContentPicker) draws the same one rather than a
+ *  text glyph, which sits on a different line in every face. */
+export function ChevronGlyph({ className }: { className?: string }) {
+  return <svg className={className} aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m4 6 4 4 4-4" /></svg>;
+}
+
+/** Plain text on the trigger goes in its own span, which carries the ellipsis: .value is a
+ *  flex row (a renderValue may lay out an icon and a code), and a flex container's
+ *  text-overflow never reaches its text, so a long label was cut mid-word ("All damage
+ *  typ" on /tools/trends at 390px) with no sign it went on. */
+function valueText(content: ReactNode): ReactNode {
+  return typeof content === 'string' || typeof content === 'number'
+    ? <span className={styles.valueText}>{content}</span>
+    : content;
+}
+
 /** How many rows PageUp and PageDown move. */
 const PAGE = 10;
 
@@ -278,8 +295,8 @@ export default function StyledSelect<T extends SelectOption>(props: Props<T>) {
       aria-activedescendant={open && !multiple ? `${listId}-${active}` : undefined}
       disabled={inert} data-placeholder={!selected || undefined}
       onClick={() => open ? setOpen(false) : show()} onKeyDown={onKeyDown}>
-      <span className={styles.value}>{multiple ? selectionLabel || placeholder || label : selected ? (renderValue ? renderValue(selected) : selected.label) : (placeholder ?? '')}</span>
-      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m4 6 4 4 4-4" /></svg>
+      <span className={styles.value}>{valueText(multiple ? selectionLabel || placeholder || label : selected ? (renderValue ? renderValue(selected) : selected.label) : (placeholder ?? ''))}</span>
+      <ChevronGlyph />
     </button>
     {menuRoot && createPortal(<div id={listId} ref={listRef} role={multiple ? "dialog" : "listbox"} aria-label={label}
       onKeyDown={multiple ? event => {

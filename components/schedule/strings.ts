@@ -50,6 +50,8 @@ export const SCHEDULE_TEXT = defineText('schedule', 'Schedule', {
   'panel.close': 'Close',
   'panel.enlarge': 'Enlarge {event} artwork',
   'panel.collab': '[Confirmed] · External game collaboration · {region}',
+  'panel.collabInternational': 'International release',
+  'panel.collabGarena': 'Garena service',
   'panel.releaseDay': '{dates} · Release day',
   'panel.availability': '{dates} · Availability period',
   'panel.announcement': 'Official announcement ↗',

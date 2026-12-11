@@ -396,7 +396,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
     ...rarityValues.map(value => ({ key: `rarity:${value}`, label: `${value}★`, remove: () => setRarityFilter(toggleFilter(rarityFilter, value)) })),
     ...classValues.map(value => ({ key: `class:${value}`, label: value, remove: () => setClassFilter(toggleFilter(classFilter, value)) })),
     ...branchValues.map(value => ({ key: `branch:${value}`, label: value, remove: () => setBranchFilter(toggleFilter(branchFilter, value)) })),
-    ...factionValues.map(value => ({ key: `faction:${value}`, label: value, remove: () => setFactionFilter(toggleFilter(factionFilter, value)) })),
+    ...factionValues.map(value => ({ key: `faction:${value}`, label: official.factionName(value), remove: () => setFactionFilter(toggleFilter(factionFilter, value)) })),
     ...(genderFilter !== 'all' ? [{ key: 'gender', label: genderFilter, remove: () => setGender('all') }] : []),
     ...obtainValues.map(value => ({ key: `obtain:${value}`, label: OBTAIN_METHODS.find(method => method.key === value)?.label ?? value, remove: () => setObtainRaw(filterValues(toggleFilter(obtainRaw, value)).join(',')) })),
     ...subtypeValues.map(value => ({ key: `subtype:${value}`, label: value.slice(value.indexOf(':') + 1), remove: () => setObtainType(subtypeValues.filter(type => type !== value).join(',') || 'all') })),
@@ -560,7 +560,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
 
           <StyledSelect multiple className="roster-faction" label={text('roster.faction')} value={factionValues}
             onChange={values => setFactionFilter(values.join(',') || 'all')} placeholder={text('roster.allFactions')}
-            options={factions.map(f => ({ value: f, label: f }))} />
+            options={factions.map(f => ({ value: f, label: official.factionName(f), lang: official.faction(f) ? official.lang : 'en' }))}
+            renderOption={option => <span lang={option.lang}>{option.label}</span>} />
           <StyledSelect label={text('roster.gender')} value={genderFilter} onChange={setGender}
             options={[{ value: 'all', label: text('roster.allGenders') }, ...ROSTER_GENDERS.map(value => ({ value, label: text(`gender.${value}`) }))]} />
           {hasObtain && <StyledSelect multiple className="roster-obtain" label={text('roster.obtain')} value={obtainValues}

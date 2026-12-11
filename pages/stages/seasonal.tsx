@@ -10,7 +10,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { getSeasonalChallenge, seasonalFromRelease, SeasonalChallenge } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { useStageText } from '@/components/stages/useStageText';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 
 /**
  * Seasonal Challenge: Contingency Contract Battleplan and the other challenge modes.
@@ -60,7 +60,7 @@ export default function SeasonalPage({ ccb, challenges }: Props) {
 /** One challenge mode: its newest season at hero size, every past one on a rail.
  *  `noun` is what its seasons count. */
 function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCard[]; noun: 'operation' | 'stage'; mark: string | null }) {
-  const officialNames = useOfficialRecordNames();
+  const contentName = useOfficialContentNames();
   const { t } = useStageText();
   if (!cards.length) return null;
   const [latest, ...rest] = cards;
@@ -76,7 +76,7 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
           {latest.mapless && <NoMapNote />}
         </span>
         <span className="explore-hero-text">
-          <span className="explore-hero-name">{officialNames.eventName(latest.name)}</span>
+          <span className="explore-hero-name" lang={contentName(latest.id, latest.name).lang}>{contentName(latest.id, latest.name).name}</span>
           <span className="explore-hero-meta">{latest.label ? t('meta.code', { code: latest.label }) : ''}{t(`count.${noun}`, { count: latest.count })}</span>
         </span>
       </ContentCardLink>
@@ -93,7 +93,7 @@ function Mode({ title, cards, noun, mark }: { title: string; cards: StageModeCar
               </span>
               <span className="score-node-foot">
                 {card.label && <span className="score-node-code">{card.label}</span>}
-                <span className="score-node-name">{officialNames.eventName(card.name)}</span>
+                <span className="score-node-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
               </span>
               <span className="score-node-meta">{t(`count.${noun}`, { count: card.count })}</span>
             </ContentCardLink>

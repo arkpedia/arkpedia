@@ -1515,7 +1515,9 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
-  min-height: 32px;
+  /* One control's height, its buttons or not: the empty row that stands in while the room
+     loads (DormPreviewBox) is then as tall as the real one. */
+  min-height: var(--control-h);
 }
 .event-dorm-status {
   margin: 0;

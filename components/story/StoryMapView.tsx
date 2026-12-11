@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import type { StoryLibraryEntry } from '@/lib/story/storyLibrary';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import type { ChapterStatus } from '@/lib/story/storyProgress';
 import { STORY_TEXT } from './strings';
@@ -127,8 +128,9 @@ function storyLinkProps(link: { url: string | null; story?: string }, chapters: 
 function Picture({ element, chapters, scale }: { element: Extract<StoryElement, { type: 'picture' }>; chapters: ChapterOpener; scale: number }) {
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(STORY_TEXT);
-  // An event's story by the game's own name in the reader's language.
-  const title = element.link?.title ? officialNames.eventName(element.link.title) : t('map.untitled');
+  const officialStories = useOfficialStoryTitles();
+  const storyTitle = element.link?.story ? officialStories.group(element.link.story) : undefined;
+  const title = storyTitle ?? (element.link?.title ? officialNames.eventName(element.link.title) : t('map.untitled'));
   const style = { left: element.x * scale, top: element.y * scale, width: element.width * scale, height: element.height * scale,
     outlineWidth: 12 * scale, outlineOffset: 6 * scale };
   const art = element.image

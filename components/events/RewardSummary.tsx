@@ -36,7 +36,7 @@ function Tile({ item }: { item: SummaryItem }) {
   const isWishingAvg = item.name === WISHING_WALL_ORUNDUM;
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
-  const shown = officialNames.operatorName(item.name);
+  const shown = officialNames.rewardName(item.name);
   return (
     <RewardClick name={item.name} className="reward-summary-tile">
       {item.iconPath ? (

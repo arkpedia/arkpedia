@@ -67,6 +67,11 @@ import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const CollabArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
 
+const EXTERNAL_REGION_LABELS = new Map<string, keyof typeof SCHEDULE_TEXT.messages>([
+  ['International release', 'panel.collabInternational'],
+  ['Garena service', 'panel.collabGarena'],
+]);
+
 function scheduleTimingLabel(event: ScheduleEvent | undefined, qualifier: ReturnType<typeof useTimingQualifier>): string | null {
   if (!event || event.externalGame) return null;
   return qualifier(eventReleaseTiming(event.global, !!(event.cn.dateRange || event.cn.releaseDate)));
@@ -209,6 +214,8 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   // `selectedEvent !== null` check (used for the .open class) actually
   // controls the animation; this just avoids blank content while it plays.
   const [displayEvent, setDisplayEvent] = useState<ScheduleEvent | null>(null);
+  const collabRegion = displayEvent?.externalGame?.region;
+  const collabRegionKey = collabRegion ? EXTERNAL_REGION_LABELS.get(collabRegion) : undefined;
   const [collabArt, setCollabArt] = useState<{ image: string; name: string } | null>(null);
   const [activeSkin, setActiveSkin] = useState<Skin | null>(null);
   const [showAllSkins, setShowAllSkins] = useState(false);
@@ -744,7 +751,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                   <div className="schedule-panel-intro">
                     <h2 className="entity-title schedule-panel-title" lang={ownDisplay?.name ? official.lang : undefined}>{ownDisplay?.name ?? eventTitle(displayEvent.name)}</h2>
                     {displayEvent.externalGame ? <>
-                      <p className="hint">{[eventKind, text('panel.collab', { region: displayEvent.externalGame.region })].filter(Boolean).join(' · ')}</p>
+                      <p className="hint">{[eventKind, text('panel.collab', { region: collabRegionKey ? text(collabRegionKey) : displayEvent.externalGame.region })].filter(Boolean).join(' · ')}</p>
                       <p>{displayEvent.externalGame.launchOnly ? text('panel.releaseDay', { dates: displayEvent.global.dateRange?.split('–')[0] ?? '' }) : text('panel.availability', { dates: displayEvent.global.dateRange ?? '' })}</p>
                       <a href={displayEvent.externalGame.source} target="_blank" rel="noopener noreferrer" className="ghost btn-sm schedule-panel-event-link">{text('panel.announcement')}</a>
                     </> : displayEvent.modeId ? <>
@@ -806,7 +813,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                         <h3 className="schedule-panel-subheading">{text('panel.materials')}</h3>
                         <div className="schedule-panel-materials-row">
                           {panelMaterials.map((m) => (
-                            <Image key={m} src={`/material-icons/${m}.webp`} alt={m} title={m} className="schedule-panel-material-icon" width={48} height={48} />
+                            <Image key={m} src={`/material-icons/${m}.webp`} alt={officialNames.itemName(m)} title={officialNames.itemName(m)} className="schedule-panel-material-icon" width={48} height={48} />
                           ))}
                         </div>
                       </section>

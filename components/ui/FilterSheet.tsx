@@ -19,6 +19,8 @@ export interface ActiveFilter {
   key: string;
   /** What the chip says: "6★", "Sniper", "CN only". */
   label: string;
+  /** The label's language, when it is not the page's (an official series name). */
+  lang?: string;
   /** Turns this one filter off, as pressing the lit control would. */
   remove: () => void;
 }
@@ -83,7 +85,7 @@ export default function FilterSheet({ controls, active, onReset, hold, controlsC
         <ul ref={chips} className="filter-bar-chips" aria-label={t('filters.on')}>
           {active.map((filter, i) => (
             <li key={filter.key} className="filter-tag">
-              <span>{filter.label}</span>
+              <span lang={filter.lang}>{filter.label}</span>
               <XButton dense label={t('filters.remove', { label: filter.label })} onClick={() => { hold.capture(); refocus.current = i; filter.remove(); }} />
             </li>
           ))}

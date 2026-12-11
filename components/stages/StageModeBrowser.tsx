@@ -12,7 +12,8 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import SearchInput from '@/components/ui/SearchInput';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import { fetchAsset } from '@/lib/assets/assetRetry';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 
 interface Props {
   cards: StageModeCard[];
@@ -56,7 +57,7 @@ function year(release: string | null): string {
  * arrived, lists the stages that match underneath.
  */
 export default function StageModeBrowser({ cards, counts, now }: Props) {
-  const officialNames = useOfficialRecordNames();
+  const contentName = useOfficialContentNames();
   const words = useStageText();
   const { t } = words;
   const contentUrl = useContentUrl();
@@ -89,6 +90,8 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
   // used. Landing on this page downloads none of it.
   const [stages, setStages] = useState<StageSummary[] | null>(null);
   const wanted = search.trim().length > 0;
+  /* The stage names, only once stages are listed under the search. */
+  const stageNames = useOfficialEnemyStageNames(wanted);
   useEffect(() => {
     if (!wanted || stages) return;
     let live = true;
@@ -200,7 +203,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
               <span className="stage-mode-meta">
                 <span className="stage-mode-line">
                   {card.label && <span className="stage-mode-code">{card.label}</span>}
-                  <span className="stage-mode-name">{officialNames.eventName(card.name)}</span>
+                  <span className="stage-mode-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
                 </span>
                 <span className="stage-mode-sub">
                   {words.mode(card.kind)}
@@ -237,10 +240,12 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                     {s.code || s.slug}
                     {s.hasBoss && <span className="stage-boss-badge">{t('list.boss')}</span>}
                   </span>
-                  <span className="stage-row-name">{s.name}</span>
+                  <span className="stage-row-name" lang={stageNames.stage(s.slug) ? stageNames.lang : undefined}>{stageNames.stage(s.slug) ?? s.name}</span>
                   <span className="stage-row-zone">
                     {s.contentLabel ? `${s.contentLabel} · ` : ''}
-                    {s.contentName || s.zoneName || ''}
+                    {s.contentName
+                      ? <span lang={contentName(s.contentId, s.contentName).lang}>{contentName(s.contentId, s.contentName).name}</span>
+                      : s.zoneName || ''}
                   </span>
                 </span>
               </Link>

@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import OperatorGameIcon, { STAT_ICONS } from './OperatorGameIcon';
+import CombatText from './CombatText';
+import type { OperatorRecordTextLookups } from '@/lib/i18n/useOperatorRecordText';
 import { summonStats, type Summon } from '@/lib/operators/summonStats';
 import { clampInteger } from '@/lib/operators/operatorStats';
 import styles from './OperatorDetails.module.css';
@@ -22,7 +24,10 @@ const secondary: { key: string; stat: Stat; seconds?: boolean }[] = [
 const format = (value: number) => Number(value.toFixed(2)).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 /** Parent keys this by operator so client navigation cannot carry over another summon's choice. */
-export default function OperatorSummons({ summons }: { summons: Summon[] }) {
+export default function OperatorSummons({ summons, recordText }: {
+  summons: Summon[];
+  recordText: Pick<OperatorRecordTextLookups, 'lang' | 'summon'>;
+}) {
   const id = useId();
   const text = useSiteText(OPERATOR_TEXT);
   const levelId = `${id}-level`;
@@ -34,8 +39,18 @@ export default function OperatorSummons({ summons }: { summons: Summon[] }) {
   const stage = Math.min(elite, summon.phases.length - 1), phase = summon.phases[stage];
   const level = clampInteger(Number(levelInput), 1, phase.maxLevel);
   const stats = summonStats(summon, stage, level);
+  const official = recordText.summon(summon.id);
+  const description = official?.description || summon.description;
+  const lang = recordText.lang ?? undefined;
+  const options = summons.map(value => {
+    const name = recordText.summon(value.id)?.name;
+    return { value: value.id, label: <span lang={name ? lang : undefined}>{name || value.name}</span> };
+  });
   return <div className="operator-summons">
-    {summons.length > 1 && <SegmentedControl label={text('summons.summon')} options={summons.map(value => ({ value: value.id, label: value.name }))} value={summon.id} onChange={setSelected} />}
+    {summons.length > 1
+      ? <SegmentedControl label={text('summons.summon')} options={options} value={summon.id} onChange={setSelected} />
+      : <strong className="entity-title entity-title-xs" lang={official?.name ? lang : undefined}>{official?.name || summon.name}</strong>}
+    {description && <p className="reading-copy" lang={official?.description ? lang : undefined}><CombatText text={description} /></p>}
     <div className={styles.buildControls}>
       <fieldset className={styles.promotion}>
         <legend>{text('summons.promotion')}</legend>

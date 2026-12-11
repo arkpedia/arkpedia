@@ -202,7 +202,6 @@
   "home:ticker.annihilation": "Annihilation termina tra {time}",
   "home:ticker.sss": "SSS termina tra {time}",
   "home:ticker.sssSeason": "La stagione SSS termina tra {time}",
-  "home:ticker.chips": "{classes} disponibili ora!",
   "home:ticker.days": "{count, plural, one {# giorno} other {# giorni}}",
   "home:ticker.hours": "{count, plural, one {# ora} other {# ore}}",
   "home:ticker.minutes": "{count, plural, one {# minuto} other {# minuti}}",

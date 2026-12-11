@@ -16,6 +16,8 @@ import { SERVER_TIME, serverOffsetLabel } from '@/lib/time/servers.mjs';
 import ResponsiveSkinArtwork from './ResponsiveSkinArtwork';
 import SkinZoomOverlay from './SkinZoomOverlay';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialSkinText } from '@/lib/i18n/useOfficialSkinText';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 
 interface Props {
   skin: Skin;
@@ -40,9 +42,16 @@ export default function SkinDetailDialog({ skin, onClose, onPrev, onNext, positi
   const qualifier = useTimingQualifier();
   const locale = useSiteLocale();
   const [zooming, setZooming] = useState(false);
-  // The outfit's official name in the reader's language, shown as the title only.
+  // The game's own words in the reader's language, printed only: the operator link, the
+  // series, the blurb, the collection line and the release event. Links, prices and the record
+  // keep the English.
   const official = useOfficialRecordNames();
   const ownName = official.outfit(skin.skinId);
+  const ownText = useOfficialSkinText();
+  const ownModel = official.operator(skin.model);
+  const ownSeries = ownText.series(skin.series);
+  const ownDescription = skin.description ? ownText.description(skin.skinId) : null;
+  const ownCode = skin.code ? ownText.code(skin.skinId) : null;
   const [navMotion, setNavMotion] = useState<{ dir: 'prev' | 'next'; seq: number } | null>(null);
 
   const handlePrev = useCallback(() => {
@@ -71,6 +80,8 @@ export default function SkinDetailDialog({ skin, onClose, onPrev, onNext, positi
 
   const prices = parsePrices(skin.howToObtain);
   const release = availability?.live ? skin.release?.replace(/\[CN\]\s*/g, '') : skin.release;
+  // A release still marked CN-only keeps its English and its mark.
+  const ownRelease = release && !/\[CN\]/.test(release) ? official.event(release) : null;
   const originalShop = !!availability && availability.kind !== 'shop';
   const timing = availability ? skinWindowTiming(availability) : 'confirmed';
   const heading = dataminedDebut ? t('heading.datamined') : !availability ? t('heading.original') : availability.live ? t('heading.now') : qualifier(timing) ?? t('heading.upcoming');
@@ -114,8 +125,8 @@ export default function SkinDetailDialog({ skin, onClose, onPrev, onNext, positi
       </figure>
       <div className="skin-detail-info reading-copy">
         <div className="skin-detail-identity">
-          {skin.model && <Link prefetch={false} href={operatorHref(skin.model, null)}>{skin.model}</Link>}
-          {skin.series && <span>{skin.series}</span>}
+          {skin.model && <Link prefetch={false} href={operatorHref(skin.model, null)} lang={ownModel ? official.lang : undefined}>{ownModel ?? skin.model}</Link>}
+          {skin.series && <span lang={ownSeries ? ownText.lang : undefined}>{ownSeries ?? skin.series}</span>}
         </div>
         <section className="skin-detail-acquisition" aria-label={t('detail.availability')}>
           <div className="skin-detail-acquisition-heading">
@@ -136,10 +147,10 @@ export default function SkinDetailDialog({ skin, onClose, onPrev, onNext, positi
           {dataminedDebut ? <p className="skin-detail-date">{exactDate(dataminedDebut, locale)}</p>
             : availability && <p className="skin-detail-date">{t(availability.live ? 'detail.until' : availability.estimated ? 'detail.expected' : 'detail.from', { date: exactDate(availability.live ? availability.endAt : availability.startAt, locale) })}</p>}
         </section>
-        {skin.description && <p>{skin.description}</p>}
+        {skin.description && <p lang={ownDescription ? ownText.lang : undefined}>{ownDescription ?? skin.description}</p>}
         {(release || skin.code) && <details className="skin-detail-release"><summary>{t('detail.release')}</summary>
-          {release && <p>{t('detail.originalRelease', { release })}</p>}
-          {skin.code && <p>{t('detail.collection', { code: skin.code })}</p>}
+          {release && <p>{ownRelease ? withSlots(t('detail.originalRelease', { release: slot('release') }), { release: <span lang={official.lang}>{ownRelease}</span> }) : t('detail.originalRelease', { release })}</p>}
+          {skin.code && <p>{ownCode ? withSlots(t('detail.collection', { code: slot('code') }), { code: <span lang={ownText.lang}>{ownCode}</span> }) : t('detail.collection', { code: skin.code })}</p>}
           {skin.howToObtain && <p>{t('detail.originalAcquisition', { how: skin.howToObtain })}</p>}
         </details>}
         {skin.skinId && <div className="skin-detail-community"><CommunityStats skin={skin.skinId} compact /></div>}

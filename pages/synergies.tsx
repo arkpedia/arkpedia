@@ -59,9 +59,11 @@ export default function SynergiesPage({ groups, emblems }: Props) {
     const buffsOf = buffsByGroup.get(group.name)!;
     const givers = group.entries.filter((e) => e.isContributor && (buff === 'all' || buffsOf.get(e.operatorName)!.has(buff)));
     const tags = SYNERGY_BUFFS.filter((b) => givers.some((e) => buffsOf.get(e.operatorName)!.has(b)));
-    const hit = !query || matchesSearch(group.name, query) || group.entries.some((e) => matchesSearch(e.operatorName, query));
-    return { group, givers, tags, members: group.entries.length - group.entries.filter((e) => e.isContributor).length, hit };
-  }).filter((v) => v.hit && v.givers.length > 0 && (type === 'all' || v.group.type === type)), [groups, buffsByGroup, query, buff, type]);
+    const localized = group.type === 'faction' ? officialNames.faction(group.name) : null;
+    const title = localized ?? group.name;
+    const hit = !query || matchesSearch(group.name, query) || matchesSearch(title, query) || group.entries.some((e) => matchesSearch(e.operatorName, query));
+    return { group, title, titleLang: localized ? officialNames.lang : undefined, givers, tags, members: group.entries.length - group.entries.filter((e) => e.isContributor).length, hit };
+  }).filter((v) => v.hit && v.givers.length > 0 && (type === 'all' || v.group.type === type)), [groups, buffsByGroup, query, buff, type, officialNames]);
 
   const listKey = [query, type, buff].join('|');
   const [shown, setShown] = useState({ key: listKey, count: PAGE });
@@ -126,13 +128,13 @@ export default function SynergiesPage({ groups, emblems }: Props) {
                 {buff !== 'all' && t('synergies.granting', { buff: words.buff(buff) })}
               </p>
               <ul className="directory-grid">
-                {views.slice(0, visible).map(({ group, givers, tags, members }) => (
+                {views.slice(0, visible).map(({ group, title, titleLang, givers, tags, members }) => (
                   <li key={`${group.type}-${group.name}`}>
                     <button type="button" className="btn-bare directory-card technique-card synergy-card lift" aria-haspopup="dialog" onClick={() => setOpenName(group.name)}>
                       <span className="synergy-card-head">
                         <SynergyEmblem group={group} emblem={emblems[group.name] ?? null} size={40} />
                         <span className="synergy-card-title">
-                          <span className="entity-title entity-title-sm entity-title-name">{group.name}</span>
+                          <span className="entity-title entity-title-sm entity-title-name" lang={titleLang}>{title}</span>
                           <span className="technique-card-kind">{t(group.type === 'class' ? 'synergies.class' : 'synergies.faction')}</span>
                         </span>
                       </span>
@@ -144,7 +146,7 @@ export default function SynergiesPage({ groups, emblems }: Props) {
                       </span>
                       <OperatorFaces faces={givers} max={7} />
                       <span className="synergy-card-reach">
-                        {members > 0 ? t(group.type === 'class' ? 'synergies.reachClass' : 'synergies.reachFaction', { count: members, name: group.name }) : t('synergies.everyMember')}
+                        {members > 0 ? t(group.type === 'class' ? 'synergies.reachClass' : 'synergies.reachFaction', { count: members, name: title }) : t('synergies.everyMember')}
                       </span>
                     </button>
                   </li>

@@ -22,7 +22,7 @@ import StrongholdCompanion from '@/components/gamemodes/StrongholdCompanion';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
 import RecordDialog from '@/components/ui/RecordDialog';
 import XButton from '@/components/ui/XButton';
-import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialEnemyStageNames, useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
 
@@ -82,8 +82,9 @@ function hp(n: number | null, t: SiteText<typeof GAME_MODES_TEXT.messages>): str
  * nothing has art; `icon={null}` means the slot is there and draws a monogram, so a
  * panel where only some rows resolved still lines up.
  */
-function Row({ name, icon, trail, dim, open, onOpen }: {
+function Row({ name, localizedName, icon, trail, dim, open, onOpen }: {
   name: string;
+  localizedName?: { text: string; lang: string } | null;
   icon?: string | null;
   trail?: ReactNode;
   dim?: boolean;
@@ -98,7 +99,7 @@ function Row({ name, icon, trail, dim, open, onOpen }: {
       onClick={(e) => onOpen(e.currentTarget)}
     >
       {icon !== undefined && <Badge name={name} icon={icon} />}
-      <span className="gm-rowname">{name}</span>
+      <span className="gm-rowname" lang={localizedName?.lang}>{localizedName?.text ?? name}</span>
       {trail}
     </button>
   );
@@ -240,6 +241,11 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
   const [spoilers, setSpoilers] = useState(false);
   /** Which creature's handbook record is over the page, if any. */
   const [record, setRecord] = useState<{ slug: string; name: string; bossIndex?: number } | null>(null);
+  const enemyNames = useOfficialEnemyStageNames(tab === 'enemies' || record !== null);
+  const localizedEnemyName = (slug: string | null | undefined) => {
+    const text = enemyNames.enemy(slug);
+    return text ? { text, lang: enemyNames.lang } : null;
+  };
   /**
    * Closing a sheet must not yank the page upward.
    *
@@ -647,23 +653,26 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                     Pressing one opens the handbook's record for it -- the stats, the
                     immunities and the stages, which is what you wanted the name FOR. */}
                 <div className="enemy-faces">
-                  {g.enemies.map((e) => (
-                    <button
-                      key={`${e.code}-${e.name}`}
-                      type="button"
-                      className="btn-bare enemy-face"
-                      title={`${e.code ? `${e.code} · ` : ''}${e.name}`}
-                      aria-label={`${e.name}${e.code ? `, ${e.code}` : ''}`}
-                      /* A creature the handbook has no record of cannot be opened, and
-                         says so rather than opening an empty box. All 119 resolve
-                         today; this is what happens when the two lists drift. */
-                      disabled={!e.slug}
-                      onClick={() => e.slug && setRecord({ slug: e.slug, name: e.name })}
-                    >
-                      {e.icon && <Image src={e.icon} alt="" width={72} height={72} unoptimized />}
-                      <b>{e.code}</b>
-                    </button>
-                  ))}
+                  {g.enemies.map((e) => {
+                    const localized = localizedEnemyName(e.slug);
+                    const name = localized?.text ?? e.name;
+                    return (
+                      <button
+                        key={`${e.code}-${e.name}`}
+                        type="button"
+                        className="btn-bare enemy-face"
+                        title={`${e.code ? `${e.code} · ` : ''}${name}`}
+                        aria-label={`${name}${e.code ? `, ${e.code}` : ''}`}
+                        lang={localized?.lang}
+                        /* A creature with no handbook record cannot open a detail panel. */
+                        disabled={!e.slug}
+                        onClick={() => e.slug && setRecord({ slug: e.slug, name: e.name })}
+                      >
+                        {e.icon && <Image src={e.icon} alt="" width={72} height={72} unoptimized />}
+                        <b>{e.code}</b>
+                      </button>
+                    );
+                  })}
                 </div>
               </>
             ),
@@ -1094,6 +1103,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
               <Row
                 key={`${b.name}-${i}`}
                 name={b.name}
+                localizedName={localizedEnemyName(b.slug)}
                 icon={b.icon}
                 /* Straight to the handbook record, in one press. It used to open a
                    sheet holding the HP table and you pressed again to reach the
@@ -1239,7 +1249,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
         <EnemyRecord
           key={record.slug}
           slug={record.slug}
-          name={record.name}
+          name={localizedEnemyName(record.slug)?.text ?? record.name}
           /* A boss brings the mode's own numbers with it. The handbook knows the
              creature; only this season knows what it is given at each difficulty, and
              that used to live in a sheet the reader had to open first. */

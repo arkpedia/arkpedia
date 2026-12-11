@@ -210,3 +210,13 @@ test('the enemy and stage names are read from the release, then the deployment, 
   assert.equal((await load({ [releaseUrl]: officialRecordsSlice(SOURCE, 'ko') })).found, null, 'another language\'s file is not this one');
   assert.equal((await load({ [releaseUrl]: { version: 1, lang: 'ja', enemies: [] } })).found, null);
 });
+
+test('faction display keys ship only the reader’s available official names', () => {
+  const names = { version: 1 as const, operators: {}, outfits: {}, branches: {}, factions: {
+    Aegir: { id: 'egir', ja: 'エーギル', ko: '에기르' },
+    'Rhodes Island': { id: 'rhodes', ja: 'ロドス・アイランド' },
+  } };
+  assert.deepEqual(officialNameSlice(names, 'ja', [], null).factions, { Aegir: 'エーギル', 'Rhodes Island': 'ロドス・アイランド' });
+  assert.deepEqual(officialNameSlice(names, 'ko', [], null).factions, { Aegir: '에기르' });
+  assert.equal(officialNameSlice(null, 'ja', [], null).factions, undefined);
+});

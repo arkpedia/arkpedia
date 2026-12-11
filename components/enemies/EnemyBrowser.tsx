@@ -13,6 +13,8 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useDetailSwap } from '@/lib/ui/useDetailSwap';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
+import { useOfficialEnemyRaces } from '@/lib/i18n/useOfficialEnemyText';
 
 /**
  * Enemy icons skip Next's image optimizer.
@@ -118,6 +120,8 @@ interface Props {
 export default function EnemyBrowser({ seed, contents, selectedSlug, shownSlug, children }: Props) {
   const contentUrl = useContentUrl();
   const t = useSiteText(ENEMIES_TEXT);
+  // The game's own names in the reader's language, on the tiles only: search, sort and links keep English.
+  const names = useOfficialEnemyStageNames(true);
   // The whole index is fetched once rather than shipped with all 1,585 pages:
   // 509KB per page is not a grid. Until it lands, the seed rows stand in.
   const [all, setAll] = useState<EnemySummary[] | null>(null);
@@ -369,7 +373,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, shownSlug, 
                 href={`/enemies?e=${encodeURIComponent(e.slug)}`}
                 shallow
                 className={`enemy-tile${e.slug === selectedSlug ? ' current' : ''}`}
-                title={e.name}
+                title={names.enemy(e.slug) ?? e.name}
                 // Picking a tile must not move the page. The frame is locked to the
                 // viewport and each pane scrolls itself, so the only thing the
                 // window scrolls is the header out of the way -- and Next's default
@@ -404,7 +408,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, shownSlug, 
                 {/* The name, on the same fixed scrim ink as the code badge: the badge
                     alone made the picker unscannable -- every tile said "B1", "A8" or
                     "01", and the one thing a reader knows lived in a title tooltip. */}
-                <span className="enemy-tile-name">{e.name}</span>
+                <span className="enemy-tile-name" lang={names.enemy(e.slug) ? names.lang : undefined}>{names.enemy(e.slug) ?? e.name}</span>
               </Link>
             ))}
           </div>
@@ -432,10 +436,12 @@ function EnemyFilterPanel({
   shown: number;
 }) {
   const t = useSiteText(ENEMIES_TEXT);
+  // A race chip is worded in the reader's language where the game has the name; its value stays English.
+  const official = useOfficialEnemyRaces(true);
   const group = (
     label: string,
     key: keyof Filters,
-    options: { value: string; label: string }[]
+    options: { value: string; label: string; lang?: string }[]
   ) => (
     <div className="enemy-filter-group">
       <h4 className="enemy-section-head">{label}</h4>
@@ -448,6 +454,7 @@ function EnemyFilterPanel({
                facet off again. It was primary/ghost, which paints a chosen filter in
                the teal fill reserved for primary actions. */
             className="filter-chip"
+            lang={o.lang}
             aria-pressed={filters[key] === o.value}
             onClick={() => set(key, filters[key] === o.value ? 'all' : o.value)}
           >
@@ -472,7 +479,7 @@ function EnemyFilterPanel({
         onChange={(search) => set('search', search)}
       />
       {group(t('filters.race'), 'race', [
-        ...races.map((r) => ({ value: r, label: r })),
+        ...races.map((r) => ({ value: r, label: official.race(r) ?? r, lang: official.race(r) ? official.lang : undefined })),
         // The 937 records upstream leaves unclassified; the game calls this Other.
         { value: 'none', label: t('filters.raceOther') },
       ])}

@@ -17,6 +17,8 @@ export interface ChangeItem {
   title: string;
   /** One short sentence of what it means for the reader, when the title needs it. */
   detail?: string;
+  titleLang?: string;
+  detailLang?: string;
   /** A page on the site the change is about: the title links to it. */
   href?: string;
 }
@@ -27,12 +29,32 @@ export interface ChangelogEntry {
   at: string;
   /** A short name for the release, when it has a theme. */
   title?: string;
+  titleLang?: string;
   added?: ChangeItem[];
   changed?: ChangeItem[];
   fixed?: ChangeItem[];
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    at: '2026-12-10T12:29:00Z',
+    fixed: [{
+      title: 'Tabs stay on one line on a phone',
+      detail: 'A row of tabs now scrolls sideways, fading at the end that has more, instead of stacking onto two or three rows.',
+      href: '/world',
+    }, {
+      title: 'Long choices end in an ellipsis',
+      detail: 'A dropdown or search box too narrow for its text ends it with "…" instead of cutting a word in half.',
+    }, {
+      title: 'Try a stage again',
+      detail: 'When a stage does not arrive, the page now says so and offers Try again.',
+      href: '/stages',
+    }, {
+      title: 'Dialogs open without a box round the ×',
+      detail: 'A story chapter opened from a link no longer shows its close button framed in teal.',
+      href: '/story',
+    }],
+  },
   {
     at: '2026-12-09T22:27:00Z',
     fixed: [{

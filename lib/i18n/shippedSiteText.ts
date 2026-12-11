@@ -1,4 +1,6 @@
 import { readShippedFile } from '@/lib/content/shippedTable';
+import { loadRelease, readPublishedPublicJson } from '@/lib/content/release';
+import { RECORD_EDITORIAL_FEATURES, RECORD_EDITORIAL_FILE } from './recordEditorialText';
 import type { SiteMessage } from './catalogues';
 
 /**
@@ -23,11 +25,34 @@ let shipped: Promise<ShippedSiteText> | null = null;
 
 /** Read once per isolate in production. In development the file is read each time, so a
  *  regenerated one (`npx tsx scripts/build/build-site-text.ts`) shows without a restart. */
-export function readSiteText(): Promise<ShippedSiteText> {
+function readBundledSiteText(): Promise<ShippedSiteText> {
   if (process.env.NODE_ENV !== 'production') return readShippedFile<ShippedSiteText>(`public/${SITE_TEXT_FILE}`, SITE_TEXT_FILE);
   shipped ??= readShippedFile<ShippedSiteText>(`public/${SITE_TEXT_FILE}`, SITE_TEXT_FILE).catch(error => {
     shipped = null;
     throw error;
   });
   return shipped;
+}
+
+let recordText: { release: string; value: Promise<SiteMessage[] | null> } | undefined;
+
+async function readRecordText(): Promise<SiteMessage[]> {
+  const loaded = await loadRelease();
+  const release = loaded?.context.release;
+  if (loaded && release && recordText?.release !== release) {
+    const value = readPublishedPublicJson<SiteMessage[]>(loaded, RECORD_EDITORIAL_FILE, 250_000).catch(() => {
+      if (recordText?.value === value) recordText = undefined;
+      return null;
+    });
+    recordText = { release, value };
+  }
+  const published = release ? await recordText?.value : null;
+  if (Array.isArray(published)) return published;
+  const bundled = await readShippedFile<SiteMessage[]>(`public/${RECORD_EDITORIAL_FILE}`, RECORD_EDITORIAL_FILE).catch(() => []);
+  return Array.isArray(bundled) ? bundled : [];
+}
+
+export async function readSiteText(): Promise<ShippedSiteText> {
+  const [bundled, records] = await Promise.all([readBundledSiteText(), readRecordText()]);
+  return { features: [...bundled.features, ...RECORD_EDITORIAL_FEATURES], messages: [...bundled.messages, ...records] };
 }

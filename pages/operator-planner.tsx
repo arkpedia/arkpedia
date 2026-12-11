@@ -43,6 +43,7 @@ import { DATA_DIALOG_TABLES } from '@/lib/content/dataDialogTables';
 import { goalPhrase, goalsFor, type Goal, type GoalFrom } from '@/lib/planner/goals';
 import type { Phrase } from '@/lib/planner/phrase';
 import { usePlannerText } from '@/components/planner/usePlannerText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import type { PLANNER_TEXT } from '@/components/planner/strings';
 import type { SiteText } from '@/lib/i18n/useSiteText';
 import { compactCount } from '@/lib/planner/format';
@@ -229,6 +230,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
      content export) marked CN: plannerOperators. */
   const operators = useMemo(() => plannerOperators(exportedOperators, now), [exportedOperators, now]);
   const { t, say } = usePlannerText();
+  const { itemName } = useOfficialRecordNames();
   /** "E2 L60 SL7 S1M3", in the reader's language. */
   const stateLabel = useCallback((parts: StateParts) => statePhrases(parts).map(say).join(' '), [say]);
   /* For "edited 2 hours ago": the reader's clock after mount, re-read each minute. */
@@ -1270,7 +1272,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                     <span
                       key={item.name}
                       className={`depot-chip${item.have === 0 ? ' empty' : ''}${item.short ? ' short' : ''}`}
-                      title={t('depot.chipTitle', { name: item.name, have: item.have, need: item.need.toLocaleString() })}
+                      title={t('depot.chipTitle', { name: itemName(item.name), have: item.have, need: item.need.toLocaleString() })}
                     >
                       <MaterialIcon name={item.name} size={32} />
                       <b>{item.have > 0 ? compactCount(item.have) : '—'}</b>

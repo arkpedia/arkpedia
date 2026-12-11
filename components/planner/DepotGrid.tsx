@@ -9,6 +9,8 @@ import type { Depot } from '@/lib/planner/depot';
 import { MaterialIcon } from './MaterialIcon';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { usePlannerText } from './usePlannerText';
+import ItemName from '@/components/content/ItemName';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /**
  * What you own, and what the plan wants of it.
@@ -57,6 +59,7 @@ function DepotTile({
   onChange: (name: string, next: number) => void;
 }) {
   const { t } = usePlannerText();
+  const shown = useOfficialRecordNames().itemName(item.name);
   const set = (next: number) => onChange(item.name, Math.max(0, next));
   return (
     <div
@@ -69,7 +72,7 @@ function DepotTile({
            field than a tier-3 material ever will. */
         (item.have >= 100000 || item.need >= 100000 ? ' wide' : '')
       }
-      title={t('depot.tileTitle', { name: item.name })}
+      title={t('depot.tileTitle', { name: shown })}
       onClick={() => set(item.have + 1)}
       /* Without preventDefault the browser's own menu opens over the tile you
          just decremented. */
@@ -77,7 +80,7 @@ function DepotTile({
     >
       <MaterialIcon name={item.name} size={30} />
       <span className="name">
-        {item.name}
+        <ItemName name={item.name} />
         {/* Only where the plan asks for it, and amber once stock is under it.
             The number is what the plan WANTS, not what is missing: the field
             beside it already says what you have, and two subtractions in one
@@ -98,7 +101,7 @@ function DepotTile({
         <button
           type="button"
           tabIndex={-1}
-          aria-label={t('recipe.fewer', { name: item.name })}
+          aria-label={t('recipe.fewer', { name: shown })}
           disabled={item.have <= 0}
           onClick={() => set(item.have - 1)}
         >
@@ -113,14 +116,14 @@ function DepotTile({
              readers, and sixty solid zeroes is a wall to read six real counts
              out of -- and it means nobody ever has to type a 0. */
           placeholder="&mdash;"
-          aria-label={item.name}
+          aria-label={shown}
           onContextMenu={(e) => e.stopPropagation()}
           onChange={(e) => set(Math.floor(Number(e.target.value) || 0))}
         />
         <button
           type="button"
           tabIndex={-1}
-          aria-label={t('recipe.more', { name: item.name })}
+          aria-label={t('recipe.more', { name: shown })}
           onClick={() => set(item.have + 1)}
         >
           +
@@ -147,6 +150,7 @@ export function DepotGrid({
   const { t } = usePlannerText();
   const [sort, setSort] = useState<DepotSort>('ingame');
   const [query, setQuery] = useState('');
+  const official = useOfficialRecordNames().item;
   /* The game's own depot order, from the release's item sortIds (usePlannerContent). */
   const { inGameOrder, catalogue: materials } = usePlannerContent();
   const inGameIndex = useMemo(() => new Map(inGameOrder.map((name, i) => [name, i])), [inGameOrder]);
@@ -204,7 +208,8 @@ export function DepotGrid({
        uses. Written the other way round this asks whether the QUERY contains
        the material name, and "orirock" matches nothing but a material called
        exactly that. */
-    if (q) list = list.filter((h) => matchesSearch(h.name, q));
+    /* The reader's own client's name finds a material too; the English one always does. */
+    if (q) list = list.filter((h) => matchesSearch(h.name, q) || matchesSearch(official(h.name) ?? '', q));
     if (sort === 'needed') {
       return list.filter((h) => h.need > 0).sort((a, b) => b.short - a.short || a.name.localeCompare(b.name));
     }
@@ -217,7 +222,7 @@ export function DepotGrid({
       const bi = inGameIndex.get(b.name) ?? Infinity;
       return ai - bi || a.name.localeCompare(b.name);
     });
-  }, [held, query, sort, inGameIndex]);
+  }, [held, query, sort, inGameIndex, official]);
 
   /* By tier keeps the game's own headings, so it is grouped rather than sorted
      -- but it still obeys the filters above it. */

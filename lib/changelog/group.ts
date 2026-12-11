@@ -18,6 +18,7 @@ export function groupChangelogDays(entries: readonly ChangelogEntry[], timeZone:
     } else {
       // A mixed day's item headlines describe its updates without a competing release title.
       delete current.title;
+      delete current.titleLang;
       for (const kind of ['added', 'changed', 'fixed'] as const) current[kind]!.push(...(entry[kind] ?? []));
     }
   }

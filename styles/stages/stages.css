@@ -567,6 +567,10 @@
 /* The flex gap spaces the sections (--section-gap, as .op-section's margin does on a
    stacked page; it was 18px here). */
 .stage-detail-col .op-section { margin-bottom: 0; }
+/* A stage file that did not arrive (pages/stages/browse.tsx, components/ccb/StageView.tsx):
+   the reason and Try again on one line, the button going under it when the line is short. */
+.stage-load-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.stage-load-error > p { margin: 0; }
 
 /* The stage's own identity, at the head of the pane beside the list. */
 .stage-brief { display: flex; flex-direction: column; gap: 10px; }

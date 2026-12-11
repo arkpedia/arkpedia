@@ -62,6 +62,7 @@ const INTENTIONALLY_UNSTYLED = new Map([
   ['site-nav-menu', 'relative positioning anchor for the styled dropdown and trigger'],
   ['enemy-appear-list-group', 'role="group" hook for the listbox; the stages page leaves .stage-picker-group unstyled for the same reason'],
   ['stage-picker-group', 'role="group" hook inside the picker popover; the options carry the styling'],
+  ['free-op-summary', "the reward tracker's totals; RewardTracker.module.css .summaryGrid styles it, the global name is what three browser specs find it by"],
   ['stage-picker', 'positioned by .stage-picker in stages.css, which is the whole job -- the popover is fixed and measures against it'],
   ['event-detail-carousel', 'positioned by events.css; the slides inside it are what is styled'],
   ['base-facility-notes', 'stacks .hint paragraphs in normal block flow -- the notes carry every pixel'],

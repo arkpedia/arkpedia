@@ -1,23 +1,28 @@
 import { OperatorFile } from '@/lib/operators/operatorStats';
+import type { OperatorStoryLookups } from '@/lib/i18n/useOperatorStory';
 import styles from './OperatorDetails.module.css';
 import OperatorStatModifiers from './OperatorStatModifiers';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
 
-export default function OperatorFilesPanel({ files }: { files: OperatorFile[] }) {
+/** `story` prints each file in the reader's client's words where it paired (useOperatorStory). */
+export default function OperatorFilesPanel({ files, story }: { files: OperatorFile[]; story: OperatorStoryLookups }) {
   const text = useSiteText(OPERATOR_TEXT);
   return (
     <section className={styles.files} aria-label={text('files.title')}>
       <h2>{text('section.files')}</h2>
-      {files.map(file => (
-        <details key={file.section} className={styles.file}>
-          <summary>
-            <span className={styles.fileHeading}>{file.section}</span>
-            <span className={styles.unlock}><OperatorStatModifiers text={file.unlock} /></span>
-          </summary>
-          <div className={styles.fileText}>{file.description}</div>
-        </details>
-      ))}
+      {files.map(file => {
+        const shown = story.file(file);
+        return (
+          <details key={file.section} className={styles.file}>
+            <summary>
+              <span className={styles.fileHeading} lang={shown.lang}>{shown.title}</span>
+              <span className={styles.unlock}><OperatorStatModifiers text={file.unlock} /></span>
+            </summary>
+            <div className={styles.fileText} lang={shown.lang}>{shown.text}</div>
+          </details>
+        );
+      })}
     </section>
   );
 }

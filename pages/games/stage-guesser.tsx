@@ -21,6 +21,7 @@ import common from '@/styles/games/minigames.module.css';
 import styles from '@/styles/games/stage-guesser.module.css';
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import { GAMES_TEXT } from '@/components/minigames/strings';
 
 interface Props { catalogueUrl: string; groups: StageGroup[]; counts: { all: number; classic: number } }
@@ -35,6 +36,7 @@ const KINDS = new Set(['annihilation', 'event', 'reclamation', 'sss', 'story', '
 
 export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
   const text = useSiteText(GAMES_TEXT);
+  const copy = useRecordEditorialText('record-stage-guesser');
   const contentUrl = useContentUrl();
   const [searchMode, setSearchMode] = useState<StageSearchMode>('connections');
   const [collection, setCollection] = useState<StagePool>('classic');
@@ -59,6 +61,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
   const visibleGroups = groups.filter((g) => normalizeAnswer(g.label).includes(normalizeAnswer(groupSearch)));
   const bySlug = useMemo(() => new Map(answers.map((answer) => [answer.slug, answer])), [answers]);
   const playing = round.status === 'playing';
+  const reason = !playing && target?.reason ? copy(target.slug, 'reason', target.reason) : null;
   const hintsShown = playing ? round.hints : STAGE_HINTS;
 
   useEffect(() => {
@@ -170,7 +173,7 @@ export default function StageGuesser({ catalogueUrl, groups, counts }: Props) {
             </figure>
             {(mapView === 'layout' || mapFailed) && <StageTileLegend key={roundNumber} layout={target.layout} selected={selectedTile} onSelect={setSelectedTile} />}
             {mapFailed && <p className={styles.mapError} role="alert">{text('stage.mapError')}</p>}
-            {!playing && <p className={styles.context}>{target.reason}</p>}
+            {!playing && <p className={styles.context} lang={reason?.lang}>{reason?.text}</p>}
           </div>
           <div className={styles.playColumn}>
             {playing ? <>

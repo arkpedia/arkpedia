@@ -13,13 +13,16 @@ import { buildSchedule, stateAt, PlaybackPath } from '@/lib/stages/stagePlayback
 import { Stage, StageDevice, StageDrop, StageGeometry, StageEnemyDetail, StageEnemyEntry, StageSummary, TileLegend, RARITY_ORDER, UNRANKED, rosterRank } from '@/lib/stages/stageTypes';
 import { useStageText } from './useStageText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import { STAGES_TEXT } from './strings';
 import { withSlots, slot } from '@/components/pulls/withSlots';
 import { tileStyle, stageTileMark, ROUTE_COLORS, TileMark } from '@/lib/stages/stageTiles';
 import { stageProperties, stageTokens } from '@/lib/stages/stageProperties';
 import { describeStage } from '@/lib/stages/stageText';
+import { useOfficialStageText, useStageDescription } from '@/lib/i18n/useOfficialStageText';
 import XButton from '@/components/ui/XButton';
 import EnemyRecord from '@/components/enemies/EnemyRecord';
+import { RewardName } from '@/components/content/ItemName';
 import { fetchAsset, useAssetUrl } from '@/lib/assets/assetRetry';
 
 /**
@@ -276,6 +279,11 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
    * count, and a mismatch there is a hydration error. */
   const words = useStageText();
   const { t } = words;
+  /* The game's own words for the description, tiles and devices in the reader's language
+     (lib/i18n/officialStageText.ts). Display only: the legend, the groups and their order keep
+     the English names. */
+  const official = useOfficialStageText();
+  const officialDescription = useStageDescription(stage.slug, stage.content?.id, official);
   const playback = useMemo(() => {
     const speedByEnemy: Record<string, number> = {};
     for (const d of Object.values(enemyDetails)) {
@@ -503,6 +511,8 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   // The enemy whose handbook record is open over the page, with what this stage says
   // about it: the record opens from the faces under Enemies.
   const [enemyRecord, setEnemyRecord] = useState<StageEnemyRecord | null>(null);
+  // The enemies' own names in the reader's language, for the faces' labels (display only).
+  const enemyNames = useOfficialEnemyStageNames(true);
   const closeEnemyRecord = useCallback(() => setEnemyRecord(null), []);
   /** The game's briefing: its render of the stage, the description and the drops.
    *  Forced on where there is no schematic, since that is all the section has. */
@@ -731,15 +741,18 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   const legend = useMemo(() => {
     if (!geometry) return [];
     const seen = new Set<string>();
-    const out: { label: string; fill: string; stroke?: string; high: boolean; mark?: TileMark; rank: number }[] = [];
+    const out: { label: string; shown: string; lang?: string; fill: string; stroke?: string; high: boolean; mark?: TileMark; rank: number }[] = [];
     geometry.tileLegend.forEach((t, at) => {
       const st = tileStyle({ k: t.key, high: t.height === 'high', build: t.deployable, walk: t.walkable, fly: t.flyable });
       const named = tileLegend[t.key]?.name;
       const label = named || st.label;
       if (!label || seen.has(label)) return;
       seen.add(label);
+      const own = named ? official.tile(t.key) : null;
       out.push({
         label,
+        shown: own?.name ?? label,
+        lang: own ? official.lang : undefined,
         fill: st.fill,
         stroke: st.stroke,
         high: t.height === 'high',
@@ -752,7 +765,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     // Water and the deployables first: they decide where a squad can go at all, so on a
     // map that has them they are the first thing the legend should say.
     return out.sort((a, b) => a.rank - b.rank);
-  }, [geometry, tileLegend]);
+  }, [geometry, tileLegend, official]);
 
   const drops = useMemo(() => {
     const byRarity = (a: { rarity: string | null }, b: { rarity: string | null }) =>
@@ -830,14 +843,16 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
   // The pre-placed units, grouped for the properties list: a map with eight
   // crates should read "Roadblock x8", not eight lines.
   const deviceGroups = useMemo(() => {
-    const byName = new Map<string, { name: string; description: string | null; kind: string; count: number }>();
+    const byName = new Map<string, { key: string; name: string; description: string | null; kind: string; count: number }>();
     for (const d of devices) {
       const seen = byName.get(d.name);
       if (seen) seen.count += 1;
-      else byName.set(d.name, { name: d.name, description: d.description, kind: d.kind, count: 1 });
+      else byName.set(d.name, { key: d.key, name: d.name, description: d.description, kind: d.kind, count: 1 });
     }
     return [...byName.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [devices]);
+  /** A device's name and description as printed: the client's, by its key, else the English. */
+  const shownDevice = (d: { key: string; name: string; description: string | null }) => official.device(d.key) ?? d;
 
   // Every form of this stage -- Normal, Challenge Mode, Adverse Environment,
   // Story, 6-star -- as a toggle, rather than each form being its own row in the
@@ -1061,7 +1076,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     [playback, routeIndices]
   );
 
-  const description = useMemo(() => describeStage(stage.description), [stage.description]);
+  const description = useMemo(() => describeStage(officialDescription?.text ?? stage.description), [officialDescription, stage.description]);
 
   // What the briefing has to show. A stage with no schematic has nothing else the
   // section can show, so it opens on the briefing rather than on a bare photo --
@@ -1157,11 +1172,13 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
     if (!tile) return null;
     const st = tileStyle({ k: tile.key, high: tile.height === 'high', build: tile.deployable, walk: tile.walkable, fly: tile.flyable });
     const named = tileLegend[tile.key];
+    const own = named ? official.tile(tile.key) : null;
     return {
       col,
       row,
-      name: named?.name || st.label || tile.key,
-      description: named?.description || null,
+      name: own?.name || named?.name || st.label || tile.key,
+      description: own ? own.description : named?.description || null,
+      lang: own ? official.lang : undefined,
       key: tile.key,
       high: tile.height === 'high',
       walkable: tile.walkable,
@@ -1173,7 +1190,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
       // pointer -- the only hit area was a 1.8px outline and a 2.6px dot.
       units: devicesByTile.get(`${col},${row}`) || [],
     };
-  }, [openTile, geometry, devicesByTile, tileLegend]);
+  }, [openTile, geometry, devicesByTile, tileLegend, official]);
 
   return (
     <div
@@ -1384,7 +1401,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                   </figure>
                 )}
                 {(description.length > 0 || (emergencyOn && emergency?.condition)) && (
-                  <div className="stage-brief-desc">
+                  <div className="stage-brief-desc" lang={officialDescription?.lang}>
                     {/* First, and only in the Emergency Ops form: it is a condition on
                         this run of the stage, so it belongs with the stage's own rules
                         rather than under the toggle -- where it sat between the two
@@ -1437,7 +1454,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                             <span className="stage-drop-icon blank" aria-hidden="true" />
                           )}
                           <span className="stage-drop-text">
-                            <span className="stage-drop-name">{d.item.name}</span>
+                            <span className="stage-drop-name"><RewardName name={d.item.name} /></span>
                             <span className="stage-drop-sub">{d.rarity || ''}</span>
                           </span>
                         </div>
@@ -1556,7 +1573,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                           setOpenTile((prev) => (prev && prev[0] === d.col && prev[1] === d.row ? null : [d.col, d.row]));
                         }}
                       >
-                        <title>{d.description ? `${d.name} -- ${d.description}` : d.name}</title>
+                        <title>{shownDevice(d).description ? `${shownDevice(d).name} -- ${shownDevice(d).description}` : shownDevice(d).name}</title>
                         {/* An invisible square over the whole tile: the outline
                             below is fill:none, which takes the pointer only on
                             the stroke itself. Without this, the marker was the
@@ -1971,7 +1988,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     <p className="label-tag">{t('legend.tiles')}</p>
                     <div className="stage-legend">
                       {legend.map((l) => (
-                        <span key={l.label}>
+                        <span key={l.label} lang={l.lang}>
                           {/* The swatch carries the tile's own glyph, so the legend and
                               the map are read with the same eye rather than by
                               matching two shades of grey. */}
@@ -1985,7 +2002,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                               </svg>
                             )}
                           </i>
-                          {l.label}
+                          {l.shown}
                         </span>
                       ))}
                       {rules?.blockedTiles && (
@@ -2003,15 +2020,19 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       <>
                         <p className="label-tag">{t('legend.special')}</p>
                         <div className="stage-legend-special">
-                          {properties.map((prop) => (
-                            <span key={`overlay-${prop.key}`}>
-                              <b>{prop.name}</b>
-                              <span className="stage-legend-count">
-                                {t('legend.tileCount', { count: prop.count })}
+                          {properties.map((prop) => {
+                            const own = tileLegend[prop.key] ? official.tile(prop.key) : null;
+                            const shown = own ?? prop;
+                            return (
+                              <span key={`overlay-${prop.key}`} lang={own ? official.lang : undefined}>
+                                <b>{shown.name}</b>
+                                <span className="stage-legend-count">
+                                  {t('legend.tileCount', { count: prop.count })}
+                                </span>
+                                {shown.description ? ` -- ${shown.description}` : ''}
                               </span>
-                              {prop.description ? ` -- ${prop.description}` : ''}
-                            </span>
-                          ))}
+                            );
+                          })}
                         </div>
                       </>
                     )}
@@ -2020,10 +2041,10 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                         <p className="label-tag">{t('legend.field')}</p>
                         <div className="stage-legend-special">
                           {deviceGroups.map((d) => (
-                            <span key={`overlay-unit-${d.name}`}>
-                              <b>{d.name}</b>
+                            <span key={`overlay-unit-${d.name}`} lang={official.device(d.key) ? official.lang : undefined}>
+                              <b>{shownDevice(d).name}</b>
                               {d.count > 1 && <span className="stage-legend-count">x{d.count}</span>}
-                              {d.description ? ` -- ${d.description}` : ''}
+                              {shownDevice(d).description ? ` -- ${shownDevice(d).description}` : ''}
                             </span>
                           ))}
                           {tokens.tokenKinds > 0 && (
@@ -2064,12 +2085,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                     onClick={() => setOpenTile(null)}
                   />
                   <span className="stage-tile-pop-name">
-                    {openTileInfo.name}
+                    <span lang={openTileInfo.lang}>{openTileInfo.name}</span>
                     <span className="stage-tile-pop-at">
                       {t('tile.at', { col: openTileInfo.col, row: openTileInfo.row })}
                     </span>
                   </span>
-                  {openTileInfo.description && <span className="stage-tile-pop-desc">{openTileInfo.description}</span>}
+                  {openTileInfo.description && <span className="stage-tile-pop-desc" lang={openTileInfo.lang}>{openTileInfo.description}</span>}
                   <span className="stage-tile-pop-facts">
                     {openTileInfo.high ? t('tile.high') : t('tile.ground')}
                     {' \u00b7 '}
@@ -2082,12 +2103,12 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       could barely hit. */}
                   {openTileInfo.units.map((unit) => (
                     <span key={`${unit.key}-${unit.kind}`} className="stage-tile-pop-unit">
-                      <b>{unit.name}</b>
+                      <b lang={official.device(unit.key) ? official.lang : undefined}>{shownDevice(unit).name}</b>
                       <span className="stage-tile-pop-at">
                         {unit.kind === 'operator' ? t('tile.supplied') : t('tile.device')}
                         {unit.hidden ? t('tile.hidden') : ''}
                       </span>
-                      {unit.description && <span className="stage-tile-pop-desc">{unit.description}</span>}
+                      {shownDevice(unit).description && <span className="stage-tile-pop-desc" lang={official.device(unit.key) ? official.lang : undefined}>{shownDevice(unit).description}</span>}
                     </span>
                   ))}
                 </div>
@@ -2217,7 +2238,7 @@ export default function StageDetailPanel({ stage, geometry, borrowedGeometryFrom
                       // group on the worst page -- so identity has to include
                       // the name, or they collide as one face.
                       const id = e.slug || `${e.name || 'unnamed'}-${e.index ?? ''}`;
-                      const name = e.name || e.slug || t('enemies.unnamed');
+                      const name = enemyNames.enemy(e.slug) ?? (e.name || e.slug || t('enemies.unnamed'));
                       // Under May appear the heading has already said so, so the count is
                       // just a count. In Always it is an addition to a certainty and stays
                       // marked: this enemy turns up, and sometimes three more of it.

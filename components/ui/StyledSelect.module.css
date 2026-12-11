@@ -29,7 +29,10 @@
 .root .trigger[data-placeholder="true"] .value { color: var(--text-dim); }
 .trigger > svg { flex-shrink: 0; color: var(--teal); }
 .trigger:disabled > svg { color: currentColor; }
-.value { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.value { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
+/* A text value's own box: the ellipsis has to sit on the element that holds the text,
+   and .value is a flex row, so on .value it never applied. */
+.valueText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The heading-sized trigger: the calendar's month and year read as the title they
    are, and are still visibly a control -- a chevron and the resting border. */
