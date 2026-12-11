@@ -111,4 +111,21 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'ticker.hours': '{count, plural, one {# hour} other {# hours}}',
   'ticker.minutes': '{count, plural, one {# minute} other {# minutes}}',
   'ticker.underMinute': 'under a minute',
+
+  // The first visit's setup (WelcomeSetup). Game words get a plain gloss: some readers have
+  // never played.
+  'welcome.title': 'Welcome to Arkpedia',
+  'welcome.lead': 'A companion for Arknights: what is running in the game right now, planners for your pulls and operators, and your own roster. Choose your server first, then where to start.',
+  'welcome.serverHint': 'Event dates, banners and the daily reset follow this server. Playing in English? That is Global.',
+  'welcome.live.title': 'What is on now',
+  'welcome.live.body': 'The events and headhunting banners running on your server, and when each ends. Today’s are just below; Schedule has the whole calendar.',
+  'welcome.live.go': 'Open Schedule',
+  'welcome.plan.title': 'Plan your pulls',
+  'welcome.plan.body': 'Count your Orundum, Originite Prime and permits as pulls, one headhunt each, and see how many you will have when the next banner opens.',
+  'welcome.plan.go': 'Open Pull Planner',
+  'welcome.account.title': 'Bring in your account',
+  'welcome.account.body': 'Import your roster with your Yostar sign-in to see the operators you own and start the planners from them. It stays in this browser unless you turn on saving.',
+  'welcome.account.go': 'Import an account',
+  'welcome.tour': 'Take the tour',
+  'welcome.done': 'Done',
 });

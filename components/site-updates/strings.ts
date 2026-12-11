@@ -6,10 +6,6 @@ import { defineText } from '@/lib/i18n/siteText';
  * it was published.
  */
 export const SITE_UPDATES_TEXT = defineText('site-updates', 'Site updates', {
-  'invite.title': 'Welcome to Arkpedia',
-  'invite.body': 'Take a quick tour of the database, planning tools, and event schedule. You can open Intro again from the About menu.',
-  'invite.skip': 'Skip for now',
-  'invite.start': 'Start Intro',
 
   'notice.all': 'All updates',
   'notice.gotIt': 'Got it',

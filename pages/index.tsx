@@ -30,6 +30,7 @@ import FeaturedOperatorsPanel from '@/components/home/FeaturedOperatorsPanel';
 import SkinsCarousel from '@/components/skins/SkinsCarousel';
 import CommunityFader from '@/components/home/CommunityFader';
 import MaintenanceNotice from '@/components/home/MaintenanceNotice';
+import WelcomeSetup from '@/components/home/WelcomeSetup';
 import { pageIsDisclosed } from '@/lib/page-visibility/settings';
 import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -163,6 +164,7 @@ export default function HomePage({
             the panels' h2s with nothing above them. */}
         <h1 className="visually-hidden">{t('title')}</h1>
         <MaintenanceNotice maintenance={maintenance} now={now} />
+        <WelcomeSetup />
         {/* The hero panels share one row so their bottoms meet. Below them the
             columns stack independently; current farming stays outside the carousel. */}
         <div className="front-hero-row">

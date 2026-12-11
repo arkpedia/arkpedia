@@ -5,7 +5,7 @@ import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import SiteUpdateContent from '@/components/site-updates/SiteUpdateContent';
 import { siteTablesStaticProps } from '@/lib/content/server';
-import { introPreviewEnabled } from '@/lib/site-updates/introVisibility';
+import { finishWelcome } from '@/lib/onboarding/welcome';
 import styles from '@/components/site-updates/Intro.module.css';
 import { INFO_TEXT } from '@/components/info/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -13,8 +13,9 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 /** Each step's words are INFO_TEXT intro.<key>.*. */
 const steps = [
   { key: 'step1', href: '/operators' },
-  { key: 'step2', href: '/game-modes' },
-  { key: 'step3', href: '/schedule' },
+  { key: 'step2', href: '/schedule' },
+  { key: 'step3', href: '/pull-planner' },
+  { key: 'step4', href: '/account' },
 ] as const;
 
 export default function IntroPage() {
@@ -24,6 +25,9 @@ export default function IntroPage() {
   const first = useRef(true);
   const step = steps[index];
   const last = index === steps.length - 1;
+
+  // Taking the tour answers the home page's first-visit welcome too.
+  useEffect(() => { finishWelcome(); }, []);
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -40,9 +44,9 @@ export default function IntroPage() {
           <span className="hint" aria-label={t('intro.step', { step: index + 1, total: steps.length })}>{index + 1} / {steps.length}</span>
         </div>
         <p>{t(`intro.${step.key}.description`)}</p>
-        {index === 1 && <SiteUpdateContent content={{ title: '', body: '', major: false, images: [
-          { src: '/site-updates/tools-menu-desktop.png', alt: t('intro.step2.desktopAlt'), device: 'desktop' },
-          { src: '/site-updates/tools-menu-mobile.png', alt: t('intro.step2.mobileAlt'), device: 'mobile' },
+        {step.key === 'step3' && <SiteUpdateContent content={{ title: '', body: '', major: false, images: [
+          { src: '/site-updates/tools-menu-desktop.png', alt: t('intro.step3.desktopAlt'), device: 'desktop' },
+          { src: '/site-updates/tools-menu-mobile.png', alt: t('intro.step3.mobileAlt'), device: 'mobile' },
         ] }} />}
         <div><Link className="ghost btn-sm" href={step.href}>{t(`intro.${step.key}.action`)}</Link></div>
         <div className={styles.controls}>
@@ -56,6 +60,4 @@ export default function IntroPage() {
   </div>;
 }
 
-export const getStaticProps: GetStaticProps = context => introPreviewEnabled || process.env.NODE_ENV === 'development'
-  ? siteTablesStaticProps(context)
-  : { notFound: true };
+export const getStaticProps: GetStaticProps = context => siteTablesStaticProps(context);

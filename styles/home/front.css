@@ -28,6 +28,28 @@ body.front-page-no-scroll {
    strip above the panels in the ticker's voice -- its mono caps and its amber, as the dot -- on
    the panels' own surface. Rendered from the props, so it is there from the first paint. The
    board's first row, across both columns, so it keeps the panels' gutters at every width. */
+/* The first visit's welcome (components/home/WelcomeSetup.tsx): in every server page, drawn
+   only while _document's boot script has marked a first visit on <html> before the first
+   paint, so it never arrives late and shoves the panels down. */
+.front-welcome { display: none; grid-column: 1 / -1; }
+html[data-first-visit] .front-welcome { display: grid; gap: 16px; padding-bottom: 14px; }
+.front-welcome .front-panel-head { margin-bottom: 0; }
+.front-welcome-lead { max-width: 72ch; margin: 0; color: var(--text); font-size: 15px; line-height: 1.55; }
+.front-welcome-settings { display: flex; flex-wrap: wrap; gap: 12px 40px; }
+.front-welcome-settings > div { min-width: 0; }
+.front-welcome-settings > div:empty { display: none; }
+.front-welcome-settings > div > :first-child { margin: 0 0 8px; }
+/* The Settings popover's chip rows, without the popover's own inset. */
+.front-welcome-settings :is(.site-server-options, .site-language-options) { max-width: none; padding: 0; }
+.front-welcome-server-hint { max-width: 52ch; margin: 8px 0 0; }
+.front-welcome-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.front-welcome-ways > li { display: flex; min-width: 0; }
+a.directory-card.front-welcome-way { display: flex; flex-direction: column; gap: 8px; background: var(--panel-dim); text-decoration: none; }
+.front-welcome-way h3 { margin: 0; }
+.front-welcome-way p { flex: 1; margin: 0; color: var(--text-dim); font-size: 13px; line-height: 1.55; }
+.front-welcome-go { color: var(--teal); font: 600 12px/1 var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.front-welcome-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
 .maintenance-notice {
   grid-column: 1 / -1;
   margin: 0;
@@ -657,6 +679,7 @@ html[data-site-server="kr"] .maintenance-notice:not([data-server="kr"]) {
     display: contents;
   }
   .maintenance-notice { order: 0; }
+  .front-welcome { order: 0; }
   .front-events-panel { order: 1; }
   /* Directly under Events, as on the desktop board (components/ui/SponsoredSlot); without
      an order it would be first, above Events. */
