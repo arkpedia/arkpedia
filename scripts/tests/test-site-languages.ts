@@ -404,3 +404,25 @@ test('a draft keeps the English\'s numbers, and a scale word may become the lang
   assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で3000龍門幣'), []);
   assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で龍門幣'), ['3000']);
 });
+
+/* Cloudflare allows a Worker invocation 1,000 D1 calls on the paid plan. Adding a language with
+   its whole AI translation (every message, 9,254 on 2026-12-11) is one request: its batches of
+   50 must stay well inside that, or the add stops partway. */
+const D1_CALLS_PER_REQUEST = 1000;
+test('a language added with its whole AI translation stores every message within one request\'s D1 calls', async () => {
+  for (const code of STARTER_LANGUAGES) {
+    const { sqlite, db } = database();
+    try {
+      let calls = 0;
+      const counted = { ...db, prepare: db.prepare.bind(db), batch: (statements: Parameters<D1Database['batch']>[0]) => { calls += 1; return db.batch(statements); } } as unknown as D1Database;
+      const starter = await starterEdits(code, messages);
+      const created = await addLanguage(counted, { code, name: code, nativeName: code }, 'first@example.org', starter, hashes);
+      assert.ok(created, code);
+      assert.ok(calls < D1_CALLS_PER_REQUEST / 2, `${code}: ${calls} D1 batches in one add`);
+      const stored = await readTranslations(db, code);
+      assert.equal(stored.length, starter.length, `${code}: every AI translation is stored`);
+      assert.equal(Object.keys(readerPack(messages, stored)).length, starter.length);
+      assert.equal(plannedImport(messages, stored, Object.fromEntries(starter.map(edit => [edit.key, edit.value!])), 'ai').edits.length, 0, `${code}: a fill after the add has nothing left`);
+    } finally { sqlite.close(); }
+  }
+});
