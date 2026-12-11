@@ -6,6 +6,8 @@ import { aiFillCount, LANGUAGE_STATUSES, languageRows, languageSummary, plannedE
 import { addLanguage, currentMessages, languagesMissing, readAllTranslations, readLanguage, readLanguages, readTranslations,
   removeLanguage, saveTranslations, updateLanguage } from '@/lib/i18n/languageStore';
 import { readSiteText } from '@/lib/i18n/shippedSiteText';
+import { readShippedTable } from '@/lib/content/shippedTable';
+import { languageGlossary, type GameTerms } from '@/lib/i18n/gameTermCheck';
 import { starterEdits, starterEntries } from '@/lib/i18n/starterPacks';
 import type { D1Database } from '@cloudflare/workers-types';
 
@@ -22,7 +24,9 @@ async function list(db: D1Database): Promise<LanguagesAnswer> {
 async function detail(db: D1Database, code: string): Promise<LanguageDetail | null> {
   const [language, rows, messages] = await Promise.all([readLanguage(db, code), readTranslations(db, code), messagesNow(db)]);
   if (!language) return null;
-  return { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows), aiFill: aiFillCount(messages, rows, await starterEntries(code, messages)) };
+  const glossary = await readShippedTable<GameTerms>('game-terms.json').then(all => languageGlossary(all, code)).catch(() => null);
+  return { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows), aiFill: aiFillCount(messages, rows, await starterEntries(code, messages)),
+    glossary: glossary && Object.keys(glossary.terms).length ? glossary : null };
 }
 
 const MAX_EDITS = 500;

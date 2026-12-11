@@ -1,4 +1,5 @@
 import { translationProblem } from '../../lib/i18n/siteText';
+import { CLIENT_TERM_LANGUAGES, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
 
 /*
  * What a translated interface message must keep from its English, beyond what Admin asks of a
@@ -52,4 +53,18 @@ export function draftProblem(lang: string, english: string, translation: string 
   if (RARITY_IN_TRANSLATION.test(translation)) return 'Write rarity as 6★.';
   if (SPACE_GROUPED.has(lang) && /\d[,.]\d{3}\b/.test(withoutPlaceholders(translation))) return 'Group thousands with a no-break space, not a comma or dot.';
   return null;
+}
+
+/**
+ * The game terms a Japanese, Korean or Simplified Chinese translation writes without its
+ * client's word (the glossary, lib/i18n/gameTerms.ts, as site text): "Outfit" is コーデ in the
+ * game, never スキン. A note, not a problem: a sentence may leave the word out ("Pull one
+ * operator" is 1回スカウト), and a short label may use the community's form (E2 as 精二). Whoever
+ * translates reads each note and changes the word where the translation names the term another
+ * way. Every caller passes the glossary, or null where the data has none yet.
+ */
+export function draftTermNotes(lang: string, english: string, translation: string, glossary: GameTerms | null): string[] {
+  if (!glossary || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
+  return termProblems(english, translation, lang, glossary, 'site', {})
+    .map(term => `"${term.en}" is ${term.expected.map(form => `"${form}"`).join(' or ')} in the game.`);
 }
