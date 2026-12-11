@@ -1,6 +1,7 @@
 // Apply the same account ingress protection on canonical and direct Worker requests.
 import { protectPreviewRequest } from './preview-security.mjs';
 import { refreshDailyServices } from './daily-refresh.mjs';
+import { refreshChangedRelease } from './content-refresh-cron.mjs';
 import app from '../../.open-next/worker.js';
 export { DOQueueHandler } from '../../.open-next/worker.js';
 
@@ -15,6 +16,10 @@ export default {
         method: 'POST', headers: { Authorization: `Bearer ${env.ARKPEDIA_RELEASE_REFRESH_SECRET}` },
       }), env, ctx);
       if (!response.ok) throw Error(`Skin Planner cron revalidation failed (${response.status})`);
+      return;
+    }
+    if (event.cron === '*/5 * * * *') {
+      await refreshChangedRelease(env, { appFetch: (request) => app.fetch(request, env, ctx) });
       return;
     }
     await refreshDailyServices(env);

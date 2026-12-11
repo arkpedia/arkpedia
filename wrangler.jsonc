@@ -13,7 +13,7 @@
     "head_sampling_rate": 0.1,
     "logs": { "enabled": true, "head_sampling_rate": 0.1, "invocation_logs": true, "persist": true }
   },
-  "triggers": { "crons": ["17 4 * * *", "0 10,11 * * *"] },
+  "triggers": { "crons": ["17 4 * * *", "0 10,11 * * *", "*/5 * * * *"] },
   // Production storage remains isolated from native Preview.
   "d1_databases": [
     {

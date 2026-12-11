@@ -41,10 +41,10 @@ jobs:
   prepare:
     if: github.ref_name == 'main'
     runs-on: ubuntu-latest
-    # Up to 30 of these minutes may go to waiting for the asset syncs (below), and up to 20 for native publication and 14 after
+    # Up to 30 of these minutes may go to waiting for the asset syncs (below), and up to 30 for native publication and 14 after
     # a publish to the page refresh's wait for the pointer (its step's own timeout): a job timeout
     # there would report a release that went out as failed, and skip the heartbeat.
-    timeout-minutes: 120
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -473,11 +473,11 @@ jobs:
         id: live
         if: steps.publish.outputs.pushed != ''
         continue-on-error: true
-        timeout-minutes: 22
+        timeout-minutes: 32
         env:
           GH_TOKEN: ${{ github.token }}
           PUSHED: ${{ steps.publish.outputs.pushed }}
-          ARKPEDIA_LIVE_TIMEOUT_SECONDS: '1200'
+          ARKPEDIA_LIVE_TIMEOUT_SECONDS: '1800'
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
