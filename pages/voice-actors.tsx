@@ -7,7 +7,7 @@ import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { creditDatabase, upgradeCreditProps } from '@/lib/operators/creditDatabase';
 export default function Page(props: CreditPageProps) {
   const text = useSiteText(OPERATOR_TEXT);
-  return <><PageMeta title={text('credits.voiceActors')} description="Arknights voice actors and the operators each one voices, in every language." path="/voice-actors" /><CreditDatabase {...props} kind="voice-actors" /></>;
+  return <><PageMeta title={text('credits.voiceActors')} description={text('credits.voiceActorsDescription')} path="/voice-actors" /><CreditDatabase {...props} kind="voice-actors" /></>;
 }
 // This builder reads operator files. Until a content release publishes the route,
 // retain the populated build snapshot instead of rebuilding without data/ during ISR.

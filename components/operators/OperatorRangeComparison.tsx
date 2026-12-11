@@ -51,7 +51,7 @@ export default function RangeComparison({ label, before, after, afterLabel, note
 }
 
 export function MeleeRedeploymentArea({ range }: { range: CroppedRange }) {
-  const label = 'Melee redeployment area';
-  return <RangeComparison label={label} after={range} afterLabel={label}
-    note="Filled tile marks the previous deployment position." />;
+  const text = useSiteText(OPERATOR_TEXT);
+  const area = text('range.redeployArea');
+  return <RangeComparison label={area} after={range} afterLabel={area} note={text('range.redeployNote')} />;
 }

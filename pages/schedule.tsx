@@ -6,7 +6,7 @@ import PageMeta from '@/components/layout/PageMeta';
 import { regionalEvents, regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
 import { eventReleaseTiming, isReleaseEstimate } from '@/lib/time/releaseTiming';
 import { useTimingQualifier } from '@/components/ui/useTimingQualifier';
-import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { SCHEDULE_TEXT } from '@/components/schedule/strings';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { useReleaseTable } from '@/lib/content/context';
@@ -65,6 +65,16 @@ import { operatorHref } from '@/lib/operators/operatorHref';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const CollabArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
+
+/** The notes and date placeholders this page and lib/schedule write in English (other code matches
+ *  on them, so they stay English as values), worded for the reader where they are shown. */
+const CODE_NOTES = new Map<string, keyof typeof SCHEDULE_TEXT.messages>([
+  ['Global date unannounced', 'note.unannounced'],
+  ['Global date unannounced; the previous estimate has passed.', 'note.estimatePassed'],
+  ['Global date unannounced; the previous estimate was withdrawn.', 'note.estimateWithdrawn'],
+  ['Estimated Global dates; awaiting Global confirmation.', 'note.estimated'],
+]);
+const codeNote = (text: SiteText<typeof SCHEDULE_TEXT.messages>, value: string | null | undefined) => (value && CODE_NOTES.has(value) ? text(CODE_NOTES.get(value)!) : value);
 
 const EXTERNAL_REGION_LABELS = new Map<string, keyof typeof SCHEDULE_TEXT.messages>([
   ['International release', 'panel.collabInternational'],
@@ -376,7 +386,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
 
   return (
     <>
-      <PageMeta title={view === 'calendar' ? text('page.titleCalendar') : text('page.title')} description="The Arknights Global schedule: current and upcoming events, headhunting banners, reruns and maintenance." path="/schedule" />
+      <PageMeta title={view === 'calendar' ? text('page.titleCalendar') : text('page.title')} description={text('page.description')} path="/schedule" />
 
       {/* The view is picked from the header's Schedule menu (Events, Calendar: lib/nav/navLinks.ts),
           not from tabs here (the owner, 2026-10-29); the title says which one is showing. Both
@@ -421,7 +431,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
                   <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
                     <div className="events-row-poster-wrap">{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</div>
-                    <div className="events-row-info"><span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{event.dateRange}</time></div>
+                    <div className="events-row-info"><span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{codeNote(text, event.dateRange)}</time></div>
                   </Link>
                 </div>; })}
               </div>
@@ -729,14 +739,14 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                       <a href={displayEvent.externalGame.source} target="_blank" rel="noopener noreferrer" className="ghost btn-sm schedule-panel-event-link">{text('panel.announcement')}</a>
                     </> : displayEvent.modeId ? <>
                       <p className="hint">{[text('panel.launch', { date: displayEvent.global.releaseDate ?? '' }), scheduleTimingLabel(displayEvent, qualifier), text('panel.permanentMode')].filter(Boolean).join(' · ')}</p>
-                      {displayEvent.global.note && <p className="hint">{displayEvent.global.note}</p>}
+                      {displayEvent.global.note && <p className="hint">{codeNote(text, displayEvent.global.note)}</p>}
                       <p className="hint">{text('panel.cnLaunch', { date: displayEvent.cn.releaseDate ?? '' })}</p>
                       <Link prefetch={false} href={`/events/${encodeURIComponent(displayEvent.name)}`} className="ghost btn-sm schedule-panel-event-link">{text('panel.eventPage')}</Link>
                       {displayEvent.cn.timingSource && <a href={displayEvent.cn.timingSource} target="_blank" rel="noopener noreferrer" className="ghost btn-sm schedule-panel-event-link">{text('panel.cnData')}</a>}
                     </> : (
                       <div className="schedule-panel-meta">
                         <div>
-                          <p className="hint">{displayEvent.global.dateRange ?? displayEvent.global.note}</p>
+                          <p className="hint">{codeNote(text, displayEvent.global.dateRange ?? displayEvent.global.note)}</p>
                           {displayEvent.global.dateRange && scheduleTimingLabel(displayEvent, qualifier) && <p className="hint">{scheduleTimingLabel(displayEvent, qualifier)}</p>}
                         </div>
                         <Link prefetch={false} href={displayEvent.bannerName ? { pathname: "/gacha-simulator", query: { banner: displayEvent.bannerName } } : `/events/${encodeURIComponent(displayEvent.name)}`} className="ghost btn-sm schedule-panel-event-link">{displayEvent.bannerName ? text('panel.bannerPage') : text('panel.eventPage')}</Link>
