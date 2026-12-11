@@ -41,7 +41,7 @@ test('banner deadline, Income, calculation and plan balance use the same rewards
   await page.reload();
   const row = page.locator('article').filter({has: page.getByRole('button', {name: `Edit ${banner.name}`, exact: true})});
   const available = row.getByRole('button', {name: /available pulls.*show breakdown/});
-  const number = (value: string) => Number(value.replace(/[,\s]/g, '').replace('−', '-').replace(/pulls$/, ''));
+  const number = (value: string) => Number(value.replace(/[,\s]/g, '').replace('−', '-').replace(/pulls$/i, ''));
   for (const useOP of [true, false]) {
     await page.getByRole('checkbox', {name: 'Use OP for pulls', exact: true}).setChecked(useOP);
     await available.click();
