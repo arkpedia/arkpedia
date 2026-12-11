@@ -11,7 +11,7 @@ import { useContentUrl } from '@/lib/content/context';
 import { listedEnemies } from '@/lib/enemies/enemyListing';
 import type { EnemyContent, EnemySummary } from '@/lib/enemies/enemyTypes';
 import { useQueryRecord } from '@/lib/hooks/useQueryState';
-import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import {
   ENEMY_AXES, ENEMY_MOVEMENTS, ENEMY_POSITIONS, ENEMY_RANKS, NO_TYPE, availableEnemyAxes, enemyAxisInSeconds, enemyPoints, enemyRank,
   filterEnemies, formatEnemyNumber, type EnemyAxis, type EnemyIntroductions,
@@ -40,12 +40,12 @@ const defaultQuery = {
 };
 const scales = ['log', 'linear'] as const;
 
-function plotAxis(t: SiteText<typeof TRENDS_TEXT.messages>, axis: EnemyAxis, log: boolean): PlotAxis {
+function plotAxis(t: SiteText<typeof TRENDS_TEXT.messages>, locale: string, axis: EnemyAxis, log: boolean): PlotAxis {
   // Dates stay on a timeline. Stats span from 0 to 100 million HP, so they default to a log scale.
   return { label: t(`enemies.axis.${axis}`), kind: axis === 'introduced' ? 'date' : undefined,
     scale: log && axis !== 'introduced' ? 'log' : undefined,
     format: (value, tick) => {
-      const number = formatEnemyNumber(axis, value, tick);
+      const number = formatEnemyNumber(axis, value, locale, tick);
       return enemyAxisInSeconds(axis) ? t('unit.seconds', { value: number }) : number;
     } };
 }
@@ -107,8 +107,9 @@ export default function EnemyTrends({ contents }: { contents: EnemyContent[] }) 
   const shown = useMemo(() => (onlyPinned ? filtered.filter(enemy => pins.has(enemy.slug)) : filtered)
     .filter(enemy => !hidden.has(enemy.slug)), [filtered, onlyPinned, pins, hidden]);
   const points = useMemo(() => enemyPoints(shown, introductions, x, y), [shown, introductions, x, y]);
-  const xAxis = useMemo(() => plotAxis(t, x, log), [t, x, log]);
-  const yAxis = useMemo(() => plotAxis(t, y, log), [t, y, log]);
+  const locale = useSiteLocale();
+  const xAxis = useMemo(() => plotAxis(t, locale, x, log), [t, locale, x, log]);
+  const yAxis = useMemo(() => plotAxis(t, locale, y, log), [t, locale, y, log]);
   const plotted = useMemo(() => points.map(({ enemy, x, y }): PlotPoint => ({
     id: enemy.slug, name: enemy.name, icon: enemy.icon, color: rankColor[enemy.rank], x, y,
   })), [points]);

@@ -2,7 +2,7 @@ import ImportDialog from '@/components/account/ImportDialog';
 import type { BudgetRow } from '@/lib/pulls/plan';
 import { formatDayMonthYear, formatNumber, pullTiming } from '@/lib/pulls/format';
 import type { Holdings } from '@/lib/pulls/pulls';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { RewardAmount } from './RewardAmount';
 import PullResourceAmounts from './PullResourceAmounts';
 import { PULLS_TEXT } from './strings';
@@ -13,6 +13,7 @@ export default function AvailablePullsDialog({ row, holdings, income, rewards, r
   includePast: boolean; onClose: () => void;
 }) {
   const text = useSiteText(PULLS_TEXT);
+  const locale = useSiteLocale();
   const timing = pullTiming(row.banner, true);
   const sources = [
     { id: 'held', name: text('available.held'), amounts: <PullResourceAmounts amounts={resources.held} useOP={useOP} />, detail: text('available.heldDetail'), value: holdings },
@@ -25,7 +26,7 @@ export default function AvailablePullsDialog({ row, holdings, income, rewards, r
   ];
   return <ImportDialog title={text('available.title')} className="pulls-available-dialog" onClose={onClose}>
     <div className="pulls-income-body">
-      <p className="pulls-breakdown-context"><strong>{row.goal.banner}</strong><span>{[text('available.through', { date: formatDayMonthYear(row.goal.spendOn) }), timing && text(`timing.${timing}`), text('available.atClose')].filter(Boolean).join(' · ')}</span></p>
+      <p className="pulls-breakdown-context"><strong>{row.goal.banner}</strong><span>{[text('available.through', { date: formatDayMonthYear(row.goal.spendOn, locale) }), timing && text(`timing.${timing}`), text('available.atClose')].filter(Boolean).join(' · ')}</span></p>
       {!useOP && <p className="hint">{text('available.opOff')}</p>}
       <table className="pulls-report pulls-available-report">
         <thead><tr><th scope="col">{text('report.source')}</th><th scope="col">{text('available.details')}</th><th scope="col">{text('report.pulls')}</th></tr></thead>

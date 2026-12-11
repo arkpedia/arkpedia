@@ -34,8 +34,10 @@ banners: it opens in the same tab, is not marked `rel="sponsored"` and carries n
   campaign is a data release, not a deploy. The record's `about` describes each field.
 - **Artwork:** arkpedia-image-assets `advertisements/<sponsor>/`, delivered as WebP, with the
   sponsor's uploaded file kept under `originals/advertisements/`.
-- **Code:** `lib/sponsors/campaigns.ts` (validation and selection), `lib/sponsors/strings.ts`
-  (every reader-facing string), `components/ui/SponsoredSlot.tsx`, `styles/ui/sponsored-slot.css`.
+- **Code:** `lib/sponsors/campaigns.ts` (validation and selection), `components/ui/SponsoredSlot.tsx`,
+  `styles/ui/sponsored-slot.css`. The slot's own words are in the site text layer (`chrome:sponsor.*`
+  in `components/layout/strings.ts`, the Support page's in `support:sponsor.*`); each campaign's
+  alt text is the record's, translated per language as record editorial text (`record-sponsors`).
 
 ## What a reader sees
 

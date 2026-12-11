@@ -17,6 +17,9 @@ export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators
   'page.widenPanel': 'Widen information panel',
   'page.class': 'Class',
   'page.branch': 'Branch',
+  // An operator record's position, in the game's recruitment tag words.
+  'position.Melee': 'Melee',
+  'position.Ranged': 'Ranged',
   'page.branchOthers': 'Other {branch} operators',
   'page.sections': 'Operator sections',
   'page.jumpTo': 'Jump to section',
@@ -223,6 +226,10 @@ export const OPERATOR_TEXT = joinText(OPERATOR_CHIBI_TEXT, defineText('operators
   'limited.Festival': 'Festival',
   'limited.Carnival': 'Carnival',
   'limited.Crossover': 'Crossover',
+  // A Limited operator's note: {type} is one of the limited.* names above.
+  'limited.note.scheduledRerun': '{type} — {count, plural, one {# day} other {# days}} until scheduled rerun',
+  'limited.note.release': '{type} — {count, plural, one {# day} other {# days}} until release',
+  'limited.note.nextRerun': '{type} — est. {count, plural, one {# day} other {# days}} until next rerun',
   'welfare.record-restore': 'Record Restore',
   'welfare.modes-story': 'IS, RA, Main Story',
   'welfare.credit-shop': 'Credit Shop',

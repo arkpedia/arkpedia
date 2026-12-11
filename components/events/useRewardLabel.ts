@@ -18,6 +18,8 @@ const LABELS: Record<string, Key> = {
   [TABLE_REWARD_LABEL.login!]: 'reward.loginEvent',
   [TABLE_REWARD_LABEL.mail!]: 'reward.mail',
   [TABLE_REWARD_LABEL.missions!]: 'reward.missions',
+  // A furniture piece's source when the event's missions give it (tableRewards.ts furniturePieceSource).
+  'Event missions': 'reward.eventMissions',
   [TABLE_REWARD_LABEL.milestones!]: 'reward.milestones',
   [TABLE_REWARD_LABEL['first-clear']!]: 'reward.firstClears',
   [TABLE_REWARD_LABEL.pray!]: 'reward.wishingWall',

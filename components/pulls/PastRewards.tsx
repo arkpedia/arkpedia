@@ -10,7 +10,7 @@ import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import type { BacklogSources } from '@/lib/pulls/pulls';
 import { formatDayMonthYear, formatNumber } from '@/lib/pulls/format';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from './strings';
 
 type Show = 'all' | 'unclaimed' | 'claimed';
@@ -43,6 +43,7 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
 }) {
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(PULLS_TEXT);
+  const locale = useSiteLocale();
   const [open, setOpen] = useState('story');
   const [category, setCategory] = useState('story');
   const [limits, setLimits] = useState<Record<string, number>>({});
@@ -147,7 +148,7 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
   return <div ref={rootRef} className={layout === 'page' ? 'pulls-past-page' : 'pulls-past-body'}>
     <div className="pulls-past-tools">
     <SegmentedControl label={text('past.show')} value={show} options={SHOW.map(value => ({ value, label: text(`show.${value}`) }))} onChange={setPicked} />
-    <InfoPopover label={text('past.about')}><p>{imported ? text('past.aboutImported', { date: formatDayMonthYear(imported.at.slice(0, 10)) }) : text('past.aboutManual')}</p><DataLink /></InfoPopover>
+    <InfoPopover label={text('past.about')}><p>{imported ? text('past.aboutImported', { date: formatDayMonthYear(imported.at.slice(0, 10), locale) }) : text('past.aboutManual')}</p><DataLink /></InfoPopover>
     </div>
     {layout === 'page' && <Tabs label={text('past.category')} id="first-clear-category" value={category} onChange={setCategory} options={groups.map(group => ({ value: group.id, label: group.name }))} />}
     {groups.filter(group => layout !== 'page' || group.id === category).map((group) => layout === 'page'

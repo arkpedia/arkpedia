@@ -13,6 +13,7 @@ import { getBaseStats, getTrustBonus } from '@/lib/operators/operatorStats';
 import type { Owned, Roster } from '@/lib/planner/roster';
 import { applyStatChange, skillStatChanges, SKILL_STATS, type SkillStat, type SkillStatChanges } from './skillStats';
 import { defaultSkill, type DefaultSkill } from './defaultSkill';
+import { dateFormat } from '@/lib/i18n/dateFormat';
 
 export type TrendsOperator = Pick<Partial<RosterMetadata>, 'stats' | 'bio' | 'combatBonuses' | 'hasUpgradeModule'> &
   ReleaseOperator & { name: string; rarity: number | null; class: string | null; branch: string | null; portraitPending?: boolean; isFuture?: boolean };
@@ -128,9 +129,10 @@ export function axisLabel(axis: Axis) {
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const releaseDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: SERVER_TIME.en.timeZone });
-const releaseYear = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: SERVER_TIME.en.timeZone });
-const birthday = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+// Dates in the reader's language: `locale` is useSiteLocale()'s.
+const releaseDate = (locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: SERVER_TIME.en.timeZone });
+const releaseYear = (locale: string) => dateFormat(locale, { month: 'short', year: 'numeric', timeZone: SERVER_TIME.en.timeZone });
+const birthday = (locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 /** The unit an axis's value is written with, which the page words: 85%, 160 cm, 3 mo, 1.2 s. */
 export type AxisUnit = 'percent' | 'cm' | 'months' | 'seconds';
@@ -141,9 +143,9 @@ export function axisUnit(axis: Axis): AxisUnit | undefined {
 }
 
 /** An axis's value without its unit (axisUnit): a date, or the number as written. */
-export function formatAxisNumber(axis: Axis, value: number, tick = false) {
-  if (axis === 'releaseDate') return (tick ? releaseYear : releaseDate).format(value);
-  if (axis === 'birthday') return birthday.format(value);
+export function formatAxisNumber(axis: Axis, value: number, locale: string, tick = false) {
+  if (axis === 'releaseDate') return (tick ? releaseYear : releaseDate)(locale).format(value);
+  if (axis === 'birthday') return birthday(locale).format(value);
   return (tick && Math.abs(value) >= 1000 ? compact : number).format(value);
 }
 

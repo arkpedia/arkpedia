@@ -17,8 +17,9 @@ import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview
 import StyledSelect from '@/components/ui/StyledSelect';
 import styles from './CloudAccountPanel.module.css';
 import { slot, withSlots } from '@/components/pulls/withSlots';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { ACCOUNT_TEXT } from './strings';
+import { dateFormat } from '@/lib/i18n/dateFormat';
 
 /*
  * The Account page's Pull History: what the imports have kept of the reader's headhunting, read
@@ -31,13 +32,15 @@ import { ACCOUNT_TEXT } from './strings';
  * too, so the two always agree.
  */
 
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const day = (seconds: number) => DAY.format(new Date(seconds * 1000));
+// In the site language's locale (useSiteLocale), in the device's own time zone.
+const DAY = (locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (seconds: number, locale: string) => DAY(locale).format(new Date(seconds * 1000));
 const percent = (part: number, total: number) => (total ? `${((part / total) * 100).toFixed(1)}%` : '0%');
 const SESSIONS_PAGE = 20;
 
 export default function PullHistory({ account, map }: { account: AccountRecord | null; map: GameAccountMap }) {
   const archives = usePullArchives(), sync = useCloudSync(), text = useSiteText(ACCOUNT_TEXT);
+  const locale = useSiteLocale();
   const [selected, setSelected] = useState('');
   // A record an older build wrote (or a backup of one, just restored) still carries its rows:
   // they move into the archive once, and the record keeps its read status.
@@ -61,8 +64,8 @@ export default function PullHistory({ account, map }: { account: AccountRecord |
       {archives.length > 1 && <StyledSelect label={text('pulls.archiveAccount')} value={archive ? archiveKey(archive) : ''} onChange={setSelected}
         options={archives.map(entry => ({ value: archiveKey(entry), label: text(entry.uid === 'unknown' ? 'pulls.archiveOptionLegacy' : 'pulls.archiveOption', { name: entry.doctor ?? text('doctor'), server: entry.server.toUpperCase(), uid: entry.uid }) }))} />}
       {archive && status && <>
-        <p role="status">{withSlots(text(status.oldest ? 'pulls.archivedOldest' : 'pulls.archived', { count: status.count, shown: status.count.toLocaleString('en-US'), date: status.oldest ? day(status.oldest) : '', storage: slot('storage') }), { storage: <span className="account-pulls-storage">{text('pulls.storage', { storage: storageLabel })}
-        <InfoPopover label={text('pulls.details')}><p>{status.readAt ? text('pulls.lastImported', { date: DAY.format(new Date(status.readAt)) }) : text('pulls.notImported')} {sync.remote?.historySync
+        <p role="status">{withSlots(text(status.oldest ? 'pulls.archivedOldest' : 'pulls.archived', { count: status.count, shown: status.count.toLocaleString('en-US'), date: status.oldest ? day(status.oldest, locale) : '', storage: slot('storage') }), { storage: <span className="account-pulls-storage">{text('pulls.storage', { storage: storageLabel })}
+        <InfoPopover label={text('pulls.details')}><p>{status.readAt ? text('pulls.lastImported', { date: DAY(locale).format(new Date(status.readAt)) }) : text('pulls.notImported')} {sync.remote?.historySync
           ? text(sync.remote.paused ? 'pulls.inCloudPaused' : 'pulls.inCloud', { count: cloudCount, shown: cloudCount.toLocaleString('en-US') })
           : text('pulls.cloudOff')}</p>
         {remote?.savedAt && <p>{withSlots(text('pulls.lastSaved', { time: slot('time') }), { time: <LocalTime iso={remote.savedAt} precision="minute" /> })}</p>}
@@ -81,6 +84,7 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
   const listId = useId(), text = useSiteText(ACCOUNT_TEXT);
+  const locale = useSiteLocale();
   const view = useMemo(() => {
     if (!history?.rows.length) return null;
     const labels = pullLabels(history, map);
@@ -120,7 +124,7 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
         <div className="panel"><dt className="label-tag">{text('pulls.total')}</dt><dd>{counts.total.toLocaleString('en-US')}</dd></div>
         <div className="panel"><dt className="label-tag">6★</dt><dd className="rarity-6">{counts.six} <small>{percent(counts.six, counts.total)}</small></dd></div>
         <div className="panel"><dt className="label-tag">5★</dt><dd className="rarity-5">{counts.five} <small>{percent(counts.five, counts.total)}</small></dd></div>
-        <div className="panel"><dt className="label-tag">{text('pulls.since')}</dt><dd>{day(oldest)}</dd></div>
+        <div className="panel"><dt className="label-tag">{text('pulls.since')}</dt><dd>{day(oldest, locale)}</dd></div>
       </dl>
 
       <h3>{text('pulls.byBanner')}</h3>
@@ -132,7 +136,7 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
               <span className="account-pulls-banner-meta">
                 {text('pulls.bannerPulls', { count: banner.pulls, shown: banner.pulls.toLocaleString('en-US') })}
                 {' · '}{banner.six.length ? text('pulls.sinceSix', { count: banner.sinceSix }) : text('pulls.noSix')}
-                {' · '}{day(banner.first) === day(banner.last) ? day(banner.last) : `${day(banner.first)} – ${day(banner.last)}`}
+                {' · '}{day(banner.first, locale) === day(banner.last, locale) ? day(banner.last, locale) : `${day(banner.first, locale)} – ${day(banner.last, locale)}`}
               </span>
               <button type="button" className="ghost btn-sm" aria-label={text('pulls.exportBanner', { banner: bannerName(banner.pool) })} onClick={() => downloadBlob(new Blob([pullHistoryCsv({ ...history, rows: history.rows.filter(row => row.pool === banner.pool) }, map)], { type: 'text/csv;charset=utf-8' }), `arkpedia-pulls-${banner.pool.replace(/[^a-z0-9_-]/gi, '_')}.csv`)}>{text('pulls.exportCsv')}</button>
             </div>

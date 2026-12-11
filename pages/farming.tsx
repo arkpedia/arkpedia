@@ -60,6 +60,9 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
   /* Closing Tier 3 while reading Tier 1 at the bottom still shortens the page, so the
      accordion holds the reader's place through a collapse (the Anti-Page Jump rule). */
   const floor = useHeightFloor('farming');
+  const countdownText = (countdown: MaterialCountdown) => countdown.span
+    ? t(`countdown.${countdown.status === 'now' ? 'left' : 'in'}.${countdown.span.unit}`, { count: countdown.span.count })
+    : countdown.text;
   const countdowns = useMemo(() => windows ? resolveMaterialCountdowns(windows, now) : exportedCountdowns ?? {}, [windows, exportedCountdowns, now]);
   const eventStoreCountdown = useMemo(() => windows ? resolveEventStoreCountdown(windows, now) : exportedEventStoreCountdown ?? null, [windows, exportedEventStoreCountdown, now]);
 
@@ -79,12 +82,12 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
     if (stages.some((s) => s.label === 'Event Store')) {
       if (!eventStoreCountdown) return stages;
       return stages.map((s) =>
-        s.label === 'Event Store' ? { ...s, countdown: eventStoreCountdown.text, active: eventStoreCountdown.status === 'now', event: eventStoreCountdown.event } : s
+        s.label === 'Event Store' ? { ...s, countdown: countdownText(eventStoreCountdown), active: eventStoreCountdown.status === 'now', event: eventStoreCountdown.event } : s
       );
     }
     const countdown = countdowns[material.name];
     if (countdown?.stageCode) {
-      const extraStage: FarmingStage = { label: countdown.stageCode, kind: 'eventActive', countdown: countdown.text, active: countdown.status === 'now', event: countdown.event };
+      const extraStage: FarmingStage = { label: countdown.stageCode, kind: 'eventActive', countdown: countdownText(countdown), active: countdown.status === 'now', event: countdown.event };
       return [extraStage, ...stages];
     }
     return stages;

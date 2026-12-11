@@ -13,6 +13,9 @@ test('a pop-out URL restores tags, filter, view and search', () => {
   };
   assert.deepEqual(readRecruitmentView(recruitmentViewHash(state), state.selectedTags), state);
   assert.equal(recruitmentViewHash(DEFAULT_RECRUITMENT_VIEW), '');
+  // A picked tag language holds, English too (with none the tags follow the site's language).
+  assert.equal(readRecruitmentView(recruitmentViewHash({ ...DEFAULT_RECRUITMENT_VIEW, language: 'en' }), []).language, 'en');
+  assert.equal(readRecruitmentView(recruitmentViewHash({ ...DEFAULT_RECRUITMENT_VIEW, language: 'jp' }), []).language, 'jp');
   assert.deepEqual(readRecruitmentView('', []), DEFAULT_RECRUITMENT_VIEW);
 });
 

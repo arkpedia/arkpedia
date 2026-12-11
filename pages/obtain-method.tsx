@@ -19,6 +19,7 @@ import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
+import { useLimitedNoteText } from '@/components/operators/useLimitedNoteText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
@@ -93,6 +94,7 @@ function releaseDateValue(op: RosterOperator): number {
 
 export default function ObtainMethodPage({ operators, limitedBannerInfo, celebrationBannerDates, now }: Props) {
   const text = useSiteText(OPERATOR_TEXT);
+  const limitedNoteText = useLimitedNoteText();
   const [activeSection, setActiveSection] = useState<MainSection>('limited');
   const [limitedSubType, setLimitedSubType] = useState<LimitedBannerType | 'all'>('all');
   const [welfareSubType, setWelfareSubType] = useState<string>('all');
@@ -175,7 +177,10 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
               />
               <OperatorGrid
                 operators={limitedList}
-                getNote={(op) => limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)}
+                getNote={(op) => {
+                  const note = limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now);
+                  return note && limitedNoteText(note);
+                }}
               />
             </>
           )}

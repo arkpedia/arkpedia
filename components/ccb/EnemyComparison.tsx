@@ -8,6 +8,7 @@ import { StatGlyph, formatStatValue, statChange } from './StatComparison';
 import { CCB_TEXT } from './strings';
 import shared from './Battleplan.module.css';
 import styles from './EnemyComparison.module.css';
+import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 
 const ENEMY_COLUMNS: readonly { key: string; labelKey: keyof typeof CCB_TEXT.messages; unit?: 's' | '%' }[] = [
   { key: 'hp', labelKey: 'stats.hp' },
@@ -40,6 +41,13 @@ export default function EnemyComparison({
 }) {
   const t = useSiteText(CCB_TEXT);
   const { lang } = useContext(SiteTextContext);
+  // A row without its own name in the reader's language (the Holographic Combat Matrix's carry
+  // none) takes the game's name by the enemy's slug, else its English.
+  const officialEnemies = useOfficialEnemyStageNames(true);
+  const enemyName = (enemy: Parameters<typeof ccbEnemyName>[0] & { slug?: string }) => {
+    const own = ccbEnemyName(enemy, lang);
+    return own !== enemy.name ? own : officialEnemies.enemy(enemy.slug) ?? enemy.name;
+  };
   const rows = useMemo(
     () =>
       enemies.map(row => {
@@ -82,8 +90,8 @@ export default function EnemyComparison({
           </thead>
           <tbody className={styles.body} role="rowgroup">
             {rows.map(({ row, fielded, variant, combat, modified }) => {
-              const displayName = ccbEnemyName(row, lang);
-              const variantName = variant ? ccbEnemyName(variant, lang) : null;
+              const displayName = enemyName(row);
+              const variantName = variant ? enemyName(variant) : null;
               return (
                 <tr
                   key={row.id}

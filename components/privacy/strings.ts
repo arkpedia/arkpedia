@@ -114,6 +114,8 @@ export const SUPPORT_TEXT = defineText('support', 'Support page', {
   'metaDescription': 'Ways to support Arkpedia and reach the people who make it.',
   'eyebrow': 'Rhodes Island // Support',
   'title': 'Support',
+  'sponsor.heading': 'Our sponsor',
+  'sponsor.copy': 'Sponsors help pay for hosting. Sponsored banners are always marked "Ad" and never cover a page\'s content.',
   'intro': 'There can be a lot more features for the site, but the site will also become more expensive to host if so. If you\'d like to support, you can support in three ways!',
   'free.title': 'For Free!',
   'free.copy': 'Be more active in the communities I have.',
