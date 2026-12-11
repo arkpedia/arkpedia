@@ -55,8 +55,8 @@ test('a language added in Admin with no client is held to the word a person deci
 });
 
 test('a language read with the English client keeps the game\'s English words', () => {
-  assert.deepEqual(termProblems('Deals Arts damage', 'Verursacht Kunstschaden', 'de', GLOSSARY, 'game', {}), [{ id: 'arts-damage', en: 'Arts damage', expected: ['Arts damage'] }]);
-  assert.deepEqual(termProblems('Deals Arts damage', 'Verursacht Arts damage', 'de', GLOSSARY, 'game', {}), []);
+  assert.deepEqual(termProblems('Deals Arts damage', 'Verursacht Kunstschaden', 'de', GLOSSARY, 'game', {}), [{ id: 'arts-damage', en: 'Arts damage', expected: ['Arts'] }]);
+  assert.deepEqual(termProblems('Deals Arts damage', 'Verursacht Arts-Schaden', 'de', GLOSSARY, 'game', {}), [], 'Arts kept, damage in German');
   assert.deepEqual(termProblems('Unlocks at Elite 2', 'Débloqué à E2', 'fr', GLOSSARY, 'site', {}), [], 'E2 is Elite 2');
   assert.deepEqual(termProblems('Unlocks at Elite 2', 'Débloqué à Élite 2', 'fr', GLOSSARY, 'site', {}), [{ id: 'elite-promotion', en: 'Elite', expected: ['Elite'] }]);
   assert.deepEqual(termProblems('Allied Operators', 'Opérateurs alliés', 'fr', GLOSSARY, 'site', {}), [], 'Operator is translated');
@@ -109,7 +109,7 @@ test('a drafted translation gets a note for each game term it names another way,
 
 test('a draft for an English-client language that translates a game word is a problem', () => {
   assert.equal(draftKeptTermProblem('de', 'operators:x', 'Deals Arts damage', 'Verursacht Kunstschaden', GLOSSARY), 'Keep the game\'s English: "Arts damage".');
-  assert.equal(draftKeptTermProblem('de', 'operators:x', 'Deals Arts damage', 'Verursacht Arts damage', GLOSSARY), null);
+  assert.equal(draftKeptTermProblem('de', 'operators:x', 'Deals Arts damage', 'Verursacht Arts-Schaden', GLOSSARY), null);
   assert.equal(draftKeptTermProblem('de', 'enemies:statusName.Stun', 'Stun', 'Betäubung', GLOSSARY), 'Keep the game\'s word: "Stun".');
   assert.equal(draftKeptTermProblem('de', 'enemies:statusName.Stun', 'Stun', 'Stun', GLOSSARY), null);
   assert.equal(draftKeptTermProblem('ko', 'operators:x', 'Deals Arts damage', '아츠 대미지를 준다', GLOSSARY), null, 'a client language gets notes instead');

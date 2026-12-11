@@ -11,16 +11,19 @@ export type ClientTermLanguage = typeof CLIENT_TERM_LANGUAGES[number];
  *  (owner, 2026-12-11). Traditional Chinese is not one: it writes the Chinese client's words. */
 export const ENGLISH_CLIENT_LANGUAGES = ['de', 'es', 'fr', 'hi', 'id', 'it', 'ms', 'pt-BR', 'pt-PT', 'ru', 'th', 'vi'] as const;
 export const isEnglishClientLanguage = (lang: string) => (ENGLISH_CLIENT_LANGUAGES as readonly string[]).includes(lang);
-/** The glossary's terms those readers keep in English: currencies, damage types, the progression
+/** The glossary's terms those readers keep in English: currencies, Arts and the elemental damage, the progression
  *  words and the stat abbreviations. Words any language says in its own way (Operator, Outfit,
  *  Skill, Deployment, Attack Range) are translated. */
 const KEPT_IN_ENGLISH: ReadonlySet<string> = new Set([
   'headhunting-permit', 'lmd', 'module-data-block', 'originite-prime', 'orundum', 'recruitment-permit', 'sanity',
-  'arts-damage', 'physical-damage', 'true-damage', 'ba.dt.apoptosis', 'ba.dt.burning', 'ba.dt.element', 'ba.dt.erosion', 'ba.dt.neural',
+  'arts-damage', 'ba.dt.apoptosis', 'ba.dt.burning', 'ba.dt.element', 'ba.dt.erosion', 'ba.dt.neural',
   'elite-promotion', 'headhunting', 'module', 'potential', 'talent', 'trust', 'arts', 'originium',
   'atk', 'def', 'res', 'dp', 'sp', 'max-hp', 'block',
 ]);
 const named = (en: string, match?: string): GameTerm => ({ en, kind: 'game', source: 'curated', caseSensitive: true, ...(match ? { match } : {}) });
+/** A kept term whose game word is part of it: "Arts damage" keeps "Arts" and words the rest in
+ *  the language's own way ("Arts-Schaden", "daño Arts"), as a reader says it. */
+const KEPT_PART: Readonly<Record<string, string>> = { 'arts-damage': 'Arts' };
 /** Words the glossary has no entry for that those readers keep too: the class and base room
  *  names and Mastery. Capitalised only, as the game writes them: "supporters" of the site are
  *  not Supporters, nor is a Patreon tier's "Cookie Supporter". */
@@ -101,7 +104,7 @@ export function termForms(term: GameTerm, lang: string, decided: Readonly<Record
     if (form) return [form, ...(term.also?.[client] ?? [])];
   }
   if (Object.hasOwn(decided, id) && decided[id].trim()) return [decided[id].trim()];
-  return isEnglishClientLanguage(lang) && keptInEnglish(id) ? [term.en] : [];
+  return isEnglishClientLanguage(lang) && keptInEnglish(id) ? [KEPT_PART[id] ?? term.en] : [];
 }
 
 /** Whether a translation writes the form: a word kept in English is found as English finds it
