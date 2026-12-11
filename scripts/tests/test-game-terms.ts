@@ -115,3 +115,10 @@ test('a draft for an English-client language that translates a game word is a pr
   assert.equal(draftKeptTermProblem('ko', 'operators:x', 'Deals Arts damage', '아츠 대미지를 준다', GLOSSARY), null, 'a client language gets notes instead');
   assert.equal(draftKeptTermProblem('de', 'record-techniques:x', 'Slow down', 'Verlangsamen', GLOSSARY), null, 'status words are kept as labels only');
 });
+
+test('Block, Potential and Supporter, which the English also uses in their everyday sense, are a note, not a problem', () => {
+  const glossary: GameTerms = { version: 1, terms: { ...GLOSSARY.terms, block: { en: 'Block', kind: 'stat', source: 'curated' } } };
+  assert.equal(draftKeptTermProblem('de', 'privacy:x', 'Refusing does not block the pages', 'Ablehnen sperrt die Seiten nicht', glossary), null);
+  assert.deepEqual(draftTermNotes('de', 'Refusing does not block the pages', 'Ablehnen sperrt die Seiten nicht', glossary), ['"Block" stays in English where it means the game\'s Block; translate it where it does not.']);
+  assert.deepEqual(draftTermNotes('de', 'Block 3', 'Block 3', glossary), []);
+});

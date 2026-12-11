@@ -36,6 +36,9 @@ export const ENGLISH_CLIENT_WORDS: Readonly<Record<string, GameTerm>> = {
 /** The glossary with the words an English-client language keeps besides it. */
 const forLanguage = (glossary: GameTerms, lang: string): GameTerms =>
   (isEnglishClientLanguage(lang) ? { ...glossary, terms: { ...glossary.terms, ...ENGLISH_CLIENT_WORDS } } : glossary);
+/** Kept words the site's English also uses in their everyday sense ("autoplay is blocked", "a
+ *  potential injury", the Patreon page's supporters): a draft is told about them, not stopped. */
+export const KEPT_WHEN_MEANT: ReadonlySet<string> = new Set(['block', 'potential', 'class.supporter']);
 const keptInEnglish = (id: string) => KEPT_IN_ENGLISH.has(id) || Object.hasOwn(ENGLISH_CLIENT_WORDS, id);
 
 export interface GameTerm {

@@ -1,5 +1,5 @@
 import { translationProblem } from '../../lib/i18n/siteText';
-import { CLIENT_TERM_LANGUAGES, isEnglishClientLanguage, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
+import { CLIENT_TERM_LANGUAGES, isEnglishClientLanguage, KEPT_WHEN_MEANT, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
 
 /*
  * What a translated interface message must keep from its English, beyond what Admin asks of a
@@ -79,7 +79,11 @@ export function draftProblem(lang: string, english: string, translation: string 
  * way. Every caller passes the glossary, or null where the data has none yet.
  */
 export function draftTermNotes(lang: string, english: string, translation: string, glossary: GameTerms | null): string[] {
-  if (!glossary || isEnglishClientLanguage(lang) || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
+  if (glossary && isEnglishClientLanguage(lang)) {
+    return termProblems(english, translation, lang, glossary, 'site', {}).filter(term => KEPT_WHEN_MEANT.has(term.id))
+      .map(term => `"${term.en}" stays in English where it means the game's ${term.en}; translate it where it does not.`);
+  }
+  if (!glossary || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
   return termProblems(english, translation, lang, glossary, 'site', {})
     .map(term => `"${term.en}" is ${term.expected.map(form => `"${form}"`).join(' or ')} in the game.`);
 }
@@ -99,6 +103,6 @@ export function draftKeptTermProblem(lang: string, key: string, english: string,
   if (KEPT_LABELS.test(key)) return translation === english ? null : `Keep the game's word: "${english}".`;
   if (!glossary) return null;
   const scope = key.startsWith('record-') ? 'game' : 'site';
-  const lost = termProblems(english, translation, lang, glossary, scope, {});
+  const lost = termProblems(english, translation, lang, glossary, scope, {}).filter(term => !KEPT_WHEN_MEANT.has(term.id));
   return lost.length ? `Keep the game's English: ${lost.map(term => `"${term.en}"`).join(', ')}.` : null;
 }
