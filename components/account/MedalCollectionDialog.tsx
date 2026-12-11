@@ -50,8 +50,8 @@ function SetArtwork({ set, medals, owned, fullCollection, official }: { set: Med
     })}
   </div>;
 }
-// In the site language's locale (useSiteLocale), not the device's.
-const day = (date: string, locale: string) => new Date(date).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+// English keeps the device's own date order, as before; another site language writes its own.
+const day = (date: string, locale: string) => new Date(date).toLocaleDateString(locale === 'en-GB' ? undefined : locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export default function MedalCollectionDialog({ account, onClose }: { account: AccountRecord; onClose: () => void }) {
   const url = useContentUrl();

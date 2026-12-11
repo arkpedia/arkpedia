@@ -238,7 +238,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
             : <p className="recruit-compact-note">{t('compact.note')}</p>)}
 
           <div className="recruit-preferences">
-            <SegmentedControl label={t('tagLanguage')} value={tagLanguage} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language })} />
+            <SegmentedControl label={t('tagLanguage')} value={tagLanguage} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language: language === (CLIENT_TAGS[lang] ?? 'en') ? undefined : language })} />
             <label>{t('textSize')} <input type="range" aria-label={t('textSizeLabel')} min="12" max="22" step="1" value={view.textSize ?? 14} onChange={e => updateView({ textSize: Number(e.target.value) })} />{t('textSizeValue', { size: view.textSize ?? 14 })}</label>
             {!isCompact && <button type="button" className="ghost btn-sm recruit-popout-button" onClick={openPopout}
               title={t(pip.isOpen ? 'popout.focus' : supportsPinnedWindow ? 'popout.onTop' : 'popout.regular')}>

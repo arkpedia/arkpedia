@@ -104,7 +104,7 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
           <Image
             className="score-act-mark"
             src={`/act-marks/${mark.file}.webp`}
-            alt={t('score.act', { label: mark.label })}
+            alt={mark.file === 'initium' ? t('score.actInitium') : t('score.act', { label: mark.label })}
             width={86}
             height={33}
           />

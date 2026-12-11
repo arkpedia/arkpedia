@@ -8676,6 +8676,7 @@
   "stages:score.mainTheme": "主线",
   "stages:score.storyLines": "剧情线",
   "stages:score.act": "第 {label} 幕",
+  "stages:score.actInitium": "initium（第 0 幕）",
   "stages:score.mainStory": "主线",
   "stages:score.storyLine": "剧情线",
   "stages:score.year": " · {year}",

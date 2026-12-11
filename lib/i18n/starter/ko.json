@@ -8676,6 +8676,7 @@
   "stages:score.mainTheme": "메인 테마",
   "stages:score.storyLines": "스토리 라인",
   "stages:score.act": "{label}막",
+  "stages:score.actInitium": "initium (0막)",
   "stages:score.mainStory": "메인 스토리",
   "stages:score.storyLine": "스토리 라인",
   "stages:score.year": " · {year}",
