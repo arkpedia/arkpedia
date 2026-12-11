@@ -14,6 +14,10 @@ const FEATURES = {
   'record-pack-notes': 'Editorial pack notes',
   'record-dps': 'DPS defense notes',
   'record-sponsors': 'Sponsor image descriptions',
+  'record-techniques': 'Technique names and definitions',
+  'record-story-map': 'Story map notes',
+  'record-manga': 'Manga titles and blurbs',
+  'record-support': 'Supporter tier names',
 } as const;
 
 export type RecordEditorialFeature = keyof typeof FEATURES;
@@ -33,6 +37,8 @@ export function recordEditorialMessage(feature: RecordEditorialFeature, id: stri
 /** Use the record's established identity so an override changes display only. */
 export const offlineEditorialId = (event: CommunityEvent) => `offline:${offlineEventKey(event)}`;
 export const webEditorialId = (url: string) => `web:${url}`;
+/** A story map label (data/story-map.json) has no id: its own words, trimmed, are its identity. */
+export const storyMapLabelId = (text: string) => `label:${text.trim()}`;
 export const packEditorialId = (name: string, source: string) => JSON.stringify([source, name]);
 
 export function sponsorEditorialMessages(campaigns: readonly SponsorCampaign[]): SiteMessage[] {

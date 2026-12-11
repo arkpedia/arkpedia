@@ -1,11 +1,13 @@
 import fs from 'node:fs';
-import { RECORD_EDITORIAL_FILE, offlineEditorialId, packEditorialId, recordEditorialMessage, sponsorEditorialMessages, webEditorialId } from '../../lib/i18n/recordEditorialText';
+import { RECORD_EDITORIAL_FILE, storyMapLabelId, offlineEditorialId, packEditorialId, recordEditorialMessage, sponsorEditorialMessages, webEditorialId } from '../../lib/i18n/recordEditorialText';
 import type { SiteMessage } from '../../lib/i18n/catalogues';
 import type { CommunityEvent } from '../../lib/schedule/eventTypes';
 import type { WorldWebEvent } from '../../lib/community/worldDirectory';
 import { messagePlaceholders } from '../../lib/i18n/siteText';
 import { EXTRA_SELECTOR_COPY } from '../../lib/selectors/editorial';
 import { checkSponsorCampaigns, unifiedLootBarCampaigns } from '../../lib/sponsors/campaigns';
+import { buildTechniqueGroups } from '../../lib/techniques/buildTechniqueGroups';
+import { UMBRELLA_DESCRIPTIONS } from '../../lib/techniques/autoTechniques';
 
 interface Project { id: string; category: string; description: string; action: string }
 interface Stage { slug: string; reason: string }
@@ -62,6 +64,23 @@ for (const { levels } of read<{ levels: { defenseNote?: string }[] }[]>('dps-ene
 }
 const sponsors = unifiedLootBarCampaigns(checkSponsorCampaigns(read('sponsor-campaigns', { version: 1, campaigns: [] })));
 collect(...sponsorEditorialMessages(sponsors.campaigns));
+for (const { name, definition } of buildTechniqueGroups()) {
+  collect(...recordEditorialMessage('record-techniques', name, 'name', name),
+    ...recordEditorialMessage('record-techniques', name, 'definition', definition));
+}
+for (const [name, note] of Object.entries(UMBRELLA_DESCRIPTIONS)) collect(...recordEditorialMessage('record-techniques', name, 'umbrella', note));
+interface StoryMap { elements?: { type: string; text?: string }[]; manga?: { id: string; title?: string; description?: string }[] }
+const storyMap = read<StoryMap>('story-map', {});
+// A map label has no id of its own: its words are its identity (storyMapLabelId).
+for (const { type, text } of storyMap.elements ?? []) {
+  if (type === 'text' && text?.trim()) collect(...recordEditorialMessage('record-story-map', storyMapLabelId(text), 'text', text));
+}
+for (const { id, title, description } of storyMap.manga ?? []) {
+  collect(...recordEditorialMessage('record-manga', id, 'title', title), ...recordEditorialMessage('record-manga', id, 'description', description));
+}
+for (const { id, name } of read<{ 'supporter-tier'?: { id: string | number; name: string }[] }>('patreon-supporters', {})['supporter-tier'] ?? []) {
+  collect(...recordEditorialMessage('record-support', String(id), 'name', name));
+}
 
 const unique = new Map<string, SiteMessage>();
 for (const row of messages) {
