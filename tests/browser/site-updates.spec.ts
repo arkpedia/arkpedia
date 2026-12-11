@@ -123,6 +123,11 @@ test.describe('first visit', () => {
     await expect(welcome).toBeHidden();
     await page.reload();
     await expect(welcome).toBeHidden();
+    // A fresh page for the menu: right after a reload the browser puts the old scroll back a
+    // moment later, and on a phone that scroll closes the drawer the menu opens in.
+    await page.goto('/whats-new');
+    // Hydrated once the image-arrival watch is on (pages/_app.tsx): a press before then is lost.
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-image-arrivals'));
     await openMenu(page, 'About');
     await expect(page.getByRole('link', { name: 'Intro', exact: true })).toHaveAttribute('href', '/intro');
     expect((await request.get('/intro')).status()).toBe(200);

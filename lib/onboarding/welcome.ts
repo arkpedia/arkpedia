@@ -16,8 +16,27 @@ export function welcomeBootScript(): string {
   return `(function(){try{var s=localStorage,w=s.getItem(${w});if(w===null&&s.getItem(${p})===null&&s.getItem(${o})===null){s.setItem(${w},'pending');w='pending';}if(w==='pending')document.documentElement.setAttribute(${a},'');}catch(e){}})();`;
 }
 
-/** Ends the welcome for good and hides it at once. */
-export function finishWelcome(): void {
+/** Ends the welcome for good, without hiding it: a way in that is leaving the page keeps it
+ *  drawn until the next page arrives (hideWelcome then), so home does not lurch first. */
+export function markWelcomeDone(): void {
   try { localStorage.setItem(WELCOME_KEY, 'done'); } catch { /* Storage blocked: it shows again next visit. */ }
+}
+
+/** Hides the welcome now. Given the panel, a reader scrolled into it is brought to where it
+ *  began, so what followed it (Events) takes its place: left alone, the page would close up by
+ *  the panel's height under them and they would land a screen further down (Anti-Page Jump). */
+export function hideWelcome(panel?: HTMLElement | null): void {
+  const top = panel ? panel.getBoundingClientRect().top + window.scrollY : null;
   document.documentElement.removeAttribute(FIRST_VISIT_ATTRIBUTE);
+  if (top === null) return;
+  const settle = () => { if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' }); };
+  settle();
+  // The browser's scroll anchoring can move it again in the layout after this one.
+  requestAnimationFrame(settle);
+}
+
+/** Ends the welcome for good and hides it at once (the Intro calls this). */
+export function finishWelcome(): void {
+  markWelcomeDone();
+  hideWelcome();
 }

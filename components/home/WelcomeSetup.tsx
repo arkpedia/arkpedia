@@ -1,8 +1,10 @@
 import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { useRef } from 'react';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import LanguageSetting from '@/components/layout/LanguageSetting';
 import ServerSetting from '@/components/layout/ServerSetting';
-import { finishWelcome as finish } from '@/lib/onboarding/welcome';
+import { hideWelcome, markWelcomeDone } from '@/lib/onboarding/welcome';
 import { HOME_TEXT } from './strings';
 
 /** The three ways in a first visit can take, each a page that is useful at once. */
@@ -24,7 +26,16 @@ const WAYS = [
  */
 export default function WelcomeSetup() {
   const t = useSiteText(HOME_TEXT);
-  return <section className="front-panel front-home-panel front-welcome" aria-labelledby="front-welcome-title">
+  const router = useRouter();
+  const panel = useRef<HTMLElement>(null);
+  const done = () => { markWelcomeDone(); hideWelcome(panel.current); };
+  // A way in: ended now, hidden once the next page is there, so home does not close up first.
+  const leave = () => {
+    markWelcomeDone();
+    const arrived = () => { router.events.off('routeChangeComplete', arrived); hideWelcome(); };
+    router.events.on('routeChangeComplete', arrived);
+  };
+  return <section ref={panel} className="front-panel front-home-panel front-welcome" aria-labelledby="front-welcome-title">
     <div className="front-panel-head">
       <h2 className="section-title" id="front-welcome-title">{t('welcome.title')}</h2>
     </div>
@@ -38,7 +49,7 @@ export default function WelcomeSetup() {
     </div>
     <ul className="front-welcome-ways">
       {WAYS.map(way => <li key={way.key}>
-        <Link prefetch={false} className="directory-card lift front-welcome-way" href={way.href} onClick={finish}>
+        <Link prefetch={false} className="directory-card lift front-welcome-way" href={way.href} onClick={leave}>
           <h3 className="entity-title entity-title-sm">{t(`welcome.${way.key}.title`)}</h3>
           <p>{t(`welcome.${way.key}.body`)}</p>
           <span className="front-welcome-go">{t(`welcome.${way.key}.go`)} <span aria-hidden="true">→</span></span>
@@ -46,8 +57,8 @@ export default function WelcomeSetup() {
       </li>)}
     </ul>
     <div className="front-welcome-actions">
-      <Link prefetch={false} className="ghost btn-sm" href="/intro" onClick={finish}>{t('welcome.tour')}</Link>
-      <button type="button" className="primary btn-sm" onClick={finish}>{t('welcome.done')}</button>
+      <Link prefetch={false} className="ghost btn-sm" href="/intro" onClick={leave}>{t('welcome.tour')}</Link>
+      <button type="button" className="primary btn-sm" onClick={done}>{t('welcome.done')}</button>
     </div>
   </section>;
 }

@@ -158,7 +158,7 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
             <label className="check"><input type="checkbox" checked={presentation} onChange={event => { setPresentation(event.target.checked); setDemoKeys(new Set()); setDemoEvents(new Set()); setDemoAnnihilation(false); }} />{text('tracker.presentation')}</label>
           </div>
           {presentation && <p className="hint free-op-demo-note">{text('tracker.presentationNote')}</p>}
-          <dl className={s.summaryGrid}>
+          <dl className={`free-op-summary ${s.summaryGrid}`}>
             <div className={s.kpiTile}><Image src="/material-icons/Originite%20Prime.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('wallet.originite')}</dt><dd className={s.kpiValue}>{formatNumber(originitePrime)}</dd></div>
             <div className={s.kpiTile}><Image src="/material-icons/Orundum.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('tracker.orundumUnconverted')}</dt><dd className={s.kpiValue}>{formatNumber(orundum)}</dd></div>
             <div className={s.kpiTile}><Image src="/material-icons/Orundum.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('tracker.orundumConverted')}</dt><dd className={s.kpiValue}>{formatNumber(orundumConverted)}</dd></div>
