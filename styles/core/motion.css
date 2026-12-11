@@ -138,11 +138,13 @@
   .site-search-overlay { animation: site-search-ground-in 0.16s ease; }
   .site-search-dialog { animation: site-search-in 0.18s var(--ease); }
   /* A sponsored slot whose campaigns take turns: the next artwork fades in, in the same box.
-     Not on an image still arriving: the shared arrival fade (img-arrive, below) is the same
-     fade, and this one, being more specific, replaced it, so its end never came and the
-     image kept its data-arrived mark (lib/ui/imageArrival.ts clears it on img-arrive's end). */
-  .sponsored-slot--header .sponsored-slot-art img:not([data-arrived]),
-  .sponsored-slot--mobile-menu .sponsored-slot-art img:not([data-arrived]) { animation: sponsored-slot-turn 0.4s var(--ease); }
+     Only after a turn (data-turned, SponsoredSlot useTurn): the first campaign is the page's
+     own picture, which may be in before hydration and must not fade. Not on an image still
+     arriving: the shared arrival fade (img-arrive, below) is the same fade, and this one,
+     being more specific, replaced it, so its end never came and the image kept its
+     data-arrived mark (lib/ui/imageArrival.ts clears it on img-arrive's end). */
+  .sponsored-slot--header[data-turned] .sponsored-slot-art img:not([data-arrived]),
+  .sponsored-slot--mobile-menu[data-turned] .sponsored-slot-art img:not([data-arrived]) { animation: sponsored-slot-turn 0.4s var(--ease); }
   @keyframes sponsored-slot-turn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes site-search-ground-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes site-search-in { from { opacity: 0; transform: translateY(-8px) scale(0.985); } to { opacity: 1; transform: none; } }
