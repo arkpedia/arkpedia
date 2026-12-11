@@ -42,6 +42,7 @@ import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
+import { useLimitedNoteText } from '@/components/operators/useLimitedNoteText';
 import {
   compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBirthdayLabel, rosterCommunityValue, rosterMetadata,
   rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type BirthdayWords, type RosterOperator, type RosterSort,
@@ -177,6 +178,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // filters and links keep the English name.
   const official = useOfficialRecordNames();
   const text = useSiteText(OPERATOR_TEXT);
+  const limitedNoteText = useLimitedNoteText();
   const locale = useSiteLocale();
   const birthdayWords: BirthdayWords = {
     unknown: () => text('roster.birthdayUnknown'),
@@ -683,7 +685,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                         {(() => {
                           // Under a Limited or Welfare pick, where the operator comes from and
                           // when a Limited one may return; no other method has a line.
-                          const note = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock)
+                          const limited = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
+                          const note = limited ? limitedNoteText(limited)
                             : obtain === 'welfare' ? op.obtain?.welfare?.note ?? null : null;
                           return note ? <p className="hint roster-obtain-note">{note.replace(/ \u2014 /g, '\u00a0\u2014 ')}</p> : null;
                         })()}

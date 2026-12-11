@@ -87,19 +87,21 @@ test('each displayed day is unique and later releases still update the unread ti
   }
 });
 
-test('formatInstant writes an instant in the given zone, en-GB, to the day or the minute', async () => {
+test('formatInstant writes an instant in the given zone and the site language\'s locale, to the day or the minute', async () => {
   const { formatInstant } = await import('../../components/ui/LocalTime');
-  assert.equal(formatInstant('2026-10-05T08:26:00Z', 'minute', 'UTC'), '5 Oct 2026, 08:26 UTC');
+  assert.equal(formatInstant('2026-10-05T08:26:00Z', 'minute', 'en-GB', 'UTC'), '5 Oct 2026, 08:26 UTC');
   // The zone's name is ICU's (CEST, GMT+8 ...), which differs between Node builds: the time is the point.
-  assert.match(formatInstant('2026-10-05T08:26:00Z', 'minute', 'Europe/Berlin'), /^5 Oct 2026, 10:26 \S+$/);
-  assert.match(formatInstant('2026-10-05T08:26:00Z', 'minute', 'Asia/Shanghai'), /^5 Oct 2026, 16:26 \S+$/);
+  assert.match(formatInstant('2026-10-05T08:26:00Z', 'minute', 'en-GB', 'Europe/Berlin'), /^5 Oct 2026, 10:26 \S+$/);
+  assert.match(formatInstant('2026-10-05T08:26:00Z', 'minute', 'en-GB', 'Asia/Shanghai'), /^5 Oct 2026, 16:26 \S+$/);
   // Across midnight the reader's day is the one shown.
-  assert.match(formatInstant('2026-10-05T23:30:00Z', 'minute', 'Asia/Tokyo'), /^6 Oct 2026, 08:30 \S+$/);
-  assert.match(formatInstant('2026-10-05T08:26:00Z', 'minute', 'America/Los_Angeles'), /^5 Oct 2026, 01:26 \S+$/);
+  assert.match(formatInstant('2026-10-05T23:30:00Z', 'minute', 'en-GB', 'Asia/Tokyo'), /^6 Oct 2026, 08:30 \S+$/);
+  assert.match(formatInstant('2026-10-05T08:26:00Z', 'minute', 'en-GB', 'America/Los_Angeles'), /^5 Oct 2026, 01:26 \S+$/);
   // To the day, as What's new shows an entry: no time, and still the reader's day.
-  assert.equal(formatInstant('2026-10-05T08:26:00Z', 'day', 'UTC'), '5 Oct 2026');
-  assert.equal(formatInstant('2026-10-05T23:30:00Z', 'day', 'Asia/Tokyo'), '6 Oct 2026');
-  assert.equal(formatInstant('2026-10-05T03:00:00Z', 'day', 'America/Los_Angeles'), '4 Oct 2026');
+  assert.equal(formatInstant('2026-10-05T08:26:00Z', 'day', 'en-GB', 'UTC'), '5 Oct 2026');
+  assert.equal(formatInstant('2026-10-05T23:30:00Z', 'day', 'en-GB', 'Asia/Tokyo'), '6 Oct 2026');
+  assert.equal(formatInstant('2026-10-05T03:00:00Z', 'day', 'en-GB', 'America/Los_Angeles'), '4 Oct 2026');
+  // The site language's locale words it: Japanese reads year, month, day.
+  assert.equal(formatInstant('2026-10-05T08:26:00Z', 'day', 'ja', 'UTC'), '2026年10月5日');
 });
 
 test('LocalTime renders an entry\'s moment in UTC on the server, with the instant in dateTime and the UTC time as its title', async () => {

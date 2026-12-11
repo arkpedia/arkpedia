@@ -6,13 +6,14 @@ import styles from '@/styles/pulls/pulls-workspace.module.css';
 import { ContentImg } from '@/components/content/ContentImage';
 import { formatDayMonth, pullTiming } from '@/lib/pulls/format';
 import SearchInput from '@/components/ui/SearchInput';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from './strings';
 
 export default function BannerPicker({ banners, selected, odds, onAdd }: {
   banners: UpcomingBanner[]; selected: string[]; odds: Record<string, BannerOdds>; onAdd: (banner: UpcomingBanner) => void;
 }) {
   const text = useSiteText(PULLS_TEXT);
+  const locale = useSiteLocale();
   const [search, setSearch] = useState('');
   const matches = banners.filter(b => `${b.name} ${b.sixStars.join(' ')} ${odds[b.name]?.operators.map(op => op.name).join(' ') ?? ''}`.toLowerCase().includes(search.toLowerCase().trim()));
   return <div className={styles.chooser}>
@@ -27,7 +28,7 @@ export default function BannerPicker({ banners, selected, odds, onAdd }: {
           <span className={styles.pickerPortraits}>{operators.filter(op => op.icon).slice(0, 2).map(op => (
             <ContentImg key={op.name} src={op.icon!} alt="" width="68" height="68" />
           ))}</span>
-          <span className={styles.pickerCopy}><strong>{names || bannerDisplayName(banner.name)}</strong><small>{banner.globalLineupPending ? text('picker.awaitingLineup') : bannerDisplayName(banner.name).replace(/^\[[^\]]*\]\s*/, '')}</small><small>{[text('dates.range', { start: formatDayMonth(banner.start), end: formatDayMonth(banner.end) }), timing && text(`timing.${timing}`)].filter(Boolean).join(' · ')}</small></span>
+          <span className={styles.pickerCopy}><strong>{names || bannerDisplayName(banner.name)}</strong><small>{banner.globalLineupPending ? text('picker.awaitingLineup') : bannerDisplayName(banner.name).replace(/^\[[^\]]*\]\s*/, '')}</small><small>{[text('dates.range', { start: formatDayMonth(banner.start, locale), end: formatDayMonth(banner.end, locale) }), timing && text(`timing.${timing}`)].filter(Boolean).join(' · ')}</small></span>
           <span className={styles.pickerAdd} aria-hidden="true">{added ? '✓' : '+'}</span>
         </button>;
       })}

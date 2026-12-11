@@ -36,7 +36,7 @@ test('chapter-release shops stay active after battles close and repair older far
   const repaired = withCurrentEventStores(legacy);
   const now = Date.parse('2026-10-29T11:00:00Z');
   assert.equal(resolveEventStoreCountdown(repaired, now)?.event, shop.event);
-  assert.equal(resolveEventStoreCountdown(repaired, now)?.text, '6 days left');
+  assert.deepEqual(resolveEventStoreCountdown(repaired, now)?.span, { unit: 'day', count: 6 });
   assert.equal(resolveEventStoreCountdown({ materials: {}, eventStore: [shop] }, shop.end), null);
   assert.deepEqual(legacy.eventStore, [], 'published props are never mutated');
   const published = { ...shop, end: shop.end + 1000 };

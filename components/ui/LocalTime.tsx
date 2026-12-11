@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSiteLocale } from '@/lib/i18n/useSiteText';
 
 /** How much of a moment to show: its day ("5 Oct 2026"), or its time too ("5 Oct 2026, 10:26 CEST"). */
 export type Precision = 'day' | 'minute';
@@ -8,10 +9,10 @@ const OPTIONS: Record<Precision, Intl.DateTimeFormatOptions> = {
 };
 
 /** An instant (an ISO 8601 UTC timestamp) to `precision`, in `timeZone`, else the device's own:
- *  the day is the reader's day. The site's day-month-year wording (en-GB), whatever the device's
- *  language. */
-export function formatInstant(iso: string, precision: Precision, timeZone?: string): string {
-  return new Intl.DateTimeFormat('en-GB', timeZone ? { ...OPTIONS[precision], timeZone } : OPTIONS[precision]).format(new Date(iso));
+ *  the day is the reader's day. Worded in `locale`, the site language's (useSiteLocale: en-GB,
+ *  day-month-year, for English), whatever the device's language. */
+export function formatInstant(iso: string, precision: Precision, locale: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat(locale, timeZone ? { ...OPTIONS[precision], timeZone } : OPTIONS[precision]).format(new Date(iso));
 }
 
 /**
@@ -22,8 +23,9 @@ export function formatInstant(iso: string, precision: Precision, timeZone?: stri
  * instant itself in <time dateTime> for anything that reads it.
  */
 export default function LocalTime({ iso, precision }: { iso: string; precision: Precision }) {
-  const utc = formatInstant(iso, precision, 'UTC');
-  const [text, setText] = useState(utc);
-  useEffect(() => { setText(formatInstant(iso, precision)); }, [iso, precision]);
-  return <time dateTime={iso} title={formatInstant(iso, 'minute', 'UTC')}>{text}</time>;
+  const locale = useSiteLocale();
+  const utc = formatInstant(iso, precision, locale, 'UTC');
+  const [local, setLocal] = useState(false);
+  useEffect(() => { setLocal(true); }, []);
+  return <time dateTime={iso} title={formatInstant(iso, 'minute', locale, 'UTC')}>{local ? formatInstant(iso, precision, locale) : utc}</time>;
 }

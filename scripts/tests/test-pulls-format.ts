@@ -9,7 +9,9 @@ import { formatDayMonth, formatDayMonthYear, formatNumber, formatOneDecimal } fr
  * reader's locale during render prints "49.700" in de-DE (fr-FR, pt-BR, ru-RU) where the
  * server printed "49,700", and React discards the server HTML (errors 418/423/425). Every
  * number and date in the planner therefore goes through lib/pulls/format.ts, whose locale
- * is fixed and whose dates are read in UTC. This scan keeps it that way (ported from
+ * is fixed and whose dates are read in UTC. Dates take the site language's locale as the
+ * argument `locale` (useSiteLocale): English, en-GB, on the server and through hydration
+ * alike, since a language is laid over the page only after it wakes, never the device's. This scan keeps it that way (ported from
  * kukkikaze/Arkpedia's pull-planner branch, scripts/test-pull-plan.ts).
  */
 const ROOT = join(__dirname, '../..');
@@ -27,6 +29,8 @@ function localeViolations(file: string, source: string): string[] {
     const line = code.slice(0, match.index).split('\n').length;
     if (file !== PLANNER_FORMATTER) { violations.push(`${file}:${line} formats outside ${PLANNER_FORMATTER}`); continue; }
     const argument = code.slice(match.index! + match[0].length).match(/^\s*(?:(['"])([^'"]*)\1|(\w+))/);
+    // The formatter's `locale` argument is useSiteLocale()'s, the site language's (see above).
+    if (argument?.[3] === 'locale') { if (/DateTimeFormat/.test(match[0]) && !/^[^;]*timeZone:\s*'UTC'/.test(code.slice(match.index!))) violations.push(`${file}:${line} dates must be read in UTC`); continue; }
     const locale = argument ? argument[2] ?? constants.get(argument[3]) : undefined;
     if (!locale || !/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(locale)) violations.push(`${file}:${line} has no explicit locale`);
     if (/DateTimeFormat/.test(match[0]) && !/^[^;]*timeZone:\s*'UTC'/.test(code.slice(match.index!))) violations.push(`${file}:${line} dates must be read in UTC`);
@@ -44,6 +48,9 @@ test('the locale scan flags reader-locale formatting and the formatter only', ()
   assert.deepEqual(localeViolations(PLANNER_FORMATTER, "const L = 'en-US';\nnew Intl.NumberFormat(L);\nn.toLocaleString('en-GB');"), []);
   assert.equal(localeViolations(PLANNER_FORMATTER, "new Intl.DateTimeFormat('en-GB', { day: 'numeric' });").length, 1, 'dates without timeZone UTC');
   assert.deepEqual(localeViolations(PLANNER_FORMATTER, "new Intl.DateTimeFormat('en-GB', { day: 'numeric', timeZone: 'UTC' });"), []);
+  assert.deepEqual(localeViolations(PLANNER_FORMATTER, "new Intl.DateTimeFormat(locale, { day: 'numeric', timeZone: 'UTC' });"), [], 'the site language, handed in');
+  assert.equal(localeViolations(PLANNER_FORMATTER, "new Intl.DateTimeFormat(locale, { day: 'numeric' });").length, 1, 'the site language, still read in UTC');
+  assert.equal(localeViolations('components/pulls/Example.tsx', "new Intl.DateTimeFormat(locale, { timeZone: 'UTC' })").length, 1, 'only in the formatter');
   assert.deepEqual(localeViolations('components/pulls/Example.tsx', "// n.toLocaleString()\n/* d.toLocaleDateString() */\nquery.toLocaleLowerCase()"), []);
 });
 
@@ -58,9 +65,10 @@ test('the planner renders every number and date with a fixed locale, through lib
   assert.equal(formatNumber(49700), '49,700');
   assert.equal(formatNumber(-1205.5), '-1,205.5');
   assert.equal(formatOneDecimal(1234.56), '1,234.6');
-  assert.match(formatDayMonth('2026-09-25'), /^25 Sept?$/);
-  assert.match(formatDayMonthYear('2027-01-01'), /^1 Jan 2027$/);
-  assert.equal(formatDayMonth('not a date'), 'not a date');
+  assert.match(formatDayMonth('2026-09-25', 'en-GB'), /^25 Sept?$/);
+  assert.match(formatDayMonthYear('2027-01-01', 'en-GB'), /^1 Jan 2027$/);
+  assert.equal(formatDayMonthYear('2027-01-01', 'ja'), '2027年1月1日');
+  assert.equal(formatDayMonth('not a date', 'en-GB'), 'not a date');
 });
 
 test('the readers whose pages failed to hydrate: their locale groups digits unlike the server', () => {

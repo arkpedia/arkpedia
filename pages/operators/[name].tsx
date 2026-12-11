@@ -499,6 +499,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
   const text = useSiteText(OPERATOR_TEXT);
   const ownName = official.operator(operator.name);
   const ownBranch = official.branch(operator.branch);
+  const positionWord = (position: string) => position === 'Melee' || position === 'Ranged' ? text(`position.${position}`) : position;
   // The faction emblem is a CSS mask, which has no error event (lib/assets/assetRetry.ts).
   const emblemRef = useRef<HTMLSpanElement>(null);
   const emblem = useAssetUrl(factionEmblem ? contentUrl(factionEmblem) : '', emblemRef);
@@ -1029,8 +1030,8 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                       <span className={pageStyles.classLabel}><OperatorGameIcon src={getClassIconPath(operator.class)!} label={operator.class || text('page.class')} size={20} /><span>{operator.class}</span></span>
                     )}
                     {getBranchIconPath(operator.branch) && (
-                      <OperatorRelationPopover label={operator.branch || text('page.branch')} title={text('page.branchOthers', { branch: ownBranch ?? operator.branch ?? '' })} operators={branchRelatedOperators} section={activeSection}>
-                        <span className={pageStyles.classLabel}><OperatorGameIcon src={getBranchIconPath(operator.branch)!} label={operator.branch || text('page.branch')} size={20} /><span lang={ownBranch ? official.lang : undefined}>{ownBranch ?? operator.branch}</span></span>
+                      <OperatorRelationPopover label={ownBranch ?? (operator.branch || text('page.branch'))} title={text('page.branchOthers', { branch: ownBranch ?? operator.branch ?? '' })} operators={branchRelatedOperators} section={activeSection}>
+                        <span className={pageStyles.classLabel}><OperatorGameIcon src={getBranchIconPath(operator.branch)!} label={ownBranch ?? (operator.branch || text('page.branch'))} size={20} /><span lang={ownBranch ? official.lang : undefined}>{ownBranch ?? operator.branch}</span></span>
                       </OperatorRelationPopover>
                     )}
                   </div>
@@ -1052,7 +1053,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                     reader can link someone straight to the Guard. Every form is a link,
                     the current one too, marked by aria-current (below). */}
                 {forms && forms.length > 1 && (
-                  <nav className="tabs op-form-switch" aria-label={text('page.classForms', { operator: operator.name.replace(/ \(.*\)$/, '') })}>
+                  <nav className="tabs op-form-switch" aria-label={text('page.classForms', { operator: official.operatorName(operator.name.replace(/ \(.*\)$/, '')) })}>
                     <span className="visually-hidden">{text('page.class')}</span>
                     {forms.map((f) => {
                       const isCurrent = f.name === operator.name;
@@ -1101,7 +1102,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                   {overviewRanges.length > 0 && <div className={pageStyles.range}><OperatorAttackRange key={operator.internalName ?? operator.name} ranges={overviewRanges} /></div>}
                   {traitLines.length > 0 && <p className={pageStyles.trait}><OperatorTraitLines lines={traitLines} highlight /></p>}
                   <div className="op-sticky-meta op-sticky-tag-row">
-                    {operator.position && <span className="op-tag-pill op-tag-pill-position">{operator.position}</span>}
+                    {operator.position && <span className="op-tag-pill op-tag-pill-position">{positionWord(operator.position)}</span>}
                     {operator.tags?.map(tag => <span className="op-tag-pill" key={tag}>{tag}</span>)}
                   </div>
                   {howToObtainDisplay && <p className={pageStyles.obtain}>{howToObtainDisplay}</p>}
@@ -1578,7 +1579,7 @@ export default function OperatorDetailPage({ chibis = {}, summons = [], epTrack,
                         )}
                     </div>
                     <div className="op-sticky-meta op-sticky-tag-row">
-                      {operator.position && <span className="op-tag-pill op-tag-pill-position">{operator.position}</span>}
+                      {operator.position && <span className="op-tag-pill op-tag-pill-position">{positionWord(operator.position)}</span>}
                       {operator.tags?.map((t) => (
                         <span key={t} className="op-tag-pill">
                           {t}

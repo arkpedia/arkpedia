@@ -21,7 +21,7 @@ import { useDpsWords } from '@/components/dps/words';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { DAMAGE_TYPES, operatorDamageTypes, type TrendDamage } from '@/lib/trends/damageTypes';
 import type { DefaultSkill } from '@/lib/trends/defaultSkill';
 import {
@@ -64,10 +64,11 @@ function useOperatorWords() {
   const t = useSiteText(TRENDS_TEXT);
   const sorts = useSiteText(OPERATOR_TEXT);
   const { rankLabel } = useDpsWords();
+  const locale = useSiteLocale();
   return useMemo(() => {
     const axisLabel = (axis: Axis) => sorts(`sort.${axis}` as Parameters<typeof sorts>[0]);
     const formatAxis = (axis: Axis, value: number, tick = false) => {
-      const number = formatAxisNumber(axis, value, tick);
+      const number = formatAxisNumber(axis, value, locale, tick);
       const unit = axisUnit(axis);
       return unit ? t(`unit.${unit}`, { value: number }) : number;
     };
@@ -84,7 +85,7 @@ function useOperatorWords() {
       return { label: t(`operators.skills.highest${suffix}`, values), auto: t(`operator.auto.highest${suffix}`, values) };
     };
     return { t, axisLabel, formatAxis, skillLabel, skillAssumes, highest };
-  }, [t, sorts, rankLabel]);
+  }, [t, sorts, rankLabel, locale]);
 }
 
 /** Why a skill is an operator's default, as the skill picker says it. */

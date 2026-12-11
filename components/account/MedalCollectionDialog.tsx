@@ -8,7 +8,7 @@ import { loadMedalCatalogue } from '@/lib/account/medalCatalogue';
 import { medalSetProgress, obtainedMedal, type Medal, type MedalCatalogue, type MedalSet } from '@/lib/account/medals';
 import type { AccountRecord } from '@/lib/account/accountStore';
 import styles from './MedalCollectionDialog.module.css';
-import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { officialNameLanguage } from '@/lib/i18n/officialRecordNames';
 import { loadOfficialMedalText, medalWords, officialMedalTextPath, type OfficialMedalText } from '@/lib/account/officialMedalText';
 import { ACCOUNT_TEXT } from './strings';
@@ -50,7 +50,8 @@ function SetArtwork({ set, medals, owned, fullCollection, official }: { set: Med
     })}
   </div>;
 }
-const day = (date: string) => new Date(date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+// In the site language's locale (useSiteLocale), not the device's.
+const day = (date: string, locale: string) => new Date(date).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export default function MedalCollectionDialog({ account, onClose }: { account: AccountRecord; onClose: () => void }) {
   const url = useContentUrl();
@@ -63,6 +64,7 @@ export default function MedalCollectionDialog({ account, onClose }: { account: A
   const [catalogue, setCatalogue] = useState<MedalCatalogue | null>(null);
   const [error, setError] = useState(false);
   const text = useSiteText(ACCOUNT_TEXT);
+  const locale = useSiteLocale();
   const [retry, setRetry] = useState(0);
   const [view, setView] = useState<'sets' | 'list'>('sets');
   const [filter, setFilter] = useState('obtained');
@@ -129,7 +131,7 @@ export default function MedalCollectionDialog({ account, onClose }: { account: A
       : view === 'sets' ? <>
         <div className={styles.sets}>{sets.slice(0, shown).map(({ set, words, progress }) => <article className={styles.set} key={set.id}>
           <div className={styles.setArt} style={{ '--medal-set-color': set.color } as CSSProperties}>
-            <span className={styles.completion}>{progress.complete ? text('medals.completed') : text('medals.progress', { count: progress.count, total: set.medals.length })}{progress.completedAt && <small>{day(progress.completedAt)}</small>}</span>
+            <span className={styles.completion}>{progress.complete ? text('medals.completed') : text('medals.progress', { count: progress.count, total: set.medals.length })}{progress.completedAt && <small>{day(progress.completedAt, locale)}</small>}</span>
             <SetArtwork set={set} medals={medalMap} owned={owned} fullCollection={fullCollection} official={official} />
           </div>
           <div className={styles.setInfo}>
@@ -154,7 +156,7 @@ export default function MedalCollectionDialog({ account, onClose }: { account: A
               <p lang={words?.description ? official?.lang : medal.type === 'unknown' ? undefined : 'en'}>{words?.description ?? medal.description}</p>
               {requirement && <small lang={words?.requirement ? official?.lang : 'en'}>{requirement}</small>}
             </div>
-            <span className={styles.status}>{text(got ? (trimmed || medal.origin ? 'medals.gotTrimmed' : 'medals.got') : fullCollection ? 'medals.unobtained' : 'medals.notInImport')}{got?.obtainedAt && <small>{day(got.obtainedAt)}</small>}</span>
+            <span className={styles.status}>{text(got ? (trimmed || medal.origin ? 'medals.gotTrimmed' : 'medals.got') : fullCollection ? 'medals.unobtained' : 'medals.notInImport')}{got?.obtainedAt && <small>{day(got.obtainedAt, locale)}</small>}</span>
           </article>;
         })}</div>
         {!medals.length && <p role="status">{text('medals.none')}</p>}

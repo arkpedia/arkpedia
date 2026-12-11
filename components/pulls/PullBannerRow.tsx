@@ -7,11 +7,12 @@ import styles from '@/styles/pulls/pulls-workspace.module.css';
 import { ContentImg } from '@/components/content/ContentImage';
 import { formatDayMonth, pullTiming } from '@/lib/pulls/format';
 import XButton from '@/components/ui/XButton';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from './strings';
 
 export default function PullBannerRow({row,rules,expanded,onExpand,onAvailable,onChange,onRemove}: {row:BudgetRow;rules?:BannerOdds;expanded:boolean;onExpand:()=>void;onAvailable:()=>void;onChange:(goal:BannerGoal)=>void;onRemove:()=>void}) {
   const text = useSiteText(PULLS_TEXT);
+  const locale = useSiteLocale();
   /* `error`: the worker's kind (OddsErrorKind), or 'crashed' when the worker itself failed. */
   const [response,setResponse] = useState<{key:string; result?:OddsResult; error?:OddsErrorKind|'crashed'}|null>(null);
   const request = useMemo<OddsRequest|null>(()=>!row.issue && rules && row.goal.targets?.length ? {rules,pulls:row.goal.pulls,targets:row.goal.targets,spark:row.goal.includeSpark ?? false,roster:row.goal.rateUpRoster}:null,[rules,row.goal,row.issue]);
@@ -31,7 +32,7 @@ export default function PullBannerRow({row,rules,expanded,onExpand,onAvailable,o
   const error=response?.key===key?response.error:undefined;
   const names=row.goal.targets?.map(t=>t.name).join(' · ') || row.banner?.sixStars.join(' · ') || text('row.selectGoals');
   const timing=pullTiming(row.banner);
-  const date=formatDayMonth(row.goal.spendOn);
+  const date=formatDayMonth(row.goal.spendOn, locale);
   return <article className={styles.banner} data-expanded={expanded}>
     <div className={styles.bannerRow}>
       <button className={styles.bannerIdentity} type="button" onClick={onExpand} aria-expanded={expanded} aria-label={text('row.edit',{banner:row.goal.banner})}>

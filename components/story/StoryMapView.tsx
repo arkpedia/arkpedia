@@ -49,12 +49,16 @@ function textLines(text: StoryText, width: number): string[] {
 
 /** Native SVG glyphs share the artwork's coordinate system. HTML font inflation and
  * minimum readable font sizes must not resize labels independently of the diagram. */
-function MapText({ element, scale, centered = false }: { element: StoryText & { x: number; y: number; width: number; height: number }; scale: number; centered?: boolean }) {
+function MapText({ element: authored, scale, centered = false }: { element: StoryText & { x: number; y: number; width: number; height: number }; scale: number; centered?: boolean }) {
+  // A label that is a nation's or faction's name alone reads by the game's own name for it.
+  const officialNames = useOfficialRecordNames();
+  const faction = officialNames.faction(authored.text.trim());
+  const element = faction ? { ...authored, text: faction } : authored;
   const { x, y, width, height, size, align } = element;
   const lines = textLines(element, width);
   const at = centered || align === 'center' ? width / 2 : align === 'right' ? width : 0;
   const top = centered ? (height - lines.length * size * 1.25) / 2 : 0;
-  return <svg className={centered ? 'story-map-label' : 'story-map-text'} role="img" aria-label={element.text}
+  return <svg className={centered ? 'story-map-label' : 'story-map-text'} role="img" aria-label={element.text} lang={faction ? officialNames.lang : undefined}
     style={{ left: x * scale, top: y * scale, width: width * scale, height: height * scale }} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
     <text x={at} y={top + size} textAnchor={centered || align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start'}
       fontSize={size} fontWeight={element.bold ? 700 : 500} fontStyle={element.italic ? 'italic' : undefined}

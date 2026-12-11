@@ -20,6 +20,7 @@ import {
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { enemyRankWord, enemyWord } from '@/components/enemies/enemyWords';
 import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialEnemyRaces, useOfficialEnemyText } from '@/lib/i18n/useOfficialEnemyText';
 
@@ -529,7 +530,7 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
             <div className="enemy-hero-name">
               {enemy.index && <span className="enemy-code">{enemy.index}</span>}
               <h2 ref={nameRef} className={nameSizeClass(name)} lang={officialName ? names.lang : undefined}>{name}</h2>
-              <span className={`enemy-rank-tag rank-${enemy.rank.toLowerCase()}`}>{enemy.rank}</span>
+              <span className={`enemy-rank-tag rank-${enemy.rank.toLowerCase()}`}>{enemyRankWord(t, enemy.rank)}</span>
               {/* The level switch and the life-point cost are grouped, and the group
                   is what carries margin-left:auto. Putting it on the level switch
                   itself only right-bound the pair when there WAS a level switch --
@@ -561,8 +562,8 @@ export default function EnemyDetailPanel({ enemy, introducedBy, appearances, ref
               </span>
             </div>
             <div className="enemy-attack-line">
-              {[enemy.attack_position, enemy.damage_type.join(' / ')].filter(Boolean).join(' ')}
-              {enemy.movement && <span className="enemy-attack-move">{enemy.movement}</span>}
+              {[enemy.attack_position && enemyWord(t, enemy.attack_position), enemy.damage_type.map(type => enemyWord(t, type)).join(' / ')].filter(Boolean).join(' ')}
+              {enemy.movement && <span className="enemy-attack-move">{enemyWord(t, enemy.movement)}</span>}
               <span className="enemy-attack-line-right">
                   {/* Order is taunt, then block, then the life cost. Block is always
                     stated -- 1 is a fact worth reading, not a silence to interpret --

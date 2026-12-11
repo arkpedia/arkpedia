@@ -7,7 +7,7 @@ import { withContentPage } from '@/lib/content/server';
 import { formatDayMonthYear } from '@/lib/pulls/format';
 import { type StoryManga } from '@/lib/story/storyMap';
 import { STORY_TEXT } from '@/components/story/strings';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
@@ -25,6 +25,7 @@ interface Props {
 
 export default function MangaPage({ manga }: Props) {
   const t = useSiteText(STORY_TEXT);
+  const locale = useSiteLocale();
   return (
     <>
       <PageMeta title={t('manga.title')} description={t('manga.description')} path="/manga" />
@@ -44,7 +45,7 @@ export default function MangaPage({ manga }: Props) {
                 </a>
                 <div className="manga-body">
                   <p className="manga-meta hint">
-                    {comic.updated && t('manga.updated', { date: formatDayMonthYear(comic.updated) })}
+                    {comic.updated && t('manga.updated', { date: formatDayMonthYear(comic.updated, locale) })}
                     {comic.updated && comic.chapters ? ' · ' : ''}
                     {comic.chapters ? t('manga.chapters', { count: comic.chapters }) : ''}
                   </p>

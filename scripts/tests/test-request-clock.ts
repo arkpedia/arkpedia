@@ -62,14 +62,18 @@ test('farming countdowns are text worked out from raw windows at render', () => 
     },
     eventStore: [{ start: at('2026-09-16T15:00:00Z'), end: at('2026-09-30T11:00:00Z') }, { start: at('2026-10-28T15:00:00Z'), end: at('2026-11-11T11:00:00Z') }],
   };
-  const text = (now: number) => Object.fromEntries(Object.entries(resolveMaterialCountdowns(windows, now)).map(([k, v]) => [k, `${v.text} ${v.stageCode}`]));
+  // The page's English wording (FARMING_TEXT countdown.*), from the span the lib hands over.
+  const say = (v: { status: string; span?: { unit: string; count: number } } | null | undefined) => v?.span
+    ? v.status === 'now' ? `${v.span.count} ${v.span.unit}${v.span.count === 1 ? '' : 's'} left` : `In ${v.span.count} ${v.span.unit}${v.span.count === 1 ? '' : 's'}`
+    : undefined;
+  const text = (now: number) => Object.fromEntries(Object.entries(resolveMaterialCountdowns(windows, now)).map(([k, v]) => [k, `${say(v)} ${v.stageCode}`]));
   const exportDay = at('2026-09-24T14:05:00Z');
   assert.deepEqual(text(exportDay), { Aketon: '6 days left PA-7' });
-  assert.equal(resolveEventStoreCountdown(windows, exportDay)?.text, '6 days left');
+  assert.equal(say(resolveEventStoreCountdown(windows, exportDay)), '6 days left');
   // Days later, with no new release: the page no longer says what the export said.
   const later = at('2026-10-28T03:00:00Z');
   assert.deepEqual(text(later), { Grindstone: 'In 12 hours MT-9' });
-  assert.equal(resolveEventStoreCountdown(windows, later)?.text, 'In 12 hours');
+  assert.equal(say(resolveEventStoreCountdown(windows, later)), 'In 12 hours');
   assert.deepEqual(text(at('2026-12-16T00:00:00Z')), {});
   assert.equal(resolveEventStoreCountdown(windows, at('2026-12-16T00:00:00Z')), null);
 });
@@ -106,12 +110,15 @@ test('obtain-method notes use the server day in UTC, whatever the host timezone'
         limitedOperatorNote(op, { type: 'Festival', appearances: ['2025/07/17'] }, [], now),
         limitedOperatorNote(op, { type: 'Carnival', appearances: ['2026/01/17'] }, [], now),
         limitedOperatorNote(op, { type: 'Celebration', appearances: ['2025/01/10'] }, ['2025/05/01', '2026/11/10', '2027/05/01'], now),
-      ].join(' | '));
+      ].map(note => JSON.stringify(note)).join(' | '));
     }
   } finally { if (previous === undefined) delete process.env.TZ; else process.env.TZ = previous; }
   assert.equal(new Set(notes).size, 1, notes.join('\n'));
   // 2026-09-24 → 2026-11-10 is 47 days, → 2027-07-17 is 296, → 2027-01-17 is 115; across DST, still whole days.
-  assert.equal(notes[0], 'Celebration — 47 days until scheduled rerun | Festival — est. 296 days until next rerun | Carnival — est. 115 days until next rerun | Celebration — est. 47 days until next rerun');
+  assert.equal(notes[0], [
+    { type: 'Celebration', until: { kind: 'scheduledRerun', days: 47 } }, { type: 'Festival', until: { kind: 'nextRerun', days: 296 } },
+    { type: 'Carnival', until: { kind: 'nextRerun', days: 115 } }, { type: 'Celebration', until: { kind: 'nextRerun', days: 47 } },
+  ].map(note => JSON.stringify(note)).join(' | '));
   assert.equal(daysUntil('2026-09-24'.replaceAll('-', '/'), now), 0);
   assert.equal(nextOccurrenceOf(9, 24, now), '2027/09/24', 'today is not next');
   assert.equal(estimateCelebrationRerun('2026/06/01', ['2026/11/10', '2027/05/01'], now), '2027/05/01', 'too new for the next one');
@@ -120,7 +127,7 @@ test('obtain-method notes use the server day in UTC, whatever the host timezone'
   assert.deepEqual(limitedBannerSplit(info, at('2026-11-10T11:00:00Z')), { type: 'Celebration', lastBannerDate: '2026/11/10', nextScheduledDate: null });
   // A debut is a release, not a rerun, until the operator's own release instant.
   const debut = { releaseAt: '2026-11-10T08:00:00-07:00' };
-  assert.match(limitedOperatorNote(debut, { type: 'Celebration', appearances: ['2026/11/10'] }, [], at('2026-11-01T00:00:00Z')) ?? '', /days until release$/);
+  assert.equal(limitedOperatorNote(debut, { type: 'Celebration', appearances: ['2026/11/10'] }, [], at('2026-11-01T00:00:00Z'))?.until?.kind, 'release');
   // Releases exported before `appearances` keep the split made at their export.
   const legacy = { type: 'Festival' as const, lastBannerDate: null, nextScheduledDate: '2026/10/01' };
   assert.deepEqual(limitedBannerSplit(legacy, now), legacy);

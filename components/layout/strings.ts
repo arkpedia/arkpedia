@@ -6,6 +6,13 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'skip': 'Skip to content',
   'clearing': 'Clearing saved data…',
   'new': 'New',
+  // The sponsored slot beside a page's title and in the phone menu.
+  'sponsor.tag': 'Ad',
+  'sponsor.region': 'Sponsored: {sponsor}',
+  'sponsor.link': '{alt} (sponsored link to {sponsor}, opens in a new tab)',
+  'sponsor.own': 'From Arkpedia',
+  // In the slot's box when the artwork does not load (a content blocker, a failed request).
+  'sponsor.fallback': 'Arkpedia is supported by {sponsor}',
   'home': 'Arkpedia home',
   'menu.open': 'Open navigation menu',
   'menu.dialog': 'Site navigation',

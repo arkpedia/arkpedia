@@ -68,6 +68,8 @@ export const EVENT_TEXT = defineText('events', 'Events', {
   'reward.loginEvent': 'Login event',
   'reward.mail': 'Mail',
   'reward.missions': 'Missions',
+  // Where a furniture piece comes from, when the event's missions give it.
+  'reward.eventMissions': 'Event missions',
   'reward.milestones': 'Milestones',
   'reward.firstClears': 'First clears',
   'reward.wishingWall': 'Wishing Wall',

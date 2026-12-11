@@ -1,9 +1,16 @@
 // Client-safe: the Farming page renders its countdowns with these, so this module must
 // not import game data (the builder that reads it is in materialCountdown.ts).
 
+/** How long until a window opens, or until it closes while open: whole hours under a day,
+ *  else whole days. The page words it (FARMING_TEXT `countdown.*`). */
+export interface CountdownSpan { unit: 'hour' | 'day'; count: number }
+
 export interface MaterialCountdown {
   status: 'now' | 'countdown';
-  text: string; // "In X days" before opening, or "X days left" while active
+  /** Until the window opens ('countdown') or closes ('now'). */
+  span?: CountdownSpan;
+  /** Releases exported before `span` wrote the English itself: "In X days", "X days left". */
+  text?: string;
   event?: string; // owning schedule event, retained for links
   stageCode?: string; // the stage this material actually comes from, e.g. "AD-7"
 }
@@ -29,14 +36,10 @@ export function eventHasStore(name: string, hasShopWindow: boolean): boolean {
   return hasShopWindow || /\[(Side Story|Story Collection|Intermezzo|Rerun)/i.test(name);
 }
 
-function formatCountdown(target: number, now: number): string {
+function countdownSpan(target: number, now: number): CountdownSpan {
   const diffHours = (target - now) / (1000 * 60 * 60);
-  if (diffHours < 24) {
-    const hours = Math.max(1, Math.ceil(diffHours));
-    return `${hours} hour${hours === 1 ? '' : 's'}`;
-  }
-  const days = Math.ceil(diffHours / 24);
-  return `${days} day${days === 1 ? '' : 's'}`;
+  if (diffHours < 24) return { unit: 'hour', count: Math.max(1, Math.ceil(diffHours)) };
+  return { unit: 'day', count: Math.ceil(diffHours / 24) };
 }
 
 /** The most recently opened active event wins, even while an older shop remains
@@ -56,7 +59,7 @@ export function resolveEventStoreCountdown(windows: FarmingWindows, now: number)
   const found = resolve(windows.eventStore, now);
   if (!found) return null;
   const event = found.window.event ? { event: found.window.event } : {};
-  return found.status === 'now' ? { status: 'now', text: `${formatCountdown(found.window.end, now)} left`, ...event } : { status: 'countdown', text: `In ${formatCountdown(found.window.start, now)}`, ...event };
+  return { status: found.status, span: countdownSpan(found.status === 'now' ? found.window.end : found.window.start, now), ...event };
 }
 
 /** Only the current farming event, or the nearest upcoming farming event.
@@ -71,7 +74,7 @@ export function resolveMaterialCountdowns(windows: FarmingWindows, now: number):
     if (!found) continue;
     const { stageCode, start } = found.window;
     const event = found.window.event ? { event: found.window.event } : {};
-    result[material] = found.status === 'now' ? { status: 'now', text: `${formatCountdown(found.window.end, now)} left`, stageCode, ...event } : { status: 'countdown', text: `In ${formatCountdown(start, now)}`, stageCode, ...event };
+    result[material] = { status: found.status, span: countdownSpan(found.status === 'now' ? found.window.end : start, now), stageCode, ...event };
   }
   return result;
 }

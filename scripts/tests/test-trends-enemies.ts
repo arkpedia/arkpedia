@@ -23,8 +23,9 @@ test('enemy axes read the handbook index and date an enemy by the content that i
   assert.equal(enemyAxisValue('hp', slug, contents), 550);
   assert.equal(enemyAxisValue('def', slug, contents), 0);
   assert.equal(enemyAxisValue('introduced', slug, contents), Date.UTC(2020, 0, 16));
-  assert.equal(formatEnemyAxis('introduced', Date.UTC(2020, 0, 16)), '16 Jan 2020');
-  assert.equal(formatEnemyAxis('hp', 100_000_000, true), '100M');
+  assert.equal(formatEnemyAxis('introduced', Date.UTC(2020, 0, 16), 'en-GB'), '16 Jan 2020');
+  assert.equal(formatEnemyAxis('introduced', Date.UTC(2020, 0, 16), 'ja'), '2020年1月16日');
+  assert.equal(formatEnemyAxis('hp', 100_000_000, 'en-GB', true), '100M');
   assert.equal(introductionDay(enemy({ introduced_by: 'undated' }), contents), undefined);
   assert.equal(introductionDay(enemy({ introduced_by: 'missing' }), contents), undefined);
   // A missing stat or date leaves the enemy off the plot. A declared zero stays on it.
@@ -93,8 +94,8 @@ test('attack interval and move speed are axes only when the index carries them',
   assert.deepEqual(enemyPoints(newer, contents, 'attack_interval', 'move_speed').map(point => [point.enemy.slug, point.x, point.y]),
     [['slug', 1.7, 1], ['still', 0, 0]]);
   assert.equal(enemyPoints(newer, contents, 'move_speed', 'hp').length, 3);
-  assert.equal(formatEnemyAxis('attack_interval', 1.7), '1.7 s');
-  assert.equal(formatEnemyAxis('move_speed', 0.65), '0.65');
+  assert.equal(formatEnemyAxis('attack_interval', 1.7, 'en-GB'), '1.7 s');
+  assert.equal(formatEnemyAxis('move_speed', 0.65, 'en-GB'), '0.65');
   // Only one of the two fields present offers only that axis.
   assert.deepEqual(availableEnemyAxes([enemy({ move_speed: 1 })]).map(axis => axis.value), [...base, 'move_speed']);
 });
@@ -126,8 +127,8 @@ test('the page words enemy axes and their seconds as the English helpers do', as
   for (const axis of ENEMY_AXES) {
     assert.equal(TRENDS_TEXT.messages[`enemies.axis.${axis.value}`], axis.label);
     assert.equal(TRENDS_TEXT.messages[`enemies.axisGroup.${axis.group}`], axis.group);
-    const number = formatEnemyNumber(axis.value, 1.7);
+    const number = formatEnemyNumber(axis.value, 1.7, 'en-GB');
     assert.equal(enemyAxisInSeconds(axis.value) ? formatMessage(TRENDS_TEXT.messages['unit.seconds'], { value: number }, 'en') : number,
-      formatEnemyAxis(axis.value, 1.7));
+      formatEnemyAxis(axis.value, 1.7, 'en-GB'));
   }
 });

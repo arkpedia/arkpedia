@@ -22,14 +22,19 @@ export function pullTiming(banner: UpcomingBanner | null | undefined, includeCon
 }
 
 const NUMBER_LOCALE = 'en-US';
-// Matches the date style of the rest of the site (/skins, the event lists).
-const DATE_LOCALE = 'en-GB';
 
 // No options: the same output en-US toLocaleString() gives, fractions included.
 const numberFormat = new Intl.NumberFormat(NUMBER_LOCALE);
 const oneDecimalFormat = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 1 });
-const dayMonthFormat = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const dayMonthYearFormat = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+// Dates are worded in the reader's language: `locale` is useSiteLocale()'s (en-GB for English,
+// the date style of the rest of the site). One formatter per locale and form.
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+const dateFormat = (locale: string, year: boolean) => {
+  const key = `${locale}|${year}`;
+  let format = dateFormats.get(key);
+  if (!format) dateFormats.set(key, format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }));
+  return format;
+};
 
 /** 49700 → "49,700". */
 export const formatNumber = (value: number) => numberFormat.format(value);
@@ -45,8 +50,8 @@ function formatCalendarDay(format: Intl.DateTimeFormat, date: string) {
   return Number.isFinite(time) ? format.format(time) : date;
 }
 
-/** "2026-09-25" → "25 Sept". */
-export const formatDayMonth = (date: string) => formatCalendarDay(dayMonthFormat, date);
+/** "2026-09-25" → "25 Sept" (en-GB), "9月25日" (ja). */
+export const formatDayMonth = (date: string, locale: string) => formatCalendarDay(dateFormat(locale, false), date);
 
-/** "2026-09-25" → "25 Sept 2026". */
-export const formatDayMonthYear = (date: string) => formatCalendarDay(dayMonthYearFormat, date);
+/** "2026-09-25" → "25 Sept 2026" (en-GB), "2026年9月25日" (ja). */
+export const formatDayMonthYear = (date: string, locale: string) => formatCalendarDay(dateFormat(locale, true), date);
