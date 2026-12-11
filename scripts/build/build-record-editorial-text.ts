@@ -8,6 +8,7 @@ import { EXTRA_SELECTOR_COPY } from '../../lib/selectors/editorial';
 import { checkSponsorCampaigns, unifiedLootBarCampaigns } from '../../lib/sponsors/campaigns';
 import { buildTechniqueGroups } from '../../lib/techniques/buildTechniqueGroups';
 import { UMBRELLA_DESCRIPTIONS } from '../../lib/techniques/autoTechniques';
+import { withManga, type StoryMap } from '../../lib/story/storyMap';
 
 interface Project { id: string; category: string; description: string; action: string }
 interface Stage { slug: string; reason: string }
@@ -64,16 +65,23 @@ for (const { levels } of read<{ levels: { defenseNote?: string }[] }[]>('dps-ene
 }
 const sponsors = unifiedLootBarCampaigns(checkSponsorCampaigns(read('sponsor-campaigns', { version: 1, campaigns: [] })));
 collect(...sponsorEditorialMessages(sponsors.campaigns));
-for (const { name, definition } of buildTechniqueGroups()) {
+const techniqueGroups = buildTechniqueGroups();
+for (const { name, definition } of techniqueGroups) {
   collect(...recordEditorialMessage('record-techniques', name, 'name', name),
     ...recordEditorialMessage('record-techniques', name, 'definition', definition));
 }
+// An umbrella's name prints on its members' cards beside their own, and heads its note.
+for (const name of new Set(techniqueGroups.flatMap(group => group.umbrellaNames))) collect(...recordEditorialMessage('record-techniques', name, 'name', name));
 for (const [name, note] of Object.entries(UMBRELLA_DESCRIPTIONS)) collect(...recordEditorialMessage('record-techniques', name, 'umbrella', note));
-interface StoryMap { elements?: { type: string; text?: string }[]; manga?: { id: string; title?: string; description?: string }[] }
-const storyMap = read<StoryMap>('story-map', {});
-// A map label has no id of its own: its words are its identity (storyMapLabelId).
-for (const { type, text } of storyMap.elements ?? []) {
-  if (type === 'text' && text?.trim()) collect(...recordEditorialMessage('record-story-map', storyMapLabelId(text), 'text', text));
+const storyMap = read<Partial<StoryMap>>('story-map', {});
+// A map label has no id of its own: its words are its identity (storyMapLabelId). Free text
+// and the labels drawn inside shapes (OPTIONAL, COLLAB) print through the same MapText.
+// The comics section the page draws below the board (withManga) prints through it too; a
+// comic's own title there reads as record-manga words it.
+const drawn = storyMap.elements?.length ? withManga(storyMap as StoryMap).elements : [];
+for (const element of drawn) {
+  const words = element.type === 'text' ? (element.manga ? undefined : element.text) : element.type === 'shape' ? element.label?.text : undefined;
+  if (words?.trim()) collect(...recordEditorialMessage('record-story-map', storyMapLabelId(words), 'text', words));
 }
 for (const { id, title, description } of storyMap.manga ?? []) {
   collect(...recordEditorialMessage('record-manga', id, 'title', title), ...recordEditorialMessage('record-manga', id, 'description', description));

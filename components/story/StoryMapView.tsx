@@ -55,9 +55,11 @@ function MapText({ element: authored, scale, centered = false }: { element: Stor
   // A label that is a nation's or faction's name alone reads by the game's own name for it.
   const officialNames = useOfficialRecordNames();
   const record = useRecordEditorialText('record-story-map');
-  const faction = officialNames.faction(authored.text.trim());
-  // Any other label in the reader's language where translated (record-story-map).
-  const worded = faction ? null : record(storyMapLabelId(authored.text), 'text', authored.text);
+  const comics = useRecordEditorialText('record-manga');
+  const faction = authored.manga ? null : officialNames.faction(authored.text.trim());
+  // A comic's title as the comic list words it (record-manga); any other label in the reader's
+  // language where translated (record-story-map).
+  const worded = faction ? null : authored.manga ? comics(authored.manga, 'title', authored.text) : record(storyMapLabelId(authored.text), 'text', authored.text);
   const element = { ...authored, text: faction ?? worded!.text };
   const { x, y, width, height, size, align } = element;
   const lines = textLines(element, width);

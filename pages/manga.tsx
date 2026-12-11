@@ -10,6 +10,7 @@ import { STORY_TEXT } from '@/components/story/strings';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { storyMapLabelId } from '@/lib/i18n/recordEditorialText';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /*
@@ -31,6 +32,9 @@ export default function MangaPage({ manga }: Props) {
   // Titles and blurbs in the reader's language where translated; a place on the map by the game's own name.
   const record = useRecordEditorialText('record-manga');
   const official = useOfficialRecordNames();
+  // A place that is no faction's name alone (Crimson Troupe) reads as the map's own label does.
+  const mapLabel = useRecordEditorialText('record-story-map');
+  const place = (section: string) => official.faction(section) ?? mapLabel(storyMapLabelId(section), 'text', section).text;
   return (
     <>
       <PageMeta title={t('manga.title')} description={t('manga.description')} path="/manga" />
@@ -59,7 +63,7 @@ export default function MangaPage({ manga }: Props) {
                   </p>
                   <h3 className="entity-title entity-title-sm entity-title-name" lang={title.lang}>{title.text}</h3>
                   {blurb && <p className="manga-description" lang={blurb.lang}>{blurb.text}</p>}
-                  <p className="manga-place hint">{t('manga.place', { section: comic.section ? official.faction(comic.section) ?? comic.section : t('manga.unplaced') })}</p>
+                  <p className="manga-place hint">{t('manga.place', { section: comic.section ? place(comic.section) : t('manga.unplaced') })}</p>
                   <div className="manga-actions">
                     <a className="btn btn-sm ghost" href={comic.url} target="_blank" rel="noopener noreferrer">{t('manga.all')}</a>
                     {comic.latestUrl && comic.chapters && comic.chapters > 1 && (
