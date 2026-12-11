@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { makeFriendFile } from '../../lib/account/friendFile';
 import type { AccountRecord } from '../../lib/account/accountStore';
+import { isSelectorCardVisible } from '../../lib/selectors/ticketDisplayName';
 
 // These cases exercise selector dialogs; the independent privacy prompt must not cover their controls.
 test.beforeEach(async ({ page }) => {
@@ -12,8 +13,13 @@ test.beforeEach(async ({ page }) => {
 test('all ticket pools show signed, colored ratings and preserve the nested operator popup', async ({ page }) => {
   await page.goto('/selector-tickets');
   await expect(page.getByText('Kukkikaze ratings are pending.', { exact: false })).toHaveCount(0);
-  // Five cards since #381/#386: the starter (beginner) selector and the newcomer pack join the three tickets.
-  await expect(page.locator('.selector-card img')).toHaveCount(5);
+  // One card for each ticket the page's catalogue still shows (a Global event's ends with it;
+  // the CN, curated and evergreen ones have no end): five on the October data, eight once CN
+  // ran its own permits. Counted from the page's own payload, never written here.
+  const payload = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!);
+  const shown = (payload.props.pageProps.cards as { eventEndAt?: string | null }[]).filter(card => isSelectorCardVisible(card, Date.now()));
+  expect(shown.length).toBeGreaterThanOrEqual(5);
+  await expect(page.locator('.selector-card img')).toHaveCount(shown.length);
   for (const [ticket, count] of [
     ['Special Event Transfer Permit', 8],
     ['2026 Celebration Operator Permit', 35],

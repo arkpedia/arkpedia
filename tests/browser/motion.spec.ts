@@ -104,7 +104,12 @@ const layoutOf = (page: Page) => page.evaluate(() => {
       i += 1;
       if (child instanceof HTMLElement && child.offsetParent !== null) {
         const [x, y] = abs(child);
-        boxes[key] = `${x},${y},${child.offsetWidth},${child.offsetHeight} ${child.className && typeof child.className === 'string' ? child.className.split(/\s+/)[0] : child.tagName.toLowerCase()}`;
+        // The outfit shelf loops with motion on: it repeats its first cards after its last
+        // (components/skins/SkinShelf.tsx), so its track is wider than without motion. That
+        // is the loop the owner chose (2026-12-11); the copies exist only with motion and
+        // are not compared, and the track's width is left out. Everything else is.
+        const width = child.classList.contains('skin-shelf-track') ? 0 : child.offsetWidth;
+        boxes[key] = `${x},${y},${width},${child.offsetHeight} ${child.className && typeof child.className === 'string' ? child.className.split(/\s+/)[0] : child.tagName.toLowerCase()}`;
         opacity[key] = Number(getComputedStyle(child).opacity);
         if (child.getAnimations().length) animating.push(key);
         if (holding && child instanceof HTMLImageElement && !child.hasAttribute('data-shown')) held[key] = child.complete;

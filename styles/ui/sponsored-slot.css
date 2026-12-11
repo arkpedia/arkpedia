@@ -11,7 +11,9 @@
   width: 100%;
   overflow: hidden;
   background: var(--well);
-  border: 1px solid var(--line-soft);
+  /* A picture card like any other (owner, 2026-12-11): no frame at rest; a linked one takes
+     the teal edge and the shared lift (.lift, styles/core/motion.css) on hover and focus. */
+  border: 1px solid transparent;
   border-radius: var(--radius-frame);
 }
 a.sponsored-slot-art:hover,
