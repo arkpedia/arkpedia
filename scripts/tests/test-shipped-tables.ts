@@ -48,6 +48,12 @@ test('the build copies exactly the tables the reader names into public/_tables, 
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_tables/'));
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_guide-drafts/'));
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_starter-packs/'));
+  // A pin from before the glossary's stage has no game-terms.json: everything else still ships.
+  const folders = { [`${GUIDE_DRAFTS}/sources.json`]: '{}', [`${STARTER_PACKS}/ja.json`]: '{}' };
+  const older = tempRoot({ ...folders, ...Object.fromEntries(SHIPPED.filter(file => file !== 'game-terms.json').map(file => [`data/${file}`, '[]'])) });
+  assert.deepEqual(shipTables(older).filter(file => file.startsWith('public/_tables/')), SHIPPED.filter(file => file !== 'game-terms.json').map(file => `public/_tables/${file}`));
+  const required = tempRoot({ ...folders, ...Object.fromEntries(SHIPPED.filter(file => file !== 'event-rewards.json').map(file => [`data/${file}`, '[]'])) });
+  assert.throws(() => shipTables(required), /ENOENT/, 'any other table is still required');
 });
 
 test("the site text's AI translations are read from disk where they are, from the static files on the Worker, and never compiled in", async () => {

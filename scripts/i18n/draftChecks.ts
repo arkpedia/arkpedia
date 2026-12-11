@@ -1,4 +1,5 @@
 import { translationProblem } from '../../lib/i18n/siteText';
+import { CLIENT_TERM_LANGUAGES, termProblems, type GameTerms } from '../../lib/i18n/gameTerms';
 
 /*
  * What a translated interface message must keep from its English, beyond what Admin asks of a
@@ -31,13 +32,28 @@ const numbers = (text: string): string[] => ungrouped(withoutPlaceholders(text))
  *  S1), not numbers it must keep. A code in the translation still counts ("Elite 2" as E2). */
 const codesAside = (english: string) => english.replace(/\b[A-Z]\d\b/g, ' ');
 
+/* "100 million" is 1億 in Japanese, 1억 in Korean and 1亿 in Chinese: a number with a scale word
+   or unit also counts by its value, so either form of it keeps the English's number. */
+const SCALES: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9, '万': 1e4, '만': 1e4, '百万': 1e6, '千万': 1e7, '億': 1e8, '亿': 1e8, '억': 1e8 };
+const SCALED = /(\d+(?:\.\d+)?)\s*(thousand|million|billion|百万|千万|万|만|億|亿|억)/gi;
+const values = (text: string): Map<string, string> => {
+  const found = new Map<string, string>();
+  for (const [, number, unit] of ungrouped(withoutPlaceholders(text)).matchAll(SCALED)) found.set(number, String(Math.round(Number(number) * SCALES[unit.toLowerCase()])));
+  return found;
+};
+
 /** The numbers the English writes that the translation leaves out. */
 export function missingNumbers(english: string, translation: string): string[] {
   const left = numbers(translation);
+  const scaled = [...values(translation).values()];
+  const englishValues = values(codesAside(english));
   return numbers(codesAside(english)).filter(number => {
     const at = left.indexOf(number);
-    if (at < 0) return true;
-    left.splice(at, 1);
+    if (at >= 0) { left.splice(at, 1); return false; }
+    const value = englishValues.get(number);
+    const same = value ? scaled.indexOf(value) : -1;
+    if (same < 0) return true;
+    scaled.splice(same, 1);
     return false;
   });
 }
@@ -52,4 +68,18 @@ export function draftProblem(lang: string, english: string, translation: string 
   if (RARITY_IN_TRANSLATION.test(translation)) return 'Write rarity as 6★.';
   if (SPACE_GROUPED.has(lang) && /\d[,.]\d{3}\b/.test(withoutPlaceholders(translation))) return 'Group thousands with a no-break space, not a comma or dot.';
   return null;
+}
+
+/**
+ * The game terms a Japanese, Korean or Simplified Chinese translation writes without its
+ * client's word (the glossary, lib/i18n/gameTerms.ts, as site text): "Outfit" is コーデ in the
+ * game, never スキン. A note, not a problem: a sentence may leave the word out ("Pull one
+ * operator" is 1回スカウト), and a short label may use the community's form (E2 as 精二). Whoever
+ * translates reads each note and changes the word where the translation names the term another
+ * way. Every caller passes the glossary, or null where the data has none yet.
+ */
+export function draftTermNotes(lang: string, english: string, translation: string, glossary: GameTerms | null): string[] {
+  if (!glossary || !(CLIENT_TERM_LANGUAGES as readonly string[]).includes(lang)) return [];
+  return termProblems(english, translation, lang, glossary, 'site', {})
+    .map(term => `"${term.en}" is ${term.expected.map(form => `"${form}"`).join(' or ')} in the game.`);
 }

@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import { siteMessages } from '../../lib/i18n/catalogues';
 import { STARTER_LANGUAGES } from '../../lib/i18n/languages';
-import { draftProblem } from './draftChecks';
+import { draftProblem, draftTermNotes } from './draftChecks';
+import { readGameTerms } from '../../lib/i18n/gameTerms';
 
 /*
  * The AI translations of the site's interface text, one language at a time, so several
@@ -10,7 +11,9 @@ import { draftProblem } from './draftChecks';
  *   npm run i18n:text status                          how much of each language is translated, by feature
  *   npm run i18n:text missing <lang> [features] [out] the English a language still lacks, as JSON to translate
  *                                                     (features: comma-separated, e.g. "dps,base"; out: a file)
- *   npm run i18n:text check <lang> <file>             what is wrong with a translated file (exit 1 on anything)
+ *   npm run i18n:text check <lang> <file>             what is wrong with a translated file (exit 1 on anything), and
+ *                                                     for ja, ko and zh-CN the game terms written without the
+ *                                                     client's word (notes, read each: draftTermNotes)
  *   npm run i18n:text apply <lang> <file>             check it, then write it into lib/i18n/starter/<lang>.json
  *
  * A translated file is the missing file with each English value replaced: the same keys, a
@@ -68,8 +71,11 @@ if (command === 'status') {
   const lang = language(args[0]);
   const draft = readDraft(args[1]);
   const found = problems(lang, draft);
-  console.log(`${lang}: ${Object.keys(draft).length} messages, ${found.length} problems`);
+  const glossary = readGameTerms();
+  const notes = Object.entries(draft).flatMap(([key, value]) => (english.has(key) && typeof value === 'string' ? draftTermNotes(lang, english.get(key)!, value, glossary).map(note => `${key}: ${note}`) : []));
+  console.log(`${lang}: ${Object.keys(draft).length} messages, ${found.length} problems, ${notes.length} term notes`);
   for (const problem of found) console.log(`  ${problem}`);
+  for (const note of notes) console.log(`  note ${note}`);
   if (found.length) process.exit(1);
   if (command === 'apply') {
     const merged = { ...readPack(lang), ...draft };
