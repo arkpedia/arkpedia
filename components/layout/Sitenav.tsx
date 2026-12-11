@@ -1,6 +1,5 @@
 import BetaLabel from '@/components/ui/BetaLabel';
 import { ICONS } from './NavIcons';
-export { ICONS } from './NavIcons';
 import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
