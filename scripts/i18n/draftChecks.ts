@@ -27,7 +27,10 @@ export const SPACE_GROUPED = new Set(['fr', 'ru', 'de', 'es', 'pt-BR', 'pt-PT', 
 
 const withoutPlaceholders = (text: string) => text.replace(/\{[^{}]*\}/g, ' ');
 const ungrouped = (text: string) => text.replace(/(\d)[,\u00a0\u202f ](?=\d{3}\b)/g, '$1');
-const numbers = (text: string): string[] => ungrouped(withoutPlaceholders(text)).match(/\d+(?:\.\d+)?/g) ?? [];
+/** A decimal comma (62,5 in German, French, Spanish…) is the English's 62.5; a comma before three
+ *  digits groups thousands and is taken out first (ungrouped). */
+const pointed = (text: string) => text.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2');
+const numbers = (text: string): string[] => pointed(ungrouped(withoutPlaceholders(text))).match(/\d+(?:\.\d+)?/g) ?? [];
 /** E2, M3, T1 in the English are codes a language may spell its own way (精英二, 专三, Stufe 1 as
  *  S1), not numbers it must keep. A code in the translation still counts ("Elite 2" as E2). */
 const codesAside = (english: string) => english.replace(/\b[A-Z]\d\b/g, ' ');
