@@ -142,7 +142,7 @@ test('event and chapter search lists every included stage and still requires a s
     assert.equal(resolveStageAnswer(input, questions), null);
     assert.deepEqual(searchStageAnswers(input, questions, 'stages'), []);
   }
-  for (const input of ['chapter 8', 'Chapter 08', 'episode 8', 'ep08', 'Roaring Flare']) {
+  for (const input of ['chapter 8', 'Chapter 08', 'episode 8', 'ep08', '第8章', '第 08 章', '8장', 'Roaring Flare']) {
     const results = searchStageAnswers(input, questions, 'connections');
     assert.ok(results.some((q) => q.code === 'JT8-3'));
     assert.ok(results.every((q) => q.chapter === 8));

@@ -36,10 +36,15 @@ export function resolveStageAnswer(input: string, stages: StageAnswer[]): StageA
   return names.length === 1 ? names[0] : null;
 }
 
+/* "chapter 8" as the site's languages write it: 第8章 (Japanese, Chinese), 8장 (Korean). The
+   search help shows each language's own form. normalizeAnswer decomposes Hangul (NFD), so the
+   pattern holds 장 decomposed too. */
+const LOCAL_CHAPTER = new RegExp(`^第?0*(\\d+)(?:章|${'장'.normalize('NFD')})$`, 'u');
+
 export function searchStageAnswers(input: string, stages: StageAnswer[], mode: StageSearchMode = 'stages'): StageAnswer[] {
   const key = normalizeAnswer(input);
   if (!key) return [];
-  const chapter = key.match(/^(?:chapter|episode|ep)0*(\d+)$/);
+  const chapter = key.match(/^(?:chapter|episode|ep)0*(\d+)$/) ?? key.match(LOCAL_CHAPTER);
   const connectionMatches = (stage: StageAnswer) => mode === 'connections' && (chapter
     ? stage.chapter === Number(chapter[1]) : normalizeAnswer(stage.source || '').includes(key));
   const aliasMatches = (stage: StageAnswer) => stage.aliases?.some((alias) => normalizeAnswer(alias).includes(key));

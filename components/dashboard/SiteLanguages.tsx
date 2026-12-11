@@ -7,6 +7,7 @@ import StyledSelect from '@/components/ui/StyledSelect';
 import { translatedShare, LANGUAGE_STATUSES, type ImportAs, type LanguageDetail, type LanguageProgress, type LanguageRow,
   type LanguageStatus, type LanguageSummary, type LanguagesAnswer, type Refusal, type TextState } from '@/lib/i18n/languageModel';
 import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '@/lib/i18n/languages';
+import { termProblems } from '@/lib/i18n/gameTermCheck';
 import { translationProblem } from '@/lib/i18n/siteText';
 import { downloadBlob } from '@/lib/ui/downloadBlob';
 import { dashboardErrorMessage, publicSiteOrigin, readDashboardJson, useDashboardRequest, useUnsavedChangesGuard } from './DashboardRequest';
@@ -96,6 +97,9 @@ const TEXT = {
   unsaved: 'Unsaved',
   outdatedNote: 'The English changed after this was translated. Readers see the English until it is checked again.',
   missingNote: 'Readers see the English.',
+  terms: 'Game terms',
+  termsHelp: 'Translations that name a game term with another word than the game’s own. A note, not an error: a sentence may leave the word out.',
+  termNote: (en: string, forms: readonly string[]) => `“${en}” is ${forms.map(form => `“${form}”`).join(' or ')} in the game.`,
   noRows: 'No text matches.',
   rowsShown: (shown: number, total: number) => `${shown} of ${total} shown`,
   save: 'Save translations',
@@ -193,6 +197,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
   const [detail, setDetail] = useState<LanguageDetail | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [filter, setFilter] = useState<TextState | 'all'>('all');
+  const [termsOnly, setTermsOnly] = useState(false);
   const [feature, setFeature] = useState('');
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(ROW_BATCH);
@@ -261,7 +266,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
         if (controller.signal.aborted) return;
         if (!response.ok || !body?.rows) throw new Error(dashboardErrorMessage(response, body, TEXT.loadFailed));
         adopt(body, true);
-        setFilter('all'); setFeature(''); setQuery(''); setShown(ROW_BATCH);
+        setFilter('all'); setTermsOnly(false); setFeature(''); setQuery(''); setShown(ROW_BATCH);
       })
       .catch(error => { if (!controller.signal.aborted) { setMessage(error instanceof Error && error.message || TEXT.loadFailed); opened.current = null; } })
       .finally(() => { if (!controller.signal.aborted) setBusy(null); });
@@ -280,6 +285,30 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
     }
     return found;
   }, [drafts, byKey]);
+  /* The game terms each translation names with another word (the glossary the API sends for
+     this language): the stored text once per language, then whatever is being edited. */
+  const glossary = detail?.glossary ?? null;
+  const storedTermNotes = useMemo(() => {
+    const found: Record<string, string> = {};
+    if (!glossary) return found;
+    for (const row of rows) {
+      const terms = row.value ? termProblems(row.english, row.value, detail!.language.code, glossary, 'site', {}) : [];
+      if (terms.length) found[row.key] = terms.map(term => TEXT.termNote(term.en, term.expected)).join(' ');
+    }
+    return found;
+  }, [rows, glossary, detail]);
+  const termNotes = useMemo(() => {
+    if (!glossary) return storedTermNotes;
+    const found = { ...storedTermNotes };
+    for (const [key, draft] of Object.entries(drafts)) {
+      const row = byKey.get(key);
+      delete found[key];
+      const terms = row && draft.value.trim() ? termProblems(row.english, draft.value, detail!.language.code, glossary, 'site', {}) : [];
+      if (terms.length) found[key] = terms.map(term => TEXT.termNote(term.en, term.expected)).join(' ');
+    }
+    return found;
+  }, [storedTermNotes, drafts, byKey, glossary, detail]);
+  const termNoteCount = Object.keys(termNotes).length;
   const dirtyCount = Object.keys(drafts).length;
   const problemCount = Object.keys(problems).length;
   useUnsavedChangesGuard(dirtyCount > 0);
@@ -298,12 +327,15 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
   }
 
   const needle = query.trim().toLowerCase();
+  // The chip lists what had a note when it was pressed: fixing a word does not hide the row.
+  const [termBasis, setTermBasis] = useState<ReadonlySet<string>>(new Set());
   const listed = useMemo(() => rows.filter(row => (filter === 'all' || (basis[row.key] ?? row.state) === filter)
+    && (!termsOnly || termBasis.has(row.key))
     && (!feature || row.feature === feature)
     && (!needle || row.english.toLowerCase().includes(needle) || row.key.toLowerCase().includes(needle) || (row.value ?? '').toLowerCase().includes(needle))),
-  [rows, basis, filter, feature, needle]);
+  [rows, basis, filter, termsOnly, termBasis, feature, needle]);
   const stale = filter !== 'all' && listed.some(row => basis[row.key] !== undefined && basis[row.key] !== row.state);
-  const redraw = () => { setBasis(Object.fromEntries(rows.map(row => [row.key, row.state]))); setShown(ROW_BATCH); };
+  const redraw = () => { setBasis(Object.fromEntries(rows.map(row => [row.key, row.state]))); setTermBasis(new Set(Object.keys(termNotes))); setShown(ROW_BATCH); };
   const pick = (run: () => void) => { run(); redraw(); };
 
   const language = detail?.language ?? answer?.languages.find(row => row.code === code) ?? null;
@@ -525,6 +557,10 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
                 {state === 'all' ? TEXT.all : TEXT.state[state]} <span className={styles.count}>{count}</span>
               </button>;
             })}
+            {glossary && <button type="button" className={`filter-chip ${styles.stateChip}`} data-terms aria-pressed={termsOnly} title={TEXT.termsHelp}
+              onClick={() => pick(() => setTermsOnly(on => !on))}>
+              <span className={styles.swatch} data-terms aria-hidden="true" />{TEXT.terms} <span className={styles.count}>{termNoteCount}</span>
+            </button>}
           </div>
           <SearchInput label={TEXT.search} placeholder={TEXT.searchPlaceholder} value={query} onChange={value => pick(() => setQuery(value))} className={styles.search} />
         </div>
@@ -551,6 +587,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
                 const draft = draftOf(row);
                 const dirty = row.key in drafts;
                 const problem = problems[row.key];
+                const termNote = termNotes[row.key];
                 const lines = Math.min(6, Math.max(1, Math.ceil(Math.max(row.english.length, draft.value.length) / 46)));
                 const noteId = `${formId}-${row.key}-note`;
                 return <li key={row.key} className={styles.row} data-admin-pick data-state={row.state} data-dirty={dirty || undefined} data-problem={problem ? true : undefined}>
@@ -569,6 +606,7 @@ export default function SiteLanguages({ active = true, sample = false }: { activ
                         {problem ? <span className={styles.problem}>{problem}</span>
                           : !dirty && row.state === 'outdated' ? <span className="sub">{TEXT.outdatedNote}</span>
                             : !dirty && row.state === 'missing' ? <span className="sub">{TEXT.missingNote}</span> : null}
+                        {!problem && termNote && <span className={styles.termNote} data-term-note>{termNote}</span>}
                       </span>
                       <label className={`check ${styles.tick}`}>
                         <input type="checkbox" checked={draft.reviewed} disabled={!draft.value.trim() || !!problem} aria-label={TEXT.checkedFor(row.key)}
