@@ -124,6 +124,9 @@ test('what a language still lacks is filled from the AI translation in one actio
 });
 
 test('a language is added from the AI translation, checked in one go, made live and removed', async ({ page }) => {
+  // Ticks and saves the whole pack (every site message), so it grows with the site's text: at
+  // 9296 messages the mobile run took 29.9s of the default 30s, and the next strings tipped it over.
+  test.slow();
   const progress = await open(page);
   await page.getByRole('button', { name: 'Add language', exact: true }).click();
   const add = page.getByRole('dialog', { name: 'Add a language' });
