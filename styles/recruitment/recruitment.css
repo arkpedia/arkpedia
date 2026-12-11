@@ -32,7 +32,7 @@
 .recruit-picker.op-section, .recruit-results.op-section, .recruit-cheatsheet.op-section { margin-bottom: 0; }
 .recruit-picker, .recruit-results { padding: 20px; /* r11 quiet polish: rule 23 */ }
 /* One control tall whether or not the row holds a button, so the two panels' headings line up. */
-.recruit-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: content-box; min-height: var(--control-h); padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); margin-bottom: var(--heading-gap); }
+.recruit-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--control-h); margin-bottom: var(--heading-gap); }
 .recruit-section-heading h2 { margin: 0; }
 .recruit-selection-count { margin-left: 6px; font: 500 12px var(--font-mono); color: var(--text-dim); }
 /* An inline action inside a sentence (the pop-out notices): a text link. */

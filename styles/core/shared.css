@@ -174,6 +174,10 @@
      theme's --amber and read 1.96:1 in the light theme's dark #8F5808 on its 82% plate.
      The dark theme's --amber, 5.5:1 there over white art. One value, like the two above. */
   --scrim-amber: #e0aa4e;
+  /* The red a badge takes on a scrim: the stage cards' Boss badge over their art, which took
+     the theme's --danger and read 2.08:1 (dark) and 1.41:1 (light) on its 72% plate over white
+     art (2026-12-11). 5.4:1 on the 86% plate it now sits on; one value, like the two above. */
+  --scrim-danger: #ff8a7d;
   /* A control on a scrim: the focused artwork view's chips and Reset (Still / Animated, the
      animation buttons) on its 95% near-black ground, which is that dark in both themes. They took
      the theme's inks there, and in the light theme --text-dim read 3.17:1 and --teal 2.6:1

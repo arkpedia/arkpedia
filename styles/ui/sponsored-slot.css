@@ -14,6 +14,8 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-frame);
 }
+/* A linked one is a picture card (DESIGN.md): no edge at rest, the teal one on hover and focus. */
+a.sponsored-slot-art { border-color: transparent; background-clip: padding-box; }
 a.sponsored-slot-art:hover,
 a.sponsored-slot-art:focus-visible { border-color: var(--teal); }
 .sponsored-slot-art img { display: block; width: 100%; height: 100%; object-fit: cover; }

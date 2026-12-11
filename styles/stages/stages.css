@@ -141,6 +141,11 @@
   margin-left: auto;
 }
 .stage-map-tools button { font-size: 12px; padding: 7px 12px; }
+/* Embedded (the Holographic Combat Matrix board), the head has no heading: nothing leads the
+   tools, so they start on the section's edge (tab-align) and the fullscreen control keeps the
+   right end. */
+.stage-embedded .stage-map-tools { margin-left: 0; }
+.stage-embedded .stage-section-head > .stage-fullscreen { margin-left: auto; }
 /* The fullscreen control sits with the heading now, so it must not be dragged along by
    the tools row's auto margin. */
 .stage-section-head > .stage-fullscreen { flex: none; }
@@ -919,7 +924,12 @@
   text-overflow: ellipsis;
   font-size: 11px;
   align-self: flex-start;
-  background: color-mix(in srgb, var(--scrim-ground) 72%, transparent);
+  /* 86%, the plate: on 72% over white art the amber read 3.5:1 and the red 2.1:1. */
+  background: color-mix(in srgb, var(--scrim-ground) 86%, transparent);
+}
+.stage-card-code .stage-boss-badge {
+  color: var(--scrim-danger);
+  border-color: var(--scrim-danger);
 }
 .stage-card-code .stage-variant-badge {
   color: var(--scrim-amber);

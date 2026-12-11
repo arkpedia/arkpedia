@@ -112,7 +112,7 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
                       <ModeMark name={m.mark} className="gm-modemark" />
                     </span>
                     <div className="gm-mode-copy">
-                      <h3 className="entity-title">{said.name}</h3>
+                      <h3 className="entity-title entity-title-sm entity-title-name">{said.name}</h3>
                       <p className="gm-mode-blurb">{said.blurb}</p>
                     </div>
                   </div>

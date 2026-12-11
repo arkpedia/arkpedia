@@ -66,6 +66,12 @@ import { overlayText, setTheme, themeStillOff } from './overlay-checks';
    worker for most of the run. */
 test.describe.configure({ mode: 'parallel' });
 
+/** Two box names (tag plus its first classes) for the same box: a motion class (.lift, the
+ *  hover rise; .rise-in, the entrance) says how a card moves, not which card it is, and
+ *  adding one must not orphan the card's accepted entry. */
+const MOTION_CLASS = /\.(lift|rise-in)(?=\.|$)/g;
+const sameBox = (a: string, b: string) => a.replace(MOTION_CLASS, '') === b.replace(MOTION_CLASS, '');
+
 /** A page the census loads: an address, or an address and the interaction that drives it. */
 interface Target {
   /** How failures name it: the address, or "address (state id)". */
@@ -278,7 +284,7 @@ async function pageBounds(page: Page, t: Target, width: 1440 | 390, p: string): 
   const strays: StackOffence[] = [];
   const seen: string[] = [];
   for (const stack of found.stacks ?? []) {
-    const accepted = stackBaseline.accepted.find((a) => a.parent === stack.parent && a.child === stack.child);
+    const accepted = stackBaseline.accepted.find((a) => sameBox(a.parent, stack.parent) && sameBox(a.child, stack.child));
     // Held to --card-inset by the content box (layout, exact), not by the glyph.
     if (accepted && Math.abs(stack.boxDx - inset) <= 1) { seen.push(`${accepted.parent} > ${accepted.child}`); continue; }
     strays.push(stack);
