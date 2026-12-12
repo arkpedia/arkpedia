@@ -181,6 +181,14 @@ test.describe("/polls/power-scale", () => {
       return Math.max(0, ...tops.values());
     })));
     expect(perRow).toBeGreaterThanOrEqual(5);
+    const chips = page.locator('.results-chip');
+    await chips.first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(chips.nth(1)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.boxplot-zoom-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(chips.nth(1)).toBeFocused();
   });
 
   test('the sortable headers are buttons with aria-sort (GE-11)', async ({ page }) => {

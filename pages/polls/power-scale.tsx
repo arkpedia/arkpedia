@@ -1,3 +1,4 @@
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
 import PollGate from '@/components/community/PollGate';
 import { GetStaticProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
@@ -102,7 +103,7 @@ function Results({ iconMap }: Props) {
         </div>
 
         {shownMode === 'compact' && (
-          <div>
+          <div onKeyDown={moveButtonFocus}>
             {POWER_VALUES.map((value) => {
               const group = compactGroups[value];
               if (!group || group.length === 0) return null;
@@ -118,7 +119,8 @@ function Results({ iconMap }: Props) {
                         title={text('power.chip', { name: officialNames.operatorName(r.operator_name), mean: r.mean })}
                         onClick={() => setZoomedRow(r)}
                       >
-                        <Image src={iconMap[r.operator_name]} alt={officialNames.operatorName(r.operator_name)} width={72} height={72} />
+                        <Image src={iconMap[r.operator_name]} alt="" width={72} height={72} />
+                        <span>{officialNames.operatorName(r.operator_name)}</span>
                       </button>
                     ))}
                   </div>

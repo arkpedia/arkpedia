@@ -26,6 +26,16 @@
 .rules { flex: 1; min-width: 0; color: var(--text-dim); font-size: 12px; line-height: 1.6; }
 .rules p { margin: 10px 0 0; }
 .configuration { min-width: 0; }
+@media (min-width: 1100px) {
+  .setup { display: grid; grid-template-columns: minmax(300px, 0.6fr) minmax(0, 1.4fr); align-items: start; gap: 40px; }
+  .setupBar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; border-bottom: none; }
+  .setupBar .action { margin: 0; }
+  .setupFooter { padding-top: 16px; border-top: 1px solid var(--line-soft); }
+}
+.setupBar:has(details[open]) { position: static; }
+@media (max-height: 560px) {
+  .setupBar { position: static; }
+}
 .selectionTools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
 .musicCategory { border-top: 1px solid var(--line-soft); }
 .categoryHeader { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
@@ -36,7 +46,7 @@
 /* The category row opens and closes its list: a full-width control, so the quieter
    --card-border of a large surface, and the one hover rule. */
 .categoryToggle { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--card-border); border-radius: var(--radius); background: var(--row-grad); color: var(--text); font: 600 13px var(--font-display); letter-spacing: 0.06em; text-align: left; text-transform: uppercase; cursor: pointer; }
-.categoryToggle:hover { border-color: var(--teal); color: var(--teal); }
+.categoryToggle[aria-expanded="true"], .categoryToggle:hover { border-color: var(--teal); color: var(--teal); }
 .categoryToggle strong { flex: 1; font-weight: 600; }
 .categoryToggle > span { color: var(--text-dim); font: 12px var(--font-mono); letter-spacing: 0; white-space: nowrap; }
 .categoryToggle > span:last-child { width: 16px; font-size: 15px; text-align: center; }

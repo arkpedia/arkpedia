@@ -35,10 +35,10 @@
 .revealedHints dt { color: var(--text-dim); font-size: 13px; }
 .revealedHints dd { margin: 0; color: var(--text); font: 600 15px var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
 .tags { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; padding: 22px 0; }
-.tags span { min-width: 110px; padding: 16px 22px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--well); text-align: center; font: 700 22px var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
+.tags span { color: var(--teal); min-width: 110px; padding: 16px 22px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--well); text-align: center; font: 700 22px var(--font-display); letter-spacing: 0.03em; text-transform: uppercase; }
 .answerForm { display: grid; gap: 8px; }
 .answerForm label { font-size: 13px; color: var(--text-dim); }
-.answerRow { display: flex; align-items: center; gap: 10px; }
+.answerRow { max-width: 680px; margin-inline: auto; display: flex; align-items: center; gap: 10px; }
 .answerRow > :first-child { flex: 1; min-width: 0; }
 .feedback { display: grid; gap: 10px; }
 .notice { min-height: 1.6em; margin: 0; font-size: 13px; color: var(--text-dim); }

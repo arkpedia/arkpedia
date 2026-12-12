@@ -306,7 +306,6 @@ const CONTROL_HEIGHT_EXEMPT = [
   [/^styles\/gacha\/gacha\.css: \.gacha-action \{/, 'the /gacha X1/X10 pull row: the reference page keeps its 42px action row (DESIGN.md)'],
   [/^styles\/gacha\/gacha\.css: \.gacha-(?:banner-sidebar-item|details-featured) \{/, 'the /gacha banner list and featured-operator cards: picture cards on the reference page, sized by their art'],
   [/^styles\/home\/front\.css: \.front-gacha-thumb \{/, 'the home banner thumbnails: pictures that switch the banner, sized by the art'],
-  [/^styles\/survey\/boxplot\.css: \.results-page \.results-chip \{/, 'the /results operator portraits: draggable picture tiles'],
   [/^styles\/recruitment\/recruitment\.css: \.recruit-selection button \{/, 'the five recruitment tag slots: a fixed grid of equal slots (an empty one is the same box) sized for a two-line tag name'],
   [/^styles\/games\/song-guesser\.module\.css: \.play \{/, "the music guesser's one big play button: the round's hero control, alone on its line"],
   [/^styles\/enemies\/enemies\.css: \.enemy-appear-option \{/, "a row in the enemy picker's menu: 40px like StyledSelect's own options, a menu row rather than a row control"],
