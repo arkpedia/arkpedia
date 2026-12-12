@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import albums from '../../data/albums.json';
 import type { RawAlbum } from '../../lib/music/albumsData';
-import { discoverPageData, discoverForDisplay } from '../../lib/music/albumsDataServer';
-import { artistFacets, artistKey, creditedArtists, creditsArtist } from '../../lib/music/artistCredits';
+import { discoverPageData, discoverForDisplay, indexDiscoverCredits } from '../../lib/music/albumsDataServer';
+import { artistFacets, artistKey, creditedArtists, creditsArtist, songCreditsArtist } from '../../lib/music/artistCredits';
 
 /*
  * Discover's Featured artists listed each song's artist credit as it stood: "Erik Castro, David
@@ -80,7 +80,7 @@ test('picking an artist finds every song that credits them, alone or with others
 });
 
 test('the catalogue\'s Featured artists: one entry per artist, no combinations, duplicates or non-artists, ordered', () => {
-  const { songs, artists } = discoverPageData(albums as RawAlbum[]);
+  const { songs, artists, pendingSongs } = discoverPageData(albums as RawAlbum[]);
   assert.ok(artists.length > 50, 'the catalogue credits many artists');
   const keys = artists.map((a) => artistKey(a.name));
   assert.equal(new Set(keys).size, keys.length, 'no artist twice under two spellings');
@@ -93,11 +93,45 @@ test('the catalogue\'s Featured artists: one entry per artist, no combinations, 
     assert.ok(a.count > b.count || (a.count === b.count && a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) <= 0), `${a.name} before ${b.name}`);
   }
   // Each count is the songs the artist filter then lists.
-  for (const { name, count } of artists) assert.equal(songs.filter((s) => creditsArtist(s.artist, name)).length, count, name);
+  for (const { name, count } of artists) assert.equal([...songs, ...pendingSongs].filter((s) => songCreditsArtist(s, name)).length, count, name);
 });
 
 test('the deploy fixes the artists of a release compiled before the split', () => {
   const data = discoverPageData(albums as RawAlbum[]);
   const old = { ...data, artists: [{ name: 'Sterling Maffe and Matthew Carl Earl', count: 1 }] };
   assert.deepEqual(discoverForDisplay(old).artists, data.artists);
+});
+
+test('Yuki Hayashi’s composer links find both Fleeting Wish recordings, including on old releases', () => {
+  const data = discoverPageData(albums as RawAlbum[]);
+  const names = (songs: typeof data.songs) => songs.filter(s => songCreditsArtist(s, 'Yuki Hayashi') && s.title.startsWith('Fleeting Wish'))
+    .map(s => [s.videoId, s.altTitle]).sort();
+  const expected = [['9fvhb933ZUE', 'Fleeting Wish (CN)'], ['ZIOtQKP4SE0', 'Fleeting Wish (JP)']];
+  assert.deepEqual(names(data.songs), expected);
+  const old = data.songs.map(({ linkedArtists: _, ...s }) => ({ ...s, altTitle: s.title }));
+  const lookup = albums.flatMap(a => a.songs.map(s => ({ videoId: s.videoId, credits: s.credits ?? [] })));
+  assert.deepEqual(names(indexDiscoverCredits(old, [], lookup).songs), expected);
+});
+
+test('secondary credits count once per linked artist without changing the primary credit', () => {
+  const { songs, pendingSongs, artists } = discoverPageData([{ albumId: 'album', albumName: 'Album', songs: [
+    { songId: '11', videoId: 'video', albumId: 'album', songName: 'A', credits: [{ role: 'artist', names: ['Singer'] }, { role: 'composer', names: ['Singer'] }] },
+    { songId: '12', videoId: '', albumId: 'album', songName: 'B', credits: [{ role: 'composer', names: ['Singer'] }, { role: 'producer', names: ['Singer'] }] },
+  ] }]);
+  assert.deepEqual(artists, [{ name: 'Singer', count: 2 }]);
+  assert.equal(songs[0].artist, 'Singer');
+  assert.equal(pendingSongs[0].artist, null);
+  assert.ok(songCreditsArtist(pendingSongs[0], 'Singer'));
+});
+
+test('shared video IDs cannot transfer credits between albums', () => {
+  const data = discoverPageData(['one', 'two', 'three'].map((albumId, i) => ({
+    albumId, albumName: albumId, songs: [{
+      songId: String(i + 1), videoId: i === 2 ? 'another-video' : 'same-video', albumId, songName: albumId,
+      credits: i === 1 ? [{ role: 'composer', names: ['Other'] }]
+        : [{ role: 'artist', names: [i === 0 ? 'Singer' : 'Other'] }],
+    }],
+  })));
+  assert.ok(!songCreditsArtist(data.songs[0], 'Other'));
+  assert.ok(songCreditsArtist(data.songs[1], 'Other'));
 });

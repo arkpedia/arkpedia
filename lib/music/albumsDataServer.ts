@@ -7,13 +7,14 @@
 import fs from 'fs';
 import path from 'path';
 import { albumCoverPath, albumGame, getAllAlbums, getAllPlayerSongs, songsFromAlbums, MonsterSirenSong, RawAlbum, RawCredit } from './albumsData';
-import { lyricsPath } from './trackId';
+import { vocalVersion } from './vocalVersions';
+import { lyricsPath, msrTrackId } from './trackId';
 import { isLyricCredit } from './lyricCredits';
 import { getAllOperators } from '@/lib/operators/operators';
 import { getOperatorAppearances } from '@/lib/operators/operatorAppearances';
 import { normalizeReleaseDate, parseReleaseDate } from './releaseDate.mjs';
 import { characterPortrait } from './characterPortraits.mjs';
-import { artistFacets } from './artistCredits';
+import { artistFacets, artistKey, creditedArtists } from './artistCredits';
 import { RECENT_ALBUMS_LIMIT } from './discoverFilter';
 import { servedAssetExists } from '@/lib/assets/publicAssets';
 
@@ -286,6 +287,7 @@ export interface DiscoverSong {
   characters: string[];
   origin: string[];
   artist: string | null;
+  linkedArtists?: string[];
 }
 
 export interface DiscoverFacet {
@@ -346,9 +348,11 @@ export interface DiscoverPendingSong {
   characters: string[];
   origin: string[];
   artist: string | null;
+  linkedArtists?: string[];
 }
 
 export interface DiscoverPageData {
+  indexedCredits?: true;
   songs: DiscoverSong[];
   characters: DiscoverCharacter[]; // sorted by mostRecentDate desc, NOT by count -- see DiscoverCharacter's own comment
   origins: DiscoverFacet[]; // sorted by count desc -- the story event an album is tied to. NO "unspecified" bucket like genre's Ungenred: most operator EPs simply aren't tied to any event at all, so a catch-all bucket here would just be "most of the catalog" and add no discovery value. Songs with no origin are omitted from this facet entirely, same as characters already does.
@@ -500,15 +504,49 @@ export function discoverPageData(rawAlbums: readonly RawAlbum[]): DiscoverPageDa
     songCount: a.songCount + a.pendingCount,
   }));
 
+  const lookup = rawAlbums.flatMap(album => (album.songs ?? []).map(song => ({
+    albumId: album.albumId, videoId: song.videoId || msrTrackId(song.songId), credits: song.credits ?? [],
+  })));
   return {
-    songs,
+    ...indexDiscoverCredits(songs, pendingSongs, lookup),
     characters,
     origins: countBy(allOriginNames),
-    artists: artistFacets(songs),
     recentAlbums,
     albums: browseAlbums,
-    pendingSongs,
   };
+}
+
+/** Now Playing links a name in any role if it has an artist page. Index those
+ * exact links without changing the row's primary credit or sending full credits
+ * to Discover. Old releases carry the same source credits in /music. */
+export function indexDiscoverCredits(songs: DiscoverSong[], pendingSongs: DiscoverPendingSong[], lookup: Pick<SongModalLookupEntry, 'videoId' | 'albumId' | 'credits'>[]) {
+  const artists = new Map<string, string>();
+  for (const song of [...songs, ...pendingSongs]) {
+    for (const name of creditedArtists(song.artist)) artists.set(artistKey(name), name);
+  }
+  // One video can be on two albums with different credits. Older lookups omit albumId.
+  const byTrack = new Map(lookup.map(song => [song.albumId ? song.albumId + '/' + song.videoId : song.videoId, song.credits]));
+  function withCredits<T extends DiscoverSong | DiscoverPendingSong>(song: T): T {
+    const id = 'videoId' in song ? song.videoId : msrTrackId(song.songId);
+    const seen = new Set(creditedArtists(song.artist).map(artistKey));
+    const linkedArtists: string[] = [];
+    for (const credit of byTrack.get(song.albumId + '/' + id) ?? byTrack.get(id) ?? []) {
+      if (credit.role.toLowerCase() === 'artist') continue;
+      for (const name of credit.names) {
+        const key = artistKey(name);
+        const artist = artists.get(key);
+        if (artist && !seen.has(key)) {
+          seen.add(key);
+          linkedArtists.push(artist);
+        }
+      }
+    }
+    const version = vocalVersion(id);
+    return { ...song, ...(version && { altTitle: version.label }), ...(linkedArtists.length && { linkedArtists }) };
+  }
+  const indexed = songs.map(withCredits);
+  const pending = pendingSongs.map(withCredits);
+  return { indexedCredits: true as const, songs: indexed, pendingSongs: pending, artists: artistFacets([...indexed, ...pending]) };
 }
 
 /**
@@ -585,10 +623,10 @@ export function discoverFromRelease<P extends DiscoverReleaseProps>(props: P): P
  * compiled before either rule listed combined credits and drew an empty square for the Doctor;
  * this way the deploy alone fixes both, with no new release.
  */
-export function discoverForDisplay<P extends Pick<DiscoverPageData, 'songs' | 'characters' | 'artists'>>(props: P): P {
+export function discoverForDisplay<P extends Pick<DiscoverPageData, 'songs' | 'characters' | 'artists'> & { pendingSongs?: DiscoverPendingSong[] }>(props: P): P {
   return {
     ...props,
-    artists: artistFacets(props.songs),
+    artists: artistFacets([...props.songs, ...(props.pendingSongs ?? [])]),
     characters: props.characters.map((c) => (c.artPath ? c : { ...c, artPath: characterPortrait(c.name, servedAssetExists) })),
   };
 }

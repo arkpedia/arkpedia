@@ -1,3 +1,5 @@
+import { vocalVersion } from '../music/vocalVersions';
+
 export const CLIP_SECONDS = [1, 2, 5, 15, 30] as const;
 
 export type ClipStartPosition = 'beginning' | 'middle' | 'random';
@@ -39,15 +41,21 @@ export function normalizeTitle(value: string): string {
   return value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
 }
 
+function answerTitles(song: SongChoice): string[] {
+  const version = vocalVersion(song.id);
+  return [song.title, song.altTitle, ...(song.titleAliases || []), ...(version ? [version.title, ...version.aliases] : [])]
+    .filter((title): title is string => Boolean(title));
+}
+
 export function acceptsTitle(song: SongChoice, guess: string): boolean {
   const normalized = normalizeTitle(guess);
-  return Boolean(normalized) && [song.title, song.altTitle, ...(song.titleAliases || [])].some((title) => title && normalizeTitle(title) === normalized);
+  return Boolean(normalized) && answerTitles(song).some((title) => normalizeTitle(title) === normalized);
 }
 
 export function searchSongs(songs: SongChoice[], query: string): SongChoice[] {
   const normalized = normalizeTitle(query);
   if (!normalized) return [];
-  return songs.filter((song) => [song.title, song.altTitle, ...(song.titleAliases || [])].some((title) => title && normalizeTitle(title).includes(normalized)))
+  return songs.filter((song) => answerTitles(song).some((title) => normalizeTitle(title).includes(normalized)))
     .sort((a, b) => Number(acceptsTitle(b, query)) - Number(acceptsTitle(a, query)) || a.title.localeCompare(b.title))
     .slice(0, 8);
 }
@@ -112,9 +120,11 @@ export function buildAnswerIndex(songs: SongChoice[], mode: AnswerMode): AnswerI
     if (!suggested.has(key)) { suggested.add(key); index.suggestions.push(item); }
   };
   for (const song of songs) {
-    const titles = [song.title, song.altTitle, ...(song.titleAliases || [])].filter((title): title is string => Boolean(title));
+    const titles = answerTitles(song);
     for (const title of titles) add(index.titles, normalizeTitle(title), song.id);
-    suggest({ value: song.title, label: song.altTitle || song.title, detail: 'title', ...(song.altTitle && song.altTitle !== song.title ? { original: song.title } : {}), keys: titles.map(normalizeTitle), kind: 'title' });
+    const shared = vocalVersion(song.id);
+    if (shared) suggest({ value: shared.title, label: shared.title, detail: 'title', keys: titles.map(normalizeTitle), kind: 'title' });
+    else suggest({ value: song.title, label: song.altTitle || song.title, detail: 'title', ...(song.altTitle && song.altTitle !== song.title ? { original: song.title } : {}), keys: titles.map(normalizeTitle), kind: 'title' });
     if (mode === 'titles') continue;
     if (mode === 'all') {
       for (const name of song.releaseNames || []) {

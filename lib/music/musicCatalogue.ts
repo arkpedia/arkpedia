@@ -1,3 +1,4 @@
+import { vocalVersion } from './vocalVersions';
 import { withCrossoverPageMusic } from './crossoverPageMusic';
 import { BUILT_IN_RULES_ONLY, hasMusicClaimRisk } from './claimRisk';
 // The music player's queue catalogue: one small row per playable song. It is a game record
@@ -123,7 +124,8 @@ async function fetchMusicCatalogue(url: string, signal: AbortSignal | undefined,
     const { cid, copyright: _publishedFlag, ...row } = song;
     // Existing content releases may predate an artist exclusion. Apply it at read
     // time too, before queue entries copy the compact copyright flag.
-    return { ...row, ...(excludedIds.has(rowId(song)!) ? { copyright: true as const } : {}), ...(validCid(cid) ? { cid } : {}), id: rowId(song)! };
+    const version = vocalVersion(cid || row.videoId || '');
+    return { ...row, ...(version && { altTitle: version.label }), ...(excludedIds.has(rowId(song)!) ? { copyright: true as const } : {}), ...(validCid(cid) ? { cid } : {}), id: rowId(song)! };
   }).filter((song) => !seen.has(song.id) && Boolean(seen.add(song.id)));
 }
 

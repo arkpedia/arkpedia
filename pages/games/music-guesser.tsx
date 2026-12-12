@@ -9,6 +9,7 @@ import type { GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { vocalVersion } from '@/lib/music/vocalVersions';
 import { getSongChoices } from '@/lib/music-guesser/catalogue';
 import { buildAnswerIndex, CLIP_SECONDS, clipStage, judgeAnswer, makeAttempt, normalizeTitle, searchAnswers, selectClip } from '@/lib/music-guesser/game';
 import type { Round, SongChoice } from '@/lib/music-guesser/game';
@@ -53,6 +54,7 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
      drawn below it, so the suggestions open upward there. */
   const phone = useMediaQuery('(max-width: 480px)');
   const { pausePlayback, playTrackByVideoId } = useMusicPlayer();
+  const version = round && vocalVersion(round.song.id);
   const stage = clipStage(round);
   const isOver = Boolean(round && round.status !== 'playing');
   const eligible = useMemo(() => ready ? selectMusic(songs, groups, settings, asOf) : [], [songs, groups, settings, asOf, ready]);
@@ -140,8 +142,8 @@ export default function SongGuesser({ songs, groups, now }: { songs: SongChoice[
             <div role="status">
               {isOver && <div className={styles.result} data-won={round.status === 'won'}>
                 <p>{text(round.status === 'won' ? 'round.found' : 'round.answerIs')}</p>
-                <h2>{round.song.altTitle || round.song.title}</h2>
-                {round.song.altTitle && round.song.altTitle !== round.song.title && <p className={styles.originalTitle}>{round.song.title}</p>}
+                <h2>{version?.label || round.song.altTitle || round.song.title}</h2>
+                {!version && round.song.altTitle && round.song.altTitle !== round.song.title && <p className={styles.originalTitle}>{round.song.title}</p>}
                 {round.status === 'won' && <p>{text('round.identified', { count: round.attempts.length })}</p>}
                 {round.song.artists?.length ? <p className={styles.connectionResult}>{round.song.artists.join(', ')}</p> : null}
                 {!round.song.connections?.length && round.song.releaseNames?.length ? <p className={styles.connectionResult}>{round.song.releaseNames.join(' · ')}</p> : null}
