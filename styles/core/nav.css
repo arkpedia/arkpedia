@@ -265,10 +265,15 @@ body.gm-popout .route-progress { display: none; }
 .site-nav-clock-mobile .site-nav-clock-sep { display: none; }
 
 .site-nav-clock-drawer {
-  gap: 8px;
-  margin-top: 14px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-items: start;
+  gap: 6px 8px;
+  white-space: normal;
+  min-width: 0;
 }
-.site-nav-clock-drawer .site-nav-clock-sep { margin: 0 2px; }
+.site-nav-clock-drawer .site-nav-clock-sep { display: none; }
 
 /* --- grouped menus ---------------------------------------------------------------- */
 
@@ -350,14 +355,15 @@ body.gm-popout .route-progress { display: none; }
   font-size: 13px;
   color: var(--text-dim);
   text-decoration: none;
-  padding: 8px 10px;
-  border-radius: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
   white-space: nowrap;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 /* The reader's languages, in Settings: a few chips that wrap inside the menu's width. */
 .site-language-options, .site-server-options { display: flex; flex-wrap: wrap; gap: 6px; max-width: 17rem; padding: 4px 10px 8px; }
-.site-nav-popitem:hover { background: var(--panel-2); color: var(--text); }
+.site-nav-popitem:is(:hover, :focus-visible) { background: var(--panel-2); color: var(--text); }
 .site-nav-popitem.active { color: var(--teal); background: var(--teal-dim); }
 /* Larger than the 15px the bar uses. A panel is a list read one line at a time and it
    has the room, so the glyph can be the thing that identifies the row rather than a
@@ -470,7 +476,7 @@ body.gm-popout .route-progress { display: none; }
   top: 0;
   left: 0;
   bottom: 0;
-  width: 82vw;
+  width: calc(100vw - 44px);
   max-width: 320px;
   background: var(--panel);
   border-right: 1px solid var(--line-soft);
@@ -551,8 +557,16 @@ body.gm-popout .route-progress { display: none; }
   color: var(--text-dim);
 }
 
+.mobile-nav-heading {
+  --control-h: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mobile-nav-heading .site-brand { width: 44px; height: 44px; justify-content: center; }
+.mobile-nav-heading .site-brand-text { display: none; }
 .mobile-nav-drawer-header {
-  padding: 16px;
+  padding: 8px 12px 12px;
   border-bottom: 1px solid var(--line-soft);
   flex-shrink: 0;
 }
@@ -599,7 +613,7 @@ body.gm-popout .route-progress { display: none; }
   text-align: left;
   cursor: pointer;
 }
-.mobile-nav-group-head:active { background: var(--panel-2); }
+.mobile-nav-group-head:is(:active, :focus-visible, [aria-expanded="true"]) { background: var(--panel-2); }
 .mobile-nav-group-head.current { color: var(--teal); }
 .mobile-nav-group-chev { flex: none; color: var(--text-dim); }
 .mobile-nav-group-links { display: flex; flex-direction: column; gap: 2px; padding: 0 0 6px 10px; }
@@ -609,7 +623,7 @@ body.gm-popout .route-progress { display: none; }
   width: 18px;
   height: 18px;
 }
-.mobile-nav-drawer-link:active {
+.mobile-nav-drawer-link:is(:active, :focus-visible) {
   background: var(--panel-2);
 }
 .mobile-nav-drawer-link.active {

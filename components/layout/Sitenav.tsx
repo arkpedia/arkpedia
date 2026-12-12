@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import BetaLabel from '@/components/ui/BetaLabel';
 import { ICONS } from './NavIcons';
 import Link from 'next/link';
@@ -57,6 +58,7 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
     const update = () => {
       const h = el.offsetHeight;
       setNavHeight(h);
+      if (!h) setOpenMenu(null);
       if (h > 0) document.documentElement.style.setProperty('--nav-h', `${h}px`);
     };
     update();
@@ -104,10 +106,37 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
   // A dot on What's new, and on the menu holding it, until the latest entry has been read.
   const changelogUnseen = useChangelogUnseen();
   const search = useSiteSearchControl();
+  // Keep native buttons, links and Tab order. Arrows are additional shortcuts,
+  // with Home and End moving within the current list of destinations.
+  const moveInMenu = (event: React.KeyboardEvent<HTMLDivElement>, id: string) => {
+    const { key, currentTarget: menu } = event;
+    if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const triggers = Array.from(navRef.current!.querySelectorAll<HTMLButtonElement>('[data-menu]'));
+      const index = triggers.findIndex(button => button.dataset.menu === id);
+      const target = triggers.at((index + (key === 'ArrowLeft' ? -1 : 1)) % triggers.length);
+      if (!target) return;
+      event.preventDefault();
+      target.focus();
+      if (openMenu) setOpenMenu(target.dataset.menu ?? null);
+      return;
+    }
+    if (key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Home' && key !== 'End') return;
+    event.preventDefault();
+    // A closed menu mounts its links on demand. Focus within this keypress.
+    if (openMenu !== id) flushSync(() => setOpenMenu(id));
+    const links = Array.from(menu.querySelectorAll('a'));
+    const index = links.findIndex(link => link === event.target);
+    const next = key === 'Home' ? 0 : key === 'End' ? -1
+      : key === 'ArrowDown' ? (index + 1) % links.length : Math.max(0, index) - 1;
+    links.at(next)?.focus();
+  };
+
   const renderLink = (link: NavLink, className: string, iconOnly = false) => (
     <Link
       prefetch={false}
       key={link.href}
+      aria-current={isActiveLink(link, router.pathname, activeAsPath) ? 'page' : undefined}
       href={link.href}
       title={iconOnly ? navLabel(navItemKey(link.href), link.label) : undefined}
       className={`${className}${iconOnly ? ' site-nav-link-icon-only' : ''}${isActiveLink(link, router.pathname, activeAsPath) ? ' active' : ''}`}
@@ -120,11 +149,11 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
 
   return (
     <>
-      <nav ref={navRef} className="site-nav">
+      <nav ref={navRef} className="site-nav" aria-label={t('bar.label')}>
         <div className="site-nav-inner">
-          <Link prefetch={false} href="/" className="site-brand">
+          <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')}>
             {getEssentialIconPath('Arkpedia') ? (
-              <Image src={getEssentialIconPath('Arkpedia')!} alt="Arkpedia" width={26} height={26} className="site-brand-mark-img" />
+              <Image src={getEssentialIconPath('Arkpedia')!} alt="" width={26} height={26} className="site-brand-mark-img" />
             ) : (
               <span className="site-brand-mark">A</span>
             )}
@@ -139,7 +168,12 @@ export default function SiteNav({ mobileNav }: { mobileNav?: MobileNavOverride }
               /* The menu lights when the page being read is one of its own. */
               const holdsCurrent = group.items.some((l) => isActiveLink(l, router.pathname, activeAsPath));
               return (
-                <div key={group.id} className="site-nav-menu">
+                <div key={group.id} className="site-nav-menu"
+                  onKeyDown={event => moveInMenu(event, group.id)}
+                  onBlur={event => {
+                    if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null);
+                  }}
+                >
                   <button
                     type="button"
                     data-menu={group.id}

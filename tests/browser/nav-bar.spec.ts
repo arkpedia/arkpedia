@@ -116,3 +116,60 @@ test('Schedule is a menu of Events and Calendar, lit by the view showing', async
   await page.goto('/farming');
   await expect(trigger).not.toHaveClass(/\bactive\b/);
 });
+
+test('disclosure arrows traverse links and menus without trapping Tab', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop disclosures');
+  await page.goto('/schedule');
+  // The server renders the same controls before their key handlers are attached.
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--nav-h'));
+  const trigger = page.locator('[data-menu="schedule"]');
+  const links = page.locator('#site-nav-schedule a');
+  await expect(trigger).toHaveClass(/active/);
+  await trigger.press('ArrowDown');
+  await expect(links.first()).toBeFocused();
+  await expect(links.first()).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('ArrowUp');
+  await expect(links.last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(links.first()).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  const other = page.locator('.site-nav-trigger[aria-expanded="true"]');
+  await expect(other).toBeFocused();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('ArrowRight');
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(links.last()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await trigger.press('ArrowUp');
+  await expect(links.last()).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger).not.toBeFocused();
+});
+
+test('the narrow drawer has a reachable close, returns focus and releases scroll on rotation', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'mobile drawer');
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/schedule');
+  // The server renders the same controls before their key handlers are attached.
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--nav-h'));
+  const trigger = page.locator('.mobile-nav-menu-btn');
+  const drawer = page.locator('.mobile-nav-drawer');
+  await trigger.click();
+  const close = drawer.getByRole('button', { name: 'Close Site navigation' });
+  await expect(drawer.locator('.site-brand')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(drawer.locator('.site-nav-clock-server')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(close).toBeFocused();
+  expect(await drawer.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await close.press('Enter');
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(close).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 680 });
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
+});
