@@ -792,6 +792,9 @@ export default function EventDetailPage({
 
   const metaPath = `/events/${encodeURIComponent(name)}`;
   const metaDescription = `${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`;
+  // In events without a featured banner, surface the original event poster
+  // next to the rewards instead of leaving it cropped in the backdrop.
+  const rewardPoster = sections[0]?.key === 'rewards' ? ownEvent?.art ?? poster : null;
   const metaImage = menuArt ?? images[0] ?? poster ?? bannerImage ?? null;
   const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
 
@@ -833,6 +836,16 @@ export default function EventDetailPage({
                           id={`event-section-tab-${section.key}`}
                           className="btn-bare event-jump-link"
                           aria-current={activeSection === section.key ? 'true' : undefined}
+                          onKeyDown={event => {
+                            if (event.altKey || event.metaKey || event.ctrlKey) return;
+                            const index = sections.indexOf(section);
+                            const next = event.key === 'Home' ? 0 : event.key === 'End' ? sections.length - 1
+                              : event.key === 'ArrowRight' ? (index + 1) % sections.length
+                              : event.key === 'ArrowLeft' ? (index + sections.length - 1) % sections.length : null;
+                            if (next === null) return;
+                            event.preventDefault();
+                            document.getElementById(`event-section-tab-${sections[next].key}`)?.focus();
+                          }}
                           onClick={() => jumpToSection(section.key)}
                         >
                           {text(`section.${section.key}`)}
@@ -960,15 +973,20 @@ export default function EventDetailPage({
             <section id="event-section-panel-rewards" data-event-section="rewards" className="op-section">
               <div className="panel event-section-card artwork-glass" ref={hold.ref} style={hold.style}>
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.rewards')}</h3></div>
-                {rewardNoteText && <p className="hint event-reward-note">{rewardNoteText}</p>}
-                <Tabs
-                  label={text('rewards.tabs')}
-                  id="event-store"
-                  className="event-rewards-tabs"
-                  value={activeRewardTab}
-                  onChange={changeRewardTab}
-                  options={shownRewardTabs}
-                />
+                <div className={rewardPoster ? 'event-rewards-controls' : undefined}>
+                  {rewardPoster && <div className="event-rewards-poster">
+                    <Image src={rewardPoster} alt="" width={1024} height={328} sizes="(max-width: 960px) 100vw, 600px" />
+                  </div>}
+                  {rewardNoteText && <p className="hint event-reward-note">{rewardNoteText}</p>}
+                  <Tabs
+                    label={text('rewards.tabs')}
+                    id="event-store"
+                    className="event-rewards-tabs"
+                    value={activeRewardTab}
+                    onChange={changeRewardTab}
+                    options={shownRewardTabs}
+                  />
+                </div>
                 <div {...tabPanelProps('event-store', activeRewardTab)}>
                   {activeRewardTab === ALL_TAB ? (
                     summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={rewardImageArt} rewardNote={rewardNoteEnglish} /> : <RewardTotalsRow totals={rewardTotals} />

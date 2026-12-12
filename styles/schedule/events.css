@@ -254,6 +254,26 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 .event-banner-card .event-detail-featured-op { width: 100px; font-size: 13px; }
 .event-banner-card .event-detail-featured-op img { width: 88px; height: 88px; }
 .event-banner-card .event-detail-featured-pct { font-size: 12px; }
+@media (min-width: 960px) {
+  .event-banner-body.is-balanced-two .event-detail-featured-ops {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .event-banner-body.is-balanced-two .event-detail-featured-op {
+    width: 100%;
+    min-width: 0;
+    font: 700 18px/1.15 var(--font-display);
+    overflow-wrap: anywhere;
+  }
+  .event-banner-body.is-balanced-two .event-detail-featured-op img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    max-height: 128px;
+    object-fit: contain;
+  }
+}
 /* A line per welfare or free operator, as a table: its kind, then a button with its icon, name,
    rarity and how it is earned, divided by hairlines. Every line shares the list's columns
    (subgrid), so the names, rarities and dividers line up whatever a name's length. Under the
@@ -315,8 +335,7 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: var(--radius-frame);
-  background: var(--panel-2);
-  background-clip: padding-box;
+  background: transparent;
   font-size: 13px;
   text-align: left;
   transition: border-color 0.15s ease, color 0.15s ease;
@@ -340,7 +359,7 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px var(--card-inset) var(--card-inset);
+  padding: 10px 0;
 }
 .event-detail-skin-name {
   font-family: var(--font-display);
@@ -451,6 +470,19 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
    below, each with its name under the icon (components/events/RewardTile.tsx), is All
    for a release compiled before the card, and a pack's contents in the Packs tab. */
 .event-rewards-tabs { margin-bottom: 14px; }
+.event-rewards-poster { margin-bottom: 14px; }
+.event-rewards-poster img { display: block; width: 100%; height: auto; }
+@media (min-width: 960px) {
+  .event-section-card:has(> .event-rewards-controls) {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    column-gap: 26px;
+    align-content: start;
+  }
+  .event-section-card:has(> .event-rewards-controls) > * { grid-column: 1 / -1; min-width: 0; }
+  .event-section-card > .event-rewards-controls { grid-column: 1; }
+  .event-section-card > .event-rewards-controls + [role="tabpanel"] { grid-column: 2; }
+}
 .event-reward-totals {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
@@ -634,7 +666,7 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
 .reward-summary-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .reward-summary-actions > :first-child { flex: 1 1 0; min-width: 0; }
 .reward-summary-buttons { display: flex; flex: none; gap: 8px; }
-.reward-summary-table { display: flex; flex-wrap: wrap; gap: 6px; }
+.reward-summary-table { display: flex; flex-wrap: wrap; gap: 14px 20px; }
 .reward-summary-row {
   flex: 1 1 auto;
   display: flex;
@@ -642,8 +674,12 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   gap: 8px;
   max-width: 100%;
   min-width: 0;
-  padding: 10px 12px;
-  /* A .panel: the one panel's ground, edge and depth (it had its own --line-soft edge). */
+  padding: 10px 0 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
 }
 .reward-summary-label { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Compact: an icon and its count, the name on hover and for screen readers (2026-10-04). An item
@@ -654,8 +690,8 @@ button.event-banner-extra:focus-visible > .event-banner-extra-name { color: var(
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  min-width: 56px;
-  padding: 6px 5px 5px;
+  min-width: 48px;
+  padding: 4px 3px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
   background: var(--row-grad);
@@ -1250,6 +1286,7 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
 }
 
 /* Event menu artwork occupies the viewport behind the normal page frame. */
+.event-page .page-header-trail .page-trail { margin-bottom: 0; }
 .event-page { display: flow-root; position: relative; isolation: isolate; min-height: calc(100dvh - var(--nav-h, 54px)); }
 .event-page-art { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .reward-image-zoom { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
@@ -1363,7 +1400,9 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
     -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 1) calc(100% - 20px), transparent);
     padding-right: 16px;
   }
+  .event-jump-nav:focus-within { mask-image: none; }
   .btn-bare.event-jump-link { padding: 0 10px; font-size: 12px; }
+  .event-jump-link:focus-visible { outline-offset: -3px; }
 }
 .event-detail-right > section + section {
   margin-top: var(--section-gap, 28px);
