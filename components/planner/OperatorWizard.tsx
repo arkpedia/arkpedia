@@ -1,3 +1,4 @@
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import Image from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import { useEffect, useRef, useState } from 'react';
@@ -93,6 +94,7 @@ export function OperatorWizard({
   children?: React.ReactNode;
 }) {
   const { t } = usePlannerText();
+  const { operatorName } = useOfficialRecordNames();
   const activeSummary = operators.find((operator) => operator.name === queue[index]);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -134,7 +136,7 @@ export function OperatorWizard({
   return (
     <ModalDialog
       className={`wizard-box${simpleStep ? ' simple-wizard' : ''}`}
-      ariaLabel={simpleStep ? t('wizard.simpleLabel', { name: queue[index], step: t(simpleStep === 'current' ? 'wizard.setStart' : 'wizard.setGoal') }) : t(RAIL[flow][step === 'pick' ? 0 : 1])}
+      ariaLabel={simpleStep ? t('wizard.simpleLabel', { name: operatorName(queue[index] ?? ''), step: t(simpleStep === 'current' ? 'wizard.setStart' : 'wizard.setGoal') }) : t(RAIL[flow][step === 'pick' ? 0 : 1])}
       dialogRef={dialogRef}
       boxRef={boxRef}
       restoreFocusFallback={() => document.getElementById('planner-search')?.focus()}
@@ -143,7 +145,7 @@ export function OperatorWizard({
         <div className="wizard-head">
           {/* Two steps, and the rail says which one you are on and what the
               other one is -- the thing none of the three old screens did. */}
-          {simpleStep ? <h2 className="entity-title simple-editor-title">{activeSummary && <Image src={getOperatorIconPath(activeSummary)} alt={activeSummary.name} width={40} height={40} />}<span>{t(simpleStep === 'current' ? 'wizard.setStart' : 'wizard.setGoal')}</span></h2> : <span className="wizard-rail">
+          {simpleStep ? <h2 className="entity-title simple-editor-title">{activeSummary && <Image src={getOperatorIconPath(activeSummary)} alt={operatorName(activeSummary.name)} width={40} height={40} />}<span>{t(simpleStep === 'current' ? 'wizard.setStart' : 'wizard.setGoal')}</span></h2> : <span className="wizard-rail">
             <span className={`wizard-step${step === 'pick' ? ' current' : ' done'}`}>
               <b>1</b>
               <i>{t(RAIL[flow][0])}</i>

@@ -1,3 +1,4 @@
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import ReorderHandle from '@/components/ui/ReorderHandle';
 import { useListReorder } from '@/components/ui/useListReorder';
 import { useEffect, useState } from 'react';
@@ -78,6 +79,7 @@ function Row({
   onInclude: (included: boolean) => void;
 }) {
   const { t } = usePlannerText();
+  const official = useOfficialRecordNames();
   const rarity = view.op.rarity || 1;
   const pct = Math.round(view.covered * 100);
   const dropSide = drag.dropSide(index);
@@ -87,7 +89,7 @@ function Row({
       onDragEnd={drag.cancel}
       className={`plan-row reorder-row${drag.dragPos === index ? ' dragging' : ''}${dropSide ? ` drop-${dropSide}` : ''}${open ? ' open' : ''}${included ? '' : ' is-excluded'}`}>
       <div className="plan-row-controls">
-        <label className="check plan-row-check"><input type="checkbox" checked={included} onChange={event => onInclude(event.target.checked)} /><span className="visually-hidden">{t('plan.include', { name: view.name })}</span></label>
+        <label className="check plan-row-check"><input type="checkbox" checked={included} onChange={event => onInclude(event.target.checked)} /><span className="visually-hidden">{t('plan.include', { name: official.operatorName(view.name) })}</span></label>
       </div>
       <span className="plan-face">
         <Image src={getOperatorIconPath(view.op)} alt="" width={46} height={46} />
@@ -97,7 +99,7 @@ function Row({
       </span>
 
       <span className="plan-who">
-        <b title={view.name}>{view.name}</b>
+        <b title={official.operatorName(view.name)} lang={official.operator(view.name) ? official.lang : undefined}>{official.operatorName(view.name)}</b>
         <i>
           {!view.toLabel
             ? t('plan.noGoals')
@@ -157,7 +159,7 @@ function Row({
             type="button"
             className="primary btn-sm"
             disabled={view.pending}
-            title={view.pending ? t('plan.working') : t('plan.buildTitle', { name: view.name })}
+            title={view.pending ? t('plan.working') : t('plan.buildTitle', { name: official.operatorName(view.name) })}
             onClick={onBuild}
           >
             {t('plan.build')}
@@ -167,7 +169,7 @@ function Row({
           {t(open ? 'plan.close' : 'plan.edit')}
         </button>
         {onRemove && (
-          <XButton label={t('plan.drop', { name: view.name })} title={t('plan.drop', { name: view.name })} onClick={onRemove} />
+          <XButton label={t('plan.drop', { name: official.operatorName(view.name) })} title={t('plan.drop', { name: official.operatorName(view.name) })} onClick={onRemove} />
         )}
         {reorder}
       </span>
@@ -226,6 +228,7 @@ export function PlanRows({
    * changes this panel's height.
    */
   const { t } = usePlannerText();
+  const official = useOfficialRecordNames();
   const floor = useHeightFloor(planned.length);
 
   const [chosen, setPicked] = useState<string | null>(null);
@@ -258,12 +261,12 @@ export function PlanRows({
     setPicked(null);
     if (from === to || from < 0 || to < 0 || to >= planned.length) return;
     drag.move(from, to);
-    setAnnouncement(t('plan.moved', { name: planned[from].name, position: to + 1 }));
+    setAnnouncement(t('plan.moved', { name: official.operatorName(planned[from].name), position: to + 1 }));
   }
 
   function reorderHandle(name: string, index: number) {
     if (planned.length < 2) return null;
-    const label = picked && picked !== name ? t('plan.moveTo', { name: picked, position: index + 1 }) : t('plan.reorder', { name });
+    const label = picked && picked !== name ? t('plan.moveTo', { name: official.operatorName(picked), position: index + 1 }) : t('plan.reorder', { name: official.operatorName(name) });
     return <ReorderHandle className="plan-grip" aria-label={label}
       aria-pressed={drag.dragPos === index || picked === name} aria-describedby="plan-reorder-help"
       title={t('plan.handleTitle', { label })}
@@ -290,7 +293,7 @@ export function PlanRows({
           {/* Derived from the rows beneath it, which is now all this panel holds. */}
           <span className="hint plan-hint">
             <span className="plan-sep" aria-hidden="true">&middot;</span>
-            {picked ? t('plan.choosePosition', { name: picked }) : t('plan.count', { count: planned.length })}
+            {picked ? t('plan.choosePosition', { name: official.operatorName(picked) }) : t('plan.count', { count: planned.length })}
           </span>
         </span>
         <span className="plan-panel-acts plan-panel-acts-fill">{clearControl}
@@ -312,7 +315,7 @@ export function PlanRows({
       <div className="plan-panel-body" ref={floor.ref}>
         <span className="visually-hidden" id="plan-reorder-help">{t('plan.reorderHelp')}</span>
         <span className="visually-hidden" role="status">
-          {picked ? t('plan.placeHelp', { name: picked }) : announcement}
+          {picked ? t('plan.placeHelp', { name: official.operatorName(picked) }) : announcement}
         </span>
         {planned.length === 0 ? (
           <p className="hint plan-hint">

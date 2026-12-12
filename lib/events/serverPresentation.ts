@@ -1,0 +1,37 @@
+import type { RegionalWindow } from '@/lib/time/regional';
+import type { GameServer } from '@/lib/time/servers.mjs';
+
+const SERVER_LANGUAGE = { en: 'en', jp: 'ja', kr: 'ko', cn: 'zh-CN' } as const;
+
+/** A matched server window carries its own presentation. Keep the release's pinned copy
+ *  when one exists. Older releases can still link to the publisher's original artwork. */
+export function serverEventPresentation(window: RegionalWindow | undefined, server: GameServer) {
+  // Global already has canonical display names (including normalized reruns)
+  // and language-specific fallbacks. Only override them on regional servers.
+  const name = server === 'en' ? undefined : window?.localName?.trim() || undefined;
+  const art = window?.art?.path ? `/${window.art.path}` : window?.art?.url;
+  return { name, art, lang: SERVER_LANGUAGE[server] };
+}
+
+/** Event banners have an explicit pool identity. For a rotating pool, only use an
+ *  announced Joint Operation mapped to the same canonical campaign and pool. */
+export function serverBannerPresentation(window: RegionalWindow | undefined, global: RegionalWindow | undefined, server: GameServer, name: string) {
+  const pool = window?.poolId?.replace(`_${server.toUpperCase()}_`, '_EN_');
+  const sameCampaign = server === 'en' || (!!pool && pool === global?.poolId);
+  const eventBanner = /^(LIMITED|LINKAGE|SINGLE)_/.test(pool ?? '');
+  const jointOperation = /^\[jo\] Joint Operation (\d+)$/.exec(name);
+  const own = serverEventPresentation(sameCampaign && (eventBanner || (jointOperation && window?.status === 'announced')) ? window : undefined, server);
+  if (!jointOperation || !own.name) return own;
+  return { ...own, name: `${own.name} #${jointOperation[1]}` };
+}
+
+/** An event window may come from the client tables or an official bulletin. Only link
+ *  to a publisher article here. The in-game board is rendered separately. */
+export function serverEventArticle(window: RegionalWindow | undefined, server: GameServer): string | undefined {
+  if (!window?.timingSource) return undefined;
+  const source = window.timingSource;
+  if (server === 'en' && /^https:\/\/(?:www\.)?arknights\.global\/news\/\d+\/?$/.test(source)) return source;
+  if (server === 'jp' && /^https:\/\/(?:www\.)?arknights\.jp\/news\/\d+\/?$/.test(source)) return source;
+  if (server === 'kr' && /^https:\/\/cafe\.naver\.com\/(?:f-e\/cafes\/\d+\/articles\/\d+|arknightskr\/\d+)\/?$/.test(source)) return source;
+  return undefined;
+}

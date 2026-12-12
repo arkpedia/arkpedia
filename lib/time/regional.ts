@@ -17,7 +17,7 @@ export interface RegionalWindow extends GameWindowTimes {
   /** The server's own key art for the event or banner, from its in-game board (or KR's official site
    *  headline): the address on the official host and the hash the poller recorded
    *  (scripts/sync/regional-board.mjs). JP and KR only. */
-  art?: { url: string; sha1: string };
+  art?: { url: string; sha1: string; path?: string };
 }
 export interface RegionalSchedule {
   sources: Record<string, string>;

@@ -2,8 +2,8 @@ import { defineText } from '@/lib/i18n/siteText';
 
 /**
  * The Selector Tickets page's own text: the page, its score rules, the Personalize
- * recommendations panel and the lines of an operator's score breakdown. Ticket, pack, event and
- * operator names are the game's records and are printed as they are; the ticket descriptions
+ * recommendations panel, card labels and the lines of an operator's score breakdown.
+ * Ticket, pack, event and operator names use the game's records; the ticket descriptions
  * and notes come with the compiled catalogue (lib/selectors/catalogue.ts).
  */
 export const SELECTORS_TEXT = defineText('selectors', 'Selector Tickets', {
@@ -25,6 +25,13 @@ export const SELECTORS_TEXT = defineText('selectors', 'Selector Tickets', {
   'note.joined': '{note} {missing}',
   // A ticket card. {label} is the card's name.
   'card.cn': '{label} · CN',
+  'card.beginner': 'Beginner 6★ selector',
+  'card.gifted': 'Gifted 6★ selector',
+  'card.purchasable': 'Purchasable 6★ selector',
+  'card.kernel': 'Purchasable Kernel 6★ selector',
+  'card.pools': 'Three-operator ticket pools',
+  'card.beginnerReward': 'Beginner rewards · Day 5',
+  'card.eventLoginGift': '{event} · 3-day login gift',
   'card.eventPack': '{event} · {pack}',
   'card.eventFree': '{event} · Free reward',
   'card.loginGift': 'To Look Back on Terra · 3-day login gift',

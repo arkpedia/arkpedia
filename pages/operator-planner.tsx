@@ -230,7 +230,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
      content export) marked CN: plannerOperators. */
   const operators = useMemo(() => plannerOperators(exportedOperators, now), [exportedOperators, now]);
   const { t, say } = usePlannerText();
-  const { itemName } = useOfficialRecordNames();
+  const { itemName, operatorName, operator, lang } = useOfficialRecordNames();
   /** "E2 L60 SL7 S1M3", in the reader's language. */
   const stateLabel = useCallback((parts: StateParts) => statePhrases(parts).map(say).join(' '), [say]);
   /* For "edited 2 hours ago": the reader's clock after mount, re-read each minute. */
@@ -1152,7 +1152,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
     <div className="planner-goal-menu">
     <div className="planner-goal-menu-head"><h3>{t('goals.included')}</h3><div><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set())}>{t('goals.all')}</button><button type="button" className="ghost btn-sm" onClick={() => setExcludedGoals(new Set(selectedNames))}>{t('goals.none')}</button></div></div>
     <div className="planner-goal-options">
-      {selectedNames.map(name => { const operator = operators.find(op => op.name === name); return <label key={name} className="check planner-goal-option"><input type="checkbox" checked={!excludedGoals.has(name)} onChange={e => setExcludedGoals(values => { const next = new Set(values); if (e.target.checked) next.delete(name); else next.add(name); return next; })} />{operator && <Image src={getOperatorIconPath(operator)} alt="" width={32} height={32} />}<span>{name}</span></label>; })}
+      {selectedNames.map(name => { const summary = operators.find(op => op.name === name); return <label key={name} className="check planner-goal-option"><input type="checkbox" checked={!excludedGoals.has(name)} onChange={e => setExcludedGoals(values => { const next = new Set(values); if (e.target.checked) next.delete(name); else next.add(name); return next; })} />{summary && <Image src={getOperatorIconPath(summary)} alt="" width={32} height={32} />}<span lang={operator(name) ? lang : undefined}>{operatorName(name)}</span></label>; })}
     </div>
     </div>
   </ActionPopover>;
@@ -1366,7 +1366,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
               </span>
               <span className="planner-buildwho">
                 <span className="label-pair">
-                  <h2 className="entity-title entity-title-sm">{activeOp.name}</h2>
+                  <h2 className="entity-title entity-title-sm" lang={operator(activeOp.name) ? lang : undefined}>{operatorName(activeOp.name)}</h2>
                 </span>
                 {/* The roster window has no target to point at, and drawing
                     "from -> " with nothing either side is what it did before
@@ -1391,9 +1391,9 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
           ) : (
             <span className="hint plan-hint">
               {activeName && !failedNames.has(activeName)
-                ? t('wizard.loading', { name: activeName })
+                ? t('wizard.loading', { name: operatorName(activeName) })
                 : activeName
-                  ? t('wizard.loadFailed', { name: activeName })
+                  ? t('wizard.loadFailed', { name: operatorName(activeName) })
                   : ''}
               {activeName && failedNames.has(activeName) && <button type="button" className="ghost" onClick={() => fetchOperatorDetail(activeName)}>{t('simple.retry')}</button>}
             </span>
@@ -1586,7 +1586,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                     className="danger btn-sm"
                     onClick={() => forgetOperator(activeName)}
                   >
-                    {t('wizard.forget', { name: activeOp.name })}
+                    {t('wizard.forget', { name: operatorName(activeOp.name) })}
                   </button>
                   <span className="hint plan-hint">{t('wizard.forgetLead')}</span>
                 </div>

@@ -8,8 +8,6 @@ import type {
   CostGroup,
 } from "@/lib/operators/operatorTypes";
 import { getOperatorIconPath } from "@/lib/operators/operatorIcon";
-import { operatorSearchMatcher } from "@/lib/operators/operatorSearch";
-import { useOperatorSearchCatalogue } from "@/lib/operators/useOperatorSearchCatalogue";
 import type { BuilderState } from "@/lib/planner/builderStates";
 import { upgradeCostGroups } from "@/lib/planner/upgradeCostGroups";
 import { usePlannerContent } from "@/lib/content/planner";
@@ -23,7 +21,7 @@ import SearchInput from "@/components/ui/SearchInput";
 import Rarity, { rarityLevel } from "@/components/ui/Rarity";
 import { LazyOperatorPreview } from "@/components/operators/LazyOperatorPreview";
 import type { OperatorPreviewItem } from "@/components/operators/OperatorPreview";
-import { usePlannerText } from "./usePlannerText";
+import { usePlannerOperatorSearch, usePlannerText } from "./usePlannerText";
 import { useOfficialRecordNames } from "@/lib/i18n/useOfficialRecordNames";
 
 function Materials({ cost, missingShares }: { cost: CostGroup; missingShares?: Map<string, number> }) {
@@ -145,7 +143,7 @@ export function SimplePlanner({
 }) {
   const { t } = usePlannerText();
   const [query, setQuery] = useState("");
-  const { aliases, loading: searchLoading } = useOperatorSearchCatalogue(!!query.trim());
+  const { official, classWord, rank, searchLoading } = usePlannerOperatorSearch(operators, query);
   /* An operator's dossier is taller than All materials, so switching back to All (or
      removing the operator on show) from the foot of a dossier can shorten the page
      under the reader: the Anti-Page Jump hold, taken in the handler before the switch.
@@ -153,7 +151,6 @@ export function SimplePlanner({
   const viewHold = useSwitchHold("planner-simple");
   const matches = useMemo(
     () => {
-      const rank = operatorSearchMatcher(query, aliases);
       return operators
         .filter((op) => Number.isFinite(rank(op)))
         .sort(
@@ -164,7 +161,7 @@ export function SimplePlanner({
         )
         .slice(0, 20);
     },
-    [operators, query, aliases],
+    [operators, rank],
   );
   const name = selected && selectedNames.includes(selected) ? selected : null;
   const summary = operators.find((o) => o.name === name);
@@ -173,7 +170,7 @@ export function SimplePlanner({
   const art = name && summary ? (
     <Image
       src={summary.art || getOperatorIconPath(summary)}
-      alt={name}
+      alt={official.operatorName(name)}
       fill
       sizes="(max-width: 640px) 150px, 300px"
     />
@@ -201,9 +198,9 @@ export function SimplePlanner({
           <>
             <Image src={getOperatorIconPath(o)} alt="" width={36} height={36} className={o.rarity ? `tier-${rarityLevel(o.rarity)}` : undefined} />
             <span className="simple-search-text">
-              <b>{o.name}</b>
+              <b lang={official.operator(o.name) ? official.lang : undefined}>{official.operatorName(o.name)}</b>
               {/* Not on Global yet (plannerOperators): plannable all the same, and says CN. */}
-              <small>{o.rarity ? <Rarity n={rarityLevel(o.rarity)} /> : null} {o.cnOnly ? t('simple.classCn', { className: o.className ?? '' }) : o.className}</small>
+              <small>{o.rarity ? <Rarity n={rarityLevel(o.rarity)} /> : null} {o.cnOnly ? t('simple.classCn', { className: classWord(o.className ?? '') }) : classWord(o.className)}</small>
             </span>
             <span className="simple-search-add">{selectedNames.includes(o.name) ? t('plan.edit') : "+"}</span>
           </>
@@ -235,14 +232,14 @@ export function SimplePlanner({
                 const o = operators.find((o) => o.name === n);
                 return {
                   value: n,
-                  label: n,
+                  label: official.operatorName(n),
                   icon: o ? <Image src={getOperatorIconPath(o)} alt="" width={32} height={32} /> : undefined,
                 };
               }),
             ]}
             removable={{
               onRemove: (value) => { viewHold.capture(); onRemove(value); },
-              label: (option) => (option.value === ALL_MATERIALS ? null : t('simple.removeTab', { name: option.value })),
+              label: (option) => (option.value === ALL_MATERIALS ? null : t('simple.removeTab', { name: official.operatorName(option.value) })),
             }}
           />
           <div ref={viewHold.ref} style={viewHold.style}>
@@ -257,7 +254,7 @@ export function SimplePlanner({
                     type="button"
                     className="btn-bare simple-portrait-art"
                     aria-haspopup="dialog"
-                    aria-label={t('simple.preview', { name })}
+                    aria-label={t('simple.preview', { name: official.operatorName(name) })}
                     onClick={() => setPreview({ name, icon: getOperatorIconPath(summary), rarity: rarityLevel(summary.rarity!) })}
                   >
                     {art}
@@ -267,9 +264,9 @@ export function SimplePlanner({
                 )}
                 <div className="simple-portrait-caption">
                   <span>
-                    {summary.rarity ? <Rarity n={rarityLevel(summary.rarity)} /> : null} {summary.className}
+                    {summary.rarity ? <Rarity n={rarityLevel(summary.rarity)} /> : null} {classWord(summary.className)}
                   </span>
-                  <h2 className="entity-title">{name}</h2>
+                  <h2 className="entity-title" lang={official.operator(name) ? official.lang : undefined}>{official.operatorName(name)}</h2>
                 </div>
               </div>
               <div className="simple-dossier-content">
@@ -354,7 +351,7 @@ export function SimplePlanner({
               <div className="simple-all-heading"><h2 className="section-title">{t('simple.allMaterials')}</h2>{materialsControls}</div>
               {pending.length ? (
                 <p role="status">
-                  {t(pending.some((n) => failedNames.has(n)) ? 'simple.loadFailedFor' : 'simple.loadingFor', { names: pending.join(", ") })}{" "}
+                  {t(pending.some((n) => failedNames.has(n)) ? 'simple.loadFailedFor' : 'simple.loadingFor', { names: pending.map(official.operatorName).join(", ") })}{" "}
                   <button
                     type="button"
                     className="ghost"
