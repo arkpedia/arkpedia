@@ -225,7 +225,7 @@ export default function OperatorAppearancePicker({ operator, appearances, active
       </button>}
       <div ref={dotsRef} className={styles.dots} role="group" aria-label={text('outfits.choose')}>
         {appearances.map((appearance, index) => <button key={appearance.label} type="button"
-          className={`front-events-dot${index === activeIndex ? ' active' : ''}`} aria-controls={trackId}
+          className={`btn-bare ${styles.pip}`} aria-controls={trackId}
           aria-label={text('outfits.dot', { outfit: shownName(appearance), index: index + 1, count })} title={shownName(appearance)}
           aria-current={index === activeIndex ? 'true' : undefined} tabIndex={index === activeIndex ? 0 : -1}
           {...warmOn(index)} onClick={() => choose(index)} onKeyDown={event => handleKey(event, index, true)} />)}

@@ -7,8 +7,8 @@
 .track[data-scrollable]:active { cursor: grabbing; }
 /* Each outfit is a .btn-bare .pick-card: the control boundary, the teal hover, and
    teal on --teal-dim for the one showing. This module only lays it out. */
-.picker .thumbnail { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; height: 90px; padding: 6px 4px; border-radius: var(--radius-control); color: var(--text-dim); cursor: inherit; user-select: none; }
-.thumbnail img, .fallback { width: 68px; height: 46px; flex-shrink: 0; border-radius: var(--radius); object-fit: contain; }
+.picker .thumbnail { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; height: 102px; padding: 4px; border-radius: var(--radius-control); color: var(--text-dim); cursor: inherit; user-select: none; }
+.thumbnail img, .fallback { width: min(100%, 88px); height: 58px; flex-shrink: 0; border-radius: var(--radius); object-fit: cover; object-position: 50% 25%; }
 /* A thumbnail's <picture> (its AVIF and WebP renditions) draws no box of its own: the
    <img> is the tile's flex item, as it was before the renditions, with no line box. Its
    <source>s draw none either, or each is a flex item and the tile's gap puts the picture
@@ -16,7 +16,7 @@
 .thumbnail picture { display: contents; }
 .thumbnail source { display: none; }
 .fallback { display: grid; place-items: center; font: 700 22px var(--font-display); }
-.name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; margin-block: auto; font: 500 11px/1.3 var(--font-body); text-align: center; overflow-wrap: anywhere; }
+.name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; margin-block: auto; font: 500 12px/1.25 var(--font-body); text-align: center; overflow-wrap: anywhere; }
 .picker .thumbnail[aria-pressed="true"] { color: var(--teal); }
 .picker .thumbnail[aria-pressed="true"] .name { font-weight: 600; }
 @media (hover: hover) {
@@ -25,15 +25,15 @@
 .picker .thumbnail:focus-visible { outline: 2px solid var(--teal); outline-offset: -3px; }
 .controls { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; align-items: center; gap: 4px; }
 .dots { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
-/* Outfit pips show selection, independently of the home event pips' stage status. */
-.dots :global(.front-events-dot)::before { background: var(--text-dim); }
-.dots :global(.front-events-dot[aria-current="true"])::before { background: var(--teal); }
+.dots .pip { display: grid; place-items: center; flex: none; width: 24px; height: var(--control-h); padding: 0; }
+.pip::before { content: ''; width: 14px; height: 4px; background: var(--text-dim); }
+.pip[aria-current="true"]::before { background: var(--teal); height: 8px; }
+.pip:is(:focus-visible, :hover)::before { outline: 1px solid var(--teal); outline-offset: 2px; }
 /* Arrows and play are the site's button (boundary, teal hover), sized as icon tiles. */
 .picker .play, .picker .arrow { display: grid; place-items: center; padding: 0; border-radius: var(--radius-control); }
 .picker .play { width: var(--control-h); height: var(--control-h); }
 .controls.withArrows { grid-template-columns: 40px minmax(0, 1fr) 40px 40px; }
 .withArrows .dots { gap: 2px; }
-.withArrows .dots :global(.front-events-dot) { width: 24px; height: 32px; flex-shrink: 0; }
 .picker .arrow { width: var(--control-h); height: var(--control-h); }
 .previous { grid-column: 1; }
 .next { grid-column: 3; }

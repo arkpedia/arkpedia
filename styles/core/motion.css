@@ -346,12 +346,15 @@
 
   /* Reveal the class name alongside its glyph as the portrait comes forward. */
   .operator-directory .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
+  .enemy-tile-art,
   .operator-directory .avatar > img {
     transform-origin: 50% 40%;
     transition: scale var(--dur-2) var(--ease);
   }
+  .enemy-tile:focus-visible .enemy-tile-art,
   .operator-directory .roster-card:focus-visible .avatar > img { scale: 1.055; }
   @media (hover: hover) {
+    .enemy-tile:hover .enemy-tile-art,
     .operator-directory .roster-card:hover .avatar > img { scale: 1.055; }
   }
 

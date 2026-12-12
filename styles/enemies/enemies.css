@@ -1193,7 +1193,7 @@ main.enemy-page {
 .enemy-frame-body {
   display: grid;
   grid-template-columns: minmax(268px, 0.9fr) 1.1fr;
-  gap: 14px;
+  gap: 22px;
   flex: 1;
   min-height: 0;
 }
@@ -1212,11 +1212,8 @@ main.enemy-page {
 .enemy-grid-pane:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
 .enemy-detail-pane {
   position: relative;
-  padding: 14px 16px;
-  background: var(--panel-grad);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-frame);
-  box-shadow: var(--shadow-panel);
+  padding: clamp(14px, 2vw, 24px);
+  background: var(--panel);
 }
 .enemy-grid-empty { padding: 10px 2px; }
 
@@ -1243,7 +1240,7 @@ main.enemy-page {
   .enemy-tile:hover { border-color: var(--teal); }
   .enemy-tile:hover .enemy-tile-name { color: var(--scrim-teal); }
 }
-.enemy-tile:focus-visible { border-color: var(--teal); }
+.enemy-tile:focus-visible { border-color: var(--teal); outline: 3px solid var(--teal); outline-offset: -3px; scroll-margin-block: 8px; }
 .enemy-tile:focus-visible .enemy-tile-name { color: var(--scrim-teal); }
 .enemy-tile.current {
   border-color: var(--teal);
@@ -1454,12 +1451,15 @@ main.enemy-page {
   right: 0;
   bottom: 0;
   z-index: 1;
-  padding: 3px 6px;
-  background: rgb(0 0 0 / 72%);
+  padding: 4px 6px;
+  background: rgb(0 0 0 / 78%);
   color: var(--scrim-ink);
-  font-size: 11px;
-  line-height: 1.3;
-  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
