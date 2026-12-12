@@ -35,6 +35,7 @@ test('the gallery leads with what is available now, and the tabs still narrow it
 test('gallery keyboard navigation keeps the detail trigger in focus on return', async ({ page }) => {
   await page.goto('/skins');
   const cards = page.locator('.skin-grid .skin-card');
+  await page.waitForFunction(() => document.documentElement.hasAttribute('data-image-arrivals'));
   await cards.first().focus();
   await page.keyboard.press('ArrowRight');
   await expect(cards.nth(1)).toBeFocused();
