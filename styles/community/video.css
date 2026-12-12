@@ -146,3 +146,21 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.world-feed .world-feed-empty {
+  display:grid;
+  justify-items:start;
+  gap:12px;
+  text-align:left;
+  padding:var(--card-inset);
+  background:var(--panel);
+  border:1px solid var(--line-soft);
+}
+.world-feed-empty > div { display:grid; gap:8px; }
+.world-feed-empty :is(h2,p) { margin:0; }
+@media (min-width:800px) {
+  .world-feed .world-feed-empty { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:24px; }
+}
+@media (max-width:540px) {
+  .youtube-topic-filters .youtube-toolbar-search { flex-basis:100%; max-width:none; }
+}

@@ -10,6 +10,7 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import YouTubeVideoGallery from '@/components/community/YouTubeVideoGallery';
 import SearchInput from '@/components/ui/SearchInput';
 import { useQueryState } from '@/lib/hooks/useQueryState';
+import WorldFeedLinks from '@/components/world/WorldFeedLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import { WORLD_TEXT } from '@/components/world/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -28,9 +29,9 @@ export default function VideosPage({ videos, videoContext, now }: Props) {
     <>
       <PageMeta title={t('videos.title')} description={t('videos.description')} path="/community/videos" />
 
-      <PageHeader trail={[{ href: '/world', label: t('page.heading') }]} title={t('videos.heading')} sub={t('videos.sub', { count: videos.length })} />
+      <PageHeader actions={<WorldFeedLinks />} trail={[{ href: '/world', label: t('page.heading') }]} title={t('videos.heading')} sub={t('videos.sub', { count: videos.length })} />
 
-      <main>
+      <main className="world-feed">
         {/* In the gallery's toolbar, beside the category select, as on the World page's YouTube
             section: on its own it ran the frame's full width and sat flush on the select. */}
         <YouTubeVideoGallery videos={videos} query={query} now={clock} context={videoContext} grouped={false}

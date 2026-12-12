@@ -147,3 +147,9 @@ a.story-list-card:focus-visible .story-list-title { color: var(--teal); }
   .story-chapter-top .story-chapter-art { width: 100%; height: 180px; border: 0; background: none; }
   .story-chapter-art + .story-chapter-head { align-self: center; padding: 0; border: 0; }
 }
+
+.story-map-viewport:focus-visible { outline-offset:-3px; }
+@media (pointer:coarse) {
+  .story-map-toolbar .story-map-zoom-button, .story-map-toolbar .story-map-full { min-width:44px; min-height:calc(var(--control-h) + 4px); }
+  .story-map-toolbar { gap:6px; padding:8px; }
+}
