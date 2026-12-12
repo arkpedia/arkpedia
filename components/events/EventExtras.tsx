@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 import type { EventExtras } from '@/lib/events/tableRewards';
 import type { DormOperatorChibi } from '@/lib/events/dormTypes';
-import { REGIONAL_MATERIAL } from '@/lib/i18n/regionalMaterial';
 import Image, { ContentImg } from '@/components/content/ContentImage';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { PackButton } from './RewardDetails';
 import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { RewardTile } from './RewardTile';
@@ -222,62 +222,71 @@ function NewsBody({ section }: { section: EventExtras['news'][number] }) {
   return <>{parts}</>;
 }
 
-const REGIONAL_SERVERS = ['jp', 'kr'] as const;
 const SERVER_LABEL = { jp: 'JP', kr: 'KR' } as const;
+const SERVER_LANGUAGE = { jp: 'ja', kr: 'ko' } as const;
+const REGIONAL_SERVERS = ['jp', 'kr'] as const;
 
-/** A JP or KR board item, in English: the site's own name for what it is about (its event or
- *  banner), never the board's Japanese or Korean title, and an English label for the link. */
+/** The publisher's board title and image, with site-language source controls. */
 function RegionalBoardItem({ item, server }: { item: EventExtras['board'][number]; server: 'jp' | 'kr' }) {
   const text = useSiteText(EVENT_TEXT);
-  const label = text('news.regionalNotice', { server: SERVER_LABEL[server] });
   return (
     <article className="panel event-notice event-news-board-item">
-      {item.image && <ContentImg className="event-news-board-art" src={item.image} alt={item.name ?? label} />}
-      <h3>{item.name ?? label}</h3>
+      {item.image && <ContentImg className="event-news-board-art" src={item.image} alt="" />}
+      <h3 lang={SERVER_LANGUAGE[server]}>{item.title}</h3>
       <p className="hint">
         {newsDay(item.shown) ? text('news.shownFrom', { date: newsDay(item.shown)! }) : null}
-        {item.source && <>{' '}<a href={item.source} target="_blank" rel="noopener noreferrer">{label}</a></>}
+        {item.source && <>{' '}<a href={item.source} target="_blank" rel="noopener noreferrer">{text('news.inGame')} <ExternalLinkIcon /></a></>}
       </p>
     </article>
   );
 }
 
-/** The News tab: the in-game board's items for the event (its banners', with their art), then each
- *  official announcement with its pictures where the post has them. Every picture is shown from
- *  the official host's address; none is kept.
- *
- *  Every server's items are in the markup and CSS shows the site's server's (events.css, by the
- *  <html data-site-server> _document's boot script sets before the first paint), as the home
- *  maintenance notice does: the server is the reader's choice, which the server render cannot
- *  know, and the lists differ in height. In JP or KR mode that server's board stands in place of
- *  Global's material; a server whose board has nothing for the event says so, and Global's
- *  follows (data-own-jp / data-own-kr say which servers have their own). */
-export function EventNews({ news, board }: { news: EventExtras['news']; board: EventExtras['board'] }) {
+/** Selected-server news from the compiled event and its recorded announcement. Use the
+ * prepaint server attribute to show the right section from the initial HTML. */
+export function EventNews({ news, board, articles }: {
+  news: EventExtras['news']; board: EventExtras['board'];
+  articles: Partial<Record<'en' | 'jp' | 'kr', string>>;
+}) {
   // Each announcement once, above its sections: the date it was published and a link to it.
   const text = useSiteText(EVENT_TEXT);
   const posts = [...new Map(news.map((section) => [section.source, section])).entries()];
   // A release from before the servers were told apart has only Global's, with no server.
   const globalBoard = board.filter((item) => (item.server ?? 'en') === 'en');
-  // No JP/KR notices until the site has those languages (lib/i18n/regionalMaterial.ts): Global's for every server.
-  const regional = REGIONAL_MATERIAL ? REGIONAL_SERVERS.map((server) => ({ server, items: board.filter((item) => item.server === server) })) : [];
-  const own = Object.fromEntries(regional.filter(({ items }) => items.length > 0).map(({ server }) => [`data-own-${server}`, '']));
+  const regional = REGIONAL_SERVERS.map(server => ({
+    server, article: articles[server], items: board.filter(item => item.server === server),
+  }));
+  const own = Object.fromEntries(regional.filter(({ article, items }) => article || items.length).map(({ server }) => [`data-own-${server}`, '']));
+  const globalArticle = articles.en;
   return (
     <div className="event-extras event-news" {...own}>
-      {regional.map(({ server, items }) => (
+      {regional.map(({ server, article, items }) => (
         <div key={server} className="event-news-server" data-server={server}>
-          {items.length > 0 ? (
+          {article && (
+            <p className="hint event-news-from">
+              <a href={article} target="_blank" rel="noopener noreferrer">
+                {text('news.regionalNotice', { server: SERVER_LABEL[server] })} <ExternalLinkIcon />
+              </a>
+            </p>
+          )}
+          {items.length > 0 && (
             <div className="event-news-post">
               <p className="hint event-news-from">{text('news.regionalBoard', { server: SERVER_LABEL[server] })}</p>
               <div className="event-news-board">
                 {items.map((item) => <RegionalBoardItem key={item.title + item.shown + item.source + item.image} item={item} server={server} />)}
               </div>
             </div>
-          ) : (
+          )}
+          {!article && !items.length && (globalArticle || globalBoard.length > 0 || posts.length > 0) && (
             <p className="hint event-news-from">{text('news.regionalEmpty', { server: SERVER_LABEL[server] })}</p>
           )}
         </div>
       ))}
       <div className="event-news-server" data-server="en">
+        {globalArticle && !posts.some(([source]) => source === globalArticle) && (
+          <p className="hint event-news-from">
+            <a href={globalArticle} target="_blank" rel="noopener noreferrer">{text('news.read')} <ExternalLinkIcon /></a>
+          </p>
+        )}
         {globalBoard.length > 0 && (
           <div className="event-news-post">
             <p className="hint event-news-from">{text('news.board')}</p>

@@ -2,6 +2,7 @@ import dynamic from 'next/dynamic';
 import { externalGameScheduleEvents } from '@/lib/schedule/externalGameCollabs';
 import { useRegionalTime } from '@/lib/time/useRegionalTime';
 import { useOfficialMaterial } from '@/lib/i18n/useOfficialMaterial';
+import { serverBannerPresentation, serverEventPresentation } from '@/lib/events/serverPresentation';
 import PageMeta from '@/components/layout/PageMeta';
 import { regionalEvents, regionalBanners, withLightRegionalTable } from '@/lib/time/regional';
 import { eventReleaseTiming, isReleaseEstimate } from '@/lib/time/releaseTiming';
@@ -130,13 +131,20 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   /* The release's tables, which the page's props always carry (lib/content/tables.mjs). The
      bundled copies behind them are gone: a page rendered from a newer release read them
      whenever a table was missing, and the banner list alone was 223 KB of the chunk. */
-  const { server, schedule } = useRegionalTime();
-  // A row's official name and key art in the reader's LANGUAGE, where the game has them
-  // (lib/i18n/officialMaterial.ts): a banner's row by its banner, any other by its event. The
-  // server above moves the dates only; keys and links keep the English name.
+  const { server, schedule, globalSchedule } = useRegionalTime();
   const official = useOfficialMaterial();
-  const ownRow = (row: { name: string; bannerName?: string | null }) => row.bannerName ? official.banner(row.bannerName) : official.event(row.name);
   const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
+  const ownRow = (row: { name: string; bannerName?: string | null; poster?: string | null }) => {
+    const banner = row.bannerName;
+    const window = banner ? schedule?.banners?.[banner] : schedule?.events?.[row.name];
+    const released = window && Date.parse(window.startAt) <= now ? window : undefined;
+    const own = banner
+      ? serverBannerPresentation(released, globalSchedule?.banners?.[banner], server, banner)
+      : serverEventPresentation(released, server);
+    const localized = banner ? official.banner(banner) : official.event(row.name);
+    return { name: own.name ?? localized?.name, art: own.art ?? (server === 'en' && released && row.poster ? undefined : localized?.art),
+      lang: own.name ? own.lang : official.lang };
+  };
   /* Global's list first, its passed estimates withdrawn, then the server's dates over it
      (lib/time/regional.ts): JP and KR list Global's items in Global's order. Withdrawing after
      would read the estimate mark a JP/KR fallback carries as a passed Global estimate. */
@@ -310,6 +318,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
   const selectedName = selectedEvent?.name;
   const eventKind = /^\[([^\]]+)\]/.exec(displayEvent?.name ?? '')?.[1];
   const ownDisplay = displayEvent ? ownRow(displayEvent) : null;
+  const displayPoster = ownDisplay?.art ?? displayEvent?.poster;
 
   function openEvent(e: ScheduleEvent, trigger?: HTMLElement) {
     if (trigger) openerRef.current = trigger;
@@ -421,7 +430,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                 {pastEvents.slice(0, pastVisible).map(event => { const own = ownRow(event), poster = own?.art ?? event.poster; return <div className="events-row" key={event.name}>
                   <Link prefetch={false} className="events-row-main" href={`/events/${encodeURIComponent(event.name)}`}>
                     <div className="events-row-poster-wrap">{poster && <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: 'cover' }} />}</div>
-                    <div className="events-row-info"><span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{event.dateRange}</time></div>
+                    <div className="events-row-info"><span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? event.name}</span><time className="events-row-date" dateTime={new Date(event.start).toISOString()}>{event.dateRange}</time></div>
                   </Link>
                 </div>; })}
               </div>
@@ -447,7 +456,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                       {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? text('list.launch') : text('list.live')}</span>}
                     </div>
                     <div className="events-row-info">
-                      <span className="events-row-name" lang={own?.name ? official.lang : undefined}>{own?.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
+                      <span className="events-row-name" lang={own.name ? own.lang : undefined}>{own.name ?? (e.bannerName ? bannerDisplayName(e.name) : e.name)}</span>
                       <span className="events-row-date">
                         {[e.modeId ? text('list.launchDate', { date: e.dateRange }) : e.dateRange, qualifier(e.releaseTiming ?? (e.isPredicted ? 'estimated' : 'confirmed')), e.modeId ? text('list.permanent') : null].filter(Boolean).join(' · ')}
                       </span>
@@ -713,16 +722,16 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                     <button className="btn-bare schedule-panel-artwork-link" type="button" aria-label={text('panel.enlarge', { event: displayEvent.name })} onClick={() => setCollabArt({ image: displayEvent.poster!, name: displayEvent.name })}>
                       <Image src={displayEvent.poster} alt="" width={1600} height={900} className="schedule-panel-poster" />
                     </button>
-                  ) : displayEvent.modeId && displayEvent.poster ? (
-                    <Image src={ownDisplay?.art ?? displayEvent.poster} alt="" width={1600} height={900} className="schedule-panel-poster schedule-panel-mode-poster" />
+                  ) : displayEvent.modeId && displayPoster ? (
+                    <Image src={displayPoster} alt="" width={1600} height={900} className="schedule-panel-poster schedule-panel-mode-poster" />
                   ) : (
-                    <CalendarEventArt poster={ownDisplay?.art ?? displayEvent.poster} scenes={eventScenes?.[displayEvent.name] ?? []} active={!!selectedEvent} />
+                    <CalendarEventArt poster={displayPoster ?? null} scenes={eventScenes?.[displayEvent.name] ?? []} active={!!selectedEvent} />
                   )}
                 </div>
                 <div className="schedule-panel-content">
                   <div className="schedule-panel-intro">
                     {eventKind && <p className="hint">{eventKind}</p>}
-                    <h2 className="entity-title schedule-panel-title" lang={ownDisplay?.name ? official.lang : undefined}>{ownDisplay?.name ?? eventTitle(displayEvent.name)}</h2>
+                    <h2 className="entity-title schedule-panel-title" lang={ownDisplay?.name ? ownDisplay.lang : undefined}>{ownDisplay?.name ?? eventTitle(displayEvent.name)}</h2>
                     {displayEvent.externalGame ? <>
                       <p className="hint">{text('panel.collab', { region: collabRegionKey ? text(collabRegionKey) : displayEvent.externalGame.region })}</p>
                       <p>{displayEvent.externalGame.launchOnly ? text('panel.releaseDay', { dates: displayEvent.global.dateRange?.split('–')[0] ?? '' }) : text('panel.availability', { dates: displayEvent.global.dateRange ?? '' })}</p>
