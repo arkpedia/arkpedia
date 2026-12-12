@@ -303,6 +303,7 @@ const DATA_ONLY: Record<string, Record<string, string>> = {
     '.skinSchedule': 'per-server live/upcoming skin carousel windows (buildHomeSkinSchedule), built from __calendar.skinWindows; older releases without __calendar.skinWindows omit it and selectHomeCarouselSkins falls back to ongoingSkins',
   },
   '/schedule': {
+    '.events[].crisisSeasonId': 'optional importer key for matching Contingency Contract seasons in regional schedules. The page uses the compiled windows and never reads this key',
     '.eventRows[].releaseTiming': 'optional date provenance; older rows fall back to the regional window, the event source or the legacy prediction flag',
     '.events[].global.releaseTiming': 'optional provenance for calendar records, derivable from their source when absent',
     '.events[].global.status': 'optional announcement or client status on banner records; older records fall back to their source and dates',
