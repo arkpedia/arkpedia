@@ -3,6 +3,7 @@ import regional from '../../data/regional-schedules.json';
 import type { UpcomingBanner } from '../../lib/pulls/pulls';
 const NAME = '[Celebration] Sealed With Time';
 const EVENT = '[Celebration] Critical Phase Transition';
+const EVENT_LINK = `a.events-row-main[href="/events/${encodeURIComponent(EVENT)}"]`;
 test.beforeEach(async ({ page }) => {
   // These scenarios deliberately move the reader clock, including into 2030.
   await page.addInitScript(() => localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() })));
@@ -67,7 +68,7 @@ test('JP and KR list the same events and banners as Global, in the same order', 
     await account(page, server);
     await expect(page.locator('html')).toHaveAttribute('data-site-server', server);
     await expect.poll(identities).toEqual(global);
-    const link = page.locator(`a.events-row-main[href="/events/${encodeURIComponent(EVENT)}"]`);
+    const link = page.locator(EVENT_LINK);
     await expect(link.locator('.events-row-name')).toHaveText(regional.servers[server].events[EVENT].localName);
     await expect(page.locator('.events-row').filter({ has: page.locator('.events-row-name', { hasText: predictedName }) }).first()).toContainText(qualifier);
   }
@@ -103,7 +104,9 @@ test('regional event and shop deadlines stay distinct on schedule and skin plann
   const closing = new Date(regional.servers.jp.events[EVENT].endAt);
   await page.clock.setFixedTime(new Date(closing.getTime()-60_000));
   await page.goto('/schedule');await account(page,'jp');
-  const event = page.locator('.events-row').filter({hasText:EVENT});await expect(event).toBeVisible();
+  const event = page.locator(EVENT_LINK);
+  await expect(event).toBeVisible();
+  await expect(event.locator('.events-row-name')).toHaveText(regional.servers.jp.events[EVENT].localName);
   await page.clock.setFixedTime(closing);await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(event).toHaveCount(0);
   await account(page,'en');await expect(event).toBeVisible();
   const shop = regional.servers.kr.skinWindows.find(window=>window.event===EVENT && window.label==='New outfits')!;
