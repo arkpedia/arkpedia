@@ -6,6 +6,7 @@ import type { TicketDetails } from '@/lib/events/announcements';
 import type { TicketAcquisition } from '@/lib/events/ticketAcquisition';
 import { RewardTile } from './RewardTile';
 import { packDay } from '@/lib/events/packDay';
+import { announcedPackName, packNotice } from '@/lib/events/announcedPacks';
 import { packCosmeticPreview, type CosmeticPack } from '@/lib/events/cosmeticPreviews';
 import HomeCosmeticPreview from '@/components/home/HomeCosmeticPreview';
 import { VIDEOS_COMING_SOON } from '@/lib/selectors/videosComingSoon';
@@ -50,9 +51,9 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
   const active = stack[stack.length - 1];
   const ticket = active && 'ticket' in active ? active.ticket : undefined;
   const display = ticket ? ticketDisplay?.get(active.name) : undefined;
-  const title = active ? (ticket
+  const title = active ? ('ticket' in active
     ? display?.name ?? officialNames.item(active.name) ?? ticketDisplayName(active.name)
-    : active.name) : '';
+    : officialNames.item(active.name) ?? announcedPackName(active.source, active.name, officialNames.lang) ?? active.name) : '';
   const packName = display?.pack ?? (ticket?.packName ? officialNames.itemName(ticket.packName) : null);
   const description = ticket ? copy(active.name, 'description', ticket.description) : null;
   const note = ticket?.note ? copy(active.name, 'note', ticket.note) : null;
@@ -62,7 +63,7 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
   const promo = pack?.artworkLayout === 'promo';
   const packArtwork = pack?.imagePath ? <Image
     className={`event-pack-detail-image${promo ? ' event-pack-detail-promo' : ''}`}
-    src={pack.imagePath} alt={text('details.artwork', { name: pack.name })} width={promo ? 650 : 200} height={promo ? 208 : 150} /> : undefined;
+    src={pack.imagePath} alt={text('details.artwork', { name: title })} width={promo ? 650 : 200} height={promo ? 208 : 150} /> : undefined;
   const isOpen = !!active;
   useEffect(() => {
     if (!isOpen) return;
@@ -119,14 +120,17 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
       {offer.region === 'CN' && <p className="hint">{text('details.cnPack')}</p>}
       {offer.start && <p className="hint">{text('details.saleWindow', { start: packDay(offer.start, locale, { region: offer.region }), end: offer.end ? packDay(offer.end, locale, { exclusiveEnd: true, region: offer.region }) : text('details.notAnnounced') })}</p>}
       {offer.limit && <p className="hint">{text('details.limit', { limit: offer.limit })}</p>}
-      <div className="event-reward-totals">{offer.contents.map(item => <RewardTile key={item.name} {...item} />)}</div>
+      <div className="event-reward-totals">{offer.contents.map(item => {
+        const label = officialNames.reward(item.name) ? null : announcedPackName(source, item.name, officialNames.lang);
+        return <RewardTile key={item.name} {...item} label={label} />;
+      })}</div>
       {(offer.notes ?? []).map(line => {
         const note = packCopy(id, 'note', line);
         return <p className="hint" key={line} lang={note.text !== line ? note.lang : undefined}>{note.text}</p>;
       })}
       <div className="hint event-pack-detail-actions">
         {action}
-        <a href={source} target="_blank" rel="noopener noreferrer">{text('details.sourceLink')}</a>
+        <a href={packNotice(source, offer.region)} target="_blank" rel="noopener noreferrer">{text('details.sourceLink')}</a>
       </div>
     </>;
   }
@@ -187,12 +191,12 @@ export function RewardDetailsProvider({ tickets, ticketDisplay, children, recomm
   </Details.Provider>;
 }
 
-export function RewardClick({ name, className, children }: { name: string; className: string; children: ReactNode }) {
+export function RewardClick({ name, label, className, children }: { name: string; label?: string | null; className: string; children: ReactNode }) {
   const details = useContext(Details);
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(EVENT_TEXT);
   // An operator or item given as a reward reads its official name; the key stays the English name.
-  const shown = details?.ticketDisplay?.get(name)?.name ?? officialNames.rewardName(name);
+  const shown = details?.ticketDisplay?.get(name)?.name ?? label ?? officialNames.rewardName(name);
   const ticket = details?.tickets[name];
   if (!ticket) return <span className={className} title={shown}>{children}</span>;
   return <button type="button" className={`${className} btn-bare event-ticket-trigger`} title={shown} aria-label={text('details.selectable', { name: shown })} aria-haspopup="dialog" onClick={e => details!.open({ name, ticket }, e.currentTarget)}>{children}<span className="event-ticket-open" aria-hidden="true">↗</span></button>;

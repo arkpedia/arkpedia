@@ -55,6 +55,8 @@ for (const theme of ['dark', 'light']) test(`event text stays readable over brig
   await page.addInitScript(theme => localStorage.setItem('theme', theme), theme);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/events/' + encodeURIComponent("[Rerun] The Masses' Travels Rerun"));
+  await expect(page.locator('.artwork-heading h1')).toBeVisible();
+  await expect(page.locator('.event-jump-nav')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: '.event-page-art img { visibility: hidden; }' });
   for (const art of ['#fff', '#000']) {

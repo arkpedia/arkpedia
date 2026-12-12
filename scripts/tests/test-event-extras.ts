@@ -11,6 +11,7 @@ import { eventExtras, EVENTS_STORE, furniturePieceSource, TABLE_REWARD_LABEL, ta
 import type { ResolvedRewardStore } from '../../lib/events/rewardTotals';
 import { eventTitle, isRerun } from '../../lib/events/eventName.mjs';
 import { EventFurniture, EventPacks, packDay } from '../../components/events/EventExtras';
+import { announcedPackName, packNotice, regionalPackOffer, regionalRewardNotice } from '../../lib/events/announcedPacks';
 
 /*
  * An event's rewards beyond its store, as /events/[slug] lays them out (lib/events/tableRewards.ts):
@@ -118,6 +119,44 @@ test('a pack window is dated on the Global server clock (UTC-7), day first, as t
   const html = render(createElement(EventPacks, { groups: exclusive }));
   assert.match(html, /event-pack-window">16 Sept? 2026 – 29 Sept? 2026</);
   assert.doesNotMatch(html, /Sep 30|30 Sept?/);
+});
+
+test('friendship offers use regional notices and dates without changing the canonical names or amounts', () => {
+  const name = 'Friendship Knights Pack';
+  const group = { title: 'Packs', source: 'https://www.arknights.global/news/5332', region: 'Global',
+    packs: [{ name, start: '2026-12-17T15:00:00.000Z', end: '2027-01-07T11:00:00.000Z', contents: [
+      { kind: 'currency', name: 'Orundum', count: 400, iconPath: null },
+      { kind: 'other', name: "Icon 'Stoic Młynar'", count: 1, iconPath: null },
+    ] }] };
+  assert.equal(regionalPackOffer(group, 'en'), group);
+  assert.equal(regionalPackOffer(group, 'cn'), group);
+  const other = { ...group, source: 'https://www.arknights.global/news/1' };
+  assert.equal(regionalPackOffer(other, 'kr'), other);
+  assert.equal(announcedPackName(other.source, name, 'ko'), null);
+  const login = { title: '[ARKNIGHTS X MY LITTLE PONY] FRIENDSHIP SIGN-IN COLLAB EVENT OPEN', source: group.source, lines: ['UTC-7'] };
+  assert.equal(regionalRewardNotice(login, 'en'), login);
+  for (const [server, lang, label, icon, notice] of [
+    ['jp', 'ja', '友情の騎士パック', '忍耐強きムリナール', '/news/5331'],
+    ['kr', 'ko', '우정의 기사 팩', '과묵한 무에나', '/announcement/1435.html'],
+  ] as const) {
+    const offer = regionalPackOffer(group, server);
+    const [pack] = offer.packs;
+    assert.ok(offer.source.endsWith(notice));
+    assert.equal(packNotice(group.source, pack.region), offer.source);
+    const signIn = regionalRewardNotice(login, server);
+    assert.equal(signIn.source, offer.source);
+    assert.match(signIn.lines[0], /16:00.*27.*3:59/);
+    assert.doesNotMatch(signIn.lines[0], /UTC-7/);
+    assert.equal(pack.name, name);
+    assert.deepEqual(pack.contents, group.packs[0].contents);
+    assert.equal(packDay(pack.start!, 'en-GB', { region: pack.region }), '17 Dec 2026');
+    assert.equal(packDay(pack.end!, 'en-GB', { region: pack.region, exclusiveEnd: true }), '7 Jan 2027');
+    assert.equal(announcedPackName(offer.source, name, lang), label);
+    assert.ok(announcedPackName(offer.source, pack.contents[1].name, lang)?.includes(icon));
+    assert.equal(announcedPackName(offer.source, 'Orundum', lang), null);
+    assert.equal(announcedPackName(offer.source, name, 'de'), null);
+    assert.equal(announcedPackName(offer.source, 'constructor', lang), null);
+  }
 });
 
 test("an event's title drops its leading tag, and a rerun is known by either mark", () => {
