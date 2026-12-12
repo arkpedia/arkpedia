@@ -31,7 +31,7 @@ export default function IntroPage() {
 
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    title.current?.focus({ preventScroll: true });
+    title.current?.focus();
   }, [index]);
 
   return <div className={styles.frame}>
@@ -43,8 +43,16 @@ export default function IntroPage() {
           <h2 ref={title} tabIndex={-1} className="entity-title" id="intro-step-title">{t(`intro.${step.key}.title`)}</h2>
           <span className="hint" aria-label={t('intro.step', { step: index + 1, total: steps.length })}>{index + 1} / {steps.length}</span>
         </div>
-        <div className={styles.progress} aria-hidden="true">
-          {steps.map(({ key }, i) => <span key={key} data-reached={i <= index || undefined} />)}
+        <div className={styles.progress}>
+          {steps.map(({ key }, i) => {
+            const label = t(`intro.${key}.title`);
+            return <button key={key} type="button" className="ghost btn-sm"
+              aria-current={index === i ? 'step' : undefined}
+              aria-label={`${t('intro.step', { step: i + 1, total: steps.length })} · ${label}`}
+              title={label} data-reached={i <= index || undefined} onClick={() => setIndex(i)}>
+              {i + 1}
+            </button>;
+          })}
         </div>
         <p>{t(`intro.${step.key}.description`)}</p>
         {step.key === 'step3' && <SiteUpdateContent content={{ title: '', body: '', major: false, images: [

@@ -224,15 +224,15 @@
 }
 /* No account: the namecard frame needs a namecard's art. Without one it drew a grey
    wash across 420px with an 11px instruction on it -- a failed image in both themes,
-   and in the light theme --text-faint sat on its own grey. The empty state keeps the
-   height the profile card will need, but is a plain panel with a title, the next step
-   and the action itself, in theme ink. */
+   and in the light theme --text-faint sat on its own grey. Let the next step
+   and the feature list set the empty card's height. */
 .account-card.account-card-empty {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: none;
   place-items: center;
-  padding: 36px 24px;
+  min-height: 0;
+  padding: 24px;
   background: var(--panel-grad);
   border: 1px solid var(--line);
   color: var(--text);
@@ -245,10 +245,10 @@
   justify-items: start;
   gap: 12px 64px;
   width: 100%;
-  max-width: 940px;
+  max-width: 1060px;
 }
 .account-empty h2 { margin: 0; }
-.account-empty-note { margin: 0; max-width: 46ch; line-height: 1.5; }
+.account-empty-note { margin: 0; max-width: 46ch; font-size: 15px; line-height: 1.6; }
 .account-empty-action { margin-top: 4px; }
 .account-empty-features {
   display: grid;
@@ -293,8 +293,7 @@
 .account-tab-empty h2 { margin: 0; }
 @media (max-width: 720px) {
   .account-card.account-card-empty {
-    min-height: 280px;
-    padding: 28px 18px;
+    padding: 20px 18px;
   }
   .account-empty-features > div { padding-inline: 0; }
   .account-tab-empty { padding: 18px; }

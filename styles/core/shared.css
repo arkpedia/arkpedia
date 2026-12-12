@@ -636,8 +636,8 @@ div.page-header-sticky-actions { box-sizing: border-box; max-width: var(--frame-
     grid-template-columns: minmax(0, 1fr) fit-content(46%);
     align-items:center;
     column-gap: 20px;
-    & > .sub { grid-column: 1; }
-    & > .page-header-actions { grid-column: 2; grid-row: 1 / span 2; justify-content: end; margin: 0; }
+    & > .sub { grid-column: 1 / -1; }
+    & > .page-header-actions { grid-column: 2; grid-row: 1; justify-content: end; margin: 0; }
   }
 }
 /* Where the page sits: links to the pages above it, in the body face, above the h1.

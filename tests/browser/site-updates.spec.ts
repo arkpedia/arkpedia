@@ -38,6 +38,11 @@ for (const theme of ['dark', 'light'] as const) {
     await next.click();
     await expect(page.getByRole('heading', { name: 'Bring in your account' })).toBeFocused();
     await expect(page.getByRole('link', { name: 'Import an account', exact: true })).toHaveAttribute('href', '/account');
+    const secondStep = page.getByRole('button', { name: /See what is on your server/ });
+    await secondStep.press('Enter');
+    await expect(secondStep).toHaveAttribute('aria-current', 'step');
+    await expect(page.getByRole('heading', { name: 'See what is on your server' })).toBeFocused();
+    await page.getByRole('button', { name: /Bring in your account/ }).click();
     await expect(page.getByRole('link', { name: 'Finish Intro', exact: true })).toHaveAttribute('href', '/');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Plan your pulls and operators' })).toBeVisible();

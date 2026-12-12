@@ -46,14 +46,11 @@ body:has(dialog[open], .action-popover, .record-popover) .statistics-prompt { di
 @media (max-width: 900px) {
   .information-layout { grid-template-columns: 1fr; gap: 32px; }
   .information-sidebar { position: static; gap: 20px; max-height: none; overflow: visible; }
-  /* The page switcher and the contents rail on one column. Before this, `flex: 1`
-     let the current item absorb the row's spare width, so the same control was
-     half-width in row one on /privacy and a full-width bar in row two on /cookies;
-     and the contents wrapped into two-item lines whose 20px word gap was wider
-     than the 8px line gap, which read as five confusing pairs rather than a list. */
-  .information-pages { display: grid; grid-template-columns: 1fr; }
-  .information-pages a { justify-content: center; text-align: center; }
-  .information-contents { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; padding: 0; }
+  /* Reserve equal space for the three page links so the current page can
+     change without shifting the row. Long translations can wrap. */
+  .information-pages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .information-pages a { justify-content: center; text-align: center; padding-inline: 4px; white-space: normal; overflow-wrap: anywhere; }
+  .information-contents { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; padding: 0; }
   .information-contents p { grid-column: 1 / -1; }
   .information-contents a { display:flex; align-items:center; min-height:44px; padding-block:0; border-bottom:1px solid var(--line-soft); }
 }

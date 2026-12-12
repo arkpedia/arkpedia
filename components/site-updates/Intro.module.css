@@ -10,8 +10,9 @@
 }
 
 .progress { display:flex; gap:6px; }
-.progress span { height:4px; flex:1; background:var(--line); }
-.progress span[data-reached] { background:var(--teal); }
+.progress button { flex:1; font-family:var(--font-mono); }
+.progress button[data-reached] { color:var(--teal); }
+.progress button[aria-current] { border-color:var(--teal); background:var(--teal-dim); }
 .step > p { font-size:15px; line-height:1.65; }
 @media (min-width:720px) {
   .frame .step { gap:24px; padding:32px; }

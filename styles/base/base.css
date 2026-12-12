@@ -1733,6 +1733,9 @@
   gap: 8px;
   margin-left: auto;
 }
+/* A single-room run has no companion tools. Keep it with the description
+   and the cache status below, including on ultrawide screens. */
+.page-header-actions > .whole-base-run-group:only-child { margin-left: 0; }
 .whole-base-passcode {
   width: 180px;
   max-width: 100%;
