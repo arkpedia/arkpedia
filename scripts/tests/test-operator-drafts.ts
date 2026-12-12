@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { operatorAddress } from '../../lib/i18n/operatorAddress';
 import { draftWord, operatorDraftPath, parseOperatorDraft, type OperatorDraft } from '../../lib/i18n/operatorDraft';
 import { recordTextLookups } from '../../lib/i18n/useOperatorRecordText';
 import { operatorStoryLookups } from '../../lib/i18n/useOperatorStory';
@@ -64,6 +65,20 @@ test('subtitles, titles and archive entries fall back independently without touc
   assert.equal(stale.title, 'Gespräch 1');
   assert.equal(stale.lang, undefined);
   assert.equal(operatorStoryLookups({ version: 1, lang: 'ko', id }, draft).profile('Works in Siracusa.').text, 'Works in Siracusa.');
+});
+
+test('subtitles and files display a single anonymous title and retain explicit forms of address', () => {
+  assert.equal(operatorAddress('Hello, Dr. {@nickname}.'), 'Hello, Doctor.');
+  assert.equal(operatorAddress('Dr.{@nickname}, guten Tag!', 'de'), 'Doktor, guten Tag!');
+  assert.equal(operatorAddress('Doktor {@nickname}, halo!', 'id'), 'Doktor, halo!');
+  assert.equal(operatorAddress('{@nickname}博士，您好。', 'zh-TW'), '博士，您好。');
+  assert.equal(operatorAddress('{@nickname} 박사님', 'ko'), '박사님');
+  assert.equal(operatorAddress('{@nickname}、おはよう。', 'ja'), 'ドクター、おはよう。');
+  assert.equal(operatorAddress('Для доктора {@nickname}', 'ru'), 'Для доктора');
+  assert.equal(operatorAddress('Professor {@nickname}.'), 'Professor.');
+  assert.equal(operatorAddress('你好，{@nickname}老師。', 'zh-TW'), '你好，老師。');
+  assert.equal(operatorAddress('在Dr.{@nickname}的提议下'), '在博士的提议下');
+  assert.equal(operatorAddress('Dr. Kelsey'), 'Dr. Kelsey');
 });
 
 test('the build checks modifiers and placeholders, and keeps guide approvals outside game text', () => {

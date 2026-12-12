@@ -15,6 +15,7 @@ import styles from './OperatorVoiceLines.module.css';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from './strings';
 import { useVoiceLanguageName } from './useVoiceLanguageName';
+import { operatorAddress } from '@/lib/i18n/operatorAddress';
 import type { OperatorStoryLookups, StoryVoiceLine } from '@/lib/i18n/useOperatorStory';
 
 
@@ -191,7 +192,12 @@ export default function OperatorVoiceLines({ data, packRequest, story }: { data:
 
   const activeSet = skinVoices.find(set => set.id === setId) ?? null;
   const shownSet: OperatorVoiceSet = activeSet ?? data;
-  const voice: Omit<OperatorVoiceSet, 'lines'> & { lines: StoryVoiceLine[] } = useMemo(() => ({ ...shownSet, lines: story.voiceLines(activeSet?.id ?? null, shownSet.lines) }), [shownSet, activeSet, story]);
+  const voice: Omit<OperatorVoiceSet, 'lines'> & { lines: StoryVoiceLine[] } = useMemo(() => ({
+    ...shownSet,
+    lines: story.voiceLines(activeSet?.id ?? null, shownSet.lines).map(line => line.text?.includes('{@nickname}')
+      ? { ...line, text: operatorAddress(line.text, line.lang ?? shownSet.textLocale) }
+      : line),
+  }), [shownSet, activeSet, story]);
   const pack = voice.packs.find(item => item.id === packId) ?? preferredPackOf(voice);
   const selected = voice.lines.find(line => line.id === selectedId) ?? voice.lines[0];
   const selectedHasRecording = hasRecording(selected, pack);

@@ -29,3 +29,26 @@ test('Angelina can compare a translated skill with the English original without 
   await expect(third).toHaveAttribute('aria-selected', 'true');
   await expect(skills).toContainText('Solange der Skill inaktiv ist');
 });
+
+test('Indonesian voice controls cover the scrolling rows and use a generic form of address', async ({ page }) => {
+  await page.goto('/operators/Angelina?lang=id#voiceLines');
+  const section = page.locator('#operator-voiceLines');
+  const first = section.locator('li[data-line-id="CN_001"] p');
+  await expect(first).toHaveAttribute('lang', 'id');
+  await expect(first).toContainText('Doktor');
+  await expect(section).not.toContainText('{@nickname}');
+  // Scroll and inspect the first frame, before the player observer can mark it pinned.
+  const background = await first.evaluate(line => {
+    line.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const player = line.closest('section')!.querySelector('div[aria-label]')!;
+    return getComputedStyle(player).backgroundColor;
+  });
+  expect(background).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(section.locator('[data-stuck]')).toBeVisible();
+  await section.getByRole('searchbox').fill('Doktor');
+  await expect(first).toBeVisible();
+  await page.getByRole('button', { name: 'English', exact: true }).press('Enter');
+  await section.getByRole('searchbox').clear();
+  await expect(first).toContainText('Doctor');
+  await expect(first).not.toContainText('Dr. Doctor');
+});
