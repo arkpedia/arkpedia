@@ -8,9 +8,10 @@ import { baseSkillDisplayName, talentDisplayName } from '../../lib/operators/ope
 type Sources = Record<string, Record<string, string[]>>;
 
 /** The exact display strings in the reader's English records, without any game logic, audio or ids to translate. */
-export function operatorSources(groups: SynergyGroup[] = buildSynergyGroups()): Sources {
+export function operatorSources(groups: SynergyGroup[] = buildSynergyGroups()) {
   const summons: Record<string, {name: string; description?: string}[]> = JSON.parse(fs.readFileSync('data/operator-summons.json', 'utf8'));
   const records: Sources = {};
+  const combat: Record<string, Set<string>> = {};
   for (const op of [...getAllOperators()].sort((a, b) => (b.rarity ?? 0) - (a.rarity ?? 0) || a.name.localeCompare(b.name))) {
     const id = op.internalName;
     if (!id) continue;
@@ -18,17 +19,28 @@ export function operatorSources(groups: SynergyGroup[] = buildSynergyGroups()): 
     function add(section: string, ...fields: unknown[]) {
       for (const value of fields) if (typeof value === 'string' && value.trim()) (sections[section] ??= []).push(value);
     }
+    // Names, mission instructions and descriptions share translation sections, but only
+    // effect descriptions can grant a status (e.g. the talent title "Homeward Bound").
+    const effects = combat[id] = new Set<string>();
+    function effect(section: string, ...fields: unknown[]) {
+      add(section, ...fields);
+      for (const value of fields) if (typeof value === 'string' && value.trim()) effects.add(value);
+    }
     add('profile', op.review?.official);
-    add('traits', ...(typeof op.trait === 'string' ? [op.trait] : Object.values(op.trait ?? {})));
-    for (const level of op.potential?.levels ?? []) add('potentials', level.benefit);
+    effect('traits', ...(typeof op.trait === 'string' ? [op.trait] : Object.values(op.trait ?? {})));
+    for (const level of op.potential?.levels ?? []) effect('potentials', level.benefit);
     for (const skill of getSkillList(op)) {
       add('skillControls', skill.recoveryType, skill.activationType);
-      add('skills', skill.name, ...skill.levels.map(level => level.description));
+      add('skills', skill.name);
+      effect('skills', ...skill.levels.map(level => level.description));
       for (const t of skill.techniques ?? []) add('techniques', t.name, t.description);
     }
     for (const t of op.talents ?? []) {
       add('talents', talentDisplayName(t.name));
-      for (const row of t.rows) add('talents', talentDisplayName(row.name), row.description);
+      for (const row of t.rows) {
+        add('talents', talentDisplayName(row.name));
+        effect('talents', row.description);
+      }
       for (const tip of t.technique ?? []) add('techniques', tip.name, tip.description);
     }
     for (const skill of op.baseSkills ?? []) {
@@ -43,19 +55,23 @@ export function operatorSources(groups: SynergyGroup[] = buildSynergyGroups()): 
       for (const stage of mod.stages) {
         const lines = stage.effectText?.split('\n') ?? [];
         const labels = stage.effectLabel?.split(' · ') ?? [];
-        add('modules', ...(labels.length > 1 && lines.length === labels.length ? lines : [stage.effectText]));
+        effect('modules', ...(labels.length > 1 && lines.length === labels.length ? lines : [stage.effectText]));
       }
     }
-    for (const synergy of op.synergies ?? []) add('synergies', synergy.description);
+    for (const synergy of op.synergies ?? []) effect('synergies', synergy.description);
     // The page quotes other operators' skills and talents under the viewer's own groups.
     const factions = [op.faction, ...(op.umbrellaFactions ?? []), ...(op.connectedFactions ?? [])];
     for (const group of groups) {
       if (group.type === 'class' ? group.name !== op.class : !factions.includes(group.name)) continue;
       for (const entry of group.entries.slice(0, 10)) for (const badge of entry.badges) {
-        add('synergies', badge.talentLabel ? null : badge.label, badge.sourceText);
+        if (!badge.talentLabel) add('synergies', badge.label);
+        effect('synergies', badge.sourceText);
       }
     }
-    for (const summon of summons[id] ?? []) add('summons', summon.name, summon.description);
+    for (const summon of summons[id] ?? []) {
+      add('summons', summon.name);
+      effect('summons', summon.description);
+    }
     for (const rows of [op.basicInfo, op.physicalExam]) for (const [key, value] of Object.entries(rows ?? {})) add('info', key, value);
     const voice = getOperatorVoiceData(id);
     if (voice) for (const set of [voice, ...(voice.skinVoices ?? [])]) {
@@ -64,7 +80,7 @@ export function operatorSources(groups: SynergyGroup[] = buildSynergyGroups()): 
     for (const file of op.files ?? []) add('files', file.section, file.description);
     records[id] = sections;
   }
-  return records;
+  return { records, combat };
 }
 
 /** Chinese client text reaches Traditional Chinese after its own alignment checks.
@@ -72,8 +88,7 @@ export function operatorSources(groups: SynergyGroup[] = buildSynergyGroups()): 
 export function operatorDraftProblem(source: string, translation: string, section: string, lang: string): string | null {
   const tokens = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).sort().join('\n');
   const placeholders = /\{[^{}]*\}/g;
-  const vars = (text: string) => tokens(lang === 'zh-TW' ? text.replaceAll('{@nickname}', '') : text, placeholders);
-  if (vars(source) !== vars(translation)) return 'placeholder mismatch';
+  if (tokens(source, placeholders) !== tokens(translation, placeholders)) return 'placeholder mismatch';
   if (lang !== 'zh-TW' && !['files', 'voices', 'info', 'profile'].includes(section)) {
     const number = /[+−-]?\d+(?:[.,]\d+)*(?:%|‰)?/g;
     if (tokens(source, number) !== tokens(translation, number)) return 'game values changed';

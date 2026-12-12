@@ -2,14 +2,41 @@ import type { Operator } from '../../lib/operators/operatorTypes';
 import type { RecordTextTerm } from '../../lib/i18n/officialRecordText';
 
 export type DraftTerms = Record<string, RecordTextTerm & { aliases?: string[] }>;
-export type TermMatch = (source: string, term: string, linked: boolean) => void;
+export type LinkStatus = 'linked' | 'unchanged' | 'missing' | 'unmatched';
+type TermMatch = (source: string, term: string, status: LinkStatus) => void;
 type Variant = { term: string; text: string };
 const inflections: Record<string, string[]> = {
-  'ba.sluggish': ['Slows'], 'ba.root': ['Binds'], 'ba.stun': ['Stuns'], 'ba.frozen': ['Freezes'],
+  'ba.shield': ['Shields'], 'ba.sluggish': ['Slows'], 'ba.root': ['Binds'], 'ba.stun': ['Stuns'], 'ba.frozen': ['Freezes'],
   'ba.levitate': ['Levitated', 'Levitates', 'Levitating'], 'ba.liftoff': ['Takes Off', 'Taking Off'],
   'ba.tremble': ['Frightened'], 'ba.weaken': ['Enfeebled'],
 };
-const ordinary = new Set(['move', 'charged', 'tied', 'bound', 'cold', 'fear', 'sleep', 'steal', 'replenish']);
+const ordinary = new Set(['move', 'tied', 'cold', 'fear', 'sleep', 'steal', 'replenish', 'burn', 'damage reduction']);
+
+/** English records use the same nouns for equipment and effects. Only Shield stacks
+ * negate damage. A launched shield or a deployable summon has no such property. */
+function sourceEffect(term: string, found: string, line: string, start: number) {
+  if (ordinary.has(found)) return false;
+  const before = line.slice(0, start);
+  const after = line.slice(start + found.length);
+  switch (term) {
+    case 'ba.shield':
+      return !/\b(?:riot|deployable|objective|massive|her|his) $/i.test(before)
+        && (found.startsWith('S') || /^ is broken\b/i.test(after));
+    case 'ba.root':
+      return found !== 'bound' || /\bstunned or $/i.test(before) || /^ enemies\b/i.test(after);
+    case 'ba.charged':
+      return found !== 'charged' || /\bskill is used while $/i.test(before);
+    case 'ba.barrier':
+      return !/\bCrystal $/i.test(before);
+    case 'ba.sluggish':
+      // The Slow debuff always reduces movement speed by 80%.
+      return !/\bSP recovery is $/i.test(before)
+        && !/^ (?:the movement speed|enemies hit by -\d+%)/i.test(after);
+    default:
+      return true;
+  }
+}
+
 const rosterHeading = 'Includes the following Operators:';
 const rosterLabels: Record<string, string> = {
   de: 'Zugehörige Operatoren', es: 'Operadores incluidos', fr: 'Opérateurs concernés', hi: 'शामिल Operator',
@@ -27,8 +54,9 @@ function matches(variants: Variant[], lang: string) {
   const pattern = new RegExp(`(?<!${boundary})(${namesPattern})(?!${boundary})`, 'giu');
   return (text: string) => [...text.matchAll(pattern)].flatMap(match => {
     const found = match[0];
-    if (lang === 'en' && ordinary.has(found)) return [];
-    return [{ term: names.get(found.toLowerCase())!, start: match.index, length: found.length }];
+    const term = names.get(found.toLowerCase())!;
+    if (lang === 'en' && !sourceEffect(term, found, text, match.index)) return [];
+    return [{ term, start: match.index, length: found.length }];
   });
 }
 
@@ -43,7 +71,7 @@ export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTe
   const variants = [...keywords, ...Object.entries(inflections).flatMap(([term, names]) => names.map(text => ({ text, term })))];
   const sourceMatches = matches(variants, 'en');
   const translatedMatches = matches(namesFor(terms, variants), lang);
-  return (op: Pick<Operator, 'baseSkills'>, sections: Record<string, string[]>, text: Record<string, string>) => {
+  return (op: Pick<Operator, 'baseSkills'>, effects: Iterable<string>, text: Record<string, string>) => {
     const links: Record<string, string> = {};
     const used: Record<string, RecordTextTerm> = {};
     const attach = (source: string, candidates: ReturnType<typeof translatedMatches>, glossary: DraftTerms) => {
@@ -58,21 +86,29 @@ export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTe
       }
       if (entries.length) links[value] = entries.join(' ');
     };
-    for (const section of ['traits', 'skills', 'talents', 'potentials', 'modules', 'summons', 'synergies']) {
-      for (const source of sections[section] ?? []) {
-        if (!Object.hasOwn(text, source)) continue;
-        const ids = new Set(sourceMatches(source).map(match => match.term));
-        if (!ids.size) continue;
-        const found = translatedMatches(text[source]).filter(match => ids.has(match.term));
-        for (const id of ids) report?.(source, id, !!terms[id] && found.some(mark => mark.term === id));
-        attach(source, found, terms);
+    const inspect = (source: string, ids: Iterable<string>, glossary: DraftTerms, find: typeof translatedMatches) => {
+      const eligible = new Set(ids);
+      if (!eligible.size) return;
+      if (!Object.hasOwn(text, source)) {
+        const status = translations[source] === source ? 'unchanged' : 'missing';
+        for (const id of eligible) report?.(source, id, status);
+        return;
       }
+      const found = find(text[source]).filter(mark => eligible.has(mark.term));
+      for (const id of eligible) {
+        const linked = glossary[id] && found.some(mark => mark.term === id);
+        report?.(source, id, linked ? 'linked' : 'unmatched');
+      }
+      attach(source, found, glossary);
+    };
+    for (const source of effects) {
+      inspect(source, sourceMatches(source).map(match => match.term), terms, translatedMatches);
     }
     // Base Skills have their own context-dependent keywords. A repeated word in a
     // different building can mean a different thing, so use only this buff's terms.
     for (const skill of op.baseSkills ?? []) {
       const source = skill.description;
-      if (!source || !Object.hasOwn(text, source) || !skill.keywords?.length) continue;
+      if (!source || !skill.keywords?.length) continue;
       const base: DraftTerms = {};
       for (const { term, name, text: label, definition } of skill.keywords) {
         const description = definition.startsWith(rosterHeading)
@@ -80,9 +116,7 @@ export function operatorLinker(lang: string, keywords: Variant[], terms: DraftTe
           : translations[definition] || definition;
         base[term] = { name: translations[name] || name, aliases: [label, name, translations[label] || label], description };
       }
-      const found = matches(namesFor(base, []), lang)(text[source]);
-      for (const id of Object.keys(base)) report?.(source, id, found.some(mark => mark.term === id));
-      attach(source, found, base);
+      inspect(source, Object.keys(base), base, matches(namesFor(base, []), lang));
     }
     return Object.keys(links).length ? { links, terms: used } : {};
   };

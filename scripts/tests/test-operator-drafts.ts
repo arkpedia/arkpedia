@@ -5,7 +5,7 @@ import { draftWord, operatorDraftPath, parseOperatorDraft, type OperatorDraft } 
 import { recordTextLookups } from '../../lib/i18n/useOperatorRecordText';
 import { operatorStoryLookups } from '../../lib/i18n/useOperatorStory';
 import { operatorLinker } from '../i18n/operatorLinks';
-import { operatorDraftProblem } from '../i18n/operatorSources';
+import { operatorDraftProblem, operatorSources } from '../i18n/operatorSources';
 import type { OperatorVoiceLine } from '../../lib/operators/operatorVoices';
 
 const id = 'char_291_aglina';
@@ -70,6 +70,8 @@ test('the build checks modifiers and placeholders, and keeps guide approvals out
   assert.equal(operatorDraftProblem('ATK +50%', 'ATK -50%', 'skills', 'fr'), 'game values changed');
   assert.equal(operatorDraftProblem('Hi {@nickname}', 'Hola', 'voices', 'es'), 'placeholder mismatch');
   assert.equal(operatorDraftProblem('Every 2s, +3 SP', '+3 SP alle 2s', 'skills', 'de'), null);
+  assert.equal(operatorDraftProblem('Hi {@nickname}', '你好', 'voices', 'zh-TW'), 'placeholder mismatch');
+  assert.equal(operatorDraftProblem('Hi {@nickname}', '你好，{@nickname}', 'voices', 'zh-TW'), null);
   const extraction = fs.readFileSync('scripts/i18n/operatorSources.ts', 'utf8');
   assert.doesNotMatch(extraction, /\.recommendation|\.explanation/);
   const scripts = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts;
@@ -94,7 +96,7 @@ test('translated combat links match the source status only, use UTF-16 offsets, 
     'Grants Shield': 'Schildkröte',
     Unrelated: 'Ein Schild',
   };
-  const linked = link({}, { skills: Object.keys(text) }, text);
+  const linked = link({}, Object.keys(text), text);
   const view = recordTextLookups(null, { ...draft, text, ...linked });
   assert.deepEqual(view.marks(text['Applies Weightless'])?.marks, [{ start: 3, length: 16, term: 'ba.weightless', name: 'Schwerelosigkeit', description: 'Gewicht -1' }]);
   assert.equal(view.marks(text['Inflict Weightless'])?.marks[0]?.term, 'ba.weightless');
@@ -110,9 +112,9 @@ test('base links use the individual buff, preserve roster names, and keep unrela
   const description = 'Works with Laterano';
   const keywords = [{ name: 'Laterano', term: 'cc.g.laterano', text: 'Laterano', definition: 'Includes the following Operators:\nExusiai, Mostima' }];
   const text = { [description]: 'Arbeitet mit Laterano' };
-  const linked = link({ baseSkills: [{ buffId: 'buff', name: 'Test', icon: null, facility: null, eliteLevel: null, keywords, description }] }, {}, text);
+  const linked = link({ baseSkills: [{ buffId: 'buff', name: 'Test', icon: null, facility: null, eliteLevel: null, keywords, description }] }, [], text);
   assert.equal(linked.terms?.['cc.g.laterano'].description, 'Zugehörige Operatoren:\nExusiai, Mostima');
-  assert.deepEqual(link({}, {}, text), {});
+  assert.deepEqual(link({}, [], text), {});
 });
 
 test('Chinese terms need no spaces between words', () => {
@@ -120,5 +122,49 @@ test('Chinese terms need no spaces between words', () => {
     'ba.weightless': { name: '失重', description: '重量等級降低1級' },
   }, {});
   const text = { 'Applies Weightless': '使敵人失重一段時間' };
-  assert.equal(link({}, { talents: Object.keys(text) }, text).links?.[text['Applies Weightless']], '3:2:ba.weightless');
+  assert.equal(link({}, Object.keys(text), text).links?.[text['Applies Weightless']], '3:2:ba.weightless');
+});
+
+test('equipment, titles and stat modifiers do not grant similarly named statuses', () => {
+  const { combat, records } = operatorSources([]);
+  const keywords = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'));
+  const terms = JSON.parse(fs.readFileSync('lib/i18n/operator-terms/de.json', 'utf8'));
+  const link = operatorLinker('de', keywords, terms, {});
+  const equipment = ['char_1044_hsgma2', 'char_136_hsguma', 'char_1034_jesca2', 'char_4130_luton', 'char_4123_ela'];
+  for (const id of equipment) {
+    const lines = [...combat[id]].filter(s => /\bshield\b/i.test(s));
+    assert.ok(lines.length, id);
+    const text = Object.fromEntries(lines.map(line => [line, 'Schild']));
+    assert.equal(link({}, lines, text).terms?.['ba.shield'], undefined, id);
+  }
+  assert.ok(records.char_1034_jesca2.summons.includes('Mobile Riot Shield'));
+  assert.equal(combat.char_1034_jesca2.has('Mobile Riot Shield'), false);
+  const statuses = [...combat.char_2014_nian].filter(s => /\bshields?\b/i.test(s));
+  assert.ok(statuses.length);
+  for (const line of statuses) {
+    assert.equal(link({}, [line], { [line]: '3 Schilde' }).links?.['3 Schilde'], '2:7:ba.shield');
+  }
+  const ordinary = {
+    'SP recovery is slowed except when blocking enemies': 'Verlangsamung',
+    'Slows the movement speed of enemies by 10%': 'Verlangsamung',
+    'Causes adjacent tiles to burn for 3s': 'Burn',
+    'A Crystal Barrier blocks all damage': 'Barriere',
+    'Gains 20% Physical damage reduction': 'Damage Reduction',
+  };
+  assert.deepEqual(link({}, Object.keys(ordinary), ordinary), {});
+});
+
+test('status audit includes missing and unchanged effects as well as translated lines', () => {
+  const seen: Record<string, string> = {};
+  const text = { 'Grants Shield': 'Schild', 'Gain Shield': 'Abwehr' };
+  const link = operatorLinker('de', [{ text: 'Shield', term: 'ba.shield' }], {
+    'ba.shield': { name: 'Schild', description: 'Blockiert Schaden.' },
+  }, { ...text, '1 Shield': '1 Shield' }, (source, _, status) => { seen[source] = status; });
+  const description = 'Works with Laterano';
+  const keywords = [{ name: 'Laterano', term: 'cc.g.laterano', text: 'Laterano', definition: 'Includes the following Operators:' }];
+  link({ baseSkills: [{ buffId: 'buff', name: 'Test', icon: null, facility: null, eliteLevel: null, keywords, description }] },
+    [...Object.keys(text), '1 Shield', '2 Shields', 'Mobile Riot Shield'], text);
+  assert.deepEqual(seen, {
+    'Grants Shield': 'linked', 'Gain Shield': 'unmatched', '1 Shield': 'unchanged', '2 Shields': 'missing', [description]: 'missing',
+  });
 });

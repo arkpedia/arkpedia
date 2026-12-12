@@ -3,11 +3,11 @@ import path from 'node:path';
 import { OPERATOR_DRAFT_LANGUAGES, operatorDraftPath, parseOperatorDraft } from '../../lib/i18n/operatorDraft';
 import { buildSynergyGroups } from '../../lib/techniques/buildSynergyGroups';
 import { getAllOperators } from '../../lib/operators/operators';
-import { operatorLinker, type DraftTerms } from './operatorLinks';
+import { operatorLinker, type DraftTerms, type LinkStatus } from './operatorLinks';
 import { operatorDraftProblem, operatorSources } from './operatorSources';
 
 const groups = buildSynergyGroups();
-const sources = operatorSources(groups);
+const { records: sources, combat } = operatorSources(groups);
 fs.mkdirSync('.cache', { recursive: true });
 if (process.argv.includes('--extract')) {
   fs.writeFileSync('.cache/operator-source.json', JSON.stringify(sources));
@@ -16,12 +16,15 @@ if (process.argv.includes('--extract')) {
 }
 
 const audit = process.argv.includes('--audit');
+const tsv = (...values: string[]) => values.map(value => value.replaceAll('\n', '\\n').replaceAll('\t', '\\t')).join('\t');
 const write = process.argv.includes('--build');
 const output = 'public/_operator-drafts';
 const staging = '.cache/operator-draft-build';
 if (write) fs.rmSync(staging, { recursive: true, force: true });
-const keywordCounts = ['language,term,eligible_lines,linked_lines,missing_links'];
-const synergySources = groups.flatMap(g => g.entries.flatMap(e => e.badges.flatMap(b => [b.label, b.sourceText].filter((s): s is string => !!s))));
+const keywordCounts = ['language,term,eligible_lines,linked_lines,missing_links,missing_translations,unchanged,unmatched_aliases'];
+const badges = groups.flatMap(g => g.entries.flatMap(e => e.badges));
+const synergySources = badges.flatMap(b => [b.label, b.sourceText].filter((s): s is string => !!s));
+combat.synergies = new Set(badges.map(b => b.sourceText).filter((s): s is string => !!s));
 const keywords = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'));
 const operators = new Map(getAllOperators().map(op => [op.internalName, op]));
 const coverage = ['language,section,unique,translated,unchanged,fallback'];
@@ -34,10 +37,10 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
   for (const [id, row] of Object.entries(terms)) {
     if (!row.name?.trim() || !row.description?.trim() || row.aliases?.some(alias => !alias.trim())) throw Error(`Invalid ${termFile} term ${id}`);
   }
-  const stats = new Map<string, Map<string, boolean>>();
-  const links = operatorLinker(lang, keywords, terms, drafts, (source, term, linked) => {
-    const matched = stats.get(term) ?? new Map<string, boolean>();
-    matched.set(source, linked);
+  const stats = new Map<string, Map<string, LinkStatus>>();
+  const links = operatorLinker(lang, keywords, terms, drafts, (source, term, status) => {
+    const matched = stats.get(term) ?? new Map<string, LinkStatus>();
+    matched.set(source, status);
     stats.set(term, matched);
   });
   const sections = new Map<string, Set<string>>();
@@ -50,7 +53,7 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
     const url = operatorDraftPath(lang, id);
     if (!url) throw Error(`Invalid draft target ${lang} ${id}`);
     const text = Object.fromEntries(words.filter(line => Object.hasOwn(drafts, line) && drafts[line] !== line).map(line => [line, drafts[line]]));
-    const linked = links(operators.get(id) ?? {}, sources[id] ?? { synergies: words }, text);
+    const linked = links(operators.get(id) ?? {}, combat[id], text);
     if (write) fs.writeFileSync(path.join(staging, lang, id + '.json'), JSON.stringify({ version: 1, lang, id, text, ...linked }));
   }
   if (write) fs.mkdirSync(path.join(staging, lang), { recursive: true });
@@ -62,14 +65,21 @@ for (const lang of OPERATOR_DRAFT_LANGUAGES) {
   }
   pack('synergies', synergySources);
   const missed = ['term\tsource\ttranslation'];
+  const missing = ['term\tsource'];
   for (const [term, counts] of stats) {
-    if (audit) for (const [source, found] of counts) {
-      if (!found) missed.push([term, source, drafts[source]].map(value => value.replaceAll('\n', '\\n').replaceAll('\t', '\\t')).join('\t'));
+    const totals = { linked: 0, missing: 0, unchanged: 0, unmatched: 0 };
+    for (const [source, status] of counts) {
+      totals[status]++;
+      if (audit && status === 'unmatched') missed.push(tsv(term, source, drafts[source]));
+      if (audit && status === 'missing') missing.push(tsv(term, source));
     }
-    const linked = [...counts.values()].filter(Boolean).length;
-    keywordCounts.push([lang, term, counts.size, linked, counts.size - linked].join(','));
+    keywordCounts.push([lang, term, counts.size, totals.linked, counts.size - totals.linked,
+      totals.missing, totals.unchanged, totals.unmatched].join(','));
   }
-  if (audit) fs.writeFileSync(`.cache/operator-missed-${lang}.tsv`, missed.join('\n') + '\n');
+  if (audit) {
+    fs.writeFileSync(`.cache/operator-missed-${lang}.tsv`, missed.join('\n') + '\n');
+    fs.writeFileSync(`.cache/operator-missing-${lang}.tsv`, missing.join('\n') + '\n');
+  }
   for (const [section, entries] of sections) {
     const provided = [...entries].filter(line => Object.hasOwn(drafts, line));
     if (section !== 'all') for (const source of provided) {
