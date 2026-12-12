@@ -279,7 +279,7 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
                 {group.people.map(person => {
                   const personLangs = voices ? [...new Set(person.entries.flatMap(e => e.credits))] : [];
                   return (
-                    <li key={person.name} className="panel directory-card credit-person">
+                    <li key={person.name} className="credit-person">
                       <div className="credit-person-head">
                         <h3 className="entity-title entity-title-sm entity-title-name">{person.name}</h3>
                         <p className="hint credit-person-meta">

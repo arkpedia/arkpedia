@@ -64,8 +64,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line-soft);
   margin-bottom: var(--heading-gap);
 }
 .credit-group-head h2 { margin: 0; }
@@ -82,14 +80,16 @@
   white-space: nowrap;
 }
 
-.credit-people { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.credit-people { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .credit-people > .credit-person {
   display: grid;
   grid-template-columns: minmax(180px, 224px) minmax(0, 1fr);
   align-items: start;
   gap: 20px;
-  padding: 16px 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
 }
+.credit-people > .credit-person:first-child { padding-top: 0; }
 .credit-person-head {
   min-width: 0;
   align-self: stretch;
@@ -125,7 +125,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
   gap: 8px 14px;
 }
 .credit-uncredited-note { margin: 0 0 12px; }
@@ -158,7 +158,7 @@
 .credit-op-art { display: block; width: 48px; height: 48px; box-sizing: border-box; overflow: hidden; border-radius: var(--radius); background: var(--row-grad); }
 .credit-op-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .credit-op-text { display: grid; gap: 3px; min-width: 0; padding-top: 1px; }
-.credit-op-name { color: var(--text-bright); font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.credit-op-name { color: var(--text-bright); font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .credit-op:hover .credit-op-name,
 .credit-op:focus-visible .credit-op-name { color: var(--teal); }
 .credit-op-credit {
@@ -170,7 +170,8 @@
 .credit-op-cn { color: var(--amber); }
 
 @media (max-width: 720px) {
-  .credit-people > .credit-person { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
-  .credit-person-head { padding-right: 0; padding-bottom: 12px; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+  .credit-people > .credit-person { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px 0; }
+  .credit-person-head { padding-right: 0; padding-bottom: 0; border-right: 0; }
   .credit-ops { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .credit-op { padding-inline-start: 0; }
 }

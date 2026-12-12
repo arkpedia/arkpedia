@@ -157,7 +157,25 @@
 
 /* --- /search ---------------------------------------------------------------------- */
 
-.site-search-page .site-search-page-field { max-width: 640px; }
+.site-search-page .site-search-page-field { max-width: 880px; }
+@media (min-width: 901px) {
+  .site-search-page {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+    gap: 0 28px;
+    align-items: start;
+  }
+  .site-search-page:has(.site-search-page-list) > :last-child { grid-area: 1 / 2 / span 2; }
+  .site-search-page:has(.site-search-page-list) .site-search-results-head { align-self: start; }
+  .site-search-page .site-search-empty { display: contents; }
+  .site-search-page .site-search-empty-note { margin-block: 14px 8px; }
+  .site-search-page .site-search-directory { grid-area: 1 / 2 / span 3; margin: 0; padding: 0; border: 0; }
+  .site-search-page .site-search-empty-list { grid-area: 3 / 1; }
+  .site-search-page:not(:has(.site-search-page-list)) { grid-template-rows: auto auto auto; }
+  .site-search-page:not(:has(.site-search-page-list)) .site-search-results-head { grid-column: 1; }
+  .site-search-page > :last-child:empty { display: none; }
+}
 .site-search-results-head {
   display: flex;
   flex-direction: column;
@@ -198,8 +216,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 50px;
-  padding: 8px 14px;
+  min-height: 58px;
+  padding: 10px 14px;
   color: var(--text);
   text-decoration: none;
 }

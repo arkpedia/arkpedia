@@ -1,3 +1,4 @@
+import OperatorShortcuts from '@/components/operators/OperatorShortcuts';
 import Link from 'next/link';
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
@@ -175,7 +176,10 @@ export default function OperatorComparison({ operators }: { operators: Compariso
         </ScrollRow>
       </> : <div className={css.empty}>
         <p className={css.emptyTitle}>{text('compare.emptyTitle')}</p>
-        <p className={css.emptyCopy}>{text('compare.emptyBody')}</p>
+        <p className={css.emptyCopy}>{text('compare.empty')}</p>
+        <OperatorShortcuts label={text('compare.baselineOperator')}
+          choices={choices.filter(choice => !roster.get(choice.id)?.portraitPending)}
+          pick={id => { selectBaseline(id); peerPicker.current?.querySelector('input')?.focus(); }} />
       </div>}
     </section>
   </main>;

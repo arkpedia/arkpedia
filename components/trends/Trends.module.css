@@ -49,6 +49,12 @@
   justify-content: start;
 }
 
+@media (min-width: 1120px) {
+  .groups:has([data-wide]) { grid-template-columns: minmax(0, 2fr) minmax(0, 4fr) minmax(0, 2fr); }
+  .group[data-wide] { grid-column: auto; }
+  .group[data-wide] .groupFields { grid-auto-columns: minmax(0, 1fr); }
+}
+
 .views {
   margin-block-end: var(--heading-gap);
 }
@@ -820,7 +826,10 @@
   }
 
   .group {
-    padding: 10px 12px;
+    padding: 0 0 10px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
   }
 
   .pinSection {

@@ -128,6 +128,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
   return (
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/techniques" />
+      <div className="reference-directory">
       <PageHeader stickyActions
         title={t('page.heading')}
         sub={<>{t('page.sub', { techniques: groups.length, operators: totalOperators })}</>}
@@ -216,6 +217,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
           )}
         </div>
       </main>
+      </div>
 
       {openGroup && (
         <TechniqueRecord

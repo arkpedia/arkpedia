@@ -46,7 +46,9 @@ for (const route of routes) test(`${route}: compact controls stay below navigati
     await page.evaluate(top => window.scrollTo(0, top + 450), initial!.y);
     const metrics = await bar.evaluate(el => ({ top: el.getBoundingClientRect().top, height: el.getBoundingClientRect().height, viewport: innerHeight, nav: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 60, position: getComputedStyle(el).position, pinned: el.getAttribute('data-sticky') === 'true', overflow: document.documentElement.scrollWidth > innerWidth, y: scrollY }));
     expect(metrics.overflow, `${route} ${theme}: page width`).toBe(false);
-    if (route === '/operators' && await page.evaluate(() => matchMedia('(min-width: 721px)').matches)) {
+    if (['/operators', '/synergies', '/techniques'].includes(route) && await page.evaluate(() => matchMedia('(min-width: 721px)').matches)) {
+      const grid = await page.locator('main').first().boundingBox();
+      expect(initial!.x + initial!.width).toBeLessThanOrEqual(grid!.x + 1);
       expect(metrics.position).toBe('sticky');
       expect(metrics.top).toBeCloseTo(metrics.nav, 0);
       expect(metrics.height).toBeLessThanOrEqual(metrics.viewport - metrics.nav);

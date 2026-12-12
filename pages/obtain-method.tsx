@@ -191,7 +191,7 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
 
       <main>
         <section className="op-section obtain-method">
-          <div className={`panel ${s.controlDeck}`}>
+          <div className={s.controlDeck}>
             <div className={s.primaryRow}>
               <SegmentedControl<MainSection>
                 label={text('obtainPage.sections')}

@@ -88,6 +88,7 @@ export default function SynergiesPage({ groups, emblems }: Props) {
   return (
     <>
       <PageMeta title={t('synergies.title')} description={t('synergies.description')} path="/synergies" />
+      <div className="reference-directory">
       <PageHeader stickyActions
         title={t('synergies.heading')}
         sub={<>{t('synergies.sub', { factions, classes: groups.length - factions })}</>}
@@ -157,6 +158,7 @@ export default function SynergiesPage({ groups, emblems }: Props) {
           )}
         </div>
       </main>
+      </div>
 
       {open && <SynergyRecord key={open.name} group={open} emblem={emblems[open.name] ?? null} onClose={() => setOpenName('')} />}
     </>

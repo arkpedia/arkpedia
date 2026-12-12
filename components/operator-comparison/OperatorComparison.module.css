@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--heading-gap) 18px;
-  width: min(100%, 760px);
+  width: 100%;
   padding: 14px 16px;
   margin-block-end: var(--heading-gap);
 }
@@ -152,7 +152,7 @@
 
 .operatorHeading {
   display: grid;
-  justify-items: center;
+  justify-items: start;
   align-content: start;
   gap: 5px;
   padding-block-end: 6px;
@@ -230,19 +230,15 @@
 
 .empty {
   display: grid;
-  justify-items: center;
+  justify-items: start;
   gap: 6px;
-  padding: 28px 20px;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-  background: var(--well);
-  text-align: center;
+  padding-block: 12px;
 }
 
 .emptyTitle {
   margin: 0;
   color: var(--text-bright);
-  font: 600 13px / 1.3 var(--font-body);
+  font: 700 18px / 1.3 var(--font-display);
 }
 
 .emptyCopy {

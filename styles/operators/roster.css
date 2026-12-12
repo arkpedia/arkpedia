@@ -64,10 +64,10 @@
    Active chips get the full width on a separate row. */
 @media (max-width: 720px) {
   .roster-controls { width: 100%; }
-  .operator-roster-controls > .roster-search { flex: 1 1 0; min-width: 0; }
-  .operator-roster-controls > .filter-bar { display: contents; }
-  .operator-roster-controls .filter-bar-chips { flex-basis: 100%; }
-  .operator-roster-controls .filter-bar-chips:empty { display: none; }
+  .roster-controls > .roster-search { flex: 1 1 0; min-width: 0; }
+  .roster-controls > .filter-bar { display: contents; }
+  .roster-controls .filter-bar-chips { flex-basis: 100%; }
+  .roster-controls .filter-bar-chips:empty { display: none; }
 }
 .roster-rarity-class-row {
   display: flex;
@@ -140,20 +140,20 @@
 
 /* The directory has its own column for filters. Keep the shared catalogue
    classes scoped here: credits and obtain-method also use roster elements. */
-.operator-directory {
+:is(.operator-directory, .reference-directory) {
   max-width: var(--frame-max);
   margin-inline: auto;
 }
-.operator-directory .roster-controls { margin: 0; gap: 16px; }
-.operator-directory .roster-rarity-class-row,
-.operator-directory .roster-filter-row {
+:is(.operator-directory, .reference-directory) .roster-controls { margin: 0; gap: 16px; }
+:is(.operator-directory, .reference-directory) .roster-rarity-class-row,
+:is(.operator-directory, .reference-directory) .roster-filter-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   width: 100%;
   padding: 0;
 }
-.operator-directory .roster-rarity-class-row { gap: 16px; }
+:is(.operator-directory, .reference-directory) .roster-rarity-class-row { gap: 16px; }
 /* Keep each independent multi-select together on one line where possible. */
 .roster-stars { display: grid; grid-template-columns: repeat(6, minmax(0, auto)); gap: 4px; }
 .roster-classes { display: grid; grid-template-columns: repeat(8, minmax(0, auto)); gap: 4px; }
@@ -163,7 +163,7 @@
   color: var(--text-dim);
   font: 600 13px/1.4 var(--font-body);
 }
-.operator-directory .roster-filter-row > * { min-width: 0; width: 100%; }
+:is(.operator-directory, .reference-directory) .roster-filter-row > * { min-width: 0; width: 100%; }
 .roster-sort-row {
   display: grid;
   width: 100%;
@@ -223,12 +223,12 @@
   font-size: 13px;
 }
 @media (min-width: 721px) {
-  .operator-directory {
+  :is(.operator-directory, .reference-directory) {
     display: grid;
     grid-template-columns: clamp(316px, 29vw, 360px) minmax(0, 1fr);
     align-items: start;
   }
-  .operator-directory > .page-header {
+  :is(.operator-directory, .reference-directory) > .page-header {
     grid-column: 1 / -1;
     width: 100%;
     padding-bottom: 16px;
@@ -236,7 +236,7 @@
   }
   /* A vertical rail never covers the catalogue. Its own scroll range keeps
      the last filter reachable in short windows and with longer translations. */
-  .operator-directory > .page-header-sticky-actions {
+  :is(.operator-directory, .reference-directory) > .page-header-sticky-actions {
     position: sticky;
     top: var(--nav-h, 60px);
     width: 100%;
@@ -246,17 +246,22 @@
     border: 0;
     scrollbar-width: thin;
   }
+  .reference-directory .technique-controls { width: 100%; }
+  .reference-directory .roster-rarity-class-row { flex-basis: 100%; }
+  .reference-directory .roster-rarity-class-row .roster-button-group { gap: 4px; }
+  .reference-directory .roster-icon-chip { width: 32px; }
+  .reference-directory .toolbar-spacer { display: none; }
   .operator-directory .operator-roster-controls { width: 100%; }
   .operator-directory .roster-classes button { padding-inline: 4px; }
-  .operator-directory .roster-search { flex: 0 0 100%; }
-  .operator-directory > main {
+  :is(.operator-directory, .reference-directory) .roster-search { flex: 0 0 100%; }
+  :is(.operator-directory, .reference-directory) > main {
     width: 100%;
     min-width: 0;
     padding-left: 0;
   }
 }
 @media (max-width: 720px) {
-  .operator-directory .operator-roster-controls { gap: 8px; }
+  :is(.operator-directory, .reference-directory) .roster-controls { gap: 8px; }
   .roster-sort-row { grid-template-columns: minmax(0, 1fr) repeat(2, var(--control-h)); }
   .operator-directory .roster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
