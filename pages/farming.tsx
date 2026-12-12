@@ -111,9 +111,16 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
         <div className="farming-accordion farming-table-enter" ref={floor.ref}>
           {tiers.map(({ n, tier }) => {
             const isOpen = openTiers.has(n);
-            const activeCount = tier.materials.reduce((count, m) => (
-              count + (displayStagesFor(m).some((s) => s.active) ? 1 : 0)
-            ), 0);
+            const materials = tier.materials.map(material => {
+              const stages = displayStagesFor(material);
+              const active = stages.find(stage => stage.active);
+              return { material, stages, active };
+            });
+            const activeCount = materials.filter(row => row.active).length;
+            const events = [...new Set(materials.map(row => row.active?.event).filter(Boolean))];
+            const tile = ({ material, stages }: typeof materials[number]) => (
+              <MaterialTile key={material.name} material={material} stages={stages} sources={sources} />
+            );
             return (
               <section key={n} className={`farming-accordion-section${isOpen ? ' open' : ''}`}>
                 <h2 className="section-title farming-accordion-title">
@@ -135,10 +142,21 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
 
                 <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`}>
                   <div className="farming-accordion-body">
+                    {events.map(event => {
+                      if (!event) return null;
+                      const source = sources[event];
+                      return <div key={event} className="farming-event">
+                        <div className="farming-event-source">
+                          {source?.art && <Image src={source.art} alt="" width={640} height={205} sizes="(max-width: 900px) 100vw, 480px" />}
+                          <strong>{source?.name ?? event}</strong>
+                        </div>
+                        <div className="farming-tile-grid farming-tile-grid-open">
+                          {materials.filter(row => row.active?.event === event).map(tile)}
+                        </div>
+                      </div>;
+                    })}
                     <div className={`farming-tile-grid farming-tile-grid-open${n === 3 ? ' farming-tile-grid-t3' : ''}`}>
-                      {tier.materials.map((m) => (
-                        <MaterialTile key={m.name} material={m} stages={displayStagesFor(m)} sources={sources} />
-                      ))}
+                      {materials.filter(row => !row.active?.event).map(tile)}
                     </div>
                     {n <= 2 && <div className="farming-footnote">{t('footnote')}</div>}
                   </div>
@@ -158,7 +176,7 @@ function MaterialTile({ material, stages, sources }: { material: FarmingMaterial
   const shown = useOfficialRecordNames().itemName(material.name);
   return (
     <div className={`farming-tile farming-tile-open${hasActive ? ' farming-tile-active' : ''}`} title={shown}>
-      <Image src={material.icon} alt={shown} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} style={{ width: 48, height: 48 }} />
+      <Image src={material.icon} alt={shown} className="farming-material-icon farming-material-icon-open" width={96} height={96} quality={85} />
       <p className="farming-material-name-open"><ItemName name={material.name} /></p>
       <div className="farming-stage-chips">
         {stages.map((s, i) => (
