@@ -100,15 +100,6 @@
 
 
 .roster-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding-top: 2px; }
-/* Keep the controls anchored across sort labels and the sorts that have help. */
-.roster-sort-row { display: flex; align-items: center; gap: 8px; width: 100%; }
-.roster-sort-picker { flex: 0 1 184px; }
-.roster-sort-direction { flex: 0 0 var(--control-h); padding-inline: 0; }
-.roster-sort-help { flex: 0 0 var(--control-h); }
-@media (max-width: 355px) {
-  .roster-sort-row { display: grid; grid-template-columns: minmax(0, 184px) var(--control-h); }
-  .roster-sort-help { grid-column: 2; min-height: var(--control-h); }
-}
 /* The reference pages beside the roster, in the header's lede. */
 .roster-reference a { color: var(--teal); }
 
@@ -146,3 +137,117 @@
 .roster-card > .avatar { margin-bottom: 0; border-top-color: transparent; border-left-color: transparent; border-right-color: transparent; border-radius: 0; background-clip: padding-box; }
 
 /* /obtain-method styles its controls in styles/obtain-method/ObtainMethod.module.css. */
+
+/* The directory has its own column for filters. Keep the shared catalogue
+   classes scoped here: credits and obtain-method also use roster elements. */
+.operator-directory {
+  max-width: var(--frame-max);
+  margin-inline: auto;
+}
+.operator-directory .roster-controls { margin: 0; gap: 16px; }
+.operator-directory .roster-rarity-class-row,
+.operator-directory .roster-filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+}
+.operator-directory .roster-rarity-class-row { gap: 16px; }
+/* Keep each independent multi-select together on one line where possible. */
+.roster-stars { display: grid; grid-template-columns: repeat(6, minmax(0, auto)); gap: 4px; }
+.roster-classes { display: grid; grid-template-columns: repeat(8, minmax(0, auto)); gap: 4px; }
+.operator-directory .roster-button-group button { width: 100%; min-width: 0; padding-inline: 0; }
+.roster-group-label {
+  grid-column: 1 / -1;
+  color: var(--text-dim);
+  font: 600 13px/1.4 var(--font-body);
+}
+.operator-directory .roster-filter-row > * { min-width: 0; width: 100%; }
+.roster-sort-row {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) var(--control-h) auto var(--control-h);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.roster-sort-direction { padding-inline: 0; }
+.roster-sort-help { grid-column: -2; min-height: var(--control-h); }
+.operator-directory .owned-filter button { padding-inline: 6px; }
+.operator-directory .roster-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  gap: 18px 12px;
+}
+.operator-directory .roster-card {
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.operator-directory .roster-card > .avatar {
+  border-width: 0;
+  background: var(--panel-2);
+}
+.roster-class-mark {
+  position: absolute;
+  inset: auto auto 0 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--scrim-ground);
+  color: var(--scrim-ink-bright);
+}
+.operator-directory .roster-card > .op-name {
+  margin: 8px 4px 3px;
+  font-size: 18px;
+  line-height: 1.1;
+}
+.operator-directory .roster-card > .hint {
+  margin: 0 4px 4px;
+  font-size: 13px;
+}
+@media (min-width: 721px) {
+  .operator-directory {
+    display: grid;
+    grid-template-columns: clamp(316px, 29vw, 360px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .operator-directory > .page-header {
+    grid-column: 1 / -1;
+    width: 100%;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  /* A vertical rail never covers the catalogue. Its own scroll range keeps
+     the last filter reachable in short windows and with longer translations. */
+  .operator-directory > .page-header-sticky-actions {
+    position: sticky;
+    top: var(--nav-h, 60px);
+    width: 100%;
+    max-height: calc(100dvh - var(--nav-h, 60px));
+    overflow-y: auto;
+    padding-block: 24px;
+    border: 0;
+    scrollbar-width: thin;
+  }
+  .operator-directory .operator-roster-controls { width: 100%; }
+  .operator-directory .roster-search { flex: 0 0 100%; }
+  .operator-directory > main {
+    width: 100%;
+    min-width: 0;
+    padding-left: 0;
+  }
+}
+@media (max-width: 720px) {
+  .operator-directory .operator-roster-controls { gap: 8px; }
+  .roster-sort-row { grid-template-columns: minmax(0, 1fr) repeat(2, var(--control-h)); }
+  .operator-directory > main { padding-top: 14px; }
+  .operator-directory .roster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .operator-directory .roster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+}
+@media (max-width: 369px), (min-width: 721px) and (max-width: 1120px) {
+  .roster-classes { grid-template-columns: repeat(4, minmax(0, auto)); }
+}
