@@ -764,3 +764,9 @@ body.gm-popout .route-progress { display: none; }
 
 .nav-menu-indicator { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 11px; height: 14px; }
 .mobile-nav-group-head .nav-menu-indicator { width: 14px; }
+
+.site-search-trigger-bar kbd { display: none; }
+@media (min-width: 1280px) and (pointer: fine) {
+  .site-nav .site-search-trigger-bar { width: auto; padding-inline: 8px; gap: 8px; border-color: var(--line); }
+  .site-search-trigger-bar kbd { display: inline-grid; place-items: center; width: 16px; height: 20px; font: 13px/1 var(--font-mono); color: var(--text-dim); background: var(--well); border-radius: var(--radius); }
+}

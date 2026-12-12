@@ -104,6 +104,7 @@ export function SiteSearchTrigger({ variant, control }: { variant: 'bar' | 'mobi
       // btn-bare: a field-like control, not a button, so it takes none of the button voice.
       className={`btn-bare site-search-trigger site-search-trigger-${variant}`}
       aria-label={t('search.title')}
+      aria-keyshortcuts="Control+K Meta+K /"
       title={t('search.shortcut', { key: mod === '⌘' ? '⌘' : 'Ctrl' })}
       aria-haspopup="dialog"
       aria-expanded={control.open}
@@ -113,6 +114,7 @@ export function SiteSearchTrigger({ variant, control }: { variant: 'bar' | 'mobi
       }}
     >
       <SearchGlyph />
+      {variant === 'bar' && <kbd aria-hidden="true">/</kbd>}
     </button>
   );
 }

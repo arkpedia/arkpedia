@@ -990,3 +990,9 @@
   [data-error-frame] svg { animation: error-frame-in 0.7s var(--ease-land) 0.1s backwards; }
   @keyframes error-frame-in { from { opacity: 0; scale: 1.25 1.35; } }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-input-icon { transition: transform 180ms ease, color 160ms ease; }
+  .search-input-wrap:focus-within .search-input-icon { transform: rotate(-12deg) scale(1.08); }
+  .search-input-wrap .search-input { transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
+}

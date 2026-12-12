@@ -411,6 +411,7 @@ test('the page header and the game switcher keep their rows when the webfonts ar
     const page = await context.newPage();
     for (const route of ['/games/operator-guesser', '/games/music-guesser', '/games/color-palette', '/games/stage-guesser', '/games/recruitment-guesser']) {
       await page.goto(route);
+      await expect(page.locator('header.page-header h1')).toBeVisible();
       await fontsSettled(page);
       for (const width of [390, 520, 640, 1440]) {
         await page.setViewportSize({ width, height: 900 });
