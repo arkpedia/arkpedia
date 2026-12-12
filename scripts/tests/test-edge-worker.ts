@@ -77,7 +77,7 @@ function setUp(pages: Record<string, Route>) {
     while (pending.length) await pending.shift();
   };
   const pageCalls = () => site.calls.filter((call) => !call.url.includes('/_buildManifest.js'));
-  return { clock, cache, site, ask, settle, pageCalls };
+  return { clock, cache, site, ask, settle, pending, pageCalls };
 }
 
 const page = (headers: Record<string, string> = {}, body = html()): Route => () => new Response(body, { status: 200, headers: { ...PAGE_HEADERS, ...headers } });
@@ -207,7 +207,7 @@ test('protected requests bypass filter sharing even when public HTML is cached',
 
 test('a stale page is answered at once and refreshed in the background, once for concurrent readers', async () => {
   let version = 1;
-  const { ask, settle, clock, pageCalls } = setUp({ '/operators': () => new Response(html(BUILD, `v${version}`), { status: 200, headers: PAGE_HEADERS }) });
+  const { ask, settle, clock, pending, pageCalls } = setUp({ '/operators': () => new Response(html(BUILD, `v${version}`), { status: 200, headers: PAGE_HEADERS }) });
   await ask('/operators');
   await settle();
   clock.now += 61_000;
@@ -215,6 +215,7 @@ test('a stale page is answered at once and refreshed in the background, once for
   const [a, b] = await Promise.all([ask('/operators?rarity=6'), ask('/operators?class=Guard')]);
   assert.equal(a.headers.get(STATE_HEADER), 'STALE');
   assert.equal(b.headers.get(STATE_HEADER), 'STALE');
+  assert.equal(pending.length, 1, 'only the request that started the refresh registers waitUntil');
   assert.equal(await a.text(), html(BUILD, 'v1'), 'the reader never waits for the refresh');
   assert.equal(a.headers.get('age'), '61');
   await settle();
@@ -224,6 +225,52 @@ test('a stale page is answered at once and refreshed in the background, once for
   const after = await ask('/operators');
   assert.equal(after.headers.get(STATE_HEADER), 'HIT');
   assert.equal(await after.text(), html(BUILD, 'v2'));
+});
+
+test('a later reader can replace an abandoned refresh without letting the old owner overwrite or release it', async () => {
+  const { ask, settle, site, clock, pending } = setUp({ '/operators': page() });
+  await ask('/operators');
+  await settle();
+  clock.now += 61_000;
+  const first = Promise.withResolvers<Response>();
+  const next = Promise.withResolvers<Response>();
+  const fetch = site.fetch;
+  let refreshes = 0;
+  site.fetch = request => request.headers.get(STATE_HEADER) === 'refresh'
+    ? (++refreshes === 1 ? first : next).promise
+    : fetch(request);
+  assert.equal((await ask('/operators')).headers.get(STATE_HEADER), 'STALE');
+  assert.equal((await ask('/operators')).headers.get(STATE_HEADER), 'STALE');
+  assert.equal(pending.length, 1);
+  clock.now += 10_000;
+  assert.equal((await ask('/operators')).headers.get(STATE_HEADER), 'STALE');
+  assert.equal(pending.length, 2);
+  first.resolve(new Response(html(BUILD, 'old'), { headers: PAGE_HEADERS }));
+  await pending.shift();
+  const during = await ask('/operators');
+  assert.equal(during.headers.get(STATE_HEADER), 'STALE');
+  assert.equal(await during.text(), html());
+  assert.equal(refreshes, 2);
+  assert.equal(pending.length, 1);
+  next.resolve(new Response(html(BUILD, 'new'), { headers: PAGE_HEADERS }));
+  await settle();
+  assert.equal(await (await ask('/operators')).text(), html(BUILD, 'new'));
+});
+
+test('a rejected refresh releases its claim immediately and leaves the stale copy usable', async () => {
+  const { ask, settle, site, clock, pending } = setUp({ '/operators': page() });
+  await ask('/operators');
+  await settle();
+  clock.now += 61_000;
+  const fetch = site.fetch;
+  site.fetch = request => request.headers.get(STATE_HEADER) === 'refresh' ? Promise.reject(new Error('offline')) : fetch(request);
+  assert.equal((await ask('/operators')).headers.get(STATE_HEADER), 'STALE');
+  await settle();
+  site.fetch = fetch;
+  assert.equal((await ask('/operators')).headers.get(STATE_HEADER), 'STALE');
+  assert.equal(pending.length, 1);
+  await settle();
+  assert.equal((await ask('/operators')).headers.get(STATE_HEADER), 'HIT');
 });
 
 test('a refresh that fails keeps the stale copy', async () => {
@@ -342,7 +389,7 @@ test('a page from a build no longer deployed is never answered: it is fetched ag
   assert.equal(pageCalls().length, 2);
 });
 
-test('the live build is checked at most once per interval per isolate, and a gone one only once', async () => {
+test('concurrent readers check an expired build independently and reuse completed checks', async () => {
   let current = BUILD;
   const live: Route = () => new Response(html(current), { status: 200, headers: PAGE_HEADERS });
   const { ask, settle, site, clock } = setUp({ '/': live, '/operators': live });
@@ -354,7 +401,9 @@ test('the live build is checked at most once per interval per isolate, and a gon
   assert.equal(manifestChecks(), 0, 'a page the site Worker just served is from the live build');
   clock.now += BUILD_CHECK_SECONDS * 1000;
   await Promise.all([ask('/'), ask('/operators'), ask('/')]);
-  assert.equal(manifestChecks(), 1, 'one check for concurrent readers');
+  assert.equal(manifestChecks(), 3, 'no pending manifest promise shared by different requests');
+  assert.equal((await ask('/operators')).headers.get(STATE_HEADER), 'HIT');
+  assert.equal(manifestChecks(), 3, 'the completed result is shared');
   const check = site.calls.find((call) => call.url.endsWith('/_buildManifest.js'))!;
   assert.equal(check.method, 'HEAD');
   assert.equal(new URL(check.url).pathname, `/_next/static/${BUILD}/_buildManifest.js`);
@@ -363,7 +412,57 @@ test('the live build is checked at most once per interval per isolate, and a gon
   clock.now += BUILD_CHECK_SECONDS * 1000;
   assert.equal((await ask('/')).headers.get(STATE_HEADER), 'MISS');
   assert.equal((await ask('/operators')).headers.get(STATE_HEADER), 'MISS');
-  assert.equal(manifestChecks(), 2);
+  assert.equal(manifestChecks(), 4);
+});
+
+test('a stalled build check cannot hold up other pages, bypassed requests or misses', async () => {
+  const { ask, settle, site, clock } = setUp({ '/': page(), '/story': page(), '/schedule': page() });
+  await ask('/');
+  await ask('/story');
+  await settle();
+  clock.now += BUILD_CHECK_SECONDS * 1000;
+  const started = Promise.withResolvers<void>();
+  const stalled = Promise.withResolvers<Response>();
+  const fetch = site.fetch;
+  site.fetch = request => {
+    site.fetch = fetch;
+    assert.equal(request.method, 'HEAD');
+    started.resolve();
+    return stalled.promise;
+  };
+  const first = ask('/');
+  await started.promise;
+  const story = ask('/story');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(site.calls.filter(call => call.method === 'HEAD').length, 1, 'the next request owns its own check');
+  assert.equal((await story).headers.get(STATE_HEADER), 'HIT');
+  assert.equal((await ask('/api/ping')).headers.has(STATE_HEADER), false);
+  assert.equal((await ask('/schedule')).headers.get(STATE_HEADER), 'MISS');
+  stalled.resolve(new Response(null));
+  assert.equal((await first).headers.get(STATE_HEADER), 'HIT');
+  await settle();
+});
+
+test('transient manifest failures fall through to the site without marking the build gone', async () => {
+  const { ask, settle, site, clock } = setUp({ '/': page(), '/operators': page(), '/story': page() });
+  for (const path of ['/', '/operators', '/story']) await ask(path);
+  await settle();
+  clock.now += BUILD_CHECK_SECONDS * 1000;
+  const fetch = site.fetch;
+  let attempts = 0;
+  site.fetch = async request => {
+    if (request.url.endsWith('/_buildManifest.js')) {
+      if (++attempts === 1) throw new Error('offline');
+      if (attempts === 2) return new Response(null, { status: 503 });
+    }
+    return fetch(request);
+  };
+  // A HEAD miss leaves the build decision to the next reader.
+  assert.equal((await ask('/', { method: 'HEAD' })).headers.get(STATE_HEADER), 'PASS');
+  assert.equal((await ask('/operators', { method: 'HEAD' })).headers.get(STATE_HEADER), 'PASS');
+  assert.equal((await ask('/story')).headers.get(STATE_HEADER), 'HIT');
+  assert.equal(attempts, 3);
+  await settle();
 });
 
 test('the front Worker is set up as the README says: in front of the site Worker, bound to it by name', () => {
