@@ -5,7 +5,9 @@ import SegmentedControl, { type SegmentOption } from '@/components/ui/SegmentedC
 import { useContentUrl } from '@/lib/content/context';
 import { eventStartRows, startCardCaption, type ClockFormat, type EventStartCard } from '@/lib/home/eventStartTimes';
 import { downloadBlob } from '@/lib/ui/downloadBlob';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
+import { eventStartWords } from './eventStartWords';
 import { SCHEDULE_TEXT } from './strings';
 
 const CLOCK_FORMAT_KEY = 'arkpedia:event-start-clock';
@@ -16,6 +18,12 @@ type Preview = { format: ClockFormat; picture: Picture | null };
 export default function EventStartTimesDialog({ card, onClose }: { card: EventStartCard; onClose: () => void }) {
   const resolve = useContentUrl();
   const text = useSiteText(SCHEDULE_TEXT);
+  const locale = useSiteLocale();
+  const official = useOfficialRecordNames();
+  const words = useMemo(() => eventStartWords(text, locale), [text, locale]);
+  // A game event by the game's own name in the reader's language, as the schedule shows it.
+  const officialTitle = card.event ? official.event(card.event) : null;
+  const title = officialTitle ? officialTitle.replace(/^\[[^\]]+\]\s*/, '') : card.title;
   const clockFormats: SegmentOption<ClockFormat>[] = [
     { value: '12h', label: text('start.clock12') },
     { value: '24h', label: text('start.clock24') },
@@ -25,8 +33,9 @@ export default function EventStartTimesDialog({ card, onClose }: { card: EventSt
     try { return window.localStorage.getItem(CLOCK_FORMAT_KEY) === '24h' ? '24h' : '12h'; }
     catch { return '12h'; }
   });
-  const rows = useMemo(() => eventStartRows(card.instant, format), [card.instant, format]);
-  const caption = startCardCaption(card, format);
+  const rows = useMemo(() => eventStartRows(card.instant, format, words), [card.instant, format, words]);
+  const caption = startCardCaption(card, format, words);
+  const imageLabel = text('start.imageLabel');
   const [textView, setTextView] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -39,13 +48,13 @@ export default function EventStartTimesDialog({ card, onClose }: { card: EventSt
     void (async () => {
       try {
         const { drawEventStartImage } = await import('@/lib/home/eventStartImage');
-        const picture = await drawEventStartImage(card, rows, artwork, caption);
+        const picture = await drawEventStartImage({ ...card, title }, rows, artwork, caption, imageLabel);
         if (closed) return;
         setPreview({ format, picture: { ...picture, src: URL.createObjectURL(picture.blob) } });
       } catch { if (!closed) setPreview({ format, picture: null }); }
     })();
     return () => { closed = true; };
-  }, [card, rows, artwork, caption, format, attempt]);
+  }, [card, title, rows, artwork, caption, imageLabel, format, attempt]);
 
   useEffect(() => () => { if (previousPicture) URL.revokeObjectURL(previousPicture.src); }, [previousPicture]);
 
@@ -55,7 +64,7 @@ export default function EventStartTimesDialog({ card, onClose }: { card: EventSt
     catch { /* The current dialog still keeps the selection. */ }
   }
 
-  return <ImportDialog title={text('start.title', { event: card.title })} className="account-dialog-fit event-start-dialog" onClose={onClose}>
+  return <ImportDialog title={text('start.title', { event: title })} className="account-dialog-fit event-start-dialog" onClose={onClose}>
     <div className="event-start-content">
       {textView ? <div className="event-start-table-scroll" role="region" aria-label={text('start.table')} tabIndex={0}>
         <table className="event-start-table">
@@ -67,7 +76,7 @@ export default function EventStartTimesDialog({ card, onClose }: { card: EventSt
         </table>
       </div> : <div className="event-start-picture" aria-busy={!image && !failed}
         style={previousPicture ? { '--event-start-ratio': `${previousPicture.width} / ${previousPicture.height}` } as CSSProperties : undefined}>
-        {image ? <ContentImg src={image.src} width={image.width} height={image.height} alt={text('start.alt', { event: card.title, caption })} />
+        {image ? <ContentImg src={image.src} width={image.width} height={image.height} alt={text('start.alt', { event: title, caption })} />
           : failed ? <div><p role="alert">{text('start.failed')}</p><button type="button" className="btn btn-sm" onClick={() => { setPreview(null); setAttempt(value => value + 1); }}>{text('start.retry')}</button></div>
             : <p className="hint" role="status">{text('start.preparing')}</p>}
       </div>}

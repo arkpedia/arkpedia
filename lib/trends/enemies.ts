@@ -1,4 +1,5 @@
 import type { EnemyContent, EnemySummary } from '@/lib/enemies/enemyTypes';
+import { dateFormat } from '@/lib/i18n/dateFormat';
 
 /**
  * The Enemies view of Trends. It plots the enemy handbook's own index (/enemies-index.json),
@@ -50,21 +51,22 @@ export function enemyAxisValue(axis: EnemyAxis, enemy: EnemySummary, contents: E
 
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
-const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const month = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+// Dates in the reader's language: `locale` is useSiteLocale()'s.
+const day = (locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const month = (locale: string) => dateFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /** An axis's value without its unit: a date, or the number as written. Attack interval is in
  *  seconds (enemyAxisInSeconds), which the page words. */
-export function formatEnemyNumber(axis: EnemyAxis, value: number, tick = false) {
-  if (axis === 'introduced') return (tick ? month : day).format(value);
+export function formatEnemyNumber(axis: EnemyAxis, value: number, locale: string, tick = false) {
+  if (axis === 'introduced') return (tick ? month : day)(locale).format(value);
   return (tick && Math.abs(value) >= 1000 ? compact : number).format(value);
 }
 
 export const enemyAxisInSeconds = (axis: EnemyAxis) => axis === 'attack_interval';
 
 /** formatEnemyNumber with its unit in English: the site's words are TRENDS_TEXT's `unit.seconds`. */
-export function formatEnemyAxis(axis: EnemyAxis, value: number, tick = false) {
-  return formatEnemyNumber(axis, value, tick) + (enemyAxisInSeconds(axis) ? ' s' : '');
+export function formatEnemyAxis(axis: EnemyAxis, value: number, locale: string, tick = false) {
+  return formatEnemyNumber(axis, value, locale, tick) + (enemyAxisInSeconds(axis) ? ' s' : '');
 }
 
 export interface EnemyFilters {

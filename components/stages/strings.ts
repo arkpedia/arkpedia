@@ -381,6 +381,10 @@ export const STAGES_TEXT = defineText('stages', 'Stages', {
   'score.mainTheme': 'Main Theme',
   'score.storyLines': 'Story Lines',
   'score.act': 'Act {label}',
+  // Act 0's wordmark reads `initium`, not a numeral (lib/stages/actMarks.ts).
+  'score.actInitium': 'Act initium',
+  'score.mainStory': 'Main Story',
+  'score.storyLine': 'Story Line',
   'score.year': ' · {year}',
   // A line's code beside its count of events ("RL · 6").
   'score.lineCount': '{code} · {count}',

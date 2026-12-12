@@ -22,6 +22,7 @@ import { operatorHref } from '@/lib/operators/operatorHref';
 import s from '@/styles/obtain-method/ObtainMethod.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
+import { useLimitedNoteText } from '@/components/operators/useLimitedNoteText';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Props {
@@ -102,6 +103,8 @@ function releaseDateValue(op: RosterOperator): number {
 
 export default function ObtainMethodPage({ operators, limitedBannerInfo, celebrationBannerDates, now }: Props) {
   const text = useSiteText(OPERATOR_TEXT);
+  const limitedNoteText = useLimitedNoteText();
+  const officialNames = useOfficialRecordNames();
   const [activeSection, setActiveSection] = useState<MainSection>('limited');
   const [limitedSubType, setLimitedSubType] = useState<LimitedBannerType | 'all'>('all');
   const [welfareSubType, setWelfareSubType] = useState<string>('all');
@@ -165,15 +168,19 @@ export default function ObtainMethodPage({ operators, limitedBannerInfo, celebra
   const trimmedQuery = query.trim().toLowerCase();
   const visibleList = useMemo(() => {
     if (!trimmedQuery) return baseList;
-    return baseList.filter((op) => op.name.toLowerCase().includes(trimmedQuery));
-  }, [baseList, trimmedQuery]);
+    return baseList.filter((op) => op.name.toLowerCase().includes(trimmedQuery)
+      || officialNames.operatorName(op.name).toLowerCase().includes(trimmedQuery));
+  }, [baseList, trimmedQuery, officialNames]);
 
   const countLabel = trimmedQuery
     ? text('obtainPage.countFiltered', { shown: visibleList.length, count: baseList.length })
     : text('obtainPage.count', { count: baseList.length });
 
   const getNote = activeSection === 'limited'
-    ? (op: RosterOperator) => limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now)
+    ? (op: RosterOperator) => {
+      const note = limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, now);
+      return note && limitedNoteText(note);
+    }
     : activeSection === 'welfare'
       ? (op: RosterOperator) => welfareSourceOf(op.howToObtain)?.note ?? null
       : undefined;

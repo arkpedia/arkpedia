@@ -9,24 +9,34 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const SHIPPED = ['event-rewards.json','event-stores.json','event-videos.json','regional-schedules.json','community-operator-catalogue.json','community-stage-catalogue.json','community-poll-catalogue.json','account-catalogue.json','tier-list-catalogue.json','pull-sources.json','pull-first-clears.json','headhunting_banners.json','operator-translations.json','combat-keywords.json','base-skill-glossary.json','color-palettes.json'];
+export const SHIPPED = ['event-rewards.json','event-stores.json','event-videos.json','regional-schedules.json','community-operator-catalogue.json','community-stage-catalogue.json','community-poll-catalogue.json','account-catalogue.json','tier-list-catalogue.json','pull-sources.json','pull-first-clears.json','headhunting_banners.json','operator-translations.json','combat-keywords.json','base-skill-glossary.json','color-palettes.json','game-terms.json'];
+
+/** Tables a data pin may predate: shipped when data/ holds them. */
+export const OPTIONAL = new Set(['game-terms.json']);
 
 /** The guides' AI drafts (lib/i18n/guideDraftPacks.ts), read the same way: public/_guide-drafts/. */
 export const GUIDE_DRAFTS = 'lib/i18n/guide-drafts';
 /** The site text's AI translations (lib/i18n/starterPacks.ts): public/_starter-packs/. */
 export const STARTER_PACKS = 'lib/i18n/starter';
+/** The written records' AI drafts (lib/i18n/starterPacks.ts, recordDrafts): public/_record-drafts/. */
+export const RECORD_DRAFTS = 'lib/i18n/record-drafts';
 /** Each source folder of JSON files and the folder of public/ it is served from. */
-export const SHIPPED_FOLDERS = { [GUIDE_DRAFTS]: '_guide-drafts', [STARTER_PACKS]: '_starter-packs' };
+export const SHIPPED_FOLDERS = { [GUIDE_DRAFTS]: '_guide-drafts', [STARTER_PACKS]: '_starter-packs', [RECORD_DRAFTS]: '_record-drafts' };
 
 export function shipTables(root = process.cwd()) {
   const out = path.join(root, 'public/_tables');
   fs.mkdirSync(out, { recursive: true });
+  const shippedTables = [];
   for (const file of SHIPPED) {
+    // The glossary is read where it exists and is null before the data's stage (a pin from
+    // before 2026-12-08, lib/i18n/gameTerms.ts): absent, it is not shipped.
+    if (OPTIONAL.has(file) && !fs.existsSync(path.join(root, 'data', file))) continue;
+    shippedTables.push(file);
     const bytes = fs.readFileSync(path.join(root, 'data', file));
     JSON.parse(bytes);
     fs.writeFileSync(path.join(out, file), bytes);
   }
-  const shipped = SHIPPED.map(file => `public/_tables/${file}`);
+  const shipped = shippedTables.map(file => `public/_tables/${file}`);
   for (const [source, served] of Object.entries(SHIPPED_FOLDERS)) {
     const target = path.join(root, 'public', served);
     fs.rmSync(target, { recursive: true, force: true });

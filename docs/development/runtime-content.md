@@ -132,7 +132,7 @@ Existing upstream scripts do not supply every new operator editorial entry autom
 - `ARKPEDIA_CONTENT_DISABLED=1 NODE_ENV=production npm run build` builds the bundled fallback.
 - `npm run test:content-runtime` verifies changed and new records, desktop/mobile bounds, rollback and unavailable-release fallback against that same build.
 
-`ARKPEDIA_CONTENT_URL` overrides the public repository root. `ARKPEDIA_CONTENT_DISABLED=1` explicitly uses bundled records. Local HTTP test servers require `ARKPEDIA_CONTENT_TEST=1`; never set that on a deployment. Only page JSON and game records are published: compiled application code remains private.
+`ARKPEDIA_CONTENT_URL` overrides the public repository root. `ARKPEDIA_CONTENT_DISABLED=1` explicitly uses bundled records, and skips the bundled media maps (`scripts/build/load-media-delivery.mjs`) unless `ARKPEDIA_PINNED_MEDIA=1` asks for them. Check's pinned browser builds set both: a native asset revision only holds what changed, so without its map a spec asks the CDN for files it does not have. Local HTTP test servers require `ARKPEDIA_CONTENT_TEST=1`; never set that on a deployment. Only page JSON and game records are published: compiled application code remains private.
 
 ## Free-tier operation
 

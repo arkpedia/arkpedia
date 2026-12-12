@@ -15,6 +15,7 @@ import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { EVENT_TEXT } from './strings';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import DormPreviewBox from './DormPreviewBox';
+import { useRewardLabel } from './useRewardLabel';
 export { packDay } from '@/lib/events/packDay';
 const PackArtViewer = dynamic(() => import('@/components/skins/SkinZoomOverlay'), { ssr: false });
 const EventDormPreview = dynamic(() => import('./EventDormPreview'), { ssr: false, loading: () => <DormPreviewBox /> });
@@ -98,6 +99,7 @@ export function EventPacks({ groups, preview, onPreviewOpenChange }: {
 export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furniture']; chibis?: DormOperatorChibi[] }) {
   const [hydrated, setHydrated] = useState(false);
   const text = useSiteText(EVENT_TEXT);
+  const rewardLabel = useRewardLabel();
   useEffect(() => { setHydrated(true); }, []);
   return (
     <div className="event-extras">
@@ -150,7 +152,7 @@ export function EventFurniture({ sets, chibis = [] }: { sets: EventExtras['furni
                     )}
                     <div className="event-furniture-piece-copy">
                       <span className="event-furniture-piece-name">{piece.name}</span>
-                      <span className="event-furniture-piece-meta">{[piece.obtain, piece.comfort != null ? text('furniture.ambience', { count: piece.comfort }) : null].filter(Boolean).join(' · ')}</span>
+                      <span className="event-furniture-piece-meta">{[piece.obtain && rewardLabel(piece.obtain), piece.comfort != null ? text('furniture.ambience', { count: piece.comfort }) : null].filter(Boolean).join(' · ')}</span>
                     </div>
                   </li>
                 ))}

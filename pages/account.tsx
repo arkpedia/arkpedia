@@ -25,10 +25,11 @@ import type { GameAccountMap } from '@/lib/planner/gameAccount';
 import { showAccount, useAccount, useOtherAccounts } from '@/lib/account/accountStore';
 import { assistantCatalogue, type CardOutfit } from '@/lib/account/portraits';
 import { SERVER_IDS } from '@/lib/account-import/yostar';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { ACCOUNT_TEXT } from '@/components/account/strings';
 import SegmentedControl from '@/components/ui/SegmentedControl';
+import { dateFormat } from '@/lib/i18n/dateFormat';
 
 /*
  * The reader's Arknights account (issue #94): what it holds, and Import / export
@@ -44,8 +45,8 @@ interface Props {
   operators?: FriendOperator[];
 }
 
-const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const day = (iso: string) => DATE.format(new Date(iso));
+// In the site language's locale (useSiteLocale).
+const day = (iso: string, locale: string) => dateFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
 
 /** "6 years, 8 months", from a date to now. */
 function age(iso: string, now: number, text: ReturnType<typeof useSiteText<typeof ACCOUNT_TEXT.messages>>): string {
@@ -60,6 +61,7 @@ export default function AccountPage({ skins, operators }: Props) {
   const router = useRouter();
   const actions = useAccountActions();
   const text = useSiteText(ACCOUNT_TEXT), common = useSiteText(COMMON_TEXT);
+  const locale = useSiteLocale();
   const [now] = useState(() => Date.now());
   const account = useAccount();
   const { remote, providers } = useCloudSync();
@@ -146,8 +148,8 @@ export default function AccountPage({ skins, operators }: Props) {
           )}
           {account && (
             <p className="hint">
-              {(profile?.registeredAt ? text('page.registered', { date: day(profile.registeredAt), age: age(profile.registeredAt, now, text) }) : '')
-                + text('page.imported', { date: day(account.importedAt), server: common(`server.${account.server}`) })
+              {(profile?.registeredAt ? text('page.registered', { date: day(profile.registeredAt, locale), age: age(profile.registeredAt, now, text) }) : '')
+                + text('page.imported', { date: day(account.importedAt, locale), server: common(`server.${account.server}`) })
                 + (profile?.secretary ? text('page.assistant', { operator: profile.secretary }) : '')}
             </p>
           )}

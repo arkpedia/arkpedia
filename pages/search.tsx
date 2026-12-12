@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { INFO_TEXT } from '@/components/info/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchInput from '@/components/ui/SearchInput';
@@ -22,7 +23,12 @@ const URL_DELAY_MS = 300;
 /** The empty state's examples: real searches the index answers -- an operator, a stage
  *  code, an event, a label -- not "example query" filler. Each is a link to ?s=, so a
  *  reader can share the one they meant. */
-const SEARCH_EXAMPLES = ['Skadi', 'Mlynar', '1-7', 'Il Siracusano', 'Monster Siren'];
+/* Each example by the game's own name in the reader's language where it has one (search
+   matches official names too), so the chip reads and finds the same in every language. */
+const SEARCH_EXAMPLES: { name: string; kind: 'operator' | 'event' | 'plain'; record?: string }[] = [
+  { name: 'Skadi', kind: 'operator' }, { name: 'Mlynar', kind: 'operator', record: 'Młynar' }, { name: '1-7', kind: 'plain' },
+  { name: 'Il Siracusano', kind: 'event' }, { name: 'Monster Siren', kind: 'plain' },
+];
 
 /** The archives offered before a query; `id` names the INFO_TEXT `search.dir.<id>` title and description. */
 const SEARCH_DIRECTORY = [
@@ -52,6 +58,7 @@ const SEARCH_DIRECTORY = [
 export default function SearchPage() {
   const router = useRouter();
   const t = useSiteText(INFO_TEXT);
+  const official = useOfficialRecordNames();
   const discovery = usePageDiscovery();
   const visibleDirectory = useMemo(
     () => SEARCH_DIRECTORY.filter((item) => pageIsDisclosed(item.href, discovery)),
@@ -165,13 +172,17 @@ export default function SearchPage() {
           <div className="site-search-empty">
             <p className="hint site-search-empty-note">{t('search.examples')}</p>
             <ul className="site-search-empty-list">
-              {SEARCH_EXAMPLES.map((example) => (
-                <li key={example}>
-                  <Link prefetch={false} href={{ pathname: '/search', query: { s: example } }} className="site-search-example">
-                    {example}
-                  </Link>
-                </li>
-              ))}
+              {SEARCH_EXAMPLES.map(({ name, kind, record }) => {
+                const officialName = kind === 'operator' ? official.operator(record ?? name) : kind === 'event' ? official.event(name) : null;
+                const example = officialName ?? name;
+                return (
+                  <li key={name}>
+                    <Link prefetch={false} href={{ pathname: '/search', query: { s: example } }} className="site-search-example">
+                      {example}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
             {visibleDirectory.length > 0 && (
               <section className="site-search-directory" aria-label={t('search.dir.label')}>

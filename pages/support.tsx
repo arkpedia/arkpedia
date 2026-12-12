@@ -3,9 +3,9 @@ import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
 import XButton from '@/components/ui/XButton';
 import SponsoredSlot, { useSponsorCampaign } from '@/components/ui/SponsoredSlot';
-import { SPONSOR_STRINGS } from '@/lib/sponsors/strings';
 import { withContentPage } from '@/lib/content/server';
 import { useReleaseTable } from '@/lib/content/context';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
 import LocalTime from '@/components/ui/LocalTime';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import { SUPPORT_TEXT } from '@/components/privacy/strings';
@@ -19,6 +19,8 @@ const HANDLE = '@kukkikaze';
 export default function SupportPage() {
   const text = useSiteText(SUPPORT_TEXT);
   const fallbackSupporters = useReleaseTable<SupporterList>('patreon-supporters');
+  const tierRecord = useRecordEditorialText('record-support');
+  const tierName = (tier: { id: string | number; name: string }) => tierRecord(String(tier.id), 'name', tier.name);
   const [supporterStatus, setSupporterStatus] = useState<'loading' | 'ready' | 'fallback' | 'pending' | 'error'>('loading');
   const [supporterSnapshot, setSupporterSnapshot] = useState<SupporterSnapshot | null>(null);
   const [supporterAttempt, setSupporterAttempt] = useState(0);
@@ -195,7 +197,7 @@ export default function SupportPage() {
               {activeTiers.map(tier => (
                 <div key={tier.id} className="supporter-tier">
                   <div className={styles.tierHeadingCol}>
-                    <h3>{tier.name}</h3>
+                    <h3 lang={tierName(tier).lang}>{tierName(tier).text}</h3>
                     <span className={styles.tierCount}>
                       {text('supporters.members', { count: tier.supporters.length })}
                     </span>
@@ -253,11 +255,12 @@ export default function SupportPage() {
 
 /* The section and its heading exist only while a campaign does, like the slot itself. */
 function SponsorSection() {
+  const text = useSiteText(SUPPORT_TEXT);
   if (!useSponsorCampaign('support')) return null;
   return (
     <section className="op-section">
-      <h2>{SPONSOR_STRINGS.supportHeading}</h2>
-      <p className="support-copy">{SPONSOR_STRINGS.supportCopy}</p>
+      <h2>{text('sponsor.heading')}</h2>
+      <p className="support-copy">{text('sponsor.copy')}</p>
       <SponsoredSlot placement="support" />
     </section>
   );

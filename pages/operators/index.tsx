@@ -45,11 +45,13 @@ import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { operatorHref } from '@/lib/operators/operatorHref';
 import { useSiteLocale, useSiteText, type SiteText } from '@/lib/i18n/useSiteText';
 import { OPERATOR_TEXT } from '@/components/operators/strings';
+import { useLimitedNoteText } from '@/components/operators/useLimitedNoteText';
 import {
   compareRosterValue, effectiveRosterStat, nextRosterBirthday, rosterBirthdayLabel, rosterCommunityValue, rosterMetadata,
   rosterStatBonuses, rosterStatValue, ROSTER_COMMUNITY_SORTS, ROSTER_GENDERS, ROSTER_PROFILE_SORTS, ROSTER_SORT_OPTIONS, ROSTER_STAT_SORTS, type BirthdayWords, type RosterOperator, type RosterSort,
 } from '@/lib/operators/rosterSort';
 import type { CommunityRosterRankings } from '@/lib/community/rankings';
+import { useClassWord } from '@/components/operators/classStrings';
 
 interface Props {
   operators: RosterOperator[];
@@ -187,6 +189,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   // filters and links keep the English name.
   const official = useOfficialRecordNames();
   const text = useSiteText(OPERATOR_TEXT);
+  const classWord = useClassWord();
+  const limitedNoteText = useLimitedNoteText();
   const locale = useSiteLocale();
   const birthdayWords: BirthdayWords = {
     unknown: () => text('roster.birthdayUnknown'),
@@ -416,7 +420,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   const hold = useSwitchHold('operators');
   const activeFilters: ActiveFilter[] = [
     ...rarityValues.map(value => ({ key: `rarity:${value}`, label: `${value}★`, remove: () => setRarityFilter(toggleFilter(rarityFilter, value)) })),
-    ...classValues.map(value => ({ key: `class:${value}`, label: value, remove: () => setClassFilter(toggleFilter(classFilter, value)) })),
+    ...classValues.map(value => ({ key: `class:${value}`, label: classWord(value), remove: () => setClassFilter(toggleFilter(classFilter, value)) })),
     ...branchValues.map(value => ({ key: `branch:${value}`, label: value, remove: () => setBranchFilter(toggleFilter(branchFilter, value)) })),
     ...factionValues.map(value => ({ key: `faction:${value}`, label: official.factionName(value), remove: () => setFactionFilter(toggleFilter(factionFilter, value)) })),
     ...(genderFilter !== 'all' ? [{ key: 'gender', label: genderFilter, remove: () => setGender('all') }] : []),
@@ -564,11 +568,11 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                     type="button"
                     key={c}
                     className="filter-chip roster-icon-chip"
-                    aria-label={c}
+                    aria-label={classWord(c)}
                     aria-pressed={classValues.includes(c)}
                     onClick={() => setClassFilter(toggleFilter(classFilter, c))}
                   >
-                    {iconPath && <OperatorGameIcon src={iconPath} label={c} size={24} />}
+                    {iconPath && <OperatorGameIcon src={iconPath} label={classWord(c)} size={24} />}
                   </button>
                 );
               })}
@@ -684,9 +688,9 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                   <div className={`avatar${op.rarity ? ` tier-${rarityLevel(op.rarity)}` : ''}`}>
                     <Image src={getOperatorIconPath(op)} alt="" fill sizes="(max-width: 520px) 45vw, 180px" />
                     {op.class && getClassIconPath(op.class) && (
-                      <span className="roster-class-mark" lang="en">
-                        <OperatorGameIcon src={getClassIconPath(op.class)!} label={op.class} size={22} />
-                        <span aria-hidden="true">{op.class}</span>
+                      <span className="roster-class-mark">
+                        <OperatorGameIcon src={getClassIconPath(op.class)!} label={classWord(op.class)} size={22} />
+                        <span aria-hidden="true">{classWord(op.class)}</span>
                       </span>
                     )}
                   </div>
@@ -733,7 +737,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                         {(() => {
                           // Under a Limited or Welfare pick, where the operator comes from and
                           // when a Limited one may return; no other method has a line.
-                          const note = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock)
+                          const limited = obtain === 'limited' ? limitedOperatorNote(op, limitedBannerInfo[op.name], celebrationBannerDates, clock) : null;
+                          const note = limited ? limitedNoteText(limited)
                             : obtain === 'welfare' ? op.obtain?.welfare?.note ?? null : null;
                           return note ? <p className="hint roster-obtain-note">{note.replace(/ \u2014 /g, '\u00a0\u2014 ')}</p> : null;
                         })()}

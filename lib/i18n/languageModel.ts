@@ -1,6 +1,7 @@
 import { completeNavigation, type NavigationLayout } from '@/lib/nav/navigationSettings';
 import { navGroupKey, navItemKey } from '@/lib/nav/strings';
 import type { SiteMessage } from './catalogues';
+import type { GameTerms } from './gameTermCheck';
 import { LANGUAGE_CODE } from './languages';
 import { SOURCE_LANGUAGE, sourceHash, textKey, translationProblem } from './siteText';
 
@@ -162,7 +163,10 @@ export interface LanguageRow {
 /** `aiFill`: how many messages "Fill from the AI translation" would add or replace now. The
  *  shipped AI packs may lag the English, so a language can lack text no pack has yet: Admin
  *  offers the action only while it would do something. */
-export interface LanguageDetail { language: LanguageSummary; rows: LanguageRow[]; aiFill: number }
+/** One language in the editor. `glossary` is the game's words for its terms in this language
+ *  (languageGlossary), which the editor checks each translation against as a note; null where
+ *  the language has none or the data holds no glossary yet. */
+export interface LanguageDetail { language: LanguageSummary; rows: LanguageRow[]; aiFill: number; glossary: GameTerms | null }
 
 /** What a fill from a shipped AI pack would write: none where no pack is shipped. */
 export const aiFillCount = (messages: readonly SiteMessage[], stored: readonly StoredTranslation[], entries: Readonly<Record<string, unknown>> | null): number =>

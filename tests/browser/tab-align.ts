@@ -57,6 +57,7 @@ export function tabAlign({ tolerance }: TabAlignOptions): TabAlignOffence[] {
     ['.cal-head-shows', 'the calendar sync action and independent visibility toggles stay together on the right, including mobile (maintainer, 2026-11-12)'],
     ['.music-player-bottombar-controls', 'the music player\'s transport, centred under the full-width seek bar like every player'],
     ['[class*="OperatorAttackRange_elites"]', 'the attack-range figure\'s own switch, centred under the grid it changes'],
+    ['.stage-embedded .stage-map-tools', 'a CCB/HCM stage map\'s tools sit at the right of the map they work, beside its fullscreen control (stages.css .stage-embedded .stage-section-head); the embedded map has no MAP heading for them to follow (/game-modes/hcm once a batch has a stage, 2026-12-11)'],
   ];
   const de = document.documentElement;
   const cw = Math.min(de.clientWidth, document.body.getBoundingClientRect().width);

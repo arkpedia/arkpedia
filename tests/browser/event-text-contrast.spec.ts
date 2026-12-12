@@ -13,10 +13,14 @@ async function readableText(page: Page, selectors: string) {
       const range = document.createRange(); range.selectNodeContents(node);
       for (const rect of range.getClientRects()) {
         if (rect.height < 3 || rect.top < 0 || rect.bottom > innerHeight) continue;
-        for (const fraction of [.1, .5, .9]) result.push({
-          text: node.textContent.trim(), color: getComputedStyle(parent).color,
-          x: rect.left + rect.width * fraction, y: rect.top + rect.height / 2,
-        });
+        for (const fraction of [.1, .5, .9]) {
+          // Off the screen sideways too: the jump bar scrolls on a phone, and a tab past its
+          // edge (PVs, once an event has videos) has no pixel in the capture under it. The
+          // canvas reads transparent black there, which dark ink fails against.
+          const x = rect.left + rect.width * fraction;
+          if (x < 0 || x >= innerWidth) continue;
+          result.push({ text: node.textContent.trim(), color: getComputedStyle(parent).color, x, y: rect.top + rect.height / 2 });
+        }
       }
     }
     return result;

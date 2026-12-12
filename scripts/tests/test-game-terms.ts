@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readGameTerms, termPattern, termProblems, termsUsed, undecidedTerms, type GameTerms } from '../../lib/i18n/gameTerms';
+import { languageGlossary, readGameTerms, termPattern, termProblems, termsUsed, undecidedTerms, type GameTerms } from '../../lib/i18n/gameTerms';
+import { draftTermNotes } from '../i18n/draftChecks';
 
 /* Rows as arkpedia-data's game-terms stage writes them (importer/scripts/sync/sync-game-terms.mjs,
    checked against the clients 2026-12-08). */
@@ -63,4 +64,21 @@ test('no glossary file is null, and a file of another shape throws', () => {
     fs.writeFileSync(path.join(root, 'data/game-terms.json'), JSON.stringify({ version: 1, terms: { x: { kind: 'stat' } } }));
     assert.throws(() => readGameTerms(root), /x has no English or kind/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('the editor is sent one language\'s site terms, and checks a translation against them as the full glossary would', () => {
+  const ko = languageGlossary(GLOSSARY, 'ko');
+  assert.ok(Object.values(ko.terms).every(term => !term.ja && !term['zh-CN']), 'only the language\'s own words');
+  assert.ok(!Object.keys(ko.terms).includes('ba.slow'), 'status terms are not site text');
+  for (const [english, korean] of [['Deals Arts damage to Operators', '아츠 대미지를 준다'], ['Unlocks at Elite 2', '정예화 2에 해금']]) {
+    assert.deepEqual(termProblems(english, korean, 'ko', ko, 'site', {}), termProblems(english, korean, 'ko', GLOSSARY, 'site', {}));
+  }
+  assert.deepEqual(Object.keys(languageGlossary(GLOSSARY, 'fr').terms), [], 'no client and nobody decided: nothing to check');
+});
+
+test('a drafted translation gets a note for each game term it names another way, and none outside the client languages', () => {
+  assert.deepEqual(draftTermNotes('ko', 'Deals Arts damage', '아츠 대미지를 준다', GLOSSARY), ['"Arts damage" is "마법 대미지" in the game.']);
+  assert.deepEqual(draftTermNotes('ko', 'Deals Arts damage', '마법 대미지를 준다', GLOSSARY), []);
+  assert.deepEqual(draftTermNotes('fr', 'Deals Arts damage', 'Inflige des dégâts', GLOSSARY), []);
+  assert.deepEqual(draftTermNotes('ko', 'Deals Arts damage', '아츠 대미지를 준다', null), [], 'no glossary in the data yet');
 });

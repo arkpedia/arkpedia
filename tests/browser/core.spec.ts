@@ -226,17 +226,21 @@ test('a voice-set switch partway down the list keeps the line on screen in place
   }
 });
 
-/* Civilight Eterna's own voice has 81 rows (43 of them additional lines), Condolence 38. At the
+/* Civilight Eterna's own voice set is about twice as long as Condolence's (81 rows and 38 in the
+   October data; the counts are the data's, so they are read off the page). At the
    top of the list nothing is held: the page simply gets shorter below the reader. Among the
    rows Condolence does not have, the new list starts under the player, not 4000px of nothing. */
 test('a much shorter voice set leaves no empty space under the reader', async ({ page }) => {
   await page.goto('/operators/Civilight%20Eterna#voiceLines');
   const voice = page.locator('#operator-voiceLines');
   await expect(voice.getByRole('searchbox', { name: 'Search voice lines' })).toBeVisible();
-  await expect(voice.locator('ol > li')).toHaveCount(81);
+  await expect(voice.locator('ol > li').first()).toBeVisible();
+  const own = await voice.locator('ol > li').count();
   await scrollVoiceList(page, 0);
   const top = await pickVoice(page, 'Condolence', 'EN');
-  await expect(voice.locator('ol > li')).toHaveCount(38);
+  await expect.poll(() => voice.locator('ol > li').count()).toBeLessThan(own);
+  const condolence = await voice.locator('ol > li').count();
+  expect(condolence, 'not vacuous: a much shorter set').toBeLessThanOrEqual(own * 0.6);
   await page.waitForTimeout(300);
   const switched = await voicePlace(page);
   expect(switched.reserve, 'nothing reserved at the top of the list').toBeLessThanOrEqual(1);
@@ -244,11 +248,11 @@ test('a much shorter voice set leaves no empty space under the reader', async ({
   expect(Math.abs(switched.row!.top - top.row!.top)).toBeLessThanOrEqual(2);
 
   await pickVoice(page, 'Current recordings', 'EN');
-  await expect(voice.locator('ol > li')).toHaveCount(81);
+  await expect(voice.locator('ol > li')).toHaveCount(own);
   await scrollVoiceList(page, 0.7);
   const deep = await pickVoice(page, 'Condolence', 'EN');
   expect(deep.row!.id, 'not vacuous: a row Condolence does not have').toMatch(/^EX_/);
-  await expect(voice.locator('ol > li')).toHaveCount(38);
+  await expect(voice.locator('ol > li')).toHaveCount(condolence);
   await page.waitForTimeout(300);
   const start = await voicePlace(page);
   expect(start.reserve, 'no empty space under the shorter list').toBeLessThanOrEqual(1);

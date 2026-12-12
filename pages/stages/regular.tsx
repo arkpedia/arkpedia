@@ -14,7 +14,7 @@ import PageHeader from '@/components/ui/PageHeader';
 import { getRegularTasks, RegularTasks } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { STAGES_TEXT } from '@/components/stages/strings';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 
 /**
@@ -37,12 +37,14 @@ interface Props extends RegularTasks {
   now: number;
 }
 
-const day = (unix: number, server: GameServer) =>
-  serverCalendarTime(new Date(unix * 1000), server).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+/** In the site language's locale (useSiteLocale), never the device's: see /stages's ended(). */
+const day = (unix: number, server: GameServer, locale: string) =>
+  serverCalendarTime(new Date(unix * 1000), server).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const weeksLeft = (end: number, from: number) => Math.max(0, Math.round((end - from) / (7 * 86400)));
 
 export default function RegularTasksPage({ rotations: globalRotations, zones, seasons: globalSeasons, towers, now }: Props) {
   const t = useSiteText(STAGES_TEXT);
+  const locale = useSiteLocale();
   const contentName = useOfficialContentNames();
   const { server, schedule } = useRegionalTime();
   const rotations = useMemo(() => server === 'en' ? globalRotations : schedule?.annihilation ?? [], [server, globalRotations, schedule]);
@@ -105,8 +107,8 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                 <span className="regular-now-meta">
                   {running && <span className="regular-now-dot" aria-hidden="true" />}
                   {running
-                    ? t('regular.until', { date: day(live.end, server), weeks: t('count.week', { count: weeksLeft(live.end, clock) }) })
-                    : t('regular.ranUntil', { date: day(live.end, server) })}
+                    ? t('regular.until', { date: day(live.end, server, locale), weeks: t('count.week', { count: weeksLeft(live.end, clock) }) })
+                    : t('regular.ranUntil', { date: day(live.end, server, locale) })}
                 </span>
                 <span className="regular-now-go btn btn-sm ghost">{t('regular.openMap')}</span>
               </span>
@@ -127,8 +129,8 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                   {seasonRunning && <span className="regular-now-dot" aria-hidden="true" />}
                   {t('regular.seasonNumber', { number: season.number })}
                   {seasonRunning
-                    ? t('regular.until', { date: day(season.end, server), weeks: t('count.week', { count: weeksLeft(season.end, clock) }) })
-                    : t('regular.ranUntil', { date: day(season.end, server) })}
+                    ? t('regular.until', { date: day(season.end, server, locale), weeks: t('count.week', { count: weeksLeft(season.end, clock) }) })
+                    : t('regular.ranUntil', { date: day(season.end, server, locale) })}
                 </span>
               </span>
               {/* The season's own two towers, as cards rather than a line of text: they

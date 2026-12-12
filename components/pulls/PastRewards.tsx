@@ -11,8 +11,9 @@ import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import type { BacklogSources } from '@/lib/pulls/pulls';
 import { formatDayMonthYear, formatNumber } from '@/lib/pulls/format';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from './strings';
+import { OfficialStoryTitlesProvider, useOfficialStoryTitles } from '@/lib/story/useOfficialStoryTitles';
 
 type Show = 'all' | 'unclaimed' | 'claimed';
 const SHOW = ['all', 'unclaimed', 'claimed'] as const;
@@ -30,7 +31,12 @@ interface Item { id: string; name: string; amount: number; stages?: string[]; st
  * Reward Tracker's toggles left out (excludeStageKinds), already gone from `backlog`: an item
  * they leave nothing of is no longer still to claim, so Unclaimed does not list it.
  */
-export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilationDone, onKeys, onEvents, onAnnihilation, imported, cleared, operatorBuilds, layout }: {
+/** Chapter titles come from the game's own story titles in the reader's language. */
+export function PastRewards(props: Parameters<typeof PastRewardsList>[0]) {
+  return <OfficialStoryTitlesProvider><PastRewardsList {...props} /></OfficialStoryTitlesProvider>;
+}
+
+function PastRewardsList({ backlog, dropped, doneKeys, doneEvents, annihilationDone, onKeys, onEvents, onAnnihilation, imported, cleared, operatorBuilds, layout }: {
   backlog: BacklogSources;
   dropped: Readonly<Record<string, number>>;
   doneKeys: Set<string>; doneEvents: Set<string>; annihilationDone: boolean;
@@ -44,6 +50,13 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
 }) {
   const officialNames = useOfficialRecordNames();
   const text = useSiteText(PULLS_TEXT);
+  const storyTitles = useOfficialStoryTitles();
+  const chapterName = (c: BacklogSources['chapters'][number]) => {
+    const episode = /^Episode (\d+)$/.exec(c.label);
+    const label = episode ? text('past.chapter.episode', { number: Number(episode[1]) }) : c.label === 'Prologue' ? text('past.chapter.prologue') : c.label;
+    return `${label} · ${storyTitles.group(c.id) ?? c.name}`;
+  };
+  const locale = useSiteLocale();
   const [open, setOpen] = useState('story');
   const [category, setCategory] = useState('story');
   const [limits, setLimits] = useState<Record<string, number>>({});
@@ -55,7 +68,7 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
   const [detail, setDetail] = useState<string | null>(null);
   /* `unit`: what the group pays, the resource its amounts are counted in. */
   const groups: { id: string; name: string; unit: 'op' | 'orundum'; items: Item[] }[] = [
-    { id: 'story', name: text('past.group.story'), unit: 'op', items: backlog.chapters.map((c) => ({ id: c.id, name: `${c.label} · ${c.name}`, amount: c.op, stages: c.stages, stageCodes: c.stageCodes })) },
+    { id: 'story', name: text('past.group.story'), unit: 'op', items: backlog.chapters.map((c) => ({ id: c.id, name: chapterName(c), amount: c.op, stages: c.stages, stageCodes: c.stageCodes })) },
     // By release date, oldest first, as the chapters and the Annihilation maps are listed.
     { id: 'events', name: text('past.group.events'), unit: 'op', items: [...backlog.playable].sort((a, b) => (a.start || '9999').localeCompare(b.start || '9999'))
       .map((e) => ({ id: e.id, name: e.name, amount: e.op, stages: e.stages, stageCodes: e.stageCodes })) },
@@ -150,7 +163,7 @@ export function PastRewards({ backlog, dropped, doneKeys, doneEvents, annihilati
   return <div ref={rootRef} className={layout === 'page' ? 'pulls-past-page' : 'pulls-past-body'}>
     <div className="pulls-past-tools">
     <SegmentedControl label={text('past.show')} value={show} options={SHOW.map(value => ({ value, label: text(`show.${value}`) }))} onChange={setPicked} />
-    <InfoPopover label={text('past.about')}><p>{imported ? text('past.aboutImported', { date: formatDayMonthYear(imported.at.slice(0, 10)) }) : text('past.aboutManual')}</p><DataLink /></InfoPopover>
+    <InfoPopover label={text('past.about')}><p>{imported ? text('past.aboutImported', { date: formatDayMonthYear(imported.at.slice(0, 10), locale) }) : text('past.aboutManual')}</p><DataLink /></InfoPopover>
     </div>
     {layout === 'page' && <Tabs label={text('past.category')} id="first-clear-category" value={category} onChange={setCategory} options={groups.map(group => ({ value: group.id, label: group.name }))} />}
     {groups.filter(group => layout !== 'page' || group.id === category).map((group) => layout === 'page'

@@ -1,20 +1,32 @@
 import { expect, test } from '@playwright/test';
 
 test('the randomized Azure Dream shop is omitted from Tier 3 farming recommendations', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-11-19T15:00:00Z'));
+  // Each instant comes from the page's own event windows (pageProps.windows, from
+  // event_materials.json): estimated dates move when they are confirmed, and which stage is
+  // best for a material moves with the drop data, so neither is written here.
+  await page.goto('/farming');
+  const windows = JSON.parse((await page.locator('#__NEXT_DATA__').textContent())!).props.pageProps.windows as { eventStore: { start: number; end: number; event?: string }[]; materials: Record<string, { start: number; end: number; event?: string }[]> };
+  const DAY = 86_400_000;
+  const during = (name: RegExp, into: (w: { start: number; end: number }) => number) => {
+    const window = [...windows.eventStore, ...Object.values(windows.materials).flat()].find(w => w.event && name.test(w.event));
+    expect(window, `a window for ${name} in the pinned data`).toBeTruthy();
+    return { at: new Date(into(window!)), event: window!.event! };
+  };
+  // Its third day: early, so no later store is close enough to count down to yet.
+  const azure = during(/Thunder in the Azure Dream/, w => w.start + 3 * DAY);
+  await page.clock.setFixedTime(azure.at);
   await page.goto('/farming');
 
   const tier3 = page.locator('#farming-tier-3');
   const eventStore = tier3.getByRole('button', { name: 'Event Store — show source' });
-  for (const [material, stage] of [['Loxic Kohl', '6-11'], ['Manganese Ore', '10-16'], ['Grindstone', '9-16'], ['RMA70-12', '9-19']]) {
-    const tile = tier3.getByTitle(material, { exact: true });
-    await expect(tile.getByText('Event Store', { exact: true })).toHaveCount(0);
-    await expect(tile.getByRole('button', { name: `${stage} — show source` })).toBeVisible();
-  }
+  // The randomized shop recommends nothing: Tier 3 points at stages only.
+  await expect(tier3.getByRole('button', { name: /^[A-Z0-9]+(?:-[A-Z0-9]+)+ — show source$/ }).first()).toBeVisible();
+  await expect(eventStore).toHaveCount(0);
 
-  await page.clock.setFixedTime(new Date('2026-12-01T15:00:00Z'));
+  const flurry = during(/A Flurry to the Flame Rerun/, w => (w.start + w.end) / 2);
+  await page.clock.setFixedTime(flurry.at);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(eventStore).toHaveCount(4);
+  await expect(eventStore.first()).toBeVisible();
   await eventStore.first().click();
   await expect(page.getByRole('dialog')).toContainText('A Flurry to the Flame Rerun');
 });

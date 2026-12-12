@@ -6,8 +6,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { build } from 'esbuild';
 import { SHIPPED_TABLES, readShippedTable } from '../../lib/content/shippedTable';
-import { GUIDE_DRAFTS, SHIPPED, STARTER_PACKS, shipTables } from '../build/ship-tables.mjs';
-import { starterPack } from '../../lib/i18n/starterPacks';
+import { GUIDE_DRAFTS, RECORD_DRAFTS, SHIPPED, STARTER_PACKS, shipTables } from '../build/ship-tables.mjs';
+import { recordDrafts, starterPack } from '../../lib/i18n/starterPacks';
 import { guideDrafts, guideSources } from '../../lib/i18n/guideDraftPacks';
 
 /* The Worker reads these tables from its static files rather than compiling them into handler.mjs
@@ -38,8 +38,8 @@ test('a shipped table is read from data/ where it is on disk, and from the stati
 test('the build copies exactly the tables the reader names into public/_tables, which git ignores', () => {
   assert.deepEqual([...SHIPPED].sort(), [...SHIPPED_TABLES].sort());
   const root = tempRoot({...Object.fromEntries(SHIPPED.map(file=>[`data/${file}`,file==='regional-schedules.json'?'{"version":1,"servers":{}}':'[]'])),
-    [`${GUIDE_DRAFTS}/ja.json`]:'{"char_002_amiya":{}}', [`${GUIDE_DRAFTS}/sources.json`]:'{}', [`${GUIDE_DRAFTS}/README.md`]:'not json', [`${STARTER_PACKS}/ja.json`]:'{"chrome:skip":"スキップ"}'});
-  assert.deepEqual(shipTables(root), [...SHIPPED.map(file=>`public/_tables/${file}`), 'public/_guide-drafts/ja.json', 'public/_guide-drafts/sources.json', 'public/_starter-packs/ja.json']);
+    [`${GUIDE_DRAFTS}/ja.json`]:'{"char_002_amiya":{}}', [`${GUIDE_DRAFTS}/sources.json`]:'{}', [`${GUIDE_DRAFTS}/README.md`]:'not json', [`${STARTER_PACKS}/ja.json`]:'{"chrome:skip":"スキップ"}', [`${RECORD_DRAFTS}/ja.json`]:'{}'});
+  assert.deepEqual(shipTables(root), [...SHIPPED.map(file=>`public/_tables/${file}`), 'public/_guide-drafts/ja.json', 'public/_guide-drafts/sources.json', 'public/_starter-packs/ja.json', 'public/_record-drafts/ja.json']);
   assert.equal(fs.readFileSync(path.join(root, 'public/_starter-packs/ja.json'), 'utf8'), '{"chrome:skip":"スキップ"}');
   assert.equal(fs.readFileSync(path.join(root, 'public/_guide-drafts/ja.json'), 'utf8'), '{"char_002_amiya":{}}');
   assert.equal(fs.readFileSync(path.join(root, 'public/_tables/regional-schedules.json'), 'utf8'), '{"version":1,"servers":{}}');
@@ -48,6 +48,13 @@ test('the build copies exactly the tables the reader names into public/_tables, 
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_tables/'));
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_guide-drafts/'));
   assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_starter-packs/'));
+  assert.ok(fs.readFileSync('.gitignore', 'utf8').split('\n').includes('/public/_record-drafts/'));
+  // A pin from before the glossary's stage has no game-terms.json: everything else still ships.
+  const folders = { [`${GUIDE_DRAFTS}/sources.json`]: '{}', [`${STARTER_PACKS}/ja.json`]: '{}', [`${RECORD_DRAFTS}/ja.json`]: '{}' };
+  const older = tempRoot({ ...folders, ...Object.fromEntries(SHIPPED.filter(file => file !== 'game-terms.json').map(file => [`data/${file}`, '[]'])) });
+  assert.deepEqual(shipTables(older).filter(file => file.startsWith('public/_tables/')), SHIPPED.filter(file => file !== 'game-terms.json').map(file => `public/_tables/${file}`));
+  const required = tempRoot({ ...folders, ...Object.fromEntries(SHIPPED.filter(file => file !== 'event-rewards.json').map(file => [`data/${file}`, '[]'])) });
+  assert.throws(() => shipTables(required), /ENOENT/, 'any other table is still required');
 });
 
 test("the site text's AI translations are read from disk where they are, from the static files on the Worker, and never compiled in", async () => {
@@ -59,8 +66,12 @@ test("the site text's AI translations are read from disk where they are, from th
   assert.deepEqual(asked, ['/_starter-packs/ko.json']);
   assert.equal(await starterPack('xx', { root: tempRoot({}), assets }), null, 'a language with no pack asks nothing');
   await assert.rejects(starterPack('fr', { root: tempRoot({}), assets: { fetch: async () => new Response('', { status: 404 }) } }), /HTTP 404/);
+  assert.deepEqual(await recordDrafts('ja', { root: tempRoot({ [`${RECORD_DRAFTS}/ja.json`]: '{"from":"disk"}' }), assets }), { from: 'disk' });
+  assert.deepEqual(await recordDrafts('ko', { root: tempRoot({}), assets }), { from: 'assets' });
+  assert.deepEqual(asked, ['/_starter-packs/ko.json', '/_record-drafts/ko.json']);
+  assert.equal(await recordDrafts('xx', { root: tempRoot({}), assets }), null);
   // A page's own modules are compiled for the server too (pages router), so no code may import them.
-  const importers = spawnSync('git', ['grep', '-lE', String.raw`(import\(|from ).*(i18n/)?starter/`, '--', 'components', 'lib', 'pages'], { encoding: 'utf8' }).stdout.trim();
+  const importers = spawnSync('git', ['grep', '-lE', String.raw`(import\(|from ).*(i18n/)?(starter|record-drafts)/`, '--', 'components', 'lib', 'pages'], { encoding: 'utf8' }).stdout.trim();
   assert.equal(importers, '', `read the packs through starterPacks.ts or /_starter-packs/, never import them: ${importers}`);
 });
 
@@ -110,7 +121,7 @@ test('event rewards remain intact through build copying and the Worker ASSETS fa
     events: { collab: { packs: [{ source: 'CN', offers: [{ name: 'Preview pack', contents: [{ name: 'Orundum', count: 600 }] }] }] } },
   };
   const bytes = JSON.stringify(rewards);
-  const root = tempRoot({...Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-rewards.json' ? bytes : '[]'])), [`${GUIDE_DRAFTS}/sources.json`]: '{}', [`${STARTER_PACKS}/ja.json`]: '{}'});
+  const root = tempRoot({...Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-rewards.json' ? bytes : '[]'])), [`${GUIDE_DRAFTS}/sources.json`]: '{}', [`${STARTER_PACKS}/ja.json`]: '{}', [`${RECORD_DRAFTS}/ja.json`]: '{}'});
   shipTables(root);
   const copied = fs.readFileSync(path.join(root, 'public/_tables/event-rewards.json'), 'utf8');
   assert.equal(copied, bytes);
@@ -128,7 +139,7 @@ test('event rewards remain intact through build copying and the Worker ASSETS fa
 test('event store fallbacks read the same shipped records instead of bundling the catalogue', async () => {
   const stores = { events: { collab: { region: 'CN', stores: [] } } };
   const bytes = JSON.stringify(stores);
-  const root = tempRoot({...Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-stores.json' ? bytes : '[]'])), [`${GUIDE_DRAFTS}/sources.json`]: '{}', [`${STARTER_PACKS}/ja.json`]: '{}'});
+  const root = tempRoot({...Object.fromEntries(SHIPPED.map(file => [`data/${file}`, file === 'event-stores.json' ? bytes : '[]'])), [`${GUIDE_DRAFTS}/sources.json`]: '{}', [`${STARTER_PACKS}/ja.json`]: '{}', [`${RECORD_DRAFTS}/ja.json`]: '{}'});
   shipTables(root);
   assert.equal(fs.readFileSync(path.join(root, 'public/_tables/event-stores.json'), 'utf8'), bytes);
   fs.rmSync(path.join(root, 'data'), { recursive: true });

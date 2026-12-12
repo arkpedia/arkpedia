@@ -1,5 +1,15 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
+
+/* The media maps the site was built with (scripts/build/load-media-delivery.mjs), as
+   next.config.js hands them to the build: a spec that works out an asset's address itself
+   (contentUrl, in chibi.spec.ts) then reaches the file the page asks for. Without them it
+   named the pinned revision as it stands, which a native revision may not hold. The config
+   runs in every worker, so each one has them before a spec imports lib/assets/assetUrl.ts. */
+if (!process.env.ARKPEDIA_BUNDLED_MEDIA_DELIVERY && fs.existsSync('.cache/native-media-delivery.json')) {
+  process.env.ARKPEDIA_BUNDLED_MEDIA_DELIVERY = fs.readFileSync('.cache/native-media-delivery.json', 'utf8');
+}
 
 /* r11: the checks that need every census page at both widths, which run in two projects. */
 const AFTER_CENSUS = /layout-census-after\.spec\.ts$/;

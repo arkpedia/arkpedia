@@ -9,13 +9,20 @@ test('Story list reports progress and continuation survives reload', async ({ pa
   await page.addInitScript(() => localStorage.setItem('arkpedia.story-progress.v1', JSON.stringify({ main_0: [0, 1, 2, 3, 4, 5, 6] })));
   await page.goto('/story?chapter=main_0');
   const dialog = page.locator('.story-chapter-dialog');
-  await expect(dialog.getByRole('link', { name: /Continue reading/ })).toHaveAttribute('href', /&7$/);
-  await expect(dialog.getByRole('status')).toContainText('50% read');
+  // The reader's part numbers and the chapter's length are the story map's, which moves with
+  // the data: read both from the page. Seven parts read, so Continue opens the eighth.
+  const parts = dialog.locator('.story-chapter-part');
+  await expect(parts.nth(7)).toBeVisible();
+  const total = await parts.count();
+  const eighth = await parts.nth(7).locator('a').getAttribute('href');
+  const percent = `${Math.round(7 / total * 100)}% read`;
+  await expect(dialog.getByRole('link', { name: /Continue reading/ })).toHaveAttribute('href', eighth!);
+  await expect(dialog.getByRole('status')).toContainText(percent);
   await page.screenshot({ path: `${captures}/story-${info.project.name}.png` });
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: /^Full List/ }).click();
   const chapter = page.locator('.story-list-card[href="/story?chapter=main_0"]');
-  await expect(chapter).toContainText('50% read');
+  await expect(chapter).toContainText(percent);
   await expect(page.locator('.story-list-card[href="/story?chapter=main_1"]')).toContainText('Unread');
   await chapter.click();
   // The card is a client-side link: reloading before it lands reloads the list without the
@@ -23,7 +30,7 @@ test('Story list reports progress and continuation survives reload', async ({ pa
   await expect(page).toHaveURL(/[?&]chapter=main_0(&|$)/);
   await expect(dialog).toBeVisible();
   await page.reload();
-  await expect(dialog.getByRole('link', { name: /Continue reading/ })).toHaveAttribute('href', /&7$/);
+  await expect(dialog.getByRole('link', { name: /Continue reading/ })).toHaveAttribute('href', eighth!);
 });
 
 test('Planner includes each operator before its portrait and mutes excluded rows without moving them', async ({ page }, info) => {

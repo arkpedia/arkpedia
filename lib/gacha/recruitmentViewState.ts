@@ -32,7 +32,9 @@ export function readRecruitmentView(hash: string, allowedTags: readonly string[]
 
 export function recruitmentViewHash(state: RecruitmentViewState): string {
   const params = new URLSearchParams();
-  if (state.language && state.language !== 'en') params.set('lang', state.language);
+  // A tag language the reader picked, English included: with none, tags follow the site's
+  // language (RecruitmentTool), so an English pick on a Japanese site has to be written down.
+  if (state.language) params.set('lang', state.language);
   if (state.textSize && state.textSize !== 14) params.set('size', String(state.textSize));
   state.selectedTags.forEach((tag) => params.append('tag', tag));
   if (state.showAllPossibilities) params.set('all', '1');

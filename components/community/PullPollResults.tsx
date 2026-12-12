@@ -9,7 +9,7 @@ import PullPollOperatorResults from './PullPollOperatorResults';
 import styles from './PullPoll.module.css';
 import {pollPercent as percent,resultChoices,type PollResultChoice} from '@/lib/polls/pull-poll-share';
 import PullPollShareImage from './PullPollShareImage';
-import {useSiteText} from '@/lib/i18n/useSiteText';
+import {useSiteLocale, useSiteText} from '@/lib/i18n/useSiteText';
 import {withNodes} from '@/lib/i18n/messageNodes';
 import {useOfficialRecordNames} from '@/lib/i18n/useOfficialRecordNames';
 import {POLLS_TEXT} from './strings';
@@ -31,6 +31,7 @@ export default function PullPollResults({banners,portraits,ballot,detailed=false
   const [exportOpen,setExportOpen]=useState(false);
   const endfield = edition === ENDFIELD_POLL;
   const text=useSiteText(POLLS_TEXT),bannerTitle=useBannerTitle(),officialNames=useOfficialRecordNames();
+  const locale = useSiteLocale();
   const operatorName=(name:string)=>officialNames.operatorName(name);
   const ids=new Set(banners.map(b=>b.id));
   const operatorRows=useMemo(()=>result?.operators.filter(row=>banners.some(b=>b.id===row.banner&&b.operators.includes(row.name)))??[],[result,banners]);
@@ -56,7 +57,7 @@ export default function PullPollResults({banners,portraits,ballot,detailed=false
       const row=result?.banners.find(r=>r.id===banner.id),mine=ownedBanners.includes(banner.id)?'owned':stampKey(ballot[banner.id],banner,portraits,owned);
       return <article key={banner.id} className={detailed?`${styles.resultBanner} poll-banner-surface`:`${styles.simpleBanner} panel`} aria-label={text('results.bannerLabel',{banner:bannerTitle(banner)})}>
         <BannerArt banner={banner} portraits={portraits} stamp={row?.answers?(verdict=>({value:verdict.value,label:text(`stamp.result.${verdict.value}`,{percent:verdict.percent})}))(resultVerdict(row)):undefined}/>
-        <div className={styles.resultBody}><div className={styles.resultHeading}>{!banner.artwork && <h3 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h3>}<span className="hint">{detailed && !banner.artwork?`${formatDayMonthYear(banner.start)} – ${formatDayMonthYear(banner.end)}`:row?.answers?text('results.answers',{count:row.answers.toLocaleString('en-US')}):text('results.noAnswers')}</span>{detailed&&mine&&<span className="poll-your-choice" data-stamp={mine}>{text('results.you',{choice:text(`mine.${mine}`)})}</span>}</div>
+        <div className={styles.resultBody}><div className={styles.resultHeading}>{!banner.artwork && <h3 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h3>}<span className="hint">{detailed && !banner.artwork?`${formatDayMonthYear(banner.start, locale)} – ${formatDayMonthYear(banner.end, locale)}`:row?.answers?text('results.answers',{count:row.answers.toLocaleString('en-US')}):text('results.noAnswers')}</span>{detailed&&mine&&<span className="poll-your-choice" data-stamp={mine}>{text('results.you',{choice:text(`mine.${mine}`)})}</span>}</div>
           {detailed&&(row?.answers?<><div className={styles.resultLegend}>{resultChoices(row).map(({choice,count})=><span key={choice}><i data-choice={choice}/>{text(`choice.${choice}`)}<b>{percent(count,row.answers)}%</b></span>)}<span className="hint">{text('results.answers',{count:row.answers.toLocaleString('en-US')})}</span></div><ResultSplit row={row}/></>:<span className="hint">{text('results.noBannerAnswers')}</span>)}
           {detailed&&banner.operators.length>0&&<div className={styles.resultOperators}>{banner.operators.map(name=>{const op=operatorRows.find(r=>r.banner===banner.id&&r.name===name);return <button key={name} className={`btn-bare ${styles.resultOperator}`} onClick={()=>setSelected(op??{banner:banner.id,name,answers:0,want:0,maybe:0,no:0,totalPotential:0,maxPotential:0,potentials:[0,0,0,0,0,0]})} aria-haspopup="dialog" aria-label={text('results.viewOperator',{name:operatorName(name),banner:bannerTitle(banner)})}><OperatorTile name={name} portraits={portraits} small/><div><strong>{operatorName(name)}</strong><ResultSplit label={operatorName(name)} row={{id:name,answers:op?.answers??0,pull:op?.want??0,maybe:op?.maybe??0,skip:op?.no??0,owned:op?.owned??0}}/></div><span className={styles.operatorPercent}>{op?<>{withNodes(params=>text('results.want',params),{percent:<b>{percent(op.want,op.answers)}%</b>})}<br/>{op.want?text('results.average',{potential:(op.totalPotential/op.want).toFixed(1)}):text('results.noCopies')}</>:text('results.noOperatorAnswers')}</span></button>;})}</div>}
         </div>

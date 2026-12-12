@@ -3,8 +3,16 @@ import inlineText from '@/lib/i18n/inline-text-count.json';
 import { aiFillCount, applyEdits, effectiveMessages, languageRows, languageSummary, plannedEdits, plannedImport, validLanguage,
   type IncomingEdit, type LanguageDetail, type LanguagesAnswer, type SiteLanguage, type StoredTranslation, type TranslationEdit } from '@/lib/i18n/languageModel';
 import { STARTER_LANGUAGES } from '@/lib/i18n/languages';
+import { languageGlossary, type GameTerms } from '@/lib/i18n/gameTermCheck';
 
 const ACTOR = 'sample-editor';
+/** A few of the glossary's terms (data/game-terms.json, 2026-12-11), so the sample's editor shows
+ *  a note where a translation names a game term with another word. */
+const SAMPLE_GLOSSARY: GameTerms = { version: 1, terms: {
+  'arts-damage': { en: 'Arts damage', kind: 'damage', source: 'curated', ja: '術ダメージ', ko: '마법 대미지', 'zh-CN': '法术伤害' },
+  operator: { en: 'Operator', kind: 'game', source: 'curated', ja: 'オペレーター', ko: '오퍼레이터', 'zh-CN': '干员', also: { ja: ['味方'] } },
+  outfit: { en: 'Outfit', kind: 'game', source: 'curated', ja: 'コーデ', ko: '컬렉션', 'zh-CN': '时装' },
+} };
 /** The shipped AI translations, fetched from the site's static files (public/_starter-packs,
  *  scripts/build/ship-tables.mjs) only when the sample's Languages view is opened: never
  *  imported, which would compile them into the server too. */
@@ -55,7 +63,9 @@ export function createSiteLanguagesDemo(load: (code: string) => Promise<Record<s
     const rows = text.get(code) ?? [];
     if (!language) return null;
     const pack = STARTER_LANGUAGES.includes(code) ? Object.fromEntries((await starter(code)).map(edit => [edit.key, edit.value!])) : null;
-    return { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows), aiFill: aiFillCount(messages, rows, pack) };
+    const glossary = languageGlossary(SAMPLE_GLOSSARY, code);
+    return { language: languageSummary(language, messages, rows), rows: languageRows(messages, rows), aiFill: aiFillCount(messages, rows, pack),
+      glossary: Object.keys(glossary.terms).length ? glossary : null };
   };
 
   // Three languages at three stages: one mostly checked and in preview, one fresh from the

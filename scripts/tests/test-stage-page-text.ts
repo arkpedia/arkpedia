@@ -32,17 +32,20 @@ const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: tr
 test('the stage pages format dates and numbers in a locale they name, never the visitor\'s', () => {
   // No locale, `undefined`, or one picked at run time is whatever Intl finds on the machine
   // rendering: the build server's for the markup and the reader's in the browser, which do
-  // not agree. So the first argument must be a string literal.
+  // not agree. So the first argument must be a string literal, or `locale`: the site language's
+  // (useSiteLocale), English's en-GB on the server and through hydration alike.
   const call = /\.toLocale(?:Date|Time)?String\(|new Intl\.(?:DateTimeFormat|NumberFormat)\(/g;
   const unnamed = (line: string) => [...line.matchAll(call)]
-    .some((m) => !/^\s*['"`]/.test(line.slice((m.index ?? 0) + m[0].length)));
+    .some((m) => !/^\s*(?:['"`]|locale\b)/.test(line.slice((m.index ?? 0) + m[0].length)));
   const offenders = STAGE_CODE.flatMap(files).flatMap((file) => fs.readFileSync(file, 'utf8').split('\n')
     .map((line, i) => (unnamed(line) ? `${file}:${i + 1}: ${line.trim()}` : null))
     .filter((hit): hit is string => !!hit));
-  assert.deepEqual(offenders, [], 'pass a fixed locale (the stage pages use en-GB for dates)');
+  assert.deepEqual(offenders, [], 'pass a fixed locale, or the site language\'s `locale` (useSiteLocale)');
   // The check itself: it catches the line this replaced, and passes a named locale.
   assert.ok(unnamed("new Date(end * 1000).toLocaleDateString(mounted ? undefined : 'en-GB', {"));
   assert.ok(unnamed('x.toLocaleDateString(undefined, { day: "numeric" })'));
   assert.ok(unnamed('n.toLocaleString()'));
   assert.ok(!unnamed("new Date(end * 1000).toLocaleDateString('en-GB', { timeZone: 'UTC' })"));
+  assert.ok(!unnamed("serverCalendarTime(date, server).toLocaleDateString(locale, { timeZone: 'UTC' })"));
+  assert.ok(unnamed("date.toLocaleDateString(navigator.language)"));
 });

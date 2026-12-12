@@ -5,7 +5,7 @@ import Head from 'next/head';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { readerActedSinceArrival } from '@/lib/ui/readerInput';
 import PipWindow, { isOperaBrowser, pipSupported, usePipWindow } from '@/components/ui/PipWindow';
 import ThemeToggle from '@/components/layout/ThemeToggle';
@@ -20,8 +20,11 @@ import { DEFAULT_RECRUITMENT_VIEW, MAX_RECRUITMENT_TAGS, readRecruitmentView, re
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview';
 import { slot, withSlots } from '@/components/pulls/withSlots';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
 import { RECRUITMENT_TEXT } from './strings';
+
+/** The site languages whose official game client the tag table has. */
+const CLIENT_TAGS: Record<string, 'jp' | 'kr' | 'cn'> = { ja: 'jp', ko: 'kr', 'zh-CN': 'cn' };
 
 const OperatorPreview = dynamic(() => import('@/components/operators/OperatorPreview').then(module => module.OperatorPreview), { ssr: false });
 
@@ -61,7 +64,11 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
   }, [pip.error]);
   const { selectedTags, showAllPossibilities, activeSection, cheatSheetSearch } = view;
   const TAG_LABELS = useReleaseTable<{ tags: Record<string, Record<string, string>> }>('recruitment-tag-labels');
-  const tagLabel = useCallback((tag: string) => (TAG_LABELS.tags as Record<string, Record<string, string>>)[tag]?.[view.language ?? 'en'] ?? tag, [view.language, TAG_LABELS]);
+  // Tags read in the game client's words of the site's language, until the reader picks a tag
+  // language of their own: the official client's (ja, ko, zh-CN), else Global's English.
+  const { lang } = useContext(SiteTextContext);
+  const tagLanguage = view.language ?? CLIENT_TAGS[lang] ?? 'en';
+  const tagLabel = useCallback((tag: string) => (TAG_LABELS.tags as Record<string, Record<string, string>>)[tag]?.[tagLanguage] ?? tag, [tagLanguage, TAG_LABELS]);
   const categories = useMemo(() => getRecruitmentTagCategories(operators), [operators]);
   const allowedTags = useMemo(() => Object.values(categories).flat(), [categories]);
 
@@ -250,7 +257,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
             )}
           </div>
           <div className="recruit-preferences">
-            <SegmentedControl label={t('tagLanguage')} value={view.language ?? 'en'} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language })} />
+            <SegmentedControl label={t('tagLanguage')} value={tagLanguage} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language: language === (CLIENT_TAGS[lang] ?? 'en') ? undefined : language })} />
             <label className="recruit-size-control">
               <span className="recruit-size-label">{t('textSize')}</span>
               <input className="recruit-size-slider" type="range" aria-label={t('textSizeLabel')} min="12" max="22" step="1" value={view.textSize ?? 14} onChange={e => updateView({ textSize: Number(e.target.value) })} />

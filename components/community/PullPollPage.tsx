@@ -32,7 +32,7 @@ import { useReaderClock } from '@/lib/time/readerClock';
 import { bannerChoice, decodeBallot, importGoals, currentBallot, constrainOwned, activePollBanners, PULL_POLL_DRAFT, pullIntent, pullWant, setBannerChoice, walletMood, type PollPortrait, type Ballot, type PollBanner, type Want } from '@/lib/polls/pull-poll';
 import {ownedBannerIds,selectedOwnedOperators,skippedOperators,type OwnedOperatorChoices} from '@/lib/polls/pull-poll-owned';
 import styles from '@/components/community/PullPoll.module.css';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { withNodes } from '@/lib/i18n/messageNodes';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { POLLS_TEXT } from '@/components/community/strings';
@@ -78,6 +78,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   const submissionKey = endfield ? 'arkpedia.endfield-pull-poll.submit.v1' : PULL_POLL_SUBMISSION;
   const router = useRouter(), sync = useCloudSync(), accountActions=useAccountActions();
   const text = useSiteText(POLLS_TEXT), say = useNoticeText(POLLS_TEXT), bannerTitle = useBannerTitle(), officialNames = useOfficialRecordNames();
+  const locale = useSiteLocale();
   const operatorName = (name:string) => officialNames.operatorName(name);
   const [filters,setFilters] = useQueryRecord({view:'vote',display:'simple'});
   const [ballot,setBallot] = useState<Ballot>({}), [hydrated,setHydrated] = useState(false);
@@ -267,7 +268,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
         <div ref={hold.ref} style={hold.style} className={styles.banners}>
           {visible.map((banner,index)=>{const choices=ballot[banner.id],verdict=bannerChoice(choices,banner,owned),pullSelected=pullIntent(choices)==='pull',open=!!expanded[banner.id];return <article key={banner.id} className={`${styles.banner} poll-banner-surface`} data-artwork-only={banner.artwork ? true : undefined} data-verdict={verdict} aria-label={officialNames.bannerName(banner.name)}>
             <BannerArt banner={banner} choices={choices} portraits={portraits} owned={owned}/>
-            {!banner.artwork && <div className={styles.identity}><div><h2 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h2><div className="hint"><time dateTime={banner.start}>{formatDayMonthYear(banner.start)}</time> – <time dateTime={banner.end}>{formatDayMonthYear(banner.end)}</time>{banner.estimated?text('banner.estimated'):''}</div></div>
+            {!banner.artwork && <div className={styles.identity}><div><h2 className="entity-title entity-title-sm entity-title-name">{bannerTitle(banner)}</h2><div className="hint"><time dateTime={banner.start}>{formatDayMonthYear(banner.start, locale)}</time> – <time dateTime={banner.end}>{formatDayMonthYear(banner.end, locale)}</time>{banner.estimated?text('banner.estimated'):''}</div></div>
               <div className={styles.portraits}>{banner.operators.map(name=><OperatorTile key={name} name={name} want={ballot[banner.id]?.[name]} portraits={portraits} owned={owned[name]??0}/>)}{!banner.operators.length&&<span className="hint">{text('banner.classified')}</span>}</div>
             </div>}
             <div className={styles.bannerActions}>

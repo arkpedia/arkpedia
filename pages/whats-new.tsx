@@ -16,7 +16,7 @@ import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import type { SiteUpdate } from '@/lib/site-updates/types';
 import SiteUpdateText from '@/components/site-updates/SiteUpdateText';
 import { SITE_UPDATES_TEXT } from '@/components/site-updates/strings';
-import { SiteTextContext, useSiteText } from '@/lib/i18n/useSiteText';
+import { SiteTextContext, useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { announcementLanguageQuery } from '@/lib/site-updates/translations';
 
 /* What's new on the site, newest first (lib/changelog/entries.ts): each day's Added /
@@ -40,6 +40,7 @@ function Item({ item }: { item: ChangeItem }) {
 export default function ChangelogPage() {
   // UTC on the server and first client render, then group and label in the same local zone.
   const t = useSiteText(SITE_UPDATES_TEXT);
+  const locale = useSiteLocale();
   const [timeZone, setTimeZone] = useState('UTC');
   const { lang, preview, pack } = useContext(SiteTextContext);
   const query = announcementLanguageQuery(lang, preview);
@@ -131,7 +132,7 @@ export default function ChangelogPage() {
                 {/* When it reached the site, in the reader's own time zone. */}
                 <div className="changelog-date-rail">
                   <h2 id={`changes-${entry.day}`}>
-                    <time dateTime={entry.at} title={formatInstant(entry.at, 'minute', timeZone)}>{formatInstant(entry.at, 'day', timeZone)}</time>
+                    <time dateTime={entry.at} title={formatInstant(entry.at, 'minute', locale, timeZone)}>{formatInstant(entry.at, 'day', locale, timeZone)}</time>
                     {entry.title && <span className="hint changelog-title" lang={entry.titleLang}>{entry.title}</span>}
                   </h2>
                   {/* Each count whole: the narrow rail broke "1 added · 4 changed · 1" | "fixed". */}

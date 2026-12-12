@@ -863,8 +863,9 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                       <span
                         key={a}
                         className={`gm-feed${litAlliance(a) ? ' lit' : ''}`}
+                        lang={officialNames.faction(a) ? officialNames.lang : undefined}
                       >
-                        {a}
+                        {officialNames.factionName(a)}
                       </span>
                     ))}
                   </span>
@@ -913,7 +914,7 @@ export default function StrongholdProtocolPage({ data, picker }: Props) {
                 <span className="gm-opwho">
                   <Badge name={a.alliance} icon={a.icon} />
                   <span className="gm-opname">
-                    <b>{a.alliance}</b>
+                    <b lang={officialNames.faction(a.alliance) ? officialNames.lang : undefined}>{officialNames.factionName(a.alliance)}</b>
                     <span className="gm-oproles">{a.alliance_type}</span>
                   </span>
                 </span>

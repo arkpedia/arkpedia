@@ -83,7 +83,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
       && (source === 'all' || (e.viaBranch ? source === 'trait' : e.badges.some((b) => sourceKind(b) === source)));
     const out = groups.map((group) => {
       const kind = techniqueKind(group.name, group.umbrellaNames);
-      const nameHit = !query || matchesSearch(group.name, query);
+      const nameHit = !query || matchesSearch(group.name, query) || matchesSearch(words.name(group.name).text, query);
       const shown = group.entries.filter((e) => keeps(e) && (nameHit || matchesSearch(e.operatorName, query)));
       return { group, kind, shown, nameHit };
     }).filter((v) => v.shown.length > 0 && (kindFilter === 'all' || v.kind === kindFilter));
@@ -91,7 +91,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
     const byCount = (a: typeof out[number], b: typeof out[number]) => b.shown.length - a.shown.length || byName(a, b);
     return out.sort(sort === 'name' ? byName : sort === 'count' ? byCount
       : (a, b) => TECHNIQUE_KINDS.indexOf(a.kind) - TECHNIQUE_KINDS.indexOf(b.kind) || byCount(a, b));
-  }, [groups, branchClasses, query, kindFilter, rarityFilter, classFilter, source, sort]);
+  }, [groups, branchClasses, query, kindFilter, rarityFilter, classFilter, source, sort, words]);
 
   // The list grows as it is read, from its first batch again whenever the filters change.
   const listKey = [query, kindFilter, rarityFilter, classFilter, source, sort].join('|');
@@ -199,14 +199,14 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                   <li key={group.name}>
                     <button type="button" className="btn-bare directory-card technique-card lift" aria-haspopup="dialog" onClick={() => setOpenName(group.name)}>
                       <span className="technique-card-head">
-                        <span className="entity-title entity-title-sm entity-title-name">{group.name}</span>
+                        <span className="entity-title entity-title-sm entity-title-name" lang={words.name(group.name).lang}>{words.name(group.name).text}</span>
                         <span className="technique-card-count">
                           {ops.length}{ops.length < group.entries.length && <span className="technique-card-of">/{group.entries.length}</span>}
                           <span className="visually-hidden">{t('page.operatorsHidden')}</span>
                         </span>
                       </span>
-                      <span className="technique-card-kind">{[words.kind(kind), ...group.umbrellaNames].join(' · ')}</span>
-                      {group.definition && <span className="technique-card-definition">{group.definition}</span>}
+                      <span className="technique-card-kind">{[words.kind(kind), ...group.umbrellaNames.map(name => words.name(name).text)].join(' · ')}</span>
+                      {group.definition && <span className="technique-card-definition" lang={words.definition(group.name, group.definition).lang}>{words.definition(group.name, group.definition).text}</span>}
                       <OperatorFaces faces={ops} max={7} />
                     </button>
                   </li>

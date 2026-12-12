@@ -17,7 +17,7 @@ import { getTerminalHome, TerminalHome } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { STAGES_TEXT } from '@/components/stages/strings';
 import { useStageText } from '@/components/stages/useStageText';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { useOfficialContentNames } from '@/lib/i18n/useOfficialStageText';
 
 /**
@@ -50,6 +50,7 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
     { href: '/farming', label: 'home.link.farming' as const },
     { href: '/enemies', label: 'home.link.enemies' as const },
   ].filter(link => pageIsDisclosed(link.href, discovery));
+  const locale = useSiteLocale();
   const { server, schedule } = useRegionalTime();
   const candidates = useMemo(() => regionalCards(globalCandidates, schedule, server), [globalCandidates, schedule, server]);
   // The request's clock first, the reader's (to the minute) after mount.
@@ -127,7 +128,7 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
                       </span>
                       {card.end && (
                         <span className={`terminal-pill${isLive(card) ? ' live' : ''}`}>
-                          {isLive(card) ? t('home.daysShort', { count: daysLeft(card.end, clock) }) : ended(card.end, server)}
+                          {isLive(card) ? t('home.daysShort', { count: daysLeft(card.end, clock) }) : ended(card.end, server, locale)}
                         </span>
                       )}
                     </Link>
@@ -152,20 +153,21 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
 }
 
 /**
- * The date an event closed, short, in one fixed locale: en-GB ("16 Sept"), the one
- * /stages/regular uses too. It used to switch to the reader's locale once mounted,
- * so the render that followed hydration printed a different date string from the
- * markup -- and the format a reader saw depended on when they looked. A locale the
- * page names is the same on the server, in the hydration render and after.
+ * The date an event closed, short, in the site language's locale (useSiteLocale: en-GB,
+ * "16 Sept", for English), as /stages/regular has it. Never the device's: that used to
+ * switch once mounted, so the render that followed hydration printed a different date
+ * string from the markup. The site language is English on the server and through
+ * hydration, and changes only when the reader's language is laid over the page.
  */
-function ended(end: number, server: GameServer): string {
-  return serverCalendarTime(new Date(end * 1000), server).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+function ended(end: number, server: GameServer, locale: string): string {
+  return serverCalendarTime(new Date(end * 1000), server).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 /** The event the board leads with, the way the game leads with it: its art, big. */
 function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live: boolean }) {
   const contentName = useOfficialContentNames();
   const t = useSiteText(STAGES_TEXT);
+  const locale = useSiteLocale();
   const { server } = useRegionalTime();
   return (
     <Link prefetch={false} href={`/stages/content/${card.id}`} scroll={false} className={`terminal-lead${live ? ' live' : ''}`}>
@@ -184,7 +186,7 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
             {card.label ? t('meta.code', { code: card.label }) : ''}
             {t('count.stage', { count: card.count })}
             {card.end
-              ? live ? t('home.daysLeft', { count: daysLeft(card.end, clock) }) : t('home.ranUntil', { date: ended(card.end, server) })
+              ? live ? t('home.daysLeft', { count: daysLeft(card.end, clock) }) : t('home.ranUntil', { date: ended(card.end, server, locale) })
               : ''}
           </span>
         </span>

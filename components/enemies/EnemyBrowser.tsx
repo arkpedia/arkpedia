@@ -13,6 +13,7 @@ import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useDetailSwap } from '@/lib/ui/useDetailSwap';
+import { enemyWord } from '@/components/enemies/enemyWords';
 import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialEnemyRaces } from '@/lib/i18n/useOfficialEnemyText';
 
@@ -500,21 +501,21 @@ function EnemyFilterPanel({
         { value: 'none', label: t('filters.raceOther') },
       ])}
       {group(t('filters.location'), 'movement', [
-        { value: 'Ground', label: 'Ground' },
-        { value: 'Flying', label: 'Flying' },
+        { value: 'Ground', label: enemyWord(t, 'Ground') },
+        { value: 'Flying', label: enemyWord(t, 'Flying') },
       ])}
       {group(t('filters.attackPattern'), 'position', [
-        { value: 'Melee', label: 'Melee' },
-        { value: 'Ranged', label: 'Ranged' },
+        { value: 'Melee', label: enemyWord(t, 'Melee') },
+        { value: 'Ranged', label: enemyWord(t, 'Ranged') },
         // The game's panel has no chip for this; 91 enemies genuinely do both.
-        { value: 'Melee and Ranged', label: 'Melee and Ranged' },
+        { value: 'Melee and Ranged', label: enemyWord(t, 'Melee and Ranged') },
       ])}
       {group(t('filters.damageType'), 'damage', [
-        { value: 'Physical', label: 'Physical' },
-        { value: 'Arts', label: 'Arts' },
-        { value: 'Healing', label: 'Healing' },
+        { value: 'Physical', label: enemyWord(t, 'Physical') },
+        { value: 'Arts', label: enemyWord(t, 'Arts') },
+        { value: 'Healing', label: enemyWord(t, 'Healing') },
         // Upstream's wording for what the game's filter calls Null.
-        { value: 'No Damage', label: 'No Damage' },
+        { value: 'No Damage', label: enemyWord(t, 'No Damage') },
       ])}
       <div className="enemy-filter-group">
         <h4 className="enemy-section-head">{t('filters.appearsIn')}</h4>

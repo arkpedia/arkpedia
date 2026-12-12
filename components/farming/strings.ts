@@ -26,4 +26,11 @@ export const FARMING_TEXT = defineText('farming', 'Farming Guide', {
   'footnote': 'Apart from Orirock Cubes, avoid farming Tier 1 and Tier 2 materials. Farm only when urgently required.',
   // A stage chip that opens where its material comes from.
   'showSource': '{stage} — show source',
+  // A material's countdown beside its stage chip: until its event opens, or until it closes.
+  'countdown.in.hour': 'In {count, plural, one {# hour} other {# hours}}',
+  'countdown.in.day': 'In {count, plural, one {# day} other {# days}}',
+  'countdown.left.hour': '{count, plural, one {# hour} other {# hours}} left',
+  'countdown.left.day': '{count, plural, one {# day} other {# days}} left',
+  // The chip for the event shop, whose record label is "Event Store".
+  'eventStore': 'Event Store',
 });

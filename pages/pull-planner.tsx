@@ -66,7 +66,7 @@ import { availableBannerFreePulls, MAX_GOALS, PULL_PLAN_KEY, parsePullPlan, plan
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import LockToggle from '@/components/ui/LockToggle';
 import { useLock } from '@/lib/ui/useLock';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from '@/components/pulls/strings';
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import {
@@ -204,6 +204,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     { href: '/reward-tracker', label: 'page.link.rewards' as const },
     { href: '/skin-planner', label: 'page.link.skins' as const },
   ].filter(link => pageIsDisclosed(link.href, discovery));
+  const locale = useSiteLocale();
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [selectedOrundumExtras, setSelectedOrundumExtras] = useState<string[]>([]);
@@ -638,7 +639,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
           <Field label={text('wallet.yellowCerts')} unit="" icon="/material-icons/Distinction%20Certificate.webp" value={yellowCerts} onChange={setYellowCerts} readOnly={walletLocked} />
           <div className={workspace.walletLock}><LockToggle what={text('wallet.lockWhat')} locked={walletLocked} onChange={setWalletLocked} /></div>
           {account?.wallet && walletFrom === account.importedAt
-            ? <p className={`hint ${workspace.walletNote}`}>{text('wallet.imported', { date: formatDayMonthYear(account.importedAt.slice(0, 10)) })}</p>
+            ? <p className={`hint ${workspace.walletNote}`}>{text('wallet.imported', { date: formatDayMonthYear(account.importedAt.slice(0, 10), locale) })}</p>
             : account && !account.wallet && <div className={workspace.walletNote}><DataLink /></div>}
         </div>
         {skinBudget.missing.length > 0 && <p className="pulls-plan-warning">{text('wallet.skinPricesMissing')}</p>}
@@ -715,7 +716,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         {budgetRows.map(row => <PullBannerRow key={row.goal.banner} row={row} rules={bannerOdds[row.goal.banner]} expanded={editingBanner===row.goal.banner} onExpand={() => setEditingBanner(editingBanner===row.goal.banner ? null : row.goal.banner)} onAvailable={() => setAvailableBanner(row.goal.banner)} onChange={goal=>setGoals(prev=>prev.map(g=>g.banner===goal.banner?goal:g))} onRemove={()=>setGoals(prev=>prev.filter(g=>g.banner!==row.goal.banner))} />)}
         {!goals.length && <div className={workspace.empty}><p>{text('plan.empty')}</p><p className="hint">{text('plan.emptyWhy')}</p></div>}
         <footer className={workspace.planFooter}><span>{!goals.length ? text('plan.noSpending') : totalShortfall ? text('plan.attention') : text('plan.covered')}<small>{planThrough
-          ? text(goals.length > 1 ? 'plan.throughLast' : 'plan.through', { date: formatDayMonthYear(planThrough) })
+          ? text(goals.length > 1 ? 'plan.throughLast' : 'plan.through', { date: formatDayMonthYear(planThrough, locale) })
           : text(goals.length > 1 ? 'plan.throughTodayLast' : 'plan.throughToday')}</small></span><span>{text('plan.savings')} <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}>{formatNumber(savingsAfterPlan)}<small> {text('amount.pulls.unit')}</small></strong></span></footer>
         {/* Whether the Skin wishlist eats into these budgets, in so many words: its OP comes off
             every forecast while its Include is on (the Skin wishlist frame above). */}
@@ -750,7 +751,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
             renderOption={option => <DetailOptionContent option={option} />} renderValue={option => <DetailOptionContent option={option} compact />}
             options={[{ value: '', label: text('income.chooseBanner') }, ...banners.map((b): DetailOption => {
               const rateUp = bannerOdds[b.name]?.operators.filter(operator => operator.kind === 'featured') ?? [];
-              const dateLabel = (date: string, year: boolean) => (year ? formatDayMonthYear(date) : formatDayMonth(date));
+              const dateLabel = (date: string, year: boolean) => (year ? formatDayMonthYear(date, locale) : formatDayMonth(date, locale));
               return { value: b.name, label: (rateUp.length ? rateUp.map(operator => operator.name) : b.sixStars).join(' · ') || b.name,
                 detail: b.name.replace(/^\[[^\]]*\]\s*/, ''),
                 meta: text('dates.range', { start: dateLabel(b.start, b.start.slice(0, 4) !== b.end.slice(0, 4)), end: dateLabel(b.end, true) }),
@@ -786,7 +787,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
               const maxPermits = eventShopPermits(event);
               const imported = account?.eventPermits?.[key] !== undefined && collectedEventPermits[key] === account.eventPermits[key];
               return <label key={key}>
-                <span>{(event.event ?? event.name).replace(/^\[[^\]]*\]\s*/, '')}<small className="hint">{text(imported ? 'permits.shopClosesImported' : 'permits.shopCloses', { date: formatDayMonthYear((event.shopEndAt ?? event.end).slice(0, 10)) })}</small></span>
+                <span>{(event.event ?? event.name).replace(/^\[[^\]]*\]\s*/, '')}<small className="hint">{text(imported ? 'permits.shopClosesImported' : 'permits.shopCloses', { date: formatDayMonthYear((event.shopEndAt ?? event.end).slice(0, 10), locale) })}</small></span>
                 <span className={workspace.permitCount}>
                   <NumberInput className="number-input" min="0" max={maxPermits} step="1" aria-label={text('permits.collected', { event: event.name })} value={collectedEventPermits[key] ?? 0} onChange={e => setCollectedEventPermits(value => ({ ...value, [key]: Math.max(0, Math.min(maxPermits, Math.floor(Number(e.target.value) || 0))) }))} />
                   <span aria-hidden="true">/</span><RewardAmount resource="permits" amount={maxPermits} iconOnly />
@@ -805,7 +806,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
               <ReportRow what={text('recurring.annihilation')} how={text('report.weeks', { count: income.weeks, amount: ANNIHILATION_WEEKLY_ORUNDUM })} pulls={income.annihilation / ORUNDUM_PER_PULL} off={!incomeSettings.annihilation} />
               <ReportRow what={text('recurring.monthlyCard')} how={<>
                 {text('report.monthlyCard', { days: income.days, orundum: MONTHLY_CARD_DAILY_ORUNDUM, cards: card.cards, op: MONTHLY_CARD_ORIGINITE })}
-                {cardExpiresAt && <small className={`hint ${workspace.renewalDate}`}>{text('report.renewals', { date: formatDayMonthYear(cardExpiresAt.slice(0, 10)) })}</small>}
+                {cardExpiresAt && <small className={`hint ${workspace.renewalDate}`}>{text('report.renewals', { date: formatDayMonthYear(cardExpiresAt.slice(0, 10), locale) })}</small>}
               </>} pulls={monthlyCard ? (card.orundum + opForPulls(card.originitePrime) * ORUNDUM_PER_ORIGINITE) / ORUNDUM_PER_PULL : 0} off={!monthlyCard} />
               <ReportRow
                 what={text('cert.green.shop')}

@@ -12,7 +12,7 @@ import { addLanguage, currentMessages, languagesMissing, readAllTranslations, re
 import { KNOWN_LANGUAGES, LANGUAGE_CODE, STARTER_LANGUAGES } from '../../lib/i18n/languages';
 import { starterEdits, starterLanguagePack } from '../../lib/i18n/starterPacks';
 import { formatMessage, messagePlaceholders, sourceHash } from '../../lib/i18n/siteText';
-import { draftProblem, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
+import { draftProblem, missingNumbers, RARITY_IN_ENGLISH, RARITY_IN_TRANSLATION } from '../i18n/draftChecks';
 import { defaultNavigation } from '../../lib/nav/navigationSettings';
 import { readSiteText, SITE_TEXT_FILE } from '../../lib/i18n/shippedSiteText';
 import { offlineEditorialId, recordEditorialKey } from '../../lib/i18n/recordEditorialText';
@@ -217,6 +217,37 @@ test('every shipped AI translation fits its English, and a missing one is only u
   }
 });
 
+/* The written records' drafts (lib/i18n/record-drafts) live apart from the packs: a record's key
+   holds a hash of its English, so a draft of English no record shows any more just matches
+   nothing. Each draft is held to the English it was made from (sources.json), as a pack is. */
+test('every record draft fits the English it was made from, and reaches a reader only beside that English', async () => {
+  const sources = JSON.parse(fs.readFileSync('lib/i18n/record-drafts/sources.json', 'utf8')) as Record<string, string>;
+  for (const code of STARTER_LANGUAGES) {
+    const drafts = JSON.parse(fs.readFileSync(`lib/i18n/record-drafts/${code}.json`, 'utf8')) as Record<string, string>;
+    for (const [key, value] of Object.entries(drafts)) {
+      assert.ok(/^record-[a-z-]+:/.test(key), `${code} ${key}: a record draft is filed under a record's key`);
+      const english = sources[key];
+      assert.equal(typeof english, 'string', `${code} ${key}: its English is kept in sources.json`);
+      assert.equal(key.slice(key.lastIndexOf('.') + 1), sourceHash(english), `${code} ${key}: the key was made from this English`);
+      assert.equal(draftProblem(code, english, value), null, `${code} ${key}`);
+    }
+  }
+  // Applied only where the reader's page shows that exact English.
+  const [key] = Object.keys(sources);
+  if (key) {
+    const english = sources[key];
+    const current = [{ key, feature: key.slice(0, key.indexOf(':')), english, hash: sourceHash(english) }];
+    // A record's key ends in its English's hash: changed English is a new key the draft was not made for.
+    const changedEnglish = `${english} (changed)`;
+    const changed = [{ ...current[0], key: `${key.slice(0, key.lastIndexOf('.') + 1)}${sourceHash(changedEnglish)}`, english: changedEnglish, hash: sourceHash(changedEnglish) }];
+    const lang = STARTER_LANGUAGES.find(code => key in JSON.parse(fs.readFileSync(`lib/i18n/record-drafts/${code}.json`, 'utf8')));
+    if (lang) {
+      assert.equal((await starterEdits(lang, current)).length, 1);
+      assert.equal((await starterEdits(lang, changed)).length, 0, 'a draft of other English is not offered');
+    }
+  }
+});
+
 test('every shipped AI translation can be said: plurals resolve and nothing is left in braces', async () => {
   for (const code of STARTER_LANGUAGES) {
     const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>;
@@ -286,7 +317,13 @@ test('the endpoints add a language from the AI text, save, publish, fill and rem
 
     // The AI packs may lag the English (text moves onto the layer first), so what a starter
     // fill lays down is what each pack holds, not every message.
-    const held = (code: string) => { const pack = JSON.parse(fs.readFileSync(`lib/i18n/starter/${code}.json`, 'utf8')) as Record<string, string>; return messages.filter(message => message.key in pack).length; };
+    // The written records' drafts come along beside the pack, for the records the text layer shows.
+    const shown = (await readSiteText()).messages;
+    const held = (code: string) => {
+      const read = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, string>;
+      const pack = { ...read(`lib/i18n/record-drafts/${code}.json`), ...read(`lib/i18n/starter/${code}.json`) };
+      return shown.filter(message => message.key in pack).length;
+    };
     const jaHeld = held('ja'), koHeld = held('ko');
     const added = await post({ action: 'add', ...japanese, starter: true });
     assert.equal(added.status, 201);
@@ -395,4 +432,34 @@ test('only published Admin offline events offer source-matched title overrides',
     assert.equal(offered.english, event.name);
     assert.equal(offered.hash, sourceHash(event.name));
   } finally { sqlite.close(); }
+});
+
+test('a draft keeps the English\'s numbers, and a scale word may become the language\'s own unit', () => {
+  const english = 'Exclude a joke enemy with 100 million HP.';
+  for (const kept of ['HP1億のネタ敵を除外', 'HP 1억의 적 제외', '排除HP1亿的敌人', 'Exclure un ennemi à 100 millions de PV']) assert.deepEqual(missingNumbers(english, kept), [], kept);
+  assert.deepEqual(missingNumbers(english, 'HP2億の敵'), ['100'], 'the value must match');
+  assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で3000龍門幣'), []);
+  assert.deepEqual(missingNumbers('Costs 3,000 LMD for 2 items.', '2個で龍門幣'), ['3000']);
+});
+
+/* Cloudflare allows a Worker invocation 1,000 D1 calls on the paid plan. Adding a language with
+   its whole AI translation (every message, 9,254 on 2026-12-11) is one request: its batches of
+   50 must stay well inside that, or the add stops partway. */
+const D1_CALLS_PER_REQUEST = 1000;
+test('a language added with its whole AI translation stores every message within one request\'s D1 calls', async () => {
+  for (const code of STARTER_LANGUAGES) {
+    const { sqlite, db } = database();
+    try {
+      let calls = 0;
+      const counted = { ...db, prepare: db.prepare.bind(db), batch: (statements: Parameters<D1Database['batch']>[0]) => { calls += 1; return db.batch(statements); } } as unknown as D1Database;
+      const starter = await starterEdits(code, messages);
+      const created = await addLanguage(counted, { code, name: code, nativeName: code }, 'first@example.org', starter, hashes);
+      assert.ok(created, code);
+      assert.ok(calls < D1_CALLS_PER_REQUEST / 2, `${code}: ${calls} D1 batches in one add`);
+      const stored = await readTranslations(db, code);
+      assert.equal(stored.length, starter.length, `${code}: every AI translation is stored`);
+      assert.equal(Object.keys(readerPack(messages, stored)).length, starter.length);
+      assert.equal(plannedImport(messages, stored, Object.fromEntries(starter.map(edit => [edit.key, edit.value!])), 'ai').edits.length, 0, `${code}: a fill after the add has nothing left`);
+    } finally { sqlite.close(); }
+  }
 });

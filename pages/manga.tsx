@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { GetStaticProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
 import Link from 'next/link';
@@ -15,8 +15,11 @@ import { matchesSearch } from '@/lib/search/searchNormalize';
 import { UNPLACED, type StoryManga } from '@/lib/story/storyMap';
 import styles from '@/components/manga/Manga.module.css';
 import { STORY_TEXT } from '@/components/story/strings';
-import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { slot, withSlots } from '@/components/pulls/withSlots';
+import { useRecordEditorialText } from '@/lib/i18n/useRecordEditorialText';
+import { storyMapLabelId } from '@/lib/i18n/recordEditorialText';
+import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
 /*
  * Every official Arknights comic on the Global site, each linking to its pages there. The site's
@@ -35,6 +38,13 @@ const ALL_ARCS = '__all__';
 
 export default function MangaPage({ manga }: Props) {
   const t = useSiteText(STORY_TEXT);
+  const locale = useSiteLocale();
+  // Titles and blurbs in the reader's language where translated; a place on the map by the game's own name.
+  const record = useRecordEditorialText('record-manga');
+  const official = useOfficialRecordNames();
+  // A place that is no faction's name alone (Crimson Troupe) reads as the map's own label does.
+  const mapLabel = useRecordEditorialText('record-story-map');
+  const place = useCallback((section: string) => official.faction(section) ?? mapLabel(storyMapLabelId(section), 'text', section).text, [official, mapLabel]);
   const discovery = usePageDiscovery();
   const showStoryLink = pageIsDisclosed('/story', discovery);
   const [query, setQuery] = useState('');
@@ -53,10 +63,10 @@ export default function MangaPage({ manga }: Props) {
     const unplacedCount = counts.get(UNPLACED);
     return [
       { value: ALL_ARCS, label: t('manga.arcAll', { count: manga.length }) },
-      ...named.map(([label, count]) => ({ value: label, label: t('manga.arcOption', { arc: label, count }) })),
+      ...named.map(([label, count]) => ({ value: label, label: t('manga.arcOption', { arc: place(label), count }) })),
       ...(unplacedCount ? [{ value: UNPLACED, label: t('manga.arcOption', { arc: t('manga.unplaced'), count: unplacedCount }) }] : []),
     ];
-  }, [manga, t]);
+  }, [manga, place, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim();
@@ -64,9 +74,12 @@ export default function MangaPage({ manga }: Props) {
       const sectionLabel = comic.section ?? UNPLACED;
       if (arc !== ALL_ARCS && sectionLabel !== arc) return false;
       if (!q) return true;
-      return matchesSearch(`${comic.title} ${comic.description ?? ''} ${sectionLabel}`, q);
+      const title = record(comic.id, 'title', comic.title).text;
+      const blurb = comic.description ? record(comic.id, 'description', comic.description).text : '';
+      const location = comic.section ? place(comic.section) : t('manga.unplaced');
+      return matchesSearch([comic.title, comic.description, sectionLabel, title, blurb, location].join(' '), q);
     });
-  }, [manga, query, arc]);
+  }, [manga, query, arc, place, record, t]);
 
   const isFiltered = query.trim().length > 0 || arc !== ALL_ARCS;
 
@@ -118,7 +131,9 @@ export default function MangaPage({ manga }: Props) {
           {filtered.length > 0 ? (
             <ul className={`directory-grid directory-grid-wide ${styles.grid}`}>
               {filtered.map((comic) => {
-                const sectionLabel = comic.section ?? t('manga.unplaced');
+                const title = record(comic.id, 'title', comic.title);
+                const blurb = comic.description ? record(comic.id, 'description', comic.description) : null;
+                const sectionLabel = comic.section ? place(comic.section) : t('manga.unplaced');
                 return (
                   <li key={comic.id} className={`panel ${styles.item}`}>
                     <a
@@ -126,12 +141,12 @@ export default function MangaPage({ manga }: Props) {
                       href={comic.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={t('manga.cover', { title: comic.title })}
+                      aria-label={t('manga.cover', { title: title.text })}
                     >
                       {comic.image ? (
                         <ContentImg src={`/${comic.image}`} alt="" />
                       ) : (
-                        <span className={styles.artFallback}>{comic.title}</span>
+                        <span className={styles.artFallback} lang={title.lang}>{title.text}</span>
                       )}
                       {comic.chapters ? (
                         <span className={styles.chapterBadge}>
@@ -140,14 +155,14 @@ export default function MangaPage({ manga }: Props) {
                       ) : null}
                     </a>
                     <div className={styles.body}>
-                      <h3 className="entity-title entity-title-sm entity-title-name">{comic.title}</h3>
+                      <h3 className="entity-title entity-title-sm entity-title-name" lang={title.lang}>{title.text}</h3>
                       <div className={styles.metaRow}>
                         <span className={`${styles.arcTag} ${comic.section ? '' : styles.arcTagUnplaced}`}>
                           {sectionLabel}
                         </span>
-                        {comic.updated && <span>{t('manga.updated', { date: formatDayMonthYear(comic.updated) })}</span>}
+                        {comic.updated && <span>{t('manga.updated', { date: formatDayMonthYear(comic.updated, locale) })}</span>}
                       </div>
-                      {comic.description && <p className={styles.synopsis}>{comic.description}</p>}
+                      {blurb && <p className={styles.synopsis} lang={blurb.lang}>{blurb.text}</p>}
                       <div className={styles.actions}>
                         <a className="btn btn-sm ghost" href={comic.url} target="_blank" rel="noopener noreferrer">{t('manga.all')}</a>
                         {comic.latestUrl && comic.chapters && comic.chapters > 1 && (

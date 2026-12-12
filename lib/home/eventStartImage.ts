@@ -6,7 +6,9 @@ const WIDTH = 1600;
 const INSET = 56;
 const COLUMN_GAP = 64;
 const COLUMN_WIDTH = (WIDTH - INSET * 2 - COLUMN_GAP) / 2;
+/** The places start here, or further right when a time is wider (another language's 12-hour clock). */
 const PLACES_INSET = 182;
+const TIME_GAP = 22;
 const LINE_HEIGHT = 30;
 
 function wrap(ctx: CanvasRenderingContext2D, parts: string[], width: number, separator = ' '): string[] {
@@ -49,7 +51,7 @@ function posterAccent(ctx: CanvasRenderingContext2D, artwork: HTMLImageElement |
   return best ? `rgb(${best.rgb.map(channel => Math.round(118 + channel * 0.53)).join(', ')})` : fallback;
 }
 
-export async function drawEventStartImage(card: EventStartCard, rows: EventStartRow[], artworkUrl: string | null, caption: string) {
+export async function drawEventStartImage(card: EventStartCard, rows: EventStartRow[], artworkUrl: string | null, caption: string, label: string) {
   const artwork = await loadArtwork(artworkUrl);
   const css = getComputedStyle(document.documentElement);
   const token = (name: string) => css.getPropertyValue(name).trim();
@@ -69,12 +71,15 @@ export async function drawEventStartImage(card: EventStartCard, rows: EventStart
   const accent = posterAccent(ctx, artwork, token('--scrim-teal'));
 
   ctx.font = titleFont;
-  const title = wrap(ctx, card.title.split(/\s+/), WIDTH - INSET * 2);
+  // A title written without spaces (Japanese, Chinese) wraps between characters instead.
+  const title = /\s/.test(card.title.trim()) ? wrap(ctx, card.title.split(/\s+/), WIDTH - INSET * 2) : wrap(ctx, [...card.title], WIDTH - INSET * 2, '');
   const artworkHeight = artwork ? Math.min(520, Math.max(430, WIDTH * artwork.naturalHeight / artwork.naturalWidth)) : 205;
   const masthead = artworkHeight + (title.length - 1) * 76;
+  ctx.font = timeFont;
+  const placesInset = Math.max(PLACES_INSET, ...rows.map(row => Math.ceil(ctx.measureText(row.time).width) + TIME_GAP));
   ctx.font = bodyFont;
   const table = rows.map(row => {
-    const places = wrap(ctx, row.places, COLUMN_WIDTH - PLACES_INSET, ' · ');
+    const places = wrap(ctx, row.places, COLUMN_WIDTH - placesInset, ' · ');
     return { ...row, places, height: Math.max(71, places.length * LINE_HEIGHT + 20) };
   });
   const totalHeight = table.reduce((height, row) => height + row.height, 0);
@@ -116,7 +121,7 @@ export async function drawEventStartImage(card: EventStartCard, rows: EventStart
   ctx.fillStyle = accent;
   ctx.fillRect(INSET, artworkHeight - 163, ctx.measureText('START TIMES').width + 28, 34);
   ctx.fillStyle = ground;
-  ctx.fillText('START TIMES', INSET + 14, artworkHeight - 139);
+  ctx.fillText(label, INSET + 14, artworkHeight - 139);
   ctx.font = titleFont;
   ctx.fillStyle = bright;
   title.forEach((part, index) => ctx.fillText(part, INSET, artworkHeight - 52 + index * 76, WIDTH - INSET * 2));
@@ -143,7 +148,7 @@ export async function drawEventStartImage(card: EventStartCard, rows: EventStart
       ctx.fillText(row.date, x, y + 55);
       ctx.font = bodyFont;
       ctx.fillStyle = bright;
-      row.places.forEach((place, line) => ctx.fillText(place, x + PLACES_INSET, y + 28 + line * LINE_HEIGHT));
+      row.places.forEach((place, line) => ctx.fillText(place, x + placesInset, y + 28 + line * LINE_HEIGHT));
       y += row.height;
     }
   });

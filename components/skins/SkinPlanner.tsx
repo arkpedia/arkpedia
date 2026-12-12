@@ -45,6 +45,12 @@ export interface SkinBudget {
 type ShopOrder = 'closing' | 'opening';
 type ShopView = 'shops' | 'fashion' | 'undated';
 const shopName = (name: string) => name.replace(/^\[[^\]]*\]\s*/, '');
+/** The shop rotations record's labels (data/skin-shop-rotations.json), each with its message. */
+const SHOP_LABELS: Record<string, `shop.${string}` & keyof typeof SKINS_TEXT.messages> = {
+  'Main shop': 'shop.main', 'Outfit shop': 'shop.outfitShop', 'Early shop': 'shop.earlyShop', 'Later shop': 'shop.laterShop',
+  'Early returns': 'shop.earlyReturns', 'Later returns': 'shop.laterReturns', 'New outfit': 'shop.newOutfit',
+  'New outfits': 'shop.newOutfits', 'Returning outfit': 'shop.returningOutfit', 'Returning outfits': 'shop.returningOutfits',
+};
 
 /** "closes in 5 days", "closes today", "opens in 6 days": how long a shop has, from the
  *  shop's Global calendar day (YYYY-MM-DD, inclusive of the shop's last day). */
@@ -99,8 +105,14 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   const t = useSiteText(SKINS_TEXT);
   const qualifier = useTimingQualifier();
   const orderOptions = [{ value: 'closing' as const, label: t('planner.order.closing') }, { value: 'opening' as const, label: t('planner.order.opening') }];
-  /* A shop's name is "<event> · <shop>": the event by the game's own name in the reader's language. */
-  const shopTitle = (name: string) => { const [event, ...rest] = shopName(name).split(' · '); return [officialNames.eventName(event), ...rest].join(' · '); };
+  /* A shop's name is "<event> · <shop>": the event by the game's own name in the reader's language,
+     the shop's part by its message (SHOP_LABELS); a label the record adds later shows as written. */
+  const shopLabel = (label: string) => {
+    const batch = /^Returning outfits — batch (\d+)$/.exec(label);
+    if (batch) return t('shop.returningBatch', { n: batch[1] });
+    return label === 'Fashion Review' ? t('planner.fashion') : Object.hasOwn(SHOP_LABELS, label) ? t(SHOP_LABELS[label]) : label;
+  };
+  const shopTitle = (name: string) => { const [event, ...rest] = shopName(name).split(' · '); return [officialNames.eventName(event), ...rest.map(shopLabel)].join(' · '); };
   const [viewing, setViewing] = useState<PlannedSkin | null>(null);
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<ShopOrder>('closing');
@@ -262,7 +274,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
                 const isOpen = !!today && shop.start <= today;
                 return <section key={shop.id} className="skin-plan-shop" aria-label={shopTitle(shop.name)}>
                   <div className="skin-plan-shop-head">
-                    <h3>{shopName(shop.name).split(' · ').slice(1).join(' · ') || t('planner.outfits')}</h3>
+                    <h3>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h3>
                     <span className="skin-plan-shop-meta">
                       <span>{shop.start} – {shop.end}</span>
                       {today && <span className={isOpen ? 'skin-plan-countdown' : undefined}>{shopCountdown(shop, today, t)}</span>}
@@ -312,7 +324,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
               return (
                 <div key={window.collection.id} className="skin-plan-deadline-row">
                   <div className="skin-plan-deadline-top">
-                    <b>{shopName(window.collection.name)}</b>
+                    <b>{shopTitle(window.collection.name)}</b>
                     <span className="skin-plan-deadline-cost">{t('planner.op', { op: window.cost })}</span>
                   </div>
                   <span className="skin-plan-deadline-meta">{window.end}{collectionTimingLabel(window.collection, qualifier)}</span>

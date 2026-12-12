@@ -19,6 +19,8 @@
 .swatch[data-state="reviewed"] { border-color: transparent; background: var(--cat-green); }
 .swatch[data-state="unchecked"] { border-color: transparent; background: var(--amber); }
 .swatch[data-state="outdated"] { border-color: transparent; background: var(--danger); }
+/* A note to check, in the unchecked amber but hollow: it is not one of the text states. */
+.swatch[data-terms] { border-color: var(--amber); }
 
 /* The languages, each a card with its own bar. */
 .languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -83,6 +85,7 @@
 .note { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: 0.8rem; }
 .origin { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-faint); }
 .problem { color: var(--danger); }
+.termNote { color: var(--amber); }
 .tick { flex: none; font-size: 0.85rem; }
 .shownLine { font-size: 0.8rem; text-align: center; }
 .message { margin: 0; color: var(--danger); }
