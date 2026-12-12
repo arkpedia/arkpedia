@@ -53,17 +53,22 @@ test('JP and KR list the same events and banners as Global, in the same order', 
   const names = (selector: string, attribute?: string) => page.locator(selector).evaluateAll((nodes, attribute) => nodes.map(node => attribute ? node.getAttribute(attribute) : node.textContent?.trim()), attribute);
   await page.goto('/schedule');await account(page, 'en');
   await expect(page.locator('.events-row-name').first()).toBeVisible();
-  const global = await names('.events-row-name');
+  // Event links retain the canonical key even when the visible title is regional.
+  const identities = () => page.locator('.events-row-main').evaluateAll(nodes =>
+    nodes.map(node => node.getAttribute('href') ?? node.querySelector('.events-row-name')?.textContent?.trim()));
+  const global = await identities();
   expect(global.length).toBeGreaterThan(5);
   // A CN-based prediction is among them, and stays one on JP and KR.
   const qualifier = 'CN-based estimate';
   const predicted = page.locator('.events-row').filter({ hasText: qualifier }).first();
   await expect(predicted).toBeVisible();
   const predictedName = (await predicted.locator('.events-row-name').textContent())!;
-  for (const server of ['jp', 'kr']) {
+  for (const server of ['jp', 'kr'] as const) {
     await account(page, server);
     await expect(page.locator('html')).toHaveAttribute('data-site-server', server);
-    await expect.poll(() => names('.events-row-name')).toEqual(global);
+    await expect.poll(identities).toEqual(global);
+    const link = page.locator(`a.events-row-main[href="/events/${encodeURIComponent(EVENT)}"]`);
+    await expect(link.locator('.events-row-name')).toHaveText(regional.servers[server].events[EVENT].localName);
     await expect(page.locator('.events-row').filter({ has: page.locator('.events-row-name', { hasText: predictedName }) }).first()).toContainText(qualifier);
   }
   await page.goto("/gacha-simulator");await account(page, 'en');

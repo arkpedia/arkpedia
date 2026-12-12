@@ -43,11 +43,14 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
   const displayTickets = useMemo(() => new Map(cards.map(card => {
     const localized = LOCALIZED_SELECTOR_NAMES.get(lang)?.get(card.name);
     const fallback = card.displayName ?? ticketDisplayName(card.name);
-    const name = official.item(card.name) ?? official.item(fallback) ?? localized?.name ?? fallback;
+    const title = official.item(card.name) ?? official.item(fallback) ?? localized?.name ?? fallback;
+    // The visible heading already marks CN. Keep that distinction in the button
+    // and dialog names too when the translated permit titles are identical.
+    const name = card.region === 'CN' ? t('card.cn', { label: title }) : title;
     const pack = card.pack ? official.item(card.pack) ?? localized?.pack ?? card.pack : undefined;
     const event = card.event ? official.event(card.event) ?? eventTitle(card.event) : localized?.sourceEvent;
-    return [card.name, { name, pack, event }] as const;
-  })), [cards, official, lang]);
+    return [card.name, { name, title, pack, event }] as const;
+  })), [cards, official, lang, t]);
   const wordLine = useCallback((line: ScoreLine) => t(`line.${line.kind}`, { count: line.count ?? 0 }), [t]);
   const scores = useMemo(() => Object.fromEntries(candidates.map(op => [op.name, wordScore(recommendation(op, candidates, account?.operators ?? null, preferences, superMeta), wordLine)])), [candidates, account, preferences, superMeta, wordLine]);
   const missingRatings = (preferences.kukkikazeRating || preferences.communityRating) && candidates.some(op => Object.values(tickets).some(ticket => ticket.operators.some(candidate => candidate.name === op.name)) && !(preferences.kukkikazeRating && ratingPoints(op.kukkikaze) !== null || preferences.communityRating && ratingPoints(op.community) !== null));
@@ -75,7 +78,7 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
           return <RewardClick key={card.name} name={card.name} className="selector-card">
             <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
             <strong>{card.region === 'CN' ? t('card.cn', { label }) : label}</strong>
-            <span>{display.name}</span>
+            <span>{display.title}</span>
             <span className="hint">{source}</span>
             <span className="selector-card-action">{t('card.view')}</span>
           </RewardClick>;
