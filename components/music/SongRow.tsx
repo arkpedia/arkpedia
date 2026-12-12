@@ -114,7 +114,23 @@ export default function SongRow({ song, marker, active = false, current = false,
   const menu = !disabled && (favorite || noAutoplay || playlist || playNow || playNext || addToQueue || remove || reorder);
   return <div className={classes} data-song-id={song.id} {...Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [`data-${key}`, value]))}
     draggable={drag ? !drag.locked : undefined} onDragStart={drag && !drag.locked ? drag.onDragStart : undefined} onDragEnd={drag?.onDragEnd}>
-    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled} title={title} aria-label={disabled ? title : active ? text('row.playingNow', { title }) : text('row.play', { title })} onClick={onPlay}>{body}</button>
+    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled}
+      onKeyDown={event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const button = event.currentTarget;
+        const rows = button.parentElement?.parentElement;
+        if (!rows) return;
+        const buttons = Array.from(rows.querySelectorAll<HTMLButtonElement>(':scope > .music-song-row > .music-song-row-main:enabled'));
+        const index = buttons.indexOf(button);
+        if (index < 0) return;
+        const target = buttons[index + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (!target) return;
+        event.preventDefault();
+        target.focus();
+        target.scrollIntoView({ block: 'nearest' });
+      }}
+      title={title} aria-label={disabled ? title : active ? text('row.playingNow', { title }) : text('row.play', { title })} onClick={onPlay}>{body}</button>
     {queued && !active && <span className="music-song-row-badge">{text('row.queued')}</span>}
     {menu && <div className="music-song-row-actions music-song-desktop-actions">
       {playNext && <ActionButton label={text('row.playNext', { title })} tip={text('action.playNext')} icon="playNext" onClick={playNext} />}

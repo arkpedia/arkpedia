@@ -32,7 +32,7 @@
 a.story-map-picture:hover, a.story-map-picture:focus-visible { outline: 12px solid var(--teal); outline-offset: 6px; }
 .story-list-sections { display: grid; gap: 24px; }
 .story-list-section h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
-.story-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.story-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 /* Every card in a row as tall as the row's tallest, and the titles in display voice, so a row
    reads as one row however long its titles run. */
 .story-list > li { display: flex; }
@@ -41,7 +41,7 @@ a.story-list-card:hover,
 a.story-list-card:focus-visible { border-color: var(--teal); }
 a.story-list-card:hover .story-list-title,
 a.story-list-card:focus-visible .story-list-title { color: var(--teal); }
-.story-list-card img { width: 44px; height: 54px; object-fit: cover; flex: none; border-radius: var(--radius); background: var(--panel-dim); }
+.story-list-card img { width: 62px; height: 76px; object-fit: cover; flex: none; border-radius: var(--radius); background: var(--panel-dim); }
 /* A comic's cover is landscape (966x654). */
 .story-list-card.is-manga img { width: 80px; height: 54px; }
 .story-list-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-bright); font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.25; }
@@ -131,7 +131,19 @@ a.story-list-card:focus-visible .story-list-title { color: var(--teal); }
 .story-library .story-list-title { overflow-wrap: anywhere; }
 .story-library .story-list-card { min-height: 66px; }
 .story-library .story-list-card img { object-fit: contain; }
-.story-library .story-list-card.has-portrait img { height: 44px; }
+.story-library .story-list-card.has-portrait img { height: 62px; }
 
 .story-guide-dialog { --dialog-w: 760px; }
 .story-guide-videos { grid-template-columns: minmax(0, 1fr); }
+
+@media (min-width: 720px) {
+  .story-chapter-top:has(.story-chapter-art) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .story-chapter-top .story-chapter-art { width: 100%; height: 180px; border: 0; background: none; }
+  .story-chapter-art + .story-chapter-head { align-self: center; padding: 0; border: 0; }
+}

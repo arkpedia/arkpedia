@@ -32,7 +32,8 @@
   column-gap: 8px;
   row-gap: 3px;
   flex-shrink: 0;
-  padding: 12px 14px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
   color: var(--text);
   text-decoration: none;
 }
@@ -121,8 +122,8 @@
 
 .world-directory {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 0 24px;
 }
 .world-directory-compact {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
@@ -135,17 +136,18 @@
   justify-content: space-between;
   gap: 12px;
   min-height: var(--control-h);
-  padding: 12px 14px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
   color: var(--text);
   text-decoration: none;
 }
 .world-dir-card-compact {
-  padding: 8px 12px;
+  padding: 8px 4px;
 }
 .world-dir-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 .world-dir-title {
