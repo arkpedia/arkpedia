@@ -6,7 +6,9 @@ const SERVER_LANGUAGE = { en: 'en', jp: 'ja', kr: 'ko', cn: 'zh-CN' } as const;
 /** A matched server window carries its own presentation. Keep the release's pinned copy
  *  when one exists. Older releases can still link to the publisher's original artwork. */
 export function serverEventPresentation(window: RegionalWindow | undefined, server: GameServer) {
-  const name = window?.localName?.trim() || undefined;
+  // Global already has canonical display names (including normalized reruns)
+  // and language-specific fallbacks. Only override them on regional servers.
+  const name = server === 'en' ? undefined : window?.localName?.trim() || undefined;
   const art = window?.art?.path ? `/${window.art.path}` : window?.art?.url;
   return { name, art, lang: SERVER_LANGUAGE[server] };
 }
@@ -20,7 +22,7 @@ export function serverBannerPresentation(window: RegionalWindow | undefined, glo
   const jointOperation = /^\[jo\] Joint Operation (\d+)$/.exec(name);
   const own = serverEventPresentation(sameCampaign && (eventBanner || (jointOperation && window?.status === 'announced')) ? window : undefined, server);
   if (!jointOperation || !own.name) return own;
-  return { ...own, name: server === 'en' ? undefined : `${own.name} #${jointOperation[1]}` };
+  return { ...own, name: `${own.name} #${jointOperation[1]}` };
 }
 
 /** An event window may come from the client tables or an official bulletin. Only link
