@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
 import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
+import SponsoredSlot from '../ui/SponsoredSlot';
 import CountdownTimer from '../ui/CountdownTimer';
 import { eventShopEnd } from '@/lib/schedule/gameWindow';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
@@ -170,6 +171,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
           </div>
         </div>
       )}
+      <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
       {startCard && <EventStartTimesDialog card={startCard} onClose={() => setStartCard(null)} />}
     </section>
   );

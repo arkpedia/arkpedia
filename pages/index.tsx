@@ -8,7 +8,6 @@ import { parseBannerWindow } from '@/lib/gacha/realGachaBanners';
 import { getEventFarmingMaterials } from '@/lib/farming/eventFarming';
 import { withContentPage } from '@/lib/content/server';
 import { readShippedTable } from '@/lib/content/shippedTable';
-import SponsoredSlot from '@/components/ui/SponsoredSlot';
 import { eventShopEnd, parseGameWindow } from '@/lib/schedule/gameWindow';
 import { eventHasStore } from '@/lib/schedule/countdownWindows';
 import { getEventCalendar, loadGameEvents } from '@/lib/home/frontPageContent';
@@ -166,8 +165,6 @@ export default function HomePage({
         <MaintenanceNotice maintenance={maintenance} now={now} />
         <WelcomeSetup />
         <EventsPanel ongoing={deserializedEvents} upcoming={deserializedUpcoming} now={now} server={server} regionalEvents={schedule?.events} showHeaderLink={pageIsDisclosed('/schedule', discovery)} />
-        {/* Keep the campaign directly below the event it accompanies. */}
-        <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
         <GachaBannersPanel banners={deserializedBanners} activeIndex={activeBannerIndex} onSelect={setActiveBannerIndex} now={now} showHeaderLink={pageIsDisclosed('/gacha-simulator', discovery)} />
         <div className="front-reference">
           <FeaturedOperatorsPanel banner={activeBanner} showHeaderLink={pageIsDisclosed('/operators', discovery)} />

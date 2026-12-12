@@ -17,6 +17,12 @@ import { expect, test, type Page } from '@playwright/test';
 const NOW = Date.parse('2030-01-10T12:00:00Z');
 const DAY = 86_400_000;
 
+const campaign = {
+  id: 'home-test', sponsor: 'Example', placements: ['home'], status: 'active',
+  url: 'https://example.org/', image: 'https://example.org/art.svg', width: 1920, height: 640,
+  alt: 'Example sponsor', startAt: null, endAt: new Date(NOW + DAY).toISOString(),
+};
+
 interface Banner {
   name: string; category: string; cn_date: null; global_date: string; global_window: { startAt: string; endAt: string };
   banner_image: string | null; six_stars: string[]; five_stars: string[]; pull_type: string; year: number; linked_event: null;
@@ -46,7 +52,7 @@ const fixture = (art: string | null): Banner[] => [
 /** Opens the home page with these banners and this request clock, the browser's clock fixed at
  *  `clock`. Returns whether the page's props were found and given them (checked by the test,
  *  not in the handler, where a failure would leave the page unanswered and read as a timeout). */
-async function openHome(page: Page, make: (real: Banner[]) => Banner[], clock = NOW): Promise<boolean> {
+async function openHome(page: Page, make: (real: Banner[]) => Banner[], clock = NOW, withEventIndex = false): Promise<boolean> {
   let given = false;
   // The banners given below are not what the server rendered, so a development server lays its
   // error overlay over the page, which takes the clicks; a production build has none.
@@ -61,6 +67,15 @@ async function openHome(page: Page, make: (real: Banner[]) => Banner[], clock = 
       const props = data.props.pageProps;
       props.ongoingBanners = make(props.ongoingBanners ?? []);
       props.now = NOW;
+      if (withEventIndex) {
+        props.ongoingEvents = ['Shop', 'Live event', 'Second live event'].map(name => ({
+          name, poster: null, year: 2030, dateRange: '2030/01/01–2030/01/15',
+          start: new Date(NOW - DAY).toISOString(), end: new Date(NOW + DAY).toISOString(),
+        }));
+        props.upcomingEvent = null;
+        props.maintenance = {};
+        props.__contentTables['sponsor-campaigns'] = { version: 1, now: NOW, campaigns: [campaign] };
+      }
       given = true;
       return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
     });
@@ -183,4 +198,58 @@ test.describe('home page banners', () => {
     await expect(panel(page).getByText('No banners to show right now.')).toBeVisible();
     await expect(panel(page).locator('.badge-live, .badge-upcoming, .art-placeholder')).toHaveCount(0);
   });
+});
+
+test('a home sponsor leaves the banner and its five choices in view on desktop', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route(campaign.image, route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="640"/>',
+  }));
+  await page.route('**/api/sponsor-campaigns', route => route.fulfill({ json: { version: 1, now: NOW, campaigns: [campaign] } }));
+  expect(await openHome(page, real => Array.from({ length: 5 }, (_, i) =>
+    banner('Live Pool ' + i, NOW - DAY, NOW + DAY, realArt(real))), NOW, true)).toBe(true);
+  const link = page.locator('.front-sponsored-panel a');
+  await expect(link).toHaveAttribute('href', campaign.url);
+  await expect(link).toHaveAttribute('rel', /sponsored/);
+  await expect(link.locator('.sponsored-slot-tag')).toHaveText('Ad');
+  await expect(link.locator('img')).toHaveAttribute('alt', campaign.alt);
+  await settled(page);
+  const phone = info.project.name === 'mobile';
+  for (const [width, height] of phone ? [[390, 844]] : [[1024, 768], [1280, 720], [1366, 768], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    const bounds = await page.evaluate(() => {
+      const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON();
+      return {
+        events: rect('.front-events-slides'), index: rect('.front-events-dots'),
+        ad: rect('.front-sponsored-panel a'), poster: rect('.front-gacha-poster-wrap'),
+        last: rect('.front-gacha-thumb:last-child'), overflow: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    expect(bounds.overflow).toBe(false);
+    expect(bounds.ad.top).toBeGreaterThanOrEqual(bounds.index.bottom);
+    expect(bounds.poster.top).toBeGreaterThan(bounds.ad.bottom);
+    if (phone) {
+      expect(bounds.ad.width).toBeCloseTo(bounds.index.width, -1);
+    } else {
+      expect(bounds.ad.left).toBeGreaterThan(bounds.events.right);
+      expect(bounds.ad.width).toBeLessThanOrEqual(bounds.index.width);
+      await expect(link.locator('img')).toHaveCSS('object-fit', 'contain');
+      expect(bounds.poster.bottom).toBeLessThanOrEqual(height);
+      expect(bounds.last.bottom).toBeLessThanOrEqual(height);
+    }
+  }
+  await page.locator('.front-events-dot').last().press('Tab');
+  await expect(link).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(panel(page).locator('a').first()).toBeFocused();
+
+  await page.clock.setFixedTime(new Date(NOW + DAY));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(link).toHaveCount(0);
+  if (!phone) {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(poster(page)).toBeInViewport({ ratio: 1 });
+    await expect(panel(page).locator('.front-gacha-thumb').last()).toBeInViewport({ ratio: 1 });
+  }
 });
