@@ -191,6 +191,26 @@ test('equipment, titles and stat modifiers do not grant similarly named statuses
   assert.deepEqual(link({}, Object.keys(ordinary), ordinary), {});
 });
 
+test('inflected combat verbs link the intended effects, not ordinary movement or barrier recovery', () => {
+  const keywords = JSON.parse(fs.readFileSync('data/combat-keywords.json', 'utf8'));
+  const terms = JSON.parse(fs.readFileSync('lib/i18n/operator-terms/de.json', 'utf8'));
+  const seen: string[] = [];
+  const link = operatorLinker('de', keywords, terms, {}, (_, term, state) => {
+    assert.equal(state, 'linked');
+    seen.push(term);
+  });
+  const examples = {
+    'Lures enemies': 'ba.attract', 'Replenishes 1 bullet': 'ba.addbullet',
+    'Moves to the target tile': 'ba.addash', 'Steals 50 ATK': 'ba.steal',
+    'Slowing the target': 'ba.sluggish', 'Binding enemies': 'ba.root',
+    'Prioritizes Sleeping targets': 'ba.sleep', 'Feared enemy': 'ba.fear',
+    'Frightening nearby enemies': 'ba.tremble', 'Removes negative statuses': 'ba.debuff',
+  };
+  const text = Object.fromEntries(Object.entries(examples).map(([source, term]) => [source, terms[term].name]));
+  link({}, [...Object.keys(text), 'If the enemy moves', 'This effect replenishes over time'], text);
+  assert.deepEqual(seen, Object.values(examples));
+});
+
 test('status audit includes missing and unchanged effects as well as translated lines', () => {
   const seen: Record<string, string> = {};
   const text = { 'Grants Shield': 'Schild', 'Gain Shield': 'Abwehr' };

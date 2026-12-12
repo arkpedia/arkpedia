@@ -8,11 +8,13 @@ export type LinkStatus = 'linked' | 'unchanged' | 'missing' | 'unmatched';
 type TermMatch = (source: string, term: string, status: LinkStatus) => void;
 type Variant = { term: string; text: string };
 const inflections: Record<string, string[]> = {
-  'ba.shield': ['Shields'], 'ba.sluggish': ['Slows'], 'ba.root': ['Binds'], 'ba.stun': ['Stuns'], 'ba.frozen': ['Freezes'],
+  'ba.shield': ['Shields'], 'ba.sluggish': ['Slows', 'Slowing'], 'ba.root': ['Binds', 'Binding'], 'ba.stun': ['Stuns'], 'ba.frozen': ['Freezes'],
   'ba.levitate': ['Levitated', 'Levitates', 'Levitating'], 'ba.liftoff': ['Takes Off', 'Taking Off'],
-  'ba.tremble': ['Frightened'], 'ba.weaken': ['Enfeebled'],
+  'ba.tremble': ['Frightened', 'Frightens', 'Frightening'], 'ba.weaken': ['Enfeebled'],
+  'ba.sleep': ['Sleeping'], 'ba.addash': ['Moves'], 'ba.addbullet': ['Replenishes'],
+  'ba.fear': ['Feared'], 'ba.debuff': ['Negative Statuses'], 'ba.steal': ['Steals'], 'ba.attract': ['Lures'],
 };
-const ordinary = new Set(['move', 'tied', 'cold', 'fear', 'sleep', 'steal', 'replenish', 'burn', 'damage reduction']);
+const ordinary = new Set(['move', 'moves', 'replenishes', 'tied', 'cold', 'fear', 'sleep', 'steal', 'replenish', 'burn', 'damage reduction']);
 
 /** English records use the same nouns for equipment and effects. Only Shield stacks
  * negate damage. A launched shield or a deployable summon has no such property. */
