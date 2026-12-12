@@ -35,7 +35,7 @@ test('Indonesian voice controls cover the scrolling rows and use a generic form 
   const section = page.locator('#operator-voiceLines');
   const first = section.locator('li[data-line-id="CN_001"] p');
   await expect(first).toHaveAttribute('lang', 'id');
-  await expect(first).toContainText('Doktor');
+  await expect(first).toContainText('Dokter,');
   await expect(section).not.toContainText('{@nickname}');
   // Scroll and inspect the first frame, before the player observer can mark it pinned.
   const background = await first.evaluate(line => {
@@ -45,7 +45,7 @@ test('Indonesian voice controls cover the scrolling rows and use a generic form 
   });
   expect(background).not.toBe('rgba(0, 0, 0, 0)');
   await expect(section.locator('[data-stuck]')).toBeVisible();
-  await section.getByRole('searchbox').fill('Doktor');
+  await section.getByRole('searchbox').fill('Dokter');
   await expect(first).toBeVisible();
   await page.getByRole('button', { name: 'English', exact: true }).press('Enter');
   await section.getByRole('searchbox').clear();

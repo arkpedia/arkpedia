@@ -70,7 +70,9 @@ test('subtitles, titles and archive entries fall back independently without touc
 test('subtitles and files display a single anonymous title and retain explicit forms of address', () => {
   assert.equal(operatorAddress('Hello, Dr. {@nickname}.'), 'Hello, Doctor.');
   assert.equal(operatorAddress('Dr.{@nickname}, guten Tag!', 'de'), 'Doktor, guten Tag!');
-  assert.equal(operatorAddress('Doktor {@nickname}, halo!', 'id'), 'Doktor, halo!');
+  assert.equal(operatorAddress('Doktor {@nickname}, halo!', 'id'), 'Dokter, halo!');
+  assert.equal(operatorAddress('Dokter {@nickname}, halo!', 'id'), 'Dokter, halo!');
+  assert.equal(operatorAddress('Doktor {@nickname}, hai!', 'ms'), 'Doktor, hai!');
   assert.equal(operatorAddress('{@nickname}博士，您好。', 'zh-TW'), '博士，您好。');
   assert.equal(operatorAddress('{@nickname} 박사님', 'ko'), '박사님');
   assert.equal(operatorAddress('{@nickname}、おはよう。', 'ja'), 'ドクター、おはよう。');
