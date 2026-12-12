@@ -459,7 +459,11 @@ export async function measure(page: Page): Promise<Measurement> {
       && !h.classList.contains('visually-hidden'));
     const header = shown?.closest('header') ?? null;
     const headerActions = header?.nextElementSibling?.matches('.page-header-sticky-actions') ? header.nextElementSibling : null;
-    const skip = (el: Element) => !!(shown && (header ? header.contains(el) || headerActions?.contains(el) : shown.contains(el)));
+    // A filter rail beside main is the first content column. Measure its
+    // controls against h1, keeping the outer gutter out of the comparison.
+    const main = root.querySelector('main');
+    const beside = headerActions && main && headerActions.getBoundingClientRect().right <= main.getBoundingClientRect().left;
+    const skip = (el: Element) => !!(shown && (header ? header.contains(el) || (!beside && headerActions?.contains(el)) : shown.contains(el)));
 
     let left = Infinity;
     let right = -Infinity;

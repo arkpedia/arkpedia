@@ -7,7 +7,8 @@ import path from 'path';
 import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import { useSiteServer } from '@/lib/time/siteServer';
@@ -390,6 +391,26 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
      the grid this deferred copy (360 ms per press in the field, 2026-10-27). */
   const shown = useDeferredValue(filtered);
 
+  // These remain ordinary links in Tab order. Read the live tracks so a
+  // resize or a change in text zoom never leaves a stale keyboard stride.
+  function movePortrait(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
+    const { key, currentTarget } = event;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(key)) return;
+    const grid = currentTarget.parentElement;
+    if (!grid) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const step = key === 'ArrowDown' ? columns : key === 'ArrowUp' ? -columns : key === 'ArrowLeft' ? -1 : 1;
+    const next = index + step;
+    if (next < 0 || next >= shown.length) return;
+    event.preventDefault();
+    // A fast key repeat can get ahead of the scroll observer at a batch edge.
+    if (next >= grid.childElementCount) flushSync(() => setVisibleCount(count => Math.max(count, visibleCount + PAGE_SIZE)));
+    const target = grid.children[next] as HTMLAnchorElement;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   // The phone's Filters sheet (components/ui/FilterSheet): one chip per filter that is on,
   // and a hold over the list so a filter pressed in the sheet cannot clamp the reader.
   const hold = useSwitchHold('operators');
@@ -653,17 +674,19 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         ) : (
           <>
             <div className="grid roster-grid">
-              {shown.slice(0, visibleCount).map((op) => (
+              {shown.slice(0, visibleCount).map((op, index) => (
                 <Link prefetch={false}
                   key={op.name}
                   href={operatorHref(op.name, null)}
+                  onKeyDown={event => movePortrait(event, index)}
                   className="card roster-card rise-in"
                 >
                   <div className={`avatar${op.rarity ? ` tier-${rarityLevel(op.rarity)}` : ''}`}>
-                    <Image src={getOperatorIconPath(op)} alt={official.operator(op.name) ?? op.name} fill sizes="(max-width: 520px) 45vw, 180px" />
+                    <Image src={getOperatorIconPath(op)} alt="" fill sizes="(max-width: 520px) 45vw, 180px" />
                     {op.class && getClassIconPath(op.class) && (
-                      <span className="roster-class-mark">
+                      <span className="roster-class-mark" lang="en">
                         <OperatorGameIcon src={getClassIconPath(op.class)!} label={op.class} size={22} />
+                        <span aria-hidden="true">{op.class}</span>
                       </span>
                     )}
                   </div>
@@ -690,7 +713,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                         <p className="hint roster-class-branch">
                           {op.rarity ? <Rarity n={rarityLevel(op.rarity)} /> : null}
                           {op.branch && getBranchIconPath(op.branch) && (
-                            <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} />
+                            <span aria-hidden="true"><OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} /></span>
                           )}
                           {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
                         </p>

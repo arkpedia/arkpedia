@@ -230,7 +230,10 @@ export function sectionCensus(options: { stacks: boolean }): SectionCensus {
   if (header && main !== root) {
     // Sticky action rows and Terminal section tabs carry the header's bottom edge.
     const extension = header.nextElementSibling?.matches('.page-header-sticky-actions, .terminal-bar') ? header.nextElementSibling : null;
-    const hb = (extension ?? header).getBoundingClientRect().bottom;
+    // A rail beside main shares its top edge; only a row above main
+    // extends the header down to a second horizontal rule.
+    const beside = extension && extension.getBoundingClientRect().right <= main.getBoundingClientRect().left;
+    const hb = (extension && !beside ? extension : header).getBoundingClientRect().bottom;
     let top = Infinity;
     let first: Element | null = null;
     const walk = (el: Element) => {

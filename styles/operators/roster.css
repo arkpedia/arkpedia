@@ -183,6 +183,7 @@
 .operator-directory .roster-card {
   background: transparent;
   overflow-wrap: anywhere;
+  scroll-margin-block: calc(var(--nav-h, 60px) + var(--sticky-controls-h, 0px) + 12px) 12px;
 }
 .operator-directory .roster-card > .avatar {
   border-width: 0;
@@ -193,18 +194,32 @@
   inset: auto auto 0 0;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  grid-template-columns: 32px auto;
+  max-width: 100%;
+  min-height: 32px;
+  clip-path: inset(0 calc(100% - 32px) 0 0);
   background: var(--scrim-ground);
   color: var(--scrim-ink-bright);
 }
+.roster-class-mark > [aria-hidden] {
+  padding-right: 10px;
+  font: 600 13px/1.2 var(--font-body);
+}
+.operator-directory .roster-card:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+.operator-directory .roster-card:focus-visible .roster-class-mark { clip-path: inset(0); }
+@media (hover: hover) {
+  .operator-directory .roster-card:hover .roster-class-mark { clip-path: inset(0); }
+}
 .operator-directory .roster-card > .op-name {
-  margin: 8px 4px 3px;
+  margin: 8px 0 3px;
   font-size: 18px;
   line-height: 1.1;
 }
 .operator-directory .roster-card > .hint {
-  margin: 0 4px 4px;
+  margin: 0 0 4px;
   font-size: 13px;
 }
 @media (min-width: 721px) {
@@ -232,6 +247,7 @@
     scrollbar-width: thin;
   }
   .operator-directory .operator-roster-controls { width: 100%; }
+  .operator-directory .roster-classes button { padding-inline: 4px; }
   .operator-directory .roster-search { flex: 0 0 100%; }
   .operator-directory > main {
     width: 100%;
@@ -242,12 +258,11 @@
 @media (max-width: 720px) {
   .operator-directory .operator-roster-controls { gap: 8px; }
   .roster-sort-row { grid-template-columns: minmax(0, 1fr) repeat(2, var(--control-h)); }
-  .operator-directory > main { padding-top: 14px; }
   .operator-directory .roster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
   .operator-directory .roster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
 }
-@media (max-width: 369px), (min-width: 721px) and (max-width: 1120px) {
+@media (max-width: 369px), (min-width: 721px) and (max-width: 1234px) {
   .roster-classes { grid-template-columns: repeat(4, minmax(0, auto)); }
 }

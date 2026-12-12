@@ -344,6 +344,17 @@
     box-shadow: var(--shadow-lift-tight);
   }
 
+  /* Reveal the class name alongside its glyph as the portrait comes forward. */
+  .operator-directory .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
+  .operator-directory .avatar > img {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-2) var(--ease);
+  }
+  .operator-directory .roster-card:focus-visible .avatar > img { scale: 1.055; }
+  @media (hover: hover) {
+    .operator-directory .roster-card:hover .avatar > img { scale: 1.055; }
+  }
+
   /* Subtle hover/focus ink and border transitions for card titles, panel links and event dots. */
   .roster-card .op-name,
   .skin-card .skin-card-name,
