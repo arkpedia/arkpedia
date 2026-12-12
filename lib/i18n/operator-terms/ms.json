@@ -1,0 +1,222 @@
+{
+  "ba.sluggish": {
+    "name": "Slow",
+    "description": "Kelajuan pergerakan -80%."
+  },
+  "ba.root": {
+    "name": "Bind",
+    "description": "Tidak boleh bergerak."
+  },
+  "ba.stun": {
+    "name": "Stun",
+    "description": "Tidak boleh bergerak, menyekat, menyerang atau menggunakan Skill."
+  },
+  "ba.buffres": {
+    "name": "Status Resistance",
+    "description": "Tempoh Stun, Cold dan Frozen berkurang separuh. Menghapuskan 1 lapisan Paralysis setiap 5 saat. Kesan tidak bertindih."
+  },
+  "ba.invisible": {
+    "name": "Invisible",
+    "description": "Tidak boleh disasarkan oleh serangan musuh selagi tidak menyekat."
+  },
+  "ba.camou": {
+    "name": "Camouflage",
+    "description": "Tidak boleh disasarkan oleh serangan biasa selagi tidak menyekat. Masih terkena kerosakan kawasan."
+  },
+  "ba.fragile": {
+    "name": "Fragile",
+    "description": "Meningkatkan kerosakan fizikal, Arts dan sebenar yang diterima. Hanya kesan terkuat digunakan."
+  },
+  "ba.shield": {
+    "name": "Shield",
+    "description": "Setiap lapisan menyerap 1 serangan yang menyebabkan kerosakan."
+  },
+  "ba.protect": {
+    "name": "Sanctuary",
+    "description": "Mengurangkan kerosakan fizikal dan Arts yang diterima. Hanya kesan terkuat digunakan."
+  },
+  "ba.cold": {
+    "name": "Cold",
+    "description": "Mengurangkan ASPD sebanyak 30. Jika terkena Cold lagi sebelum tamat tempoh, sasaran terkena Frozen."
+  },
+  "ba.frozen": {
+    "name": "Frozen",
+    "description": "Dicetuskan oleh Cold. Tidak boleh bergerak, menyerang atau menggunakan Skill. Musuh yang terkena Frozen menerima RES -15."
+  },
+  "ba.sleep": {
+    "name": "Sleep",
+    "description": "Kebal dan tidak boleh bertindak."
+  },
+  "ba.inspire": {
+    "name": "Inspiration",
+    "description": "Meningkatkan statistik asas. Hanya bonus tertinggi bagi setiap statistik digunakan."
+  },
+  "ba.binding": {
+    "name": "Tied",
+    "description": "Apabila unit yang terikat meninggalkan medan, Skill terus tamat dan SP menjadi 0 tanpa boleh dipulihkan."
+  },
+  "ba.dt.neural": {
+    "name": "Nervous Impairment",
+    "description": "Musuh pada 1000 mata (bos 2000) menerima 6000 kerosakan unsur dan 3 lapisan Paralysis. Masa tunggu 10 saat. Sekutu pada 1000 mata menerima 1000 kerosakan sebenar dan Stun selama 10 saat."
+  },
+  "ba.charged": {
+    "name": "Charged",
+    "description": "SP boleh terkumpul sehingga dua kali had maksimum. Pada tahap itu Skill mendapat kesan tambahan. Setiap pengaktifan menggunakan semua SP."
+  },
+  "ba.strong": {
+    "name": "Vigor",
+    "description": "Meningkatkan statistik apabila peratusan HP melebihi ambang tertentu. Hanya kesan terkuat digunakan."
+  },
+  "ba.dt.erosion": {
+    "name": "Corrosion",
+    "description": "Musuh pada 1000 mata (bos 2000) menerima 5000 kerosakan unsur dan kehilangan 120 DEF secara kekal, boleh bertindih. Masa tunggu 8 saat. Sekutu pada 1000 mata kehilangan 100 DEF secara kekal dan menerima 800 kerosakan fizikal."
+  },
+  "ba.dt.burning": {
+    "name": "Burn",
+    "description": "Musuh pada 1000 mata (bos 2000) menerima 7000 kerosakan unsur dan RES -20 buat sementara. Masa tunggu 10 saat. Sekutu pada 1000 mata kehilangan 20 RES selama 10 saat dan menerima 1200 kerosakan Arts."
+  },
+  "ba.float": {
+    "name": "Low-Altitude Hovering",
+    "description": "Tidak boleh disekat atau diserang dari jarak dekat."
+  },
+  "ba.refraction": {
+    "name": "Refraction",
+    "description": "RES +70 semasa kesan aktif."
+  },
+  "ba.dt.element": {
+    "name": "Elemental Injury",
+    "description": "Merangkumi Nervous Impairment, Corrosion, Burn dan Necrosis."
+  },
+  "ba.overdrive": {
+    "name": "Overload",
+    "description": "Tempoh Skill mempunyai dua bar. Kesan tambahan tercetus apabila separuh tempoh berlalu."
+  },
+  "ba.dt.apoptosis": {
+    "name": "Necrosis",
+    "description": "Musuh pada 1000 mata (bos 2000) terkena 50% Enfeeble yang beransur pulih dan menerima 800 kerosakan unsur sesaat. Masa tunggu 15 saat. Sekutu pada 1000 mata tidak boleh menggunakan Skill selama 15 saat, kehilangan 1 SP dan menerima 100 kerosakan Arts setiap saat."
+  },
+  "ba.debuff": {
+    "name": "Negative Status",
+    "description": "Merangkumi Stun, Cold, Frozen dan lain-lain."
+  },
+  "ba.levitate": {
+    "name": "Levitate",
+    "description": "Sasaran menjadi unit udara dan tidak boleh bergerak, menyerang atau menggunakan Skill. Tempoh berkurang separuh jika berat melebihi 3."
+  },
+  "ba.physhield": {
+    "name": "Physical Shield",
+    "description": "Setiap lapisan menyerap 1 serangan fizikal."
+  },
+  "ba.magicfragile": {
+    "name": "Arts Fragility",
+    "description": "Meningkatkan kerosakan Arts yang diterima. Hanya kesan terkuat digunakan."
+  },
+  "ba.elementfragile": {
+    "name": "Elemental Fragility",
+    "description": "Meningkatkan kerosakan unsur yang diterima. Hanya kesan terkuat digunakan."
+  },
+  "ba.dying": {
+    "name": "Critically Wounded",
+    "description": "Pergerakan perlahan, tidak boleh disekat dan mati selepas 10 saat. Apabila ditewaskan, memulihkan SP penyerang."
+  },
+  "ba.barrier": {
+    "name": "Barrier",
+    "description": "Menyerap sejumlah kerosakan."
+  },
+  "ba.weightless": {
+    "name": "Weightless",
+    "description": "Mengurangkan berat sebanyak 1 tahap. Kesan yang sama nama tidak bertindih."
+  },
+  "ba.berserk": {
+    "name": "Tenacity",
+    "description": "Meningkatkan statistik mengikut HP yang hilang sehingga had tertentu. Hanya kesan terkuat digunakan."
+  },
+  "ba.steal": {
+    "name": "Steal",
+    "description": "Mengurangkan statistik asas sasaran dan meningkatkan statistik sendiri mengikut had yang ditetapkan. Hanya kesan terkuat digunakan."
+  },
+  "ba.weaken": {
+    "name": "Enfeeble",
+    "description": "Mengurangkan ATK sasaran. Hanya kesan terkuat dengan nama yang sama digunakan."
+  },
+  "ba.epbarrier": {
+    "name": "Protective Barrier",
+    "description": "Menyerap sejumlah Elemental Injury."
+  },
+  "ba.tremble": {
+    "name": "Frighten",
+    "description": "Tidak boleh membuat serangan biasa apabila disekat."
+  },
+  "ba.fear": {
+    "name": "Fear",
+    "description": "Tidak boleh disekat dan melarikan diri tanpa kawalan."
+  },
+  "ba.addash": {
+    "name": "Move",
+    "description": "Ditempatkan semula di lokasi sasaran dengan HP semasa tanpa meninggalkan medan."
+  },
+  "ba.magicpoint": {
+    "name": "Mana",
+    "description": "Jenis SP khas yang kekal sepanjang pertempuran."
+  },
+  "ba.chant": {
+    "name": "Chanting",
+    "description": "Berhenti menyerang seketika sebelum cuba mengaktifkan Skill. Sebarang gangguan akan membatalkan proses ini."
+  },
+  "ba.laiosteam": {
+    "name": "Laios's Party",
+    "description": "Merangkumi Marcille, Senshi, Laios dan Chilchuck."
+  },
+  "ba.liftoff": {
+    "name": "Take Off",
+    "description": "Tidak menyekat atau diserang musuh darat. Boleh menyekat musuh terbang."
+  },
+  "ba.physicfragile": {
+    "name": "Physical Fragility",
+    "description": "Meningkatkan kerosakan fizikal yang diterima. Hanya kesan terkuat digunakan."
+  },
+  "ba.palsy": {
+    "name": "Paralysis",
+    "description": "Setiap lapisan boleh mengganggu serangan biasa musuh. Maksimum 3 lapisan tanpa had masa. Unit dengan Status Resistance kehilangan 1 lapisan setiap 5 saat."
+  },
+  "ba.addbullet": {
+    "name": "Replenish",
+    "description": "Mengisi peluru Skill Operator lain. Setiap pengaktifan hanya boleh menerima bekalan sehingga kapasiti maksimum Skill."
+  },
+  "ba.attract": {
+    "name": "Lure",
+    "description": "Tidak boleh disekat dan bergerak ke lokasi sasaran."
+  },
+  "ba.permanentatk": {
+    "name": "Continuously Attack",
+    "description": "Terus menyerang walaupun tiada sasaran dalam jangkauan."
+  },
+  "ba.fever": {
+    "name": "Fever",
+    "description": "Apabila Fever mencapai 450, mengaktifkan Skill mana-mana ahli Ave Mujica secara manual mengekalkan Skill semasa semua ahli di medan selama 20 saat."
+  },
+  "ba.mujica": {
+    "name": "Ave Mujica",
+    "description": "Merangkumi Sakiko Togawa, Umiri Yahata, Uika Misumi, Nyamu Yūtenji dan Mutsumi Wakaba."
+  },
+  "ba.alter": {
+    "name": "Equipment Alteration",
+    "description": "Memilih Operator yang sudah ditempatkan boleh mencetuskan kesan tambahan jika syarat tertentu dipenuhi."
+  },
+  "ba.weaknessatk": {
+    "name": "Weakness damage",
+    "description": "Bertukar antara kerosakan fizikal dan Arts mengikut DEF dan RES sasaran."
+  },
+  "ba.dmgresistance": {
+    "name": "Damage Reduction",
+    "description": "Mengurangkan kerosakan yang diterima dengan nilai tetap. Hanya kesan terkuat digunakan."
+  },
+  "ba.slowdown": {
+    "name": "Sluggish",
+    "description": "Mengurangkan kelajuan pergerakan, ASPD, kelajuan pengaktifan dan pemulihan Skill tertentu serta pemulihan daripada status negatif tertentu. Hanya kesan terkuat digunakan."
+  },
+  "ba.costlowerbound": {
+    "name": "DP Lower Limit",
+    "description": "DP boleh turun melepasi had bawah. Apabila DP di bawah 0, kadar pemulihan semula jadi DP berkurang 50%."
+  }
+}

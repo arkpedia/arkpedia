@@ -1,0 +1,252 @@
+{
+  "ba.sluggish": {
+    "name": "Ralentissement",
+    "description": "Vitesse de déplacement -80%.",
+    "aliases": [
+      "ralentit",
+      "ralentis",
+      "ralenti",
+      "ralentir"
+    ]
+  },
+  "ba.root": {
+    "name": "Immobilisation",
+    "description": "Impossible de se déplacer.",
+    "aliases": [
+      "immobilise",
+      "immobilisé"
+    ]
+  },
+  "ba.stun": {
+    "name": "Étourdissement",
+    "description": "Impossible de se déplacer, de bloquer, d’attaquer ou d’utiliser des compétences.",
+    "aliases": [
+      "étourdit",
+      "étourdi",
+      "étourdis",
+      "étourdir"
+    ]
+  },
+  "ba.buffres": {
+    "name": "Résistance aux altérations",
+    "description": "Divise par deux la durée de l’étourdissement, du froid et du gel. Retire 1 cumul de paralysie toutes les 5s. Non cumulable."
+  },
+  "ba.invisible": {
+    "name": "Invisibilité",
+    "description": "Ne peut pas être ciblé par les ennemis tant qu’aucun ennemi n’est bloqué.",
+    "aliases": [
+      "invisible",
+      "invisibles"
+    ]
+  },
+  "ba.camou": {
+    "name": "Camouflage",
+    "description": "Évite les attaques normales ciblées tant qu’aucun ennemi n’est bloqué. Les dégâts de zone restent possibles."
+  },
+  "ba.fragile": {
+    "name": "Vulnérabilité",
+    "description": "Amplifie les dégâts physiques, d’Arts et bruts subis. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.shield": {
+    "name": "Bouclier",
+    "description": "Chaque couche absorbe 1 coup."
+  },
+  "ba.protect": {
+    "name": "Sanctuaire",
+    "description": "Réduit les dégâts physiques et d’Arts subis. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.cold": {
+    "name": "Froid",
+    "description": "Réduit l’ASPD de 30. Une nouvelle application avant la fin de l’effet provoque le gel."
+  },
+  "ba.frozen": {
+    "name": "Gel",
+    "description": "Le froid empêche alors de se déplacer, d’attaquer ou d’utiliser des compétences. Les ennemis gelés ont -15 RES.",
+    "aliases": [
+      "gelé",
+      "gelés"
+    ]
+  },
+  "ba.sleep": {
+    "name": "Sommeil",
+    "description": "Invulnérable, mais incapable d’agir."
+  },
+  "ba.inspire": {
+    "name": "Inspiration",
+    "description": "Augmente les statistiques de base. Seul le meilleur bonus par statistique s’applique."
+  },
+  "ba.binding": {
+    "name": "Lien",
+    "description": "Si l’unité liée quitte le terrain, la compétence prend fin, les SP tombent à 0 et ne peuvent plus augmenter."
+  },
+  "ba.dt.neural": {
+    "name": "Nervous Impairment",
+    "description": "Ennemis à 1000 points (boss 2000) : 6000 dégâts élémentaires et 3 cumuls de paralysie. Recharge de 10s. Alliés à 1000 points : 1000 dégâts bruts et étourdissement de 10s."
+  },
+  "ba.charged": {
+    "name": "Charge",
+    "description": "Les SP peuvent atteindre le double du maximum. À ce seuil, la compétence gagne des effets supplémentaires. Chaque activation consomme tous les SP."
+  },
+  "ba.strong": {
+    "name": "Vigueur",
+    "description": "Augmente les statistiques au-dessus d’un certain pourcentage de HP. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.dt.erosion": {
+    "name": "Corrosion",
+    "description": "Ennemis à 1000 points (boss 2000) : 5000 dégâts élémentaires et perte permanente de 120 DEF, cumulable. Recharge de 8s. Alliés à 1000 points : perte permanente de 100 DEF et 800 dégâts physiques."
+  },
+  "ba.dt.burning": {
+    "name": "Burn",
+    "description": "Ennemis à 1000 points (boss 2000) : 7000 dégâts élémentaires et -20 RES temporairement. Recharge de 10s. Alliés à 1000 points : perte de 20 RES pendant 10s et 1200 dégâts d’Arts."
+  },
+  "ba.float": {
+    "name": "Vol stationnaire à basse altitude",
+    "description": "Impossible de bloquer la cible ou de l’attaquer au corps à corps."
+  },
+  "ba.refraction": {
+    "name": "Réfraction",
+    "description": "RES +70 tant que l’effet est actif."
+  },
+  "ba.dt.element": {
+    "name": "Elemental Injury",
+    "description": "Comprend Nervous Impairment, Corrosion, Burn et Necrosis."
+  },
+  "ba.overdrive": {
+    "name": "Surcharge",
+    "description": "La compétence a deux jauges de durée. Un effet supplémentaire se déclenche à mi-parcours."
+  },
+  "ba.dt.apoptosis": {
+    "name": "Necrosis",
+    "description": "Ennemis à 1000 points (boss 2000) : affaiblissement dégressif de 50% et 800 dégâts élémentaires par seconde. Recharge de 15s. Alliés à 1000 points : compétences inutilisables pendant 15s, perte de 1 SP et 100 dégâts d’Arts par seconde."
+  },
+  "ba.debuff": {
+    "name": "Altération négative",
+    "description": "Comprend notamment l’étourdissement, le froid et le gel."
+  },
+  "ba.levitate": {
+    "name": "Lévitation",
+    "description": "La cible devient aérienne et ne peut ni bouger, ni attaquer, ni utiliser de compétences. Durée divisée par deux si son poids dépasse 3.",
+    "aliases": [
+      "léviter"
+    ]
+  },
+  "ba.physhield": {
+    "name": "Bouclier physique",
+    "description": "Chaque couche absorbe 1 coup physique."
+  },
+  "ba.magicfragile": {
+    "name": "Vulnérabilité aux Arts",
+    "description": "Amplifie les dégâts d’Arts subis. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.elementfragile": {
+    "name": "Vulnérabilité élémentaire",
+    "description": "Amplifie les dégâts élémentaires subis. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.dying": {
+    "name": "Blessure critique",
+    "description": "Ralentit, devient impossible à bloquer et meurt après 10s. Sa défaite rend des SP à l’attaquant."
+  },
+  "ba.barrier": {
+    "name": "Barrière",
+    "description": "Absorbe une certaine quantité de dégâts."
+  },
+  "ba.weightless": {
+    "name": "Apesanteur",
+    "description": "Réduit le poids de 1 niveau. Les effets du même nom ne se cumulent pas.",
+    "aliases": [
+      "en apesanteur"
+    ]
+  },
+  "ba.berserk": {
+    "name": "Ténacité",
+    "description": "Augmente les statistiques selon les HP perdus, jusqu’à un seuil donné. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.steal": {
+    "name": "Vol de statistiques",
+    "description": "Réduit les statistiques de base de la cible et augmente les siennes, dans les limites indiquées. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.weaken": {
+    "name": "Affaiblissement",
+    "description": "Réduit l’ATK de la cible. Seul le plus puissant des effets du même nom s’applique."
+  },
+  "ba.epbarrier": {
+    "name": "Barrière protectrice",
+    "description": "Absorbe une certaine quantité d’Elemental Injury."
+  },
+  "ba.tremble": {
+    "name": "Effroi",
+    "description": "Impossible d’effectuer des attaques normales en étant bloqué."
+  },
+  "ba.fear": {
+    "name": "Peur",
+    "description": "Impossible à bloquer, fuit sans contrôle."
+  },
+  "ba.addash": {
+    "name": "Déplacement",
+    "description": "Se redéploie à l’emplacement ciblé avec ses HP actuels sans quitter le terrain."
+  },
+  "ba.magicpoint": {
+    "name": "Mana",
+    "description": "Forme spéciale de SP conservée pendant tout le combat."
+  },
+  "ba.chant": {
+    "name": "Incantation",
+    "description": "Cesse d’attaquer pendant un moment, puis tente d’activer la compétence. Toute interruption annule l’incantation."
+  },
+  "ba.laiosteam": {
+    "name": "Groupe de Laios",
+    "description": "Comprend Marcille, Senshi, Laios et Chilchuck."
+  },
+  "ba.liftoff": {
+    "name": "Décollage",
+    "description": "Ne bloque pas les ennemis au sol et ne subit pas leurs attaques. Peut bloquer les ennemis volants."
+  },
+  "ba.physicfragile": {
+    "name": "Vulnérabilité physique",
+    "description": "Amplifie les dégâts physiques subis. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.palsy": {
+    "name": "Paralysie",
+    "description": "Chaque cumul peut interrompre une attaque normale. Maximum de 3 cumuls sans limite de durée. La résistance aux altérations en retire 1 toutes les 5s."
+  },
+  "ba.addbullet": {
+    "name": "Ravitaillement",
+    "description": "Réapprovisionne les compétences à munitions des autres opérateurs, dans la limite de leur capacité par activation."
+  },
+  "ba.attract": {
+    "name": "Leurre",
+    "description": "Impossible à bloquer, se dirige vers la position ciblée."
+  },
+  "ba.permanentatk": {
+    "name": "Attaque continue",
+    "description": "Attaque en continu, même sans cible à portée."
+  },
+  "ba.fever": {
+    "name": "Fever",
+    "description": "À partir de 450 Fever, activer manuellement la compétence d’un membre d’Ave Mujica maintient les compétences en cours de tous les membres déployés pendant 20s."
+  },
+  "ba.mujica": {
+    "name": "Ave Mujica",
+    "description": "Comprend Sakiko Togawa, Umiri Yahata, Uika Misumi, Nyamu Yūtenji et Mutsumi Wakaba."
+  },
+  "ba.alter": {
+    "name": "Changement d’équipement",
+    "description": "Sélectionner un opérateur déployé permet de déclencher des effets supplémentaires sous certaines conditions."
+  },
+  "ba.weaknessatk": {
+    "name": "Dégâts de faiblesse",
+    "description": "Alterne entre dégâts physiques et d’Arts selon la DEF et la RES de la cible."
+  },
+  "ba.dmgresistance": {
+    "name": "Réduction des dégâts",
+    "description": "Réduit les dégâts subis d’un montant fixe. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.slowdown": {
+    "name": "Torpeur",
+    "description": "Réduit la vitesse de déplacement, l’ASPD, la vitesse d’activation et de recharge de certaines compétences et la récupération de certaines altérations. Seul l’effet le plus puissant s’applique."
+  },
+  "ba.costlowerbound": {
+    "name": "Limite inférieure de DP",
+    "description": "Les DP peuvent passer sous la limite. En dessous de 0 DP, la régénération naturelle diminue de 50%."
+  }
+}
