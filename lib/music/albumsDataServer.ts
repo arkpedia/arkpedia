@@ -542,7 +542,9 @@ export function indexDiscoverCredits(songs: DiscoverSong[], pendingSongs: Discov
       }
     }
     const version = vocalVersion(id);
-    return { ...song, ...(version && { altTitle: version.label }), ...(linkedArtists.length && { linkedArtists }) };
+    // A release predating the /music lookup can still label the versions. An empty
+    // list means no secondary credits were available from that release.
+    return { ...song, ...(version && { altTitle: version.label }), linkedArtists };
   }
   const indexed = songs.map(withCredits);
   const pending = pendingSongs.map(withCredits);

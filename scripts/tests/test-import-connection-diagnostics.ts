@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import pkg from '../../package.json';
 import { createConnectionDiagnostics } from '../../lib/account-import/connectionDiagnostics';
-import { probeSettings, SERVER_IDS, SERVERS } from '../../lib/account-import/yostar';
+import { probeSettings } from '../../lib/account-import/relay';
+import { SERVER_IDS, SERVERS } from '../../lib/account-import/yostar';
 
 function fixture() {
   class Connection {

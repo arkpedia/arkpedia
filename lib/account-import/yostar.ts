@@ -136,7 +136,7 @@ function importError(step: ImportStep, kind: ImportFailure, params: Record<strin
 const said = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 // What the Android client sends; the game server and the token exchange expect it.
-const CLIENT_HEADERS = {
+export const CLIENT_HEADERS = {
   'Content-Type': 'application/json',
   'X-Unity-Version': '2017.4.39f1',
   'User-Agent': 'Dalvik/2.1.0 (Linux; U; Android 11; KB2000 Build/RP1A.201005.001)',
@@ -294,17 +294,6 @@ export function parseNetwork(value: unknown): Network {
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error(`invalid ${key}`);
   }
   return { u8: network.u8, gs: network.gs, hv: network.hv };
-}
-
-/** One public request through the import route, without consulting the website
- * cache or sending a code, login, cookie or account identifier. Never retry. */
-export async function probeSettings(transport: Transport, server: ServerId, signal: AbortSignal): Promise<void> {
-  signal.throwIfAborted();
-  const response = await transport(SERVERS[server].networkConfig, {
-    method: 'GET', headers: CLIENT_HEADERS, redirect: 'manual', credentials: 'omit', signal,
-  });
-  if (response.status !== 200) throw new Error('Settings unavailable');
-  parseNetwork(response.json);
 }
 
 /** The game's public server list. The page uses Arkpedia's short-lived public cache,

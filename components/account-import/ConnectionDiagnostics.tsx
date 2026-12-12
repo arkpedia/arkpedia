@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { connectionDiagnostics } from '@/lib/account-import/connectionDiagnostics';
-import { relayTransport, retainRelaySession } from '@/lib/account-import/relay';
-import { probeSettings, type ServerId } from '@/lib/account-import/yostar';
+import { probeSettings, relayTransport, retainRelaySession } from '@/lib/account-import/relay';
+import type { ServerId } from '@/lib/account-import/yostar';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { ACCOUNT_IMPORT_TEXT } from './strings';
 

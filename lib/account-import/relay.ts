@@ -10,7 +10,7 @@
  * libcurl.js (LGPL-3.0-or-later, unmodified) is about 550 KB compressed. It is loaded
  * as its own chunk the first time an import starts, never with the page.
  */
-import { parseNetwork, SERVER_IDS, SERVERS, type Transport, type TransportRequest } from './yostar';
+import { CLIENT_HEADERS, parseNetwork, SERVER_IDS, SERVERS, type ServerId, type Transport, type TransportRequest } from './yostar';
 import relayConfig from '@/config/relay.json';
 import { connectionDiagnostics, type WispDiagnosticsAPI } from './connectionDiagnostics';
 import { closeRelaySession, createRelaySessionPool, type RelayWispConnection } from './relaySession';
@@ -18,6 +18,18 @@ import { closeRelaySession, createRelaySessionPool, type RelayWispConnection } f
 /** Production and Preview use one fixed custom hostname on the same relay Worker.
  * Never retry sign-in against a different endpoint. */
 export const RELAY_URL = relayConfig.url;
+
+/** One browser-only public request through the import route. Skip the website cache,
+ * send no code, login, cookie or account identifier, and never retry. The credentials
+ * option belongs here because the Worker also imports yostar.ts to parse settings. */
+export async function probeSettings(transport: Transport, server: ServerId, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  const response = await transport(SERVERS[server].networkConfig, {
+    method: 'GET', headers: CLIENT_HEADERS, redirect: 'manual', credentials: 'omit', signal,
+  });
+  if (response.status !== 200) throw new Error('Settings unavailable');
+  parseNetwork(response.json);
+}
 
 interface CurlSession {
   set_connections(total: number, cached: number, perHost: number): void;

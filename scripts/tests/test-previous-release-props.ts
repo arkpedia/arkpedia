@@ -702,6 +702,22 @@ test('/music/discover gives the previous release\'s props pendingSongs, a playab
   assert.match(renderPage(page.default, props), /Browse by album/);
 });
 
+test('Discover uses composer credits when the older release carries a separate music lookup', async () => {
+  const { page, props } = await fromPreviousRelease('/music/discover');
+  const ids = ['9fvhb933ZUE', 'ZIOtQKP4SE0'];
+  const recordings = (rows: unknown) => (rows as DiscoverPageData['songs']).filter(song => ids.includes(song.videoId));
+  // The oldest release has no /music catalogue to read credits from.
+  assert.deepEqual(recordings(props.songs).map(song => song.linkedArtists), [[], []]);
+  const songLookup = ids.map(videoId => ({ videoId, credits: [{ role: 'composer', names: ['Yuki Hayashi'] }] }));
+  await withRelease(['/music/discover'], async release => {
+    const previous = await propsOf(page.getStaticProps);
+    assert.equal((previous.__contentRelease as { release: string }).release, release);
+    const tracks = recordings(previous.songs);
+    assert.deepEqual(tracks.map(song => song.altTitle).sort(), ['Fleeting Wish (CN)', 'Fleeting Wish (JP)']);
+    assert.deepEqual(tracks.map(song => song.linkedArtists), [['Yuki Hayashi'], ['Yuki Hayashi']]);
+  }, {}, { '/music': JSON.stringify({ props: { songLookup } }) });
+});
+
 test('a release this code compiled passes through unchanged', () => {
   const seasonal = getSeasonalChallenge();
   assert.equal(seasonalFromRelease(seasonal), seasonal);
