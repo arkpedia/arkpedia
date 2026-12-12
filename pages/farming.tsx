@@ -6,7 +6,13 @@ import { GetStaticProps } from 'next';
 import FarmingSourceChip from '@/components/farming/FarmingSourceChip';
 import type { FarmingSources } from '@/lib/farming/farmingSources';
 import Image from '@/components/content/ContentImage';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { EventFarmingList } from '@/components/farming/EventStages';
+import SearchInput from '@/components/ui/SearchInput';
+import StickyControls from '@/components/ui/StickyControls';
+import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
+import { useSwitchHold } from '@/components/ui/useSwitchHold';
+import { useQueryState } from '@/lib/hooks/useQueryState';
 import PageHeader from '@/components/ui/PageHeader';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
 import { FARMING_TEXT } from '@/components/farming/strings';
@@ -20,7 +26,7 @@ import { useReleaseTable } from '@/lib/content/context';
 import ItemName from '@/components/content/ItemName';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { getFarmingWindows } from '@/lib/schedule/materialCountdown';
-import { resolveEventStoreCountdown, resolveMaterialCountdowns, type FarmingWindows, type MaterialCountdown } from '@/lib/schedule/countdownWindows';
+import { regionalFarmingWindows, resolveEventStoreCountdown, resolveMaterialCountdowns, type FarmingWindows, type MaterialCountdown } from '@/lib/schedule/countdownWindows';
 
 interface Props {
   /** The event windows; "NOW" and "N days" are worked out at render from `now`. */
@@ -37,15 +43,21 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
   const t = useSiteText(FARMING_TEXT);
   const { server, schedule } = useRegionalTime();
   const now = useReaderClock(requestNow, { tickMs: 1000, onFocus: true });
-  const windows = useMemo(() => {
-    if (server === 'en' || !globalWindows) return globalWindows;
-    // Global's rows one to one: the server's window where it has one, else Global's (lib/time/regional.ts).
-    const project = (rows: FarmingWindows['eventStore'], shop: boolean) => rows.map(row => {
-      const time = row.event ? schedule?.events?.[row.event] : undefined;
-      return time ? { ...row, start: Date.parse(time.startAt), end: Date.parse(shop ? time.shopEndAt ?? time.endAt : time.endAt) } : row;
-    });
-    return { eventStore: project(globalWindows.eventStore, true), materials: Object.fromEntries(Object.entries(globalWindows.materials).map(([key, rows]) => [key, project(rows, false)])) } as FarmingWindows;
-  }, [globalWindows, server, schedule]);
+  const windows = useMemo(() => globalWindows && regionalFarmingWindows(globalWindows, schedule, server), [globalWindows, server, schedule]);
+  const [viewKey, setView] = useQueryState('view', 'guide');
+  const view = viewKey === 'events' ? 'events' : 'guide';
+  const [query, setQuery] = useQueryState('q');
+  const hold = useSwitchHold('farming');
+  const results = useRef<HTMLDivElement>(null);
+  function searchEvents(value: string) {
+    // A search from a pinned toolbar should show the first match, even if
+    // the previous list was scrolled all the way down to Tier 1.
+    const list = results.current;
+    if (list && list.getBoundingClientRect().top < parseFloat(getComputedStyle(list).scrollMarginTop)) {
+      list.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+    setQuery(value);
+  }
   /* Each tier opens and closes on its own, and Tier 3 -- the one worth reading -- is
      open in the server's HTML. This was one exclusive accordion opened by a 650ms
      timer: the timer moved everything under Tier 3 down 450-1350px after the page had
@@ -97,50 +109,65 @@ export default function FarmingPage({ windows: globalWindows, countdowns: export
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/farming" />
 
-      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} />
+      <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} actions={
+        <Tabs id="farming-view" label={t('page.title')} value={view}
+          options={[{ value: 'guide', label: t('guide') }, { value: 'events', label: t('eventStages') }]}
+          onChange={next => { hold.capture(); setView(next); }} />
+      } />
 
       <main>
-        <div className="farming-legend farming-legend-top">
-          {LEGEND.map((kind) => (
-            <p key={kind}>
-              {withSlots(t(`legend.${kind}`, { label: slot('label') }), { label: <span className={`farming-legend-label farming-kind-${kind}`}>{t(`legend.${kind}.label`)}</span> })}
-            </p>
-          ))}
-          <p className="hint">{withSlots(t('dropReports', { source: slot('source') }), { source: <a href="https://penguin-stats.io/" target="_blank" rel="noreferrer">{t('penguin')}</a> })}</p>
-        </div>
+        <div {...tabPanelProps('farming-view', view)} ref={hold.ref} style={hold.style}>
+          {view === 'events' ? <>
+            <StickyControls className="farming-filter">
+              <SearchInput label={t('filter')} placeholder={t('filter')} value={query} onChange={searchEvents} />
+            </StickyControls>
+            <div id="farming-event-results" ref={results}>
+              <EventFarmingList windows={windows} tiers={[tier3, tier2, tier1]} now={now} query={query} />
+            </div>
+          </> : <>
+            <div className="farming-legend farming-legend-top">
+              {LEGEND.map((kind) => (
+                <p key={kind}>
+                  {withSlots(t(`legend.${kind}`, { label: slot('label') }), { label: <span className={`farming-legend-label farming-kind-${kind}`}>{t(`legend.${kind}.label`)}</span> })}
+                </p>
+              ))}
+              <p className="hint">{withSlots(t('dropReports', { source: slot('source') }), { source: <a href="https://penguin-stats.io/" target="_blank" rel="noreferrer">{t('penguin')}</a> })}</p>
+            </div>
 
-        <div className="farming-accordion farming-table-enter" ref={floor.ref}>
-          {tiers.map(({ n, tier }) => {
-            const isOpen = openTiers.has(n);
-            return (
-              <section key={n} className={`farming-accordion-section${isOpen ? ' open' : ''}`}>
-                <h2 className="section-title farming-accordion-title">
-                  <button
-                    type="button"
-                    className="btn-bare farming-accordion-header"
-                    aria-expanded={isOpen}
-                    aria-controls={`farming-tier-${n}`}
-                    onClick={() => toggleTier(n)}
-                  >
-                    <span>{t('tier', { n })}</span>
-                    <span className="farming-accordion-arrow" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
-                  </button>
-                </h2>
+            <div className="farming-accordion farming-table-enter" ref={floor.ref}>
+              {tiers.map(({ n, tier }) => {
+                const isOpen = openTiers.has(n);
+                return (
+                  <section key={n} className={`farming-accordion-section${isOpen ? ' open' : ''}`}>
+                    <h2 className="section-title farming-accordion-title">
+                      <button
+                        type="button"
+                        className="btn-bare farming-accordion-header"
+                        aria-expanded={isOpen}
+                        aria-controls={`farming-tier-${n}`}
+                        onClick={() => toggleTier(n)}
+                      >
+                        <span>{t('tier', { n })}</span>
+                        <span className="farming-accordion-arrow" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                      </button>
+                    </h2>
 
-                <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`}>
-                  <div className="farming-accordion-body">
-                    <div className={`farming-tile-grid farming-tile-grid-open${n === 3 ? ' farming-tile-grid-t3' : ''}`}>
-                      {tier.materials.map((m) => (
-                        <MaterialTile key={m.name} material={m} stages={displayStagesFor(m)} sources={sources} />
-                      ))}
+                    <div id={`farming-tier-${n}`} inert={!isOpen} className={`farming-accordion-body-wrap${isOpen ? ' open' : ''}`}>
+                      <div className="farming-accordion-body">
+                        <div className={`farming-tile-grid farming-tile-grid-open${n === 3 ? ' farming-tile-grid-t3' : ''}`}>
+                          {tier.materials.map((m) => (
+                            <MaterialTile key={m.name} material={m} stages={displayStagesFor(m)} sources={sources} />
+                          ))}
+                        </div>
+                        {n <= 2 && <div className="farming-footnote">{t('footnote')}</div>}
+                      </div>
                     </div>
-                    {n <= 2 && <div className="farming-footnote">{t('footnote')}</div>}
-                  </div>
-                </div>
-              </section>
-            );
-          })}
-          {floor.spacer}
+                  </section>
+                );
+              })}
+              {floor.spacer}
+            </div>
+          </>}
         </div>
       </main>
     </>

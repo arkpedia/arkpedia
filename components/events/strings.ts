@@ -17,6 +17,7 @@ export const EVENT_TEXT = defineText('events', 'Events', {
   'section.overview': 'Overview',
   'section.banner': 'Operators',
   'section.furniture': 'Furniture',
+  'section.stages': 'Stages',
   'section.rewards': 'Rewards',
   'section.skins': 'Skins',
   'section.packs': 'Packs',
