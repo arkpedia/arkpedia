@@ -713,3 +713,17 @@ test('the 2D replayer steps waves and desktop RiskCanvas jumps between categorie
   await expect(canvas).toHaveCount(0);
   await expect(stage).toBeVisible();
 });
+
+for (const route of ['/game-modes/ccb', '/game-modes/hcm']) {
+  test(`battlefield arrow keys move focus before selection on ${route}`, async ({ page }) => {
+    await page.goto(route);
+    const buttons = page.locator('#ccb-battlefields > :first-child button');
+    await expect(buttons.nth(1)).toBeVisible();
+    const before = await buttons.evaluateAll(rows => rows.map(row => row.getAttribute('aria-pressed')));
+    await buttons.first().press('ArrowRight');
+    await expect(buttons.nth(1)).toBeFocused();
+    expect(await buttons.evaluateAll(rows => rows.map(row => row.getAttribute('aria-pressed')))).toEqual(before);
+    await page.keyboard.press('ArrowLeft');
+    await expect(buttons.first()).toBeFocused();
+  });
+}

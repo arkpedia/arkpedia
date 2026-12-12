@@ -159,7 +159,7 @@ for (const theme of ['dark', 'light'] as const) {
   }
 
   test(`operator roster sorting stays on its own row as the label changes (${theme})`, async ({ page }) => {
-    await censusWidth(page);
+    const width = await censusWidth(page);
     await page.route('**/api/community/rankings?*', route => route.fulfill({ json: { contributors: 0, roster: null } }));
     await page.goto('/operators?gender=Female');
     await seedAccountRecord(page, {
@@ -167,6 +167,9 @@ for (const theme of ['dark', 'light'] as const) {
       operators: ['Amiya'], skins: [], cleared: [],
     });
     await setTheme(page, theme);
+    // After reloading the synthetic account, wait for the shared URL's filter
+    // to reach the phone bar before asking the helper to open it.
+    if (width === 390) await expect(page.getByRole('button', { name: /^Filters\s*1$/ })).toBeVisible();
     await openFilters(page);
 
     const group = page.getByRole('group', { name: 'Sort operators' });

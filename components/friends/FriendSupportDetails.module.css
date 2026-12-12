@@ -1,8 +1,8 @@
 .dialog { --dialog-w: 1160px; }
-.units { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.unit { min-width: 0; }
+.units { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.unit { min-width: 0; padding: 14px; border: 1px solid var(--line-soft); border-radius: var(--radius-frame); background: var(--well); }
 .unit h3 { margin: 0 0 12px; }
-.unit p { margin: 8px 0 0; }
+.unit p { margin: 10px 0 0; }
 .build { display: grid; grid-template-columns: minmax(72px, 1fr) minmax(0, 1.5fr); align-items: start; gap: 10px; }
 .portrait { width: 100%; min-width: 0; color: var(--scrim-ink); }
 .skills { display: grid; gap: 8px; }
@@ -16,6 +16,7 @@
   .build { grid-template-columns: 112px minmax(0, 1fr); }
 }
 @media (max-width: 380px) {
+  .unit { padding: 12px; }
   .build { grid-template-columns: 80px minmax(0, 1fr); gap: 8px; }
   .skillIcon { width: 28px; height: 28px; }
 }

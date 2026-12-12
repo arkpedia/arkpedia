@@ -48,8 +48,8 @@ export default function TechniqueRecord({ group, kind, shown, filterSummary, bra
 
   return (
     <RecordDialog label={words.name(group.name).text} onClose={onClose} className="technique-record">
-      <p className="technique-record-eyebrow">{[words.kind(kind), ...group.umbrellaNames.map(name => words.name(name).text)].join(' · ')}</p>
       <h2 className="entity-title technique-record-title" lang={words.name(group.name).lang}>{words.name(group.name).text}</h2>
+      <p className="technique-record-kind">{[words.kind(kind), ...group.umbrellaNames.map(name => words.name(name).text)].join(' · ')}</p>
       {group.definition && <p className="technique-record-definition" lang={words.definition(group.name, group.definition).lang}>{words.definition(group.name, group.definition).text}</p>}
       {notes.map((u) => (
         <p key={u} className="technique-record-note" lang={words.umbrella(u, UMBRELLA_DESCRIPTIONS[u]).lang}><b>{words.name(u).text}</b> {words.umbrella(u, UMBRELLA_DESCRIPTIONS[u]).text}</p>

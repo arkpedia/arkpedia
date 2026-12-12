@@ -54,12 +54,6 @@ export function ensureGameRarities(game: TierGame, rarities: readonly number[]):
   return rarities.some((r) => TIER_RARITIES.includes(r)) ? [...rarities] : [6, 5];
 }
 
-/** Swap the organization prefix of a localized eyebrow when Endfield is active, preserving the trailing section label. */
-export function makerEyebrow(eyebrow: string, game: TierGame): string {
-  if (game !== 'endfield') return eyebrow;
-  const sep = eyebrow.indexOf(' // ');
-  return sep >= 0 ? `Endfield Industries${eyebrow.slice(sep)}` : 'Endfield Industries // Community';
-}
 /** The promotion art the asset repository holds, by its file label. The game draws no
  *  separate Elite 1 illustration, so there is none to offer. */
 export const TIER_ART_STAGES = ['Base', 'Elite 2'] as const;

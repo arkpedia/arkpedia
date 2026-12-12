@@ -38,7 +38,7 @@ const day = (seconds: number, locale: string) => DAY(locale).format(new Date(sec
 const percent = (part: number, total: number) => (total ? `${((part / total) * 100).toFixed(1)}%` : '0%');
 const SESSIONS_PAGE = 20;
 
-export default function PullHistory({ account, map }: { account: AccountRecord | null; map: GameAccountMap }) {
+export default function PullHistory({ account, map, onImport }: { account: AccountRecord | null; map: GameAccountMap; onImport?: () => void }) {
   const archives = usePullArchives(), sync = useCloudSync(), text = useSiteText(ACCOUNT_TEXT);
   const locale = useSiteLocale();
   const [selected, setSelected] = useState('');
@@ -72,14 +72,14 @@ export default function PullHistory({ account, map }: { account: AccountRecord |
         <p>{text('pulls.importRegularly')}</p></InfoPopover></span> })}</p>
       </>}
     </div>
-    <PullHistoryDetails key={archive ? archiveKey(archive) : account?.server ?? 'empty'} imported={!!account} history={archive?.history ?? null} read={read} map={map} />
+    <PullHistoryDetails key={archive ? archiveKey(archive) : account?.server ?? 'empty'} imported={!!account} history={archive?.history ?? null} read={read} map={map} onImport={onImport} />
   </>;
 }
 
 /** `history`: the archive entry shown, the same object while the archive is unchanged (the
  *  summaries are memoised on it); `read`: what the last import said of it; `imported`: whether
  *  any account is. */
-function PullHistoryDetails({ imported, history, read, map }: { imported: boolean; history: History | null; read: PullReadStatus | null; map: GameAccountMap }) {
+function PullHistoryDetails({ imported, history, read, map, onImport }: { imported: boolean; history: History | null; read: PullReadStatus | null; map: GameAccountMap; onImport?: () => void }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
@@ -91,7 +91,13 @@ function PullHistoryDetails({ imported, history, read, map }: { imported: boolea
     return { ...labels, counts: rarityCounts(history.rows, labels.rarity), banners: bannerPulls(history.rows, labels.rarity) };
   }, [history, map]);
 
-  if (!imported && !history) return <p className="hint">{text('pulls.noAccount')}</p>;
+  if (!imported && !history) return (
+    <div className="panel account-tab-empty">
+      <h2 className="entity-title entity-title-sm">{text('pulls.emptyTitle')}</h2>
+      <p className="hint account-empty-note">{text('pulls.emptyBody')}</p>
+      {onImport && <button type="button" className="primary btn-sm account-empty-action" aria-haspopup="dialog" onClick={onImport}>{text('page.emptyAction')}</button>}
+    </div>
+  );
   if (!history && !read) return <p className="hint">{text('pulls.importAgain')}</p>;
   const note = read?.error ? <p className="hint">{text(history?.rows.length ? 'pulls.readFailedKept' : 'pulls.readFailed', { error: read.error })}</p> : null;
   if (!view || !history) return <>{note ?? <p className="hint">{text('pulls.none')}</p>}</>;

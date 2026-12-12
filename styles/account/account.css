@@ -34,7 +34,7 @@
 .account-card-theme small { font: 13px var(--font-display); color: var(--scrim-ink); }
 .account-card-prts { display: grid; justify-items: start; gap: 2px; }
 .account-card-prts img { width: 150px; height: auto; display: block; }
-.account-card-prts small { font: 600 10px var(--font-display); letter-spacing: 0.04em; color: var(--scrim-ink); text-transform: uppercase; }
+.account-card-prts small { font: 600 11px var(--font-display); letter-spacing: 0.04em; color: var(--scrim-ink); text-transform: uppercase; }
 .account-card-prts small::after { content: ""; display: block; width: 8px; height: 2px; margin-top: 8px; background: var(--scrim-ink); }
 .account-card-outfits { display: grid; justify-items: start; gap: 4px; }
 .account-card-outfits-decor { width: 96px; height: auto; display: block; }
@@ -79,7 +79,7 @@
 .account-card-level img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .account-card-level b, .account-card-level small { position: relative; color: var(--scrim-ink); }
 .account-card-level b { font: 600 15px var(--font-display); letter-spacing: -0.02em; }
-.account-card-level small { font: 9px var(--font-display); }
+.account-card-level small { font: 11px var(--font-display); }
 .account-card-name { position: relative; display: grid; justify-items: start; gap: 8px; min-width: 0; }
 .account-card-name b { font: 500 22px var(--font-display); color: var(--scrim-ink); overflow-wrap: anywhere; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 .account-card-name span { padding: 4px 10px; border-radius: var(--radius); background: rgba(0, 0, 0, 0.45); font: 13px var(--font-display); color: var(--scrim-ink); }
@@ -92,7 +92,7 @@
 .account-card-assist-label { display: grid; justify-items: center; gap: 2px; min-width: 84px; text-align: center; }
 .account-card-assist-label .account-card-icon { width: 40px; height: 48px; margin-bottom: 4px; }
 .account-card-assist-label b { font: 500 13px var(--font-display); color: var(--card-panel-text); }
-.account-card-assist-label small { font: 9px var(--font-display); letter-spacing: 0.04em; color: var(--card-panel-text); opacity: 0.8; text-transform: uppercase; }
+.account-card-assist-label small { font: 11px var(--font-display); letter-spacing: 0.04em; color: var(--card-panel-text); opacity: 0.8; text-transform: uppercase; }
 .account-card-supports { display: flex; gap: 10px; min-width: 0; }
 /* Square, or full length (.is-full) as the game's switch shows them: the height is a spacer's
    padding, a fraction of the width, so the tile grows downwards (styles/core/motion.css). */
@@ -105,7 +105,7 @@
    2026-10-02): the face sits where it does there, and a tall horn or hood runs off the top. */
 .account-card-support-portrait { object-fit: cover; object-position: 50% 10%; }
 .account-card-support-level { position: absolute; left: 0; top: 0; display: grid; padding: 4px 6px 8px 5px; background: linear-gradient(135deg, rgba(0, 0, 0, 0.7), transparent 85%); font: 600 15px var(--font-display); line-height: 1; color: var(--scrim-ink); }
-.account-card-support-level small { font-size: 9px; font-weight: 400; }
+.account-card-support-level small { font-size: 11px; font-weight: 400; }
 /* The elite mark in the top corner, and the Mastery 3 badge under it, as the game stacks them. */
 /* Placed in fractions of the tile, as the game's card is measured: the elite mark in the top
    corner, a fifth of the tile wide, and the M3 badge centred under it a third of the way down. */
@@ -224,12 +224,15 @@
 }
 /* No account: the namecard frame needs a namecard's art. Without one it drew a grey
    wash across 420px with an 11px instruction on it -- a failed image in both themes,
-   and in the light theme --text-faint sat on its own grey. The empty state keeps the
-   height the profile card will need, but is a plain panel with a title, the next step
-   and the action itself, in theme ink. */
+   and in the light theme --text-faint sat on its own grey. Let the next step
+   and the feature list set the empty card's height. */
 .account-card.account-card-empty {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
   place-items: center;
+  min-height: 0;
+  padding: 24px;
   background: var(--panel-grad);
   border: 1px solid var(--line);
   color: var(--text);
@@ -237,23 +240,71 @@
 .account-card.account-card-empty::before,
 .account-card.account-card-empty::after { content: none; }
 .account-empty {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   align-items: center;
-  gap: 8px;
-  max-width: 440px;
-  text-align: center;
+  justify-items: start;
+  gap: 12px 64px;
+  width: 100%;
+  max-width: 1060px;
 }
 .account-empty h2 { margin: 0; }
-.account-empty-note { margin: 0; }
-.account-empty-action { margin-top: 6px; }
+.account-empty-note { margin: 0; max-width: 46ch; font-size: 15px; line-height: 1.6; }
+.account-empty-action { margin-top: 4px; }
+.account-empty-features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  margin: 0;
+}
+.account-empty-features > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.account-empty-features > div + div { border-top: 1px solid var(--line-soft); }
+@media (min-width: 721px) {
+  .account-empty { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-empty-features { grid-column: 2; grid-row: 1 / span 3; }
+  .account-empty h2 { align-self: end; }
+  .account-empty-action { align-self: start; }
+}
+.account-empty-features dt {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.account-empty-features dd {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-bright);
+}
+.account-tab-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+}
+.account-tab-empty h2 { margin: 0; }
+@media (max-width: 720px) {
+  .account-card.account-card-empty {
+    padding: 20px 18px;
+  }
+  .account-empty-features > div { padding-inline: 0; }
+  .account-tab-empty { padding: 18px; }
+}
 
 /* --- Pull History (components/account/PullHistory.tsx) ---------------------------------
    The totals as four quiet tiles, then each banner and each press as rows on soft rules, the
    operators as the site's tier-bordered icons. */
 .account-pulls-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .account-pulls-stats > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 12px; }
-.account-pulls-stats dd { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.account-pulls-stats dd { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .account-pulls-stats small { color: var(--text-dim); font-family: var(--font-mono); font-size: 12px; font-weight: 500; }
 .account-pulls-banners,
 .account-pulls-sessions { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -262,11 +313,10 @@
 .account-pulls-banner,
 .account-pulls-session { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
 .account-pulls-banner-head,
-.account-pulls-session-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.account-pulls-session-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
 .account-pulls-banner-name { flex: 1 1 240px; font-weight: 600; }
-.account-pulls-banner-meta { flex: 1 1 240px; }
-.account-pulls-banner-meta { color: var(--text-dim); font-size: 13px; }
-.account-pulls-session-head time { font-family: var(--font-mono); font-size: 13px; }
+.account-pulls-banner-meta { flex: 1 1 240px; color: var(--text-dim); font-size: 13px; }
+.account-pulls-session-head time { font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
 .account-pulls-ops { display: flex; flex-wrap: wrap; gap: 8px; }
 /* "Every pull" with Export CSV beside it: the heading keeps its own top margin, on the row. */
 .account-pulls-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 14px 0 6px; }
@@ -284,3 +334,12 @@
 
 .account-pulls-storage { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; }
 .account-pulls-storage > button { width: var(--control-h); min-height: var(--control-h); padding: 0; border: 0; background: transparent; }
+
+@media (min-width: 820px) {
+  .account-tab-empty {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:8px 24px;
+  }
+  .account-tab-empty .account-empty-action { grid-column:2; grid-row:1 / 3; align-self:center; }
+}

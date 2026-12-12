@@ -23,8 +23,10 @@ function load(url: string): Promise<SiteSearchEntry[]> {
 /**
  * The site search's rows (lib/search/siteSearch.ts), fetched from the page's content
  * release when enabled and open -- the nav passes whether its box has been opened, so a
- * page that never searches never downloads the index. Reopening retries a failed load;
- * a successful load is shared for the rest of the visit.
+ * page that never searches never downloads the index. Reopening retries a failed load, and so
+ * does the browser coming back online while the box is open, so a reader who lost the
+ * connection is not left on "unavailable" until they think to close it; a successful load is
+ * shared for the rest of the visit.
  *
  * The YouTube and Twitch rows (/api/search-feeds) are fetched again each time `open` turns
  * true, since who is live changes while a visit lasts; the route's own cache headers keep
@@ -42,7 +44,15 @@ export function useSiteSearch(enabled: boolean, open: boolean): { entries: SiteS
   const url = contentUrl(SITE_SEARCH_PATH);
   const [state, setState] = useState<{ url: string; entries: SiteSearchEntry[]; failed: boolean } | null>(null);
 
-  // A failure changes state, but only opening again should retry it.
+  // A failure changes state, but only opening again, or the connection returning, retries it.
+  const [online, setOnline] = useState(0);
+  const failedHere = state?.url === url && state.failed;
+  useEffect(() => {
+    if (!enabled || !open || !failedHere) return;
+    const retry = () => setOnline(n => n + 1);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [enabled, open, failedHere]);
   useEffect(() => {
     if (!enabled || !open) return;
     let live = true;
@@ -54,7 +64,7 @@ export function useSiteSearch(enabled: boolean, open: boolean): { entries: SiteS
         if (live) setState({ url, entries: [], failed: true });
       });
     return () => { live = false; };
-  }, [enabled, open, url]);
+  }, [enabled, open, url, online]);
 
   const [feeds, setFeeds] = useState<SiteSearchEntry[]>([]);
   useEffect(() => {

@@ -138,7 +138,7 @@ function ArtworkField({ title, art, fallback, shape, change, upload, clear, clea
       {preview?.image && <ArtworkPreview art={preview} shape={shape} />}
       {!preview?.image && empty && <p className="sub">{empty}</p>}
       {!art.image && fallback?.image && <small>Using page artwork</small>}
-      <label>Image (600 KiB max)<input className={styles.fileInput} type="file" accept="image/png,image/jpeg,image/webp"
+      <label>Image (600 KiB max)<input type="file" accept="image/png,image/jpeg,image/webp"
         onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void upload(file); }} /></label>
       {art.image && <label>Image description<input type="text" required value={art.alt} onChange={e => change(e.target.value)} /></label>}
       {clear && art.image && <button className="btn btn-sm" type="button" onClick={clear}>{clearLabel ?? 'Use page artwork on mobile'}</button>}
@@ -437,7 +437,7 @@ function CampaignForm({ source, edit, selected, draft, events, records, statusGr
       {edit?.campaign && <span className={styles.formHeaderEnd}><IconAction edge label={source ? TEXT.restore : TEXT.remove} danger={!source}
         icon={source ? ADMIN_ICON.restore : ADMIN_ICON.remove} onClick={() => void save(true)} /></span>}
     </div>
-    <StepTrack label={TEXT.stands} steps={lifeSteps(selected ? statusGroup : undefined)} />
+    <StepTrack label={TEXT.stands} steps={lifeSteps(selected ? statusGroup : undefined)} subject={selected} />
     <section className={'panel ' + styles.block} aria-label={TEXT.where}>
       <h3 className="section-title">{TEXT.where}</h3>
       <fieldset className={styles.placements}><legend className="visually-hidden">{TEXT.placements}</legend>{SPONSOR_PLACEMENTS.map(placement => {

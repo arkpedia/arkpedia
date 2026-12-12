@@ -408,7 +408,6 @@ export const DPS_TEXT = defineText('dps', 'DPS Calculator', {
   // The page.
   'page.title': 'DPS Calculator',
   'page.description': 'Compare operator damage, healing and elemental burst timing, or test survival against an enemy.',
-  'page.eyebrow': 'Tools // Combat analysis',
   'page.modes': 'Calculator mode',
   'page.mode.comparison': 'Damage & healing',
   'page.mode.survival': 'Survival',
@@ -521,6 +520,10 @@ export const DPS_TEXT = defineText('dps', 'DPS Calculator', {
   // The comparison column and the damage breakdown.
   'compare.title': 'Build comparison',
   'compare.empty': 'Add an operator to compare damage or healing.',
+  'compare.emptyLead': 'Add one or more operators to plot damage curves, healing rates, elemental burst timing, and target breakdowns.',
+  'compare.step.add': 'Add operators',
+  'compare.step.enemy': 'Pick enemy or DEF / RES',
+  'compare.step.inspect': 'Inspect curves & breakdowns',
   'compare.noModel': 'Select a modeled damage or healing source to plot a comparison.',
   'breakdown.title': 'Damage breakdown',
   'breakdown.build': 'Build and damage source',

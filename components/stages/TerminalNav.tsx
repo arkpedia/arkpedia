@@ -64,6 +64,7 @@ export default function TerminalNav({ current }: { current: string }) {
   const { pathname } = useRouter();
   const t = useSiteText(STAGES_TEXT);
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement | null>(null);
 
   // Picking a section navigates, so the menu closes itself on arrival rather than
@@ -73,7 +74,7 @@ export default function TerminalNav({ current }: { current: string }) {
   // Escape, and a press anywhere else. Same shape as StagePicker's popover.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus(); } };
     const onDown = (e: PointerEvent) => {
       if (!menu.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -103,14 +104,28 @@ export default function TerminalNav({ current }: { current: string }) {
       aria-label={t('terminal.sections')}
       style={top == null ? undefined : { top: `${top}px` }}
     >
-      <div className="terminal-bar-inner" ref={menu}>
+      <div className="terminal-bar-inner" ref={menu}
+        onBlur={event => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}
+        onKeyDown={event => {
+          if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          const links = Array.from(event.currentTarget.querySelectorAll('a'));
+          const index = links.findIndex(link => link === event.target);
+          const keys = open ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+          if (index < 0 || !keys.includes(event.key)) return;
+          event.preventDefault();
+          links.at((index + (event.key === keys[0] ? -1 : 1)) % links.length)?.focus();
+        }}
+      >
         {/* Mobile only, and it comes FIRST so the section you are in is the thing you
             read: the button is the current tab, wearing its own emblem, and opening it
             drops the rest of the list under the bar. */}
         <button
           type="button"
           className="terminal-bar-toggle"
-          aria-haspopup="true"
+          ref={toggle}
+          aria-controls="terminal-sections"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
@@ -122,8 +137,8 @@ export default function TerminalNav({ current }: { current: string }) {
         {/* The site's tab look (.tabs / .tab in arkpedia-theme.css), on links: these
             move between routes, so they are <a aria-current="page">, not role="tab".
             Packed from the frame's left edge like every tab strip -- the row was
-            centred, which put TERMINAL 27px right of the eyebrow and h1 under it. */}
-        <div className={`tabs terminal-tabs${open ? ' open' : ''}`}>
+            centred, which put TERMINAL 27px right of the header and h1 above it. */}
+        <div id="terminal-sections" className={`tabs terminal-tabs${open ? ' open' : ''}`}>
         {TERMINAL_SECTIONS.map((s) => {
           const active = s.key === current || (s.href && s.href === pathname);
           if (!s.href) {

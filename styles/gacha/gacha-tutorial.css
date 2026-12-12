@@ -53,8 +53,9 @@
    .ts, measures it at 1440 and 390). At 390 it holds one line with 11px either side of
    "‹ Previous" and "Continue ›", the widest pair. */
 .gacha-tutorial-progress {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
   text-align: center;
 }
@@ -150,7 +151,7 @@
   align-items: center;
 }
 .gacha-tutorial-footnote {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   text-align: center;
   margin: 4px 0 0;
@@ -164,9 +165,10 @@
   gap: 8px;
 }
 .gacha-tutorial-ramp-pull {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 22px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--amber);
 }
 .gacha-tutorial-ramp-pull.ramping {
@@ -200,7 +202,7 @@
   color: var(--amber);
 }
 .gacha-tutorial-reset-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 26px;
   font-weight: 700;
   color: var(--teal);
@@ -221,8 +223,9 @@
   top: -34px;
   transform: translateX(-50%);
   transition: left 0.5s ease, opacity 0.5s ease;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--text);
   background: var(--panel);
@@ -301,8 +304,8 @@
   font-weight: 700;
 }
 .gacha-tutorial-carryover-link {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--teal);
 }
 .gacha-tutorial-carryover {
@@ -338,13 +341,13 @@
   font-size: 11px;
 }
 .gacha-tutorial-carryover-shared-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--teal);
 }
 .gacha-tutorial-carryover-isolated-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text-faint);
 }
 .gacha-tutorial-carryover-isolated-row {
@@ -363,11 +366,12 @@
   width: 100%;
 }
 .gacha-tutorial-first-ten-title {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-faint);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 .gacha-tutorial-pull-grid {
   display: flex;
@@ -411,7 +415,7 @@
 /* 10px, the site's floor, on the small guarantee card too (it was 7px there). */
 .gacha-tutorial-pull-card-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text);
 }
 .gacha-tutorial-pull-card-label.dim {
@@ -433,7 +437,7 @@
   align-items: center;
 }
 .gacha-tutorial-guarantee-chip {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 12px;
   color: var(--text);
   background: var(--panel);
@@ -448,8 +452,8 @@
   margin-top: 6px;
 }
 .gacha-tutorial-guarantee-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--amber);
 }
 .gacha-tutorial-guarantee-label.triggered {
@@ -458,8 +462,8 @@
 }
 .gacha-tutorial-pity-inline {
   margin-left: 8px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 400;
   color: var(--teal);
   text-transform: none;
@@ -545,22 +549,22 @@
   color: var(--text);
 }
 .gacha-tutorial-pick-label.small {
-  font-size: 9px;
+  font-size: 11px;
   max-width: 52px;
   text-align: center;
   line-height: 1.2;
 }
 .gacha-tutorial-pick-pct {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   color: var(--teal);
 }
 .gacha-tutorial-pick-pct.dim {
   color: var(--amber);
 }
 .gacha-tutorial-pick-status {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text);
   opacity: 0.8;
   text-transform: uppercase;
@@ -575,7 +579,7 @@
   color: #4A90D9;
 }
 .gacha-tutorial-celebration-pool {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   text-align: center;
   margin: 0;
@@ -597,7 +601,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 .gacha-tutorial-advisory-row {
@@ -649,7 +653,7 @@
 }
 .gacha-tutorial-pct {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--teal);
 }
 
@@ -688,7 +692,7 @@
   background: var(--teal-dim);
 }
 .gacha-rate-up-tag {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--amber);
   background: rgba(245, 166, 35, 0.15);
@@ -697,7 +701,7 @@
   padding: 1px 5px;
 }
 .gacha-limited-tag {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--teal);
   background: rgba(45, 212, 191, 0.15);

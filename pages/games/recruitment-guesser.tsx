@@ -4,7 +4,8 @@ import type { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
+import GameLinks from '@/components/minigames/GameLinks';
+import { shakeGuessField } from '@/components/minigames/guessMotion';
 import PageHeader from '@/components/ui/PageHeader';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import { useHeightFloor } from '@/components/ui/useHeightFloor';
@@ -63,25 +64,26 @@ export default function RecruitmentGame({ operators, questions }: Props) {
     if (!question) return;
     const next = submitAnswer(progress, name, question.answers);
     setProgress(next);
+    if (next.wrong.length > progress.wrong.length) shakeGuessField(roundRef.current);
     setNotice(next === progress ? { key: 'round.alreadyTried' } : next.status === 'won' ? { key: 'recruitment.allFound' } : { key: next.found.includes(name) ? 'recruitment.match' : 'recruitment.noMatch', name });
   }
   const noticeText = !notice ? '' : 'name' in notice ? text(notice.key, { name: notice.name }) : text(notice.key);
   const shownAnswers = question ? playing ? progress.found : question.answers : [];
   return <>
     <PageMeta title={text('game.recruitment.name')} description={text('recruitment.description')} path="/games/recruitment-guesser" />
-    <PageHeader eyebrow={<GamesEyebrow />} title={text('game.recruitment.name')} sub={text('recruitment.sub')} actions={<GameLinks />} />
+    <PageHeader trail={[{ href: '/games', label: text('eyebrow.games') }]} title={text('game.recruitment.name')} sub={text('recruitment.sub')} actions={<GameLinks />} />
     <main className={styles.page}>
       {!question ? <p className={styles.muted} role="status">{text(questions.length ? 'recruitment.preparing' : 'recruitment.none')}</p> : <div ref={roundFloor.ref}><section className={`op-section ${styles.round}`} ref={roundRef} tabIndex={-1} aria-label={text('recruitment.challenge')}>
         <div className={styles.roundTop}><h2 className={styles.roundTitle}>{ROUND_TITLES.map((status) => <span key={status} data-off={status !== titleFor(progress.status) || undefined}>{text(`recruitment.title.${status}`)}</span>)}</h2><span>{text('recruitment.round', { number: roundNumber, found: progress.found.length, total: question.answers.length })}</span></div>
         <details className={`${styles.disclosure} ${styles.rules}`}><summary>{text('recruitment.which')}</summary><p>{text('recruitment.rule1')}</p><p>{text('recruitment.rule2')}</p></details>
-        <div className={styles.tags} aria-label={text('recruitment.tags')}>{question.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+        <div key={roundNumber} className={styles.tags} data-guess-deal aria-label={text('recruitment.tags')}>{question.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
         <ul className={styles.results} aria-label={text('recruitment.matching')}>
           {shownAnswers.map((name) => {
             const operator = roster.get(name)!;
             /* From the icon's folder: the published props carry the icon, not the rarity. */
             const stars = rarityFromIconPath(operator.icon);
             const rarity = stars === null ? null : rarityLevel(stars);
-            return <li key={name} className={styles.result} data-found={progress.found.includes(name)}><Image className={rarity ? `tier-${rarity}` : undefined} src={operator.icon} alt="" width={54} height={54} /><div><strong>{name}</strong><small>{rarity && <><Rarity n={rarity} /> · </>}{text(progress.found.includes(name) ? 'recruitment.found' : 'recruitment.notFound')}</small></div></li>;
+            return <li key={name} className={styles.result} data-found={progress.found.includes(name)} data-guess-new={playing ? '' : undefined}><Image className={rarity ? `tier-${rarity}` : undefined} src={operator.icon} alt="" width={54} height={54} /><div><strong>{name}</strong><small>{rarity && <><Rarity n={rarity} /> · </>}{text(progress.found.includes(name) ? 'recruitment.found' : 'recruitment.notFound')}</small></div></li>;
           })}
           {playing && Array.from({ length: question.answers.length - progress.found.length }, (_, i) => <li key={`empty-${i}`} className={`${styles.result} ${styles.emptySlot}`}>{text('recruitment.toFind')}</li>)}
         </ul>

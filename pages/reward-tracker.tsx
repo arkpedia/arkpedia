@@ -31,9 +31,9 @@ import Tabs, { tabPanelProps } from '@/components/ui/Tabs';
 import StickyControls from '@/components/ui/StickyControls';
 import { useSwitchHold } from '@/components/ui/useSwitchHold';
 import { useQueryState } from '@/lib/hooks/useQueryState';
+import s from '@/styles/reward-tracker/RewardTracker.module.css';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from '@/components/pulls/strings';
-import { slot, withSlots } from '@/components/pulls/withSlots';
 
 /*
  * The Reward Tracker (the Planner menu): every first-clear reward the game still owes the
@@ -148,43 +148,50 @@ export default function FreeOpPage({ backlogSources, freeRewards: globalFreeRewa
   return (
     <>
       <PageMeta title={text('tracker.title')} description={text('tracker.description')} path="/free-op" />
-      <PageHeader eyebrow={text('tracker.eyebrow')} title={text('tracker.title')}
+      <PageHeader title={text('tracker.title')}
         sub={text('tracker.sub')}
         actions={<><DataLink /><Link prefetch={false} href="/pull-planner" className="ghost btn-sm">{text('page.title')}</Link><InfoPopover label={text('tracker.about')}><p>{text('tracker.aboutText')}</p></InfoPopover></>} />
       <main className="free-op-page">
-        <section className="op-section panel free-op-overview" aria-labelledby="free-op-left">
-          <div className="free-op-heading">
+        <section className={`op-section panel free-op-overview ${s.overview}`} aria-labelledby="free-op-left">
+          <div className={`free-op-heading ${s.headingRow}`}>
             <h2 id="free-op-left">{text('tracker.left')}</h2>
             <label className="check"><input type="checkbox" checked={presentation} onChange={event => { setPresentation(event.target.checked); setDemoKeys(new Set()); setDemoEvents(new Set()); setDemoAnnihilation(false); }} />{text('tracker.presentation')}</label>
           </div>
           {presentation && <p className="hint free-op-demo-note">{text('tracker.presentationNote')}</p>}
-          <dl className="free-op-summary">
-            <div><Image src="/material-icons/Originite%20Prime.webp" alt="" width={48} height={48} /><dt>{text('wallet.originite')}</dt><dd>{formatNumber(originitePrime)}</dd></div>
-            <div><Image src="/material-icons/Orundum.webp" alt="" width={48} height={48} /><dt>{text('tracker.orundumUnconverted')}</dt><dd>{formatNumber(orundum)}</dd></div>
-            <div><Image src="/material-icons/Orundum.webp" alt="" width={48} height={48} /><dt>{text('tracker.orundumConverted')}</dt><dd>{formatNumber(orundumConverted)}</dd></div>
-            <div><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>{text('tracker.permits')}</dt><dd>{formatNumber(permits)}</dd></div>
-            <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>{text('tracker.pullsUnconverted')}</dt><dd>{formatOneDecimal(pullsUnconverted)}</dd></div>
-            <div className="free-op-pull-total"><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={48} height={48} /><dt>{text('tracker.pullsConverted')}</dt><dd>{formatOneDecimal(pulls)}</dd></div>
+          <dl className={`free-op-summary ${s.summaryGrid}`}>
+            <div className={s.kpiTile}><Image src="/material-icons/Originite%20Prime.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('wallet.originite')}</dt><dd className={s.kpiValue}>{formatNumber(originitePrime)}</dd></div>
+            <div className={s.kpiTile}><Image src="/material-icons/Orundum.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('tracker.orundumUnconverted')}</dt><dd className={s.kpiValue}>{formatNumber(orundum)}</dd></div>
+            <div className={s.kpiTile}><Image src="/material-icons/Orundum.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('tracker.orundumConverted')}</dt><dd className={s.kpiValue}>{formatNumber(orundumConverted)}</dd></div>
+            <div className={s.kpiTile}><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('tracker.permits')}</dt><dd className={s.kpiValue}>{formatNumber(permits)}</dd></div>
+            <div className={`${s.kpiTile} ${s.kpiTotal}`}><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('tracker.pullsUnconverted')}</dt><dd className={s.kpiValue}>{formatOneDecimal(pullsUnconverted)}</dd></div>
+            <div className={`${s.kpiTile} ${s.kpiTotal}`}><Image src="/material-icons/Headhunting%20Permit.webp" alt="" width={44} height={44} /><dt className={s.kpiLabel}>{text('tracker.pullsConverted')}</dt><dd className={s.kpiValue}>{formatOneDecimal(pulls)}</dd></div>
           </dl>
-          <p className="hint">{withSlots(text('tracker.sanity', { sanity: slot('sanity') }), { sanity: <strong>{sanity === null ? text('tracker.sanityUnavailable') : formatNumber(sanity)}</strong> })}</p>
+          <div className={s.sanityBar}>
+            <span className={s.sanityLead}>
+              <Image src="/stat-icons/sanity.webp" alt="" width={20} height={20} className={s.sanityIcon} />
+              <span>{text('tracker.sanityLabel')}</span>
+              <strong className={s.sanityValue}>{sanity === null ? text('tracker.sanityUnavailable') : formatNumber(sanity)}</strong>
+            </span>
+            <p className={s.sanityNote}>{text('tracker.sanityNote')}</p>
+          </div>
           {/* Always the same lines, whatever is on, each short enough for one line on a phone: a
               toggle changes numbers, never the height. */}
-          <fieldset className="free-op-filters">
-            <legend>{text('tracker.exclusions')} <InfoPopover label={text('tracker.exclusionsAbout')}><p>{text('tracker.exclusionsText')}</p></InfoPopover></legend>
-            <div className="free-op-stage-choices">{STAGE_FILTERS.map(kind => <label key={kind} className="check free-op-stage-choice"><input type="checkbox" checked={excluded.has(kind)} onChange={event => setExcluded(kind, event.target.checked)} />{text(`tracker.exclude.${kind}`)}</label>)}</div>
+          <fieldset className={`free-op-filters ${s.filters}`}>
+            <legend className={s.filterLegend}>{text('tracker.exclusions')} <InfoPopover label={text('tracker.exclusionsAbout')}><p>{text('tracker.exclusionsText')}</p></InfoPopover></legend>
+            <div className="free-op-stage-choices">{STAGE_FILTERS.map(kind => <label key={kind} className={`check free-op-stage-choice ${s.stageChoice}`}><input type="checkbox" checked={excluded.has(kind)} onChange={event => setExcluded(kind, event.target.checked)} />{text(`tracker.exclude.${kind}`)}</label>)}</div>
             {/* Its narrowing choice is always drawn, only disabled while the box is off: turning
                 it on changes what is chosen, never the height. */}
-            <div className="free-op-stage-choice free-op-paradox-choice">
+            <div className={`free-op-stage-choice free-op-paradox-choice ${s.paradoxChoice}`}>
               <label className="check free-op-paradox-toggle"><input type="checkbox" checked={paradox !== null} onChange={event => setParadox(event.target.checked ? 'all' : null)} />{text('tracker.exclude.paradox')}</label>
               <SegmentedControl label={text('tracker.paradoxWhich')} value={paradox ?? 'all'} onChange={setParadox}
                 options={PARADOX_CHOICES.map(value => ({ value, label: text(`tracker.paradox.${value}`), ariaLabel: text(`tracker.paradox.${value}.aria`), disabled: paradox === null }))} />
             </div>
           </fieldset>
-          <p className="hint free-op-excluded" aria-live="polite">{excludedSummary}</p>
-          <div ref={welfareRef} className="free-op-welfare">
-            <div className="free-op-heading"><div><h3>{text('group.welfare')}</h3><a className="free-op-welfare-guide" href={WELFARE_GUIDE} target="_blank" rel="noopener noreferrer">{text('tracker.welfareGuide')}</a></div>
+          <p className={`hint free-op-excluded ${s.excludedNote}`} aria-live="polite">{excludedSummary}</p>
+          <div ref={welfareRef} className={`free-op-welfare ${s.welfareSection}`}>
+            <div className={`free-op-heading ${s.welfareHead}`}><div className={s.welfareTitleGroup}><h3>{text('group.welfare')}</h3><a className={s.welfareGuide} href={WELFARE_GUIDE} target="_blank" rel="noopener noreferrer">{text('tracker.welfareGuide')} <span aria-hidden="true">↗</span></a></div>
               <SegmentedControl label={text('tracker.welfareOrder')} value={welfareOrder} onChange={setWelfareOrder} options={[{ value: 'recommended', label: text('tracker.orderRecommended') }, { value: 'availability', label: text('tracker.orderAvailability') }]} /></div>
-            {welfareOrder === 'availability' && <p className="support-copy">{text('tracker.availabilityNote')}</p>}
+            {welfareOrder === 'availability' && <p className={s.welfareSupportCopy}>{text('tracker.availabilityNote')}</p>}
             {operators.length
               ? <ul className="free-op-welfare-list" aria-label={text('tracker.welfareList')}>{operators.map(({ reward, operator }) =>
                   <WelfareCard key={`${reward.id}:${operator.id}`} reward={reward} operator={operator} icon={rewardIcons[operator.id]} priority={welfarePriority(operator.name)} server={server} now={clock} onPreview={setPreview} />)}</ul>

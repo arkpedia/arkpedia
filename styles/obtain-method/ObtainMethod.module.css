@@ -1,0 +1,107 @@
+/* Obtain Method visual refinements (pages/obtain-method.tsx).
+   Uses shared design tokens only; no transitions or heading paint here. */
+
+.controlDeck {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--heading-gap);
+}
+
+.primaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.subfilterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.subfilterLabel {
+  color: var(--text-faint);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.searchField {
+  flex: 1 1 210px;
+  min-width: 0;
+  max-width: 280px;
+}
+
+.metaBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: var(--heading-gap);
+}
+
+.resultCount {
+  margin: 0;
+  color: var(--text-bright);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.categoryNote {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.emptyState {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.emptyState p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .controlDeck {
+    padding-bottom: 12px;
+    gap: 10px;
+  }
+
+  .primaryRow > :global(.seg-control) {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .primaryRow > :global(.seg-control) > button { min-width: 0; white-space: normal; height: auto; }
+
+  .searchField {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .subfilterRow {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}

@@ -12,6 +12,7 @@ import { useVirtualRows, type VirtualRowLayout } from '@/components/ui/useVirtua
 import { fetchAsset } from '@/lib/assets/assetRetry';
 import { ENEMIES_TEXT } from '@/components/enemies/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { useDetailSwap } from '@/lib/ui/useDetailSwap';
 import { enemyWord } from '@/components/enemies/enemyWords';
 import { useOfficialEnemyStageNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useOfficialEnemyRaces } from '@/lib/i18n/useOfficialEnemyText';
@@ -110,11 +111,14 @@ interface Props {
   seed: EnemySummary[];
   contents: EnemyContent[];
   selectedSlug?: string;
+  /** The slug of the enemy whose detail is on screen, or null while none is: a change
+   *  from one to another is a pick, and the pane plays its swap (useDetailSwap). */
+  shownSlug: string | null;
   /** The open enemy's detail, shown when the filter panel is closed. */
   children?: React.ReactNode;
 }
 
-export default function EnemyBrowser({ seed, contents, selectedSlug, children }: Props) {
+export default function EnemyBrowser({ seed, contents, selectedSlug, shownSlug, children }: Props) {
   const contentUrl = useContentUrl();
   const t = useSiteText(ENEMIES_TEXT);
   // The game's own names in the reader's language, on the tiles only: search, sort and links keep English.
@@ -167,6 +171,7 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
   // has actually acted -- any pointer or key event is the signal, and a tile pick is
   // both.
   const detailRef = useRef<HTMLDivElement | null>(null);
+  useDetailSwap(detailRef, shownSlug);
   const firstRender = useRef(true);
   const interacted = useRef(false);
   useEffect(() => {
@@ -284,6 +289,20 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
     if (selectedIndex >= 0) revealIndex(selectedIndex);
   }, [selectedSlug, selectedIndex, revealIndex]);
 
+  // Walk by the actual grid width. The virtualizer keeps three extra rows
+  // mounted, so the adjacent row is focusable before scrolling reveals it.
+  const moveTile = (event: React.KeyboardEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
+    const pane = scrollerRef.current;
+    if (!pane || !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    const { columns } = enemyGridLayout(pane);
+    const links = Array.from(pane.querySelectorAll<HTMLAnchorElement>('.enemy-tile'));
+    const offset = event.key === 'ArrowDown' ? columns : event.key === 'ArrowUp' ? -columns : event.key === 'ArrowLeft' ? -1 : 1;
+    const target = links[links.indexOf(event.currentTarget) + offset];
+    event.preventDefault();
+    target?.focus();
+  };
+
   const narrowed = (Object.keys(EMPTY_FILTERS) as (keyof Filters)[])
     .some((key) => filters[key] !== EMPTY_FILTERS[key]);
   const clearNarrowing = () => { setFilters(EMPTY_FILTERS); setFiltersOpen(false); };
@@ -369,6 +388,8 @@ export default function EnemyBrowser({ seed, contents, selectedSlug, children }:
                 href={`/enemies?e=${encodeURIComponent(e.slug)}`}
                 shallow
                 className={`enemy-tile${e.slug === selectedSlug ? ' current' : ''}`}
+                aria-current={e.slug === selectedSlug ? 'true' : undefined}
+                onKeyDown={moveTile}
                 title={names.enemy(e.slug) ?? e.name}
                 // Picking a tile must not move the page. The frame is locked to the
                 // viewport and each pane scrolls itself, so the only thing the

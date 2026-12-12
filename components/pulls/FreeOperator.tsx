@@ -4,6 +4,7 @@ import type { OperatorPreviewItem } from '@/components/operators/OperatorPreview
 import { freeRewardLabel, welfareCardParts, type FreeReward, type LockedReason } from '@/lib/pulls/freeRewards';
 import { regionalDate } from '@/lib/time/regional';
 import type { GameServer } from '@/lib/time/servers.mjs';
+import s from '@/styles/reward-tracker/RewardTracker.module.css';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { useCallback } from 'react';
@@ -68,9 +69,9 @@ export function WelfareCard({ reward, operator, icon, server, now, onPreview, cl
         {icon ? <Image src={icon} width={64} height={64} alt="" className="rarity-frame" data-rarity={preview.rarity} /> : <span className="free-op-welfare-blank rarity-frame" data-rarity={preview.rarity} />}
         {priority && <span className={`selector-score ${priority === 1 ? 'selector-score-great' : 'selector-score-middle'}`} aria-label={text('welfare.priority', { score: 4 - priority })}>+{4 - priority}</span>}
       </span>
-      <span className="free-op-welfare-name">{officialNames.operatorName(operator.name)}</span>
-      {task && <span className="free-op-welfare-task">{task}</span>}
-      <span className="free-op-welfare-source">{source}
+      <span className={`free-op-welfare-name ${s.welfareName}`}>{officialNames.operatorName(operator.name)}</span>
+      {task && <span className={`free-op-welfare-task ${s.welfareTask}`}>{task}</span>}
+      <span className={`free-op-welfare-source ${s.welfareSource}`}>{source}
         {status.kind === 'until' && <> · <span className="free-op-welfare-until">{text('welfare.until', { date: date(status.at) })}</span></>}
         {status.kind === 'upcoming' && <> · <span className="free-op-welfare-until">{text('welfare.opens', { date: date(status.at) })}</span></>}
       </span>

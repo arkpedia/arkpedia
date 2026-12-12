@@ -1,3 +1,4 @@
+import OperatorShortcuts from '@/components/operators/OperatorShortcuts';
 import Link from 'next/link';
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
@@ -43,7 +44,7 @@ function OperatorHeading({ operator, baseline, remove }: {
   const rarity = operator.rarity ? rarityLevel(operator.rarity) : undefined;
   return <th scope="col" data-baseline={baseline || undefined} aria-label={baseline ? text('compare.baselineOf', { operator: operator.name }) : operator.name}>
     <div className={css.columnActions}>
-      {baseline && <span>{text('compare.baseline')}</span>}
+      {baseline && <span className={css.baselineBadge}>{text('compare.baseline')}</span>}
       <XButton dense label={baseline ? text('compare.clear') : text('compare.remove', { operator: operator.name })} onClick={remove} />
     </div>
     <div className={css.operatorHeading}>
@@ -77,7 +78,7 @@ function StatCell({ value, baseline, isBaseline, unit, preference, showDifferenc
   return <td data-baseline={isBaseline || undefined} data-comparison={comparison}>
     <div className={css.reading}>
       {value === undefined ? <span className={css.unavailable}><span aria-hidden="true">—</span><span className="visually-hidden">{text('compare.unavailable')}</span></span>
-        : <span>{number.format(value)}{unit}</span>}
+        : <span className={css.readingValue}>{number.format(value)}{unit}</span>}
       {difference !== undefined && <>
         <span className="visually-hidden">{comparisonLabel}</span>
         {showDifferences && <span className={css.delta}>
@@ -123,14 +124,14 @@ export default function OperatorComparison({ operators }: { operators: Compariso
   }
 
   return <main>
-    <div className={css.pickers}>
+    <div className={`panel ${css.pickers}`}>
       <div ref={baselinePicker} className={css.picker}>
-        <p>{text('compare.baselineOperator')}</p>
+        <p className={css.pickerLabel}>{text('compare.baselineOperator')}</p>
         <BuildSearch operators label={text('compare.baselineOperator')} placeholder={baseline ? text('compare.replace') : text('compare.find')}
           choices={choices} pick={selectBaseline} />
       </div>
       <div ref={peerPicker} className={css.picker}>
-        <p>{text('compare.peers')}</p>
+        <p className={css.pickerLabel}>{text('compare.peers')}</p>
         <BuildSearch operators label={text('compare.addPeer')} placeholder={text('compare.addPlaceholder')}
           choices={choices.filter(choice => !selected.has(choice.id))} pick={addPeer} />
       </div>
@@ -164,7 +165,7 @@ export default function OperatorComparison({ operators }: { operators: Compariso
                 const unit = seconds ? ` ${text('stat.seconds')}` : '';
                 const reference = baseline && rosterStatValue(baseline, key);
                 return <tr key={key}>
-                  <th scope="row"><span aria-hidden="true"><OperatorGameIcon essential={STAT_ICONS[key]} label={text(`stat.${key}`)} size={16} /></span>{text(`stat.${key}`)}</th>
+                  <th scope="row"><span aria-hidden="true"><OperatorGameIcon src={`/stat-icons/${STAT_ICONS[key]}.webp`} label={text(`stat.${key}`)} size={16} /></span>{text(`stat.${key}`)}</th>
                   {columns.map(operator => <StatCell key={operator.name} value={rosterStatValue(operator, key)}
                     baseline={reference} isBaseline={operator === baseline} unit={unit}
                     preference={preference} showDifferences={showDifferences} />)}
@@ -173,7 +174,13 @@ export default function OperatorComparison({ operators }: { operators: Compariso
             </tbody>
           </table>
         </ScrollRow>
-      </> : <p className={css.empty}>{text('compare.empty')}</p>}
+      </> : <div className={css.empty}>
+        <p className={css.emptyTitle}>{text('compare.emptyTitle')}</p>
+        <p className={css.emptyCopy}>{text('compare.empty')}</p>
+        <OperatorShortcuts label={text('compare.baselineOperator')}
+          choices={choices.filter(choice => !roster.get(choice.id)?.portraitPending)}
+          pick={id => { selectBaseline(id); peerPicker.current?.querySelector('input')?.focus(); }} />
+      </div>}
     </section>
   </main>;
 }

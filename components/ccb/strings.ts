@@ -3,7 +3,6 @@ import { defineText } from '@/lib/i18n/siteText';
 /** Reader-facing text for the Contingency Contract Battleplan helper. */
 export const CCB_TEXT = defineText('ccb', 'Contingency Contract', {
   'title': 'Contingency Contract',
-  'eyebrow': 'Contingency Contract // Battleplan',
   'backGameModes': 'Game Modes',
   'description': 'Select Contingency Contract Battleplan maps and contracts, then compare original and modified operator and enemy stats.',
   'loading': 'Loading the battleplan…',

@@ -85,7 +85,6 @@ export const SKINS_TEXT = defineText('skins', 'Skins', {
   // The Skins gallery.
   'gallery.title': 'Skins Gallery',
   'gallery.description': 'Every Arknights outfit with its art, series, price and when it is on sale on Global.',
-  'gallery.eyebrow': 'Rhodes Island // Wardrobe',
   'gallery.heading': 'Skins',
   'gallery.sub': '{count} outfits · Global availability',
   'gallery.search': 'Search skins',
@@ -136,6 +135,7 @@ export const SKINS_TEXT = defineText('skins', 'Skins', {
   'planner.cardLabel': '{operator} — {outfit}, {op} OP',
   'planner.cardLabelOwned': '{operator} — {outfit}, {op} OP, owned',
   'planner.op': '{op} OP',
+  'planner.opUnit': 'OP',
   'planner.owned': 'Owned',
   'planner.planned': '✓ Planned',
   'planner.plan': '+ Plan',
@@ -163,6 +163,7 @@ export const SKINS_TEXT = defineText('skins', 'Skins', {
   'planner.noShops': 'No shop that sells outfits for Originite Prime is open or listed ahead.',
   'planner.outfits': 'Outfits',
   'planner.shopPlanned': ' · {count} planned, {op} OP',
+  'planner.plannedCount': '{count} planned · {op} OP',
   'planner.ownedOutfits': 'Owned outfits',
   'planner.noMatch': 'No outfits match these filters.',
   'planner.summary': 'Your skin plan',

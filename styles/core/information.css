@@ -1,19 +1,22 @@
 /* Calm reading surfaces, shared by About and privacy pages. */
 .information-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 64px; align-items: start; }
-.information-sidebar { position: sticky; top: 88px; display: grid; gap: 28px; }
+.information-sidebar { position: sticky; top: calc(var(--nav-h, 64px) + 20px); max-height: calc(100dvh - var(--nav-h, 64px) - 40px); overflow-y: auto; display: grid; gap: 24px; }
 .information-pages { display: grid; padding: 6px; }
 .information-pages a[aria-current="page"] { color: var(--teal); background: var(--teal-dim); }
-.information-contents { display: grid; gap: 12px; }
+.information-contents { display: grid; gap: 2px; }
 .information-contents p { margin: 0 0 4px; }
-.information-contents a { color: var(--text-dim); text-decoration: none; line-height: 1.5; }
-.information-contents a:hover { color: var(--teal); }
-.information-content { min-width: 0; max-width: 74ch; }
+.information-contents a { padding-block: 7px; color: var(--text-dim); text-decoration: none; line-height: 1.5; }
+.information-contents a:is(:hover, :focus-visible, [aria-current]) { color: var(--teal); }
+.information-contents a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
+.information-content { min-width: 0; }
 .information-name { white-space: nowrap; }
 .information-section { padding-block: 32px; border-bottom: 1px solid var(--line-soft); scroll-margin-top: 96px; }
+.information-section.reading-copy { max-width: none; }
 .information-section:first-child { padding-top: 0; }
 .information-section:last-child { border-bottom: 0; }
 .information-section > h2 { margin: 0 0 20px; }
 .information-section p, .information-section dd, .information-section li { line-height: 1.8; overflow-wrap: anywhere; }
+.information-section > p, .information-section > dl { max-width: 72ch; }
 .information-section p { margin: 0 0 18px; }
 .information-section > :last-child { margin-bottom: 0; }
 .information-section ul { display: flex; flex-wrap: wrap; gap: 12px 24px; list-style: none; padding: 0; }
@@ -25,25 +28,31 @@
 .privacy-choice { padding: 20px; }
 .privacy-choice p { margin: 12px 0 0; color: var(--text-dim); }
 .privacy-choice-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.statistics-prompt { position: fixed; z-index: 110; left: 24px; bottom: 24px; width: min(440px, calc(100vw - 48px)); max-height: calc(100dvh - 96px); overflow-y: auto; box-sizing: border-box; padding: 20px; box-shadow: var(--shadow-panel); }
-.statistics-prompt-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.statistics-prompt { position: fixed; z-index: 110; left: 16px; bottom: 16px; width: min(380px, calc(100vw - 32px)); max-height: calc(100dvh - 88px); overflow-y: auto; box-sizing: border-box; padding: 14px 16px 12px; border-color: var(--card-border); border-radius: var(--radius-frame); box-shadow: var(--shadow-panel); }
+.statistics-prompt-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .statistics-prompt-heading h2 { margin: 0; }
-.statistics-prompt p { margin: 14px 0; line-height: 1.6; }
-.statistics-prompt-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-.statistics-prompt-actions button { white-space: normal; }
+.statistics-prompt-heading .btn-icon { margin: -4px -6px -4px 0; }
+.statistics-prompt p { margin: 6px 0 10px; font-size: 13px; line-height: 1.48; color: var(--text-dim); }
+.statistics-prompt-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin: 0 0 10px; }
+.statistics-prompt-meta .media-autoplay-choice { margin-block: 0; font-size: 13px; }
+.statistics-prompt-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.statistics-prompt-actions button { white-space: normal; padding-inline: 8px; }
+.statistics-prompt-footer { margin-top: 8px; display: flex; align-items: center; }
+.statistics-prompt-link { font-size: 12px; line-height: 1.3; }
 body:has(dialog[open], .action-popover, .record-popover) .statistics-prompt { display: none; }
+@media (max-width: 720px) {
+  .statistics-prompt { left: 12px; bottom: 12px; width: calc(100vw - 24px); padding: 12px 14px; }
+}
 @media (max-width: 900px) {
   .information-layout { grid-template-columns: 1fr; gap: 32px; }
-  .information-sidebar { position: static; gap: 20px; }
-  /* The page switcher and the contents rail on one column. Before this, `flex: 1`
-     let the current item absorb the row's spare width, so the same control was
-     half-width in row one on /privacy and a full-width bar in row two on /cookies;
-     and the contents wrapped into two-item lines whose 20px word gap was wider
-     than the 8px line gap, which read as five confusing pairs rather than a list. */
-  .information-pages { display: grid; grid-template-columns: 1fr; }
-  .information-pages a { justify-content: center; text-align: center; }
-  .information-contents { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; padding: 0; }
+  .information-sidebar { position: static; gap: 20px; max-height: none; overflow: visible; }
+  /* Reserve equal space for the three page links so the current page can
+     change without shifting the row. Long translations can wrap. */
+  .information-pages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .information-pages a { justify-content: center; text-align: center; padding-inline: 4px; white-space: normal; overflow-wrap: anywhere; }
+  .information-contents { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 20px; padding: 0; }
   .information-contents p { grid-column: 1 / -1; }
+  .information-contents a { display:flex; align-items:center; min-height:44px; padding-block:0; border-bottom:1px solid var(--line-soft); }
 }
 /* A prompt's own help must remain anchored while open; other overlays still hide it. */
 body:has(.action-popover):not(:has(dialog[open], .record-popover)) .media-choice-prompt:has(.info-popover-trigger[aria-expanded="true"]) { display: block; z-index: 99; }

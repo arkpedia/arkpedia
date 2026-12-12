@@ -22,38 +22,125 @@
 .filter-sheet .credit-letters { overflow: visible; padding-bottom: 0; }
 .filter-sheet .credit-letter-row { flex-wrap: wrap; }
 
-.credit-summary { margin: 0 0 var(--heading-gap); }
+.credit-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0 0 18px;
+}
+.credit-summary {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.credit-summary-state {
+  padding: 2px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font: 600 11px/1.3 var(--font-body);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.credit-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+}
+.credit-empty-copy {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-dim);
+}
 
-/* A heading row: the letter and how many people are under it. */
-.credit-group-head { display: flex; align-items: center; gap: 12px; margin-bottom: var(--heading-gap); }
+/* A heading row: the letter and how many people are under it, anchored by a hairline rule. */
+.credit-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--heading-gap);
+}
 .credit-group-head h2 { margin: 0; }
+.credit-group-count {
+  padding: 2px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font: 500 11px/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
 
-.credit-people { grid-template-columns: minmax(0, 1fr); }
+.credit-people { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .credit-people > .credit-person {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(0, 4fr);
+  grid-template-columns: minmax(180px, 224px) minmax(0, 1fr);
   align-items: start;
-  gap: 24px;
-  padding: 20px var(--card-inset);
+  gap: 20px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
 }
-.credit-person-head { min-width: 0; }
+.credit-people > .credit-person:first-child { padding-top: 0; }
+.credit-person-head {
+  min-width: 0;
+  align-self: stretch;
+  padding-right: 20px;
+  border-right: 1px solid var(--line-soft);
+}
 .credit-person-head h3 { margin: 0 0 4px; overflow-wrap: anywhere; }
-.credit-person-head .credit-person-meta { display: block; margin: 0; overflow-wrap: anywhere; }
+.credit-person-head .credit-person-meta {
+  display: block;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.credit-person-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 10px;
+}
+.credit-lang-tag {
+  padding: 2px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font: 500 11px/1.3 var(--font-body);
+  color: var(--text-dim);
+}
 
-/* Each creator gets a full-width section; operator tiles keep enough reading room
-   even when a creator is credited for many outfits. */
+/* Pair short credit lists in reading order, keeping large rosters on a full row. */
+@media (min-width: 1080px) {
+  .credit-people { grid-template-columns: repeat(2, minmax(0,1fr)); gap:18px 32px; }
+  .credit-people > .credit-person { grid-template-columns: minmax(136px, 32%) minmax(0,1fr); padding-top:0; }
+  .credit-people > .credit-person:has(.credit-ops > :nth-child(3)) {
+    grid-column:1 / -1;
+    grid-template-columns: minmax(180px, 224px) minmax(0,1fr);
+  }
+}
+
 .credit-ops {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  gap: 12px 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
+  gap: 8px 14px;
 }
 .credit-uncredited-note { margin: 0 0 12px; }
+.credit-uncredited-panel { padding: 14px 16px; }
 
 /* A picture tile: no resting frame, the teal edge on hover and keyboard focus, its fill
-   clipped inside the transparent border (docs/development/ui-primitives.md). */
+   clipped inside the transparent border (DESIGN.md). */
 .credit-op {
   box-sizing: border-box;
   display: grid;
@@ -61,7 +148,7 @@
   align-items: start;
   column-gap: 10px;
   height: 100%;
-  padding: 4px 6px 4px 0;
+  padding: 6px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   background-clip: padding-box;
@@ -69,22 +156,30 @@
   text-decoration: none;
 }
 .credit-op:hover,
-.credit-op:focus-visible { border-color: var(--teal); color: var(--teal); }
+.credit-op:focus-visible {
+  border-color: var(--teal);
+  background: var(--row-grad-hi);
+  color: var(--teal);
+}
 /* The portrait is the roster card's (.roster-card > .avatar, roster.css): the art on its own
    flat ground with the rarity edge under it, not a cut-out standing on the edge. */
 .credit-op-art { display: block; width: 48px; height: 48px; box-sizing: border-box; overflow: hidden; border-radius: var(--radius); background: var(--row-grad); }
 .credit-op-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.credit-op-text { display: grid; gap: 6px; min-width: 0; }
-.credit-op-name { font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.credit-op-text { display: grid; gap: 3px; min-width: 0; padding-top: 1px; }
+.credit-op-name { color: var(--text-bright); font-size: 15px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.credit-op:hover .credit-op-name,
+.credit-op:focus-visible .credit-op-name { color: var(--teal); }
 .credit-op-credit {
   color: var(--text-dim);
   font-size: 11px;
-  line-height: 1.6;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 .credit-op-cn { color: var(--amber); }
 
 @media (max-width: 720px) {
-  .credit-people > .credit-person { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .credit-ops { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .credit-people > .credit-person { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px 0; }
+  .credit-person-head { padding-right: 0; padding-bottom: 0; border-right: 0; }
+  .credit-ops { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .credit-op { padding-inline-start: 0; }
 }

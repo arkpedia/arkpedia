@@ -51,6 +51,7 @@ export default function OperatorAppearancePicker({ operator, appearances, active
   const columns = layout?.columns ?? 1;
   const desktop = layout?.desktop ?? false;
   const positionedRef = useRef(false);
+  const placedStrideRef = useRef(0);
   const activeRef = useRef(activeIndex);
   const dragRef = useRef<{ startX: number; lastX: number; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
@@ -120,11 +121,16 @@ export default function OperatorAppearancePicker({ operator, appearances, active
     if (!layout?.width) return;
     const { track, stride, cycle } = geometry();
     if (!track || !stride) return;
-    if (!positionedRef.current) {
+    if (!positionedRef.current || Math.abs(stride - placedStrideRef.current) > 0.5) {
       // Wait for measured card sizing before placing the initial selection at
       // the left edge. Later selections only reveal offscreen thumbnails.
+      // A new card width (a phone turned on its side) places it again: the old
+      // offset was counted in the old width, and left part of a card at the
+      // strip's edge, the selection pushed beside it. Desktop cards keep one
+      // width, so a wider or narrower strip there only reveals, as before.
       track.scrollLeft = (looping ? cycle : 0) + activeIndex * stride;
       positionedRef.current = true;
+      placedStrideRef.current = stride;
     } else align(activeIndex);
   }, [activeIndex, layout, geometry, looping, align]);
 
@@ -219,7 +225,7 @@ export default function OperatorAppearancePicker({ operator, appearances, active
       </button>}
       <div ref={dotsRef} className={styles.dots} role="group" aria-label={text('outfits.choose')}>
         {appearances.map((appearance, index) => <button key={appearance.label} type="button"
-          className={`front-events-dot${index === activeIndex ? ' active' : ''}`} aria-controls={trackId}
+          className={`btn-bare ${styles.pip}`} aria-controls={trackId}
           aria-label={text('outfits.dot', { outfit: shownName(appearance), index: index + 1, count })} title={shownName(appearance)}
           aria-current={index === activeIndex ? 'true' : undefined} tabIndex={index === activeIndex ? 0 : -1}
           {...warmOn(index)} onClick={() => choose(index)} onKeyDown={event => handleKey(event, index, true)} />)}

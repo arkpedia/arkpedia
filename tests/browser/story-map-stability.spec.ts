@@ -263,3 +263,16 @@ test('mobile pinch zoom belongs to the map and preserves native page zoom outsid
     await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBeGreaterThan(pageScale * 1.2);
   } finally { await touch.detach(); }
 });
+
+test('the focused story map zooms and fits from the keyboard', async ({ page }) => {
+  await page.goto('/story');
+  const map = page.locator('.story-map-viewport');
+  await expect(map.locator('.story-map-board:not([data-unmeasured])')).toBeVisible();
+  const fit = page.locator('.story-map-zoom-button').nth(1);
+  await expect(fit).toBeDisabled();
+  await map.press('=');
+  await expect(fit).toBeEnabled();
+  await page.keyboard.press('0');
+  await expect(fit).toBeDisabled();
+  await expect(map).toBeFocused();
+});

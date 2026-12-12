@@ -104,29 +104,37 @@ export default function ImportedFriends({ operators, skins }: Props) {
 
   return <>
     <div className={`${styles.actions} ${styles.toolbar}`}>
-      <div className={styles.toolbarGroup}><button type="button" className="primary btn-sm" aria-haspopup="dialog" onClick={()=>setDirectoryOpen(true)}>{text('following.find')}</button><ProfileLink onMessage={announce} /></div>
       <div className={styles.toolbarGroup}>
-      <button type="button" className="btn-sm" onClick={() => input.current?.click()}>{text('following.import')}</button>
-      <button type="button" className="btn-sm" disabled={!account} onClick={exportAccount} title={!account ? text('following.exportNeedsAccount') : undefined}>{text('following.export')}</button>
-      <InfoPopover label={text('following.aboutLabel')}>
-        <p>{text('following.about1')}</p>
-        <p>{text('following.about2')}</p>
-        <p>{text('following.about3')}</p>
-        {!account && <><p>{text('following.aboutNoAccount')}</p><DataLink /></>}
-      </InfoPopover>
+        <button type="button" className="primary btn-sm" aria-haspopup="dialog" onClick={()=>setDirectoryOpen(true)}>{text('following.find')}</button>
+        <ProfileLink onMessage={announce} />
+      </div>
+      <div className={`${styles.toolbarGroup} ${styles.toolbarSecondary}`}>
+        <button type="button" className="btn-sm ghost" onClick={() => input.current?.click()}>{text('following.import')}</button>
+        <button type="button" className="btn-sm ghost" disabled={!account} onClick={exportAccount} title={!account ? text('following.exportNeedsAccount') : undefined}>{text('following.export')}</button>
+        <InfoPopover label={text('following.aboutLabel')}>
+          <p>{text('following.about1')}</p>
+          <p>{text('following.about2')}</p>
+          <p>{text('following.about3')}</p>
+          {!account && <><p>{text('following.aboutNoAccount')}</p><DataLink /></>}
+        </InfoPopover>
       </div>
     </div>
       <input ref={input} className={styles.file} type="file" accept=".json,application/json" aria-label={text('following.file')} onChange={event => {
         void importFriend(event.currentTarget.files?.[0]); event.currentTarget.value = '';
       }} />
-      <p className={styles.status} role={error ? 'alert' : 'status'} hidden={!message}>{say(message)}</p>
-      {shared.error&&<p role="alert">{say(friendsSaid(shared.error))} <button type="button" className="btn-sm" onClick={shared.retry}>{text('following.retry')}</button></p>}
-      {!!shared.ids.length&&<section className={`op-section ${styles.friendList}`} aria-label={text('following.followed')}>{shared.ids.map(id=>{
-        const summary=shared.profiles.get(id);
-        const remove=()=>{try{shared.remove(id);announce({key:'status.unfollowed'});}catch{announce({key:'status.saveFailed'},true);}};
-        return summary?<SharedFriendCard key={id} summary={summary} map={map} operators={operators} onOpen={()=>setSharedId(id)} actions={<><button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={shared.checking} onClick={()=>setSharedId(id)}>{text('following.view')}</button><button type="button" className="btn-sm" onClick={remove}>{text('following.unfollow')}</button></>} />:<div key={id} className="panel"><p>{shared.checking?text('following.checking'):text('following.unavailable')}</p><button type="button" className="btn-sm" onClick={remove}>{text('following.unfollow')}</button></div>;
-      })}</section>}
-      {friends.length ? <section className={`op-section ${styles.friendList}`} aria-label={text('following.imported')}>
+      {message && <p className={`${styles.status} ${error ? 'notice notice-danger' : 'notice'}`} role={error ? 'alert' : 'status'}>{say(message)}</p>}
+      {shared.error&&<div className={`notice notice-danger ${styles.errorRow}`} role="alert"><span>{say(friendsSaid(shared.error))}</span><button type="button" className="btn-sm ghost" onClick={shared.retry}>{text('following.retry')}</button></div>}
+      {!!shared.ids.length&&<section className="op-section" aria-labelledby="followed-profiles-heading">
+        <h2 id="followed-profiles-heading">{text('following.followed')} <span className="hint">{shared.ids.length}</span></h2>
+        <div className={styles.friendList}>{shared.ids.map(id=>{
+          const summary=shared.profiles.get(id);
+          const remove=()=>{try{shared.remove(id);announce({key:'status.unfollowed'});}catch{announce({key:'status.saveFailed'},true);}};
+          return summary?<SharedFriendCard key={id} summary={summary} map={map} operators={operators} onOpen={()=>setSharedId(id)} actions={<><button type="button" className="ghost btn-sm" aria-haspopup="dialog" disabled={shared.checking} onClick={()=>setSharedId(id)}>{text('following.view')}</button><button type="button" className="btn-sm ghost" onClick={remove}>{text('following.unfollow')}</button></>} />:<div key={id} className={`panel ${styles.unavailableRow}`}><p className="hint">{shared.checking?text('following.checking'):text('following.unavailable')}</p><button type="button" className="btn-sm ghost" onClick={remove}>{text('following.unfollow')}</button></div>;
+        })}</div>
+      </section>}
+      {friends.length ? <section className="op-section" aria-labelledby="imported-profiles-heading">
+        <h2 id="imported-profiles-heading">{text('following.imported')} <span className="hint">{friends.length}</span></h2>
+        <div className={styles.friendList}>
         {friends.map(entry => {
           const show = (kind: 'profile' | 'operators' | 'skins', trigger: HTMLElement) => { opener.current = trigger; setFriend(entry); setProfileOpen(kind === 'profile'); setView(kind === 'profile' ? null : kind); };
           const name = entry.account.doctor ?? text('player');
@@ -141,16 +149,34 @@ export default function ImportedFriends({ operators, skins }: Props) {
               <button type="button" className="ghost btn-sm" aria-label={text('following.showSkins', { name })} aria-haspopup="dialog" onClick={event => show('skins', event.currentTarget)}><span className="site-nav-icon" aria-hidden="true">{ICONS.skins}</span>{text('following.skins')}</button>
             </>} />;
         })}
-      </section> : !shared.ids.length&&<section className={styles.empty}><h2>{text('following.emptyTitle')}</h2><p className="hint">{text('following.empty')}</p></section>}
+        </div>
+      </section> : !shared.ids.length&&<section className={`panel ${styles.empty}`} aria-labelledby="following-empty-heading">
+        <div className={styles.emptyHead}>
+          <h2 id="following-empty-heading" className="entity-title entity-title-sm">{text('following.emptyTitle')}</h2>
+          <p className={styles.stateBody}>{text('following.emptyBody')}</p>
+        </div>
+        <div className={styles.emptyPaths}>
+          <div className={styles.emptyPath}>
+            <p className="label-tag">{text('following.pathDirectory')}</p>
+            <p className="hint">{text('following.pathDirectoryBody')}</p>
+          </div>
+          <div className={styles.emptyPath}>
+            <p className="label-tag">{text('following.pathFile')}</p>
+            <p className="hint">{text('following.pathFileBody')}</p>
+          </div>
+        </div>
+      </section>}
     {directoryOpen&&<FindFriends operators={operators} saved={shared.ids} onAdd={shared.add} onOpen={setSharedId} onClose={closeDirectory} />}
     {sharedId&&<SharedProfileDialog key={sharedId} id={sharedId} operators={operators} skins={skins} onClose={closeShared} />}
     {friend && profileOpen && <ImportDialog title={text('following.profileTitle', { name: friend.account.doctor ?? text('player') })} className={styles.profileDialog} onClose={closeCollection}>
       <div className={styles.profile}><ProfileCard account={friend.account} map={map} outfits={friend.account.skins.length} outfitArt={outfitArt} outfitNames={outfitNames} onOperators={() => { setProfileOpen(false); setView('operators'); }} onSkins={() => { setProfileOpen(false); setView('skins'); }} /></div>
-      <button type="button" className="ghost btn-sm" onClick={() => {
-        const next = friends.filter(entry => friendKey(entry) !== friendKey(friend));
-        try { localStorage.setItem(FRIENDS_STORAGE_KEY, JSON.stringify({ version: 1, friends: next })); setFriends(next); closeCollection(); }
-        catch { setError(true); setMessage({ key: 'status.saveFailed' }); }
-      }}>{text('following.remove')}</button>
+      <div className={styles.dialogFoot}>
+        <button type="button" className="danger btn-sm" onClick={() => {
+          const next = friends.filter(entry => friendKey(entry) !== friendKey(friend));
+          try { localStorage.setItem(FRIENDS_STORAGE_KEY, JSON.stringify({ version: 1, friends: next })); setFriends(next); closeCollection(); }
+          catch { setError(true); setMessage({ key: 'status.saveFailed' }); }
+        }}>{text('following.remove')}</button>
+      </div>
     </ImportDialog>}
     {friend && view && <FriendCollection key={view} friend={friend} operators={operators} skins={skins} view={view} onClose={closeCollection} />}
   </>;

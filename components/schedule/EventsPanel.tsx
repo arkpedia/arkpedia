@@ -1,7 +1,10 @@
+import { carouselKeys } from '@/components/home/carouselKeys';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useEffect, useRef, useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
 import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
+import SponsoredSlot from '../ui/SponsoredSlot';
 import CountdownTimer from '../ui/CountdownTimer';
 import { eventShopEnd } from '@/lib/schedule/gameWindow';
 import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
@@ -33,9 +36,10 @@ interface Props {
    *  because a panel that read the clock itself rendered the reader's answer over the
    *  server's and failed hydration once an event closed in between. */
   now: number;
+  showHeaderLink?: boolean;
 }
 
-export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents }: Props) {
+export default function EventsPanel({ ongoing, upcoming, now, server = 'en', regionalEvents, showHeaderLink = true }: Props) {
   const t = useSiteText(HOME_TEXT);
   // An event's official name and key art in the reader's language, where the game has them
   // (lib/i18n/officialMaterial.ts). The link and the slide's key stay the English name.
@@ -54,6 +58,7 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const slideKeys = JSON.stringify(slides.map(slide=>slide.key));
   const activeIndex = Math.max(0,slides.findIndex(slide=>slide.key===activeKey));
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [paused, setPaused] = useState(false);
   const [startCard, setStartCard] = useState<EventStartCard | null>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -61,14 +66,14 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
   const showingStartCard = startCard !== null;
 
   useEffect(() => {
-    if (paused || showingStartCard || slides.length <= 1) return;
+    if (reduced || paused || showingStartCard || slides.length <= 1) return;
     const interval = setInterval(() => {
-      if (panelRef.current?.querySelector('.front-event-start-trigger:focus')) return;
+      if (panelRef.current?.matches(':focus-within, :hover')) return;
       const keys = JSON.parse(slideKeys) as string[];
       setActiveKey(key => keys[(Math.max(0,keys.indexOf(key??''))+1)%keys.length]);
     }, SLIDE_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [paused, showingStartCard, slides.length, slideKeys]);
+  }, [reduced, paused, showingStartCard, slides.length, slideKeys]);
 
   useEffect(() => {
     return () => {
@@ -83,9 +88,15 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
     resumeTimeoutRef.current = setTimeout(() => setPaused(false), PAUSE_AFTER_CLICK_MS);
   }
 
+  const header = (
+    <div className="front-panel-head">
+      <h2 className="section-title">{t('events.title')}</h2>
+      {showHeaderLink && <Link prefetch={false} href="/schedule" className="front-panel-link">{t('events.schedule')}</Link>}
+    </div>
+  );
   return (
     <section ref={panelRef} className="front-panel front-home-panel front-events-panel">
-      <h2 className="section-title">{t('events.title')}</h2>
+      {slides.length <= 1 && header}
       {slides.length === 0 && <p className="hint">{t('events.none')}</p>}
       {/* Overlap the slides in one grid cell so the tallest caption reserves the space
           for every selection, including broadcasts with regional links. */}
@@ -127,21 +138,40 @@ export default function EventsPanel({ ongoing, upcoming, now, server = 'en', reg
       </div>
 
       {slides.length > 1 && (
-        <div className="front-events-dots">
-          {slides.map((s, i) => (
-            <button
-              type="button"
-              key={s.key}
-              className={`front-events-dot${i === activeIndex ? ' active' : ''}`}
-              onClick={() => selectSlide(i)}
-              /* Stage availability remains in the name; colour marks only the selected slide. */
-              title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: shownName(s.event) })}
-              aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: shownName(s.event) })}
-              aria-current={i === activeIndex}
-            />
-          ))}
+        <div className="front-events-index">
+          {header}
+          <div className="front-events-dots" onKeyDown={event => carouselKeys(event, selectSlide)}>
+            {slides.map((s, i) => {
+              const label = s.broadcast ? s.broadcast.primary.title : shownName(s.event);
+              const status = t(s.broadcast
+                ? (s.broadcast.primary.status === 'live' ? 'events.dot.live' : 'events.dot.broadcast')
+                : s.isUpcoming
+                  ? 'events.dot.upcoming'
+                  : clock >= s.event.end.getTime()
+                    ? 'events.dot.shopOnly'
+                    : 'events.dot.live');
+              return (
+                <button
+                  type="button"
+                  key={s.key}
+                  className={`btn-bare front-events-dot${i === activeIndex ? ' active' : ''}`}
+                  onClick={() => selectSlide(i)}
+                  /* Stage availability remains in the name; colour marks only the selected slide. */
+                  title={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.tip.upcoming' : clock >= s.event.end.getTime() ? 'events.tip.closed' : 'events.tip.open', { event: shownName(s.event) })}
+                  aria-label={s.broadcast ? s.broadcast.primary.title : t(s.isUpcoming ? 'events.name.upcoming' : clock >= s.event.end.getTime() ? 'events.name.closed' : 'events.name.open', { event: shownName(s.event) })}
+                  aria-current={i === activeIndex}
+                >
+                  <span className="front-events-dot-body">
+                    <span className="front-events-dot-title">{label}</span>
+                    <span className="front-events-dot-meta">{s.broadcast ? status : `${status} · ${s.event.dateRange}`}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
+      <SponsoredSlot placement="home" className="front-panel front-home-panel front-sponsored-panel" />
       {startCard && <EventStartTimesDialog card={startCard} onClose={() => setStartCard(null)} />}
     </section>
   );

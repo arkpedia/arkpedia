@@ -3,7 +3,7 @@ import { fixturePageProps, fontsSettled, openFilters, openPullableSimulator, pla
 
 /*
  * Motion: option C, "Quiet polish" (maintainer, 2026-09-26), and the LIVE badge's
- * blinking dot (docs/development/ui-primitives.md rule 23). Every transition and
+ * blinking dot (DESIGN.md rule 23). Every transition and
  * animation the site adds is in styles/core/motion.css under prefers-reduced-motion:
  * no-preference (audit:styles, motionScope, holds the stylesheets to that); this holds
  * the rendered page to what that is for:
@@ -588,7 +588,7 @@ test.describe('cards lift, and only by paint', () => {
     await press('a base button (the pull buttons, which also rise on hover)', () => page.locator('button.gacha-action:visible'), '0.97');
     // /operators' only ghost button was its "Show more"; the roster grows on scroll now.
     await press('a ghost button', () => page.locator('main button.ghost:visible:not([disabled])'), '0.97');
-    // The operator page's eyebrow links back to the roster: a text link.
+    // The operator page's trail links back to the roster: a text link.
     await page.goto('/operators/Amiya');
     await settle(page);
     await press('a text link', () => page.locator('.page-header a[href="/operators"]:visible'), 'none');

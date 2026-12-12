@@ -8,12 +8,14 @@ for (const theme of ['dark', 'light']) {
       localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() }));
     }, theme);
     await page.goto('/recruitment');
-    await expect.poll(() => page.locator('.page-header').evaluate(el => getComputedStyle(el).paddingTop)).toBe('28px');
-    const headerGap = await page.locator('.page-header').evaluate(el => el.querySelector('.eyebrow')!.getBoundingClientRect().top - el.getBoundingClientRect().top);
+    const { width, height } = page.viewportSize()!;
+    const topPadding = width <= 720 ? '16px' : height <= 790 ? '12px' : '20px';
+    await expect.poll(() => page.locator('.page-header').evaluate(el => getComputedStyle(el).paddingTop)).toBe(topPadding);
+    const headerGap = await page.locator('.page-header').evaluate(el => el.querySelector('h1')!.getBoundingClientRect().top - el.getBoundingClientRect().top);
     await page.goto('/base');
     await page.locator('.base-setup-preset-card').first().click();
     await page.getByRole('button', { name: 'View base', exact: true }).click();
-    await expect.poll(() => page.locator('.page-header').evaluate(el => el.querySelector('.eyebrow')!.getBoundingClientRect().top - el.getBoundingClientRect().top)).toBe(headerGap);
+    await expect.poll(() => page.locator('.page-header').evaluate(el => el.querySelector('h1')!.getBoundingClientRect().top - el.getBoundingClientRect().top)).toBe(headerGap);
     const widths = info.project.name === 'mobile' ? [{ width: 320, height: 800 }, { width: 412, height: 600 }] : [{ width: 1440, height: 1000 }, { width: 1440, height: 600 }, { width: 1920, height: 1080 }];
     for (const viewport of widths) {
       await page.setViewportSize(viewport);

@@ -62,7 +62,7 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
   const leaders=useMemo(()=>skinRatingRows(result?.ranking??[],skins,'skins').slice(0,3).map(row=>({...row,href:`/polls/favourite-skins?view=results&detail=${encodeURIComponent(row.id)}`})),[result,skins]);
   return <>
     <PageMeta title={text('index.metaTitle')} description={text('index.metaDescription')} path="/polls"/>
-    <PageHeader slim eyebrow={text('index.eyebrow')} title={text('index.title')} sub={text('index.sub')}/>
+    <PageHeader slim title={text('index.title')} sub={text('index.sub')}/>
     <main className={styles.page}>
       <h2 className="section-title">{heading}</h2>
       {!hasOpen && !featured.length && <p className="hint" role="status">{settingsError ? text('gate.loadFailed') : polls ? text('index.none') : text('index.loading')}</p>}
@@ -73,18 +73,18 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
       {drip?.open && <section className={`panel ${styles.feature}`} aria-labelledby="drip-awards-title">
         <div className={styles.featureBody}>
           <div className={styles.copy}>
-            <span className="label-tag">{text('index.dripTag')}</span>
             <h2 id="drip-awards-title" className={`entity-title entity-title-name ${styles.title}`}>{text('name.favourite-skins')}</h2>
+            <span className="label-tag">{text('index.dripTag')}</span>
             <p className={styles.subtitle}>{text('drip.subtitle')}</p>
             <p className={styles.invitation}>{text('index.dripInvite')}</p>
             <PollTiming poll={drip}/>
             <div className={styles.actions}>
               <Link className="primary btn-sm" href="/polls/favourite-skins">{text('drip.rate')}</Link>
-              {drip.results && <Link className="ghost" href="/polls/favourite-skins?view=results">{text('drip.live')}</Link>}
+              {drip.results && <Link className="ghost btn-sm" href="/polls/favourite-skins?view=results">{text('drip.live')}</Link>}
             </div>
             <p className={`hint ${styles.access}`}>{text('index.accountRequired')}</p>
           </div>
-          {drip.results && <div className={styles.showcase} role="group" aria-label={text('index.leaders')}>{leaders.length?<LeaderFigures leaders={leaders}/>:<p className={`hint ${styles.emptyLeaders}`} role="status">{error?text('index.leadersUnavailable'):result?text('index.noRatings'):text('index.loadingLeaders')}</p>}</div>}
+          {drip.results && <div className={styles.showcase} data-empty={!leaders.length&&(error||result)?'':undefined} role="group" aria-label={text('index.leaders')}>{leaders.length?<LeaderFigures leaders={leaders}/>:<p className={`hint ${styles.emptyLeaders}`} role="status">{error?text('index.leadersUnavailable'):result?text('index.noRatings'):text('index.loadingLeaders')}</p>}</div>}
         </div>
         <dl className={styles.ratingFacts} aria-label={text('index.howSkins')}>
           <div><dt>{text('index.scale')}</dt><dd>1–10</dd></div><div><dt>{text('index.noLimit')}</dt><dd>{text('index.anySkin')}</dd></div><div><dt>{text('index.progress')}</dt><dd>{text('index.anyTime')}</dd></div>
@@ -96,15 +96,18 @@ export default function Polls({skins=[],previousLeaders=[],pullBanners=[],pullPo
         {previous.filter(id => id !== 'power-scale').map(closedCard)}
         {previous.includes('power-scale') && power && (power.results ? <Link className={`directory-card lift ${styles.archive}`} href="/polls/power-scale" aria-label={text('index.powerResults')}>
           <div className={styles.archiveCopy}>
-            <span className="label-tag">{text('card.closed')}</span>
             <h3 className={`entity-title entity-title-name ${styles.archiveTitle}`}>{text('name.power-scale')}</h3>
+            <span className="label-tag">{text('card.closed')}</span>
             <p>{text('index.powerHint')}</p>
             <span className={styles.archiveAction}>{text('index.explore')} <span aria-hidden="true">↗</span></span>
           </div>
           <div className={styles.archiveArt} role="group" aria-label={text('index.powerTop')}><LeaderFigures leaders={previousLeaders}/></div>
         </Link> : <div className={`panel ${styles.archive}`}><h3 className="entity-title">{text('name.power-scale')}</h3><span className="hint">{text('index.closedHidden')}</span></div>)}
       </section>}
-      <MakerSampleCards samples={makerSamples}/>
+      {/* The polls arrive from /api/polls/settings after the page is drawn and land above this
+          block, so until they do it keeps its place but stays unseen: shown at once it would
+          be drawn near the top and then pushed a screen down (a 0.31 layout shift at 1440). */}
+      <div className={styles.afterPolls} data-waiting={!polls && !settingsError ? '' : undefined}><MakerSampleCards samples={makerSamples}/></div>
     </main>
   </>;
 }

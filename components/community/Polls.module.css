@@ -1,5 +1,5 @@
-.page { display:grid; gap:14px; }
-.page > h2 { margin:16px 0 0; }
+.page { display:grid; gap:var(--heading-gap); }
+.page > h2 { margin:calc(var(--section-gap) - var(--heading-gap)) 0 0; }
 .page > h2:first-child { margin-top:0; }
 .pullEditions { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
 @media (min-width:960px) {
@@ -10,43 +10,59 @@
   .pullEditions[data-paired="true"] .ratingFacts { padding:var(--card-inset); }
 }
 .feature { overflow:hidden; }
-.featureBody { display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr); align-items:center; }
-.copy { padding:32px 0 32px 28px; position:relative; z-index:3; }
-.title { margin:12px 0 10px; }
-.subtitle { margin:0; max-width:32ch; font-size:15px; line-height:1.6; color:var(--text-dim); }
-.invitation { margin:22px 0 12px; font-size:15px; }
+.featureBody { display:grid; grid-template-columns:minmax(260px,0.72fr) minmax(0,1.28fr); align-items:center; }
+.copy { padding:24px 0 24px 24px; position:relative; z-index:3; }
+.title { margin:10px 0 8px; }
+.subtitle { margin:0; max-width:34ch; font-size:15px; line-height:1.5; color:var(--text-dim); }
+.invitation { margin:16px 0 12px; font-size:13px; color:var(--text); }
 .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.access { margin:14px 0 0; line-height:1.6; }
+.access { margin:12px 0 0; line-height:1.5; }
 /* The outfits are the feature: full-colour illustrations arranged as a fashion spread. */
-.showcase { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); gap:0; height:216px; padding:18px 10px; box-sizing:border-box; overflow:hidden; }
+.showcase { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); gap:0; height:264px; padding:18px 16px; box-sizing:border-box; overflow:hidden; }
 .showcase figure { min-width:0; height:92%; margin:0; align-self:center; display:grid; grid-template-rows:minmax(0,1fr) auto; }
 .showcase figure:nth-child(2) { height:100%; }
 .leaderImage { display:block; min-height:0; overflow:hidden; }
 .showcase .leaderImage img { object-fit:contain; }
 .leaderCaption { display:flex; justify-content:center; gap:6px; min-width:0; padding-top:6px; text-align:center; }
 .leaderCaption > span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.emptyLeaders { grid-column:1/-1; align-self:center; text-align:center; }
+.showcase figure[data-rank="1"] .leaderCaption strong,
+.archiveArt figure[data-rank="1"] .leaderCaption strong { color:var(--podium-gold); }
+.showcase figure[data-rank="2"] .leaderCaption strong,
+.archiveArt figure[data-rank="2"] .leaderCaption strong { color:var(--podium-silver); }
+.showcase figure[data-rank="3"] .leaderCaption strong,
+.archiveArt figure[data-rank="3"] .leaderCaption strong { color:var(--podium-bronze); }
+.emptyLeaders { grid-column:1/-1; align-self:center; justify-self:center; margin:0; padding:14px 18px; background:var(--well); border:1px solid var(--line-soft); border-radius:var(--radius); text-align:center; }
 .showcase img { width:100%; height:100%; object-fit:cover; }
 .showcase figure:nth-child(3) img { object-position:65% center; }
-.ratingFacts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0; padding:16px 28px; border-top:1px solid var(--line-soft); text-align:center; }
-.ratingFacts dt { font-size:12px; color:var(--text-dim); }
-.ratingFacts dd { margin:4px 0 0; font-family:var(--font-display); font-size:22px; font-weight:700; line-height:1.2; color:var(--text-bright); }
-.closedCard { display:flex; align-items:center; justify-content:space-between; gap:var(--card-inset); flex-wrap:wrap; }
+.ratingFacts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 24px; padding:16px 0; border-top:1px solid var(--line); text-align:center; }
+.ratingFacts > div { display:flex; flex-direction:column; padding:0 16px; min-width:0; }
+.ratingFacts > div + div { border-left:1px solid var(--line-soft); }
+.ratingFacts dt { font-family:var(--font-body); font-size:11px; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-faint); }
+/* Each fact is a column with its value at the foot, so the three values share one line when a
+   label wraps to two on a phone. */
+.ratingFacts dd { margin:auto 0 0; padding-top:4px; font-family:var(--font-display); font-size:18px; font-weight:700; line-height:1.2; color:var(--text-bright); font-variant-numeric:tabular-nums; }
+.closedCard { display:flex; align-items:center; justify-content:space-between; gap:var(--card-inset); flex-wrap:wrap; padding:16px 24px; }
 .closedCard h3, .closedCard p { margin:4px 0; }
-.previous > section + section { margin-top:var(--card-inset); }
-.previous { min-width:0; }
-.archive { position:relative; display:flex; align-items:center; min-height:160px; overflow:hidden; text-decoration:none; }
-.archiveCopy { position:relative; z-index:1; max-width:62%; padding:4px 10px; }
+.previous { min-width:0; margin-top:calc(var(--section-gap) - var(--heading-gap)); }
+.previous > h2 { margin:0 0 var(--heading-gap); }
+.previous > section + section,
+.previous > section + .archive { margin-top:var(--card-inset); }
+.archive { position:relative; display:flex; align-items:center; min-height:168px; padding:20px 24px; overflow:hidden; text-decoration:none; }
+.archiveCopy { position:relative; z-index:1; max-width:58%; padding:0; }
 .archiveTitle { margin:6px 0; }
 .archiveCopy p { margin:0; font-size:13px; line-height:1.5; color:var(--text-dim); }
-.archiveAction { display:inline-flex; align-items:center; gap:10px; margin-top:16px; font-size:13px; }
-.archiveArt { position:absolute; inset:0 0 0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); align-items:center; width:38%; pointer-events:none; }
+.archiveAction { display:inline-flex; align-items:center; gap:6px; margin-top:14px; font-family:var(--font-display); font-size:13px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-dim); }
+.archive:hover .archiveAction,
+.archive:focus-visible .archiveAction,
+.makerCard:hover .archiveAction,
+.makerCard:focus-visible .archiveAction { color:var(--teal); }
+.archiveArt { position:absolute; inset:10px 16px 10px auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); align-items:center; width:40%; pointer-events:none; }
 .archiveArt figure { display:grid; grid-template-rows:minmax(0,1fr) auto; height:88%; margin:0; min-width:0; }
 .archiveArt figure:nth-child(2) { height:100%; }
 .archiveArt img { width:100%; height:100%; object-fit:contain; }
-.makerCard { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,420px); gap:16px; align-items:center; padding:16px; text-decoration:none; }
+.makerCard { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,440px); gap:20px; align-items:center; padding:20px 24px; text-decoration:none; }
 .makerCard .archiveCopy { max-width:none; }
-.makerCard + .makerCard { margin-top:14px; }
+.makerCard + .makerCard { margin-top:12px; }
 .samplePortrait { display:block; width:100%; max-width:40px; height:auto; aspect-ratio:1; object-fit:cover; border-radius:var(--radius); }
 .sampleTier { display:grid; gap:4px; }
 .sampleTierRow { display:grid; grid-template-columns:minmax(38px,72px) repeat(5,minmax(0,1fr)); justify-items:center; gap:4px; padding:3px; background:var(--well); border-radius:var(--radius); }
@@ -54,25 +70,44 @@
 .sampleTier, .sampleGrid, .sampleAxes { text-align:center; }
 .sampleTierRow b, .sampleGrid b, .sampleAxes b { font-family:var(--font-display); font-size:13px; font-weight:700; line-height:1.1; }
 .sampleGrid { display:grid; grid-template-columns:minmax(45px,72px) repeat(3,minmax(0,1fr)); align-items:stretch; gap:4px; }
-.sampleGrid b { display:grid; place-items:center; padding:3px; }
+.sampleGrid b { display:grid; place-items:center; padding:3px; color:var(--text-dim); }
 .sampleCell { display:grid; place-items:center; padding:2px; background:var(--well); border-radius:var(--radius); }
 .sampleAxes { display:grid; grid-template-columns:minmax(42px,18%) minmax(0,1fr) minmax(42px,18%); grid-template-areas:". top ." "left plane right" ". bottom ."; gap:5px; align-items:center; }
-.samplePlane { position:relative; grid-area:plane; height:clamp(108px,14vw,154px); background:var(--well); border-radius:var(--radius); }
-.samplePlane::before, .samplePlane::after { content:""; position:absolute; background:var(--text-faint); }
+.sampleAxes b { color:var(--text-dim); }
+.samplePlane { position:relative; grid-area:plane; height:clamp(108px,14vw,154px); background:var(--well); border:1px solid var(--line-soft); border-radius:var(--radius); }
+.samplePlane::before, .samplePlane::after { content:""; position:absolute; background:var(--line); }
 .samplePlane::before { inset:0 auto 0 50%; width:1px; }
 .samplePlane::after { inset:50% 0 auto 0; height:1px; }
 .samplePlane .samplePortrait { position:absolute; width:clamp(24px,4vw,38px); transform:translate(-50%,-50%); z-index:1; }
 @media (max-width:720px) {
-  .page { gap:24px; }
+  .page { gap:16px; }
+  .previous { margin-top:calc(var(--section-gap) - 16px); }
   .featureBody { grid-template-columns:minmax(0,1fr); }
-  .showcase { grid-row:1; height:200px; }
-  .copy { padding:4px 20px 22px; }
+  .showcase { grid-row:1; height:196px; padding:14px 12px 6px; }
+  /* With no leaders to show (they failed to load, or nobody has rated yet), the note follows the
+     copy at its own height instead of opening the card with a 196px box around one line. */
+  .showcase[data-empty] { grid-row:auto; height:auto; padding:0 16px 20px; }
+  .showcase[data-empty] .emptyLeaders { justify-self:stretch; }
+  .copy { padding:16px 16px 20px; }
   .title { margin-top:8px; }
   .subtitle { max-width:none; }
-  .invitation { margin-top:16px; }
-  .ratingFacts { padding:14px 12px; }
-  .archive { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
-  .archiveCopy { max-width:none; padding:2px 0; }
-  .archiveArt { position:static; width:100%; height:180px; }
-  .makerCard { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .invitation { margin-top:12px; }
+  .ratingFacts { padding:12px 0; }
+  .ratingFacts > div { padding:0 8px; }
+  .ratingFacts dt { font-size:11px; }
+  .ratingFacts dd { font-size:15px; }
+  .archive { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; padding:16px; }
+  .archiveCopy { max-width:none; padding:0; }
+  .archiveArt { position:static; width:100%; height:172px; }
+  .makerCard { grid-template-columns:minmax(0,1fr); gap:14px; padding:16px; }
+}
+
+/* The maker samples wait, unseen but in the server page, until the polls above them have
+   loaded (pages/polls/index.tsx). Only with scripts running: without them the polls never
+   load, and the samples are all the page has to offer. */
+.afterPolls { display: contents; }
+@media (scripting: enabled) { .afterPolls[data-waiting] > * { visibility: hidden; } }
+
+@media (max-width:720px) {
+  .feature .ratingFacts { margin-inline:0; }
 }

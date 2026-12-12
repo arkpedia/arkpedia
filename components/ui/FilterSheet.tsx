@@ -26,7 +26,7 @@ export interface ActiveFilter {
 }
 
 /**
- * A list page's filters on a phone (ui-primitives, FilterSheet).
+ * A list page's filters on a phone (DESIGN.md, FilterSheet).
  *
  * Over 720px nothing changes: `controls` render where they always have, inside the
  * page's toolbar (the wrapper is `display: contents`). At 720px and under the toolbar
@@ -117,7 +117,7 @@ function Sheet({ children, onClose, onReset, resetDisabled, hold, returnTo }: {
     const overflow = document.body.style.overflow;
     dialog?.showModal();
     // The box takes focus, not its first control: Chromium carries :focus-visible over
-    // from a text field to whatever a script focuses next (ui-primitives rule 21).
+    // from a text field to whatever a script focuses next (DESIGN.md rule 21).
     dialog?.focus({ preventScroll: true });
     document.body.style.overflow = 'hidden';
     return () => {

@@ -20,14 +20,14 @@
     "arkpedia-theme.css: 14px",
     "arkpedia-theme.css: 16px",
     "arkpedia-theme.css: 17px",
-    "arkpedia-theme.css: 9.5px",
     "enemies.css: 16px",
+    "error.module.css: 52px",
+    "error.module.css: 64px",
     "gacha-tutorial.css: 88px",
     "shared.css: 14px",
     "shared.css: 14px",
     "shared.css: 14px",
-    "shared.css: 24px",
-    "shared.css: 8px"
+    "shared.css: 24px"
   ],
   "rawHex": [],
   "literalHex": [
@@ -72,10 +72,7 @@
     "styles/core/arkpedia-theme.css: .pip { border-radius: 1px }",
     "styles/core/nav.css: .mobile-nav-drawer-link { border-radius: 8px }",
     "styles/core/nav.css: .mobile-nav-group-head { border-radius: 8px }",
-    "styles/core/nav.css: .site-nav-link { border-radius: 20px }",
     "styles/core/nav.css: .site-nav-pop { border-radius: 10px }",
-    "styles/core/nav.css: .site-nav-popitem { border-radius: 7px }",
-    "styles/core/nav.css: .site-nav-trigger { border-radius: 20px }",
     "styles/operators/operator-detail.css: .optimizer-group { border-radius: 6px }",
     "styles/schedule/events.css: .event-news-art { border-radius: 6px }",
     "styles/schedule/events.css: .event-news-board-art { border-radius: 6px }",
@@ -103,6 +100,7 @@
     "styles/stages/stages.css: .stage-card-art-none { background } gradient",
     "styles/stages/stages.css: .stage-card-art::after { background } gradient"
   ],
+  "sideStripe": [],
   "stretchedChoices": [],
   "deadPrimitives": [],
   "liveBadge": [],

@@ -8,6 +8,7 @@ import { managedPages } from '@/lib/page-visibility/settings';
 import { usePageVisibility } from '@/lib/page-visibility/usePageVisibility';
 import { gameModeJsonLd } from '@/lib/seo/structuredData';
 import { GAME_MODES_TEXT } from '@/components/game-modes/strings';
+import { slot, withSlots } from '@/components/pulls/withSlots';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 
 interface Mode {
@@ -73,6 +74,14 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
       holds: !m.href || !m.version ? t('holds.none') : t(tool ? 'holds.short' : 'holds.version', { version: m.version }),
     };
   };
+  const allModes = [
+    ...modes,
+    ...(listed.includes('ccb') ? [BATTLEPLAN] : []),
+    ...(listed.includes('matrix') ? [MATRIX] : []),
+  ];
+  const available = allModes.filter((m): m is Mode & { href: string } => m.href !== null);
+  const upcoming = allModes.filter((m) => m.href === null);
+
   return (
     <>
       <PageMeta
@@ -83,39 +92,69 @@ export default function GamemodesPage({ modes }: { modes: Mode[] }) {
       />
       <PageHeader
         slim
-        eyebrow={t('index.eyebrow')}
         title={t('index.heading')}
         sub={t('index.sub')}
       />
-      <main className="terminal-scene">
-        <section className="panel terminal-panel wide" data-tab="Modes">
-          <ul className="terminal-list">
-            {[...modes, ...(listed.includes('ccb') ? [BATTLEPLAN] : []), ...(listed.includes('matrix') ? [MATRIX] : [])].map((m) => {
+      <main className="terminal-scene gm-hub">
+        <section className="op-section gm-hub-section" aria-labelledby="gm-available-heading">
+          <div className="gm-hub-head">
+            <h2 id="gm-available-heading">{t('hub.available')}</h2>
+            <span className="gm-hub-count">{t('hub.modeCount', { count: available.length })}</span>
+          </div>
+          <ul className="gm-hub-grid" data-count={available.length}>
+            {available.map((m) => {
               const said = words(m);
-              const inside = (
-                <>
-                  <ModeMark name={m.mark} className="gm-modemark" />
-                  <span className="terminal-row-text">
-                    <span className="terminal-row-name">{said.name}</span>
-                    <span className="terminal-row-meta">{said.blurb}</span>
-                  </span>
-                  <span className="terminal-pill">{said.holds}</span>
-                </>
-              );
               return (
-                <li key={m.name}>
-                  {m.href ? (
-                    <Link prefetch={false} href={m.href} scroll={false} className="terminal-row">{inside}</Link>
-                  ) : (
-                    /* Not a link and not a button: there is nowhere to go yet, and a
-                       control that does nothing when clicked is worse than a plain row. */
-                    <div className="terminal-row gm-nopage" aria-disabled="true">{inside}</div>
-                  )}
-                </li>
+              <li key={m.name}>
+                <Link prefetch={false} href={m.href} scroll={false} className="gm-mode-card lift">
+                  <div className="gm-mode-top">
+                    <span className="gm-mode-emblem" aria-hidden="true">
+                      <ModeMark name={m.mark} className="gm-modemark" />
+                    </span>
+                    <div className="gm-mode-copy">
+                      <h3 className="entity-title entity-title-sm entity-title-name">{said.name}</h3>
+                      <p className="gm-mode-blurb">{said.blurb}</p>
+                    </div>
+                  </div>
+                  <div className="gm-mode-foot">
+                    <span className="gm-mode-version">{said.holds}</span>
+                    <span className="gm-mode-cta">{t('hub.open')} <span aria-hidden="true">→</span></span>
+                  </div>
+                </Link>
+              </li>
               );
             })}
           </ul>
         </section>
+
+        {upcoming.length > 0 && (
+          <section className="op-section gm-hub-section" aria-labelledby="gm-upcoming-heading">
+            <div className="gm-hub-head">
+              <h2 id="gm-upcoming-heading">{t('hub.upcoming')}</h2>
+              <span className="gm-hub-note">
+                {withSlots(t('hub.upcomingNote', { stages: slot('stages') }), { stages: <Link prefetch={false} href="/stages">{t('hub.stages')}</Link> })}
+              </span>
+            </div>
+            <ul className="gm-upcoming-grid">
+              {upcoming.map((m) => { const said = words(m); return (
+                <li key={m.name}>
+                  {/* Not a link and not a button: there is nowhere to go yet, and a
+                      control that does nothing when clicked is worse than a plain card. */}
+                  <div className="gm-upcoming-card gm-nopage" aria-disabled="true">
+                    <div className="gm-upcoming-top">
+                      <span className="gm-upcoming-emblem" aria-hidden="true">
+                        <ModeMark name={m.mark} className="gm-modemark" />
+                      </span>
+                      <h3 className="entity-title entity-title-sm entity-title-name">{said.name}</h3>
+                    </div>
+                    <p className="gm-upcoming-blurb">{said.blurb}</p>
+                    <span className="gm-upcoming-status">{said.holds}</span>
+                  </div>
+                </li>
+              ); })}
+            </ul>
+          </section>
+        )}
       </main>
     </>
   );

@@ -11,11 +11,37 @@
    header's own (tests/browser/planning-pages.spec.ts). */
 .farming-legend.farming-legend-top {
   margin-top: 0;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
   padding-top: 0;
-  padding-bottom: 10px;
+  padding-bottom: 14px;
   border-top: none;
   border-bottom: 1px solid var(--line-soft);
+}
+.farming-legend-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+.farming-legend-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.farming-legend-text {
+  min-width: 0;
+}
+.farming-legend-credit {
+  margin-top: 10px;
+}
+@media (max-width: 720px) {
+  .farming-legend-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
 }
 
 @keyframes farmingTableFlowIn {
@@ -41,11 +67,11 @@
    .section-title (shared.css) and the button inside it takes the h2's voice, whether the
    tier is open or not -- the chevron says which, not a colour. The body hangs from the
    header on a shared edge, so the heading gap under this h2 is 0 by design (a
-   disclosure header, docs/development/ui-primitives.md rule 15). */
+   disclosure header, DESIGN.md rule 15). */
 .farming-accordion {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 h2.farming-accordion-title { margin: 0; }
 .farming-accordion-header {
@@ -53,6 +79,7 @@ h2.farming-accordion-title { margin: 0; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   min-height: 48px;
   padding: 10px 16px;
   border: 1px solid var(--control-border);
@@ -64,10 +91,36 @@ h2.farming-accordion-title { margin: 0; }
   color: inherit;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
-.farming-accordion-header:hover { border-color: var(--teal); color: var(--teal); }
+@media (hover: hover) {
+  .farming-accordion-header:hover { border-color: var(--teal); color: var(--teal); }
+  .farming-accordion-header:hover .farming-accordion-arrow { color: var(--teal); }
+}
+.farming-accordion-header:focus-visible { border-color: var(--teal); color: var(--teal); }
+.farming-accordion-header:focus-visible .farming-accordion-arrow { color: var(--teal); }
 .farming-accordion-section.open .farming-accordion-header { border-radius: var(--radius) var(--radius) 0 0; }
+.farming-accordion-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.farming-tier-active {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--amber);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.farming-tier-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
 .farming-accordion-arrow { font-size: 13px; color: var(--text-dim); }
-.farming-accordion-header:hover .farming-accordion-arrow { color: var(--teal); }
 .farming-accordion-body-wrap {
   display: grid;
   grid-template-rows: 0fr;
@@ -91,45 +144,71 @@ h2.farming-accordion-title { margin: 0; }
   overflow: hidden;
   min-height: 0;
 }
-.farming-accordion-body {
-  padding: 6px 16px 16px;
-  border: 1px solid var(--line);
-  border-top: 0;
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: var(--panel);
-}
+.farming-accordion-body { padding: 16px 0; }
 
+.farming-event {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.farming-event-source {
+  display: grid;
+  gap: 10px;
+  font: 700 18px/1.2 var(--font-display);
+  color: var(--text-bright);
+}
+.farming-event-source img { width: 100%; height: auto; }
 .farming-tile-grid-open {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 134px), 1fr));
+  gap: 20px 14px;
 }
-.farming-tile-grid-open.farming-tile-grid-t3 {
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+.farming-event .farming-tile-grid-open {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+}
+@media (max-width: 930px) {
+  .farming-event { grid-template-columns: minmax(0, 1fr); }
+  .farming-event-source { max-width: 520px; }
+}
+@media (max-width: 600px) {
+  .farming-tile-grid-open,
+  .farming-event .farming-tile-grid-open {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr));
+    gap: 14px 8px;
+  }
+  .farming-event .farming-tile-grid-open:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .farming-tile-open {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 10px 6px;
-  border-radius: var(--radius);
-  background: var(--panel-2);
-  border: 1px solid var(--line-soft);
+  gap: 4px;
+  min-width: 0;
+  padding: 4px;
 }
+.farming-tile-open.farming-tile-active .farming-material-icon-open { width: 68px; height: 68px; }
 .farming-material-icon-open {
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
 }
 .farming-material-name-open {
-  font-size: 11px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-bright);
   text-align: center;
   margin: 0;
   line-height: 1.2;
+  letter-spacing: 0.01em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   /* Two lines reserved: a name that wraps ("Compound Cutting Fluid") otherwise pushed
      its stage codes a line below its neighbour's in the same TIER row, so the codes --
      the row's actual data -- could not be read across. */
@@ -139,16 +218,20 @@ h2.farming-accordion-title { margin: 0; }
 .farming-stage-chips {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  align-items: stretch;
+  width: 100%;
+  gap: 4px;
+  margin-top: 2px;
 }
 .farming-stage-chip {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.3;
-  padding: 2px 6px;
+  padding: 7px 6px;
   border-radius: var(--radius);
   border: 1px solid transparent;
+  width: 100%;
   max-width: 100%;
   white-space: normal;
   overflow-wrap: break-word;
@@ -156,11 +239,20 @@ h2.farming-accordion-title { margin: 0; }
   text-align: center;
 }
 button.farming-stage-chip {
+  position: relative;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-button.farming-stage-chip:hover,
+/* A 24px target without moving anything: the box keeps its size, an invisible layer
+   around it takes the press (1px each way, so neighbours 4px apart never share one). */
+button.farming-stage-chip::before { content: ''; position: absolute; inset: -2px -1px; }
+@media (hover: hover) {
+  button.farming-stage-chip:hover {
+    color: var(--teal);
+    border-color: var(--teal);
+  }
+}
 button.farming-stage-chip:focus-visible,
 button.farming-stage-chip[aria-expanded="true"] {
   color: var(--teal);
@@ -198,27 +290,30 @@ button.farming-stage-chip[aria-expanded="true"] {
 .farming-stage-wrap {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 1px;
+  align-items: stretch;
+  width: 100%;
+  gap: 2px;
 }
 .farming-countdown {
   font-family: var(--font-mono);
   /* Was 8px. This is the event's remaining time -- "120 days", "NOW" -- which is
      the reason half this page is worth reading, not a footnote. */
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--cat-green);
+  text-align: center;
   white-space: nowrap;
 }
 
 .farming-footnote {
-  margin-top: 10px;
-  padding: 8px 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
   background: var(--panel-2);
-  border: 1px solid var(--line-soft);
-  border-left: 3px solid var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
   border-radius: var(--radius);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--text-dim);
 }
 
@@ -235,13 +330,26 @@ button.farming-stage-chip[aria-expanded="true"] {
 }
 .farming-legend p { margin: 0; }
 .farming-legend-label {
+  font-size: 11px;
   font-weight: 700;
-  padding: 1px 5px;
+  padding: 2px 6px;
+  border: 1px solid transparent;
   border-radius: var(--radius);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .farming-countdown.farming-countdown-now {
   color: var(--amber);
   font-weight: 700;
+}
+
+/* Three tiles across a phone leave each chip ~80px: "Event Store" broke over two lines
+   and "Semi-Synthetic Solvent" over three, which pushed its codes below the row's.
+   A little less side padding and a step down in the name keep both to their lines.
+   Last in the file so it follows the rules it narrows. */
+@media (max-width: 600px) {
+  .farming-tile-open { padding-left: 5px; padding-right: 5px; }
+  .farming-material-name-open { font-size: 12px; }
+  .farming-stage-chip { padding-left: 3px; padding-right: 3px; }
 }

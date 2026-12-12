@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-dim);
 }
@@ -75,7 +75,7 @@
   gap: 2px;
 }
 .boxplot-zoom-stat-label {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   text-transform: uppercase;
 }
@@ -128,11 +128,20 @@
    link, a picture card: no resting frame (maintainer, 2026-09-26), teal on hover and
    keyboard focus. */
 .results-page .results-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
   padding: 0;
   cursor: pointer;
   border-color: transparent;
-  background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
+  background-clip: padding-box; /* the resting border shows nothing (DESIGN.md rule 2) */
 }
+.results-page .results-chip img { height: auto; aspect-ratio: 1; }
+.results-page .results-chip span { padding: 4px 2px; font: 500 11px/1.25 var(--font-body); overflow-wrap: anywhere; }
 .results-page .results-chip:hover, .results-page .results-chip:focus-visible { border-color: var(--teal); }
 .results-page .results-chip:active { cursor: pointer; }
 /* On a phone the average goes above its row and the chips shrink to 56px, which
@@ -141,7 +150,7 @@
   .results-page .tier-row { flex-direction: column; align-items: stretch; gap: 8px; min-height: 0; padding: 12px 0; }
   .results-page .tier-label { width: auto; }
   .results-page .tier-drop { padding: 0; gap: 6px; min-height: 0; }
-  .results-page .results-chip { width: 56px; height: 56px; }
+  .results-page .results-chip { width: 56px; }
 }
 
 /* Detailed view. The table scrolls inside its own box under the drawn bar. */
@@ -154,10 +163,14 @@
   width: 100%;
   min-width: 620px;
   border-collapse: collapse;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   text-align: left;
 }
+/* The figures; the operator's name (the first cell) and the headings stay in the body face. */
+.stats-table td:not(:first-child) { font-family: var(--font-mono); }
+.stats-table tbody tr:hover { background: var(--panel-dim); }
 .stats-table th, .stats-table td {
   border-bottom: 1px solid var(--line-soft);
   padding: 8px 10px;

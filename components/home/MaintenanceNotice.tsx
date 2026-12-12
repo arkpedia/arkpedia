@@ -1,5 +1,6 @@
 import { SERVER_IDS } from '@/lib/account-import/yostar';
 import { currentMaintenance, maintenanceLine, type RegionalMaintenance } from '@/lib/home/maintenance';
+import ExternalLinkIcon from '@/components/ui/ExternalLinkIcon';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
 import { HOME_TEXT } from './strings';
@@ -25,7 +26,7 @@ export default function MaintenanceNotice({ maintenance, now }: { maintenance: R
               <p key={window.startAt}>
                 <span className="maintenance-notice-dot" aria-hidden="true" />
                 <span>{t(line.underway ? 'maintenance.underway' : 'maintenance.planned', { start: line.start, end: line.end, zone: line.zone, server: common(`server.${server}`) })}</span>
-                {' '}<a href={window.url} target="_blank" rel="noopener noreferrer">{t('maintenance.notice')}</a>
+                {' '}<a href={window.url} target="_blank" rel="noopener noreferrer">{t('maintenance.notice')} <ExternalLinkIcon /></a>
               </p>
             ); })}
           </aside>

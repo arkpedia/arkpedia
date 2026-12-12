@@ -27,11 +27,14 @@ for (const theme of ['dark', 'light']) {
     await page.goto('/privacy'); await expect(page.getByRole('link', {name:'jungermin@arkpedia.net', exact:true})).toHaveAttribute('href', 'mailto:jungermin@arkpedia.net');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (process.env.ARKPEDIA_QA_CAPTURE) await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/privacy-notice-${theme}-${info.project.name}.png`});
-    await page.goto('/about'); await expect(page.getByText('Kukkikaze founded and owns Arkpedia.', {exact:false})).toBeVisible();
+    await page.goto('/about');
+    const owner = page.locator('#people .panel').filter({ has: page.getByText('Kukkikaze', { exact: true }) });
+    await expect(owner.getByText('Founder & owner', { exact: true })).toBeVisible();
+    await expect(owner.getByText('Founded and owns Arkpedia, guiding its community focus and partnerships.', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (process.env.ARKPEDIA_QA_CAPTURE) await page.screenshot({path:`${process.env.ARKPEDIA_QA_CAPTURE}/about-${theme}-${info.project.name}.png`});
     await page.goto('/community/projects');
-    await expect(page.locator('a.primary').filter({hasText:'Play Stronghold Protocol'})).toHaveAttribute('href', 'https://stronghold-en.dev/');
+    await expect(page.getByRole('article', { name: 'Stronghold Protocol', exact: true }).getByRole('link', { name: 'Play Stronghold Protocol ↗', exact: true })).toHaveAttribute('href', 'https://stronghold-en.dev/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
@@ -66,3 +69,15 @@ test(`YouTube loads only after external media permission and stays off after wit
   expect(await youtube(page)).toBeNull();
 });
 }
+
+test('privacy contents follow keyboard navigation and scrolling', async ({ page }) => {
+  await readOnly(page);
+  await page.goto('/privacy');
+  const contents = page.locator('.information-contents');
+  await expect(contents.locator('[aria-current="location"]')).toHaveAttribute('href', '#contact');
+  await contents.locator('a[href="#accounts"]').press('Enter');
+  await expect(page).toHaveURL(/#accounts$/);
+  await expect(contents.locator('[aria-current="location"]')).toHaveAttribute('href', '#accounts');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(contents.locator('[aria-current="location"]')).toHaveAttribute('href', '#contact');
+});

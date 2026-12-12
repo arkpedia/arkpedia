@@ -165,6 +165,10 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  /* Counts the announcements opened in the editor, so its step track tells a step done on
+     this one (it draws) from another one opened (it does not). Not the draft's id: a new
+     announcement gets that on its first save, which is progress. */
+  const [session, setSession] = useState(0);
   const queueTitle = useRef<HTMLHeadingElement>(null);
   const editorTitle = useRef<HTMLHeadingElement>(null);
   const busy = doing !== null;
@@ -215,6 +219,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
 
   async function select(id: string, openEditor = true) {
     if (dirty && !await discardAnswer()) return;
+    setSession(n => n + 1);
     setError('');
     setMessage('');
     setLanded(false);
@@ -401,7 +406,7 @@ export default function SiteUpdates({ active, sample = false }: { active: boolea
               <XButton label={TEXT.close} disabled={busy} onClick={() => void select('', false)} />
             </div>
           </div>
-          <StepTrack label={TEXT.track} steps={standSteps(missing, kept, saved?.publishedAt ?? null)} />
+          <StepTrack label={TEXT.track} steps={standSteps(missing, kept, saved?.publishedAt ?? null)} subject={session} />
           <fieldset className={styles.fields} disabled={busy || locked}>
             <label><span className={styles.fieldLabel}>{TEXT.title}<small className="hint">{content.title.length} / {UPDATE_TITLE_LENGTH}</small></span>
               <input type="text" value={content.title} onChange={event => change({ title: event.target.value })} maxLength={UPDATE_TITLE_LENGTH} required /></label>

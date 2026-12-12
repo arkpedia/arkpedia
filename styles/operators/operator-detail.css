@@ -140,15 +140,17 @@
 .op-cost-item {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  font-family: var(--font-mono);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
-  background: var(--panel-2);
-  border: 1px solid var(--line-soft);
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 4px 8px;
+  padding: 4px 9px;
 }
-.op-cost-item b { color: var(--amber); }
+.op-cost-item b { color: var(--amber); font-weight: 700; }
 
 /* The module picker is .filter-chip toggles (pages/operators/[name].tsx). */
 .op-module-detail {
@@ -166,7 +168,7 @@
 .op-char-info-block { margin-bottom: 14px; }
 .op-char-info-block p { margin: 0 0 4px; font-size: 13px; }
 .op-char-info-highlight {
-  color: var(--text);
+  color: var(--text-bright);
   font-weight: 600;
 }
 
@@ -227,14 +229,13 @@
   display: inline-block;
   padding: 3px 8px;
   border-radius: var(--radius);
-  background: var(--panel-2);
+  background: var(--panel);
   border: 1px solid var(--line);
   color: var(--text-dim);
-  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
 }
-.op-tag-pill-position { color: var(--text); }
+.op-tag-pill-position { color: var(--text-bright); font-weight: 600; }
 .op-sticky-tag-row { gap: 6px; }
 
 .op-carousel-main-img {
@@ -426,7 +427,9 @@
   color: var(--teal);
 }
 .op-skill-technique-related-more span {
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.02em;
   color: var(--text-dim);
@@ -570,9 +573,9 @@
   background: var(--panel-2);
 }
 .op-skill-range-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -586,8 +589,7 @@
   line-height: 1;
 }
 .op-skill-range-note {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 

@@ -16,6 +16,7 @@ export const CHROME_TEXT = defineText('chrome', 'Header, menus and search', {
   'home': 'Arkpedia home',
   'menu.open': 'Open navigation menu',
   'menu.dialog': 'Site navigation',
+  'bar.label': 'Site',
 
   'settings.title': 'Settings',
   'settings.transfer': 'Import / export',

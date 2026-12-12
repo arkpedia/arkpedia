@@ -37,7 +37,7 @@
   z-index: 30;
   border-bottom: 1px solid var(--line-soft);
   /* A plain ground. It carried a teal wash, and teal is the site's "on" colour only
-     (docs/development/ui-primitives.md rule 1); the current tab is what is on here. */
+     (DESIGN.md rule 1); the current tab is what is on here. */
   background: var(--panel);
 }
 /* The site frame: the nav, the header and main share --frame-max and --page-gutter, and
@@ -52,7 +52,7 @@
 /* The row of tabs: the site's .tabs strip of .tab links (arkpedia-theme.css), packed
    from the frame's left edge. On a desktop this IS the bar; under 1040px it becomes
    the menu that the collapsed bar opens (the media query below). It was centred, which
-   put the first tab 27px right of the eyebrow and h1 under it.
+   put the first tab 27px right of the header and h1 above it.
    ONE row, never two, and never a scroll: in Rajdhani the seven tabs need 967px of the
    frame's 992, and until the webfont arrives (display=swap, about 100ms, or never where
    Google Fonts is blocked) the fallback face needs 1141px. As a wrapping .tabs strip the
@@ -77,7 +77,7 @@
 
 /* --- the collapsed bar, under the mobile breakpoint --------------------------
    Hidden on a desktop, where all seven tabs fit. The menu button is a control, so it
-   is var(--control-h) tall like the search field and chips under it (ui-primitives
+   is var(--control-h) tall like the search field and chips under it (DESIGN.md
    rule 4); sized by its padding it was 37px on a phone and 40 at 721-900px, against
    their 40 and 36. */
 .terminal-bar-toggle {
@@ -89,16 +89,20 @@
   padding: 0 10px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius);
-  background: none;
+  background: var(--well);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  /* The current .tab standing in for the row, so it speaks as the tabs do
+     (arkpedia-theme.css: Rajdhani 600, 13px, 0.09em). */
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   text-align: left;
   cursor: pointer;
 }
-.terminal-bar-toggle:hover { border-color: var(--teal); color: var(--teal); }
+.terminal-bar-toggle:hover,
+.terminal-bar-toggle:focus-visible { border-color: var(--teal); color: var(--teal); }
 /* Three bars, drawn rather than typed: a glyph would inherit the font's own metrics
    and sit off-centre. Pushed to the far end, where a thumb is. */
 .terminal-bar-burger {
@@ -136,9 +140,10 @@
   border-bottom: 2px solid transparent;
   color: var(--text-dim);
   text-decoration: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
@@ -292,13 +297,6 @@
   flex-direction: column;
   min-width: 0;
 }
-.score-line-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-}
 .score-line-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -425,7 +423,7 @@
 .score-node-code {
   flex: 0 0 auto;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--text-dim);
 }
@@ -445,8 +443,8 @@
 .score-node-meta {
   display: block;
   margin-top: 2px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 
@@ -468,12 +466,17 @@
      which already knows what to do with it: the row name ellipsises, the meta wraps. */
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 .terminal-panel {
   position: relative;
+  display: flex;
+  flex-direction: column;
   padding: 14px;
 }
+/* display:flex above outranks the UA's [hidden] rule, so a tabbed page's inactive panels
+   (Stronghold Protocol) would all draw at once. */
+.terminal-panel[hidden] { display: none; }
 /* An .op-section's --section-gap foot is for sections stacked in a column; these sit on
    the home board's grid (gap 14px, a board of panels like the home page's) or stack with
    the margin below. */
@@ -505,6 +508,7 @@
   display: block;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
   /* A banner: no resting frame (maintainer, 2026-09-26), teal on hover and focus. */
   border: 1px solid transparent;
@@ -515,39 +519,50 @@
 .terminal-lead-art img { object-fit: cover; }
 .terminal-lead-text {
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 24px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+}
+.terminal-lead-head {
+  display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-top: 10px;
+  gap: 3px;
+  min-width: 0;
 }
-.terminal-lead-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  /* Amber only when it really is open: the same colour on a closed event would be the
-     board telling you to go and play something that ended. */
-  color: var(--text-dim);
-}
-.terminal-lead.live .terminal-lead-kind { color: var(--amber); }
 .terminal-lead-name {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
   letter-spacing: 0.02em;
+  line-height: 1.15;
   text-transform: uppercase;
+  color: var(--text-bright);
 }
-.terminal-lead:hover .terminal-lead-name { color: var(--teal); }
+.terminal-lead:hover .terminal-lead-name,
+.terminal-lead:focus-visible .terminal-lead-name { color: var(--teal); }
 .terminal-lead-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
+.terminal-lead-action {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.terminal-lead:hover .terminal-lead-action,
+.terminal-lead:focus-visible .terminal-lead-action { color: var(--teal); }
 
 /* Attention: what else is open, with how long it has left. The rows hold their art
    inside the teal hover edge (5px and a 1px transparent border); the list and the mode
    cards are drawn out by that 6px, so the art starts on the panel's edge under the
    heading and --heading-gap below it, and the edge draws in the panel's padding
-   (docs/development/ui-primitives.md rules 15 and 17). */
+   (DESIGN.md rules 15 and 17). */
 .terminal-list {
   display: flex;
   flex-direction: column;
@@ -559,22 +574,27 @@
 .terminal-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 5px;
   border: 1px solid transparent;
+  border-radius: var(--radius);
   text-decoration: none;
   color: inherit;
 }
-.terminal-row:hover {
+.terminal-row:hover,
+.terminal-row:focus-visible {
   border-color: var(--teal);
   background: var(--panel-2);
 }
+.terminal-row:hover .terminal-row-name,
+.terminal-row:focus-visible .terminal-row-name { color: var(--teal); }
 .terminal-row-art {
   position: relative;
   flex: 0 0 auto;
-  width: 84px;
+  width: 96px;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
 }
 .terminal-row-art img { object-fit: cover; }
@@ -587,76 +607,87 @@
 .terminal-row-text {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 .terminal-row-name {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-bright);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .terminal-row-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* The countdown pill the game stamps on everything with a deadline. */
 .terminal-pill {
   margin-left: auto;
   flex: 0 0 auto;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-control);
   background: var(--panel-2);
   border: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
 }
 .terminal-pill.live { color: var(--amber); border-color: var(--amber); }
+/* Down the Attention list the pills are a column: one width, so "7 Dec" does not end
+   short of "30 Nov" and give its row's name more room than the rest. */
+.terminal-row .terminal-pill { min-width: 4.6em; text-align: center; }
 
 /* The two permanent modes, pinned as the game pins Integrated Strategies. */
 .terminal-mode {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   margin: 0 -6px 8px;
   padding: 5px;
   border: 1px solid transparent;
+  border-radius: var(--radius);
   text-decoration: none;
   color: inherit;
 }
 .terminal-panel > h2 + .terminal-mode { margin-top: -6px; }
-.terminal-mode:hover {
+.terminal-mode:hover,
+.terminal-mode:focus-visible {
   border-color: var(--teal);
   background: var(--panel-2);
 }
+.terminal-mode:hover .terminal-mode-name,
+.terminal-mode:focus-visible .terminal-mode-name { color: var(--teal); }
 .terminal-mode-art {
   position: relative;
   flex: 0 0 auto;
   width: 96px;
   aspect-ratio: 3.12;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--panel-2);
 }
 .terminal-mode-art img { object-fit: cover; }
 .terminal-mode-text {
   display: flex;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
-}
-.terminal-mode-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
 }
 .terminal-mode-name {
   font-size: 13px;
+  font-weight: 600;
   line-height: 1.25;
+  color: var(--text-bright);
 }
 .terminal-mode-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* The game's Enter button, a wide flat slab: the site's .btn (its voice, border, radius
@@ -664,7 +695,7 @@
 .terminal-cta {
   display: flex;
   width: 100%;
-  margin-top: 4px;
+  margin-top: auto;
 }
 
 /* --- Regular Tasks ------------------------------------------------------
@@ -681,10 +712,10 @@
   padding: 14px 16px;
   margin-bottom: 14px;
   /* A content card: no resting frame (maintainer, 2026-09-26), teal on hover and focus.
-     Amber down the leading edge only while it is running, the colour the home board's
-     lead uses for "open now"; a teal edge and a teal wash marked it whatever its state. */
+     While it is running an amber dot leads its dates, the colour the home board's lead
+     uses for "open now" (.regular-now-dot); a teal edge and a teal wash once marked it
+     whatever its state. */
   border: 1px solid transparent;
-  border-left: 2px solid transparent;
   background: var(--panel-2);
   text-decoration: none;
   color: inherit;
@@ -692,8 +723,19 @@
   border-radius: var(--radius-control);
 }
 /* SSS's block is not a link but a panel holding its tower cards: a passive frame. */
-div.regular-now { border-color: var(--line-soft); border-left-color: var(--line); }
-.regular-now.live { border-left-color: var(--amber); }
+div.regular-now { border-color: var(--line-soft); }
+div.regular-now.live { border-color: color-mix(in srgb, var(--amber) 60%, transparent); }
+/* The Annihilation card is a picture card, borderless at rest (DESIGN.md), so "open now"
+   is the schedule's status dot in amber ahead of its dates, on both cards. */
+.regular-now-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  vertical-align: 0.05em;
+}
 a.regular-now:hover, a.regular-now:focus-visible { border-color: var(--teal); }
 a.regular-now:hover .regular-now-go, a.regular-now:focus-visible .regular-now-go { border-color: var(--teal); color: var(--teal); }
 a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
@@ -719,14 +761,6 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   min-width: 0;
 }
-.regular-now-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.regular-now.live .regular-now-kind { color: var(--amber); }
 .regular-now-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -735,8 +769,8 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   text-transform: uppercase;
 }
 .regular-now-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 /* The affordance, in the site's button voice (.btn .btn-sm .ghost on the span); the
@@ -786,24 +820,16 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   padding: 8px 10px 8px 0;
   min-width: 0;
 }
-/* New or brought back. The new one leads the pair, so the tag confirms the order
-   rather than being the only way to work it out. */
-.regular-tower-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-.regular-tower-tag.rerun { color: var(--text-faint); }
 .regular-tower-name {
   font-size: 13px;
   line-height: 1.25;
   font-weight: 600;
 }
+/* New or brought back leads it. The new one leads the pair, so the word confirms the
+   order rather than being the only way to work it out. */
 .regular-tower-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 /* A crest is an object, not a scene: shown whole and dimmed to the ink weight of the
@@ -853,13 +879,6 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   padding-top: 10px;
 }
-.explore-hero-kind {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
 .explore-hero-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -868,8 +887,8 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   text-transform: uppercase;
 }
 .explore-hero-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 .explore-rail { margin-top: 6px; }
@@ -898,16 +917,15 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
    TODAY tick under the real day, and losing it while you look at Thursday would make
    the strip a set of buttons rather than a schedule. */
 .supply-day-mark {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--amber);
 }
 
 .supply-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
 }
 /* Two to a row on a phone: at 178px a 342px column held one card, and the page ran
@@ -936,7 +954,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   aspect-ratio: 16 / 9;
   overflow: hidden;
   /* A ground for the reward to read against, flat: cards are matte (docs/development/
-     ui-primitives.md, "Cards are flat and matte"); a radial "pit" lit it from inside
+     DESIGN.md, "Cards are flat and matte"); a radial "pit" lit it from inside
      until 2026-10-29. */
   background: var(--panel-2);
 }
@@ -945,13 +963,13 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
    at two visibly different sizes on the same row. */
 .supply-card-mark {
   width: auto;
-  height: 62%;
-  max-width: 62%;
+  height: 76%;
+  max-width: 76%;
   object-fit: contain;
 }
 /* Shut for the day: drained of colour, with the game's own words stamped across it. */
 .supply-card.shut .supply-card-art img { filter: grayscale(1) brightness(0.5); }
-.supply-card.shut { opacity: 0.72; }
+.supply-card.shut .supply-card-name { color:var(--text-dim); }
 .supply-card-shut {
   position: absolute;
   left: 0;
@@ -961,9 +979,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   padding: 3px 6px;
   background: rgb(240 102 90 / 0.85);
   text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #1A0C0A;
 }
@@ -974,12 +992,6 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   gap: 2px;
   padding: var(--card-inset);
 }
-.supply-card-code {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  color: var(--text-dim);
-}
 .supply-card-name {
   font-family: var(--font-display);
   font-weight: 700;
@@ -989,8 +1001,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   line-height: 1.15;
 }
 .supply-card-days {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
 }
 .supply-pips {
@@ -1006,8 +1017,8 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 /* Open on the day picked: the on state, so teal. */
 .supply-card.open .supply-pip { background: var(--teal-dim); }
 .supply-card-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 
@@ -1029,7 +1040,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   /* The collapsed bar keeps the page's gutter, so its button lines up with the header
      and the scene under it; at 12px it started 12px left of everything else on the
      page (the page-bounds test measures that edge). */
-  .terminal-bar-inner { padding: 0 var(--page-gutter); }
+  .terminal-bar-inner { padding: 6px var(--page-gutter); }
   .terminal-tabs {
     display: none;
     position: absolute;
@@ -1040,7 +1051,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
     flex-wrap: nowrap;
     align-items: stretch;
     gap: 0;
-    overflow: visible;
+    max-height: calc(100dvh - var(--nav-h, 60px) - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-bottom: 1px solid var(--line);
     background: var(--panel-2);
     /* Above the scene, and above the sticky rails inside it. */
@@ -1049,13 +1062,14 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   }
   .terminal-tabs.open { display: flex; }
   .terminal-tabs > .tab {
+    flex: none;
     padding: 11px 14px;
     border-bottom: 1px solid var(--line-soft);
   }
   .terminal-tabs > .tab:last-child { border-bottom: 0; }
-  /* The current tab is marked along its leading edge here: the bar's own underline
-     idiom has nothing to underline in a column. */
-  .terminal-tabs > .tab[aria-current="page"] { box-shadow: inset 2px 0 0 var(--teal); }
+  /* The current tab is ringed here: the bar's own underline idiom has nothing to
+     underline in a column. */
+  .terminal-tabs > .tab[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--teal); }
   .terminal-tabs > .tab::after { display: none; }
 }
 @media (max-width: 700px) {
@@ -1066,8 +1080,22 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   .explore-hero-name { font-size: 18px; }
   .score-rail { --node-w: 200px; }
   .score-line.act .score-rail { --node-w: 148px; }
+  /* The rule above comes later than .crest-rail and outranks nothing, so it won: on a
+     phone every Annihilation zone crest was drawn 200px square, one and a half to a screen. */
+  .score-rail.crest-rail { --node-w: 116px; }
+  /* The corner emblem at its desktop size ran under a phone panel's heading
+     ("Stationary Security Service" ends where it starts). */
+  .terminal-panel > .panel-mark { width: 56px; height: 56px; }
+  /* A long event name ran out at "Positional Football C...". Two lines, then the ellipsis. */
+  .terminal-row-name {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
   .score-line-name { font-size: 18px; }
-  .terminal-tab { padding: 9px 10px 7px; gap: 6px; font-size: 10px; }
+  .terminal-tab { padding: 9px 10px 7px; gap: 6px; }
   .terminal-tab-mark { font-size: 15px; }
   .terminal-tab-mark.mode-mark { width: 16px; height: 16px; }
 }
@@ -1086,17 +1114,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   -webkit-mask-position: center;
   -webkit-mask-size: contain;
 }
-/* The scene's emblem, leading its eyebrow. It sat inside the h1, which started the
-   title's text 44px right of everything under it. */
-.head-mark {
-  width: 1.5em;
-  height: 1.5em;
-  margin-right: 0.6em;
-  vertical-align: -0.45em;
-  /* The eyebrow's own ink (PageHeader), whatever that is. */
-  color: currentColor;
-}
-/* And large in a panel's corner, the way the game watermarks its own -- behind
+/* Large in a panel's corner, the way the game watermarks its own -- behind
    everything, and out of the way of the header pill in the other corner. At the 0.07
    this started on it was doing nothing but costing a request: an emblem this fine has
    most of its area in thin strokes, so it needs several times the alpha a solid shape
@@ -1110,6 +1128,14 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   color: var(--text);
   opacity: 0.22;
   pointer-events: none;
+}
+/* A challenge mode's panel opens on its newest season's banner straight under the
+   heading, and the banner painted over all but the emblem's top 30px. There the emblem
+   keeps to the heading's band. */
+.seasonal-mode > .panel-mark {
+  top: 8px;
+  width: 40px;
+  height: 40px;
 }
 
 /* --- contents with no map ---------------------------------------------------
@@ -1134,9 +1160,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   background: rgb(10 14 18 / 0.86);
   border-top: 1px solid var(--line-soft);
   border-left: 1px solid var(--line-soft);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   /* A fixed dark plate over the card's art, so a fixed ink (--text-faint read 2.44:1 on it
      in the light theme and 3.98:1 in the dark). */
@@ -1204,9 +1230,9 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -1219,7 +1245,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
   /* No wheel to hold a key over. */
   .ra-zoom-hint { display: none; }
 }
-.ra-zoom-reset { padding: 2px 8px; font-size: 10px; }
+.ra-zoom-reset { padding: 2px 8px; font-size: 11px; }
 /* Size-limited, like the base planner's viewport: the map is a window on the desert
    rather than a picture as tall as the desert is wide. 70vh so the whole thing is
    visible on a laptop without scrolling the page to see its own bottom edge. */
@@ -1277,7 +1303,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 .ra-tag-chip { fill: #333333; }
 .ra-tag-kind {
   fill: #aaaaaa;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
 }
 .ra-tag-name {
   fill: white;
@@ -1289,3 +1315,37 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
    gets: for this one mode the maps ARE the index, and a wall of tiles beside them was
    the same operations twice. These are the leftovers, so they are quiet. */
 
+/* Pair the current event with its title rather than stretching a low
+   resolution stage preview across an entire desktop monitor. */
+@media (min-width: 901px) {
+  .terminal-panel.wide .terminal-lead {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+  }
+  .terminal-panel.wide .terminal-lead-art { aspect-ratio: 2.6; }
+  .terminal-panel.wide .terminal-lead-text { display: grid; gap: 20px; padding: 0; }
+  .terminal-panel.wide .terminal-lead-name { font-size: 26px; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 720px) {
+  .terminal-lead-art, .explore-hero-art { aspect-ratio: 2.2; }
+}
+
+/* Keep the season and the previous entries visible together on shorter screens. */
+@media (min-width: 940px) {
+  .seasonal-mode .explore-hero {
+    display:grid;
+    grid-template-columns:minmax(0, 2fr) minmax(0, 1fr);
+    align-items:center;
+    gap:24px;
+  }
+  .seasonal-mode .explore-hero-art { aspect-ratio:2.5; }
+  .seasonal-mode .explore-hero-text { gap:12px; padding:0; }
+  .seasonal-mode .explore-hero-name { font-size:26px; line-height:1.16; }
+}
+@media (max-width: 540px) {
+  .regular-now:not(.season) { grid-template-columns:80px minmax(0,1fr); padding:12px; gap:12px; }
+  .supply-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .supply-card-body { gap:6px; overflow-wrap:anywhere; }
+}

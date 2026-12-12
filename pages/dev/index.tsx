@@ -58,7 +58,7 @@ export default function DevTools() {
 
   return <>
     <Head><title>Development tools — Arkpedia</title></Head>
-    <PageHeader eyebrow="Rhodes Island // Local development" title="Development tools" sub="Edit records and publish artwork in their source repositories." />
+    <PageHeader title="Development tools" sub="Edit records and publish artwork in their source repositories." />
     <main>
       <section className="op-section">
         <h2>Sources and tools</h2>

@@ -5,7 +5,7 @@ import { formatChance, type BannerOdds, type OddsErrorKind, type OddsRequest, ty
 import { OperatorGoals } from './OperatorGoals';
 import styles from '@/styles/pulls/pulls-workspace.module.css';
 import { ContentImg } from '@/components/content/ContentImage';
-import { formatDayMonth, pullTiming } from '@/lib/pulls/format';
+import { formatDayMonth, formatNumber, pullTiming } from '@/lib/pulls/format';
 import XButton from '@/components/ui/XButton';
 import { useSiteLocale, useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from './strings';
@@ -41,9 +41,9 @@ export default function PullBannerRow({row,rules,expanded,onExpand,onAvailable,o
       </button>
       <div className={styles.date}><span className={styles.mobileLabel}>{text('columns.until')}</span><b>{date}</b><small>{row.expired ? text('row.closed') : row.issue ? text('row.checkSchedule') : timing && text(`timing.${timing}`)}</small></div>
       <label className={styles.budget}><span className={styles.mobileLabel}>{text('columns.pulls')}</span><NumberInput aria-label={text('row.budget',{banner:row.goal.banner})} data-pull-budget={row.goal.banner} min="0" max="100000" inputMode="numeric" value={row.goal.pulls} onFocus={e=>e.currentTarget.select()} onChange={e=>onChange({...row.goal,pulls:Math.max(0,Math.min(100000,Math.floor(Number(e.target.value)||0)))})} /></label>
-      <div className={styles.figure}><span className={styles.mobileLabel}>{text('columns.available')}</span><button type="button" className={`ghost ${styles.available}`} disabled={!!row.issue} aria-haspopup="dialog" aria-label={row.issue ? text('row.availableUnknown',{banner:row.goal.banner}) : text('row.availableCount',{count:row.available,banner:row.goal.banner})} onClick={onAvailable}><b>{row.issue?'—':row.available}</b></button><small>{row.free>0?text('row.bannerFree',{count:row.free}):''}</small></div>
+      <div className={styles.figure}><span className={styles.mobileLabel}>{text('columns.available')}</span><button type="button" className={`ghost ${styles.available}`} disabled={!!row.issue} aria-haspopup="dialog" aria-label={row.issue ? text('row.availableUnknown',{banner:row.goal.banner}) : text('row.availableCount',{count:row.available,banner:row.goal.banner})} onClick={onAvailable}><b>{row.issue?'—':formatNumber(row.available)}</b></button><small>{row.free>0?text('row.bannerFree',{count:row.free}):''}</small></div>
       <div className={`${styles.figure} ${styles.chance}`} title={error==='crashed'?text('row.unavailable'):error&&text(`odds.error.${error}`)}><span className={styles.mobileLabel}>{text('columns.allGoals')}</span><b>{result?formatChance(result.all):error?'—':request?'…':'—'}</b><small>{error?text('row.unavailable'):request?text('row.calculated'):''}</small></div>
-      <div className={`${styles.figure} ${row.remaining<0?styles.negative:''}`}><span className={styles.mobileLabel}>{text('columns.left')}</span><b>{row.issue?'—':row.remaining}</b><small>{row.shortfall?text('row.shortfall'):''}</small></div>
+      <div className={`${styles.figure} ${row.remaining<0?styles.negative:''}`}><span className={styles.mobileLabel}>{text('columns.left')}</span><b>{row.issue?'—':formatNumber(row.remaining)}</b><small>{row.shortfall?text('row.shortfall'):''}</small></div>
       <XButton className={styles.remove} onClick={onRemove} label={text('row.remove',{banner:row.goal.banner})} />
     </div>
     {expanded && <div className={`${styles.goalEditor} pulls-banner-editor`}>

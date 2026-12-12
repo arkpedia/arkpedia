@@ -19,14 +19,15 @@ async function openMenu(page: Page, name: string) {
 }
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`the Intro explains the new navigation on Preview (${theme})`, async ({ page }) => {
-    test.skip(process.env.ARKPEDIA_DEPLOYMENT_ROLE !== 'staging', 'Requires a Preview build');
+  test(`the Intro tours the site in four steps and shows the Tools menu (${theme})`, async ({ page }) => {
     await page.goto('/intro');
     await setTheme(page, theme);
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Plan pulls and try game modes' })).toBeFocused();
-    await expect(page.getByRole('img', { name: /Tools menu|expand Tools/ })).toBeVisible();
     const next = page.getByRole('button', { name: 'Next', exact: true });
+    await next.click();
+    await expect(page.getByRole('heading', { name: 'See what is on your server' })).toBeFocused();
+    await next.click();
+    await expect(page.getByRole('heading', { name: 'Plan your pulls and operators' })).toBeFocused();
+    await expect(page.getByRole('img', { name: /Tools menu|expand Tools/ })).toBeVisible();
     const player = page.getByRole('button', { name: 'Expand player', exact: true });
     if (await player.isVisible()) {
       const [action, playerToggle] = await Promise.all([next.boundingBox(), player.boundingBox()]);
@@ -35,9 +36,16 @@ for (const theme of ['dark', 'light'] as const) {
         action.y + action.height > playerToggle.y).toBe(false);
     }
     await next.click();
+    await expect(page.getByRole('heading', { name: 'Bring in your account' })).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Import an account', exact: true })).toHaveAttribute('href', '/account');
+    const secondStep = page.getByRole('button', { name: /See what is on your server/ });
+    await secondStep.press('Enter');
+    await expect(secondStep).toHaveAttribute('aria-current', 'step');
+    await expect(page.getByRole('heading', { name: 'See what is on your server' })).toBeFocused();
+    await page.getByRole('button', { name: /Bring in your account/ }).click();
     await expect(page.getByRole('link', { name: 'Finish Intro', exact: true })).toHaveAttribute('href', '/');
     await page.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Plan pulls and try game modes' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Plan your pulls and operators' })).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   });
@@ -104,19 +112,47 @@ for (const theme of ['dark', 'light'] as const) {
 test.describe('first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('the first visit keeps the unfinished Intro hidden', async ({ page, request }) => {
-    test.skip(process.env.ARKPEDIA_DEPLOYMENT_ROLE === 'staging', 'Requires a production build');
+  test('a first visit is welcomed in place on the home page, and the Intro stays in About', async ({ page, request }) => {
     await page.goto('/');
+    const welcome = page.getByRole('region', { name: 'Welcome to Arkpedia', exact: true });
+    // Decided before the first paint, so it is there with the page, not a dialog over it.
+    await expect(welcome).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Welcome to Arkpedia' })).toHaveCount(0);
     await page.getByRole('region', { name: 'Music playback choice' }).getByRole('button', { name: 'No thanks', exact: true }).click();
     await page.getByRole('region', { name: 'Usage statistics choice' }).getByRole('button', { name: 'No thanks', exact: true }).click();
+    await expect(welcome.getByRole('link', { name: /Import an account/ })).toHaveAttribute('href', '/account');
+    await welcome.getByRole('button', { name: 'Japan', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-site-server', 'jp');
+    await page.reload();
+    await expect(welcome).toBeVisible();
+    await welcome.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(welcome).toBeHidden();
+    await page.reload();
+    await expect(welcome).toBeHidden();
+    // A fresh page for the menu: right after a reload the browser puts the old scroll back a
+    // moment later, and on a phone that scroll closes the drawer the menu opens in.
+    await page.goto('/whats-new');
+    // Hydrated once the image-arrival watch is on (pages/_app.tsx): a press before then is lost.
+    await page.waitForFunction(() => document.documentElement.hasAttribute('data-image-arrivals'));
     await openMenu(page, 'About');
-    await expect(page.getByRole('link', { name: 'About Arkpedia', exact: true })).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'Welcome to Arkpedia' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Intro', exact: true })).toHaveCount(0);
-    expect((await request.get('/intro')).status()).toBe(404);
+    await expect(page.getByRole('link', { name: 'Intro', exact: true })).toHaveAttribute('href', '/intro');
+    expect((await request.get('/intro')).status()).toBe(200);
     const sitemap = await request.get('/sitemap.xml');
     expect(sitemap.ok()).toBe(true);
     expect(await sitemap.text()).not.toContain('/intro</loc>');
+  });
+
+  test('a returning reader who chose privacy before the welcome shipped never gets it', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, analyticsChosen: true, externalMediaChosen: true, savedAt: 0 }));
+        sessionStorage.setItem('seeded', '1');
+      }
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Events', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Welcome to Arkpedia', exact: true })).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem('arkpedia:welcome-v1'))).toBeNull();
   });
 });
 

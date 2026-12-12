@@ -1,9 +1,9 @@
 .ratePanel, .results { margin-top:18px; }
-.intro { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
-.intro p { margin:0; max-width:70ch; font-size:15px; line-height:1.6; }
+.intro { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; }
+.intro p { margin:0; max-width:70ch; font-size:13px; line-height:1.55; color:var(--text); }
 .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .toolbar > :first-child { flex:1; min-width:min(100%,260px); }
-.progress { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:center; gap:8px 12px; margin:12px 0; }
+.progress { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:center; gap:8px 12px; margin:12px 0; font-variant-numeric:tabular-nums; }
 .progress > [role="status"] { justify-self:end; text-align:right; }
 .tierOptions { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
 .tierOptions[inert] { visibility:hidden; }
@@ -12,18 +12,23 @@
   .progress:has(> .tierOptions) > [role="status"] { grid-column:3; grid-row:1; }
   .tierOptions { grid-column:2; grid-row:1; }
 }
-.catalogue { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr)); gap:12px; }
+.catalogue { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr)); gap:12px; }
 .catalogue[data-compact] { grid-template-columns:repeat(auto-fill,min(88px,100%)); gap:8px; }
-.catalogue[data-compact] .art { height:104px; }
+.catalogue[data-compact] .art { height:104px; padding:8px 8px 0; }
 .catalogue[data-compact] .skinCopy { min-width:0; max-width:100%; padding:8px; overflow-wrap:anywhere; }
-.skin { display:flex; flex-direction:column; min-width:0; padding:0; overflow:hidden; text-align:left; }
-.art { height:220px; width:100%; }
+/* A card is a <button>, whose site rule centres its children: the copy shrank to its longest line and
+   sat in the middle, so each card's text began at a different place and its rule was that line's
+   width. Stretched, every card's text starts at the inset and the rule spans the card. */
+.skin { display:flex; flex-direction:column; align-items:stretch; min-width:0; padding:0; overflow:hidden; text-align:left; font-family:var(--font-body); font-weight:400; text-transform:none; letter-spacing:normal; }
+.art { height:256px; width:100%; padding:var(--card-inset) var(--card-inset) 0; box-sizing:border-box; }
 .missing { display:flex; align-items:center; justify-content:center; width:100%; height:100%; }
 .art img { width:100%; height:100%; object-fit:contain; }
-.skinCopy { display:flex; flex:1; flex-direction:column; gap:4px; padding:var(--card-inset); }
-.skinCopy strong { font-size:13px; line-height:1.4; }
-.skinCopy small { font-size:12px; color:var(--text-dim); }
-.ownRating { margin-top:auto; padding-top:10px; font-size:12px; color:var(--text-dim); }
+.skinCopy { display:flex; flex:1; flex-direction:column; gap:3px; padding:var(--card-inset); }
+.skinCopy strong { font-family:var(--font-display); font-size:15px; font-weight:700; line-height:1.25; letter-spacing:0.01em; color:var(--text-bright); }
+.skinCopy small { font-size:12px; line-height:1.35; color:var(--text-dim); }
+.ownRating { margin-top:auto; padding-top:8px; border-top:1px solid var(--line-soft); font-family:var(--font-body); font-size:11px; line-height:1.3; color:var(--text-faint); font-variant-numeric:tabular-nums; }
+.ownRating[data-rated="true"] { color:var(--amber); }
+.ownRating[data-failed="true"] { color:var(--danger); }
 .tier {
   display:grid;
   grid-template-columns:48px minmax(0,1fr);
@@ -39,7 +44,7 @@
   z-index:30;
   padding-block:8px;
   background:var(--bg);
-  font-family:var(--font-mono);
+  font-family:var(--font-body);
   font-size:15px;
   color:var(--amber);
 }
@@ -74,3 +79,7 @@
   .ratingStatus { min-height:1lh; margin:0; }
   .navigation { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:0; }
 }
+
+/* A notice with its own action (Retry): the words, and the button at the end of the line, as on
+   the support finder's. Inline, the button sat in the sentence and wrapped into it on a phone. */
+.noticeAction { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }

@@ -21,6 +21,25 @@
   view-transition-name: site-nav;
 }
 ::view-transition-group(site-nav) { z-index: 50; }
+/* The loading line (components/layout/RouteProgress.tsx): across the top of the window,
+   over the bar, while the next page loads. Its movement is in motion.css; without it the
+   line stands at nine-tenths while loading and is gone otherwise. */
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 2px;
+  background: var(--teal);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+.route-progress[data-state="loading"] { transform: scaleX(0.9); opacity: 1; }
+.route-progress[data-state="done"] { transform: scaleX(1); opacity: 0; }
+body.gm-popout .route-progress { display: none; }
 /* Held to the same 1040px the page content uses, and centred with it. A full-width bar
    (menus beside the brand, controls at the window's far edge) was built and tried on
    2026-10-19; the owner kept this one. */
@@ -93,12 +112,13 @@
   max-width: 200px;
   opacity: 1;
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 13px;
   color: var(--text-dim);
   text-decoration: none;
   padding: 7px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -124,8 +144,10 @@
    tracking is worth about 6px of the ~135px the bar has to give. See
    .site-nav-clock-bar. */
 .site-nav-clock-label {
-  font-size: 10px;
-  letter-spacing: 0.05em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -203,6 +225,10 @@
   align-content: center;
 }
 .site-nav-clock-bar .site-nav-clock-label { line-height: 13px; }
+/* A 24px target without moving anything: the box keeps its size, an invisible layer
+   around it takes the press (the operator page's relation buttons do the same). */
+.site-nav-clock-server { position: relative; }
+.site-nav-clock-server::before { content: ''; position: absolute; inset: -6px -4px; }
 .site-nav-clock-bar .site-nav-clock-time,
 .site-nav-clock-bar .site-nav-clock-reset { line-height: 16px; }
 /* The rule the two rows already draw for themselves. */
@@ -232,17 +258,22 @@
   height: 30px;
   align-content: center;
 }
-.site-nav-clock-mobile .site-nav-clock-label { font-size: 9px; line-height: 12px; }
+.site-nav-clock-mobile .site-nav-clock-label { font-size: 11px; line-height: 12px; }
 .site-nav-clock-mobile .site-nav-clock-time,
 .site-nav-clock-mobile .site-nav-clock-reset { font-size: 11px; line-height: 15px; }
 .site-nav-clock-mobile .site-nav-clock-reset { min-width: 6.4ch; }
 .site-nav-clock-mobile .site-nav-clock-sep { display: none; }
 
 .site-nav-clock-drawer {
-  gap: 8px;
-  margin-top: 14px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-items: start;
+  gap: 6px 8px;
+  white-space: normal;
+  min-width: 0;
 }
-.site-nav-clock-drawer .site-nav-clock-sep { margin: 0 2px; }
+.site-nav-clock-drawer .site-nav-clock-sep { display: none; }
 
 /* --- grouped menus ---------------------------------------------------------------- */
 
@@ -257,18 +288,18 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
   /* The trigger is a <button>, so it inherited the button primitive's uppercase,
      0.09em tracking and weight 600 -- "DATABASE ⌄ GUIDES ⌄" beside sentence-case
      links in the same bar. A menu trigger is a nav item, not an action. */
-  font-weight: 400;
+  font-weight: 500;
   text-transform: none;
   letter-spacing: normal;
   color: var(--text-dim);
   background: none;
   padding: 7px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   cursor: pointer;
   white-space: nowrap;
@@ -320,18 +351,19 @@
   display: flex;
   align-items: center;
   gap: 11px;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
   color: var(--text-dim);
   text-decoration: none;
-  padding: 8px 10px;
-  border-radius: 7px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
   white-space: nowrap;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 /* The reader's languages, in Settings: a few chips that wrap inside the menu's width. */
 .site-language-options, .site-server-options { display: flex; flex-wrap: wrap; gap: 6px; max-width: 17rem; padding: 4px 10px 8px; }
-.site-nav-popitem:hover { background: var(--panel-2); color: var(--text); }
+.site-nav-popitem:is(:hover, :focus-visible) { background: var(--panel-2); color: var(--text); }
 .site-nav-popitem.active { color: var(--teal); background: var(--teal-dim); }
 /* Larger than the 15px the bar uses. A panel is a list read one line at a time and it
    has the room, so the glyph can be the thing that identifies the row rather than a
@@ -444,7 +476,7 @@
   top: 0;
   left: 0;
   bottom: 0;
-  width: 82vw;
+  width: calc(100vw - 44px);
   max-width: 320px;
   background: var(--panel);
   border-right: 1px solid var(--line-soft);
@@ -512,6 +544,10 @@
   text-overflow: ellipsis;
   color: var(--text);
   text-decoration: none;
+  /* 19px of line box: the padding takes the target to 25px and the margin gives the
+     height straight back, so the bar is the height it was. */
+  padding-block: 3px;
+  margin-block: -3px;
 }
 .mobile-nav-back:hover { color: var(--teal); }
 .mobile-nav-back-chev {
@@ -521,8 +557,16 @@
   color: var(--text-dim);
 }
 
+.mobile-nav-heading {
+  --control-h: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mobile-nav-heading .site-brand { width: 44px; height: 44px; justify-content: center; }
+.mobile-nav-heading .site-brand-text { display: none; }
 .mobile-nav-drawer-header {
-  padding: 16px;
+  padding: 8px 12px 12px;
   border-bottom: 1px solid var(--line-soft);
   flex-shrink: 0;
 }
@@ -542,7 +586,8 @@
   min-height: 44px;
   padding: 14px;
   border-radius: 8px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-weight: 500;
   font-size: 13px;
   color: var(--text-dim);
   text-decoration: none;
@@ -568,7 +613,7 @@
   text-align: left;
   cursor: pointer;
 }
-.mobile-nav-group-head:active { background: var(--panel-2); }
+.mobile-nav-group-head:is(:active, :focus-visible, [aria-expanded="true"]) { background: var(--panel-2); }
 .mobile-nav-group-head.current { color: var(--teal); }
 .mobile-nav-group-chev { flex: none; color: var(--text-dim); }
 .mobile-nav-group-links { display: flex; flex-direction: column; gap: 2px; padding: 0 0 6px 10px; }
@@ -578,7 +623,7 @@
   width: 18px;
   height: 18px;
 }
-.mobile-nav-drawer-link:active {
+.mobile-nav-drawer-link:is(:active, :focus-visible) {
   background: var(--panel-2);
 }
 .mobile-nav-drawer-link.active {
@@ -608,7 +653,7 @@
   border: 1px solid var(--control-border);
   background: var(--well);
   color: var(--text-dim);
-  font: 400 12px/1 var(--font-mono);
+  font: 400 13px/1 var(--font-body);
   letter-spacing: normal;
   text-transform: none;
   cursor: pointer;
@@ -719,3 +764,9 @@
 
 .nav-menu-indicator { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 11px; height: 14px; }
 .mobile-nav-group-head .nav-menu-indicator { width: 14px; }
+
+.site-search-trigger-bar kbd { display: none; }
+@media (min-width: 1280px) and (pointer: fine) {
+  .site-nav .site-search-trigger-bar { width: auto; padding-inline: 8px; gap: 8px; border-color: var(--line); }
+  .site-search-trigger-bar kbd { display: inline-grid; place-items: center; width: 16px; height: 20px; font: 13px/1 var(--font-mono); color: var(--text-dim); background: var(--well); border-radius: var(--radius); }
+}

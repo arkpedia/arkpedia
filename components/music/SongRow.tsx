@@ -4,6 +4,7 @@ import AlbumCover from './AlbumCover';
 import SongActionsMenu from './SongActionsMenu';
 import SongPlaylistPicker from './SongPlaylistPicker';
 import TransportIcon from './TransportIcons';
+import { replayMotion } from '@/lib/ui/replayMotion';
 import XButton from '@/components/ui/XButton';
 import { songTitle } from '@/lib/music/musicPolish';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -77,7 +78,11 @@ export interface SongRowProps {
 
 function ActionButton({ label, tip, icon, onClick, pressed, toggleClass = 'music-song-favorite' }: { label: string; tip: string; icon: Parameters<typeof TransportIcon>[0]['name']; onClick: () => void; pressed?: boolean; toggleClass?: string }) {
   return <button type="button" className={`ghost music-song-action${pressed !== undefined ? ` ${toggleClass}` : ''}`} aria-label={label} data-tip={tip}
-    aria-pressed={pressed} onClick={onClick}>
+    aria-pressed={pressed} onClick={(event) => {
+      // Turning it on gives the icon a small pop (motion.css, [data-press-pop]).
+      if (pressed === false) replayMotion(event.currentTarget, 'data-press-pop', { keyframes: 'press-pop' });
+      onClick();
+    }}>
     <TransportIcon name={icon} size={18} />
   </button>;
 }
@@ -93,7 +98,9 @@ export default function SongRow({ song, marker, active = false, current = false,
   const body = <>
     <span className="music-song-row-art">
       <AlbumCover coverPath={song.cover ?? null} size={40} className="music-song-row-cover" />
-      {active && <span className="music-song-row-playing" aria-hidden="true"><TransportIcon name="play" size={14} /></span>}
+      {/* Three level bars: still when paused (and under reduced motion), moving while the
+          song plays (motion.css, :root[data-music-playing]; MusicPlayer sets it). */}
+      {active && <span className="music-song-row-playing" aria-hidden="true"><span className="music-eq"><span /><span /><span /></span></span>}
     </span>
     <span className="music-song-row-text">
       <span className="music-song-row-title">{title}</span>
@@ -107,7 +114,23 @@ export default function SongRow({ song, marker, active = false, current = false,
   const menu = !disabled && (favorite || noAutoplay || playlist || playNow || playNext || addToQueue || remove || reorder);
   return <div className={classes} data-song-id={song.id} {...Object.fromEntries(Object.entries(data ?? {}).map(([key, value]) => [`data-${key}`, value]))}
     draggable={drag ? !drag.locked : undefined} onDragStart={drag && !drag.locked ? drag.onDragStart : undefined} onDragEnd={drag?.onDragEnd}>
-    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled} title={title} aria-label={disabled ? title : active ? text('row.playingNow', { title }) : text('row.play', { title })} onClick={onPlay}>{body}</button>
+    <button type="button" className="btn-bare music-song-row-main" data-reorder-surface disabled={disabled}
+      onKeyDown={event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+        const button = event.currentTarget;
+        const rows = button.parentElement?.parentElement;
+        if (!rows) return;
+        const buttons = Array.from(rows.querySelectorAll<HTMLButtonElement>(':scope > .music-song-row > .music-song-row-main:enabled'));
+        const index = buttons.indexOf(button);
+        if (index < 0) return;
+        const target = buttons[index + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (!target) return;
+        event.preventDefault();
+        target.focus();
+        target.scrollIntoView({ block: 'nearest' });
+      }}
+      title={title} aria-label={disabled ? title : active ? text('row.playingNow', { title }) : text('row.play', { title })} onClick={onPlay}>{body}</button>
     {queued && !active && <span className="music-song-row-badge">{text('row.queued')}</span>}
     {menu && <div className="music-song-row-actions music-song-desktop-actions">
       {playNext && <ActionButton label={text('row.playNext', { title })} tip={text('action.playNext')} icon="playNext" onClick={playNext} />}

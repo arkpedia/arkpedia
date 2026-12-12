@@ -1,3 +1,5 @@
+import { COMMON_TEXT } from '@/components/ui/strings';
+import XButton from '@/components/ui/XButton';
 import Link from 'next/link';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
 import Image from '@/components/content/ContentImage';
@@ -41,16 +43,25 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
   mobileNav?: MobileNavOverride; search: SiteSearchControl; groups: NavGroup[]; loose: NavLink[];
 }) {
   const router = useRouter();
+  const common = useSiteText(COMMON_TEXT);
   const t = useSiteText(CHROME_TEXT);
   const navLabel = useSiteLabel('nav');
   const [open, setOpen] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
-  const barRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLElement | null>(null);
+  const dismiss = () => {
+    setOpen(false);
+    menuBtnRef.current?.focus({ preventScroll: true });
+  };
   /* Which of the drawer's sections is unfolded: one at a time. Each time the drawer opens, the section
      holding the current page is the one open, so the reader sees where they are and the rest of the
      menu is five headings, not twenty-odd links; opening another folds the open one away. */
+  const [activeAsPath, setActiveAsPath] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    setActiveAsPath(router.asPath);
+  }, [router.asPath]);
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const currentGroup = groups.find(group => group.items.some(link => isActiveLink(link, router.pathname)))?.id ?? null;
   useEffect(() => {
@@ -88,8 +99,17 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
     focusables()[0]?.focus();
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        setOpen(false);
-        menuBtnRef.current?.focus();
+        dismiss();
+        return;
+      }
+      if (!e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && drawer?.contains(e.target as Node)
+          && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        const items = focusables();
+        const current = items.findIndex(item => item === e.target);
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? -1
+          : e.key === 'ArrowDown' ? (current + 1) % items.length : current - 1;
+        items.at(next)?.focus();
         return;
       }
       if (e.key !== 'Tab') return;
@@ -122,6 +142,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
     const update = () => {
       const h = el.offsetHeight;
       if (h > 0) document.documentElement.style.setProperty('--nav-h', `${h}px`);
+      else setOpen(false);
     };
     update();
     const ro = new ResizeObserver(update);
@@ -177,10 +198,10 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
       // vertical than horizontal (a scroll, not a swipe).
       if (Math.abs(dx) < SWIPE_DISTANCE_PX || Math.abs(dx) < Math.abs(dy)) return;
 
-      if (!open && dx > 0 && start.x <= EDGE_OPEN_THRESHOLD_PX) {
+      if (!open && barRef.current?.offsetHeight && dx > 0 && start.x <= EDGE_OPEN_THRESHOLD_PX) {
         setOpen(true);
       } else if (open && dx < 0) {
-        setOpen(false);
+        dismiss();
       }
     }
     document.addEventListener('touchstart', handleTouchStart, { passive: true });
@@ -210,8 +231,12 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
           run rather than the name of the website. Same element either way: barRef, the
           ResizeObserver behind --nav-h, the spacer and the view-transition layer all
           hang off it, and a second bar would need a second copy of every one. */}
-      <div
+      {/* A <nav>, so the menu, the home link and the search are in a landmark on a phone
+          (as the desktop .site-nav's are): as a bare div, a reader moving by landmark never
+          reached them. */}
+      <nav
         ref={barRef}
+        aria-label={t('bar.label')}
         className={`mobile-nav-bar${mobileNav ? ' mobile-nav-bar-override' : ''}`}
         onClick={(e) => {
           const target = e.target as HTMLElement;
@@ -227,6 +252,8 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
           className="mobile-nav-menu-btn"
           aria-label={t('menu.open')}
           aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-controls="mobile-navigation"
           onClick={(e) => { e.stopPropagation(); setOpen(true); }}
         >
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" width="18" height="18" aria-hidden="true">
@@ -241,7 +268,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
         ) : (
           <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')}>
             {logoPath ? (
-              <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
+              <Image src={logoPath} alt="" width={24} height={24} className="site-brand-mark-img" />
             ) : (
               <span className="site-brand-mark">A</span>
             )}
@@ -253,34 +280,36 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
             not the time -- true, and not worth having one page's clock be a different
             clock. It fits: the back label ellipsises long before the strip has to. */}
         <HeaderUtilities search={search} mobile />
-      </div>
+      </nav>
       {/* Holds the fixed bar's place. Its height is --nav-h, measured off the bar by
           the effect above rather than the 52 it used to hardcode on the grounds that
           the bar's height never changes. It changed twice in one day. */}
       <div className="mobile-nav-spacer" aria-hidden="true" />
 
-      {open && <div className="mobile-nav-overlay" onClick={() => setOpen(false)} />}
+      {open && <div className="mobile-nav-overlay" onClick={dismiss} />}
 
       <div
         ref={drawerRef}
+        id="mobile-navigation"
+        inert={!open}
         className={`mobile-nav-drawer${open ? ' open' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={t('menu.dialog')}
       >
         <div className="mobile-nav-drawer-header">
-          <Link prefetch={false} href="/" className="site-brand" onClick={() => setOpen(false)}>
-            {logoPath ? (
-              <Image src={logoPath} alt="Arkpedia" width={24} height={24} className="site-brand-mark-img" />
-            ) : (
-              <span className="site-brand-mark">A</span>
-            )}
-            <span className="site-brand-text">ARKPEDIA</span>
-          </Link>
-          {/* In the drawer's header rather than the 52px bar above it. That bar is
-              already brand, menu button and theme toggle across a phone's width, while
-              the header is a column with room for the strip on one line. */}
-          <ServerClock variant="drawer" />
+          <div className="mobile-nav-heading">
+            <Link prefetch={false} href="/" className="site-brand" aria-label={t('home')} onClick={() => setOpen(false)}>
+              {logoPath ? (
+                <Image src={logoPath} alt="" width={24} height={24} className="site-brand-mark-img" />
+              ) : (
+                <span className="site-brand-mark">A</span>
+              )}
+              <span className="site-brand-text">ARKPEDIA</span>
+            </Link>
+            <ServerClock variant="drawer" />
+            <XButton label={common('dialog.close', { label: t('menu.dialog') })} onClick={dismiss} />
+          </div>
           <SponsoredSlot placement="mobile-menu" />
         </div>
         <div className="mobile-nav-drawer-links">
@@ -289,7 +318,7 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
               until a section is opened. */}
           {groups.map((group) => {
             const isOpen = unfolded === group.id;
-            const holdsCurrent = group.items.some((link) => isActiveLink(link, router.pathname, router.asPath));
+            const holdsCurrent = group.items.some((link) => isActiveLink(link, router.pathname, activeAsPath));
             return (
               <div key={group.id} className="mobile-nav-group">
                 <button
@@ -309,13 +338,13 @@ export default function MobileNavDrawer({ mobileNav, search, groups, loose }: {
                 {/* Folded, not removed: the links stay in the page (hidden), for crawlers and
                     for the nav's release-pinned art, which the content runtime test reads. */}
                 <div id={`mobile-nav-group-${group.id}`} className="mobile-nav-group-links" hidden={!isOpen}>
-                  {group.items.map((link) => <DrawerLink key={link.href} link={link} active={isActiveLink(link, router.pathname, router.asPath)} divider={group.dividersAfter?.includes(link.href)} isNew={link.href === "/whats-new" && changelogUnseen} onPick={() => setOpen(false)} />)}
+                  {group.items.map((link) => <DrawerLink key={link.href} link={link} active={isActiveLink(link, router.pathname, activeAsPath)} divider={group.dividersAfter?.includes(link.href)} isNew={link.href === "/whats-new" && changelogUnseen} onPick={() => setOpen(false)} />)}
                 </div>
               </div>
             );
           })}
           <div className="mobile-nav-loose">
-            {loose.map((link) => <DrawerLink key={link.href} link={link} active={isActiveLink(link, router.pathname, router.asPath)} onPick={() => setOpen(false)} />)}
+            {loose.map((link) => <DrawerLink key={link.href} link={link} active={isActiveLink(link, router.pathname, activeAsPath)} onPick={() => setOpen(false)} />)}
           </div>
         </div>
       </div>
@@ -327,7 +356,7 @@ function DrawerLink({ link, active, isNew = false, divider = false, onPick }: { 
   const t = useSiteText(CHROME_TEXT);
   const navLabel = useSiteLabel('nav');
   return (
-    <Link prefetch={false} href={link.href} className={`mobile-nav-drawer-link${active ? ' active' : ''}${divider ? ' nav-group-end' : ''}`} onClick={onPick}>
+    <Link prefetch={false} href={link.href} aria-current={active ? 'page' : undefined} className={`mobile-nav-drawer-link${active ? ' active' : ''}${divider ? ' nav-group-end' : ''}`} onClick={onPick}>
       <span className="site-nav-icon" aria-hidden="true">{ICONS[link.icon]}</span>
       <span>{navLabel(navItemKey(link.href), link.label)}</span>
       {isNew && <span className="nav-new-dot" aria-label={t('new')} />}

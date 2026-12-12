@@ -31,6 +31,9 @@
 }
 
 .archiveSummary > p { margin: 0; }
+/* No account and no archive: nothing to summarise, and its margin set the Pull history
+   tab's empty panel 14px lower than the other tabs' panels. */
+.archiveSummary:empty { display: none; }
 
 .choiceHeading { display: flex; align-items: center; gap: 8px; }
 .choiceHeading > label { min-width: 0; }

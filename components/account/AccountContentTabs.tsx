@@ -18,6 +18,17 @@ export default function AccountContentTabs<V extends string>({ id, label, value,
     const frame = requestAnimationFrame(() => document.getElementById(tabPanelProps(id, value).id)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
     return () => cancelAnimationFrame(frame);
   }, [id, sticky, value]);
+  // On a phone the strip scrolls sideways (AccountPage.module.css): bring the current tab
+  // into it, so arriving on Following does not show "FOLLOWI" cut off at the edge. The
+  // strip's own scrollLeft, not scrollIntoView, which could move the page as well.
+  useEffect(() => {
+    const strip = ref.current?.querySelector<HTMLElement>('[role="tablist"]');
+    const tab = strip?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    if (!strip || !tab || strip.scrollWidth <= strip.clientWidth) return;
+    const box = strip.getBoundingClientRect(), at = tab.getBoundingClientRect(), room = 16;
+    if (at.right > box.right) strip.scrollLeft += at.right - box.right + room;
+    else if (at.left < box.left) strip.scrollLeft -= box.left - at.left + room;
+  }, [value]);
   const tabs = <div ref={ref}><Tabs id={id} label={label} className={styles.contentTabs} value={value} onChange={next => {
     const bar = ref.current?.closest<HTMLElement>('.sticky-controls');
     const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 60;

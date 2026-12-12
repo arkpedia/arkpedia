@@ -14,13 +14,21 @@ import { useSiteText } from '@/lib/i18n/useSiteText';
 function Links({ links }: { links: string[] }) {
   return (
     <span className="credits-links">
-      {links.map((href) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">{linkLabel(href)}</a>)}
+      {links.map((href) => (
+        <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+          {linkLabel(href)}
+          <span className="credits-ext" aria-hidden="true"> ↗</span>
+        </a>
+      ))}
     </span>
   );
 }
 
+
 export default function CreditsPage() {
   const t = useSiteText(INFO_TEXT);
+  const groupTitle = (group: { id: string; title: string }) =>
+    Object.hasOwn(INFO_TEXT.messages, `credits.group.${group.id}`) ? t(`credits.group.${group.id}` as 'credits.group.game') : group.title;
   const families = WEBFONTS.map((font) => font.family);
   /** "A, B and C". */
   const fonts = families.length > 1
@@ -29,19 +37,31 @@ export default function CreditsPage() {
   return (
     <>
       <PageMeta title={t('credits.title')} description={t('credits.description')} path="/credits" />
-      <PageHeader eyebrow={t('credits.eyebrow')} title={t('credits.heading')}
+      <PageHeader title={t('credits.heading')}
         sub={t('credits.sub')} />
       <main>
         <section className="op-section">
-          <p className="credits-intro">{t('credits.intro')}</p>
+          <div className="credits-intro-panel">
+            <p className="credits-intro">{t('credits.intro')}</p>
+            <nav className="credits-jump-nav" aria-label={t('credits.jumpLabel')}>
+              {CREDIT_GROUPS.map((group) => (
+                <a key={group.id} className="credits-jump-link" href={`#credits-${group.id}`}>{groupTitle(group)}</a>
+              ))}
+              <a className="credits-jump-link" href="#credits-arkpedia">{t('credits.own')}</a>
+              <a className="credits-jump-link" href="#credits-licences">{t('credits.licences')}</a>
+            </nav>
+          </div>
         </section>
 
         {CREDIT_GROUPS.map((group) => (
           <section key={group.id} className="op-section" aria-labelledby={`credits-${group.id}`}>
-            <h2 id={`credits-${group.id}`}>{Object.hasOwn(INFO_TEXT.messages, `credits.group.${group.id}`) ? t(`credits.group.${group.id}` as 'credits.group.game') : group.title}</h2>
+            <div className="credits-section-head">
+              <h2 id={`credits-${group.id}`}>{groupTitle(group)}</h2>
+              <span className="credits-section-count">{t('credits.count.sources', { count: group.sources.length })}</span>
+            </div>
             <ul className="credits-list">
               {group.sources.map((source) => (
-                <li key={source.name}>
+                <li key={source.name} className="credits-card">
                   <span className="credits-name">{source.name}</span>
                   <Links links={source.links} />
                 </li>
@@ -51,39 +71,55 @@ export default function CreditsPage() {
         ))}
 
         <section className="op-section" aria-labelledby="credits-arkpedia">
-          <h2 id="credits-arkpedia">{t('credits.own')}</h2>
+          <div className="credits-section-head">
+            <h2 id="credits-arkpedia">{t('credits.own')}</h2>
+            <span className="credits-section-count">{t('credits.count.repositories', { count: OWN_REPOSITORIES.length })}</span>
+          </div>
           <ul className="credits-list is-links">
-            {OWN_REPOSITORIES.map((href) => <li key={href}><Links links={[href]} /></li>)}
+            {OWN_REPOSITORIES.map((href) => (
+              <li key={href} className="credits-card">
+                <Links links={[href]} />
+              </li>
+            ))}
           </ul>
         </section>
 
         <section className="op-section" id="licences" aria-labelledby="credits-licences">
-          <h2 id="credits-licences">{t('credits.licences')}</h2>
-          <p className="credits-copy">
-            {t('credits.spine')}{' '}
-            <a href="https://esotericsoftware.com/spine-runtimes-license" target="_blank" rel="noopener noreferrer">{t('credits.licence')}</a>
-            {' · '}
-            <a href="https://github.com/EsotericSoftware/spine-runtimes/tree/3.8" target="_blank" rel="noopener noreferrer">{t('credits.source')}</a>
-          </p>
-          <details className="credits-disclosure">
-            <summary>{t('credits.spineLicence')}</summary>
-            <pre className="credits-licence">{SPINE_RUNTIMES_LICENSE}</pre>
-          </details>
-          <div className="credits-fonts">
-            <p className="credits-copy">{t('credits.fonts', { fonts })}</p>
-            <ul className="credits-list">
-              {WEBFONTS.map((font) => (
-                <li key={font.family}>
-                  <span className="credits-name">{font.family}</span>
-                  <span className="credits-notice">{font.copyright}</span>
-                  <Links links={[font.link]} />
-                </li>
-              ))}
-            </ul>
-            <details className="credits-disclosure">
-              <summary>{t('credits.ofl')}</summary>
-              <pre className="credits-licence">{SIL_OPEN_FONT_LICENSE}</pre>
-            </details>
+          <div className="credits-section-head">
+            <h2 id="credits-licences">{t('credits.licences')}</h2>
+            <span className="credits-section-count">{t('credits.count.licences', { count: 2 })}</span>
+          </div>
+          <div className="credits-licences-stack">
+            <div className="panel credits-licence-block">
+              <p className="credits-copy">
+                {t('credits.spine')}{' '}
+                <a href="https://esotericsoftware.com/spine-runtimes-license" target="_blank" rel="noopener noreferrer">{t('credits.licence')} ↗</a>
+                {' · '}
+                <a href="https://github.com/EsotericSoftware/spine-runtimes/tree/3.8" target="_blank" rel="noopener noreferrer">{t('credits.source')} ↗</a>
+              </p>
+              <details className="credits-disclosure">
+                <summary>{t('credits.spineLicence')}</summary>
+                <pre className="credits-licence">{SPINE_RUNTIMES_LICENSE}</pre>
+              </details>
+            </div>
+            <div className="panel credits-licence-block credits-fonts">
+              <p className="credits-copy">{t('credits.fonts', { fonts })}</p>
+              <ul className="credits-font-list">
+                {WEBFONTS.map((font) => (
+                  <li key={font.family} className="credits-font-row">
+                    <div className="credits-font-meta">
+                      <span className="credits-name">{font.family}</span>
+                      <span className="credits-notice">{font.copyright}</span>
+                    </div>
+                    <Links links={[font.link]} />
+                  </li>
+                ))}
+              </ul>
+              <details className="credits-disclosure">
+                <summary>{t('credits.ofl')}</summary>
+                <pre className="credits-licence">{SIL_OPEN_FONT_LICENSE}</pre>
+              </details>
+            </div>
           </div>
         </section>
       </main>

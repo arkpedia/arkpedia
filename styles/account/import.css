@@ -21,17 +21,17 @@
 .import-row input { min-width: 0; min-height: var(--control-h); box-sizing: border-box; }
 .import-sent { grid-column: 1 / -1; margin: 0; }
 
-.import-steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); }
+.import-steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; font-family: var(--font-body); font-size: 12px; color: var(--text-faint); }
 .import-step { display: flex; align-items: center; gap: 8px; }
 .import-step-mark { display: inline-block; width: 1.2em; }
 .import-step-running { color: var(--text); }
 .import-step-done { color: var(--text-dim); }
 .import-step-done .import-step-mark { color: var(--teal); }
 .import-step-failed, .import-error { color: var(--danger); }
-.import-error { font-family: var(--font-mono); font-size: 12px; margin: 10px 0 0; }
+.import-error { font-family: var(--font-body); font-size: 12px; margin: 10px 0 0; }
 
 .import-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 16px; margin: 0 0 16px; }
-.import-summary dt { font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); text-transform: uppercase; }
+.import-summary dt { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-faint); text-transform: uppercase; }
 .import-summary dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text); }
 
 /* DataDialog separates game import, backups and browser clearing into task tabs. */
@@ -44,7 +44,7 @@
 .data-dialog-part > p { margin: 0; }
 .data-dialog-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .replay-sync-heading { align-items: center; }
-.data-dialog-paste > summary { cursor: pointer; color: var(--text-dim); font: 11px var(--font-mono); }
+.data-dialog-paste > summary { cursor: pointer; color: var(--text-dim); font: 11px var(--font-body); }
 .data-dialog-paste > summary:hover { color: var(--teal); }
 .data-dialog-paste textarea { width: 100%; margin: 10px 0; box-sizing: border-box; }
 .data-dialog-note { margin: 0 0 12px; }
@@ -58,7 +58,7 @@
 /* GameSignIn's first lines: the email to use is the one that is already the game account's
    Yostar login; any other makes Yostar a new, empty account (lib/account-import/yostar.ts
    isNewGameAccount). Above the email field, read before anything is typed. */
-.import-yostar { max-width: 70ch; margin: 0 0 12px; padding: 8px 12px; border-left: 2px solid var(--teal); font-size: 13px; line-height: 1.6; color: var(--text-dim); }
+.import-yostar { max-width: 70ch; margin: 0 0 12px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--teal) 45%, transparent); border-radius: var(--radius); font-size: 13px; line-height: 1.6; color: var(--text-dim); }
 .import-yostar p { margin: 0; }
 .import-yostar p + p { margin-top: 6px; }
 .import-yostar details { margin-top: 6px; }

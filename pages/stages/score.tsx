@@ -8,7 +8,6 @@ import { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import ContentCardLink, { MinistoryMark, NoMapNote } from '@/components/ui/ContentCardLink';
 import Rail from '@/components/ui/Rail';
-import ModeMark from '@/components/stages/ModeMark';
 import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import { getScoreLines, ScoreLine } from '@/lib/stages/terminal';
@@ -47,7 +46,6 @@ export default function ScorePage({ lines }: Props) {
       <PageMeta title={t('score.title')} description={t('score.description')} path="/stages/score" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="score.svg" className="head-mark" />{t('score.eyebrow')}</>}
         title={t('score.heading')}
         sub={<>{t('score.sub')}</>}
       />
@@ -122,13 +120,11 @@ function Line({ line, act }: { line: ScoreLine; act?: boolean }) {
           <span className="score-line-mark" aria-hidden="true">{line.code || '·'}</span>
         )}
         <span className="score-line-titles">
-          <span className="score-line-kind">
-            {t(act ? 'score.mainStory' : 'score.storyLine')}
-            {line.code ? ` · ${line.code}` : ''}
-          </span>
           <span className="score-line-name" lang={ownName ? stageText.lang : undefined}>{ownName ?? line.name}</span>
         </span>
-        <span className="score-line-count">{line.nodes.length}</span>
+        {/* The block's heading says main story or story line; the code the game files the
+            line under is data, so it rides with the count. */}
+        <span className="score-line-count">{line.code ? t('score.lineCount', { code: line.code, count: line.nodes.length }) : line.nodes.length}</span>
       </div>
 
       {/* The wire. A pseudo-element on the rail rather than a drawn line per node, so

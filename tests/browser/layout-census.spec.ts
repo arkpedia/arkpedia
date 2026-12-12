@@ -66,6 +66,12 @@ import { overlayText, setTheme, themeStillOff } from './overlay-checks';
    worker for most of the run. */
 test.describe.configure({ mode: 'parallel' });
 
+/** Two box names (tag plus its first classes) for the same box: a motion class (.lift, the
+ *  hover rise; .rise-in, the entrance) says how a card moves, not which card it is, and
+ *  adding one must not orphan the card's accepted entry. */
+const MOTION_CLASS = /\.(lift|rise-in)(?=\.|$)/g;
+const sameBox = (a: string, b: string) => a.replace(MOTION_CLASS, '') === b.replace(MOTION_CLASS, '');
+
 /** A page the census loads: an address, or an address and the interaction that drives it. */
 interface Target {
   /** How failures name it: the address, or "address (state id)". */
@@ -300,7 +306,7 @@ async function pageBounds(page: Page, t: Target, width: 1440 | 390, p: string): 
   const strays: StackOffence[] = [];
   const seen: string[] = [];
   for (const stack of found.stacks ?? []) {
-    const accepted = stackBaseline.accepted.find((a) => a.parent === stack.parent && a.child === stack.child);
+    const accepted = stackBaseline.accepted.find((a) => sameBox(a.parent, stack.parent) && sameBox(a.child, stack.child));
     // Held to --card-inset by the content box (layout, exact), not by the glyph.
     if (accepted && Math.abs(stack.boxDx - inset) <= 1) { seen.push(`${accepted.parent} > ${accepted.child}`); continue; }
     strays.push(stack);
@@ -313,7 +319,7 @@ async function pageBounds(page: Page, t: Target, width: 1440 | 390, p: string): 
   expect.soft(fresh, `${p}${route} at ${key}: new bounds offences. ${detail.join('; ')}`).toEqual([]);
   expect.soft(stale, `${p}${route} at ${key}: fixed -- remove ${stale.join(', ')} from page-bounds-baseline.json (UPDATE_BOUNDS_BASELINE=1)`).toEqual([]);
   expect.soft(strays.map((x) => `${x.parent} > ${x.child} starts ${x.dx}px right of the parent's edge (led by ${x.by}; ${x.flush} starts on it)`),
-    `${p.replace('[page-bounds]', '[stack-align]')}${route} at ${key}: stack-align -- a first line set in from its section's edge (docs/development/ui-primitives.md rule 17)`).toEqual([]);
+    `${p.replace('[page-bounds]', '[stack-align]')}${route} at ${key}: stack-align -- a first line set in from its section's edge (DESIGN.md rule 17)`).toEqual([]);
   return seen;
 }
 

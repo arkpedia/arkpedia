@@ -13,7 +13,6 @@ export const ENEMIES_TEXT = defineText('enemies', 'Enemies', {
   'page.descriptionNamed': '{name}: stats, resistances, skills and every stage it appears in.',
   'page.ogTitle': 'Enemies',
   'page.ogTitleNamed': '{name} — Enemies',
-  'page.eyebrow': 'Rhodes Island // Threat Assessment',
   'page.heading': 'Enemy handbook',
   'page.failed': 'That enemy could not be loaded.',
   'page.loading': 'Loading...',

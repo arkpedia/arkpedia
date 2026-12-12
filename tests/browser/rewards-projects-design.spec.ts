@@ -20,7 +20,9 @@ for (const theme of ['dark', 'light']) {
     await expect(prime.locator('dd')).not.toHaveText(before!);
     await page.getByRole('checkbox', { name: 'Exclude Challenge Mode', exact: true }).check();
     const importButton = page.locator('.page-header-actions').getByRole('button', { name: 'Import / export', exact: true });
-    await importButton.scrollIntoViewIfNeeded();
+    // Clear of the sticky nav: under it, "if needed" leaves it where the click must scroll first,
+    // and that scroll, not the dialog, is what the check below would measure.
+    await importButton.evaluate(el => el.scrollIntoView({ block: 'center' }));
     const scroll = await page.evaluate(() => scrollY);
     const url = page.url();
     await markDocument(page);

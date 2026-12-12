@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useReadout } from '@/lib/ui/useReadout';
 import SkinZoomOverlay from './SkinZoomOverlay';
 import LoadOnScroll from '@/components/ui/LoadOnScroll';
 import SearchInput from '@/components/ui/SearchInput';
@@ -148,6 +149,7 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   const ownedPlanned = plannedSkins.length - toBuy.length;
   const missing = ids.filter((id) => !byId.has(id));
   const cost = toBuy.reduce((sum, skin) => sum + skin.op, 0);
+  const costRef = useReadout<HTMLSpanElement>(cost);
   const extra = budget?.extraOP ?? 0;
   const purchases = useMemo(() => skinPurchasePlan(toBuy, shops, extra), [toBuy, shops, extra]);
   const undatedCost = purchases.unscheduled.reduce((sum, skin) => sum + skin.op, 0);
@@ -220,8 +222,8 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
   const visibleUndated = viewUndated.filter(shows);
   const undatedFirst = plannedOnly || shopView === 'undated';
   const undatedSection = visibleUndated.length > 0 && (
-    <section className="skin-plan-shop" aria-label={t('planner.undatedLabel')}>
-      <div className="skin-plan-shop-head"><h3 className="section-title">{t('planner.undated')}</h3></div>
+    <section className="skin-plan-event-group" aria-label={t('planner.undatedLabel')}>
+      <h2 className="section-title skin-plan-event">{t('planner.undated')}</h2>
       <div className="skin-plan-grid">{visibleUndated.slice(0, undatedLimit).map(card)}</div>
       <LoadOnScroll shown={Math.min(undatedLimit, visibleUndated.length)} total={visibleUndated.length} onMore={() => setUndatedLimit(limit => limit + CARDS_PER_STEP)} />
     </section>
@@ -261,24 +263,30 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
         {eventGroups.slice(0, shopLimit).map((group) => {
           const ownedSkins = [...new Map(group.shops.flatMap(row => row.skins).filter(isOwned).map(skin => [skin.id, skin])).values()];
           const ownedLimit = cardLimits[`${group.id}:owned`] ?? CARDS_PER_STEP;
-          return <section key={group.id} className="skin-plan-shop" aria-label={officialNames.eventName(group.name)}>
-            <h3 className="section-title skin-plan-event">{officialNames.eventName(group.name)}</h3>
-            <div className="skin-plan-shop">
+          return <section key={group.id} className="skin-plan-event-group" aria-label={officialNames.eventName(group.name)}>
+            <h2 className="section-title skin-plan-event">{officialNames.eventName(group.name)}</h2>
+            <div className="skin-plan-batches">
               {group.shops.map(({ shop, skins }) => {
                 const inPlan = shop.skinIds.filter((id) => planned.has(id) && byId.has(id) && !isOwned(byId.get(id)!));
                 const limit = cardLimits[shop.id] ?? CARDS_PER_STEP;
                 const sorted = skins.filter(skin => !isOwned(skin));
+                const timing = collectionTimingLabel(shop, qualifier);
+                const isOpen = !!today && shop.start <= today;
                 return <section key={shop.id} className="skin-plan-shop" aria-label={shopTitle(shop.name)}>
                   <div className="skin-plan-shop-head">
-                    <h4>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h4>
-                    <span className="hint">{shop.start} – {shop.end}{today ? ` · ${shopCountdown(shop, today, t)}` : ''}{collectionTimingLabel(shop, qualifier)}
-                      {inPlan.length ? t('planner.shopPlanned', { count: inPlan.length, op: inPlan.reduce((sum, id) => sum + byId.get(id)!.op, 0) }) : ''}</span>
+                    <h3>{shopName(shop.name).split(' · ').slice(1).map(shopLabel).join(' · ') || t('planner.outfits')}</h3>
+                    <span className="skin-plan-shop-meta">
+                      <span>{shop.start} – {shop.end}</span>
+                      {today && <span className={isOpen ? 'skin-plan-countdown' : undefined}>{shopCountdown(shop, today, t)}</span>}
+                      {timing && <span>{timing.slice(3)}</span>}
+                      {inPlan.length > 0 && <span className="skin-plan-planned-count">{t('planner.plannedCount', { count: inPlan.length, op: inPlan.reduce((sum, id) => sum + byId.get(id)!.op, 0) })}</span>}
+                    </span>
                   </div>
                   <div className="skin-plan-grid">{sorted.slice(0, limit).map(card)}</div>
                   <LoadOnScroll shown={Math.min(limit, sorted.length)} total={sorted.length} onMore={() => setCardLimits(value => ({ ...value, [shop.id]: limit + CARDS_PER_STEP }))} />
                 </section>;
               })}
-              {ownedSkins.length > 0 && <section className="skin-plan-shop" aria-label={t('planner.ownedOutfits')}><h4>{t('planner.ownedOutfits')}</h4><div className="skin-plan-grid">{ownedSkins.slice(0, ownedLimit).map(card)}</div><LoadOnScroll shown={Math.min(ownedLimit, ownedSkins.length)} total={ownedSkins.length} onMore={() => setCardLimits(value => ({ ...value, [`${group.id}:owned`]: ownedLimit + CARDS_PER_STEP }))} /></section>}
+              {ownedSkins.length > 0 && <section className="skin-plan-shop" aria-label={t('planner.ownedOutfits')}><div className="skin-plan-shop-head"><h3>{t('planner.ownedOutfits')}</h3></div><div className="skin-plan-grid">{ownedSkins.slice(0, ownedLimit).map(card)}</div><LoadOnScroll shown={Math.min(ownedLimit, ownedSkins.length)} total={ownedSkins.length} onMore={() => setCardLimits(value => ({ ...value, [`${group.id}:owned`]: ownedLimit + CARDS_PER_STEP }))} /></section>}
             </div>
           </section>;
         })}
@@ -288,9 +296,15 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
       </div>
 
       <aside className="panel skin-plan-summary" aria-label={t('planner.summary')}>
-        <h3 className="section-title">{t('planner.yourPlan')} <span className="hint">{plannedSkins.length}</span></h3>
+        <h2 className="section-title skin-plan-summary-head"><span>{t('planner.yourPlan')}</span><span className="skin-plan-count">{plannedSkins.length}</span></h2>
         <div className="skin-plan-totals" role="status" aria-live="polite">
-          <div><span>{t('planner.toBuy')}</span><strong>{t('planner.op', { op: cost })}</strong></div>
+          <div className="skin-plan-total-primary">
+            <span>{t('planner.toBuy')}</span>
+            <strong className="skin-plan-op-value">
+              <ContentImg src="/material-icons/Originite%20Prime.webp" alt="" width="20" height="20" />
+              <span><span ref={costRef}>{cost}</span> <small>{t('planner.opUnit')}</small></span>
+            </strong>
+          </div>
           {undatedCost > 0 && <div><span>{t('planner.undatedCost')}</span><strong>{t('planner.op', { op: undatedCost })}</strong></div>}
           {budget && <div><span>{t('planner.currentOP')}</span><strong>{t('planner.op', { op: budget.heldOP })}</strong></div>}
           {budget && extra > 0 && <div><span>{t('planner.extraReserve')}</span><strong>{t('planner.op', { op: extra })}</strong></div>}
@@ -301,16 +315,19 @@ export default function SkinPlanner({ catalogue, collections, today, now, ids, o
           )}
           {ownedPlanned > 0 && <p className="hint">{t('planner.ownedPlanned', { count: ownedPlanned })}</p>}
         </div>
-        {ids.length === 0 && <p className="hint">{t('planner.empty')}</p>}
+        {ids.length === 0 && <p className="hint skin-plan-empty">{t('planner.empty')}</p>}
         {purchases.windows.length > 0 && (
           <div className="skin-plan-deadlines">
             <h4>{t('planner.deadlines')}</h4>
             {purchases.windows.map((window) => {
               const balance = budget ? budget.forecastOP(window.end) - window.reserved : null;
               return (
-                <div key={window.collection.id}>
-                  <b>{shopTitle(window.collection.name)}</b>
-                  <span>{window.end}{collectionTimingLabel(window.collection, qualifier)} · {t('planner.op', { op: window.cost })}</span>
+                <div key={window.collection.id} className="skin-plan-deadline-row">
+                  <div className="skin-plan-deadline-top">
+                    <b>{shopTitle(window.collection.name)}</b>
+                    <span className="skin-plan-deadline-cost">{t('planner.op', { op: window.cost })}</span>
+                  </div>
+                  <span className="skin-plan-deadline-meta">{window.end}{collectionTimingLabel(window.collection, qualifier)}</span>
                   {balance != null && <strong className={balance < 0 ? 'pulls-plan-warning' : 'pulls-plan-funded'}>{balance < 0 ? t('planner.shortBy', { count: -balance }) : t('planner.covered')}</strong>}
                 </div>
               );

@@ -2,7 +2,7 @@ import { siteTablesStaticProps } from '@/lib/content/server';
 import Link from 'next/link';
 import PageMeta from '@/components/layout/PageMeta';
 import PageHeader from '@/components/ui/PageHeader';
-import { ICONS } from '@/components/layout/Sitenav';
+import GamePreview from '@/components/minigames/GamePreview';
 import { GAMES } from '@/lib/minigames/catalogue';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { GAMES_TEXT } from '@/components/minigames/strings';
@@ -12,17 +12,17 @@ export default function GamesPage() {
   const text = useSiteText(GAMES_TEXT);
   return <>
     <PageMeta title={text('hub.title')} description={text('hub.description')} path="/games" />
-    <PageHeader eyebrow={text('hub.eyebrow')} title={text('hub.title')} sub={text('hub.sub')} />
+    <PageHeader title={text('hub.title')} sub={text('hub.sub')} />
     <main>
       <ul className={styles.games} aria-label={text('hub.choose')}>
-        {GAMES.map((game) => <li key={game.href}>
+        {GAMES.map((game) => <li key={game.href} className={styles.item}>
           <Link href={game.href} prefetch={false} className={`${styles.card} lift`} aria-labelledby={`game-${game.icon}`}>
-            <span className={styles.icon} aria-hidden="true">{ICONS[game.icon]}</span>
-            <div>
+            <GamePreview game={game.id} />
+            <div className={styles.copy}>
               <h2 id={`game-${game.icon}`} className="entity-title">{text(`game.${game.id}.name`)}</h2>
               <p>{text(`game.${game.id}.description`)}</p>
-              <span className={styles.play}>{text('hub.play')} <span aria-hidden="true">→</span></span>
             </div>
+            <span className={styles.play}>{text('hub.play')} <span aria-hidden="true">→</span></span>
           </Link>
         </li>)}
       </ul>

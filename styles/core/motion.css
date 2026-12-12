@@ -2,10 +2,11 @@
    blinking dot from option A. Every transition and animation the site adds from here on
    is in this file (audit:styles, motionScope), and every rule in it sits inside
    prefers-reduced-motion: no-preference, so a reader who asked for less motion gets
-   none of it: the page is the same, still (docs/development/ui-primitives.md, rule 23).
+   none of it: the page is the same, still (DESIGN.md, rule 23).
 
-   What moves, and only ever by transform or opacity -- nothing here changes a layout
-   box, so no motion can move the page (tests/browser/motion.spec.ts):
+   What moves, and only ever by paint (transform, opacity, filter, clip-path, colour) --
+   nothing here changes a layout box, so no motion can move the page
+   (tests/browser/motion.spec.ts). From quiet polish:
      - picture cards and pressable tiles rise 3px on a soft shadow under the pointer
        (hover-capable pointers only) and on keyboard focus;
      - buttons, chips and tabs give a little (scale .97) while pressed;
@@ -13,6 +14,8 @@
      - an image that arrives after the page is running fades in (lib/ui/imageArrival.ts);
      - music overlays rise or glide into place when opened;
      - the LIVE badge's dot blinks.
+   And from "Lively" (owner, 2026-12-10), the blocks at the end of this file: moments that
+   answer something the reader did (DESIGN.md, rule 23).
    The static half of the option -- the panels' soft depth (--shadow-panel), the dot
    itself -- is paint, not motion, and lives with the primitives in arkpedia-theme.css
    and the family stylesheets, so reduced motion keeps it.
@@ -20,7 +23,8 @@
    Loaded last (pages/_app.tsx), so at equal specificity these beat the transitions a
    primitive or a card already declares, which is why each list below restates those
    (a transition list replaces, it does not add). The timings are --ease, --dur-1 and
-   --dur-2 (styles/core/shared.css). */
+   --dur-2 (styles/core/shared.css), and --ease-land for the lively moments that arrive;
+   those run their own lengths (0.24s to 0.9s), each set by the moment it marks. */
 
 @media (prefers-reduced-motion: no-preference) {
   .schedule-event-art-frame { transition: opacity var(--dur-2) var(--ease); }
@@ -131,8 +135,27 @@
   .skin-slide-next { animation: skinSlideInNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   .skin-slide-prev { animation: skinSlideInPrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
+  /* Unveil the incoming illustration inside its fixed frame, then settle
+     the title. The link and its focus outline stay still throughout. */
+  .front-events-slide[data-current] .front-events-poster-wrap,
+  .front-gacha-poster-wrap img {
+    animation: front-art-reveal 360ms cubic-bezier(.16, 1, .3, 1);
+  }
+  .front-events-slide[data-current] .front-events-info,
+  .front-gacha-info {
+    animation: front-caption-in 280ms 45ms var(--ease) backwards;
+  }
+  @keyframes front-art-reveal {
+    from { clip-path: inset(0 12% 0 0); opacity: .65; }
+    to { clip-path: inset(0); opacity: 1; }
+  }
+  @keyframes front-caption-in {
+    from { transform: translateY(5px); opacity: .55; }
+  }
+
   /* The home Community panel's slide fades in as it turns (components/home/CommunityFader.tsx). */
   .front-community-slide[data-current] { animation: front-community-fade-in 0.4s ease; }
+  .front-community-dot::before { transition: transform var(--dur-1) var(--ease), background-color var(--dur-1) ease; }
   @keyframes front-community-fade-in { from { opacity: 0; } to { opacity: 1; } }
   /* The site search pop-up rises into place over a fading ground (components/layout/SiteSearch.tsx). */
   .site-search-overlay { animation: site-search-ground-in 0.16s ease; }
@@ -159,7 +182,7 @@
     animation: outfit-caption-out 200ms ease-in both;
   }
   [data-artwork-caption="enter"] > :is([data-caption-name], [data-caption-price]) {
-    animation: outfit-caption-in 360ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+    animation: outfit-caption-in 360ms var(--ease-land) 60ms both;
   }
   [data-artwork-caption="enter"] > [data-caption-price] { animation-delay: 90ms; }
   @keyframes outfit-caption-out {
@@ -186,6 +209,9 @@
   }
   .filter-chip {
     transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale var(--dur-1) var(--ease);
+  }
+  input[type="file"]::file-selector-button {
+    transition: border-color var(--dur-1) ease, color var(--dur-1) ease;
   }
   .tab {
     transition: color var(--dur-1) ease, scale var(--dur-1) var(--ease);
@@ -324,6 +350,45 @@
   .front-gacha-thumb.active:focus-visible { box-shadow: inset 0 0 0 1px var(--teal), var(--shadow-lift); }
   :is(.scroll-row, .score-rail, .enemy-grid-pane) :is(.lift, .roster-card, .enemy-tile, button.skin-shelf-card, .skin-card, .skins-current-item, .video-card, .music-discover-album-tile, .music-discover-character-tile, .music-discover-artist-card, .score-node):focus-visible {
     box-shadow: var(--shadow-lift-tight);
+  }
+
+  /* Move the artwork within its fixed crop. Text and focus rings stay put. */
+  :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img {
+    transition: scale var(--dur-2) var(--ease);
+  }
+  .skin-plan-card:has(:focus-visible) .skin-plan-art img,
+  :is(.terminal-lead, .explore-hero, .stage-card):focus-visible :is(.terminal-lead-art, .explore-hero-art, .stage-card-art) img {
+    scale: 1.045;
+  }
+  @media (hover: hover) {
+    :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img {
+      scale: 1.045;
+    }
+  }
+
+  /* Reveal the class name alongside its glyph as the portrait comes forward. */
+  .operator-directory .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
+  .enemy-tile-art,
+  .operator-directory .avatar > img {
+    transform-origin: 50% 40%;
+    transition: scale var(--dur-2) var(--ease);
+  }
+  .enemy-tile:focus-visible .enemy-tile-art,
+  .operator-directory .roster-card:focus-visible .avatar > img { scale: 1.055; }
+  @media (hover: hover) {
+    .enemy-tile:hover .enemy-tile-art,
+    .operator-directory .roster-card:hover .avatar > img { scale: 1.055; }
+  }
+
+  /* Subtle hover/focus ink and border transitions for card titles, panel links and event dots. */
+  .roster-card .op-name,
+  .skin-card .skin-card-name,
+  .front-panel-link {
+    transition: color var(--dur-1) ease;
+  }
+  .skin-detail-expand,
+  .front-events-dot {
+    transition: border-color var(--dur-1) ease, color var(--dur-1) ease;
   }
 
   /* --- the event page's PVs (components/events/EventVideos.tsx) ----------------------
@@ -516,6 +581,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .poll-stamp { animation:poll-stamp-arrive var(--dur-2) var(--ease) both; }
   @keyframes poll-stamp-arrive { from { scale:1.5; opacity:0; } to { scale:1; opacity:1; } }
+  /* A finished plan or list (components/ui/DoneStamp): the verdict stamp's landing, once,
+     when the reader's own edit finished it. */
+  [data-stamp-arrive] { animation: poll-stamp-arrive var(--dur-2) var(--ease) both; }
 }
 
 /* Holographic Combat Matrix: choosing a stage re-projects its board as a hologram that fails to hold at first
@@ -622,11 +690,11 @@
 
   /* Admin (components/dashboard/admin, OperatorGuides): its classes are CSS modules', so
      each moving part carries a data-admin-* hook. A view fades in when its sidebar link
-     is picked and the link's marker grows; a toast drops in under the header and its
+     is picked and the link's ring fades in; a toast drops in under the header and its
      tick pops in; the save bar's edge changes with its state and a landed save washes it
      green once; pickable faces and cards ease their edge; a row action's tip fades in. */
   [data-admin-link] { transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
-  [data-admin-link]::before { transition: transform var(--dur-2) var(--ease); }
+  [data-admin-link]::before { transition: opacity var(--dur-2) var(--ease); }
   [data-admin-view]:not([hidden]), [data-admin-reveal], [data-admin-entry] { animation: admin-fade-in var(--dur-2) var(--ease); }
   [data-admin-drawer] { animation: admin-drawer-in var(--dur-2) var(--ease); }
   [data-admin-toast] { animation: admin-toast-in var(--dur-2) var(--ease); }
@@ -639,12 +707,22 @@
   [data-admin-pick] { transition: outline-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
   [data-admin-entry] { transition: border-color var(--dur-2) var(--ease); }
   [data-admin-tip]::after { transition: opacity var(--dur-1) var(--ease); }
+  /* A step newly done (AdminKit StepTrack): its mark turns green, the tick lands at once
+     (no delay: the number has already gone, so a wait would leave the mark empty), and the
+     line on to the next step draws in green over the grey one, all on --dur-2. Only a
+     change of the same record's steps plays it; opening another record snaps
+     (data-admin-step-snap, set for that one commit). */
+  [data-admin-step-mark] { transition: border-color var(--dur-2) var(--ease), background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
+  [data-admin-step-snap] [data-admin-step-mark] { transition: none; }
+  [data-admin-step-land] [data-admin-check] { transform-box: fill-box; transform-origin: center; animation: admin-check-in var(--dur-2) var(--ease) backwards; }
+  [data-admin-step-draw]::after { animation: admin-step-draw var(--dur-2) var(--ease) backwards; }
   @keyframes admin-fade-in { from { opacity: 0; } }
   @keyframes admin-drawer-in { from { opacity: 0; transform: translateX(-24px); } }
   @keyframes admin-toast-in { from { opacity: 0; transform: translateY(-10px); } }
   @keyframes admin-popover-in { from { opacity: 0; transform: translateY(-4px); } }
   @keyframes admin-dot-in { from { transform: scale(0); } }
   @keyframes admin-check-in { from { opacity: 0; transform: scale(0.3); } }
+  @keyframes admin-step-draw { from { transform: scaleX(0); } }
   @keyframes admin-skeleton-pulse { 50% { opacity: 0.55; } }
   @keyframes admin-saved-wash { 30% { opacity: 1; } }
 
@@ -661,7 +739,7 @@
   /* Tier List & Chart Maker (pages/polls/tier-list.tsx, chart-maker.tsx): smooth accent
      palette transition between Arknights teal and Endfield signal yellow, plus the ~900ms
      GPU-only tactical sweep played on explicit game switch (L->R for Endfield, R->L for Arknights). */
-  .page-header:has(+ main[data-maker-theme]) .eyebrow,
+  .page-header:has(+ main[data-maker-theme]) .page-trail,
   [data-maker-theme] h2 {
     transition: color 240ms ease, border-color 240ms ease, background-color 240ms ease;
   }
@@ -672,8 +750,8 @@
   [data-maker-theme] .check > input[type="checkbox"] { transition: background-color 240ms ease, border-color 240ms ease; }
   [data-maker-theme] .check > input[type="checkbox"]::before { transition: transform 0.12s ease, border-color 240ms ease; }
   [data-game-sweep] { animation: maker-sweep-shell 900ms var(--ease) forwards; }
-  [data-game-sweep="endfield"] [data-game-sweep-beam] { animation: maker-sweep-endfield 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-  [data-game-sweep="arknights"] [data-game-sweep-beam] { animation: maker-sweep-arknights 820ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  [data-game-sweep="endfield"] [data-game-sweep-beam] { animation: maker-sweep-endfield 820ms var(--ease-land) forwards; }
+  [data-game-sweep="arknights"] [data-game-sweep-beam] { animation: maker-sweep-arknights 820ms var(--ease-land) forwards; }
   [data-game-sweep="endfield"] [data-game-sweep-stamp] { animation: maker-stamp-endfield 900ms var(--ease) forwards; }
   [data-game-sweep="arknights"] [data-game-sweep-stamp] { animation: maker-stamp-arknights 900ms var(--ease) forwards; }
   @keyframes maker-sweep-shell {
@@ -706,4 +784,223 @@
     72% { opacity: 1; transform: translateX(-4px) scale(1); }
     100% { opacity: 0; transform: translateX(-24px) scale(0.98); }
   }
+}
+
+/* --- Lively (owner, 2026-12-10): the site's moments of arrival -------------------------
+   "Quiet polish" gave the controls their feedback; this gives the things that arrive theirs,
+   each in the one way its job needs. Clip-path, transform, scale, translate and opacity only:
+   no layout box changes, and every one ends on the element's own resting state.
+
+   The one authored moment is a page's arrival. While the next page loads, a teal line runs
+   along the top of the window (RouteProgress.tsx, nav.css); when it is in, its title is drawn
+   left to right in the section headings' teal and cools to its own ink, as the game's
+   terminal readouts do. Only the title: the page is readable the moment it lands. The event
+   pages keep the entrance they already have. */
+@media (prefers-reduced-motion: no-preference) {
+  .route-progress[data-state="loading"] { transition: transform 9s cubic-bezier(0.08, 0.9, 0.2, 1); }
+  .route-progress[data-state="done"] { transition: transform 0.24s var(--ease), opacity 0.26s ease 0.2s; }
+
+  /* Only on arriving from another page of the site: RouteProgress holds data-route-arrival
+     on the root from the click until the title has been drawn. A page opened from outside
+     is simply there. */
+  :root[data-route-arrival] :where(.page-header) h1:not([data-route-left]) { animation: title-draw 0.5s var(--ease-land); }
+  :root[data-route-arrival] .artwork-page .page-header h1 { animation: none; }
+  @keyframes title-draw {
+    from { clip-path: inset(0 100% 0 0); color: var(--teal); }
+    40% { color: var(--teal); }
+  }
+
+  /* The theme opens out of the Suzuran button (ThemeToggle.tsx sets the circle's centre and
+     reach). The old page holds still under it; the bars give up their own layers for the
+     moment so they change with the page instead of over it. */
+  :root[data-theme-switch] :is(.site-nav, .mobile-nav-bar) { view-transition-name: none; }
+  /* The circle uncovers the new theme as it is, not mid-way through every control's own
+     colour transition (150ms on each button, chip and field). */
+  :root[data-theme-switch] :is(*, *::before, *::after) { transition: none !important; }
+  :root[data-theme-switch]::view-transition-old(root) { animation: none; }
+  :root[data-theme-switch]::view-transition-new(root) {
+    animation: theme-reveal 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    mix-blend-mode: normal;
+  }
+  @keyframes theme-reveal {
+    from { clip-path: circle(0 at var(--theme-x) var(--theme-y)); }
+    to { clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y)); }
+  }
+
+  /* What opens over the page comes from where it was asked for. A dialog rises a little over
+     a ground that darkens; a popover or a menu drops from its trigger (rises, when it opens
+     upward). Opening is felt; closing is instant, as leaving should be. `translate` and
+     `scale`, not `transform`, so a box positioned with a transform keeps it. */
+  dialog.modal-overlay[open] > .modal-box,
+  dialog:is(.account-dialog, .pulls-help-dialog, .event-details-dialog)[open]:not(.filter-sheet),
+  .record-dialog { animation: overlay-rise 0.22s var(--ease-land); }
+  dialog.modal-overlay[open]::backdrop,
+  dialog:is(.account-dialog, .pulls-help-dialog, .event-details-dialog, .operator-preview-dialog)[open]:not(.filter-sheet)::backdrop,
+  .record-dialog-back { animation: overlay-ground 0.18s ease; }
+  .action-popover:not(.site-nav-pop),
+  .record-popover,
+  [data-menu-pop] { animation: pop-drop 0.14s var(--ease-land); }
+  [data-menu-pop="up"] { animation-name: pop-lift; }
+  @keyframes overlay-rise { from { opacity: 0; translate: 0 10px; scale: 0.985; } }
+  @keyframes overlay-ground { from { opacity: 0; } }
+  @keyframes pop-drop { from { opacity: 0; translate: 0 -4px; } }
+  @keyframes pop-lift { from { opacity: 0; translate: 0 4px; } }
+
+  /* A tab's panel fades in when the reader chooses it (Tabs.tsx marks it data-panel-in), in
+     place: it does not move, so the strip and everything under it stay where they are. A
+     panel that comes with its page arrives with the page, unfaded. */
+  [role="tabpanel"][data-panel-in] { animation: panel-in 0.2s ease; }
+  .artwork-page [role="tabpanel"][data-panel-in] { animation: none; }
+  @keyframes panel-in { from { opacity: 0; } }
+}
+
+/* --- Games (owner, 2026-12-10): a guess gets an answer -----------------------------------
+   The guessing games (pages/games, components/minigames/guessMotion.ts says which hook is
+   which). A wrong answer shakes the field and flashes once as it joins the list; a clue
+   or a found answer is drawn in from its top edge; a counter's new value drops into place;
+   a round's tags and swatches are dealt one by one; and a win brings the answer into
+   focus, where giving up or running out simply shows it. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-guess-shake] { animation: guess-shake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+  @keyframes guess-shake {
+    15% { translate: -6px 0; }
+    35% { translate: 5px 0; }
+    55% { translate: -3px 0; }
+    75% { translate: 2px 0; }
+  }
+  [data-guess-wrong] { animation: guess-wrong 0.9s ease-out; }
+  @keyframes guess-wrong {
+    from { background-color: color-mix(in srgb, var(--danger) 26%, transparent); color: var(--danger); }
+  }
+  [data-guess-new] { animation: guess-new 0.42s var(--ease-land); }
+  @keyframes guess-new {
+    from { clip-path: inset(0 0 100% 0); opacity: 0.4; }
+  }
+  [data-guess-count] { animation: guess-count 0.26s var(--ease-land); }
+  @keyframes guess-count { from { opacity: 0; translate: 0 -0.4em; } }
+  [data-guess-deal] > * { animation: guess-deal 0.36s var(--ease-land) backwards; }
+  [data-guess-deal] > :nth-child(2) { animation-delay: 60ms; }
+  [data-guess-deal] > :nth-child(3) { animation-delay: 120ms; }
+  [data-guess-deal] > :nth-child(4) { animation-delay: 180ms; }
+  [data-guess-deal] > :nth-child(5) { animation-delay: 240ms; }
+  [data-guess-deal] > :nth-child(n + 6) { animation-delay: 280ms; }
+  @keyframes guess-deal { from { opacity: 0; translate: 0 -8px; } }
+  [data-guess-result] { animation: panel-in 0.24s ease; }
+  /* The win: the answer's picture lands in its frame, its name is drawn in. Never a blur:
+     a blurred portrait reads as the blurred-picture clue other guessers play with, a
+     hint this game does not give (owner, 2026-12-10). */
+  [data-guess-result="won"] [data-guess-portrait] { animation: guess-portrait 0.45s var(--ease-land); }
+  [data-guess-result="won"] [data-guess-name] { animation: title-draw 0.5s var(--ease-land) 0.12s backwards; }
+  @keyframes guess-portrait { from { opacity: 0; scale: 0.9; } }
+}
+
+/* --- Pick and show: a list beside its record ---------------------------------------------
+   The enemy handbook and the stage browser show the record picked from the list beside it.
+   When the reader picks another, lib/ui/useDetailSwap.ts marks the pane for one run: the
+   new record comes up from half opacity where the last one stood (never from blank, so
+   the pane does not blink on every pick), and the enemy's portrait settles into its frame.
+   The first record a page opens on arrives with the page, unfaded. Nothing moves the
+   column. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-detail-swap] > * { animation: detail-swap 0.3s var(--ease); }
+  @keyframes detail-swap { from { opacity: 0.5; } }
+  [data-detail-swap] .enemy-hero-icon img { animation: detail-portrait 0.3s var(--ease-land); }
+  @keyframes detail-portrait { from { opacity: 0.4; scale: 0.92; } }
+}
+
+/* --- Readouts: what the reader's action changed re-prints ---------------------------------
+   The planners and calculators answer with figures, and the terminal prints the new one:
+   the goal odds when a calculation the reader asked for lands, a skin plan's Originite
+   Prime, a plan's total sanity (lib/ui/useReadout.ts marks
+   only the digits, never the icon, unit or label beside them). A recruitment result the
+   reader's new tag brought in rises into the list while the ones already there stay put,
+   and the calendar's month wipes in from the side the reader stepped towards (a month
+   picked from the menu, or Today, fades). None of it plays on a page's own load: each
+   waits for a press on this page (lib/ui/readerInput.ts). Opacity and clip-path on the
+   boxes the position specs measure; a translate only on the digits and inside a row. */
+@media (prefers-reduced-motion: no-preference) {
+  /* From part-way, never from blank: a total that changes on every click must not blink. */
+  [data-readout] { animation: readout-print 0.26s var(--ease-land); }
+  @keyframes readout-print { from { opacity: 0.4; translate: 0 -0.25em; } }
+  .recruit-combo-row[data-enter] { animation: panel-in var(--dur-2) ease backwards; }
+  .recruit-combo-row[data-enter] > * { animation: readout-rise var(--dur-2) var(--ease-land) backwards; }
+  @keyframes readout-rise { from { translate: 0 6px; } }
+  [data-month-step] { animation: detail-swap 0.24s var(--ease); }
+  [data-month-step="next"] { animation: month-step-next 0.32s var(--ease-land); }
+  [data-month-step="prev"] { animation: month-step-prev 0.32s var(--ease-land); }
+  /* Both ends are inset(), so the edge travels; `none` would not interpolate and would snap. */
+  @keyframes month-step-next { from { clip-path: inset(0 0 0 22%); opacity: 0.5; } to { clip-path: inset(0); } }
+  @keyframes month-step-prev { from { clip-path: inset(0 22% 0 0); opacity: 0.5; } to { clip-path: inset(0); } }
+}
+
+/* --- Music: the playing song's bars move while sound plays --------------------------------
+   SongRow draws three still bars on the current song's art; MusicPlayer marks the root
+   while it plays, and only then do they run. Paused, they hold where they were. */
+@media (prefers-reduced-motion: no-preference) {
+  .music-eq > span { animation: music-eq 0.9s ease-in-out infinite alternate paused; }
+  .music-eq > span:nth-child(2) { animation-duration: 0.7s; animation-delay: -0.3s; }
+  .music-eq > span:nth-child(3) { animation-duration: 1.1s; animation-delay: -0.6s; }
+  :root[data-music-playing] .music-eq > span { animation-play-state: running; }
+  @keyframes music-eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+}
+
+/* --- Keep it: turning on a favourite or a wishlist star ------------------------------------
+   The icon gives one small pop as it turns on (replayMotion from the click); turning it off
+   is just the colour going. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-press-pop] > :is(svg, span:first-child) { animation: press-pop 0.38s ease-out; }
+  @keyframes press-pop {
+    from { scale: 0.6; }
+    45% { scale: 1.22; }
+    to { scale: 1; }
+  }
+}
+
+/* --- Games hub: each card's drawing plays a beat of its game -------------------------------
+   components/minigames/GamePreview.tsx. Under the pointer or on keyboard focus: the clues
+   are read one by one, the clip plays on, the five colours fan out, the enemies' path
+   lights up from the red box to the blue, the tags are dealt. The card itself still lifts
+   (.lift); only the drawing inside it moves. */
+@media (prefers-reduced-motion: no-preference) {
+  /* At rest, and on the way back: quick and all at once, so leaving a card puts its
+     drawing back without replaying the beat in reverse. */
+  [data-game-preview] :is([data-frame], [data-redaction], [data-playhead]),
+  [data-game-preview="palette"] > span,
+  [data-game-preview="recruitment"] > span { transition: transform var(--dur-1) var(--ease), translate var(--dur-1) var(--ease), scale var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+  [data-game-preview] [data-frame] { transform-box: fill-box; transform-origin: center; }
+  [data-game-preview] [data-redaction] { transform-origin: left center; }
+  /* Under the pointer or on keyboard focus: the beat, once. The loops (the waveform, the
+     path) run a set number of times and stop at rest, so a pointer left on a card while
+     its sentence is read does not keep it pulsing. */
+  @media (hover: hover) {
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-frame] { transform: scale(0.9); transition: transform 0.4s var(--ease-land); }
+    :is(a:hover, a:focus-visible) > [data-game-preview] [data-redaction] { transform: scaleX(0.4); background-color: var(--teal); transition: transform 0.36s var(--ease-land), background-color 0.36s ease; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="operator"] li:nth-child(2) [data-redaction] { transition-delay: 0.12s; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="operator"] li:nth-child(3) [data-redaction] { transition-delay: 0.24s; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] [data-playhead] { transform: scaleX(1); transition: transform 1.4s linear; }
+    :is(a:hover, a:focus-visible) > [data-game-preview="music"] > div:first-child > span { animation: hub-wave 0.35s ease-in-out 4 alternate; animation-delay: calc(var(--bar) * 0.03s); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="palette"] > span { translate: calc((var(--i) - 2) * 7px) calc((var(--i) - 2) * (var(--i) - 2) * -2px); scale: 1 1.08; transition: translate 0.42s var(--ease-land), scale 0.42s var(--ease-land); transition-delay: calc(var(--i) * 35ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="stage"] [data-step]:not([data-tile="r"], [data-tile="b"]) { animation: hub-path 1.6s ease-out; animation-delay: calc(var(--step) * 90ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span { translate: 0 -4px; transition: translate 0.34s var(--ease-land), border-color 0.2s ease, color 0.2s ease; transition-delay: calc(var(--i, 3) * 60ms); }
+    :is(a:hover, a:focus-visible) > [data-game-preview="recruitment"] > span:last-child { border-color: var(--teal); color: var(--teal); }
+  }
+  @keyframes hub-wave { to { scale: 1 0.55; } }
+  @keyframes hub-path {
+    0%, 100% { background-color: color-mix(in srgb, var(--danger) 14%, var(--line-soft)); }
+    20% { background-color: var(--danger); }
+  }
+}
+
+/* --- Not found: the brackets close in on the number ------------------------------------
+   /404 and /500 (components/errors/ErrorScreen.tsx) frame their status in the Operator
+   Guesser's corner brackets; on arrival they close in from a little wider, once. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-error-frame] svg { animation: error-frame-in 0.7s var(--ease-land) 0.1s backwards; }
+  @keyframes error-frame-in { from { opacity: 0; scale: 1.25 1.35; } }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .search-input-icon { transition: transform 180ms ease, color 160ms ease; }
+  .search-input-wrap:focus-within .search-input-icon { transform: rotate(-12deg) scale(1.08); }
+  .search-input-wrap .search-input { transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
 }

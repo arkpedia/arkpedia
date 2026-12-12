@@ -2,8 +2,8 @@
 .groups {
   display: grid;
   grid-template-columns: minmax(0, 2.4fr) minmax(0, 4fr);
-  gap: 14px 24px;
-  margin-block-end: var(--heading-gap);
+  gap: 12px;
+  margin-block-end: 12px;
 }
 
 .groups[data-view='enemies'] {
@@ -13,20 +13,26 @@
 .group {
   min-inline-size: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel);
 }
 
 .group legend {
-  margin-block-end: 8px;
-  padding: 0;
+  float: left;
+  width: 100%;
+  margin-block-end: 10px;
+  padding: 0 0 6px;
+  border-block-end: 1px solid var(--line-soft);
   color: var(--text-faint);
-  font: 11px var(--font-mono);
-  letter-spacing: 0.12em;
+  font: 500 11px / 1.2 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 
 .groupFields {
+  clear: both;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -43,21 +49,31 @@
   justify-content: start;
 }
 
+@media (min-width: 1120px) {
+  .groups:has([data-wide]) { grid-template-columns: minmax(0, 2fr) minmax(0, 4fr) minmax(0, 2fr); }
+  .group[data-wide] { grid-column: auto; }
+  .group[data-wide] .groupFields { grid-auto-columns: minmax(0, 1fr); }
+}
+
 .views {
   margin-block-end: var(--heading-gap);
 }
 
 .field {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
   color: var(--text-dim);
-  font: 12px var(--font-mono);
+  font: 11px var(--font-mono);
 }
 
 .pinSection {
   display: grid;
   gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel);
   margin-block-end: var(--heading-gap);
 }
 
@@ -65,12 +81,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px 12px;
 }
 
 .pinEditor:not([hidden]) {
   display: grid;
   gap: 12px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line-soft);
 }
 
 .pinSearch {
@@ -80,7 +98,7 @@
 .pins {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 16px;
+  gap: 8px 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -89,20 +107,25 @@
 .pin {
   display: grid;
   align-content: start;
-  gap: 5px;
-  flex: 1 1 280px;
+  gap: 4px;
+  flex: 1 1 240px;
   min-width: 0;
   max-width: 320px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--well);
 }
 
 .pinFields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
+  align-items: center;
 }
 
 .panel {
-  padding: var(--card-inset);
+  /* The control groups' 14px inset, so the plot's text starts on their left edge. */
+  padding: 16px 14px;
 }
 
 /* Points the reader took off the plot (ExcludedList), under the chart. */
@@ -143,10 +166,14 @@
   gap: 12px;
   align-items: center;
   justify-content: space-between;
+  padding-block-end: 10px;
+  margin-block-end: 10px;
+  border-block-end: 1px solid var(--line-soft);
 }
 
 .panelTop p {
   margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .comparison {
@@ -240,9 +267,10 @@
 
 .yTitle,
 .xTitle {
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--text-dim);
+  font: 600 11px / 1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .yTitle {
@@ -412,7 +440,7 @@
   border-radius: var(--radius);
   padding-inline: 3px;
   min-inline-size: 15px;
-  font: 10px / 14px var(--font-mono);
+  font: 11px / 14px var(--font-mono);
   text-align: center;
   pointer-events: auto;
 }
@@ -422,7 +450,7 @@
   inset-inline-start: 50%;
   translate: -50% -50%;
   padding-inline: 0;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .marker:is([data-pinned='true'], [data-selected='true'], [aria-expanded='true'], :hover, :focus-visible) .groupCount {
@@ -559,7 +587,9 @@
   position: sticky;
   z-index: 1;
   inset-block-start: 0;
-  padding-block: 8px 4px;
+  padding-block: 10px 8px;
+  margin-block-end: 6px;
+  border-block-end: 1px solid var(--line-soft);
   background: var(--panel-grad);
   display: flex;
   justify-content: space-between;
@@ -713,8 +743,11 @@
   display: grid;
   place-items: center;
   min-block-size: 250px;
-  margin: 0;
-  padding: var(--card-inset);
+  margin: 8px 0 0;
+  padding: 24px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--well);
   color: var(--text-dim);
   text-align: center;
 }
@@ -726,7 +759,15 @@
 
 .tableDisclosure summary {
   padding-block: 10px;
+  color: var(--text-dim);
+  font: 600 11px / 1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
+}
+
+.tableDisclosure summary:hover {
+  color: var(--teal);
 }
 
 .tableContent {
@@ -738,18 +779,21 @@
 .tableScroll {
   max-block-size: 25rem;
   overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
 }
 
 .table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   text-align: start;
 }
 
 .table th,
 .table td {
-  padding: 4px 10px;
+  padding: 6px 10px;
   border-block-end: 1px solid var(--line-soft);
   text-align: start;
 }
@@ -758,7 +802,16 @@
   position: sticky;
   inset-block-start: 0;
   background: var(--panel-grad);
+  border-block-end: 1px solid var(--line);
+  color: var(--text-faint);
+  font: 500 11px / 1.2 var(--font-body);
+  letter-spacing: .06em;
+  text-transform: uppercase;
   z-index: 1;
+}
+
+.table tbody tr:hover {
+  background: var(--row-grad);
 }
 
 .table td {
@@ -769,6 +822,22 @@
   .groups,
   .groups[data-view='enemies'] {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .group {
+    padding: 0 0 10px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+  }
+
+  .pinSection {
+    padding: 10px 12px;
+  }
+
+  .panel {
+    padding: 12px;
   }
 
   .groupFields,

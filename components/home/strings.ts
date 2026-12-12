@@ -7,6 +7,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
 
   'events.title': 'Events',
   'events.none': 'No events to show right now.',
+  'events.schedule': 'Schedule',
   'events.shopOnly': 'Stages closed · Shop closes in',
   'events.timezones': 'Show Timezones',
   'events.timezonesFor': 'Show Timezones for {event}',
@@ -16,6 +17,10 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'events.name.upcoming': '{event}, upcoming',
   'events.name.closed': '{event}, stages closed',
   'events.name.open': '{event}, stages open',
+  'events.dot.live': 'Live',
+  'events.dot.broadcast': 'Broadcast',
+  'events.dot.upcoming': 'Upcoming',
+  'events.dot.shopOnly': 'Shop only',
   'broadcast.live': 'Live now',
   'broadcast.soon': 'Starting soon',
   'broadcast.upcoming': 'Upcoming broadcast',
@@ -26,6 +31,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
 
   'banners.title': 'Gacha Banners',
   'banners.none': 'No banners to show right now.',
+  'banners.simulator': 'Simulator',
   'banners.noArtYet': 'No art yet',
   'banners.noArt': 'No art',
   'banners.live': 'LIVE',
@@ -37,8 +43,10 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'farmable.title': 'Currently Farmable',
   'farmable.noneShop': 'No event-boosted materials right now. Farm stages that drop event currency to clear out the event shop.',
   'farmable.none': 'No event-boosted materials right now, play any stage you would like.',
+  'farmable.guide': 'Farming guide',
 
   'featured.title': 'Featured Operators',
+  'featured.operators': 'Operators',
   'featured.noBanner': 'No ongoing banner right now.',
   'featured.none': 'No featured operators listed for this banner.',
   'featured.returning': 'Returning limited operators',
@@ -56,6 +64,14 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'community.archive': 'Archive',
   'community.startsAt': 'Starts at {time}',
   'community.moreVideos': 'More videos',
+  'community.world': 'World',
+  'community.dot.stream': 'Show Twitch stream',
+  'community.dot.video': 'Show YouTube video',
+  'community.dot.event': 'Show community event',
+  'community.eventKind.official': 'Offline event',
+  'community.eventKind.collab': 'Offline event · Collab',
+  'community.eventKind.guest': 'Offline event · Guest',
+  'community.eventKind.fan': 'Offline event · Fan',
   'community.slide': 'Show slide {slide} of {total}',
 
   'community.relevant.event': 'Current event · {name}',
@@ -65,6 +81,7 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'skins.title': 'Skins',
   'skins.onSale': 'Skins on sale',
   'skins.none': 'No ongoing skins right now.',
+  'skins.all': 'All outfits',
   'skins.gallery': 'View in outfit gallery',
 
   'scene.previewUi': 'Preview UI',
@@ -101,4 +118,21 @@ export const HOME_TEXT = defineText('home', 'Home page', {
   'ticker.hours': '{count, plural, one {# hour} other {# hours}}',
   'ticker.minutes': '{count, plural, one {# minute} other {# minutes}}',
   'ticker.underMinute': 'under a minute',
+
+  // The first visit's setup (WelcomeSetup). Game words get a plain gloss: some readers have
+  // never played.
+  'welcome.title': 'Welcome to Arkpedia',
+  'welcome.lead': 'A companion for Arknights: what is running in the game right now, planners for your pulls and operators, and your own roster. Choose your server first, then where to start.',
+  'welcome.serverHint': 'Event dates, banners and the daily reset follow this server. Playing in English? That is Global.',
+  'welcome.live.title': 'What is on now',
+  'welcome.live.body': 'The events and banners (where pulls bring in new operators) running on your server, and when each ends. Today’s are just below; Schedule has the whole calendar.',
+  'welcome.live.go': 'Open Schedule',
+  'welcome.plan.title': 'Plan your pulls',
+  'welcome.plan.body': 'Count your Orundum, Originite Prime and permits as pulls, the draws that bring in new operators, and see how many you will have when the next banner opens.',
+  'welcome.plan.go': 'Open Pull Planner',
+  'welcome.account.title': 'Bring in your account',
+  'welcome.account.body': 'Import your roster with your Yostar sign-in to see the operators you own and start the planners from them. It stays in this browser unless you turn on saving.',
+  'welcome.account.go': 'Import an account',
+  'welcome.tour': 'Take the tour',
+  'welcome.done': 'Done',
 });

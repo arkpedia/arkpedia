@@ -16,6 +16,7 @@ import type { FarmingIncoming, FarmingMethod } from '@/lib/planner/farmingMethod
 import { slot, withSlots } from '@/components/pulls/withSlots';
 import type { PlannerKey } from '@/lib/planner/phrase';
 import { usePlannerText } from './usePlannerText';
+import { DoneStamp, useStampArrival } from '@/components/ui/DoneStamp';
 import ItemName from '@/components/content/ItemName';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 
@@ -356,7 +357,7 @@ function NeedCard({
           </em>
         )}
         {recipe && isDeclarable(row.name) ? (
-          /* Whether to craft this one is on or off, so it is a checkbox (ui-primitives
+          /* Whether to craft this one is on or off, so it is a checkbox (DESIGN.md
              rule 3): it was a button drawing its own tick box, in a --line border
              beside the stage codes. Named for its material, since every card has one. */
           <label
@@ -516,6 +517,12 @@ export function ShortfallList({
 
   const moneyShort = (money.expShort > 0 ? 1 : 0) + (lmdShort > 0 ? 1 : 0);
   const moneyWords = moneyShort === 2 ? 'LMD and EXP' : money.expShort > 0 ? 'EXP' : lmdShort > 0 ? 'LMD' : null;
+  /* Covered: the plan asks for something and the depot (with what the Workshop can make of
+     it) has all of it. Its stamp lands when an edit of the depot finishes the plan; the
+     subject is what the plan asks for, so removing the last short goal changes the subject
+     and only shows it. */
+  const covered = !loading && goalCount > 0 && missingRows.length === 0 && moneyShort === 0;
+  const stamp = useStampArrival(covered, `${goalCount}|${rows.length}|${exp}|${lmd}`);
   /* The sentence under the cards, derived from them (lib/planner/shortfallHint.ts). */
   const footHint = shortfallHint(shortRows, depot, moneyWords, { isDeclarable, formulaFor, sourceFor });
 
@@ -571,7 +578,7 @@ export function ShortfallList({
             {t(loading ? 'need.working' : 'need.noGoals')}
           </p>
         ) : shown.length === 0 && moneyShort === 0 ? (
-          <p className="hint plan-hint">{t('need.nothingShort')}</p>
+          <p className="hint plan-hint planner-covered"><DoneStamp ref={stamp}>{t('need.stamp')}</DoneStamp>{t('need.nothingShort')}</p>
         ) : (
           <div className="need-cards">
             {lmd > 0 && (showAll || lmdShort > 0) && (

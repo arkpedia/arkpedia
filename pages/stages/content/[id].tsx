@@ -227,12 +227,13 @@ export default function StageContentPage({ id, label, name, kind, release, group
           {groupTitle(group) && (
             <h3 className="stage-drop-group-title">
               {groupTitle(group)}
+              <span className="stage-group-count">{group.cards.length}</span>
               {groupHint(group) && <span className="hint">{t('drops.hint', { hint: groupHint(group) ?? '' })}</span>}
             </h3>
           )}
           <div className="stage-card-grid">
             {group.cards.map((card) => (
-          <Link prefetch={false} key={card.slug} href={`/stages/browse?s=${encodeURIComponent(card.slug)}`} className="stage-card">
+          <Link prefetch={false} key={card.slug} href={`/stages/browse?s=${encodeURIComponent(card.slug)}`} className="stage-card lift">
             <span className="stage-card-art">
               {card.art ? (
                 <Image
@@ -270,7 +271,7 @@ export default function StageContentPage({ id, label, name, kind, release, group
             <span className="stage-card-foot">
               <span className="stage-card-name" lang={stageNames.stage(card.slug) ? stageNames.lang : undefined}>{stageNames.stage(card.slug) ?? card.name}</span>
               {forms(card).length > 0 && (
-                <span className="stage-card-forms">{t('content.available', { forms: forms(card).join(' \u00b7 ') })}</span>
+                <span className="stage-card-forms">{forms(card).join(' · ')}</span>
               )}
             </span>
               </Link>
@@ -294,8 +295,9 @@ export default function StageContentPage({ id, label, name, kind, release, group
           bar reads the same here as it does on the scene, and its link is the way back. */}
       <PageHeader
         slim
-        eyebrow={<>{release ? t('content.eyebrowYear', { mode: words.mode(kind), year: release.slice(0, 4) }) : t('content.eyebrow', { mode: words.mode(kind) })}</>}
         title={<span lang={shown.lang}><StageTitle code={label} name={shown.name} fallback={shown.name} lead="name" /></span>}
+        /* Which mode this is, and the year it opened: the page says it nowhere else. */
+        sub={release ? t('content.modeYear', { mode: words.mode(kind), year: release.slice(0, 4) }) : words.mode(kind)}
       />
       <TerminalNav current={scene.key} />
 

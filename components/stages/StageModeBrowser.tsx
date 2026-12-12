@@ -180,7 +180,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
         {visible.map((card) => {
           const live = card.start && card.end && clock >= card.start && clock <= card.end;
           return (
-            <ContentCardLink key={card.id} id={card.id} mapless={card.mapless} className="stage-mode-card rise-in">
+            <ContentCardLink key={card.id} id={card.id} mapless={card.mapless} className="stage-mode-card lift rise-in">
               <span className="stage-mode-art">
                 {card.art ? (
                   <Image
@@ -207,9 +207,9 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                 </span>
                 <span className="stage-mode-sub">
                   {words.mode(card.kind)}
-                  {' -- '}
+                  {' · '}
                   {t('count.stage', { count: card.count })}
-                  {year(card.release) && ` -- ${year(card.release)}`}
+                  {year(card.release) && ` · ${year(card.release)}`}
                 </span>
               </span>
             </ContentCardLink>
@@ -242,7 +242,7 @@ export default function StageModeBrowser({ cards, counts, now }: Props) {
                   </span>
                   <span className="stage-row-name" lang={stageNames.stage(s.slug) ? stageNames.lang : undefined}>{stageNames.stage(s.slug) ?? s.name}</span>
                   <span className="stage-row-zone">
-                    {s.contentLabel ? `${s.contentLabel} -- ` : ''}
+                    {s.contentLabel ? `${s.contentLabel} · ` : ''}
                     {s.contentName
                       ? <span lang={contentName(s.contentId, s.contentName).lang}>{contentName(s.contentId, s.contentName).name}</span>
                       : s.zoneName || ''}

@@ -3,7 +3,7 @@ import { playAllSongs, stubYouTube } from './youtube-stub';
 import { bannerWithDetails, readOnly } from './census-routes';
 
 /*
- * Every × that closes or removes something is components/ui/XButton (ui-primitives rule
+ * Every × that closes or removes something is components/ui/XButton (DESIGN.md rule
  * 21): no border and no box at rest, just the glyph, in a square hit area -- the
  * maintainer, 2026-09-27, on /pulls' goal rows: "remove the border around the x and make
  * it square, this should be default for 'X' buttons, so it just looks like an x but its

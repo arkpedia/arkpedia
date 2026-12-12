@@ -17,7 +17,7 @@ export default function StageAnswer({ stages, onGuess, mode, onModeChange, onTyp
     onGuess(stage.slug); setInput(''); setNotice(false);
     inputRef.current?.focus({ preventScroll: true });
   }
-  return <form className={`${common.answerForm} ${styles.answerForm}`} onSubmit={(event) => {
+  return <form className={`${common.answerForm} ${styles.answerForm}`} data-guess-field onSubmit={(event) => {
     event.preventDefault();
     const stage = resolveStageAnswer(input, stages);
     if (stage) choose(stage);

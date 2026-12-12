@@ -14,12 +14,10 @@ export const GAMES_TEXT = defineText('games', 'Games', {
   // The hub and the switcher (lib/minigames/catalogue.ts GAMES, by id).
   'hub.title': 'Games',
   'hub.description': 'Play Arkpedia’s guessing games.',
-  'hub.eyebrow': 'Rhodes Island // Games',
   'hub.sub': 'Choose a game to get started.',
   'hub.choose': 'Choose a game',
   'hub.play': 'Play',
-  // Every game's eyebrow: {games} is the link back to the hub.
-  'eyebrow': 'Rhodes Island // {games}',
+  // Every game's trail: the link back to the hub.
   'eyebrow.games': 'Games',
   'links.label': 'Games',
   'game.operator.name': 'Operator Guesser',

@@ -13,7 +13,7 @@
      halved so the two gaps round it add up to the strip's one: 36 + 1 + 0 + 1 + 36, the
      height it had.
    The five fit one row in either face above 560px, and the labels stay packed from the
-   start at content width, so nothing here stretches a tab (ui-primitives rule 13).
+   start at content width, so nothing here stretches a tab (DESIGN.md rule 13).
    tests/browser/row-alignment.spec.ts loads every game with the webfont files refused and fails
    a tab on another row, or a header of another height, than with the webfonts. */
 @media (max-width: 720px) {

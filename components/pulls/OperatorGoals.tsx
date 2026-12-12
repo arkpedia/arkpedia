@@ -8,6 +8,7 @@ import { ContentImg } from '@/components/content/ContentImage';
 import { formatNumber } from '@/lib/pulls/format';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { PULLS_TEXT } from './strings';
+import { useReadout } from '@/lib/ui/useReadout';
 
 export function OperatorGoals({ rules, goal, onChange, children, inactive = false }: { children: ReactNode; inactive?: boolean; rules?: BannerOdds; goal: BannerGoal; onChange: (goal: BannerGoal) => void }) {
   const text = useSiteText(PULLS_TEXT);
@@ -30,6 +31,8 @@ export function OperatorGoals({ rules, goal, onChange, children, inactive = fals
     }, 300);
     return () => { clearTimeout(timer); worker?.terminate(); };
   }, [key, request, retry]);
+  // The headline re-prints when a calculation the reader asked for lands (useReadout).
+  const oddsRef = useReadout<HTMLElement>(response?.key === key ? response.result?.all : undefined);
   if (!rules) return <>{children}<p className="hint">{text('goals.noRules')}</p></>;
   const targets = goal.targets || [];
   const roster = goal.rateUpRoster || [];
@@ -94,7 +97,7 @@ export function OperatorGoals({ rules, goal, onChange, children, inactive = fals
     {inactive ? null : targets.length > 0 ? (
       <div className="pulls-odds-result" aria-live="polite" aria-busy={!result && !error}>
         {error ? <p className="pulls-plan-warning">{text(`odds.error.${error}`)} <button type="button" className="ghost btn-sm" onClick={() => setRetry(n => n + 1)}>{text('goals.retry')}</button></p> : result ? <>
-          <div className="pulls-odds-headline"><span>{targets.length > 1 ? text('goals.allGoals') : text('goals.goalChance')}<small>{text('goals.calculated', { pulls: formatNumber(goal.pulls) })}</small></span><strong>{formatChance(result.all)}</strong></div>
+          <div className="pulls-odds-headline"><span>{targets.length > 1 ? text('goals.allGoals') : text('goals.goalChance')}<small>{text('goals.calculated', { pulls: formatNumber(goal.pulls) })}</small></span><strong ref={oddsRef}>{formatChance(result.all)}</strong></div>
           <details className="pulls-odds-details pulls-copy-details" open={detailsOpen} onToggle={event => setDetailsOpen(event.currentTarget.open)}>
           <summary>{goal.includeSpark && rules.type === 'limited' ? text('goals.chancePrioritised') : text('goals.chancePerOperator')}</summary>
           <p className="hint pulls-note">{goal.includeSpark && rules.type === 'limited' ? text('goals.noteSpark') : text('goals.note')}</p>

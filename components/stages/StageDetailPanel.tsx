@@ -2308,7 +2308,7 @@ function StageEnemyIntro({ record: { code, count, detail } }: { record: StageEne
   const t = useSiteText(STAGES_TEXT);
   return (
     <div className="stage-enemy-intro">
-      <div className="eyebrow">{code ? t('enemies.inStageCoded', { code, count }) : t('enemies.inStage', { count })}</div>
+      <p className="hint">{code ? t('enemies.inStageCoded', { code, count }) : t('enemies.inStage', { count })}</p>
       {!detail && <p className="hint">{t('enemies.noFigures')}</p>}
       {detail?.stats && detail.statsOverridden && (
         <div className="stage-enemy-detail-stats">

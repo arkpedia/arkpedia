@@ -9,10 +9,10 @@ import { defineText } from '@/lib/i18n/siteText';
 export const SELECTORS_TEXT = defineText('selectors', 'Selector Tickets', {
   'page.title': 'Selector Tickets',
   'page.description': 'Which operators each Arknights selector ticket can pick, and how to choose.',
-  'page.eyebrow': 'Rhodes Island // Guides',
   'page.sub': 'Compare the current 6★ selectors for your roster.',
   // {doctor} is a slot: the account's name in bold.
   'account.using': 'Using {doctor} · {server}',
+  'account.usingName': 'Using {doctor}',
   'account.unnamed': 'your imported account',
   'account.import': 'Import your account for personalized recommendations.',
   'account.manage': 'Manage account',
@@ -29,6 +29,10 @@ export const SELECTORS_TEXT = defineText('selectors', 'Selector Tickets', {
   'card.eventFree': '{event} · Free reward',
   'card.loginGift': 'To Look Back on Terra · 3-day login gift',
   'card.view': 'View operators',
+  'card.paid': 'Paid pack',
+  'card.free': 'Free',
+  'card.opCount': '{count, plural, one {# operator} other {# operators}}',
+  'card.viewPool': 'View pool',
   // How the score works.
   'rules.title': 'How the score works',
   'rules.ratings': 'Kukkikaze and community ratings each contribute −1.25 at 5.8, increasing by +0.25 per 0.1 rating up to a maximum of +2: 6.3 gives 0, 6.7 gives +1, and both 7.1 and 7.2 give +2. Community averages round to one decimal, as on Power Scale. If only one rating is available, its points double.',
@@ -38,6 +42,11 @@ export const SELECTORS_TEXT = defineText('selectors', 'Selector Tickets', {
   'rules.superMeta': 'Super-meta includes Kukkikaze 7.0+ operators',
   'rules.superMetaNamed': 'Super-meta includes Kukkikaze 7.0+ operators plus {names}',
   'rules.pools': 'Three-operator ticket scores add all three operator totals, including owned operators. Operators and ticket pools are sorted by score, highest first; equal scores are alphabetical. Red: below 0. Yellow: 0 to under 5. Green: 5 or higher. Owned operators keep their score and show an Owned label. Hover or focus a portrait for its score breakdown; click it for the operator preview.',
+  'rules.poolsBanded': 'Three-operator ticket scores add all three operator totals, including owned operators. Operators and ticket pools are sorted by score, highest first; equal scores are alphabetical. Owned operators keep their score and show an Owned label. Hover or focus a portrait for its score breakdown; click it for the operator preview.',
+  'rules.tag': 'Scoring reference',
+  'rules.band.high': 'Green: 5.0+',
+  'rules.band.mid': 'Yellow: 0 to < 5.0',
+  'rules.band.neg': 'Red: below 0',
   // Personalize recommendations.
   'yes': 'Yes',
   'no': 'No',

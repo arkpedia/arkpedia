@@ -14,6 +14,7 @@ import StrongholdCompanion, { type CompanionProps } from '@/components/gamemodes
 import { isCompanionPopout } from '@/lib/gamemodes/companionRoute';
 import { STRONGHOLD_TEXT } from '@/components/gamemodes/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
+import { COMMON_TEXT } from '@/components/ui/strings';
 
 type Props = CompanionProps & { data: StrongholdData };
 
@@ -34,6 +35,7 @@ type Props = CompanionProps & { data: StrongholdData };
  */
 export default function CompanionPage({ data, picker }: Props) {
   const text = useSiteText(STRONGHOLD_TEXT);
+  const common = useSiteText(COMMON_TEXT);
   /* ?popout=1 strips the site's shell. The class does the hiding, on <body> because
      the nav, the scanbar and the player are drawn by _app, above anything this page
      renders -- and the heading is this page's own, hidden by the same class.
@@ -98,11 +100,12 @@ export default function CompanionPage({ data, picker }: Props) {
       {/* The site's header markup (a bare <header>, so the shared rules draw it), kept
           as markup of its own rather than PageHeader because this page is full-bleed:
           the head widens with the tool (max-width: none, gamemodes.css) and stands down
-          on a phone. The eyebrow's crumb is the way back to the reference page. */}
+          on a phone. The trail (PageHeader's markup, so the shared .page-trail rules draw
+          it) is the way back to the reference page. */}
       <header className="gm-co-head">
-        <div className="eyebrow">
-          <Link prefetch={false} href="/game-modes/stronghold-protocol">{text('page.mode')}</Link>{` ${text('page.crumb')}`}
-        </div>
+        <nav className="page-trail" aria-label={common('trail.label')}><ol>
+          <li><Link prefetch={false} href="/game-modes/stronghold-protocol">{text('page.mode')}</Link></li>
+        </ol></nav>
         <h1>{text('page.title')}</h1>
         <p className="sub">{text('page.sub')}</p>
       </header>

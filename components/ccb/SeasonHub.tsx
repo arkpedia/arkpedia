@@ -1,3 +1,4 @@
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
 import { useContext } from 'react';
 import { ContentImg } from '@/components/content/ContentImage';
 import { CcbArea, CcbGlyph, CcbSeasonBanner } from './art';
@@ -23,27 +24,27 @@ export default function SeasonHub({ seasons, season, map, onSeason, onMap }: { s
   const mainArt = stageArt(main);
   const mainName = ccbMapName(main, lang);
   return <section id="ccb-battlefields" tabIndex={-1} className={styles.hub} aria-label={t('battlefields')}>
-    <div className={styles.hubSeasons} role="group" aria-label={t('seasons')}>
+    <div className={styles.hubSeasons} onKeyDown={moveButtonFocus} role="group" aria-label={t('seasons')}>
       {seasons.map(row => <button type="button" key={row.id} className={`btn-bare ${styles.seasonTile}`} aria-pressed={row.id === season.id} onClick={() => onSeason(row.id)}>
         {row.number <= PUBLISHED_SEASON_ART ? <ContentImg src={`/content-art/${row.id}.webp`} alt="" width={160} height={90} /> : <CcbSeasonBanner id={row.id} />}
-        <span><span className={styles.kicker}>{t('seasonLabel', { number: row.number })}</span><strong>{ccbSeasonShortName(row, lang)}</strong></span>
+        <span><strong>{ccbSeasonShortName(row, lang)}</strong><span className={styles.tileMeta}>{t('seasonLabel', { number: row.number })}</span></span>
       </button>)}
     </div>
     <button type="button" className={`btn-bare ${styles.hubMain}`} aria-pressed={main.id === map.id} onClick={() => onMap(main.id)}>
       {mainArt ? <CcbArea id={mainArt.pic} className={styles.hubArt} /> : main.details?.preview && <ContentImg src={main.details.preview} alt="" className={styles.hubArt} />}
       <span className={styles.hubMainBand}>
-        <span className={styles.hubPlace}><span className={styles.kicker}>{t('permanent')} · {ccbAreaName(main, lang)}</span><strong>{mainName}</strong>{lang !== 'zh-CN' && mainName !== main.originalName && <span lang="zh-CN" className={styles.mapOriginal}>{main.originalName}</span>}</span>
+        <span className={styles.hubPlace}><strong>{mainName}</strong>{lang !== 'zh-CN' && mainName !== main.originalName && <span lang="zh-CN" className={styles.mapOriginal}>{main.originalName}</span>}<span className={styles.tileMeta}>{t('permanent')} · {ccbAreaName(main, lang)}</span></span>
         {mainArt && <span className={styles.hex}><CcbGlyph kind="stagelogo" id={mainArt.logo} className={styles.hexLogo} /></span>}
       </span>
       <span className={styles.hubRisk}><span className={styles.kicker}>{t('maxRisk')}</span><b>{maxRisk(main)}</b></span>
     </button>
-    <div className={styles.hubRotating} role="group" aria-label={t('rotating')}>
+    <div className={styles.hubRotating} onKeyDown={moveButtonFocus} role="group" aria-label={t('rotating')}>
       <span className={styles.kicker}>{t('rotating')}</span>
       {season.maps.filter(row => !row.main).map(row => {
         const a = stageArt(row);
         return <button type="button" key={row.id} className={`btn-bare ${styles.siteTile}`} aria-pressed={row.id === map.id} onClick={() => onMap(row.id)}>
           {a && <CcbGlyph kind="stagelogo" id={a.logo} className={styles.siteLogo} />}
-          <span className={styles.sitePlace}><span className={styles.siteArea}>{ccbAreaName(row, lang)}</span><strong>{ccbMapName(row, lang)}</strong></span>
+          <span className={styles.sitePlace}><strong>{ccbMapName(row, lang)}</strong><span className={styles.tileMeta}>{ccbAreaName(row, lang)}</span></span>
           <span className={styles.siteRisk}>▲{maxRisk(row)}</span>
         </button>;
       })}

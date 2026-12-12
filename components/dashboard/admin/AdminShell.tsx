@@ -271,7 +271,7 @@ export default function AdminShell({ title, current, pathname, onSelect, onNavig
     <ConfirmProvider>
     <ViewLinksContext.Provider value={links}>
       <div className={styles.shell}>
-        <PageHeader eyebrow="Arkpedia // Editorial workspace" title={title} slim compact />
+        <PageHeader title={title} slim compact />
         {banner && <div className={styles.banner}>{banner}</div>}
         <div className={styles.frame} ref={frame} id="admin-workspace">
           <aside className={styles.sidebar}>

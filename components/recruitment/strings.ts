@@ -14,7 +14,6 @@ export const RECRUITMENT_TEXT = defineText('recruitment', 'Recruitment calculato
   'head.title': 'Recruitment — Arkpedia',
   'head.popoutTitle': 'Recruitment pop-out — Arkpedia',
   'head.description': 'Compare Arknights recruitment tag combinations, look up guaranteed recruits, and pop out a compact calculator beside your game.',
-  'eyebrow': 'Rhodes Island // Recruitment Office',
   'title': 'Recruitment',
   'sub': 'Find the best combination in your five tags.',
   // The compact header of the pop-out and the always-on-top window.

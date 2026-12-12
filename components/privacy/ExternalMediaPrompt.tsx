@@ -28,9 +28,11 @@ export default function ExternalMediaPrompt() {
   };
   const content=<>
     <p>{request?.provider ? text('media.bodyProvider', { provider: request.provider }) : text('media.body')}</p>
-    <AutoplayMusicChoice kind="event" checked={events} onChange={setEvents} />
+    <div className="statistics-prompt-meta">
+      <AutoplayMusicChoice kind="event" checked={events} onChange={setEvents} />
+      <Link href="/cookies" className="statistics-prompt-link" onClick={()=>{request?.cancel?.();setRequest(null);}}>{text('prompt.choices')}</Link>
+    </div>
     <div className="statistics-prompt-actions"><button type="button" className="ghost btn-sm" onClick={()=>choose(true)}>{request ? text('media.allowExternal') : text('media.allowMusic')}</button><button type="button" className="ghost btn-sm" onClick={()=>choose(false)}>{text('prompt.noThanks')}</button></div>
-    <Link href="/cookies" onClick={()=>{request?.cancel?.();setRequest(null);}}>{text('prompt.choices')}</Link>
     {error&&<p role="alert">{text('media.saveFailed')}</p>}
   </>;
   if(request)return <ImportDialog title={text('media.dialogTitle')} onClose={()=>choose(false)}><div className="reading-copy">{content}</div></ImportDialog>;

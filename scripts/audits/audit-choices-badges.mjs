@@ -65,13 +65,13 @@ export const STRETCH_ALLOWED = new Map([
 
 /** Classes kept in arkpedia-theme.css although no page renders them today. */
 export const PRIMITIVE_KEEP = new Map([
-  ['btn-lg', 'the documented size modifier for a large action (ui-primitives.md, Buttons)'],
+  ['btn-lg', 'the documented size modifier for a large action (DESIGN.md, Buttons)'],
   ['tgl', 'the toolbar mode switch of rule 3; TGL_SCOPE in audit-styles.mjs admits it file by file'],
   ['is-on', '.tgl\'s on state (rule 1: "On" has one look), with aria-pressed'],
   ['is-quiet', '.tgl\'s enabled-but-not-engaged state'],
   ['is-selected', '.pick-card\'s picked alias, documented beside aria-pressed/selected/checked'],
-  ['no-scroll-wrap', 'the documented wrap for a small fixed set (ui-primitives.md, ScrollRow)'],
-  ...[1, 2, 3, 4, 5, 6].map((n) => [`tier-fill-${n}`, 'the documented rarity surface (rule 6, ui-primitives.md Rarity)']),
+  ['no-scroll-wrap', 'the documented wrap for a small fixed set (DESIGN.md, ScrollRow)'],
+  ...[1, 2, 3, 4, 5, 6].map((n) => [`tier-fill-${n}`, 'the documented rarity surface (rule 6, DESIGN.md Rarity)']),
 ]);
 
 /** Selectors whose subject matches the live-badge pattern but are not a badge. */
@@ -308,7 +308,7 @@ export function collectChoicesAndBadges(root) {
 }
 
 export const CHOICE_BADGE_LABELS = {
-  stretchedChoices: 'a tab or pick-one row stretched across its line (flex-grow on an item, justify-content or fr columns on the row) -- tabs and SegmentedControl chips are content width with the first one on the section edge (ui-primitives.md, "Tabs and pick-one rows start on the section edge"); a genuine exception goes in STRETCH_ALLOWED in scripts/audits/audit-choices-badges.mjs with its reason',
+  stretchedChoices: 'a tab or pick-one row stretched across its line (flex-grow on an item, justify-content or fr columns on the row) -- tabs and SegmentedControl chips are content width with the first one on the section edge (DESIGN.md, "Tabs and pick-one rows start on the section edge"); a genuine exception goes in STRETCH_ALLOWED in scripts/audits/audit-choices-badges.mjs with its reason',
   deadPrimitives: 'a class defined in styles/core/arkpedia-theme.css that no page, component or lib file uses -- delete the rule, or list documented API in PRIMITIVE_KEEP with its reason',
-  liveBadge: 'a LIVE / LIVE NOW / RUNNING NOW badge painted outside .badge-live -- render <span className="badge-live"> and keep only its position in the page stylesheet (ui-primitives.md, "One live badge")',
+  liveBadge: 'a LIVE / LIVE NOW / RUNNING NOW badge painted outside .badge-live -- render <span className="badge-live"> and keep only its position in the page stylesheet (DESIGN.md, "One live badge")',
 };

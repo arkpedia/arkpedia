@@ -1,3 +1,4 @@
+import { carouselKeys } from './carouselKeys';
 import { bannerDisplayName } from '@/lib/gacha/bannerDisplayName';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
@@ -19,6 +20,7 @@ interface Props {
    *  LIVE and "Starts in" badges render from it on the server and in the first client paint,
    *  which must agree, and from the reader's clock once mounted (lib/time/readerClock.ts). */
   now: number;
+  showHeaderLink?: boolean;
 }
 
 type BannerState = { kind: 'live' } | { kind: 'upcoming'; startsIn: string; startsInShort: string } | null;
@@ -50,7 +52,7 @@ function thumbLabel(name: string, state: BannerState, t: SiteText<typeof HOME_TE
   return state.kind === 'live' ? t('banners.name.live', { banner: name }) : t('banners.name.starts', { banner: name, time: state.startsIn });
 }
 
-export default function GachaBannersPanel({ banners, activeIndex, onSelect, now }: Props) {
+export default function GachaBannersPanel({ banners, activeIndex, onSelect, now, showHeaderLink = true }: Props) {
   // The request's clock first, so the markup and the first client paint agree; the reader's
   // after mount, re-read each minute and on focus (a tab left open sees a banner open or end),
   // as /gacha reads it for its LIVE NOW.
@@ -67,7 +69,10 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
   if (banners.length === 0) {
     return (
       <section className="front-panel front-home-panel front-gacha-panel">
-        <h2 className="section-title">{t('banners.title')}</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">{t('banners.title')}</h2>
+          {showHeaderLink && <Link prefetch={false} href="/gacha-simulator" className="front-panel-link">{t('banners.simulator')}</Link>}
+        </div>
         <p className="hint">{t('banners.none')}</p>
       </section>
     );
@@ -77,25 +82,28 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
 
   return (
     <section className="front-panel front-home-panel front-gacha-panel">
-      <h2 className="section-title">{t('banners.title')}</h2>
+      <div className="front-panel-head">
+        <h2 className="section-title">{t('banners.title')}</h2>
+        {showHeaderLink && <Link prefetch={false} href="/gacha-simulator" className="front-panel-link">{t('banners.simulator')}</Link>}
+      </div>
       <div className="front-gacha-main">
         <Link prefetch={false} href={`/gacha-simulator?banner=${encodeURIComponent(active.name)}`} className="front-gacha-poster-wrap">
           {/* The home page's hero on a phone (its LCP at 390): the first banner is fetched
               at once and first, and a banner picked later comes in on screen. Without art
               yet (null until the image repository publishes it), /gacha's placeholder. */}
           {shownArt(active)
-            ? <Image src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} />
+            ? <Image key={active.name} src={shownArt(active)!} alt={shownName(active)} fill sizes="600px" style={{ objectFit: 'contain' }} priority={activeIndex === 0} />
             : <span className="art-placeholder front-gacha-art-placeholder">{t('banners.noArtYet')}</span>}
           <StateBadge state={bannerState(active, clock, countdown)} />
         </Link>
-        <div className="front-gacha-info">
+        <div key={active.name} className="front-gacha-info">
           <span className="front-gacha-name" lang={official.banner(active.name)?.name ? official.lang : undefined}>{shownName(active)}</span>
           <CountdownTimer start={active.start} target={active.end} />
         </div>
       </div>
 
       {banners.length > 1 && (
-        <div className="front-gacha-thumbs">
+        <div className="front-gacha-thumbs" onKeyDown={event => carouselKeys(event, onSelect)}>
           {banners.map((b, i) => {
             const state = bannerState(b, clock, countdown);
             return (
@@ -106,6 +114,7 @@ export default function GachaBannersPanel({ banners, activeIndex, onSelect, now 
                 onClick={() => onSelect(i)}
                 title={thumbLabel(shownName(b), state, t)}
                 aria-label={thumbLabel(shownName(b), state, t)}
+                aria-current={i === activeIndex ? 'true' : undefined}
               >
                 {shownArt(b) ? (
                   /* Request enough source width for the landscape preview's cover

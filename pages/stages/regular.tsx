@@ -82,7 +82,6 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
       <PageMeta title={t('regular.title')} description={t('regular.description')} path="/stages/regular" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="regular-tasks.svg" className="head-mark" />{t('regular.eyebrow')}</>}
         title={t('regular.heading')}
         sub={<>{t('regular.sub')}</>}
       />
@@ -100,13 +99,13 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
             >
               <span className="regular-now-crest">
                 {liveZone?.art
-                  ? <Image src={liveZone.art} alt="" width={132} height={132} className="regular-crest" />
+                  ? <Image src={liveZone.art} alt="" width={132} height={132} className="regular-crest stage-crest-ink" />
                   : <span className="terminal-row-art-none" />}
               </span>
               <span className="regular-now-text">
-                <span className="regular-now-kind">{t(running ? 'regular.rotatingNow' : 'regular.lastRotation')}</span>
                 <span className="regular-now-name" lang={liveZone ? contentName(liveZone.id, liveZone.name).lang : undefined}>{liveZone ? contentName(liveZone.id, liveZone.name).name : live.slug}</span>
                 <span className="regular-now-meta">
+                  {running && <span className="regular-now-dot" aria-hidden="true" />}
                   {running
                     ? t('regular.until', { date: day(live.end, server, locale), weeks: t('count.week', { count: weeksLeft(live.end, clock) }) })
                     : t('regular.ranUntil', { date: day(live.end, server, locale) })}
@@ -125,11 +124,10 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
           {season && (
             <div className={`regular-now season${seasonRunning ? ' live' : ''}`}>
               <span className="regular-now-text">
-                <span className="regular-now-kind">
-                  {t(seasonRunning ? 'regular.seasonNow' : 'regular.lastSeason', { number: season.number })}
-                </span>
                 <span className="regular-now-name">{season.name}</span>
                 <span className="regular-now-meta">
+                  {seasonRunning && <span className="regular-now-dot" aria-hidden="true" />}
+                  {t('regular.seasonNumber', { number: season.number })}
                   {seasonRunning
                     ? t('regular.until', { date: day(season.end, server, locale), weeks: t('count.week', { count: weeksLeft(season.end, clock) }) })
                     : t('regular.ranUntil', { date: day(season.end, server, locale) })}
@@ -147,12 +145,9 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
                           : <span className="terminal-row-art-none" />}
                       </span>
                       <span className="regular-tower-text">
-                        <span className={`regular-tower-tag${rerun ? ' rerun' : ''}`}>
-                          {t(rerun ? 'regular.rerun' : 'regular.new')}
-                        </span>
                         <span className="regular-tower-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
                         <span className="regular-tower-meta">
-                          {t('count.stage', { count: card.count })}
+                          {t('regular.towerMeta', { tag: t(rerun ? 'regular.rerun' : 'regular.new'), stages: t('count.stage', { count: card.count }) })}
                         </span>
                       </span>
                     </Link>
@@ -173,7 +168,7 @@ export default function RegularTasksPage({ rotations: globalRotations, zones, se
 const ART_CLASS: Record<string, string | undefined> = {
   poster: undefined,
   map: 'score-node-map',
-  crest: 'score-node-crest',
+  crest: 'score-node-crest stage-crest-ink',
 };
 
 /** The back catalogue, at the size the other scenes use for a rail. Crests get a

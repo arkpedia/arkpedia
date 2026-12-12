@@ -22,7 +22,7 @@
  *   height  two controls on the same line differ in height by more than `height` px
  *           (the 2026-09-26 census: a 38px search beside a 44px Clear, 32px chips
  *           beside a 44px Start button, a 36px round step beside 40px selects). One
- *           control height, --control-h, is ui-primitives rule 4.
+ *           control height, --control-h, is DESIGN.md rule 4.
  *
  * A wrapper round a single-line group of controls (a SegmentedControl's chips) stands
  * for the group, measured by its first control, so a chip group beside a button is

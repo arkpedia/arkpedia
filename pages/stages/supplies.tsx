@@ -7,7 +7,6 @@ import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
-import ModeMark from '@/components/stages/ModeMark';
 import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -58,7 +57,6 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
       <PageMeta title={t('supplies.title')} description={t('supplies.description')} path="/stages/supplies" />
       <PageHeader
         slim
-        eyebrow={<><ModeMark name="supplies.svg" className="head-mark" />{t('supplies.eyebrow')}</>}
         title={t('supplies.heading')}
         sub={<>{t('supplies.sub', {
           day: words.weekdayInline(today),
@@ -108,7 +106,6 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
                   {!open && <span className="supply-card-shut">{t('supplies.locked')}</span>}
                 </span>
                 <span className="supply-card-body">
-                  <span className="supply-card-code">{card.label}</span>
                   <span className="supply-card-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
                   <span className="supply-card-days">
                     {always ? t('supplies.alwaysOpen') : t('supplies.openOn', { days: card.days.map((d) => words.weekdayShort(d)).join(t('supplies.daysJoin')) })}
@@ -118,6 +115,7 @@ export default function SuppliesPage({ cards: globalCards, buildDay, now = 0 }: 
                     {Array.from({ length: card.stages }, (_, i) => <span key={i} className="supply-pip" />)}
                   </span>
                   <span className="supply-card-meta">
+                    {card.label ? t('meta.code', { code: card.label }) : ''}
                     {t('count.stage', { count: card.stages })}
                     {card.sanity ? t('supplies.sanity', { min: card.sanity[0], max: card.sanity[1] }) : ''}
                   </span>

@@ -12,15 +12,16 @@
   grid-template-columns: minmax(180px, 1fr) minmax(150px, 220px) minmax(150px, 200px);
   align-items: center;
   gap: 10px 8px;
+  width: 100%;
 }
 .skins-filter-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.skins-wishlist-total { grid-column: 1 / -1; margin: 0; color: var(--text-dim); font: 11px var(--font-mono); }
+.skins-wishlist-total { grid-column: 1 / -1; margin: 0; color: var(--text-dim); font: 12px var(--font-body); font-variant-numeric: tabular-nums; }
 
 /* --- results ------------------------------------------------------------------------ */
 .skins-results:focus { outline: none; }
-.skins-result-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.skins-result-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: var(--heading-gap); font-variant-numeric: tabular-nums; }
 .skins-acquisition-note { margin: 0 0 12px; color: var(--text-dim); font-size: 13px; }
-.skin-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.skin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px; }
 .skin-card {
   display: flex;
   flex-direction: column;
@@ -28,42 +29,48 @@
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: var(--radius-frame);
-  background: var(--panel);
+  background: transparent;
   color: var(--text);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s;
 }
-.skin-card:hover, .skin-card:focus-visible { border-color: var(--teal); }
-.skin-card:hover .skin-card-name { color: var(--teal); }
+@media (hover: hover) {
+  .skin-card:hover { border-color: var(--teal); }
+  .skin-card:hover .skin-card-name { color: var(--teal); }
+}
+.skin-card:focus-visible { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 3px; }
+.skin-card:focus-visible .skin-card-name { color: var(--teal); }
 .skin-image-wrap {
   position: relative;
   z-index: 1;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1;
   overflow: hidden;
-  background: var(--panel-2);
+  background: color-mix(in srgb, var(--panel-2) 56%, transparent);
 }
 .skin-image-wrap img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
-.skin-image-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-faint); font: 11px var(--font-mono); }
-/* --card-inset (shared.css), the one inset of a picture card's text (10px, 8px on a
-   phone, before). */
-.skin-card-info { display: flex; flex-direction: column; gap: 4px; width: 100%; min-width: 0; padding: var(--card-inset); border-top: 1px solid var(--line-soft); }
-.skin-card-operator { min-height: 1.3em; color: var(--text-dim); font-size: 11px; }
-.skin-card-name { font: 700 15px/1.2 var(--font-display); overflow-wrap: anywhere; }
-.skin-card-status { color: var(--text-dim); font-size: 11px; }
+.skin-image-placeholder { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-faint); font: 11px var(--font-body); }
+.skin-card-info { display: flex; flex: 1; flex-direction: column; gap: 4px; width: 100%; min-width: 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
+.skin-card-operator { min-height: 1.3em; color: var(--text-dim); font: 500 12px/1.3 var(--font-body); }
+.skin-card-name { font: 700 18px/1.2 var(--font-display); letter-spacing: 0.01em; color: var(--text-bright); overflow-wrap: anywhere; }
+.skin-card-status { margin-top: auto; padding-top: 3px; color: var(--text-dim); font: 400 12px/1.35 var(--font-body); text-wrap: balance; }
 .skin-card-art-meta {
-  position: absolute;
-  inset: auto 0 0;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) fit-content(42%);
+  /* The price may take most of the strip: at 42% "40 DC / 400 UC" broke before "UC" on a
+     1440 card. Balanced wrapping splits it after the slash on a phone card instead. */
+  grid-template-columns: minmax(0, 1fr) fit-content(64%);
   align-items: baseline;
   gap: 6px;
-  padding: 4px var(--card-inset) 8px;
-  font: 600 13px/1.2 var(--font-body);
+  padding: 10px 8px;
+  font: 600 11px/1.25 var(--font-body);
+  font-variant-numeric: tabular-nums;
 }
-.skin-card-available { color: var(--amber); }
-.skin-card-price { grid-column: 2; justify-self: end; text-align: right; }
+.skin-card-available { color: var(--amber); font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.skin-card-price { grid-column: 2; justify-self: end; text-align: right; color: var(--text-bright); text-wrap: balance; }
 .skin-card-art-meta > * { min-width: 0; overflow-wrap: anywhere; }
 
 /* --- the detail dialog ---------------------------------------------------------------- */
@@ -137,6 +144,8 @@
   .btn-bare.skin-nav-arrow { display: none; }
 }
 .skin-detail-wishlist { min-width: 120px; }
+/* The star is a box of its own so it can pop when the outfit is wishlisted (motion.css). */
+.skin-detail-wishlist > span:first-child { display: inline-block; }
 @media (max-width: 480px) {
   .skin-detail-wishlist { min-width: 0; }
 }
@@ -148,16 +157,43 @@
 .skin-detail-info { display: grid; gap: 18px; min-width: 0; }
 .skin-detail-info p { margin: 0; }
 .skin-detail-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-.skin-detail-identity > span { color: var(--text-dim); font-size: 13px; }
-.skin-detail-art figcaption { margin-top: 8px; color: var(--text-dim); font-size: 12px; }
-.skin-detail-expand { position: absolute; bottom: 8px; right: 8px; padding: 4px 8px; color: var(--text); background: var(--panel); font-size: 12px; }
-.skin-detail-acquisition { display: grid; gap: 8px; }
+.skin-detail-identity > a { font-weight: 600; }
+.skin-detail-identity > span { color: var(--text-dim); font: 600 11px/1.4 var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
+.skin-detail-art figcaption { margin-top: 8px; color: var(--text-dim); font: 400 12px/1.4 var(--font-body); }
+.skin-detail-expand {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  font: 500 11px/1.3 var(--font-body);
+}
+@media (hover: hover) {
+  .skin-detail-art-button:hover .skin-detail-expand { border-color: var(--teal); color: var(--teal); }
+}
+.skin-detail-art-button:focus-visible .skin-detail-expand { border-color: var(--teal); color: var(--teal); }
+.skin-detail-acquisition {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-frame);
+  background: var(--panel-2);
+}
 .skin-detail-acquisition-heading { display: flex; align-items: start; gap: 12px; }
 .skin-detail-acquisition-heading > div:first-child { flex: 1; }
 .skin-detail-acquisition-heading h3 { margin: 0 0 4px; }
-.skin-detail-price { display: grid; justify-items: end; gap: 4px; font-size: 22px; }
-.skin-detail-price small, .skin-detail-date { color: var(--text-dim); font-size: 12px; }
+.skin-detail-price { display: grid; justify-items: end; gap: 4px; font-size: 22px; font-variant-numeric: tabular-nums; }
+.skin-detail-price small { color: var(--text-dim); font: 400 11px/1.4 var(--font-body); }
+.skin-detail-date { color: var(--text-dim); font: 400 11px/1.4 var(--font-mono); }
 .skin-detail-release { font-size: 13px; }
+.skin-detail-release summary { cursor: pointer; font: 500 12px/1.4 var(--font-body); color: var(--text-dim); }
+@media (hover: hover) {
+  .skin-detail-release summary:hover { color: var(--text); }
+}
 .skin-detail-release p { margin-top: 8px; overflow-wrap: anywhere; }
 .skin-detail-community { padding-top: 16px; border-top: 1px solid var(--line); }
 .skin-detail-footer { font-size: 13px; }
@@ -239,17 +275,48 @@
 .skin-zoom-volume input { width: 100%; min-width: 0; margin: 0; }
 .skin-zoom-status { color: var(--scrim-ink-dim); font-size: 13px; }
 
-@media (max-width: 1100px) {
-  .skin-grid { grid-template-columns: repeat(4, 1fr); }
+/* A larger opening print row, followed by four outfits per row. */
+@media (min-width: 981px) {
+  .skin-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .skin-card { grid-column: span 3; }
+  .skin-card:nth-child(-n+3) { grid-column: span 4; }
+  .skin-card:nth-child(-n+3) .skin-image-wrap { aspect-ratio: 6 / 5; }
+  .skin-card:nth-child(-n+3) .skin-card-name { font-size: 22px; }
+}
+@media (min-width: 721px) and (max-width: 980px) {
+  .skin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
 }
 @media (max-width: 720px) {
-  .skins-controls { grid-template-columns: 1fr 1fr; width: 100%; }
-  .skins-search { grid-column: 1 / -1; }
-  .skin-grid { grid-template-columns: repeat(3, 1fr); }
+  .skins-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .skins-controls > .skins-search { flex: 1 1 0; min-width: 0; }
+  .skins-controls > .filter-bar { display: contents; }
+  .skins-controls .filter-bar-chips { flex-basis: 100%; }
+  .skins-controls .filter-bar-chips:empty { display: none; }
+  .skins-controls > .skins-filter-row { flex-basis: 100%; }
+  .skin-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; }
 }
 @media (max-width: 480px) {
   .skin-grid { grid-template-columns: repeat(2, 1fr); }
-  .skin-card-art-meta { gap: 4px; padding-inline: 8px; font-size: 12px; }
+  .skin-card-art-meta { gap: 4px; }
+  .skin-card-name { font-size: 15px; }
+  .skin-card:first-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 53% minmax(0, 1fr);
+    gap: 10px 14px;
+    align-content: center;
+  }
+  .skin-card:first-child .skin-image-wrap { grid-row: 1 / span 2; }
+  .skin-card:first-child .skin-card-art-meta { align-self: end; padding: 4px; }
+  .skin-card:first-child .skin-card-info { grid-column: 2; align-self: start; }
+  .skin-card:first-child .skin-card-name { font-size: 18px; }
 }
 
 /* Reserve a separate row for illustration variants, never a blank slot beside Still/Animated. */
@@ -295,8 +362,10 @@
   background: var(--well);
 }
 .skin-shelf-art img { width: 100%; height: 100%; display: block; object-fit: cover; }
+/* The homepage shelf sits flush on the page ground. */
+.front-skins-panel .skin-shelf-head { margin-bottom: var(--heading-gap); }
 .skin-shelf-model {
-  font: 400 10px/1.35 var(--font-mono);
+  font: 400 11px/1.35 var(--font-body);
   color: var(--text-dim);
   padding-top: 4px;
 }

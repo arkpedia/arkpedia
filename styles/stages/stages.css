@@ -14,8 +14,8 @@
   min-height: var(--control-h);
 }
 .stage-count {
-  font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 /* Clear is a plain .ghost at the control height (it was a one-off 26px/11px). */
@@ -36,11 +36,10 @@
   border-bottom: 1px solid var(--line-soft);
   color: var(--text);
   text-decoration: none;
-  border-left: 2px solid transparent;
 }
 .stage-row:hover {
   background: var(--panel-2);
-  border-left-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
   color: var(--text);
 }
 /* Inside the rail's scroller the site's 2px ring, offset outward, was clipped to a
@@ -68,10 +67,10 @@
 .stage-provenance { margin-top: 14px; line-height: 1.6; }
 
 .stage-variant-badge, .stage-boss-badge, .stage-kind-badge {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   padding: 2px 5px;
   border-radius: var(--radius-frame);
   border: 1px solid var(--line);
@@ -116,10 +115,10 @@
   background: var(--panel);
 }
 .stage-stat-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   color: var(--text-faint);
 }
 .stage-stat-value {
@@ -142,6 +141,11 @@
   margin-left: auto;
 }
 .stage-map-tools button { font-size: 12px; padding: 7px 12px; }
+/* Embedded (the Holographic Combat Matrix board), the head has no heading: nothing leads the
+   tools, so they start on the section's edge (tab-align) and the fullscreen control keeps the
+   right end. */
+.stage-embedded .stage-map-tools { margin-left: 0; }
+.stage-embedded .stage-section-head > .stage-fullscreen { margin-left: auto; }
 /* The fullscreen control sits with the heading now, so it must not be dragged along by
    the tools row's auto margin. */
 .stage-section-head > .stage-fullscreen { flex: none; }
@@ -252,8 +256,7 @@
   overflow: hidden;
 }
 .stage-drop-sub {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -431,12 +434,12 @@
 }
 .stage-enemy-kv-label {
   color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
-.stage-enemy-kv-value { font-family: var(--font-mono); font-size: 11px; }
+.stage-enemy-kv-value { font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Battle timeline: play/pause, a scrubber, and the clock. */
 .stage-playback {
@@ -547,19 +550,40 @@
 }
 .stage-list-col .stage-row-name { font-size: 12px; color: var(--text-dim); }
 .stage-list-col .stage-row-code { font-size: 13px; }
-.stage-list-col .stage-row-zone { font-size: 10px; color: var(--text-faint); }
+.stage-list-col .stage-row-zone { font-size: 11px; color: var(--text-faint); }
 /* One column, now that nothing sits to the right of the name. */
 .stage-list-col .stage-row { grid-template-columns: minmax(0, 1fr); }
-/* Selection is colour only -- the transparent left border is already there in
-   the resting state, so nothing moves when a row becomes the open one. */
+/* Selection is colour only -- a ring drawn inside the row, so nothing moves when a
+   row becomes the open one. */
 .stage-list-col .stage-row.selected {
-  border-left-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
   background: var(--panel-2);
 }
 .stage-row.selected .stage-row-code { color: var(--teal); }
 
 /* The grid cell the detail column sits in (pages/stages/browse useStageSwitchFloor). */
 .stage-detail-slot { min-width: 0; }
+/* Before a stage is selected the catalogue has the full frame. Keep the
+   same inputs and links mounted when the list becomes a rail. */
+.stage-shell[data-browsing] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.stage-shell[data-browsing] .stage-list-col { height: auto; min-height: 0; position: static; }
+.stage-shell[data-browsing] .stage-detail-slot { grid-row: 1; }
+.stage-shell[data-browsing] .stage-detail-col > p { margin: 0; }
+.stage-shell[data-browsing] .stage-rail .stage-rows { max-height: none; overflow-y: visible; }
+.stage-shell[data-browsing] .stage-row { padding: 14px 10px; }
+.stage-shell[data-browsing] .stage-row-code { font-size: 15px; }
+.stage-shell[data-browsing] .stage-row-name { font-size: 13px; }
+@media (min-width: 821px) {
+  .stage-shell[data-browsing] .stage-rail-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.3fr) auto;
+    gap: 12px;
+    padding: 16px;
+  }
+  .stage-shell[data-browsing] .stage-row { padding-inline: 16px; }
+  .stage-shell[data-browsing] .stage-rail-foot { gap: 12px; }
+  .stage-shell[data-browsing] .stage-row-ident { display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; }
+}
 .stage-detail-col { display: flex; flex-direction: column; gap: var(--section-gap); min-width: 0; }
 /* The flex gap spaces the sections (--section-gap, as .op-section's margin does on a
    stacked page; it was 18px here). */
@@ -657,7 +681,7 @@
    glyph beside it, and drawn in SVG user units, which the map scales with. */
 .stage-wait-label {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   paint-order: stroke;
   stroke: #0b0f14;
@@ -675,12 +699,13 @@
 }
 .stage-brief-desc .sub { margin: 0; }
 .stage-desc-rule {
-  padding-left: 10px;
-  border-left: 2px solid var(--line);
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
 }
 .stage-desc-tag {
-  font-family: var(--font-mono);
   font-size: 11px;
+  font-weight: 600;
   color: var(--amber);
   margin-right: 7px;
 }
@@ -726,6 +751,12 @@
 }
 .stage-mode-search { flex: 1 1 auto; }
 .stage-mode-searchrow .stage-count { white-space: nowrap; }
+/* On a phone the count took a fifth of the row, and the field's own words ("Search an
+   event, chapter or stage code") were cut off after "ch". The count goes under it. */
+@media (max-width: 520px) {
+  .stage-mode-searchrow { flex-wrap: wrap; row-gap: 6px; }
+  .stage-mode-search { flex-basis: 100%; }
+}
 
 .stage-mode-grid {
   display: grid;
@@ -738,6 +769,7 @@
   display: flex;
   flex-direction: column;
   background: var(--panel);
+  background-clip: padding-box;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   overflow: hidden;
@@ -770,7 +802,7 @@
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 15px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--text-faint);
 }
 /* "Running now" is .badge-live (arkpedia-theme.css), the site's one live badge: it
@@ -784,7 +816,7 @@
 .stage-mode-meta {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   padding: var(--card-inset);
   min-width: 0;
 }
@@ -823,9 +855,9 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
   overflow: hidden;
   white-space: normal;
 }
@@ -839,7 +871,7 @@
    the game's own stage select reads. */
 .stage-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
   gap: 12px;
 }
 /* The render's own 512x286. */
@@ -851,7 +883,7 @@
   border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--panel-2);
-  background-clip: padding-box; /* the resting border shows nothing (ui-primitives rule 2) */
+  background-clip: padding-box; /* the resting border shows nothing (DESIGN.md rule 2) */
   color: var(--text);
   text-decoration: none;
 }
@@ -867,7 +899,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0.42) 0%, rgb(0 0 0 / 0.12) 45%, rgb(0 0 0 / 0.72) 100%);
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0.46) 0%, rgb(0 0 0 / 0.12) 42%, rgb(0 0 0 / 0.78) 100%);
 }
 .stage-card-art-none {
   position: absolute;
@@ -906,9 +938,8 @@
   font-weight: 700;
   font-size: 22px;
   line-height: 1;
-  /* Over a darkened photograph in either theme, so this one colour is not a token
-     (the light theme's --text-bright is dark ink, which would vanish here). */
-  color: white;
+  /* Over a darkened photograph in either theme, so scrim ink stays legible in both. */
+  color: var(--scrim-ink-bright);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
 }
 .stage-card-code .stage-boss-badge,
@@ -916,9 +947,18 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 10px;
+  font-size: 11px;
   align-self: flex-start;
-  background: rgb(0 0 0 / 0.4);
+  /* 86%, the plate: on 72% over white art the amber read 3.5:1 and the red 2.1:1. */
+  background: color-mix(in srgb, var(--scrim-ground) 86%, transparent);
+}
+.stage-card-code .stage-boss-badge {
+  color: var(--scrim-danger);
+  border-color: var(--scrim-danger);
+}
+.stage-card-code .stage-variant-badge {
+  color: var(--scrim-amber);
+  border-color: var(--scrim-amber);
 }
 /* The node an Integrated Strategies card is, beside the code the game gives it.
    400 of the 525 nodes are coded ISW-NO, so the code alone cannot tell two of them
@@ -926,7 +966,7 @@
    path talking, not the game's own label. */
 .stage-card-node {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: rgb(255 255 255 / 0.72);
   align-self: center;
@@ -943,29 +983,30 @@
   left: 9px;
   right: 9px;
   display: flex;
-  align-items: baseline;
-  gap: 1px 7px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 .stage-card-name {
-  flex: 1 1 auto;
-  min-width: 40%;
+  width: 100%;
   font-size: 12px;
-  line-height: 1.2;
-  color: white;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--scrim-ink-bright);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .stage-card-forms {
-  flex: 0 1 auto;
-  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--amber);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--scrim-amber);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
 }
 
@@ -978,9 +1019,6 @@
   }
   .stage-card-code { font-size: 18px; }
   .stage-card-name { font-size: 11px; }
-  .stage-card-foot { flex-wrap: wrap; }
-  .stage-card-name,
-  .stage-card-forms { flex: 1 1 100%; }
 }
 
 /* --- The map's HUD -------------------------------------------------------
@@ -1076,7 +1114,7 @@
   border-radius: var(--radius-frame);
   background: rgb(11 14 19 / 0.82);
   backdrop-filter: blur(2px);
-  /* A fixed dark plate in both themes, so a fixed ink (ui-primitives rule 24): the cost
+  /* A fixed dark plate in both themes, so a fixed ink (DESIGN.md rule 24): the cost
      glyph is a mask in currentColor, and the theme's --text drew it dark on dark in the
      light theme. */
   color: var(--scrim-ink);
@@ -1097,9 +1135,8 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-frame);
   background: rgb(11 14 19 / 0.82);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: 11px;
+  letter-spacing: 0.02em;
   color: rgb(255 255 255 / 0.72);
 }
 
@@ -1119,10 +1156,10 @@
   color: var(--scrim-ink);
 }
 .stage-hud-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.04em;
   /* A 55% white read 3.74:1 on the chip's 72% plate over light art; --scrim-ink 4.8:1. */
   color: var(--scrim-ink);
 }
@@ -1241,7 +1278,7 @@
   .stage-hud-dp { gap: 5px; padding: 1px 7px 1px 6px; }
   .stage-hud-dp-value { font-size: 18px; }
   .stage-hud-dp .stage-stat-glyph { width: 15px; height: 15px; }
-  .stage-hud-limit { padding: 1px 6px; font-size: 10px; }
+  .stage-hud-limit { padding: 1px 6px; }
 
 }
 
@@ -1341,8 +1378,7 @@ button.stage-tile-pop-close:hover { color: white; }
 }
 .stage-tile-pop-at,
 .stage-tile-pop-facts {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: rgb(255 255 255 / 0.62);
 }
@@ -1375,14 +1411,27 @@ button.stage-tile-pop-close:hover { color: white; }
 
 /* A heading over a run of stage cards -- the floors of an Integrated Strategies
    season, where every other content is one unbroken sequence. */
-.stage-card-group + .stage-card-group { margin-top: 18px; }
+.stage-card-group + .stage-card-group { margin-top: 24px; }
+.stage-group-count {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+/* Annihilation nation crests are white-on-alpha emblems: invert in light theme so
+   they read as crisp dark ink on light surfaces instead of vanishing into white. */
+:root[data-theme="light"] .stage-crest-ink {
+  filter: invert(1) opacity(0.84);
+}
 
 /* The count beside a legend entry -- how many tiles carry it, or how many of a
    device the map starts with. */
 .stage-legend-count {
   margin-left: 6px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   /* The legend's ground follows the theme, so its ink does: a fixed white at 62%, from
      when the ground was a dark scrim, read 1.06:1 in the light theme. */
   color: var(--text-dim);
@@ -1462,7 +1511,6 @@ button.stage-tile-pop-close:hover { color: white; }
   align-items: center;
   min-height: var(--op-h);
   padding: 0 6px;
-  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-faint);
 }
@@ -1527,7 +1575,7 @@ button.stage-tile-pop-close:hover { color: white; }
   bottom: 0;
   padding: 2px 3px;
   background: color-mix(in srgb, var(--bg) 92%, transparent);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   letter-spacing: 0.01em;
   color: var(--text-bright);

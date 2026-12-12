@@ -606,7 +606,7 @@ export default function EventDetailPage({
             <button
               type="button"
               key={skinKey(skin)}
-              className="btn-bare event-detail-skin-item"
+              className="btn-bare lift event-detail-skin-item"
               aria-haspopup="dialog"
               onClick={() => setActiveSkinKey(skinKey(skin))}
             >
@@ -621,14 +621,16 @@ export default function EventDetailPage({
                   />
                 )}
               </div>
-              <span className="event-detail-skin-name" lang={officialNames.outfit(skin.skinId) ?? officialNames.outfitByName(skin.model, skin.name) ? officialNames.lang : undefined}>{skin.model ? `${officialNames.operatorName(skin.model)} — ${officialNames.outfitName(skin)}` : officialNames.outfitName(skin)}</span>
-              {prices.length > 0 ? (
-                <span className="hint">
-                  <PriceDisplay prices={prices} />
-                </span>
-              ) : skin.howToObtain ? (
-                <span className="hint">{skin.howToObtain}</span>
-              ) : null}
+              <div className="event-detail-skin-copy">
+                <span className="event-detail-skin-name" lang={officialNames.outfit(skin.skinId) ?? officialNames.outfitByName(skin.model, skin.name) ? officialNames.lang : undefined}>{skin.model ? `${officialNames.operatorName(skin.model)} — ${officialNames.outfitName(skin)}` : officialNames.outfitName(skin)}</span>
+                {prices.length > 0 ? (
+                  <span className="hint">
+                    <PriceDisplay prices={prices} />
+                  </span>
+                ) : skin.howToObtain ? (
+                  <span className="hint">{skin.howToObtain}</span>
+                ) : null}
+              </div>
             </button>
           );
         })}
@@ -790,6 +792,9 @@ export default function EventDetailPage({
 
   const metaPath = `/events/${encodeURIComponent(name)}`;
   const metaDescription = `${name}, an Arknights event${dateRange ? ` (${dateRange})` : ''}: its banner, rewards, outfits and news.`;
+  // In events without a featured banner, surface the original event poster
+  // next to the rewards instead of leaving it cropped in the backdrop.
+  const rewardPoster = sections[0]?.key === 'rewards' ? ownEvent?.art ?? poster : null;
   const metaImage = menuArt ?? images[0] ?? poster ?? bannerImage ?? null;
   const metaPicture = metaImage ? (/^https?:\/\//.test(metaImage) ? metaImage : contentUrl(metaImage)) : null;
 
@@ -806,9 +811,12 @@ export default function EventDetailPage({
       </div>}
       <PageHeader slim={!!activeImage} inlineTrail={!!activeImage} className={activeImage ? 'artwork-heading' : undefined}
         back={{ href: '/schedule', label: text('page.events') }}
-        eyebrow={<><Link prefetch={false} href="/schedule">{text('page.events')}</Link>{activeImage && eventKind ? ` // ${eventKind}` : ''}</>}
+        trail={[{ href: '/schedule', label: text('page.events') }]}
         title={activeImage ? displayTitle : ownEvent?.name ?? name}
-        sub={[text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean).join(' · ')}
+        /* Each part whole, so a phone breaks the line between them, not inside "CN-based". Over
+           artwork the title drops the "[Rerun]" tag, so the kind leads the line instead. */
+        sub={[activeImage ? eventKind : null, text(mode ? 'page.launch' : 'page.release', { date: dateRange }), qualifier(releaseTiming), mode ? text('page.permanentMode') : null].filter(Boolean)
+          .map((part, index) => <span key={part}>{index > 0 && ' · '}<span className="event-header-part">{part}</span></span>)}
       />
 
       <main className="event-detail-layout">
@@ -828,6 +836,16 @@ export default function EventDetailPage({
                           id={`event-section-tab-${section.key}`}
                           className="btn-bare event-jump-link"
                           aria-current={activeSection === section.key ? 'true' : undefined}
+                          onKeyDown={event => {
+                            if (event.altKey || event.metaKey || event.ctrlKey) return;
+                            const index = sections.indexOf(section);
+                            const next = event.key === 'Home' ? 0 : event.key === 'End' ? sections.length - 1
+                              : event.key === 'ArrowRight' ? (index + 1) % sections.length
+                              : event.key === 'ArrowLeft' ? (index + sections.length - 1) % sections.length : null;
+                            if (next === null) return;
+                            event.preventDefault();
+                            document.getElementById(`event-section-tab-${sections[next].key}`)?.focus();
+                          }}
                           onClick={() => jumpToSection(section.key)}
                         >
                           {text(`section.${section.key}`)}
@@ -955,15 +973,20 @@ export default function EventDetailPage({
             <section id="event-section-panel-rewards" data-event-section="rewards" className="op-section">
               <div className="panel event-section-card artwork-glass" ref={hold.ref} style={hold.style}>
                 <div className="event-section-head"><h3 className="entity-title entity-title-name">{text('section.rewards')}</h3></div>
-                {rewardNoteText && <p className="hint event-reward-note">{rewardNoteText}</p>}
-                <Tabs
-                  label={text('rewards.tabs')}
-                  id="event-store"
-                  className="event-rewards-tabs"
-                  value={activeRewardTab}
-                  onChange={changeRewardTab}
-                  options={shownRewardTabs}
-                />
+                <div className={rewardPoster ? 'event-rewards-controls' : undefined}>
+                  {rewardPoster && <div className="event-rewards-poster">
+                    <Image src={rewardPoster} alt="" width={1024} height={328} sizes="(max-width: 960px) 100vw, 600px" />
+                  </div>}
+                  {rewardNoteText && <p className="hint event-reward-note">{rewardNoteText}</p>}
+                  <Tabs
+                    label={text('rewards.tabs')}
+                    id="event-store"
+                    className="event-rewards-tabs"
+                    value={activeRewardTab}
+                    onChange={changeRewardTab}
+                    options={shownRewardTabs}
+                  />
+                </div>
                 <div {...tabPanelProps('event-store', activeRewardTab)}>
                   {activeRewardTab === ALL_TAB ? (
                     summary && summary.rows.length ? <RewardSummaryCard welfare={welfareOperators} skins={skins} eventName={name} summary={summary} artwork={rewardImageArt} rewardNote={rewardNoteEnglish} /> : <RewardTotalsRow totals={rewardTotals} />

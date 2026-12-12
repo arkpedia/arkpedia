@@ -21,11 +21,8 @@ export default function SupportAvailability({row,onReport}:{row:SupportPlayer;on
     }catch(e){setMessage(noticeOf(e,'report.failed'));}
     finally{setBusy(false);}
   }
-  return <div>
-    <ActionPopover label={text('report.label',{tag:row.friendTag})} trigger={text('report.trigger')} textTrigger>
-      {remote?<><p>{text('report.checked')}</p><div className="account-shortcuts"><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report('full')}>{text('report.full')}</button><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report('open')}>{text('report.open')}</button><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report(null)}>{text('report.remove')}</button></div></>:<p className="reading-copy">{withNodes(params=>text('report.logIn',params),{logIn:<Link href="/account">{text('report.logInLink')}</Link>})}</p>}
-      <p role="status">{busy?text('report.saving'):say(message)}</p>
-    </ActionPopover>
-    {(row.fullReports>0||row.openReports>0)&&<p>{text('report.recent',{full:row.fullReports,open:row.openReports})}</p>}
-  </div>;
+  return <ActionPopover label={text('report.label',{tag:row.friendTag})} trigger={text('report.trigger')} textTrigger>
+    {remote?<><p>{text('report.checked')}</p><div className="account-shortcuts"><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report('full')}>{text('report.full')}</button><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report('open')}>{text('report.open')}</button><button type="button" className="ghost btn-sm" disabled={busy} onClick={()=>void report(null)}>{text('report.remove')}</button></div></>:<p className="reading-copy">{withNodes(params=>text('report.logIn',params),{logIn:<Link href="/account">{text('report.logInLink')}</Link>})}</p>}
+    {(busy||message)&&<p className="hint" role="status">{busy?text('report.saving'):say(message)}</p>}
+  </ActionPopover>;
 }

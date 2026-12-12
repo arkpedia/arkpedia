@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+
+test('roster arrows follow the displayed columns and keep the focused link clear of sticky controls', async ({ page }, info) => {
+  await page.goto('/operators');
+  const cards = page.locator('.roster-grid .roster-card');
+  await expect(cards.nth(29)).toBeVisible();
+  const columns = () => cards.evaluateAll(links =>
+    links.findIndex(el => (el as HTMLElement).offsetTop !== (links[0] as HTMLElement).offsetTop));
+  const move = async (key: string, index: number) => {
+    await page.keyboard.press(key);
+    await expect(cards.nth(index)).toBeFocused();
+  };
+  const name = await cards.first().locator('.op-name').innerText();
+  const [accessible] = (await cards.first().ariaSnapshot()).split('\n');
+  expect(accessible.split(name)).toHaveLength(2);
+  await cards.first().focus();
+  await move('ArrowRight', 1);
+  await move('Shift+ArrowRight', 1);
+  await move('ArrowLeft', 0);
+  await move('Tab', 1);
+  await move('Shift+Tab', 0);
+  await move('ArrowDown', await columns());
+  await move('ArrowUp', 0);
+  await expect(cards.first()).toHaveCSS('outline-style', 'solid');
+  await expect(cards.first()).toHaveCSS('outline-width', '3px');
+  await page.setViewportSize(info.project.name === 'desktop' ? { width: 1024, height: 590 } : { width: 570, height: 530 });
+  const stride = await columns();
+  expect(stride).toBeGreaterThan(1);
+  let i = 0;
+  while (i < 31) {
+    i += stride;
+    await move('ArrowDown', i);
+  }
+  await move('ArrowUp', i - stride);
+  await move('ArrowUp', i - 2 * stride);
+  await expect.poll(() => cards.nth(i - 2 * stride).evaluate(card => {
+    const bar = document.querySelector('.sticky-controls')!;
+    const top = Math.max(...Array.from(document.querySelectorAll('.site-nav,.mobile-nav-bar'), nav => nav.getBoundingClientRect().bottom),
+      bar.getAttribute('data-sticky') === 'true' ? bar.getBoundingClientRect().bottom : 0);
+    const rect = card.getBoundingClientRect();
+    return rect.top >= top && rect.bottom <= innerHeight;
+  })).toBe(true);
+  const href = await cards.nth(i - 2 * stride).getAttribute('href');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(new URL(href!, page.url()).href);
+});
+
+test('a portrait reveals its class on focus with and without motion', async ({ page }) => {
+  await page.goto('/operators');
+  const card = page.locator('.roster-card').filter({ has: page.locator('.roster-class-mark') }).first();
+  const image = card.locator('.avatar img');
+  const mark = card.locator('.roster-class-mark');
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await card.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(card).toBeFocused();
+    await expect(mark).toHaveCSS('clip-path', 'inset(0px)');
+    if (reducedMotion === 'reduce') {
+      await expect(image).toHaveCSS('scale', 'none');
+      await expect(mark).toHaveCSS('transition-duration', '0s');
+    } else {
+      await expect(image).toHaveCSS('scale', '1.055');
+    }
+  }
+});

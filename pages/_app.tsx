@@ -84,6 +84,7 @@ import '@/styles/account/account.css';
    the primitives and cards above already declare, which it restates with its own. */
 import '@/styles/core/motion.css';
 import SiteNav from '@/components/layout/Sitenav';
+import RouteProgress from '@/components/layout/RouteProgress';
 import AccountActions from '@/components/account/AccountActions';
 import EventEntranceProvider from '@/components/events/EventEntranceProvider';
 import SharingProvider from '@/lib/community/SharingProvider';
@@ -94,6 +95,7 @@ import { MusicPlayerProvider } from '@/lib/music/musicPlayerContext';
 import { getEssentialIconPath } from '@/lib/operators/operatorIconPaths';
 import type { PageWithMobileNav } from '@/lib/nav/mobileNavOverride';
 import { watchImageArrivals } from '@/lib/ui/imageArrival';
+import { watchReaderInput } from '@/lib/ui/readerInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { watchBrowserDataReset } from '@/lib/account/resetData';
@@ -102,8 +104,6 @@ import { recordPage } from '@/lib/nav/pageTrail';
 import { watchScrollRestoration } from '@/lib/nav/scrollRestoration';
 import { watchPrivacyWithdrawal } from '@/lib/privacy/preferences';
 import MajorUpdateNotice from '@/components/site-updates/MajorUpdateNotice';
-import IntroInvitation from '@/components/site-updates/IntroInvitation';
-import { introPreviewEnabled } from '@/lib/site-updates/introVisibility';
 import ExternalMediaPrompt from '@/components/privacy/ExternalMediaPrompt';
 import StatisticsPrompt from '@/components/privacy/StatisticsPrompt';
 import SiteAnalytics from '@/components/layout/SiteAnalytics';
@@ -139,6 +139,8 @@ function SiteApp({ Component, pageProps }: AppProps) {
   // Images that arrive from here on fade in (lib/ui/imageArrival.ts); an effect, so only
   // once the app has hydrated: what was already loaded, or already drawing, is simply shown.
   useEffect(() => watchImageArrivals(document), []);
+  // Motion that answers the reader plays only after a press on this page (lib/ui/readerInput.ts).
+  useEffect(() => watchReaderInput(), []);
   // The pages this tab has shown, for a detail page's Back (lib/nav/pageTrail.ts).
   const router = useRouter();
   const isDashboardRoute = router.pathname.startsWith('/dashboard/');
@@ -224,13 +226,13 @@ function SiteApp({ Component, pageProps }: AppProps) {
           first paint; a body class set from an effect would have flashed the wrong one.
           Pages that set nothing get undefined and the bar they always had. */}
       {!hideSiteChrome && <SiteNav mobileNav={(Component as PageWithMobileNav).mobileNav} />}
+      {!hideSiteChrome && <RouteProgress />}
       {!hideSiteChrome && <ReplayDownloadBar />}
       <PageContent siteChrome={!hideSiteChrome}>
         <Component key={cloudRestoreVersion} {...pageProps} />
       </PageContent>
       {!hideSiteChrome && <MusicPlayer />}
       {!hideSiteChrome && !isDashboardRoute && <MajorUpdateNotice pathname={router.pathname} />}
-      {!hideSiteChrome && !isDashboardRoute && introPreviewEnabled && <IntroInvitation pathname={router.pathname} />}
       {!isDashboardRoute && <ExternalMediaPrompt />}
       {!isDashboardRoute && <StatisticsPrompt />}
       {process.env.ARKPEDIA_WEB_ANALYTICS === '1' && <SiteAnalytics />}

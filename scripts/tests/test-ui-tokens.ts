@@ -108,7 +108,7 @@ function surfaces(theme: Map<string, string>): [string, Rgba][] {
   return out;
 }
 
-/* The site is flat and matte (docs/development/ui-primitives.md, "Cards are flat and matte"):
+/* The site is flat and matte (DESIGN.md, "Cards are flat and matte"):
    the surface tokens every panel, card and row paints are one colour each, and the Stronghold
    kit's bevel pair is one colour twice. They were top-to-bottom gradients, lit from above,
    until the owner read every card as a raised slab (2026-10-29). */
@@ -215,9 +215,10 @@ test('rarity fills are one set for both themes (dark ink sits on them)', () => {
 // r11: ink on a fixed dark scrim over art is one value for both themes, and reads on the
 // lightest its scrim gets, over white art: --scrim-ink on a 72% black badge (the /enemies
 // tiles' codes) and the stage HUD's 72% chips, --scrim-ink-dim on an 86% plate (the
-// Terminal cards' tags), and --scrim-amber on the HUD's 82% DP plate (r11 verify).
+// Terminal cards' tags), --scrim-amber on the HUD's 82% DP plate (r11 verify), and both
+// --scrim-amber and --scrim-danger on the stage cards' 86% badge plate (2026-12-11).
 test('scrim inks are one value for both themes and read on their scrims over white', () => {
-  for (const [name, scrim] of [['--scrim-ink', { r: 0, g: 0, b: 0, a: 0.72 }], ['--scrim-ink', { r: 8, g: 12, b: 16, a: 0.72 }], ['--scrim-ink-dim', { r: 10, g: 14, b: 18, a: 0.86 }], ['--scrim-amber', { r: 11, g: 14, b: 19, a: 0.82 }]] as const) {
+  for (const [name, scrim] of [['--scrim-ink', { r: 0, g: 0, b: 0, a: 0.72 }], ['--scrim-ink', { r: 8, g: 12, b: 16, a: 0.72 }], ['--scrim-ink-dim', { r: 10, g: 14, b: 18, a: 0.86 }], ['--scrim-amber', { r: 11, g: 14, b: 19, a: 0.82 }], ['--scrim-amber', { r: 15, g: 21, b: 27, a: 0.86 }], ['--scrim-danger', { r: 15, g: 21, b: 27, a: 0.86 }]] as const) {
     assert.ok(dark.tokens.has(name), `${name} missing`);
     assert.ok(!lightOnly.tokens.has(name), `${name} must not be restated in the light block`);
     const ratio = contrast(colour(themes.dark, name), blend(scrim, { r: 255, g: 255, b: 255, a: 1 }));
@@ -270,5 +271,5 @@ test('the page frame tokens exist, and the nav, header and main all use them', (
   const nav = fs.readFileSync(path.join(process.cwd(), 'styles/core/nav.css'), 'utf8');
   assert.match(nav, /\.site-nav-inner \{[^}]*max-width: var\(--frame-max\);[^}]*padding: 10px var\(--page-gutter\);/);
   assert.match(css, /\nmain \{[^}]*max-width: var\(--frame-max\);[^}]*padding: 24px var\(--page-gutter\);/);
-  assert.match(css, /\.page-header \{[^}]*padding: 28px var\(--page-gutter\) 20px;[^}]*max-width: var\(--frame-max\);/);
+  assert.match(css, /\.page-header \{[^}]*padding: 20px var\(--page-gutter\) 16px;[^}]*max-width: var\(--frame-max\);/);
 });

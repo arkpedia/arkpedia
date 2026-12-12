@@ -249,7 +249,7 @@ function PageVisibilityRow({
         aria-label={`Open ${page.title}`}>{TEXT.open} <ExternalLinkIcon /></a>
     </div>
     <p className={`sub ${styles.means}`}>{listed ? TEXT.listedMeans : TEXT.unlistedMeans}</p>
-    {saved.mode === 'scheduled' && <StepTrack label={TEXT.schedule} steps={scheduleSteps(saved, now)} />}
+    {saved.mode === 'scheduled' && <StepTrack label={TEXT.schedule} steps={scheduleSteps(saved, now)} subject={page.href} />}
     <fieldset disabled={busy} className={styles.fields}>
       <label className={styles.listing}>{TEXT.listing}<StyledSelect label={TEXT.listing} value={mode} options={modes}
         onChange={value => { setMode(value as VisibilityMode); change(); }} /></label>

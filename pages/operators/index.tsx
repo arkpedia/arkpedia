@@ -7,7 +7,8 @@ import path from 'path';
 import Link from 'next/link';
 import Image from '@/components/content/ContentImage';
 import { useRouter } from 'next/router';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useReaderClock } from '@/lib/time/readerClock';
 import { DAY_MS, serverCalendarTime } from '@/lib/time/servers.mjs';
 import { useSiteServer } from '@/lib/time/siteServer';
@@ -29,6 +30,8 @@ import { operatorBelongsToFaction, expandFactionAliases } from '@/lib/operators/
 import { publicFiles } from '@/lib/assets/publicAssets';
 import { useOfficialRecordNames } from '@/lib/i18n/useOfficialRecordNames';
 import PageHeader from '@/components/ui/PageHeader';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import OperatorGameIcon from '@/components/operators/OperatorGameIcon';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
 import SearchInput from '@/components/ui/SearchInput';
@@ -94,6 +97,13 @@ function rosterStatText(operator: RosterOperator, stat: typeof ROSTER_STAT_SORTS
 }
 
 export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMITED, celebrationBannerDates = NO_DATES, now }: Props) {
+  const searchInput = useRef<HTMLInputElement>(null);
+  const discovery = usePageDiscovery();
+  const relatedLinks = [
+    { href: '/tools/operator-comparison', label: 'roster.related.compare' as const },
+    { href: '/obtain-method', label: 'roster.related.obtain' as const },
+    { href: '/tools/trends', label: 'roster.related.trends' as const },
+  ].filter(link => pageIsDisclosed(link.href, discovery));
   /* A release exported before the Obtain filter carries no `obtain` on any operator: the filter
      is not drawn until one does (the nightly content run re-exports every page after a deploy). */
   const hasObtain = useMemo(() => operators.some((op) => op.obtain), [operators]);
@@ -385,6 +395,26 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
      the grid this deferred copy (360 ms per press in the field, 2026-10-27). */
   const shown = useDeferredValue(filtered);
 
+  // These remain ordinary links in Tab order. Read the live tracks so a
+  // resize or a change in text zoom never leaves a stale keyboard stride.
+  function movePortrait(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
+    const { key, currentTarget } = event;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(key)) return;
+    const grid = currentTarget.parentElement;
+    if (!grid) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const step = key === 'ArrowDown' ? columns : key === 'ArrowUp' ? -columns : key === 'ArrowLeft' ? -1 : 1;
+    const next = index + step;
+    if (next < 0 || next >= shown.length) return;
+    event.preventDefault();
+    // A fast key repeat can get ahead of the scroll observer at a batch edge.
+    if (next >= grid.childElementCount) flushSync(() => setVisibleCount(count => Math.max(count, visibleCount + PAGE_SIZE)));
+    const target = grid.children[next] as HTMLAnchorElement;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   // The phone's Filters sheet (components/ui/FilterSheet): one chip per filter that is on,
   // and a hold over the list so a filter pressed in the sheet cannot clamp the reader.
   const hold = useSwitchHold('operators');
@@ -492,19 +522,29 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
   }, [search, rarityFilter, classFilter, branchFilter, factionFilter, genderFilter, sortDirRaw, sortField, showUnreleased]);
 
   return (
-    <>
+    <div className="operator-directory">
       <PageMeta title={text('roster.metaTitle')} description="Every Arknights operator with class, rarity, faction and release date, filterable and searchable." path="/operators" />
 
-      <PageHeader stickyActions eyebrow={text('roster.eyebrow')} title={text('roster.title')}
+      <PageHeader stickyActions title={text('roster.title')}
+        sub={<>
+          <span role="status">{text(showUnreleased ? 'roster.countCN' : 'roster.countGlobal', { count: shown.length.toLocaleString(locale) })}</span>
+          {relatedLinks.map(link => (
+            <span key={link.href}>
+              {' · '}
+              <Link prefetch={false} href={link.href}>{text(link.label)}</Link>
+            </span>
+          ))}
+        </>}
 
         actions={<div className="roster-controls operator-roster-controls">
-          <SearchInput className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
+          <SearchInput inputRef={searchInput} className="roster-search" label={text('roster.search')} name="operator-search" placeholder={text('roster.searchPlaceholder')} value={search} onChange={setSearch} />
 
           {/* On a phone everything but the search folds into the Filters sheet. */}
           <FilterSheet controlsClassName="roster-controls" active={activeFilters} onReset={resetSheet} hold={hold} controls={<>
           {/* Independent filter chips: pressing the lit one clears it. */}
           <div className="roster-rarity-class-row">
-            <div className="roster-button-group" role="group" aria-label={text('roster.rarity')}>
+            <div className="roster-button-group roster-stars" role="group" aria-label={text('roster.rarity')}>
+              <span className="roster-group-label" aria-hidden="true">{text('roster.rarity')}</span>
               {rarities.map((r) => (
                 <button
                   type="button"
@@ -519,7 +559,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
               ))}
             </div>
 
-            <div className="roster-button-group" role="group" aria-label={text('roster.class')}>
+            <div className="roster-button-group roster-classes" role="group" aria-label={text('roster.class')}>
+              <span className="roster-group-label" aria-hidden="true">{text('roster.class')}</span>
               {classes.map((c) => {
                 const iconPath = getClassIconPath(c);
                 return (
@@ -576,7 +617,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
           </div>
 
           <div className="roster-sort-row" role="group" aria-label={text('roster.sortGroup')}>
-            <StyledSelect className="roster-sort-picker" label={text('roster.sortBy')} value={sortField}
+            <span className="roster-group-label" aria-hidden="true">{text('roster.sortBy')}</span>
+            <StyledSelect label={text('roster.sortBy')} value={sortField}
               options={ROSTER_SORT_OPTIONS.map(option => ({ ...option, label: text(`sort.${option.value}`), ...('group' in option ? { group: text(`sort.group.${option.group as 'Stats' | 'Profile' | 'Community'}`) } : {}) }))} menuMaxHeight={720} onChange={value => {
               setSortField(value);
               if (value === 'birthday' || defaultSortDirection(value) !== defaultSortDir) setSortDir('');
@@ -624,19 +666,33 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         {shown.length === 0 ? (
           <div className="waiting-box">
             <h2>{searchLoading ? text('roster.loading') : text('roster.noMatch')}</h2>
-            {!searchLoading && <p className="hint">{text('roster.noMatchHint')}</p>}
+            {!searchLoading && <>
+              <p className="hint">{text('roster.noMatchHint')}</p>
+              <button type="button" className="primary btn-sm" onClick={() => {
+                if (search) setSearch('');
+                else resetSheet();
+                searchInput.current?.focus();
+              }}>{search ? text('obtainPage.clearSearch') : text('credits.resetFilters')}</button>
+            </>}
           </div>
         ) : (
           <>
             <div className="grid roster-grid">
-              {shown.slice(0, visibleCount).map((op) => (
+              {shown.slice(0, visibleCount).map((op, index) => (
                 <Link prefetch={false}
                   key={op.name}
                   href={operatorHref(op.name, null)}
+                  onKeyDown={event => movePortrait(event, index)}
                   className="card roster-card rise-in"
                 >
                   <div className={`avatar${op.rarity ? ` tier-${rarityLevel(op.rarity)}` : ''}`}>
-                    <Image src={getOperatorIconPath(op)} alt={official.operator(op.name) ?? op.name} fill sizes="(max-width: 600px) 33vw, 160px" />
+                    <Image src={getOperatorIconPath(op)} alt="" fill sizes="(max-width: 520px) 45vw, 180px" />
+                    {op.class && getClassIconPath(op.class) && (
+                      <span className="roster-class-mark">
+                        <OperatorGameIcon src={getClassIconPath(op.class)!} label={classWord(op.class)} size={22} />
+                        <span aria-hidden="true">{classWord(op.class)}</span>
+                      </span>
+                    )}
                   </div>
                   <p className="op-name" lang={official.operator(op.name) ? official.lang : undefined}>{official.operator(op.name) ?? op.name}</p>
                   {birthdayToday !== undefined && <p className="hint roster-class-branch">{rosterBirthdayLabel(sortValue?.(op), birthdayToday, birthdayWords, locale)}</p>}
@@ -660,14 +716,8 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
                       <>
                         <p className="hint roster-class-branch">
                           {op.rarity ? <Rarity n={rarityLevel(op.rarity)} /> : null}
-                          {/* The class and branch glyphs are white art: drawn as masks in
-                              the line's own ink (OperatorGameIcon), not as images, or the
-                              light theme shows them white on white. */}
-                          {op.class && getClassIconPath(op.class) && (
-                            <OperatorGameIcon src={getClassIconPath(op.class)!} label={op.class} size={16} />
-                          )}
                           {op.branch && getBranchIconPath(op.branch) && (
-                            <OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} />
+                            <span aria-hidden="true"><OperatorGameIcon src={getBranchIconPath(op.branch)!} label={official.branchName(op.branch)} size={16} /></span>
                           )}
                           {official.branch(op.branch) ? <span lang={official.lang}>{official.branch(op.branch)}</span> : op.branch}
                         </p>
@@ -709,7 +759,7 @@ export default function OperatorsIndex({ operators, limitedBannerInfo = NO_LIMIT
         )}
         </div>
       </main>
-    </>
+    </div>
   );
 }
 

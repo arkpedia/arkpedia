@@ -16,13 +16,13 @@
 .boardHead { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; margin-bottom:12px; }
 .zoom { display:flex; align-items:center; gap:6px; }
 .zoomIcon { flex:none; color:var(--text-dim); }
-.zoomValue { min-width:5ch; font-family:var(--font-mono); font-size:13px; text-align:center; color:var(--text); }
+.zoomValue { min-width:5ch; font-family:var(--font-mono); font-size:13px; font-variant-numeric:tabular-nums; text-align:center; color:var(--text); }
 
 .name { flex:1 1 240px; box-sizing:border-box; min-width:0; max-width:420px; margin-right:auto; }
 
 /* Rows share one grid, so every label cell is as wide as the widest label needs. */
-.board { display:grid; grid-template-columns:minmax(72px,max-content) minmax(0,1fr) auto; gap:4px 0; margin:0; padding:0; list-style:none; }
-.row { display:grid; grid-template-columns:subgrid; grid-column:1/-1; min-height:calc(var(--tile) + 10px); background:var(--row-grad); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; }
+.board { display:grid; grid-template-columns:minmax(72px,max-content) minmax(0,1fr) auto; gap:6px 0; margin:0; padding:0; list-style:none; }
+.row { display:grid; grid-template-columns:subgrid; grid-column:1/-1; min-height:calc(var(--tile) + 10px); background:var(--row-grad); border:1px solid var(--line); border-radius:var(--radius-frame); overflow:hidden; }
 
 /* The label: the reader's colour, with ink picked for it (labelInk), the same in both
    themes because the ground is theirs, not the theme's. The hidden copy of the text sizes
@@ -58,7 +58,7 @@
 .tile[data-svg-mark] img { object-fit:contain; padding:calc(var(--tile) * .14); box-sizing:border-box; }
 /* The name plate, as the enemy handbook's tiles carry theirs: a fixed scrim along the bottom
    edge, so its ink is the scrim's in both themes. One line for whose it is, one for which. */
-.plate { display:none; position:absolute; left:0; right:0; bottom:0; padding:2px 3px; background:rgb(0 0 0 / 74%); color:var(--scrim-ink); font-size:9px; line-height:1.25; text-align:center; pointer-events:none; }
+.plate { display:none; position:absolute; left:0; right:0; bottom:0; padding:2px 3px; background:rgb(0 0 0 / 74%); color:var(--scrim-ink); font-size:10px; line-height:1.25; text-align:center; pointer-events:none; }
 .tile[data-wide] .plate { padding:2px 5px; font-size:10px; }
 .maker[data-names] .plate { display:block; }
 .plate > span { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
@@ -77,19 +77,22 @@
 .search { flex:1 1 180px; min-width:0; max-width:320px; margin-left:auto; }
 .pin { flex:none; }
 .status { margin:0 0 8px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+/* Pinned under the board the hint has the page's width to wrap in, and on a phone one line cut it
+   off mid-sentence. It is fixed text, so wrapping never moves anything after the first paint. */
+.pool:not([data-detached]) .status { white-space:normal; }
 .poolItems { display:grid; grid-template-columns:repeat(auto-fill,var(--tile)); grid-auto-rows:var(--tile); justify-content:space-between; align-content:start; gap:4px; box-sizing:border-box; height:clamp(240px,44vh,480px); padding:4px; overflow-y:auto; overscroll-behavior:contain; background:var(--well); border:1px solid var(--line-soft); border-radius:var(--radius); }
 .poolItems[data-has-wide] { display:flex; flex-wrap:wrap; align-content:flex-start; justify-content:flex-start; }
 .poolEmpty { grid-column:1/-1; margin:0; padding:24px 16px; text-align:center; }
 
 /* Detached. Parked left of the site's music tab, which holds the bottom right corner. */
-.pool[data-detached] { position:fixed; right:76px; bottom:16px; z-index:40; display:flex; flex-direction:column; box-sizing:border-box; width:468px; height:430px; min-width:320px; min-height:160px; max-width:calc(100vw - 32px); max-height:calc(100vh - 32px); padding:0 10px 10px; resize:both; overflow:hidden; }
+.pool[data-detached] { position:fixed; right:76px; bottom:16px; z-index:40; display:flex; flex-direction:column; box-sizing:border-box; width:468px; height:min(360px,calc(100vh - 180px)); min-width:320px; min-height:160px; max-width:calc(100vw - 32px); max-height:calc(100vh - 32px); padding:0 10px 10px; border-color:var(--card-border); box-shadow:var(--shadow-lift); resize:both; overflow:hidden; }
 .pool[data-detached][data-moved] { left:var(--pool-x); top:var(--pool-y); right:auto; bottom:auto; }
-.pool[data-detached] .poolHead { flex:none; margin:0 -10px 8px; padding:4px 4px 4px 12px; border-bottom:1px solid var(--line-soft); cursor:move; touch-action:none; user-select:none; -webkit-user-select:none; }
+.pool[data-detached] .poolHead { flex:none; margin:0 -10px 8px; padding:6px 6px 6px 12px; background:var(--panel-2); border-bottom:1px solid var(--line-soft); cursor:move; touch-action:none; user-select:none; -webkit-user-select:none; }
 .pool[data-detached] .status { flex:none; }
 .pool[data-detached] .poolItems { flex:1 1 auto; height:auto; min-height:0; }
 
 /* The chart maker's boards (components/community/ChartMaker.tsx). */
-.chartBar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin-bottom:12px; }
+.chartBar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin-bottom:16px; }
 /* The grid is edited from its own edges: one frame holds a × over every column and beside
    every row, the cells, and a + down the right side and along the bottom. The cells share
    the frame's tracks (subgrid), so each × sits on the line it removes. The chart is kept
@@ -240,7 +243,7 @@
 .shareMode h3 { margin:0 0 2px; }
 .shareMode p { margin:0; font-size:13px; line-height:1.45; color:var(--text-dim); }
 .shareStatus { margin:12px 0 0; }
-.shareLink { display:block; box-sizing:border-box; width:100%; margin-top:8px; font-family:var(--font-mono); font-size:12px; }
+.shareLink { display:block; box-sizing:border-box; width:100%; margin-top:8px; font-family:var(--font-body); font-size:12px; }
 .dialogActions { display:flex; flex-wrap:wrap; gap:8px; }
 .done { margin-left:auto; }
 
@@ -263,7 +266,7 @@
 .gameSweepStamp {
   position:relative; padding:7px 14px; border:1px solid var(--teal); border-radius:var(--radius);
   background:var(--teal-fill); color:var(--teal-ink);
-  font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  font-family:var(--font-body); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
   white-space:nowrap; will-change:transform, opacity;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -279,7 +282,7 @@
   /* The site's music tab floats in this corner (styles/music/music.css): the tiles can scroll clear of it. */
   .pool[data-detached] .poolHead { margin:0 calc(var(--page-gutter) * -1) 8px; padding:4px var(--page-gutter); cursor:default; touch-action:auto; }
   .pool[data-detached] .poolItems { padding-bottom:64px; }
-  .cellLabel { padding:5px 0 5px 22px; font-size:13px; }
+  .cellLabel { padding:5px 2px 5px 6px; font-size:12px; }
   .chartFrame[data-headers] .cellLabel { padding-inline-start:4px; }
   .cellColor { width:22px; }
   .bingoFree { font-size:15px; }
@@ -304,8 +307,30 @@
   .rowActions .rowDelete { display:none; }
 }
 
-@media (max-width:360px) {
+@media (max-width:560px) {
   .poolHead { flex-wrap:wrap; }
-  .poolHead .search { order:1; flex-basis:100%; }
+  .poolHead .search { order:1; flex-basis:100%; margin-left:0; }
   .poolHead .pin { margin-left:auto; }
 }
+
+/* Place the shorter lists (rarities, operator art) alongside the game picker
+   and content types on a wide desktop. DOM order remains row by row. */
+@media (min-width:1180px) {
+  .setup {
+    grid-template-columns:max-content minmax(0,0.75fr) max-content minmax(0,1.25fr);
+    align-items:baseline;
+    gap:10px 16px;
+    padding:16px 20px;
+  }
+  .setup > :global(.label-tag) { padding-right:0; }
+  .setupDivider { margin:0; padding:0; border:0; }
+  .setupGameLabel { align-self:baseline; }
+}
+@media (max-width:560px) {
+  .setup { grid-template-columns:minmax(0,1fr); padding:12px; }
+  .setup .checks { column-gap:14px; }
+  .checks > label { min-height:44px; }
+  .checks.setupDivider { margin:0; padding:0; border:0; }
+}
+.checks label:has(:checked) { color:var(--teal); }
+.row:focus-within, .tile:focus-visible { border-color:var(--teal); }

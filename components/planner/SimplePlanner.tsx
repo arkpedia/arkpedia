@@ -1,4 +1,5 @@
 import { addCostGroup, totalsToCostGroup } from "@/lib/planner/plannerLogic";
+import OperatorShortcuts from "@/components/operators/OperatorShortcuts";
 import { PromotionIcon } from "./PromotionIcon";
 import { useCallback, useMemo, useState } from "react";
 import Image from "@/components/content/ContentImage";
@@ -285,7 +286,7 @@ export function SimplePlanner({
                       </b>
                       <span className="simple-state-action">{t(levelsLocked ? 'simple.locked' : 'simple.setCurrent')}</span>
                     </button>
-                    <span aria-hidden="true">→</span>
+                    <span className="simple-state-arrow" aria-hidden="true">→</span>
                     <button type="button" className="btn-bare simple-state-link" onClick={() => onEdit(name, "goal")}>
                       <small>{t('simple.goal')}</small>
                       <b>
@@ -323,7 +324,7 @@ export function SimplePlanner({
                       the tab that takes this panel's place. */}
                   <button
                     type="button"
-                    className="ghost btn-sm"
+                    className="ghost btn-sm simple-build-remove"
                     onClick={() => {
                       viewHold.capture();
                       onRemove(name);
@@ -374,6 +375,11 @@ export function SimplePlanner({
         <div className="simple-empty">
           <h2 className="section-title">{t('simple.emptyTitle')}</h2>
           <p>{t('simple.emptyLead')}</p>
+          {!query && <OperatorShortcuts label={t('simple.emptyTitle')}
+            choices={operators.filter(operator => !operator.cnOnly).slice(0, 6).map(operator => ({
+              id: operator.name, name: operator.name, icon: getOperatorIconPath(operator),
+            }))}
+            pick={operator => onEdit(operator)} />}
         </div>
       )}
       {preview && <LazyOperatorPreview key={preview.name} item={preview} onClose={closePreview} nativeModal />}

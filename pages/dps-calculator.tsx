@@ -23,6 +23,7 @@ import {
 } from '@/lib/dps/calculator';
 import { firstBurst, fallout } from '@/lib/dps/breakpoints';
 import { healingMeasures } from '@/lib/dps/healing';
+import OperatorShortcuts from '@/components/operators/OperatorShortcuts';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import BuildEditor, { CustomSkillDamage, DamageSource, TargetsHit } from '@/components/dps/BuildEditor';
 import SurvivalWorkspace from '@/components/dps/SurvivalWorkspace';
@@ -418,7 +419,7 @@ export default function DpsCalculator(props: CalculatorProps) {
           description: t('page.description'),
           path: '/dps-calculator',
         })} />
-      <PageHeader title={<>{t('page.title')} <BetaLabel /></>} eyebrow={t('page.eyebrow')} slim />
+      <PageHeader title={<>{t('page.title')} <BetaLabel /></>} slim />
       <main className={css.page}>
         <Tabs id={modeId} label={t('page.modes')} options={modes.map(value => ({ value, label: t(`page.mode.${value}`) }))} value={mode} onChange={value => {
           if (value === mode) return;
@@ -489,6 +490,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
   }), [buildDrafts, profiles]);
   const [baselineChoice, setBaseline] = useState<number>();
   const [allies, setAllies] = useState(1);
+  const focusEdit = useRef<number | null>(null);
   const timelineRef = useRef<HTMLTableElement>(null);
   const next = useRef(1),
     [targetInput, setTarget] = useState<Target>(initialTarget);
@@ -555,6 +557,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                   pick={(id) => add([createBuild(id, next.current++)])}
                 />
               </div>
+              {builds.length > 0 && <div className={css.buildList}>
               {builds.map((b, index) => {
                 const selected = b.character.skills.find(skill => skill.slot === b.skill);
                 const hasArchiveAction = !!selected?.archive?.actions[b.rank - 1];
@@ -564,8 +567,8 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                       <div className={css.row}>
                         <Image src={profile(b).icon ?? getOperatorIconPath(profile(b))} alt="" width={40} height={40} />
                         <div>
-                          <strong>{profile(b).name}</strong>
-                          <small>{[
+                          <strong className={css.buildName}>{profile(b).name}</strong>
+                          <small className={css.buildMeta}>{[
                             t('builds.number', { number: index + 1 }),
                             word(say('build.level', { elite: b.elite, level: b.level })),
                             b.potential > 1 && word(say('build.potential', { potential: b.potential })),
@@ -580,6 +583,12 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                       <TargetsHit b={b} update={update} />
                       <div className={css.buildActions}>
                         <button type="button" className="ghost btn-sm" aria-expanded={edit === b.id}
+                          ref={button => {
+                            if (button && focusEdit.current === b.id) {
+                              focusEdit.current = null;
+                              button.focus();
+                            }
+                          }}
                           onClick={() => setEdit(edit === b.id ? null : b.id)}>{t('builds.edit')}</button>
                         <ActionPopover label={t('builds.more')} trigger={<span aria-hidden="true">···</span>} width={180} align="end">
                           <div className={css.buildMenu}>
@@ -601,6 +610,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                   </article>
                 );
               })}
+              </div>}
             </section>
             {(!builds.length || hasDamageSource) && <section className={css.panel}>
               <div className={css.heading}>
@@ -699,7 +709,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                 </details>
               )}
               {(enemy || targetInput !== initialTarget) && (
-                <button type="button" className="ghost btn-sm" onClick={() => { setEnemy(null); setTarget(initialTarget); }}>
+                <button type="button" className={`ghost btn-sm ${css.resetTarget}`} onClick={() => { setEnemy(null); setTarget(initialTarget); }}>
                   {t('target.reset')}
                 </button>
               )}
@@ -709,7 +719,20 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
             {!builds.length ? (
               <section className={css.panel}>
                 <h2 className="section-title">{t('compare.title')}</h2>
-                <p>{t('compare.empty')}</p>
+                <div className={css.emptyState}>
+                  <p>{t('compare.emptyLead')}</p>
+                  <ol className={css.emptySteps}>
+                    <li><strong>01</strong>{t('compare.step.add')}</li>
+                    <li><strong>02</strong>{t('compare.step.enemy')}</li>
+                    <li><strong>03</strong>{t('compare.step.inspect')}</li>
+                  </ol>
+                  <OperatorShortcuts label={t('builds.add')} choices={pickOps}
+                    pick={(id, keyboard) => {
+                      const build = createBuild(id, next.current++);
+                      if (keyboard) focusEdit.current = build.id;
+                      add([build]);
+                    }} />
+                </div>
               </section>
             ) : (
               <>
@@ -765,7 +788,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                     </table>
                   </div>
                   <small>
-                    {t(multipleTargets ? 'breakdown.note.multiple' : 'breakdown.note.single')}
+                    {t(multipleTargets ? 'breakdown.note.multiple' : 'breakdown.note.single')}{' '}
                     {t('breakdown.note.dps')}
                   </small>
                 </section>}

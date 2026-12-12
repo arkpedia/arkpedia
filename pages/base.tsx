@@ -19,6 +19,7 @@ import { activeBaseSkills } from '@/lib/base/activeBaseSkills';
 import {
   assignedKindCount,
   BASE_PRESET_IDS,
+  BASE_PRESETS,
   BasePresetId,
   canSetSpotKind,
   createEmptyAssignments,
@@ -74,6 +75,7 @@ import { getAllOperators } from '@/lib/operators/operators';
 import { BaseOperator, BaseSkill } from '@/lib/operators/operatorTypes';
 import { readRoster, ROSTER_EVENT } from '@/lib/planner/roster';
 import { GetStaticProps } from 'next';
+import Link from 'next/link';
 import DataLink from '@/components/account/DataLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BASE_TEXT } from '@/components/base/strings';
@@ -243,6 +245,7 @@ export default function BasePage({ operators }: Props) {
   /* The optimizer is a Preview feature for now (next.config.js ARKPEDIA_BASE_OPTIMIZER): a
      production build draws neither its button nor its dialog. */
   const optimizerAvailable = process.env.ARKPEDIA_BASE_OPTIMIZER === '1';
+  const wholeBaseOptimizerAvailable = process.env.NODE_ENV === 'development';
   const [calculationSource, setCalculationSource] = useState<'current' | 'rotation'>('current');
   const editLayoutButtonRef = useRef<HTMLButtonElement>(null);
   const layoutEditorScroll = useRef<number | null>(null);
@@ -1281,9 +1284,8 @@ export default function BasePage({ operators }: Props) {
       <>
         <div>
           <PageHeader
-            eyebrow={t('page.eyebrow')}
             title={editingExistingLayout ? t('setup.editTitle') : t('setup.title')}
-            actions={<div className="base-view-controls">{optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>{t('page.optimize')}</button>}{rotationPlan.shifts.length > 0 && <button type="button" className="ghost" onClick={() => setShowRotationPlan(true)}>{t('setup.rotation')}</button>}</div>}
+            actions={<div className="base-view-controls">{optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>{t('page.optimize')}</button>}{wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">{t('page.wholeBase')}</Link>}{rotationPlan.shifts.length > 0 && <button type="button" className="ghost" onClick={() => setShowRotationPlan(true)}>{t('setup.rotation')}</button>}</div>}
             sub={editingExistingLayout ? t('setup.editSub') : t('setup.sub')}
           />
           <main>
@@ -1291,7 +1293,7 @@ export default function BasePage({ operators }: Props) {
             {rotationDialog}
             {renderBaseSources()}
             <section className="op-section base-setup-screen">
-              <p className="hint base-setup-intro">{t('setup.intro')}</p>
+              <p className="base-setup-intro">{t('setup.intro')}</p>
 
               {/* Three presets and a way past them. Each preset is a whole
                   base -- arrangement and levels -- so picking one is the
@@ -1309,6 +1311,14 @@ export default function BasePage({ operators }: Props) {
                     onClick={() => applyPreset(preset)}
                   >
                     <span className="base-setup-preset-name">{layoutName(preset)}</span>
+                    <span className="base-setup-preview" aria-hidden="true">
+                      {BASE_PRESETS[preset].kinds.map((kind, index) => (
+                        <span key={index} className={`base-overview-${kind}`}
+                          title={facilityName(FACILITY_KIND_LABELS[kind], kind)}>
+                          {t('overview.level', { level: BASE_PRESETS[preset].levels.production[index] })}
+                        </span>
+                      ))}
+                    </span>
                     <span className="base-setup-preset-summary">{t(`layout.${preset}.summary`)}</span>
                   </button>
                 ))}
@@ -1482,11 +1492,11 @@ export default function BasePage({ operators }: Props) {
 
       <div>
       <PageHeader
-        eyebrow={t('page.eyebrow')}
         title={t('page.title')}
         sub={t('page.sub')}
         actions={<div className="base-view-controls sidescroll">
           {optimizerAvailable && <button type="button" className="ghost" onClick={() => setShowOptimizer(true)}>{t('page.optimize')}</button>}
+          {wholeBaseOptimizerAvailable && <Link prefetch={false} href="/bases/whole-base-optimizer" className="ghost btn-sm">{t('page.wholeBase')}</Link>}
           <button type="button" className="ghost" disabled={baseSource === 'account' && !account?.base} onClick={exportSnapshot}>{t('page.saveImage')}</button>
           {/* Outside the development-only guard below: the layout editor is a
               player-facing feature, not a debugging aid. It stays alongside
@@ -1506,7 +1516,34 @@ export default function BasePage({ operators }: Props) {
       <main>
         {optimizerDialog}
         {baseSource === 'account' && account?.base && <details className="base-import-notes"><summary>{account.base.warnings.length ? t('import.limitsCount', { count: account.base.warnings.length }) : t('import.limits')}</summary><p>{t('import.limitsText')}</p><ul>{account.base.warnings.map(w => <li key={w}>{w}</li>)}</ul></details>}
-        {(baseSource === 'planner' || account?.base) && <div className="base-production-strip" aria-label={t('strip.label')}>{calculationSource === 'rotation' ? <span className="hint">{t('strip.rotation')}</span> : baseSource === 'account' && <span className="hint">{t('strip.estimated')}</span>}<span>{withSlots(t('strip.lmd', { value: slot('value') }), { value: <strong>{summaryUnavailable ? '—' : Math.round(dailyGoldWorthGreen).toLocaleString()}</strong> })}</span><span>{withSlots(t('strip.exp', { value: slot('value') }), { value: <strong>{summaryUnavailable ? '—' : Math.round(dailyExpGreen).toLocaleString()}</strong> })}</span><span>{withSlots(t('strip.gold', { value: slot('value') }), { value: <strong>{summaryUnavailable ? '—' : dailyGoldMadeGreen.toFixed(1)}</strong> })}</span><span className={basePower.ok ? undefined : 'prod-danger'}>{withSlots(t('strip.power', { value: slot('value') }), { value: <strong>{basePower.drawn} / {basePower.supplied}</strong> })}{!basePower.ok && t('strip.short', { short: Math.abs(basePower.spare) })}</span></div>}
+        {(baseSource === 'planner' || account?.base) && (
+          <div className="base-production-strip" aria-label={t('strip.label')}>
+            {calculationSource === 'rotation' ? (
+              <span className="hint base-production-mode">{t('strip.rotation')}</span>
+            ) : baseSource === 'account' ? (
+              <span className="hint base-production-mode">{t('strip.estimated')}</span>
+            ) : null}
+            <div className="base-production-metric">
+              <span className="base-production-label">{t('strip.lmdLabel')}</span>
+              <strong>{summaryUnavailable ? '—' : Math.round(dailyGoldWorthGreen).toLocaleString('en-US')}</strong>
+            </div>
+            <div className="base-production-metric">
+              <span className="base-production-label">{t('strip.expLabel')}</span>
+              <strong>{summaryUnavailable ? '—' : Math.round(dailyExpGreen).toLocaleString('en-US')}</strong>
+            </div>
+            <div className="base-production-metric">
+              <span className="base-production-label">{t('strip.goldLabel')}</span>
+              <strong>{summaryUnavailable ? '—' : dailyGoldMadeGreen.toFixed(1)}</strong>
+            </div>
+            <div className={`base-production-metric base-production-power${basePower.ok ? '' : ' prod-danger'}`}>
+              <span className="base-production-label">{t('strip.powerLabel')}</span>
+              <strong>
+                {basePower.drawn} / {basePower.supplied}
+                {!basePower.ok && t('strip.short', { short: Math.abs(basePower.spare) })}
+              </strong>
+            </div>
+          </div>
+        )}
         {rotationDialog}
         {ROTATION_EXPERIMENT_ENABLED && showRotationPanel && (
           <section className="op-section" style={{ marginBottom: 20 }}>
@@ -2045,7 +2082,7 @@ export default function BasePage({ operators }: Props) {
                 const mult = STATS_PERIOD_MULTIPLIER[statsPeriod];
                 return (
                   <>
-                    <div className="base-summary-row">
+                    <div className="base-summary-row base-summary-row-first-output">
                       <span className="base-summary-label">{t('summary.exp')}</span>
                       <span className="base-summary-value">
                         {dailyExpGreen > 0
@@ -2080,7 +2117,7 @@ export default function BasePage({ operators }: Props) {
                   </>
                 );
               })()}
-<div><span className="base-summary-label">{t('summary.details')}</span><InfoPopover label={t('summary.limits')}><p>{t('summary.limitsText')}</p></InfoPopover></div>
+              <div className="base-summary-footer"><span className="base-summary-label">{t('summary.details')}</span><InfoPopover label={t('summary.limits')}><p>{t('summary.limitsText')}</p></InfoPopover></div>
             </div>
             </div>
 

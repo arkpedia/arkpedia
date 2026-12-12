@@ -9,7 +9,6 @@ import { TIER_GAMES, TIER_KINDS, type TierGame, type TierKind } from './catalogu
 
 export const TIER_LIST_TEXT = defineText('tier-list', 'Tier list maker', {
   title: 'Tier list maker',
-  eyebrow: 'Rhodes Island // Community',
   sub: 'Rank operators, outfits and skills your way.',
   description: 'Build your own Arknights tier list from operator icons, outfits and skill icons.',
 
@@ -200,7 +199,6 @@ export function tierListStrings(text: Say) {
   const mode = (id: 'full' | 'template' | 'quiz') => ({ title: text(`shareModes.${id}.title`), body: text(`shareModes.${id}.body`) });
   return {
     title: text('title'),
-    eyebrow: text('eyebrow'),
     sub: text('sub'),
     description: text('description'),
 

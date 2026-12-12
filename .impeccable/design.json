@@ -1,0 +1,481 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T23:28:34Z",
+  "title": "Design System: Arkpedia",
+  "extensions": {
+    "colorMeta": {
+      "teal": {
+        "role": "primary",
+        "displayName": "Rhodes Teal",
+        "canonical": "#5fd9c6",
+        "tonalRamp": [
+          "#163631",
+          "#215e55",
+          "#2a897a",
+          "#30c4ad",
+          "#60d2c0",
+          "#94dbd0",
+          "#c5e8e2",
+          "#eef7f5"
+        ]
+      },
+      "teal-fill": {
+        "role": "primary",
+        "displayName": "Signal Fill",
+        "canonical": "#69e0cd",
+        "tonalRamp": [
+          "#153732",
+          "#1f6056",
+          "#268c7c",
+          "#2bc9b0",
+          "#5cd6c3",
+          "#92ddd1",
+          "#c4e9e3",
+          "#edf7f6"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Countdown Amber",
+        "canonical": "#e0aa4e",
+        "tonalRamp": [
+          "#392b14",
+          "#62491d",
+          "#8f6723",
+          "#cf9026",
+          "#daaa58",
+          "#e0c28f",
+          "#eadbc2",
+          "#f8f4ed"
+        ]
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Alarm Red",
+        "canonical": "#d4685c",
+        "tonalRamp": [
+          "#361a17",
+          "#5d2923",
+          "#86352c",
+          "#c04234",
+          "#cf6e63",
+          "#d99d96",
+          "#e7c9c6",
+          "#f7efee"
+        ]
+      },
+      "status-positive": {
+        "role": "secondary",
+        "displayName": "Clear Green",
+        "canonical": "#62c48c",
+        "tonalRamp": [
+          "#1a3225",
+          "#29563d",
+          "#367c54",
+          "#44b173",
+          "#6fc393",
+          "#9ed2b4",
+          "#c9e3d4",
+          "#eff6f2"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Night Deck",
+        "canonical": "#0f151b",
+        "tonalRamp": [
+          "#1f262e",
+          "#32404e",
+          "#43596f",
+          "#587a9d",
+          "#7e99b4",
+          "#a7b8c8",
+          "#ced6de",
+          "#f0f2f4"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Terminal Slate",
+        "canonical": "#18212a",
+        "tonalRamp": [
+          "#1f262d",
+          "#32404d",
+          "#44596e",
+          "#5a7a9b",
+          "#8099b2",
+          "#a8b8c7",
+          "#ced6de",
+          "#f0f2f4"
+        ]
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Instrument Well",
+        "canonical": "#111820",
+        "tonalRamp": [
+          "#1e262e",
+          "#313f4f",
+          "#425871",
+          "#56789f",
+          "#7d97b5",
+          "#a6b6c9",
+          "#ced6df",
+          "#f0f2f5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Console Ink",
+        "canonical": "#BCC8CF",
+        "tonalRamp": [
+          "#22272b",
+          "#384248",
+          "#4c5d66",
+          "#67808e",
+          "#8a9da8",
+          "#aebac1",
+          "#d2d7db",
+          "#f1f3f4"
+        ]
+      },
+      "ink-dim": {
+        "role": "neutral",
+        "displayName": "Dim Ink",
+        "canonical": "#93a6b1",
+        "tonalRamp": [
+          "#22272a",
+          "#384248",
+          "#4d5d66",
+          "#67808e",
+          "#8a9da8",
+          "#aebac1",
+          "#d2d7db",
+          "#f1f3f3"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Faint Ink",
+        "canonical": "#7d8f9b",
+        "tonalRamp": [
+          "#23272a",
+          "#394146",
+          "#4f5b63",
+          "#6b7e8a",
+          "#8d9ba5",
+          "#b0b9bf",
+          "#d3d7da",
+          "#f1f2f3"
+        ]
+      },
+      "ink-bright": {
+        "role": "neutral",
+        "displayName": "Bright Ink",
+        "canonical": "#E7EEF3",
+        "tonalRamp": [
+          "#1e282f",
+          "#2f4250",
+          "#405e73",
+          "#5281a2",
+          "#7a9eb8",
+          "#a5bbcb",
+          "#cdd8e0",
+          "#f0f3f5"
+        ]
+      },
+      "teal-light": {
+        "role": "primary",
+        "displayName": "Rhodes Teal (light theme)"
+      },
+      "teal-fill-light": {
+        "role": "primary",
+        "displayName": "Signal Fill (light theme)"
+      },
+      "amber-light": {
+        "role": "secondary",
+        "displayName": "Countdown Amber (light theme)"
+      },
+      "danger-light": {
+        "role": "secondary",
+        "displayName": "Alarm Red (light theme)"
+      },
+      "status-positive-light": {
+        "role": "secondary",
+        "displayName": "Clear Green (light theme)"
+      },
+      "ground-light": {
+        "role": "neutral",
+        "displayName": "Night Deck (light theme)"
+      },
+      "panel-light": {
+        "role": "neutral",
+        "displayName": "Terminal Slate (light theme)"
+      },
+      "well-light": {
+        "role": "neutral",
+        "displayName": "Instrument Well (light theme)"
+      },
+      "ink-light": {
+        "role": "neutral",
+        "displayName": "Console Ink (light theme)"
+      },
+      "ink-dim-light": {
+        "role": "neutral",
+        "displayName": "Dim Ink (light theme)"
+      },
+      "ink-faint-light": {
+        "role": "neutral",
+        "displayName": "Faint Ink (light theme)"
+      },
+      "ink-bright-light": {
+        "role": "neutral",
+        "displayName": "Bright Ink (light theme)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The page h1 in PageHeader; 24px on a phone."
+      },
+      "headline": {
+        "displayName": "Section heading",
+        "purpose": ".op-section h2 / h2.section-title, in --heading."
+      },
+      "title": {
+        "displayName": "Entity title",
+        "purpose": "The name of a thing (.entity-title), -sm 18px, -xs 15px."
+      },
+      "subhead": {
+        "displayName": "Sub-section",
+        "purpose": "The global h3, in --text-dim."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page prose."
+      },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "Checkbox labels, search fields, dense rows."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Base and primary buttons."
+      },
+      "label": {
+        "displayName": "Control label",
+        "purpose": "Ghost and danger buttons, chips; tabs at 13px."
+      },
+      "label-tag": {
+        "displayName": "Micro-label",
+        "purpose": ".label-tag group labels."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Figures, counts, costs, timers, codes."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-panel",
+        "value": "inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.22), 0 10px 24px -14px rgb(0 0 0 / 0.6)",
+        "purpose": "A boxed panel on the page ground, at rest (dark theme)."
+      },
+      {
+        "name": "shadow-panel-light",
+        "value": "0 1px 2px rgb(16 28 38 / 0.08), 0 8px 20px -12px rgb(16 28 38 / 0.18)",
+        "purpose": "The same, light theme."
+      },
+      {
+        "name": "shadow-lift",
+        "value": "0 8px 14px -6px rgb(0 0 0 / 0.75)",
+        "purpose": "A picture card raised 3px on hover or focus, never at rest."
+      },
+      {
+        "name": "shadow-lift-tight",
+        "value": "0 3px 5px -4px rgb(0 0 0 / 0.85)",
+        "purpose": "The lift inside a scroller with no room."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.7, 0.2, 1)",
+        "purpose": "Every state transition: quick to start, slow to land."
+      },
+      {
+        "name": "ease-land",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Entrances that land: dialogs, wins, reveals."
+      },
+      {
+        "name": "dur-1",
+        "value": "0.15s",
+        "purpose": "Small feedback: a lift, a press."
+      },
+      {
+        "name": "dur-2",
+        "value": "0.3s",
+        "purpose": "A move the eye follows: the tab underline, an image fade."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-bar",
+        "value": "900px"
+      },
+      {
+        "name": "touch-controls",
+        "value": "720px"
+      },
+      {
+        "name": "phone",
+        "value": "640px"
+      },
+      {
+        "name": "phone-narrow",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The base action: Rajdhani caps on the row ground, soft border, teal on hover.",
+      "html": "<button class=\"ds-btn\">Import</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:9px;font:600 14px var(--font-display);letter-spacing:.09em;text-transform:uppercase;padding:12px 24px;border-radius:var(--radius);border:1px solid var(--control-border);background:var(--row-grad);color:var(--text);cursor:pointer;transition:border-color .15s,color .15s,scale .15s}.ds-btn:hover{border-color:var(--teal);color:var(--teal)}.ds-btn:active{scale:.97}.ds-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one call to action on a surface, on the solid teal fill.",
+      "html": "<button class=\"ds-btn-primary\">Calculate</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;font:700 14px var(--font-display);letter-spacing:.09em;text-transform:uppercase;padding:12px 24px;border-radius:var(--radius);border:1px solid transparent;background:var(--teal-fill);color:var(--teal-ink);cursor:pointer;transition:background-color .15s,scale .15s}.ds-btn-primary:hover{background:var(--teal-fill-hi)}.ds-btn-primary:active{scale:.97}.ds-btn-primary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "A secondary action in a row, at the control height.",
+      "html": "<button class=\"ds-btn-ghost\">Clear</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;min-height:var(--control-h);padding:4px 14px;font:600 12px var(--font-display);letter-spacing:.09em;text-transform:uppercase;border-radius:var(--radius);border:1px solid var(--control-border);background:transparent;color:var(--text-dim);cursor:pointer;transition:border-color .15s,color .15s}.ds-btn-ghost:hover{border-color:var(--teal);color:var(--teal)}.ds-btn-ghost:focus-visible{outline:2px solid var(--teal);outline-offset:2px}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A pick-one or filter option; on is the teal tint with teal border and text.",
+      "html": "<button class=\"ds-chip\">Guard</button> <button class=\"ds-chip\" aria-pressed=\"true\">Caster</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;min-height:var(--control-h);padding:0 12px;font:600 12px var(--font-display);letter-spacing:.09em;text-transform:uppercase;border:1px solid var(--control-border);border-radius:var(--radius);background:transparent;color:var(--text-dim);cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}.ds-chip:hover{border-color:var(--teal);color:var(--teal)}.ds-chip[aria-pressed=true]{border-color:var(--teal);background:var(--teal-dim);color:var(--teal)}.ds-chip:focus-visible{outline:2px solid var(--teal);outline-offset:2px}"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "search-input",
+      "description": "The search field: an inset well with a teal edge on hover and focus.",
+      "html": "<input class=\"ds-search\" type=\"search\" placeholder=\"Search operators\">",
+      "css": ".ds-search{box-sizing:border-box;width:280px;min-height:var(--control-h);padding:4px 12px;border:1px solid var(--control-border);border-radius:var(--radius);background:var(--well);color:var(--text);font:400 13px/1.3 var(--font-body)}.ds-search::placeholder{color:var(--text-faint)}.ds-search:hover,.ds-search:focus{border-color:var(--teal)}.ds-search:focus-visible{outline:2px solid var(--teal);outline-offset:2px}"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "A tab strip packed from the section edge; the current tab is teal with a 2px underline.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab\" aria-current=\"page\">Overview</a><a class=\"ds-tab\">Skills</a><a class=\"ds-tab\">Modules</a></nav>",
+      "css": ".ds-tabs{display:flex;gap:20px}.ds-tab{position:relative;display:inline-flex;align-items:center;min-height:32px;padding:6px 0;font:600 13px/1 var(--font-display);letter-spacing:.09em;text-transform:uppercase;color:var(--text-dim);cursor:pointer;text-decoration:none}.ds-tab:hover{color:var(--text)}.ds-tab[aria-current=page]{color:var(--teal)}.ds-tab[aria-current=page]::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--teal)}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "A static box of text and data: solid ground, hairline edge, soft panel shadow.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-h2\">Pull calculation</h2><p>42 pulls saved · 6★ chance 71%</p></section>",
+      "css": ".ds-panel{padding:16px;background:var(--panel-grad);border:1px solid var(--line);border-radius:var(--radius-frame);box-shadow:var(--shadow-panel);color:var(--text);font:400 15px var(--font-body)}.ds-h2{margin:0 0 var(--heading-gap);font:700 18px var(--font-display);letter-spacing:.03em;text-transform:uppercase;color:var(--heading)}.ds-panel p{margin:0}"
+    },
+    {
+      "name": "LIVE badge",
+      "kind": "custom",
+      "refersTo": "badge-live",
+      "description": "The one live badge: white mono caps on the solid alarm red, with a blinking dot.",
+      "html": "<span class=\"ds-live\">Live</span>",
+      "css": ".ds-live{display:inline-flex;align-items:center;gap:5px;height:16px;padding:0 6px;border-radius:var(--radius);background:var(--danger-solid);color:#fff;font:700 10px var(--font-mono);letter-spacing:.06em;text-transform:uppercase}.ds-live::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;animation:ds-blink 1.2s steps(2,jump-none) infinite}@keyframes ds-blink{50%{opacity:.2}}@media (prefers-reduced-motion:reduce){.ds-live::before{animation:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Rhodes Island Terminal",
+    "overview": "Arkpedia reads like a field terminal a Doctor checks mid-operation. The ground is calm and solid, controls are compact and square, headings are short uppercase Rajdhani in the site's teal, and the facts that matter (costs, timers, stats) are set in mono. The game's own art carries the colour; the interface around it stays quiet so the records and the reader's own data are easier to scan than the chrome.\n\nThe system is built for operating and reading, not persuading: the same task looks and behaves the same everywhere, density is high but ordered, and every element is checked in both themes, at desktop and phone widths, and with motion on and off. Flat means solid: every surface is one colour, cards have no resting edge, and depth comes only from a panel's soft shadow and a card's lift under the pointer. Motion is quiet and answers the reader; it never moves layout.",
+    "keyCharacteristics": [
+      "Solid, matte surfaces in two themes from one token set; no gradients on cards or panels.",
+      "Teal means on or current, and nothing else (plus the section headings, which share its colour by the owner's choice).",
+      "One control height (36px, 40px on touch widths) and one centre line per row.",
+      "2-4px radii, never pills.",
+      "Rajdhani for display and buttons, Inter for prose, JetBrains Mono for facts.",
+      "Game art leads: picture cards carry no frame, rarity is data in its own colours."
+    ],
+    "rules": [
+      {
+        "name": "The One Signal Rule",
+        "body": "Teal marks what is on or current. Decoration, resting links, rarity and categories never use it (rule 1 lists the four deliberate exceptions).",
+        "section": "colors"
+      },
+      {
+        "name": "The Tint Contrast Rule",
+        "body": "Coloured text on its own tint is mixed a fifth toward `--text-bright` at the use site (`color-mix(in srgb, var(--X) 80%, var(--text-bright))`) when the plain hue misses 4.5:1, never through a new `:root` token, so scopes that restate `--teal` keep working.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Means Time Rule",
+        "body": "Amber is for countdowns, costs and warnings; headings tried it and it was rejected (2026-09-26).",
+        "section": "colors"
+      },
+      {
+        "name": "The Loaded Weights Rule",
+        "body": "Only loaded weights: Rajdhani 500/600/700, JetBrains Mono 400-700, Inter 400-700. Any other weight is faked by the browser (rule 11).",
+        "section": "typography"
+      },
+      {
+        "name": "The Painted Once Rule",
+        "body": "Heading paint (size, colour, tracking, case) lives only in `styles/core/shared.css`; a page stylesheet places a heading and never paints it (rule 16, `audit:styles` `headingRules`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Steady Swap Rule",
+        "body": "Nothing moves when the webfonts arrive: boxes the face could resize carry their own line heights (rule 19).",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Means Solid Rule",
+        "body": "No gradient, bevel, inset or resting drop shadow on a card-like class (`audit:styles` `cardShading`; `test-ui-tokens.ts` fails a gradient surface token). Scrims over art, /gacha's pull tiles and the hatched \"no map\" placeholder are the accepted exceptions.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Lift Is a Response Rule",
+        "body": "A card's shadow appears on hover and focus only, because /operators and /synergies draw hundreds of them.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** take every colour, radius, size and timing from the tokens in `styles/core/shared.css`, and give a new token both a dark and a light value.",
+      "**Do** mark on and current with the teal tint, teal border and teal text, the same look everywhere (rule 1).",
+      "**Do** keep every control in a row at `var(--control-h)` on one centre line (rule 4).",
+      "**Do** use real checkboxes in `<label className=\"check\">` for on/off options (rule 3), `<StyledSelect>` for every dropdown (rule 9), `<XButton label>` for every × (rule 21), `<PageHeader>` for every page header (rule 8).",
+      "**Do** put new motion in `styles/core/motion.css` inside `prefers-reduced-motion: no-preference`, moving only by transform, opacity, filter, clip-path or colour (rule 23).",
+      "**Do** let long lists grow as they are scrolled (`components/ui/LoadOnScroll.tsx`), never behind a \"Show more\" button.",
+      "**Do** make a control whose value changes hold the width of its widest value, so its neighbours never move.",
+      "**Do** check both themes, 1440 and 390, and reduced motion before calling a change done."
+    ],
+    "donts": [
+      "**Don't** put a resting border or a frame on a picture card, or a gradient or resting shadow on any card (rule 2, The Flat Means Solid Rule).",
+      "**Don't** use teal for decoration, headings other than section headings, resting links, rarity or categories.",
+      "**Don't** use amber for headings.",
+      "**Don't** write a literal radius, a pill, a literal control height or a native `<select>`.",
+      "**Don't** let any state change leave the page shorter than the reader's scroll position needs (rule 12, Anti-Page Jump).",
+      "**Don't** add a header Back button to a page without asking; the breadcrumbs and section bars are the way back.",
+      "**Don't** hide a page's feature because its data is momentarily empty, or show \"Coming soon\" placeholders.",
+      "**Don't** convert checkboxes into toggle buttons or chips."
+    ]
+  }
+}

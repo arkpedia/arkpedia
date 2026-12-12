@@ -69,7 +69,7 @@ export default function SupportUnits({operators}:Props){
   const active=[...Object.entries({server:server!=='en'&&Object.hasOwn(SERVERS,server)?common(`server.${server as keyof typeof SERVERS}`):'',elite:elite!==''?text('supports.tag.elite',{level:elite}):'',skill:skill?text('supports.tag.skill',{number:skill}):'',mastery:mastery!==''?text('supports.tag.mastery',{rank:mastery}):'',levels:minLevel!=='1'||maxLevel!=='90'?text('supports.tag.levels',{min:minLevel,max:maxLevel}):''})].filter(([,v])=>v).map(([key,label])=>({key,label,remove:()=>{hold.capture();if(key==='operator')setQuery('');if(key==='server')setServer('en');if(key==='elite')setElite('');if(key==='skill')setSkill('');if(key==='mastery')setMastery('');if(key==='levels'){setMinLevel('1');setMaxLevel('90');}}}));
   return <>
     <PageMeta title={text('supports.metaTitle')} description={text('supports.metaDescription')} path="/community/support-units" noindex />
-    <PageHeader eyebrow={text('supports.eyebrow')} title={text('supports.title')} sub={text('supports.sub')}
+    <PageHeader title={text('supports.title')} sub={text('supports.sub')}
       stickyActions actions={<div className={`${styles.filters} ${styles.supportToolbar}`}>
         <div className={styles.supportSearches}><SearchInput label={text('supports.search')} value={tag} onChange={value=>{hold.capture();setTag(value);}} placeholder={text('supports.searchPlaceholder')} suggestions={choices} getKey={op=>op.name} renderSuggestion={op=><span>{names.operatorName(op.name)}</span>} onPick={op=>{hold.capture();setQuery(op.name);setTag('');}} suggestLabel={text('supports.suggestions')} />
         </div>
@@ -84,19 +84,22 @@ export default function SupportUnits({operators}:Props){
         </div>} />
       </div>} />
     <main>
-      <div className="account-shortcuts reading-copy"><span>{text('supports.recent')}</span>
-        <InfoPopover label={text('supports.aboutLabel')}><p>{text('supports.about1')}</p><p>{text('supports.about2')}</p><p>{text('supports.about3')}</p><p>{text('supports.about4')}</p></InfoPopover>
-        <Link href="/account?settings=community">{text('supports.share')}</Link>
+      <div className={styles.supportMetaBar}>
+        <div className={styles.supportMetaLead}>
+          <span role="status" className={styles.supportCount}>{busy?text('supports.checking'):text(next!==null?'supports.playersMore':'supports.players',{count:rows.length})}</span>
+          <span className="hint">{text('supports.recent')}</span>
+          <InfoPopover label={text('supports.aboutLabel')}><p>{text('supports.about1')}</p><p>{text('supports.about2')}</p><p>{text('supports.about3')}</p><p>{text('supports.about4')}</p></InfoPopover>
+        </div>
+        <Link className="ghost btn-sm" href="/account?settings=community">{text('supports.share')}</Link>
       </div>
-      <p role="status">{busy?text('supports.checking'):text(next!==null?'supports.playersMore':'supports.players',{count:rows.length})}</p>
-      {error?<p role="alert">{say(error)} <button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('supports.retry')}</button></p>:!busy&&!rows.length?<div className="waiting-box"><h2>{text('supports.noneTitle')}</h2><p>{text('supports.noneHint')}</p></div>:null}
+      {error?<p className={`notice notice-danger ${styles.supportAlert}`} role="alert"><span>{say(error)}</span><button type="button" className="ghost btn-sm" onClick={()=>setRetry(v=>v+1)}>{text('supports.retry')}</button></p>:!busy&&!rows.length?<div className={`panel ${styles.supportEmpty}`}><h2 className="entity-title entity-title-sm">{text('supports.noneTitle')}</h2><p className="hint">{text('supports.noneHint')}</p>{(selected||tag.trim()||active.length>0)&&<button type="button" className="ghost btn-sm" onClick={reset}>{text('supports.resetFilters')}</button>}</div>:null}
       <div className={styles.results} ref={hold.ref} style={hold.style}>
         {rows.map(row=>{
           const appearance=row.appearance,card=appearance?.nameCard??'nc_rhodes_default',variants=map.nameCardVariants?.[card];
           const strip=`${card}-strip${variants?`-${Math.min(appearance?.nameCardVariant??0,variants-1)}`:''}`;
           return <FriendCard key={row.id} name={row.friendTag}
           avatar={avatarSources(appearance??{},map.chars,new Map())[0]} background={profileArtPath('profile-namecards',strip)}
-          metadata={<><span className="hint">{appearance?.level?text('supports.card.levelSlots',{server:common(`server.${row.server}`),level:appearance.level,slots:row.slots}):text('supports.card.slots',{server:common(`server.${row.server}`),slots:row.slots})}</span>{appearance&&<span className="hint">{text('supports.card.counts',{operators:appearance.operators,skins:appearance.skins})}</span>}<span className="hint">{text('supports.card.imported',{date:new Date(row.importedAt).toLocaleDateString()})}</span></>}
+          metadata={<><span className="hint">{appearance?.level?text('supports.card.levelSlots',{server:common(`server.${row.server}`),level:appearance.level,slots:row.slots}):text('supports.card.slots',{server:common(`server.${row.server}`),slots:row.slots})}</span>{appearance&&<span className="hint">{text('supports.card.counts',{operators:appearance.operators,skins:appearance.skins})}</span>}<span className="hint">{text('supports.card.imported',{date:new Date(row.importedAt).toLocaleDateString()})}</span>{(row.fullReports>0||row.openReports>0)&&<span className="hint">{text('report.recent',{full:row.fullReports,open:row.openReports})}</span>}</>}
           onProfile={()=>setPreview(row)} profileLabel={text('supports.viewProfile',{tag:row.friendTag})}
           supports={<FriendSupports map={map} units={supportUnits(row)} />}
           actions={<>
@@ -109,7 +112,7 @@ export default function SupportUnits({operators}:Props){
         </>} />;})}
       </div>
       {next!==null&&!busy&&!error&&<LoadOnScroll shown={rows.length} total={rows.length+1} onMore={()=>setCursor(next)} />}
-      <p role="status">{say(copied)}</p>
+      <p role="status" className={styles.supportStatus}>{say(copied)}</p>
     </main>
     {preview&&<FriendSupportDetails name={preview.friendTag} units={supportUnits(preview)} map={map} operators={operators} onClose={closePreview} />}
   </>;

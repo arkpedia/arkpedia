@@ -2,7 +2,6 @@ import dynamic from 'next/dynamic';
 import { useCallback, useState } from 'react';
 import type { GetServerSideProps } from 'next';
 import PageMeta from '@/components/layout/PageMeta';
-import ModeMark from '@/components/stages/ModeMark';
 import PageHeader from '@/components/ui/PageHeader';
 import { CCB_TEXT } from '@/components/ccb/strings';
 import BattleplanLoading from '@/components/ccb/BattleplanLoading';
@@ -37,7 +36,7 @@ export default function BattleplanPage(props: BattleplanPageProps) {
       slim
       inlineTrail
       back={{ href: '/game-modes', label: t('backGameModes') }}
-      eyebrow={<><ModeMark name="contingency-contract.svg" className="head-mark" />{t('eyebrow')}</>}
+      trail={[{ href: '/game-modes', label: t('backGameModes') }]}
       title={title}
     />
     {!loaderActive && <BattleplanLoading ccbSummary={props.ccbSummary} />}

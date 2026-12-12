@@ -86,4 +86,4 @@ census) run in one layout census, `tests/browser/layout-census.spec.ts`, which l
 each page once per theme per project and spreads them over the workers (one browser
 per two CPUs, at least two and at most three, at most one per 2 GB of memory;
 `PW_WORKERS=1 npm run test:browser` runs serially); see
-[ui-primitives.md](ui-primitives.md#3-the-layout-census-every-per-page-check-on-one-load-testsbrowserlayout-censusspects). CI uploads no reports; failures remain visible in the Actions log.
+[DESIGN.md](../../DESIGN.md#3-the-layout-census-every-per-page-check-on-one-load-testsbrowserlayout-censusspects). CI uploads no reports; failures remain visible in the Actions log.

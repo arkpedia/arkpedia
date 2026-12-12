@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useClientLayoutEffect } from '@/lib/ui/useClientLayoutEffect';
+import { replayMotion } from '@/lib/ui/replayMotion';
 import { XGlyph } from './XButton';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { COMMON_TEXT } from '@/components/ui/strings';
@@ -107,6 +108,7 @@ export function tabPanelProps(id: string, value: string | number) {
   return { id: panelId(id, value), role: 'tabpanel' as const, 'aria-labelledby': tabId(id, value) };
 }
 
+
 /**
  * Tabs: one of N panels shown in place. A real tablist (role="tablist", role="tab",
  * aria-selected, aria-controls), with a roving tabindex -- the strip is one Tab stop,
@@ -119,7 +121,7 @@ export function tabPanelProps(id: string, value: string | number) {
  * does. --text-dim at rest, --text on hover, --teal with a 2px --teal underline when
  * current. The server draws the underline as each tab's ::after; once the browser has
  * measured the current tab, one indicator per strip (.tabs-indicator) takes over in
- * the same paint and slides from tab to tab (docs/development/ui-primitives.md, rule 23).
+ * the same paint and slides from tab to tab (DESIGN.md, rule 23).
  *
  * Pick-one VALUES (a sort order, a level, a filter) are not tabs: they stay
  * SegmentedControl. Links between routes take the same .tabs / .tab classes on
@@ -141,6 +143,16 @@ export default function Tabs<V extends string | number>({
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const list = useRef<HTMLDivElement | null>(null);
   const bar = useRef<HTMLSpanElement | null>(null);
+  // The value a reader just chose, until its panel has been marked to fade in.
+  const chosen = useRef<V | null>(null);
+  useClientLayoutEffect(() => {
+    if (chosen.current === null || chosen.current !== value) return;
+    chosen.current = null;
+    // The panel the reader chose fades in (motion.css, [data-panel-in]). Marked here, after
+    // React has put it in and before the browser paints it, so it is never drawn once at full
+    // strength first. A panel that comes with its page is never marked: it arrives with the page.
+    replayMotion(document.getElementById(panelId(id, value)), 'data-panel-in');
+  }, [id, value]);
   const enabled = options.map((o, i) => (o.disabled ? -1 : i)).filter((i) => i >= 0);
   const current = options.findIndex((o) => o.value === value);
   // The one tab in the Tab order: the current one, or the first enabled one when the
@@ -156,7 +168,10 @@ export default function Tabs<V extends string | number>({
     const option = options[index];
     if (!option || option.disabled) return;
     if (fromKeyboard) refs.current[index]?.focus();
-    if (option.value !== value) onChange(option.value);
+    if (option.value !== value) {
+      chosen.current = option.value;
+      onChange(option.value);
+    }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (!enabled.length) return;

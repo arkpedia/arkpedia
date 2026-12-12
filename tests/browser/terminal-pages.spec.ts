@@ -454,7 +454,7 @@ test('the Terminal bar is one row from the first paint, or its menu where one ro
 /*
  * The Terminal home is a board of boxed panels, spaced by its grid's 14px gap, where it has
  * two columns; folded to one column under 900px it is a column of sections, --section-gap
- * (36px) apart, as /pulls' and /recruitment's boxed sections are on a phone (ui-primitives
+ * (36px) apart, as /pulls' and /recruitment's boxed sections are on a phone (DESIGN.md
  * rule 15). The rule said 14 at every width while the stylesheet said 36 on a phone; this
  * holds the two to one answer. Box edges only.
  */
@@ -477,6 +477,7 @@ test('the Terminal home is a board of panels in two columns and a column of sect
   for (const [width, dir, gap] of [[1440, 'beside', 14], [900, 'below', 36], [390, 'below', 36]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/stages');
+    await expect(page.locator('.terminal-home > .terminal-panel').first()).toBeVisible();
     const found = await gaps();
     expect(found.some((g) => g.dir === dir), `/stages at ${width}px: panels ${dir} one another`).toBe(true);
     if (dir === 'below') expect(found.filter((g) => g.dir !== 'below'), `/stages at ${width}px: one column`).toEqual([]);
@@ -631,4 +632,20 @@ test.describe('state changes near the foot of a page do not move what was presse
     const after = (await bar.boundingBox())!.y;
     expect(Math.abs(after - before)).toBeLessThan(4);
   });
+});
+
+test('Terminal sections follow the visible orientation and return focus on Escape', async ({ page }, info) => {
+  await page.goto('/stages');
+  await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--nav-h'));
+  const toggle = page.locator('.terminal-bar-toggle');
+  const mobile = info.project.name === 'mobile';
+  if (mobile) await toggle.press('Enter');
+  const links = page.locator('#terminal-sections a');
+  await links.first().press(mobile ? 'ArrowDown' : 'ArrowRight');
+  await expect(links.nth(1)).toBeFocused();
+  if (mobile) {
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
+    await expect(links.first()).toBeHidden();
+  }
 });

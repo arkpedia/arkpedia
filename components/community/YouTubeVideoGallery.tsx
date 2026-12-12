@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useQueryState } from '@/lib/hooks/useQueryState';
 import { VIDEO_TOPICS, discoveryVideoTopic } from '@/lib/music/youtubeDiscovery';
 import { currentVideoRelevance, officialRelevanceName, rankDiscoveryVideos, EMPTY_VIDEO_CONTEXT, type VideoDiscoveryContext } from '@/lib/music/youtubeRelevance';
@@ -16,7 +16,7 @@ const PREVIEW = 4;
 const PAGE = 24;
 
 /** The hub and full video directory share topic rules, filtering and deep links. */
-export default function YouTubeVideoGallery({ videos, query, now, context = EMPTY_VIDEO_CONTEXT, grouped = true }: { videos: YouTubeVideo[]; query: string; now: number; context?: VideoDiscoveryContext; grouped?: boolean }) {
+export default function YouTubeVideoGallery({ videos, query, now, context = EMPTY_VIDEO_CONTEXT, grouped = true, toolbarStart, afterToolbar }: { videos: YouTubeVideo[]; query: string; now: number; context?: VideoDiscoveryContext; grouped?: boolean; toolbarStart?: ReactNode; afterToolbar?: ReactNode }) {
   const selectId = useId();
   const text = useSiteText(COMMUNITY_TEXT);
   // Why a video is current names an event, an operator or an outfit: in the game's own name for
@@ -41,15 +41,19 @@ export default function YouTubeVideoGallery({ videos, query, now, context = EMPT
   const card = (video: YouTubeVideo) => <VideoCard key={video.videoId} v={video} relevanceLabel={relevanceLabel(video)} />;
   return <>
     <div className="youtube-topic-filters">
-      <StyledSelect id={selectId} label={text('videos.category')} value={topic} onChange={setTopic} options={[
-        { value: 'all', label: text('videos.allCount', { count: matches.length }) },
-        ...groups.map(group => ({ value: group.value, label: text('videos.topicCount', { topic: text(`videos.topic.${group.value}`), count: group.videos.length }) })),
-      ]} />
-      <InfoPopover label={text('videos.howLabel')}>
-        <p>{text('videos.how1')}</p>
-        <p>{text('videos.how2')}</p>
-      </InfoPopover>
+      {toolbarStart && <div className="youtube-toolbar-search">{toolbarStart}</div>}
+      <div className="youtube-toolbar-select">
+        <StyledSelect id={selectId} label={text('videos.category')} value={topic} onChange={setTopic} options={[
+          { value: 'all', label: text('videos.allCount', { count: matches.length }) },
+          ...groups.map(group => ({ value: group.value, label: text('videos.topicCount', { topic: text(`videos.topic.${group.value}`), count: group.videos.length }) })),
+        ]} />
+        <InfoPopover label={text('videos.howLabel')}>
+          <p>{text('videos.how1')}</p>
+          <p>{text('videos.how2')}</p>
+        </InfoPopover>
+      </div>
     </div>
+    {afterToolbar}
     {!grouped && topic === 'all' ? <>
       <div className="video-grid youtube-topic-grid">
         {matches.slice(0, shown).map(card)}

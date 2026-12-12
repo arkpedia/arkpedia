@@ -83,7 +83,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
       && (source === 'all' || (e.viaBranch ? source === 'trait' : e.badges.some((b) => sourceKind(b) === source)));
     const out = groups.map((group) => {
       const kind = techniqueKind(group.name, group.umbrellaNames);
-      const nameHit = !query || matchesSearch(group.name, query);
+      const nameHit = !query || matchesSearch(group.name, query) || matchesSearch(words.name(group.name).text, query);
       const shown = group.entries.filter((e) => keeps(e) && (nameHit || matchesSearch(e.operatorName, query)));
       return { group, kind, shown, nameHit };
     }).filter((v) => v.shown.length > 0 && (kindFilter === 'all' || v.kind === kindFilter));
@@ -91,7 +91,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
     const byCount = (a: typeof out[number], b: typeof out[number]) => b.shown.length - a.shown.length || byName(a, b);
     return out.sort(sort === 'name' ? byName : sort === 'count' ? byCount
       : (a, b) => TECHNIQUE_KINDS.indexOf(a.kind) - TECHNIQUE_KINDS.indexOf(b.kind) || byCount(a, b));
-  }, [groups, branchClasses, query, kindFilter, rarityFilter, classFilter, source, sort]);
+  }, [groups, branchClasses, query, kindFilter, rarityFilter, classFilter, source, sort, words]);
 
   // The list grows as it is read, from its first batch again whenever the filters change.
   const listKey = [query, kindFilter, rarityFilter, classFilter, source, sort].join('|');
@@ -128,8 +128,8 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
   return (
     <>
       <PageMeta title={t('page.title')} description={t('page.description')} path="/techniques" />
+      <div className="reference-directory">
       <PageHeader stickyActions
-        eyebrow={t('page.eyebrow')}
         title={t('page.heading')}
         sub={<>{t('page.sub', { techniques: groups.length, operators: totalOperators })}</>}
         actions={<div className="roster-controls technique-controls">
@@ -198,7 +198,6 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                 {views.slice(0, visible).map(({ group, kind, shown: ops }) => (
                   <li key={group.name}>
                     <button type="button" className="btn-bare directory-card technique-card lift" aria-haspopup="dialog" onClick={() => setOpenName(group.name)}>
-                      <span className="technique-card-eyebrow">{[words.kind(kind), ...group.umbrellaNames.map(name => words.name(name).text)].join(' · ')}</span>
                       <span className="technique-card-head">
                         <span className="entity-title entity-title-sm entity-title-name" lang={words.name(group.name).lang}>{words.name(group.name).text}</span>
                         <span className="technique-card-count">
@@ -206,6 +205,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
                           <span className="visually-hidden">{t('page.operatorsHidden')}</span>
                         </span>
                       </span>
+                      <span className="technique-card-kind">{[words.kind(kind), ...group.umbrellaNames.map(name => words.name(name).text)].join(' · ')}</span>
                       {group.definition && <span className="technique-card-definition" lang={words.definition(group.name, group.definition).lang}>{words.definition(group.name, group.definition).text}</span>}
                       <OperatorFaces faces={ops} max={7} />
                     </button>
@@ -217,6 +217,7 @@ export default function TechniquesPage({ groups, branchClasses }: Props) {
           )}
         </div>
       </main>
+      </div>
 
       {openGroup && (
         <TechniqueRecord

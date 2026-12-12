@@ -14,13 +14,13 @@
   background: var(--panel-2);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
 }
 .base-extra-resources-title {
   color: var(--text-faint);
   text-transform: uppercase;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.05em;
 }
 .base-extra-resources-item {
@@ -57,7 +57,7 @@
 
 .base-resource-settings-hint {
   margin: 0 0 8px;
-  font-size: 10px;
+  font-size: 11px;
 }
 .base-resource-settings-hint:last-child {
   margin-bottom: 0;
@@ -74,17 +74,22 @@
   gap: 8px;
 }
 .base-sidebar-search {
-  padding: 7px 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
+  min-height: var(--control-h);
+  padding: 6px 10px;
+  background: var(--well);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+.base-sidebar-search:hover,
+.base-sidebar-search:focus-visible {
+  border-color: var(--teal);
 }
 /* The ? that explains a facility's figure: a small control with the control
    border, drawn at least 24px on screen however far the map is zoomed out (see
-   .base-zoom-stage's --base-zoom). A radius token, not a circle (ui-primitives rule
+   .base-zoom-stage's --base-zoom). A radius token, not a circle (DESIGN.md rule
    10: only avatars, dots and images are round). */
 .base-grid .base-facility-explain-btn {
   width: 22px;
@@ -225,15 +230,15 @@
 }
 .base-op-placed-tag {
   align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--amber);
 }
 /* An operator the imported account does not have, listed with "Not owned too" to plan ahead. */
 .base-op-unowned-tag {
   align-self: flex-start;
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text-faint);
 }
 .base-sidebar-empty {
@@ -346,18 +351,22 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-soft);
 }
 .base-room-back-btn { flex-shrink: 0; }
 .base-room-panel-title {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 18px;
+  color: var(--text-bright);
 }
 .base-room-panel-count {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--teal);
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 .base-room-panel-fullscreen-btn {
   margin-left: auto;
@@ -384,9 +393,10 @@
 .base-rotation-notice { margin-bottom: var(--heading-gap); }
 
 .base-room-elite-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.06em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-faint);
   align-self: center;
@@ -435,11 +445,11 @@
 }
 .base-room-team-n {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-faint);
 }
 .base-room-team-empty {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-faint);
   padding-right: 4px;
@@ -460,7 +470,7 @@
 }
 .base-room-team-elite {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 7px 8px;
   background: transparent;
@@ -511,15 +521,16 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px;
+  gap: 8px;
+  padding: 10px 12px;
   border-radius: var(--radius-frame);
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--card-border);
   background: var(--panel-2);
   cursor: pointer;
   user-select: none;
 }
-.base-room-card:hover { border-color: var(--teal-dim); }
+.base-room-card:hover,
+.base-room-card:focus-visible { border-color: var(--teal); }
 .base-room-card.selected {
   border-color: var(--teal);
   background: var(--teal-dim);
@@ -593,10 +604,11 @@
   min-width: 0;
 }
 .base-room-card-peak-locked {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 700;
-  color: var(--teal);
+  color: var(--amber);
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 .base-room-card-noskill {
@@ -607,13 +619,17 @@
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .base-extra-resources-settings-panel {
-  flex: 0 0 260px;
+  flex: 0 0 268px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-frame);
 }
 
 /* Sized so the grid fits the base view at 1:1 rather than being drawn large
@@ -690,8 +706,8 @@
 .base-facility-unbuilt:hover { border-color: var(--line); }
 .base-facility-unbuilt .base-facility-label { color: var(--text-faint); }
 .base-facility-unbuilt-note {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text-faint);
   margin-top: 3px;
 }
@@ -711,7 +727,8 @@
   letter-spacing: 0.02em;
 }
 .base-facility-ambience-badge {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--text-faint);
   letter-spacing: 0.02em;
@@ -763,7 +780,7 @@
   gap: 4px;
   margin-top: 2px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .base-product-select {
@@ -963,8 +980,8 @@
   margin-top: auto;
 }
 .base-slot-name {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 11px;
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1003,7 +1020,7 @@
   gap: 8px;
 }
 
-.base-elite-badge { font-size: 9px; padding: 1px 5px; margin-left: 4px; }
+.base-elite-badge { font-size: 11px; padding: 1px 5px; margin-left: 4px; }
 .base-facility-capacity,
 .base-facility-morale {
   display: flex;
@@ -1062,18 +1079,33 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 4px 12px;
+  gap: 6px 12px;
   min-width: 0;
-  padding: 5px 0;
+  padding: 7px 0;
   border-bottom: 1px solid var(--line-soft);
   font-size: 13px;
 }
+.base-summary-row-first-output {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .base-summary-row:last-of-type { border-bottom: none; }
+.base-summary-footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+}
 .base-summary-label { color: var(--text-dim); }
 .base-summary-value {
   font-family: var(--font-mono);
   color: var(--text-bright);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -1087,7 +1119,7 @@
   width: 100%;
   margin-top: 2px;
   padding: 2px 4px;
-  font-size: 9px;
+  font-size: 11px;
   background: var(--panel);
   border: 1px solid var(--amber);
   border-radius: var(--radius);
@@ -1102,7 +1134,11 @@
 .base-setup-intro {
   /* No top margin: the page's first line starts 24px under the header hairline. */
   margin: 0 0 18px;
-  line-height: 1.6;
+  max-width: 78ch;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.65;
 }
 /* Four cards: the three layouts worth starting from, plus Custom. Each is a
    whole base, so this row is usually the entire decision. */
@@ -1135,6 +1171,20 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+.base-setup-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  margin-block: 8px;
+}
+.base-setup-preview > span {
+  padding: 6px;
+  background: color-mix(in srgb, var(--base-room-color) 17%, var(--panel));
+  color: var(--base-room-label);
+  font: 600 13px/1.3 var(--font-mono);
+  text-align: center;
+}
 .base-setup-preset-cards .base-setup-preset-summary {
   font-family: var(--font-body);
   font-size: 12px;
@@ -1152,7 +1202,8 @@
   margin-bottom: 18px;
 }
 .base-setup-kind-tally {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--text-dim);
 }
@@ -1185,8 +1236,9 @@
   background: var(--panel-2);
 }
 .base-setup-spot-name {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-faint);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1210,10 +1262,11 @@
   align-items: baseline;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 10px 12px;
-  border: 1px solid var(--line-soft);
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
   border-radius: var(--radius-frame);
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 .base-setup-power.short {
   border-color: var(--danger);
@@ -1221,7 +1274,9 @@
 .base-setup-power-figure {
   font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-bright);
 }
 .base-setup-power.short .base-setup-power-figure {
   color: var(--danger);
@@ -1258,7 +1313,7 @@
   gap: 12px;
 }
 .base-setup-level-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 13px;
   color: var(--text);
   flex-shrink: 0;
@@ -1273,7 +1328,8 @@
   font-size: 12px;
 }
 .base-setup-begin-btn {
-  flex: 1;
+  flex: 0 0 auto;
+  min-width: 180px;
 }
 /* Per-operator Morale rates, moved off the facility tiles so every grid row
    could reserve a smaller height -- see the note on .base-grid. */
@@ -1283,8 +1339,9 @@
   padding-top: 10px;
 }
 .base-breakdown-morale-title {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
+  font-weight: 600;
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1294,7 +1351,8 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   padding: 2px 0;
 }
@@ -1336,8 +1394,8 @@
 }
 
 .base-popover-subtitle {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   font-weight: 400;
   color: var(--text-faint);
   text-transform: none;
@@ -1360,8 +1418,9 @@
   display: contents;
 }
 .base-facility-settings-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-faint);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1390,7 +1449,7 @@
   text-align: center;
 }
 .base-facility-settings-buttons button {
-  font-size: 10px;
+  font-size: 11px;
   padding: 4px 7px;
   letter-spacing: 0.02em;
 }
@@ -1412,8 +1471,8 @@
   grid-column: 1 / -1;
   text-align: left;
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
   color: var(--text-dim);
   border-top: 1px solid var(--line-soft);
   padding-top: 8px;
@@ -1432,7 +1491,7 @@
   padding: 6px 10px;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 11px;
   color: var(--text-dim);
 }
@@ -1458,12 +1517,14 @@
 /* Equal-width digits, so "Elite 1" lines up with "Elite 0" and "Elite 2". */
 .base-room-elite-select > button { font-variant-numeric: tabular-nums; }
 .base-preset-anchor { scroll-margin-top: 90px; }
-.base-preset-toolbar { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.base-preset-toolbar { margin: 0 0 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-frame); background: var(--panel); }
 .base-preset-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .base-preset-picker { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 220px; color: var(--text-dim); font-size: 13px; }
 .base-preset-picker > :last-child { flex: 1; min-width: 0; }
-.base-preset-feedback { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; min-height: 1.4em; margin-top: 6px; font-size: 12px; }
-.base-preset-state { color: var(--teal); }
+.base-preset-feedback { display: flex; align-items: baseline; gap: 12px; min-height: 1.4em; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); font-size: 11px; }
+.base-preset-state { font-family: var(--font-body); font-size: 11px; color: var(--text-dim); flex-shrink: 0; }
+.base-preset-state.is-dirty { color: var(--amber); }
+.base-preset-state.is-saved { color: var(--status-positive); }
 .base-preset-message { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .base-preset-popover { position: fixed; z-index: 150; box-sizing: border-box; padding: 12px; overflow: auto; border: 1px solid var(--teal); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow-panel); }
 .base-preset-popover form, .base-preset-popover label { display: grid; gap: 8px; }
@@ -1498,17 +1559,22 @@
 .base-source-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; min-height: 40px; }
 .base-source-bar > div { display: flex; gap: 6px; }
 .base-source-bar > .primary { margin-left: auto; }
-.base-production-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 12px 0; border-block: 1px solid var(--line-soft); margin-bottom: 16px; font-size: 12px; color: var(--text-dim); }
-.base-production-strip strong { font-size: 18px; font-family: var(--font-display); color: var(--text); font-variant-numeric: tabular-nums; }
-.base-production-strip > span:last-child { margin-left: auto; }
+.base-production-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-frame); margin-bottom: 12px; }
+.base-production-mode { flex-basis: 100%; margin: 0; }
+.base-production-metric { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.base-production-metric + .base-production-metric { padding-left: 24px; border-left: 1px solid var(--line-soft); }
+.base-production-label { font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-faint); }
+.base-production-metric strong { font-size: 22px; line-height: 1.15; font-family: var(--font-display); font-weight: 700; color: var(--text-bright); font-variant-numeric: tabular-nums; }
+.base-production-power { margin-left: auto; text-align: right; }
+.base-production-power.prod-danger strong { color: var(--danger); }
 .base-command-workspace { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 18px; }
 .base-command-workspace:not(.has-room) > .base-command-editor { display: none; }
-.base-map { min-width: 0; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-frame); }
-.base-map-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
+.base-map { min-width: 0; padding: 10px 12px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-frame); }
+.base-map-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
 .base-map-controls button { min-width: 36px; }
 .base-map-controls input { width: 100px; min-width: 60px; flex: 1; max-width: 160px; accent-color: var(--teal); }
-.base-map-zoom-value { width: 4ch; font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.base-map-viewport { position: relative; width: 100%; aspect-ratio: 974 / 774; min-height: 240px; max-height: 70dvh; overflow: auto; scrollbar-width: thin; scrollbar-gutter: stable; cursor: grab; overscroll-behavior-x: contain; }
+.base-map-zoom-value { width: 4ch; font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; text-align: right; }
+.base-map-viewport { position: relative; width: 100%; aspect-ratio: 974 / 774; min-height: 240px; max-height: 70dvh; overflow: auto; scrollbar-width: thin; scrollbar-gutter: stable; cursor: grab; overscroll-behavior-x: contain; background: var(--well); border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .base-map-viewport:active { cursor: grabbing; }
 .base-map-viewport::-webkit-scrollbar { width: 8px; height: 8px; }
 .base-map-viewport::-webkit-scrollbar-track { background: var(--well); }
@@ -1519,12 +1585,12 @@
 /* Shared facility paint: the editable map and the optimizer's room board use
    the same category colours below. Only their layout differs. */
 .base-overview-room,
-.base-room-surface { --base-room-color: var(--cat-grey); --base-room-tint: 15%; --base-room-label: var(--text); background: color-mix(in srgb, var(--base-room-color) var(--base-room-tint), transparent); border: 1px solid var(--base-room-color); border-radius: var(--radius-frame); color: var(--text); box-shadow: var(--shadow-panel); }
+.base-room-surface { --base-room-color: var(--cat-grey); --base-room-tint: 15%; --base-room-label: var(--text); background: color-mix(in srgb, var(--base-room-color) var(--base-room-tint), var(--panel)); border: 1px solid var(--base-room-color); border-radius: var(--radius-frame); color: var(--text); }
 .base-room-surface-label { color: var(--base-room-label); }
-.base-overview-room { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; min-height: 130px; line-height: 1.35; text-align: left; padding: 8px; }
+.base-overview-room { display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0; min-height: 130px; line-height: 1.35; text-align: left; padding: 8px 9px; }
 /* Keep the facility fill and border while showing hover/selection separately. */
-.base-overview-room:hover { box-shadow: inset 0 0 0 1px var(--teal), var(--shadow-panel); }
-.base-overview-room[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--teal), var(--shadow-panel); }
+.base-overview-room:hover { box-shadow: inset 0 0 0 1px var(--teal); }
+.base-overview-room[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--teal); }
 .base-overview-tradingPost { --base-room-color: var(--cat-blue); --base-room-label: var(--cat-blue); }
 .base-overview-factory,
 .base-overview-workshop { --base-room-color: var(--cat-yellow); --base-room-label: var(--cat-yellow); }
@@ -1533,15 +1599,16 @@
 .base-overview-receptionRoom { --base-room-color: var(--cat-orange); --base-room-label: var(--cat-orange); }
 .base-overview-controlCenter { --base-room-tint: 18%; --base-room-label: var(--text-bright); }
 .base-overview-dormitory { --base-room-tint: 10%; }
-.base-overview-room-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; color: var(--text-dim); }
-.base-overview-room-name { font-size: 13px; font-family: var(--font-display); color: var(--base-room-label); }
+.base-overview-room-head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--text-dim); }
+.base-overview-room-name { font-size: 15px; font-family: var(--font-display); font-weight: 700; line-height: 1.15; color: var(--base-room-label); }
 .base-overview-room-head > span:first-child { color: var(--base-room-label); }
 .base-overview-staff { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; min-height: 38px; }
-.base-overview-slot { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--well); border: 1px solid var(--line-soft); border-radius: var(--radius); color: var(--text-faint); overflow: hidden; }
+.base-overview-slot { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--well); border: 1px dashed var(--line); border-radius: var(--radius); color: var(--text-faint); overflow: hidden; }
+.base-overview-slot:has(img) { border-style: solid; border-color: var(--line-soft); }
 .base-overview-slot img { width: 36px; height: 36px; object-fit: contain; }
 .base-overview-result { margin-top: auto; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .base-overview-detail,
-.base-overview-deadline { font-size: 10px; line-height: 1.4; color: var(--text-dim); overflow-wrap: anywhere; }
+.base-overview-deadline { font-size: 11px; line-height: 1.4; color: var(--text-dim); overflow-wrap: anywhere; }
 .base-overview-deadline.prod-danger { color: var(--prod-danger); }
 .base-command-editor { min-width: 0; width: 300px; position: absolute; top: 0; right: 0; z-index: 80; box-shadow: var(--shadow-panel); }
 .base-command-editor:empty { display: none; }
@@ -1596,9 +1663,14 @@
   .base-command-editor .base-room-panel { padding: 12px; gap: 8px; }
   .base-command-editor .base-room-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
   .base-source-bar { gap: 8px; }
-  .base-production-strip { gap: 10px 20px; }
-  .base-production-strip strong { font-size: 18px; }
-  .base-production-strip > span:last-child { margin-left: 0; }
+  .base-production-strip { gap: 10px 16px; padding: 10px 12px; }
+  .base-production-metric + .base-production-metric { padding-left: 16px; }
+  .base-production-metric strong { font-size: 18px; }
+  .base-production-power { margin-left: 0; text-align: left; }
+  .base-bottom-panels { flex-direction: column; align-items: stretch; }
+  .base-extra-resources-settings-panel { flex: 0 0 auto; width: 100%; }
+  .base-setup-spot-grid { grid-template-columns: minmax(0, 1fr); }
+  .base-setup-level-grid { grid-template-columns: minmax(0, 1fr); }
   .base-rotation-shift { grid-template-columns: 1fr 1fr; gap: 10px; }
   .base-rotation-team,
   .base-rotation-warnings { grid-column: 1 / -1; }
@@ -1607,8 +1679,10 @@
 @media (max-width: 600px) {
   .base-training-target label { font-size: 0.8rem; }
   .base-training-target [role="combobox"] { max-width: 12rem; }
-  .base-production-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .base-production-strip > .hint { grid-column: 1 / -1; }
+  .base-production-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+  .base-production-metric + .base-production-metric { padding-left: 0; border-left: none; }
+  .base-production-mode { grid-column: 1 / -1; }
+  .base-setup-begin-btn { flex: 1; }
 }
 
 .base-slot-morale { display: flex; align-items: center; gap: .4rem; font-size: .75rem; color: var(--text-dim); }
@@ -1620,8 +1694,290 @@
 .base-editor-idle { padding: 22px; background: var(--panel); border: 1px dashed var(--line); border-radius: var(--radius-frame); }
 .base-editor-idle h2 { font-family: var(--font-display); margin: 0 0 8px; }
 .base-editor-idle p { font-size: 13px; line-height: 1.7; margin: 0 0 16px; }
+/* Phones stack the room panel's search and "Place at" row (shared.css, 900px); both
+   start at the panel's left edge instead of the row centring under the search. */
+@media (max-width: 900px) { .base-room-panel-controls { align-items: flex-start; } }
 @media (max-width: 1150px) { .base-command-workspace { grid-template-columns: minmax(0, 1fr); } .base-editor-idle { display: none; } }
 
 /* Five resting operators fit the dorm tile without pushing the whole floor down. */
 .base-overview-dormitory .base-overview-slot,
 .base-overview-dormitory .base-overview-slot img { width: 30px; height: 30px; }
+
+/* --- Whole-Base Optimizer (/bases/whole-base-optimizer) --- */
+.whole-base-title-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.whole-base-alpha-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--amber);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+  color: var(--amber);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.whole-base-run-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+/* A single-room run has no companion tools. Keep it with the description
+   and the cache status below, including on ultrawide screens. */
+.page-header-actions > .whole-base-run-group:only-child { margin-left: 0; }
+.whole-base-passcode {
+  width: 180px;
+  max-width: 100%;
+}
+.whole-base-inline-notice {
+  margin-bottom: 16px;
+}
+.whole-base-timestamp {
+  margin: 0 0 18px;
+}
+.whole-base-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.whole-base-overview-box {
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.whole-base-overview-title {
+  margin: 0;
+}
+.whole-base-empty {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.whole-base-empty-title {
+  margin: 0;
+}
+.whole-base-empty-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  max-width: 70ch;
+}
+.whole-base-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.whole-base-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: var(--heading-gap);
+}
+.whole-base-section-head h2 {
+  margin: 0;
+}
+.whole-base-jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.whole-base-compare-panel {
+  overflow: hidden;
+}
+.whole-base-strategy {
+  overflow: hidden;
+}
+.whole-base-strategy-head {
+  padding: 14px 16px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+.whole-base-strategy-title {
+  margin: 0 0 4px;
+}
+.whole-base-strategy-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-dim);
+  max-width: 78ch;
+}
+.whole-base-totals-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.whole-base-total-cell {
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.whole-base-total-cell + .whole-base-total-cell {
+  border-left: 1px solid var(--line-soft);
+}
+.whole-base-total-cell dt {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.whole-base-total-cell dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.whole-base-delta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.whole-base-table-scroll {
+  overflow-x: auto;
+}
+.whole-base-room-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.whole-base-room-table th {
+  padding: 9px 16px;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.whole-base-room-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+.whole-base-room-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.whole-base-room-cell {
+  font-weight: 600;
+  color: var(--text-bright);
+  white-space: nowrap;
+}
+.whole-base-ops-cell {
+  color: var(--text);
+}
+.whole-base-room-table th.whole-base-num,
+.whole-base-room-table td.whole-base-num {
+  text-align: right;
+  white-space: nowrap;
+}
+/* Figures only: the column headings above them stay in the body face. */
+.whole-base-room-table td.whole-base-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.whole-base-val {
+  font-weight: 700;
+  color: var(--text-bright);
+}
+.whole-base-unit {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.whole-base-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--panel-dim);
+  border-top: 1px solid var(--line);
+}
+.whole-base-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.whole-base-meta-label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  min-width: 148px;
+}
+.whole-base-meta-value {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.whole-base-support-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.whole-base-support-tag {
+  padding: 2px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--text);
+}
+.whole-base-support-room {
+  color: var(--text-dim);
+}
+@media (max-width: 900px) {
+  .whole-base-overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .whole-base-totals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .whole-base-total-cell:nth-child(odd) { border-left: none; }
+  .whole-base-total-cell:nth-child(n + 3) { border-top: 1px solid var(--line-soft); }
+}
+@media (max-width: 720px) {
+  .whole-base-run-group { margin-left: 0; width: 100%; }
+  .whole-base-passcode { flex: 1 1 140px; width: auto; }
+  /* The comparison's column heads wrap, so all four columns fit a phone without a sideways scroll. */
+  .whole-base-compare-panel .whole-base-room-table th,
+  .whole-base-compare-panel .whole-base-room-table th.whole-base-num { white-space: normal; }
+  .whole-base-room-table { font-size: 12px; }
+  .whole-base-room-table th,
+  .whole-base-room-table td { padding: 8px 10px; }
+  .whole-base-room-cell { white-space: normal; }
+  .whole-base-room-table td.whole-base-num { white-space: normal; }
+  /* The unit under its value; the comparison's "Same" cell is the td itself and stays a table cell. */
+  span.whole-base-unit { display: block; font-size: 11px; }
+  .whole-base-meta-label { min-width: 0; }
+}

@@ -1,3 +1,4 @@
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
 import { useReleaseTable } from '@/lib/content/context';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Head from 'next/head';
@@ -5,6 +6,7 @@ import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { memo, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { readerActedSinceArrival } from '@/lib/ui/readerInput';
 import PipWindow, { isOperaBrowser, pipSupported, usePipWindow } from '@/components/ui/PipWindow';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import PageHeader from '@/components/ui/PageHeader';
@@ -207,7 +209,6 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
           </header>
         ) : (
           <PageHeader
-            eyebrow={t('eyebrow')}
             title={t('title')}
             sub={t('sub')}
           />
@@ -237,14 +238,6 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
             ? <p className="recruit-window-notice" role="status">{t('window.opera')}</p>
             : <p className="recruit-compact-note">{t('compact.note')}</p>)}
 
-          <div className="recruit-preferences">
-            <SegmentedControl label={t('tagLanguage')} value={tagLanguage} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language: language === (CLIENT_TAGS[lang] ?? 'en') ? undefined : language })} />
-            <label>{t('textSize')} <input type="range" aria-label={t('textSizeLabel')} min="12" max="22" step="1" value={view.textSize ?? 14} onChange={e => updateView({ textSize: Number(e.target.value) })} />{t('textSizeValue', { size: view.textSize ?? 14 })}</label>
-            {!isCompact && <button type="button" className="ghost btn-sm recruit-popout-button" onClick={openPopout}
-              title={t(pip.isOpen ? 'popout.focus' : supportsPinnedWindow ? 'popout.onTop' : 'popout.regular')}>
-              <PopoutIcon /> {t('popout.button')}
-            </button>}
-          </div>
           <div className="recruit-toolbar">
             <Tabs
               label={t('view')}
@@ -253,7 +246,23 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
               onChange={(section) => { if (!inPip) viewHold.capture(); updateView({ activeSection: section }); }}
               options={[{ value: 'calculator', label: t('view.calculator') }, { value: 'cheatsheet', label: t('view.cheatsheet') }]}
             />
-            {!isCompact && <span className="recruit-pool-count">{t('poolCount', { count: operators.length })}</span>}
+            {!isCompact && (
+              <div className="recruit-toolbar-meta">
+                <span className="recruit-pool-count">{t('poolCount', { count: operators.length })}</span>
+                <button type="button" className="ghost btn-sm recruit-popout-button" onClick={openPopout}
+                  title={t(pip.isOpen ? 'popout.focus' : supportsPinnedWindow ? 'popout.onTop' : 'popout.regular')}>
+                  <PopoutIcon /> {t('popout.button')}
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="recruit-preferences">
+            <SegmentedControl label={t('tagLanguage')} value={tagLanguage} options={['en', 'jp', 'kr', 'cn'].map(value => ({ value: value as 'en' | 'jp' | 'kr' | 'cn', label: value.toUpperCase() }))} onChange={language => updateView({ language: language === (CLIENT_TAGS[lang] ?? 'en') ? undefined : language })} />
+            <label className="recruit-size-control">
+              <span className="recruit-size-label">{t('textSize')}</span>
+              <input className="recruit-size-slider" type="range" aria-label={t('textSizeLabel')} min="12" max="22" step="1" value={view.textSize ?? 14} onChange={e => updateView({ textSize: Number(e.target.value) })} />
+              <span className="recruit-size-value">{t('textSizeValue', { size: view.textSize ?? 14 })}</span>
+            </label>
           </div>
 
           <div ref={inPip ? undefined : viewHold.ref} style={inPip ? undefined : viewHold.style}>
@@ -270,11 +279,12 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                 {!isCompact && <div className="recruit-selection" role="group" aria-label={t('picker.selected', { count: selectedTags.length, max: MAX_RECRUITMENT_TAGS })}>
                   {Array.from({ length: MAX_RECRUITMENT_TAGS }, (_, index) => selectedTags[index] ? (
                     <button type="button" key={index} onClick={() => toggleTag(selectedTags[index])} aria-label={t('picker.remove', { tag: selectedTags[index] })}>
-                      <span>{tagLabel(selectedTags[index])}</span><span aria-hidden="true">×</span>
+                      <span className="recruit-slot-name">{tagLabel(selectedTags[index])}</span>
+                      <span className="recruit-slot-remove" aria-hidden="true">×</span>
                     </button>
-                  ) : <span key={index} className="recruit-empty-slot" aria-hidden="true">+</span>)}
+                  ) : <span key={index} className="recruit-empty-slot" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>)}
                 </div>}
-                <div className="recruit-tag-groups" aria-describedby="recruit-selection-help">
+                <div className="recruit-tag-groups" onKeyDown={moveButtonFocus} aria-describedby="recruit-selection-help">
                   <TagRow label={t('picker.qualification')} options={categories.qualifications} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
                   <TagRow label={t('picker.position')} options={categories.positions} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
                   <TagRow label={t('picker.class')} options={categories.classes} selectedTags={selectedTags} onToggle={toggleTag} tagLabel={tagLabel} />
@@ -283,7 +293,7 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                 <p className="recruit-picker-footnote">{t('picker.footnote')}</p>
               </section>
 
-              <section className="recruit-results op-section" aria-labelledby="recruit-results-title">
+              <section className="panel recruit-results op-section" aria-labelledby="recruit-results-title">
                 <div className="recruit-section-heading">
                   <h2 id="recruit-results-title">{t('results.title')}</h2>
                   <span className="recruit-result-count" role="status">{t('results.count', { count: visibleCombos.length })}</span>
@@ -320,8 +330,10 @@ export default function RecruitmentTool({ operators, guaranteedCombos4, guarante
                 <span className="recruit-sheet-legend"><span className="recruit-rarity-5">5★</span><span className="recruit-rarity-4">4★+</span></span>
               </div>
               <p className="recruit-help">{t('sheet.help')}</p>
-              <SearchInput id="recruit-sheet-search" label={t('sheet.search')} className="recruit-search" placeholder={t('sheet.searchPlaceholder')} value={cheatSheetSearch} onChange={(value) => updateView({ cheatSheetSearch: value.slice(0, 100) })} />
-              <p className="recruit-sheet-count" role="status">{t('sheet.count', { count: cheatSheetGroups.reduce((count, group) => count + group.entries.length, 0) })}</p>
+              <div className="recruit-sheet-controls">
+                <SearchInput id="recruit-sheet-search" label={t('sheet.search')} className="recruit-search" placeholder={t('sheet.searchPlaceholder')} value={cheatSheetSearch} onChange={(value) => updateView({ cheatSheetSearch: value.slice(0, 100) })} />
+                <p className="recruit-sheet-count" role="status">{t('sheet.count', { count: cheatSheetGroups.reduce((count, group) => count + group.entries.length, 0) })}</p>
+              </div>
               {cheatSheetGroups.length ? cheatSheetGroups.map(({ tag, entries }) => (
                 <div key={tag} className="recruit-sheet-row">
                   <h3>{tagLabel(tag)}</h3>
@@ -417,12 +429,15 @@ const ComboGroup=memo(function ComboGroup({ title, combos, hideTwoStars, onPrevi
 function ComboRow({ combo, hideTwoStars, onPreview, tagLabel }: { tagLabel: (tag: string) => string; combo: TagCombo; hideTwoStars: boolean; onPreview: (operator: RecruitableOperator) => void }) {
   const t = useSiteText(RECRUITMENT_TEXT);
   const { colorClass } = getComboRarityInfo(combo.operators);
+  // A result the reader's new tag brought in rises into the list; the ones already there stay
+  // still. Decided once, as the row mounts (motion.css, [data-enter]).
+  const [entering] = useState(() => readerActedSinceArrival());
   const sorted = combo.operators.filter((operator) => !hideTwoStars || operator.rarity !== 2).sort((a, b) => (a.rarity || 0) - (b.rarity || 0));
   const rarities = sorted.map((operator) => operator.rarity).filter((rarity): rarity is number => rarity != null);
   const min = Math.min(...rarities);
   const max = Math.max(...rarities);
   return (
-    <div className={`recruit-combo-row ${colorClass}`}>
+    <div className={`recruit-combo-row ${colorClass}`} data-enter={entering || undefined}>
       <div className="recruit-combo-summary">
         <div className="recruit-combo-tags">
           {combo.tags.map((tag, index) => <span key={tag}>{index > 0 && <span className="recruit-combo-plus">+</span>}{tagLabel(tag)}</span>)}

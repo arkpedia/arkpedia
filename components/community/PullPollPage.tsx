@@ -244,14 +244,14 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
   }
   return <>
     {children}
-    <PageHeader className={endfield ? 'endfield-poll' : undefined} slim back={{href:'/polls',label:text('gate.back')}} eyebrow={endfield ? text('page.eyebrowEndfield') : text('gate.eyebrow')} title={text(`name.${edition}`)} sub={endfield ? text('page.subEndfield') : text('page.sub')}/>
+    <PageHeader className={endfield ? 'endfield-poll' : undefined} slim back={{href:'/polls',label:text('gate.back')}} title={text(`name.${edition}`)} sub={endfield ? text('page.subEndfield') : text('page.sub')}/>
     <main className={endfield ? `${styles.page} endfield-poll` : styles.page}>
       {policy.open && <PollTiming poll={policy}/>}
       {policy.open && filters.view === 'results' && !policy.results && <p className="notice">{text('page.resultsHidden')}</p>}
       {!policy.open && <p className="notice">{text('page.closed')}</p>}
       {policy.open && policy.results && <Tabs label={text('page.sections')} id="pull-poll" value={results?'results':'vote'} onChange={view=>{hold.capture();setFilters({view});}} options={[{value:'vote',label:text('page.yourPicks')},{value:'results',label:text('page.results')}]}/>}
       {results&&<div className={styles.viewTools}><SegmentedControl label={text('page.display')} value={detailed?'detailed':'simple'} onChange={display=>{hold.capture();setFilters({display});}} options={[{value:'simple',label:text('page.simple')},{value:'detailed',label:text('page.detailed')}]}/></div>}
-      {results?<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','results') : {})}><PullPollResults banners={visible} portraits={portraits} ballot={ballot} detailed={detailed} owned={owned} ownedBanners={ownedBanners} edition={edition}/></section>:<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','vote') : {})}>
+      {results?<section {...(policy.results && policy.open ? tabPanelProps('pull-poll','results') : {})}><PullPollResults banners={visible} portraits={portraits} ballot={ballot} detailed={detailed} owned={owned} ownedBanners={ownedBanners} edition={edition}/></section>:<section className={styles.votePanel} {...(policy.results && policy.open ? tabPanelProps('pull-poll','vote') : {})}>
         <div className={styles.key} aria-label={text('page.howToVote')}>
           <span data-choice="pull"><PollItemIcon endfield={endfield} item="permit"/><b>{text('choice.pull')}</b>{endfield ? text('key.pullEndfield') : text('key.pull')}</span>
           <span data-choice="maybe"><b>{text('choice.maybe')}</b>{text('key.maybe')}</span>
@@ -264,7 +264,7 @@ function PullPoll({policy,banners,now,owner,portraits=emptyPortraits,edition='pu
         </div>}
         {storageError&&<p className="notice notice-danger" role="alert">{say(storageError)}</p>}
         {notice&&<p className="notice" role="status">{say(notice)}</p>}
-        {error&&<p className="notice notice-danger" role="alert">{text('page.errorDraft',{error:say(error)})} <button className="ghost btn-sm" onClick={()=>{setReady(false);setError(null);setReload(value=>value+1);}}>{text('page.refresh')}</button></p>}
+        {error&&<p className={`notice notice-danger ${styles.noticeAction}`} role="alert"><span>{text('page.errorDraft',{error:say(error)})}</span><button className="ghost btn-sm" onClick={()=>{setReady(false);setError(null);setReload(value=>value+1);}}>{text('page.refresh')}</button></p>}
         <div ref={hold.ref} style={hold.style} className={styles.banners}>
           {visible.map((banner,index)=>{const choices=ballot[banner.id],verdict=bannerChoice(choices,banner,owned),pullSelected=pullIntent(choices)==='pull',open=!!expanded[banner.id];return <article key={banner.id} className={`${styles.banner} poll-banner-surface`} data-artwork-only={banner.artwork ? true : undefined} data-verdict={verdict} aria-label={officialNames.bannerName(banner.name)}>
             <BannerArt banner={banner} choices={choices} portraits={portraits} owned={owned}/>

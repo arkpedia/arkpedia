@@ -1161,9 +1161,8 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
       <PageMeta title={t('page.title')} description={t('page.description')} path="/planner" />
 
       {/* The site's page header: it was a 40px sentence-case h1 in a row of its own,
-          with no eyebrow and no hairline. The mode switch is the site's Tabs. */}
+          with no hairline. The mode switch is the site's Tabs. */}
       <PageHeader
-        eyebrow={t('page.eyebrow')}
         title={t('page.title')}
         actions={<div className="planner-head-actions">
           <Tabs
@@ -1416,7 +1415,7 @@ export default function PlannerPage({ operators: exportedOperators, now }: Props
                       them already means "owned" (recordOwned writes the roster),
                       but an operator you own and have not touched is E0 Lv1 too,
                       and only this can tell that apart from one you do not have.
-                      On or off, so a checkbox (ui-primitives rule 3): it was a
+                      On or off, so a checkbox (DESIGN.md rule 3): it was a
                       button drawing its own tick box. */}
                   <label className="check">
                     <input

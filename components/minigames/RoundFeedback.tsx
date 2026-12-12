@@ -7,7 +7,7 @@ export default function RoundFeedback({ progress, notice }: { progress: Progress
   const text = useSiteText(GAMES_TEXT);
   return <div className={styles.feedback}>
     <p className={styles.muted}>{text('feedback.remaining', { count: MAX_MISTAKES - progress.wrong.length })}</p>
-    {progress.wrong.length > 0 && <ul className={styles.wrong} aria-label={text('feedback.incorrect')}>{progress.wrong.map((name) => <li key={name}>✕ {name}</li>)}</ul>}
+    {progress.wrong.length > 0 && <ul className={styles.wrong} aria-label={text('feedback.incorrect')}>{progress.wrong.map((name) => <li key={name} data-guess-wrong>✕ {name}</li>)}</ul>}
     <p className={styles.notice} role="status" aria-live="polite">{notice}</p>
   </div>;
 }

@@ -7,6 +7,7 @@ import { useCrossFadeTitle } from '@/lib/music/useCrossFadeTitle';
 import AlbumCover from './AlbumCover';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import TransportIcon from './TransportIcons';
+import { replayMotion } from '@/lib/ui/replayMotion';
 import { MUSIC_VIEW_HREF, type MusicView } from './MusicNav';
 import PlayerMoreMenu from './PlayerMoreMenu';
 import SeekBar from './SeekBar';
@@ -128,7 +129,7 @@ export default function MusicTransportBar({ view, coverPath, onFullPlayer, hasLy
   );
   const favorite = (
     <button type="button" className="filter-chip btn-icon music-fav-btn music-song-favorite music-transport-fav-phone" disabled={!videoId} aria-pressed={isFav}
-      aria-label={text('action.favourite')} title={text(isFav ? 'action.unfavourite' : 'action.favourite')} onClick={() => videoId && toggleFavorite(videoId)}><TransportIcon name="heart" /></button>
+      aria-label={text('action.favourite')} title={text(isFav ? 'action.unfavourite' : 'action.favourite')} onClick={(event) => { if (!videoId) return; if (!isFav) replayMotion(event.currentTarget, 'data-press-pop', { keyframes: 'press-pop' }); toggleFavorite(videoId); }}><TransportIcon name="heart" /></button>
   );
   const queueLink = (
     <Link id="music-transport-queue" aria-haspopup="dialog"

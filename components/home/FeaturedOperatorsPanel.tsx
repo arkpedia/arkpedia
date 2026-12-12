@@ -1,4 +1,5 @@
 import Image from '@/components/content/ContentImage';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useCallback, useState } from 'react';
 import type { OperatorPreviewItem } from '@/components/operators/OperatorPreviewModal';
@@ -23,17 +24,20 @@ function iconPathFor(name: string, rarity: 6 | 5 | 4): string {
 function OperatorRow({ operators, onSelect }: { operators: BannerOperator[]; onSelect: (operator: BannerOperator) => void }) {
   const officialNames = useOfficialRecordNames();
   const t = useSiteText(HOME_TEXT);
-  return <div className="front-featured-ops-row">
+  const portraits = operators.length <= 2;
+  const size = portraits ? 180 : 48;
+  return <div className={portraits ? 'front-featured-ops-row front-featured-portraits' : 'front-featured-ops-row'}>
     {operators.map(op => <button type="button" key={`${op.rarity}-${op.name}`} onClick={() => onSelect(op)} className="front-featured-op btn-bare" title={officialNames.operatorName(op.name)} aria-label={t('featured.view', { operator: officialNames.operatorName(op.name) })} aria-haspopup="dialog">
-
-      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={52} height={52} className={`tier-${op.rarity}`} />
-      <span className="front-featured-op-name">{officialNames.operatorName(op.name)}</span>
-      <Rarity n={op.rarity} className="front-featured-op-rarity" />
+      <Image src={iconPathFor(op.name, op.rarity)} alt="" width={size} height={size} className={`tier-${op.rarity}`} />
+      <span className="front-featured-op-meta">
+        <span className="front-featured-op-name">{officialNames.operatorName(op.name)}</span>
+        <Rarity n={op.rarity} className="front-featured-op-rarity" />
+      </span>
     </button>)}
   </div>;
 }
 
-export default function FeaturedOperatorsPanel({ banner }: { banner: GachaBannerWithWindow | null }) {
+export default function FeaturedOperatorsPanel({ banner, showHeaderLink = true }: { banner: GachaBannerWithWindow | null; showHeaderLink?: boolean }) {
   const t = useSiteText(HOME_TEXT);
   const [preview, setPreview] = useState<OperatorPreviewItem | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
@@ -41,7 +45,10 @@ export default function FeaturedOperatorsPanel({ banner }: { banner: GachaBanner
   if (!banner) {
     return (
       <section className="front-panel front-home-panel front-featured-ops-panel">
-        <h2 className="section-title">{t('featured.title')}</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">{t('featured.title')}</h2>
+          {showHeaderLink && <Link prefetch={false} href="/operators" className="front-panel-link">{t('featured.operators')}</Link>}
+        </div>
         <p className="hint">{t('featured.noBanner')}</p>
       </section>
     );
@@ -57,7 +64,10 @@ export default function FeaturedOperatorsPanel({ banner }: { banner: GachaBanner
   if (featured.length === 0 || isLineupPending(banner)) {
     return (
       <section className="front-panel front-home-panel front-featured-ops-panel">
-        <h2 className="section-title">{t('featured.title')}</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">{t('featured.title')}</h2>
+          {showHeaderLink && <Link prefetch={false} href="/operators" className="front-panel-link">{t('featured.operators')}</Link>}
+        </div>
         <p className="hint">{isLineupPending(banner) ? pendingNote(banner) : t('featured.none')}</p>
       </section>
     );
@@ -65,7 +75,10 @@ export default function FeaturedOperatorsPanel({ banner }: { banner: GachaBanner
 
   return (
     <section className="front-panel front-home-panel front-featured-ops-panel">
-      <h2 className="section-title">{t('featured.title')}</h2>
+      <div className="front-panel-head">
+        <h2 className="section-title">{t('featured.title')}</h2>
+        {showHeaderLink && <Link prefetch={false} href="/operators" className="front-panel-link">{t('featured.operators')}</Link>}
+      </div>
       <OperatorRow operators={featured} onSelect={openPreview} />
       {returning.length > 0 && <div className="front-returning-ops">
         <h3>{t('featured.returning')}</h3>

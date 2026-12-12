@@ -11,6 +11,8 @@ import { useReaderClockSeconds } from '@/lib/time/readerClock';
 import { MinistoryMark } from '@/components/ui/ContentCardLink';
 import TerminalNav from '@/components/stages/TerminalNav';
 import PageHeader from '@/components/ui/PageHeader';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { getTerminalHome, TerminalHome } from '@/lib/stages/terminal';
 import { StageModeCard } from '@/lib/stages/stageTypes';
 import { STAGES_TEXT } from '@/components/stages/strings';
@@ -43,6 +45,11 @@ function daysLeft(end: number, from: number): number {
 export default function TerminalPage({ candidates: globalCandidates, latestIs, latestRa, isThemes, raSeasons, now }: Props) {
   const contentName = useOfficialContentNames();
   const t = useSiteText(STAGES_TEXT);
+  const discovery = usePageDiscovery();
+  const headerLinks = [
+    { href: '/farming', label: 'home.link.farming' as const },
+    { href: '/enemies', label: 'home.link.enemies' as const },
+  ].filter(link => pageIsDisclosed(link.href, discovery));
   const locale = useSiteLocale();
   const { server, schedule } = useRegionalTime();
   const candidates = useMemo(() => regionalCards(globalCandidates, schedule, server), [globalCandidates, schedule, server]);
@@ -80,7 +87,15 @@ export default function TerminalPage({ candidates: globalCandidates, latestIs, l
     <>
       <PageMeta title={t('home.title')} description={t('home.description')} path="/stages" />
 
-      <PageHeader slim eyebrow={t('home.eyebrow')} title={t('home.heading')} />
+      <PageHeader
+        slim
+        title={t('home.heading')}
+        actions={headerLinks.length > 0 ? <>
+          {headerLinks.map(link => (
+            <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{t(link.label)}</Link>
+          ))}
+        </> : undefined}
+      />
       <TerminalNav current="terminal" />
 
       <main className="terminal-scene">
@@ -163,15 +178,20 @@ function Lead({ card, clock, live }: { card: StageModeCard; clock: number; live:
         {card.ministory && <MinistoryMark />}
       </span>
       <span className="terminal-lead-text">
-        <span className="terminal-lead-kind">
-          {card.label ? t(live ? 'home.leadOpenCoded' : 'home.leadRecentCoded', { code: card.label }) : t(live ? 'home.leadOpen' : 'home.leadRecent')}
+        <span className="terminal-lead-head">
+          <span className="terminal-lead-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
+          {/* The panel's heading says whether it is open; the code the game files it under
+              leads the facts line rather than sitting as a label over the name. */}
+          <span className="terminal-lead-meta">
+            {card.label ? t('meta.code', { code: card.label }) : ''}
+            {t('count.stage', { count: card.count })}
+            {card.end
+              ? live ? t('home.daysLeft', { count: daysLeft(card.end, clock) }) : t('home.ranUntil', { date: ended(card.end, server, locale) })
+              : ''}
+          </span>
         </span>
-        <span className="terminal-lead-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
-        <span className="terminal-lead-meta">
-          {t('count.stage', { count: card.count })}
-          {card.end
-            ? live ? t('home.daysLeft', { count: daysLeft(card.end, clock) }) : t('home.ranUntil', { date: ended(card.end, server, locale) })
-            : ''}
+        <span className="terminal-lead-action" aria-hidden="true">
+          {t('home.openOperation')}
         </span>
       </span>
     </Link>
@@ -192,9 +212,8 @@ function ModePanel({ card, kind, count, noun }: { card: StageModeCard; kind: str
           : <span className="terminal-row-art-none" />}
       </span>
       <span className="terminal-mode-text">
-        <span className="terminal-mode-kind">{words.mode(kind)}</span>
         <span className="terminal-mode-name" lang={contentName(card.id, card.name).lang}>{contentName(card.id, card.name).name}</span>
-        <span className="terminal-mode-meta">{t('home.modeMeta', { count: t(`count.${noun}`, { count }), stages: t('count.stage', { count: card.count }) })}</span>
+        <span className="terminal-mode-meta">{t('home.modeMeta', { mode: words.mode(kind), count: t(`count.${noun}`, { count }), stages: t('count.stage', { count: card.count }) })}</span>
       </span>
     </Link>
   );

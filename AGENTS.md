@@ -5,8 +5,8 @@ with no cropping or scrolling and with Copy link and Save image visible. Keep th
 full-resolution saved image unchanged; these overviews support at-a-glance reading
 and video presentation.
 
-For any UI change, read `docs/development/design-system.md` and the relevant sections
-of `docs/development/ui-primitives.md`. Reuse shared primitives; put reusable paint in
+For any UI change, read the relevant sections of `DESIGN.md` (tokens, rules,
+primitives and page patterns). Reuse shared primitives; put reusable paint in
 `styles/core/`. Content updates count as UI work: use official post imagery with
 full-size viewing and style source links with shared primitives. Consult the design
 documents for every new or updated page and feature. Keep feature styles focused on layout.

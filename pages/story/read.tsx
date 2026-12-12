@@ -49,28 +49,53 @@ export default function StoryReader({ chapters }: Props) {
   const read = !!selected && !!progress[`native_${key}`]?.includes(selected.index);
   return <>
     <PageMeta title={chapter ? t('reader.titleNamed', { title: chapter.title }) : t('reader.title')} description={t('reader.description')} path="/story/read" noindex />
-    <PageHeader className={styles.reader} eyebrow={t('reader.eyebrow')} title={chapter?.title ?? t('reader.title')} sub={t('reader.sub')} />
+    <PageHeader className={styles.reader} title={chapter?.title ?? t('reader.title')} sub={t('reader.sub')} />
     <main className={styles.reader}>
-      <Link className="ghost btn-sm" href={{pathname:'/story',query:{view:'list',q:chapter?.title??''}}}>{t('reader.library')}</Link>
+      <div className={styles.topRow}>
+        <Link className="ghost btn-sm" href={{pathname:'/story',query:{view:'list',q:chapter?.title??''}}}>{t('reader.library')}</Link>
+        {chapter && selected && (
+          <span className={styles.counter}>
+            {t('reader.counter', { section: position + 1, total: chapter.sections.length })}
+          </span>
+        )}
+      </div>
       {!chapter || !selected ? <div className="waiting-box"><h2>{t('reader.choose')}</h2><p>{t('reader.unavailable')}</p></div> : <>
-        <div className={styles.controls}>
-          <button className="ghost btn-sm" disabled={position === 0} onClick={() => choose(position - 1)}>{t('reader.previous')}</button>
+        <div className={styles.toolbar}>
+          <button type="button" className="ghost btn-sm" disabled={position === 0} onClick={() => choose(position - 1)}>{t('reader.previous')}</button>
           <StyledSelect label={t('reader.section')} value={String(selected.index)} onChange={value => choose(chapter.sections.findIndex(section => String(section.index) === value))} options={chapter.sections.map(section => ({value:String(section.index),label:[section.code,section.title,section.tag==='before'?t('chapter.before'):section.tag==='after'?t('chapter.after'):''].filter(Boolean).join(' · ')}))} />
-          <button className="ghost btn-sm" disabled={position === chapter.sections.length-1} onClick={() => choose(position + 1)}>{t('reader.next')}</button>
+          <button type="button" className="ghost btn-sm" disabled={position === chapter.sections.length-1} onClick={() => choose(position + 1)}>{t('reader.next')}</button>
         </div>
-        <h2>{[selected.code,selected.title].filter(Boolean).join(' · ')}</h2>
-        {loading && <p role="status">{t('reader.loading')}</p>}
-        {error && <p role="alert">{'text' in error ? error.text : t(`reader.${error.kind}`)} <button className="ghost btn-sm" onClick={() => setAttempt(value=>value+1)}>{t('reader.retry')}</button></p>}
-        {loaded.url === url && !error && <article aria-label={t('reader.text')}>{loaded.lines.map((line,index) => <p className={styles.line} key={index}>{line.speaker && <strong className={styles.speaker}>{line.speaker}</strong>}{line.kind === 'choice' ? <em>{line.text}</em> : line.text}</p>)}</article>}
-        <div className={styles.controls}>
+        <section className={`panel ${styles.sheet}`}>
+          <header className={styles.sectionHead}>
+            <h2 className="section-title">{[selected.code,selected.title].filter(Boolean).join(' · ')}</h2>
+            {selected.tag && (
+              <span className={styles.tag}>
+                {selected.tag === 'before' ? t('reader.tagBefore') : selected.tag === 'after' ? t('reader.tagAfter') : selected.tag}
+              </span>
+            )}
+          </header>
+          {loading && <p className={styles.status} role="status">{t('reader.loading')}</p>}
+          {error && <p className={styles.status} role="alert">{'text' in error ? error.text : t(`reader.${error.kind}`)} <button type="button" className="ghost btn-sm" onClick={() => setAttempt(value=>value+1)}>{t('reader.retry')}</button></p>}
+          {loaded.url === url && !error && (
+            <article className={styles.body} aria-label={t('reader.text')}>
+              {loaded.lines.map((line,index) => (
+                <p className={line.kind === 'choice' ? `${styles.line} ${styles.choice}` : styles.line} key={index}>
+                  {line.speaker && <strong className={styles.speaker}>{line.speaker}</strong>}
+                  {line.kind === 'choice' ? <em>{line.text}</em> : line.text}
+                </p>
+              ))}
+            </article>
+          )}
+        </section>
+        <div className={styles.footer}>
           <button type="button" className="ghost btn-sm" aria-pressed={read} disabled={loading || !!error} onClick={() => {
             try {setNote('');writeStoryProgress(setStoryPart(readStoryProgress(localStorage),`native_${key}`,selected.index,!read));}
             catch {setNote(t('reader.saveFailed'));}
           }}>{t(read?'reader.markUnread':'reader.markRead')}</button>
-          {position < chapter.sections.length-1 && <button className="primary btn-sm" onClick={() => choose(position + 1)}>{t('reader.nextSection')}</button>}
-          <a href={url} target="_blank" rel="noopener noreferrer">{t('reader.source')}</a>
+          {position < chapter.sections.length-1 && <button type="button" className="primary btn-sm" onClick={() => choose(position + 1)}>{t('reader.nextSection')}</button>}
+          <a className={`ghost btn-sm ${styles.sourceLink}`} href={url} target="_blank" rel="noopener noreferrer">{t('reader.source')}</a>
         </div>
-        {note && <p role="status">{note}</p>}
+        {note && <p className={styles.status} role="status">{note}</p>}
       </>}
     </main>
   </>;

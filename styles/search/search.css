@@ -83,8 +83,8 @@
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: 0.08em;
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--text-faint);
 }
@@ -115,8 +115,15 @@
   object-fit: cover;
 }
 .site-search-art-blank {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid var(--line-soft);
   background: var(--panel-2);
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
 }
 .site-search-text {
   display: flex;
@@ -130,47 +137,97 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.site-search-title { font-size: 13px; line-height: 17px; }
+.site-search-title { font-size: 13px; font-weight: 500; line-height: 17px; }
 .site-search-sub { font-size: 11px; line-height: 15px; color: var(--text-faint); }
 .site-search-kind {
   flex-shrink: 0;
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: 0.1em;
+  padding: 3px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font: 600 11px/1 var(--font-body);
+  letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
 .site-search-more {
-  font: 500 12px/1.3 var(--font-mono);
+  font: 500 12px/1.3 var(--font-body);
   color: var(--teal);
 }
 
 /* --- /search ---------------------------------------------------------------------- */
 
-.site-search-page .site-search-page-field { max-width: 560px; }
+.site-search-page .site-search-page-field { max-width: 880px; }
+@media (min-width: 901px) {
+  .site-search-page {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+    gap: 0 28px;
+    align-items: start;
+  }
+  .site-search-page:has(.site-search-page-list) > :last-child { grid-area: 1 / 2 / span 2; }
+  .site-search-page:has(.site-search-page-list) .site-search-results-head { align-self: start; }
+  .site-search-page .site-search-empty { display: contents; }
+  .site-search-page .site-search-empty-note { margin-block: 14px 8px; }
+  .site-search-page .site-search-directory { grid-area: 1 / 2 / span 3; margin: 0; padding: 0; border: 0; }
+  .site-search-page .site-search-empty-list { grid-area: 3 / 1; }
+  .site-search-page:not(:has(.site-search-page-list)) { grid-template-rows: auto auto auto; }
+  .site-search-page:not(:has(.site-search-page-list)) .site-search-results-head { grid-column: 1; }
+  .site-search-page > :last-child:empty { display: none; }
+}
+.site-search-results-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 880px;
+  margin: 14px 0 12px;
+}
 .site-search-page-count {
-  margin: 14px 0 8px;
-  font: 400 12px/1.4 var(--font-mono);
+  margin: 0;
+  font: 400 12px/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
+}
+.site-search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.site-search-filter-count {
+  margin-left: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
 }
 .site-search-page-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  max-width: 720px;
+  max-width: 880px;
+  overflow: hidden;
+}
+.site-search-page-list > li + li {
+  border-top: 1px solid var(--line-soft);
 }
 .site-search-page-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
+  min-height: 58px;
+  padding: 10px 14px;
   color: var(--text);
   text-decoration: none;
 }
+.site-search-page-row:focus-visible { outline-offset:-3px; }
 .site-search-page-row:hover,
-.site-search-page-row:focus-visible { background: var(--panel-2); }
-.site-search-page-row:hover .site-search-title { color: var(--teal); }
+.site-search-page-row:focus-visible { background: var(--row-grad-hi); }
+.site-search-page-row:hover .site-search-title,
+.site-search-page-row:focus-visible .site-search-title { color: var(--teal); }
+.site-search-page-row:hover .site-search-kind,
+.site-search-page-row:focus-visible .site-search-kind { border-color: var(--teal); color: var(--teal); }
 
 /* The empty state: with no query this page was a field and 700px of ground, so a
    reader who did not already know a record's exact name had no way in. */
@@ -178,6 +235,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  max-width: 880px;
   margin-top: 18px;
 }
 .site-search-empty-note { margin: 0; }
@@ -189,6 +247,51 @@
   padding: 0;
   list-style: none;
 }
+.site-search-directory {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-soft);
+}
+.site-search-directory-heading {
+  margin: 0 0 12px;
+}
+.site-search-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 0 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A place to browse: its name over what it holds, an arrow at the end. Plain rows, the
+   same as the 404's list, where they were six numbered cards (01 to 06). */
+.site-search-dir-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title arrow" "desc arrow";
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--text);
+  text-decoration: none;
+}
+.site-search-dir-title {
+  grid-area: title;
+  font: 700 15px/1.2 var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-bright);
+}
+.site-search-dir-desc {
+  grid-area: desc;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+.site-search-dir-arrow { grid-area: arrow; color: var(--text-faint); }
+.site-search-dir-card:hover :is(.site-search-dir-title, .site-search-dir-arrow),
+.site-search-dir-card:focus-visible :is(.site-search-dir-title, .site-search-dir-arrow) { color: var(--teal); }
 /* A chip that navigates rather than filters: the .filter-chip primitive is a button
    with aria-pressed, this is a link to ?s=, so it carries the chip's look and none of
    its state. Its own class keeps the audit's chip rules pointed at the real thing. */

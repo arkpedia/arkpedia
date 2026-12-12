@@ -56,9 +56,10 @@
 .pulls-field-box input[readonly] { color: var(--text-dim); cursor: default; }
 .pulls-field-unit {
   padding: 0 11px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--text-faint);
 }
 
@@ -107,7 +108,7 @@
    two sums the forecast adds, ruled above. */
 .pulls-report { width: 100%; table-layout: fixed; border-collapse: collapse; font: 13px var(--font-body); }
 .pulls-report th, .pulls-report td { padding: 7px 8px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: middle; }
-.pulls-report thead th { color: var(--text-faint); font: 600 11px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.pulls-report thead th { color: var(--text-faint); font: 600 11px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .pulls-report tbody th { color: var(--text); font-weight: 500; }
 .pulls-report th, .pulls-report td { overflow-wrap: anywhere; }
 .pulls-report th:first-child { width: 28%; }
@@ -115,7 +116,7 @@
 .pulls-report td:last-child, .pulls-report th:last-child { width: 24%; text-align: right; color: var(--text-bright); font-variant-numeric: tabular-nums; }
 .pulls-available-report td:last-child, .pulls-available-report th:last-child { width: 16%; }
 .pulls-report tr.muted th, .pulls-report tr.muted td { color: var(--text-faint); }
-.pulls-report .pulls-report-group th { padding-top: 16px; text-align: left; color: var(--teal); font: 600 12px var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
+.pulls-report .pulls-report-group th { padding-top: 16px; text-align: left; color: var(--teal); font: 600 12px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; }
 .pulls-report-sum th, .pulls-report-sum td { border-top: 1px solid var(--line); border-bottom: 0; font-weight: 600; }
 .pulls-report-sum td:last-child { font: 600 18px var(--font-display); }
 .pulls-report .pulls-tick { display: inline-flex; margin-left: 10px; }
@@ -158,15 +159,7 @@
 .free-op-heading h2 { margin: 0; }
 .free-op-heading > label { color: var(--text-dim); font-size: 12px; }
 .free-op-demo-note { margin: -4px 0 12px; }
-.free-op-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
-.free-op-summary > div { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-content: center; align-items: center; column-gap: 12px; row-gap: 4px; min-width: 0; padding: 16px 12px; background: var(--panel-2); border-radius: var(--radius-frame); }
-.free-op-summary > div > img { grid-row: 1 / 3; width: 48px; height: 48px; object-fit: contain; }
-.free-op-summary .free-op-pull-total { background: var(--teal-dim); }
-.free-op-summary .free-op-pull-total dd { color: var(--teal); }
-.free-op-summary dt { color: var(--text-dim); font: 12px var(--font-body); }
-.free-op-summary dd { grid-column: 2; margin: 0; color: var(--text-bright); font: 600 26px var(--font-display); font-variant-numeric: tabular-nums; }
-@media (max-width: 1100px) { .free-op-summary { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 640px) { .free-op-summary { grid-template-columns: 1fr 1fr; } .free-op-overview.op-section { padding: 14px; } .free-op-heading { gap: 4px 12px; margin-bottom: 12px; } }
+@media (max-width: 640px) { .free-op-overview.op-section { padding: 14px; } .free-op-heading { gap: 4px 12px; margin-bottom: 12px; } }
 .pulls-past-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .pulls-past-row {
   display: grid;
@@ -263,7 +256,7 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-copy-row > b { font-size: 12px; }
 .pulls-copy-row dl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
 .pulls-copy-row dl > div { text-align: center; padding: 7px 2px; background: var(--panel); border-radius: var(--radius); }
-.pulls-copy-row dt { font-size: 10px; color: var(--text-dim); }
+.pulls-copy-row dt { font-size: 11px; color: var(--text-dim); }
 .pulls-copy-row dd { margin: 4px 0 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 1000px) {
   .pulls-goals-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -322,9 +315,11 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 /* The skin panel's two field captions in one voice, the page's own ("Until" beside the
    forecast date): "Event shop" was 16px regular over "Search this shop" at 16px 600. */
 
-/* Centred (ui-primitives rule 4): once a banner is picked its trigger grows to hold the
+/* Centred (DESIGN.md rule 4): once a banner is picked its trigger grows to hold the
    portraits, and a top-aligned date field sat 9px above its centre. */
-.pulls-target-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+/* The date column is the Pull calculation's Until field's 144px: at its own width the
+   picker's calendar icon sat against the year. */
+.pulls-target-row { display: grid; grid-template-columns: minmax(0, 1fr) 144px; gap: 8px; align-items: center; }
 
 .pulls-target-row .pulls-date { width: 100%; min-width: 0; height: var(--control-h); padding: 0 8px; }
 .pulls-day-options { display: flex; gap: 4px; }
@@ -374,7 +369,7 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-select-portraits { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .pulls-select-portraits img { display:block; width:40px; height:40px; object-fit:contain; flex-shrink:0; }
 /* In the closed trigger the portraits fit the control height, so the banner picker is
-   one control height beside the date field (ui-primitives rule 4); the open list keeps
+   one control height beside the date field (DESIGN.md rule 4); the open list keeps
    the 40px portraits. */
 .pulls-select-portraits.is-compact { flex-wrap:nowrap; overflow:hidden; }
 .pulls-select-portraits.is-compact img { width:calc(var(--control-h) - 10px); height:calc(var(--control-h) - 10px); }
@@ -418,7 +413,7 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .free-op-paradox-toggle { margin: 0; }
 .pulls-past-tools { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 @media (max-width: 1000px) { .free-op-stage-choices { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 420px) { .free-op-summary > div { grid-template-columns: 1fr; padding: 12px; } .free-op-summary > div > img { grid-row: auto; } .free-op-summary dd { grid-column: 1; } .free-op-stage-choices { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .free-op-stage-choices { grid-template-columns: 1fr; } }
 .free-op-excluded { margin: 8px 0 0; }
 .free-op-welfare { margin-top: 16px; }
 /* The global h3 (styles/core/shared.css) as the sub-section heading; only its spacing here. */
@@ -434,17 +429,23 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
    whose names truncated, while the overview's narrower panel gave the same cards four. The
    two grids lay out the same now (2026-10-28). */
 .free-op-welfare-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.free-op-welfare-card { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 18px; align-content: start; min-width: 0; padding: 16px 12px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); }
+/* Two rows, the second taking what a taller neighbour leaves: the Event page links of one
+   row of cards sit on one line, at the cards' feet, however many lines each source runs to. */
+.free-op-welfare-card { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 18px; align-content: start; min-width: 0; padding: 16px 12px 12px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--panel); }
 .free-op-welfare-card:hover, .free-op-welfare-card:focus-within { border-color: var(--teal); }
-.btn-bare.free-op-welfare-open { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto auto auto; align-items: center; row-gap: 2px; min-width: 0; padding: 0; text-align: left; cursor: pointer; }
+.btn-bare.free-op-welfare-open { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto auto 1fr; align-items: center; row-gap: 2px; min-width: 0; padding: 0; text-align: left; cursor: pointer; }
 .btn-bare.free-op-welfare-open:focus-visible { outline: none; }
+/* The open button fills the card, so the card draws its keyboard ring (the site's 2px teal
+   outline): the border tint alone was the same as hover, and a keyboard reader could not
+   tell focus from a resting pointer. */
+.free-op-welfare-card:has(.free-op-welfare-open:focus-visible) { outline: 2px solid var(--teal); outline-offset: 2px; }
 .free-op-welfare-portrait { grid-row: 1 / span 3; align-self: start; }
 .free-op-welfare-open img, .free-op-welfare-blank { display: block; width: 64px; height: 64px; object-fit: contain; box-sizing: border-box; }
 .free-op-welfare-name { grid-column: 2; align-self: end; overflow: hidden; color: var(--text-bright); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .free-op-welfare-task { grid-column: 2; align-self: start; color: var(--text-bright); font-size: 12px; line-height: 1.35; }
 .free-op-welfare-source { grid-column: 2; align-self: start; color: var(--text-dim); font-size: 12px; line-height: 1.35; }
 .free-op-welfare-until { white-space: nowrap; }
-.free-op-welfare-link { grid-column: 1 / -1; margin-top: 12px; }
+.free-op-welfare-link { grid-column: 1 / -1; align-self: end; margin-top: 12px; }
 /* A row closed for good, or settled by the import ("In your roster"): a quiet line of its own. */
 .free-op-welfare-note { grid-column: 2; align-self: start; color: var(--text-faint); font-size: 12px; line-height: 1.35; }
 /* The Free rewards tab's card carries its row's tick (FreeRewards.tsx): a third column in the
@@ -463,5 +464,9 @@ button.pulls-past-name:hover, button.pulls-past-name[aria-expanded="true"] { col
 .pulls-past-row.is-locked .pulls-past-name, .pulls-past-row.is-locked .pulls-past-amount { opacity: .55; }
 
 .pulls-past-page .pulls-past-amount { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
+/* On a phone the Reward Tracker's rows give the name a second line rather than cutting it
+   ("Episode 2 · Separated He…" beside both rewards' amounts). */
+@media (max-width: 640px) {
+  .pulls-past-page .pulls-past-name { white-space: normal; overflow-wrap: anywhere; }
+}
 
-.free-op-welfare-guide, .free-op-welfare-guide:visited { color: var(--teal); font-size: 12px; }

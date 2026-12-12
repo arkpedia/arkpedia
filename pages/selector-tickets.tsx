@@ -1,3 +1,4 @@
+import { moveButtonFocus } from '@/lib/ui/moveButtonFocus';
 import { useReleaseTable } from '@/lib/content/context';
 import type { SuperMetaOperator } from '@/lib/selectors/scoring';
 import DataLink from '@/components/account/DataLink';
@@ -19,6 +20,7 @@ import { recommendation, ratingPoints, wordScore, type ScoreLine } from '@/lib/s
 import { eventTitle } from '@/lib/events/eventName.mjs';
 import { useReaderValue } from '@/lib/time/readerClock';
 import SelectorPersonalization, { andList, useSelectorPreferences } from '@/components/selectors/SelectorPersonalization';
+import s from '@/styles/selectors/SelectorTickets.module.css';
 
 type Props = ReturnType<typeof buildSelectorCatalogue>;
 export default function SelectorTickets({ cards, tickets, candidates }: Props) {
@@ -37,28 +39,69 @@ export default function SelectorTickets({ cards, tickets, candidates }: Props) {
   const note = missingRatings ? t('note.joined', { note: lead, missing: t('note.missing') }) : lead;
   return <>
     <PageMeta title={t('page.title')} description={t('page.description')} path="/selector-tickets" />
-    <PageHeader eyebrow={t('page.eyebrow')} title={t('page.title')} sub={t('page.sub')} />
+    <PageHeader title={t('page.title')} sub={t('page.sub')} />
     <main>
-      <div className="selector-account">
-        <p>{account ? withSlots(t('account.using', { doctor: slot('doctor'), server: account.server.toUpperCase() }), { doctor: <strong>{account.doctor ?? t('account.unnamed')}</strong> }) : t('account.import')}</p>
+      <div className={`panel ${s.accountBar}`}>
+        <div className={s.accountLead}>
+          {account ? (
+            <>
+              <p>{withSlots(t('account.usingName', { doctor: slot('doctor') }), { doctor: <strong>{account.doctor ?? t('account.unnamed')}</strong> })}</p>
+              <span className={s.serverTag}>{account.server.toUpperCase()}</span>
+            </>
+          ) : (
+            <p>{t('account.import')}</p>
+          )}
+        </div>
         {account ? <Link href="/account" className="btn btn-sm">{t('account.manage')}</Link> : <DataLink />}
       </div>
-      {missingRatings && <p className="hint" role="status">{t('missingRatings')}</p>}
+      {missingRatings && <p className={s.statusNote} role="status">{t('missingRatings')}</p>}
       <RewardDetailsProvider tickets={tickets} recommendations={scores} recommendationNote={note} recommendationSettings={<SelectorPersonalization candidates={candidates} ownedNames={account?.operators ?? null} preferences={preferences} onChange={setPreferences} />}>
-        <div className="selector-cards">{visibleCards.map(card => <RewardClick key={card.name} name={card.name} className="selector-card">
-          <span className="selector-card-art">{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
-          <strong>{card.region === 'CN' ? t('card.cn', { label: card.label }) : card.label}</strong>
-          <span>{card.displayName ?? card.name}</span>
-          <span className="hint">{card.event ? card.pack ? t('card.eventPack', { event: eventTitle(card.event), pack: card.pack }) : t('card.eventFree', { event: eventTitle(card.event) }) : card.pack ?? t('card.loginGift')}</span>
-          <span className="selector-card-action">{t('card.view')}</span>
-        </RewardClick>)}</div>
+        <div className={s.cardsGrid} onKeyDown={moveButtonFocus}>{visibleCards.map(card => {
+          const ticket = tickets[card.name];
+          const isPaid = (ticket?.acquisition ?? card.kind) === 'paid' || (Boolean(card.pack) && card.kind !== 'free');
+          const opCount = ticket?.operators.length ?? 0;
+          const sourceText = card.event
+            ? card.pack ? t('card.eventPack', { event: eventTitle(card.event), pack: card.pack }) : t('card.eventFree', { event: eventTitle(card.event) })
+            : card.pack ?? t('card.loginGift');
+          return (
+            <RewardClick key={card.name} name={card.name} className={`lift ${s.ticketCard}`}>
+              <span className={s.artStage}>{card.imagePath && <Image src={card.imagePath} alt="" width={180} height={140} />}</span>
+              <span className={s.cardBody}>
+                <span className={s.badgeRow}>
+                  <span className={`${s.kindBadge}${isPaid ? ` ${s.kindPaid}` : ''}`}>{isPaid ? t('card.paid') : t('card.free')}</span>
+                  {card.region === 'CN' && <span className={s.regionBadge}>{card.region}</span>}
+                </span>
+                <strong className={s.cardTitle}>{card.label}</strong>
+                <span className={s.cardName}>{card.displayName ?? card.name}</span>
+                <span className={s.cardSource}>{sourceText}</span>
+                <span className={s.cardFooter}>
+                  <span className={s.poolCount}>{opCount > 0 ? t('card.opCount', { count: opCount }) : t('card.viewPool')}</span>
+                  <span className={s.cardAction}>{t('card.view')} <span aria-hidden="true">→</span></span>
+                </span>
+              </span>
+            </RewardClick>
+          );
+        })}</div>
       </RewardDetailsProvider>
-      <details className="selector-rules">
-        <summary>{t('rules.title')}</summary>
-        <p>{t('rules.ratings')}</p>
-        <p>{t('rules.components')}</p>
-        <p>{t('rules.coverage', { superMeta: superMeta.length > 0 ? t('rules.superMetaNamed', { names: andList(lang, superMeta.map(op => op.name)) }) : t('rules.superMeta') })}</p>
-        <p>{t('rules.pools')}</p>
+      <details className={`panel ${s.rulesPanel}`}>
+        <summary className={s.rulesSummary}>
+          <span>{t('rules.title')}</span>
+          <span className={s.rulesMeta}>
+            <span className={s.rulesTag}>{t('rules.tag')}</span>
+            <svg className={s.rulesChevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </span>
+        </summary>
+        <div className={s.rulesBody}>
+          <div className={s.scoreLegend}>
+            <span className={s.bandHigh}>{t('rules.band.high')}</span>
+            <span className={s.bandMid}>{t('rules.band.mid')}</span>
+            <span className={s.bandNeg}>{t('rules.band.neg')}</span>
+          </div>
+          <p>{t('rules.ratings')}</p>
+          <p>{t('rules.components')}</p>
+          <p>{t('rules.coverage', { superMeta: superMeta.length > 0 ? t('rules.superMetaNamed', { names: andList(lang, superMeta.map(op => op.name)) }) : t('rules.superMeta') })}</p>
+          <p>{t('rules.poolsBanded')}</p>
+        </div>
       </details>
     </main>
   </>;

@@ -10,8 +10,9 @@ import { defineText } from '@/lib/i18n/siteText';
  */
 export const GACHA_TEXT = defineText('gacha', 'Gacha Simulator', {
   'page.title': 'Gacha Simulator',
+  'page.link.planner': 'Pull planner',
+  'page.link.selectors': 'Selector tickets',
   'page.description': 'Simulate Arknights headhunting banners with the real rates, pity and rate-ups.',
-  'page.eyebrow': 'Rhodes Island // Headhunting Simulation',
 
   // The banner categories (lib/gacha/bannerCategories.ts DisplayCategory).
   'category.label': 'Banner category',

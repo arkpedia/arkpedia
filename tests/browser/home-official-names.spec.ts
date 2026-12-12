@@ -47,10 +47,11 @@ async function openHome(page: Page, { lang, server }: { lang?: string; server?: 
     const hide = () => document.head?.append(Object.assign(document.createElement('style'), { textContent: 'nextjs-portal { display: none !important; }' }));
     if (document.head) hide(); else document.addEventListener('DOMContentLoaded', hide, { once: true });
   });
-  await page.addInitScript(([key, value]) => {
-    localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt: Date.now() }));
+  // Use the fixture clock even if this init script runs before the browser clock is installed.
+  await page.addInitScript(([key, value, savedAt]) => {
+    localStorage.setItem('arkpedia:privacy:v1', JSON.stringify({ version: 1, analytics: false, externalMedia: false, externalMediaChosen: true, savedAt }));
     if (value) localStorage.setItem(key, value);
-  }, ['arkpedia-site-server', server ?? ''] as const);
+  }, ['arkpedia-site-server', server ?? '', NOW] as const);
   await page.route(/yo-star\.com\/announce\/images\//, route => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
   await page.route(url => url.pathname === '/', async route => {
     const html = await (await route.fetch()).text();

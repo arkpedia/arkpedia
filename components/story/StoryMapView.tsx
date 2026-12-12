@@ -160,6 +160,9 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
   const floor = useHeightFloor('story-view');
   const viewport = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(0.15);
+  // False until the viewport has been measured: the server draws at the guessed 0.15, so the
+  // board waits unseen in its reserved box rather than drawing there and then re-fitting.
+  const [measured, setMeasured] = useState(false);
   const [scale, setScale] = useState<number | null>(null);
   const shown = scale === null ? fit : Math.max(fit, Math.min(MAX_SCALE, scale));
   const live = useRef({ fit, shown });
@@ -178,7 +181,7 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
     const element = viewport.current;
     if (!element) return;
     // Leave one CSS pixel clear so rounding cannot repeatedly add/remove a scrollbar.
-    const measure = () => setFit(Math.min(MAX_SCALE, (element.clientWidth - 1) / bounds.width, (element.clientHeight - 1) / bounds.height));
+    const measure = () => { setFit(Math.min(MAX_SCALE, (element.clientWidth - 1) / bounds.width, (element.clientHeight - 1) / bounds.height)); setMeasured(true); };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -405,9 +408,9 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
       {view === 'map' && <div className="story-map-toolbar">
         {view === 'map' && (
           <div className="story-map-zoom" role="group" aria-label={t('map.zoom')}>
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown / STEP)} disabled={atFit} aria-label={t('map.zoomOut')}>−</button>
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(fit)} disabled={atFit}>{t('map.fit')}</button>
-            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown * STEP)} disabled={shown >= MAX_SCALE} aria-label={t('map.zoomIn')}>+</button>
+            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown / STEP)} disabled={atFit} aria-label={t('map.zoomOut')} title={`${t('map.zoomOut')} (−)`}>−</button>
+            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(fit)} disabled={atFit} title={`${t('map.fit')} (0)`}>{t('map.fit')}</button>
+            <button type="button" className="ghost btn-sm story-map-zoom-button" onClick={() => zoomTo(shown * STEP)} disabled={shown >= MAX_SCALE} aria-label={t('map.zoomIn')} title={`${t('map.zoomIn')} (+)`}>+</button>
           </div>
         )}
         {view === 'map' && (
@@ -417,13 +420,23 @@ export default function StoryMapView({ map, chapters, library, view = 'map' }: {
         )}
       </div>}
       {view === 'map' ? (
-        <div ref={viewport} className="story-map-viewport" style={full ? undefined : { aspectRatio: `${bounds.width} / ${bounds.height}` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+        <div ref={viewport} className="story-map-viewport" role="region" aria-label={t('page.mapHeading')}
+          tabIndex={0} aria-keyshortcuts="= - 0"
+          onKeyDown={event => {
+            if (event.target !== event.currentTarget || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
+            if (event.key === '+' || event.key === '=') zoomTo(shown * STEP);
+            else if (event.key === '-') zoomTo(shown / STEP);
+            else if (event.key === '0') zoomTo(fit);
+            else return;
+            event.preventDefault();
+          }}
+          style={full ? undefined : { aspectRatio: `${bounds.width} / ${bounds.height}` }} onPointerDown={onPointerDown} onPointerMove={onPointerMove}
           onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={endDrag}
           onClickCapture={(event) => { if (drag.current?.moved || (touchMoved.current && event.detail !== 0)) { event.preventDefault(); event.stopPropagation(); } }}>
           <div className="story-map-sizer" style={{ width: bounds.width * shown, height: bounds.height * shown }}>
             {/* Paint each element at its displayed size, with no large transformed
                 surface and no CSS zoom that can scale HTML text differently on iOS. */}
-            <div className="story-map-board" style={{ width: bounds.width * shown, height: bounds.height * shown }}>
+            <div className="story-map-board" data-unmeasured={measured ? undefined : ''} style={{ width: bounds.width * shown, height: bounds.height * shown }}>
               {board.elements.map((element, index) => {
                 if (element.type === 'line') {
                   return <Line key={index} scale={shown} element={{ ...element, x1: element.x1 - bounds.x, y1: element.y1 - bounds.y, x2: element.x2 - bounds.x, y2: element.y2 - bounds.y }} />;

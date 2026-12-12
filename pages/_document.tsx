@@ -5,6 +5,7 @@ import { assetRetryScript } from '@/lib/assets/assetRetry';
 import { pageAssetRecoveryScript } from '@/lib/assets/pageAssetRecovery';
 import { ACCOUNT_STORAGE_KEY } from '@/lib/account/accountStore';
 import { SITE_SERVER_KEY } from '@/lib/time/siteServer';
+import { welcomeBootScript } from '@/lib/onboarding/welcome';
 
 export default function Document() {
   return (
@@ -32,6 +33,9 @@ export default function Document() {
             __html: `(function(){try{var s=localStorage.getItem(${JSON.stringify(SITE_SERVER_KEY)});if(!s){var a=JSON.parse(localStorage.getItem(${JSON.stringify(ACCOUNT_STORAGE_KEY)})||'null');s=a&&a.server;}if(s==='jp'||s==='kr'){document.documentElement.setAttribute('data-site-server',s);}}catch(e){}try{var t=localStorage.getItem('theme');if(t==='light'){document.documentElement.setAttribute('data-theme','light');var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',${JSON.stringify(THEME_COLOR.light)});}}}catch(e){}})();`,
           }}
         />
+        {/* A first visit's welcome on the home page, decided before the first paint so it is never
+            drawn after the page and never pushes the events down (lib/onboarding/welcome.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: welcomeBootScript() }} />
       </Head>
       <body>
         {/* The pop-out flag, decided before the first paint.

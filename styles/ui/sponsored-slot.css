@@ -19,6 +19,8 @@
   border: 1px solid transparent;
   border-radius: var(--radius-frame);
 }
+/* A linked one is a picture card (DESIGN.md): no edge at rest, the teal one on hover and focus. */
+a.sponsored-slot-art { border-color: transparent; background-clip: padding-box; }
 a.sponsored-slot-art:hover,
 a.sponsored-slot-art:focus-visible { border-color: var(--teal); }
 .sponsored-slot-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -30,7 +32,7 @@ a.sponsored-slot-art:focus-visible { border-color: var(--teal); }
   left: 5px;
   bottom: 5px;
   padding: 2px 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.06em;
@@ -40,7 +42,7 @@ a.sponsored-slot-art:focus-visible { border-color: var(--teal); }
   border-radius: var(--radius);
   pointer-events: none;
 }
-.sponsored-slot--header .sponsored-slot-tag { left: 4px; bottom: 4px; font-size: 9px; }
+.sponsored-slot--header .sponsored-slot-tag { left: 4px; bottom: 4px; font-size: 11px; }
 .sponsored-slot-fallback { padding: 0 12px; font-size: 13px; color: var(--text-dim); text-align: center; }
 
 /* Keep the 4.5:1 desktop artwork at the same size and in the same corner of

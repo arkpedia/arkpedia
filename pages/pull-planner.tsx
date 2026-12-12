@@ -49,6 +49,8 @@ import { useRouter } from 'next/router';
 import { getAllSkins } from '@/lib/skins/skins';
 import StyledSelect from '@/components/ui/StyledSelect';
 import PageHeader from '@/components/ui/PageHeader';
+import { pageIsDisclosed } from '@/lib/page-visibility/settings';
+import { usePageDiscovery } from '@/lib/page-visibility/usePageVisibility';
 import { DetailOptionContent, type DetailOption } from '@/components/pulls/DetailOption';
 import { IncludePastCheckbox, IncludeSkinsCheckbox } from '@/components/pulls/IncludePastCheckbox';
 import SkinPlanner from '@/components/skins/SkinPlanner';
@@ -197,6 +199,11 @@ type PullsProps = { recruitPool?: CertificatePool; certPools?: Record<string, Ce
 
 export default function PullsPage({ scheduledEvents: globalEvents, scheduledBanners: globalBanners, skinCatalogue, skinCollections: globalCollections, bannerOdds, certPools, recruitPool, backlogSources, loginOrundum = [], announcedOrundum = [], eventRewardNotices }: PullsProps) {
   const text = useSiteText(PULLS_TEXT);
+  const discovery = usePageDiscovery();
+  const headerLinks = [
+    { href: '/reward-tracker', label: 'page.link.rewards' as const },
+    { href: '/skin-planner', label: 'page.link.skins' as const },
+  ].filter(link => pageIsDisclosed(link.href, discovery));
   const locale = useSiteLocale();
   const router = useRouter();
   const [incomeOpen, setIncomeOpen] = useState(false);
@@ -610,15 +617,19 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         sentence-case h1 inside main, 12px from the edge on a phone. The shared Import / export
         action opens over this page (components/account/DataLink). */}
     <PageHeader
-      eyebrow={text('page.eyebrow')}
       title={text('page.title')}
       sub={server === 'en' ? undefined : <>{text('page.serverNote', { server: server.toUpperCase(), offset: serverOffsetLabel(server) })}</>}
-      actions={<DataLink />}
+      actions={<>
+        <DataLink />
+        {headerLinks.map(link => (
+          <Link key={link.href} prefetch={false} href={link.href} className="ghost btn-sm">{text(link.label)}</Link>
+        ))}
+      </>}
     />
     <main className={`pulls-page ${workspace.page}`}>
       {notice && <p role="status">{text('page.bannerNotScheduled')}</p>}
       {(saveBlocked || saveStatus.kind === 'storageUnavailable') && <p role="alert" className="pulls-plan-warning">{saveStatus.kind === 'loadFailed' && saveStatus.reason !== undefined ? text('save.loadFailedReason', { reason: saveStatus.reason }) : text(`save.${saveStatus.kind}`)}</p>}
-      <div className={workspace.sections}>
+      <div className={workspace.sections} data-split={!certShopOn || undefined}>
       <section className={`op-section ${workspace.overview}`} aria-labelledby="pull-resources-heading">
         <h2 id="pull-resources-heading" className={workspace.resourceHeading}>{text('wallet.title')}</h2>
         <div className={workspace.wallet}>
@@ -690,23 +701,23 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
         )}
 
         <dl className={workspace.fiveTerms}>
-          <div><dt>{text('calc.availableNow')}</dt><dd>{availableNow}</dd></div>
-          <div><dt>{text('income.title')}</dt><dd><span aria-hidden="true">+</span>{recurringGained}</dd></div>
-          <div><dt>{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</dt><dd><span aria-hidden="true">+</span>{rewardGained}</dd></div>
+          <div><dt>{text('calc.availableNow')}</dt><dd>{formatNumber(availableNow)}</dd></div>
+          <div><dt>{text('income.title')}</dt><dd><span aria-hidden="true">+</span>{formatNumber(recurringGained)}</dd></div>
+          <div><dt>{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</dt><dd><span aria-hidden="true">+</span>{formatNumber(rewardGained)}</dd></div>
           {/* Always shown, "− 0" too, so the row reads the same whatever the wishlist holds; with
               "Use OP for pulls" off it is 0, as the wishlist only ever reserved OP. */}
-          <div><dt>{text('calc.skinPlanner')}</dt><dd><span aria-hidden="true">−</span>{Math.max(0, skinPlannerHeld)}</dd></div>
-          <div className={workspace.forecastTotal}><dt>{text('calc.beforeSpending')}</dt><dd><span aria-hidden="true">=</span>{forecastSavings}<small> {text('amount.pulls.unit')}</small></dd></div>
+          <div><dt>{text('calc.skinPlanner')}</dt><dd><span aria-hidden="true">−</span>{formatNumber(Math.max(0, skinPlannerHeld))}</dd></div>
+          <div className={workspace.forecastTotal}><dt>{text('calc.beforeSpending')}</dt><dd><span aria-hidden="true">=</span>{formatNumber(forecastSavings)}<small> {text('amount.pulls.unit')}</small></dd></div>
         </dl>
       </section>
       <section className={`op-section ${workspace.plan}`} aria-label={text('plan.label')}>
         <div className={workspace.planHeading}><h2>{text('plan.title')} <span>{goals.length}</span></h2><button className={`primary btn-sm ${workspace.add}`} type="button" aria-haspopup="dialog" onClick={() => setChoosingBanner(true)}>{text('plan.add')}</button></div>
         <div className={workspace.columns}><span>{text('columns.operators')}</span><span>{text('columns.until')}</span><span>{text('columns.pulls')}</span><span>{text('columns.available')}</span><span>{text('columns.allGoals')}</span><span>{text('columns.left')}</span><span /></div>
         {budgetRows.map(row => <PullBannerRow key={row.goal.banner} row={row} rules={bannerOdds[row.goal.banner]} expanded={editingBanner===row.goal.banner} onExpand={() => setEditingBanner(editingBanner===row.goal.banner ? null : row.goal.banner)} onAvailable={() => setAvailableBanner(row.goal.banner)} onChange={goal=>setGoals(prev=>prev.map(g=>g.banner===goal.banner?goal:g))} onRemove={()=>setGoals(prev=>prev.filter(g=>g.banner!==row.goal.banner))} />)}
-        {!goals.length && <div className={workspace.empty}>{text('plan.empty')}</div>}
+        {!goals.length && <div className={workspace.empty}><p>{text('plan.empty')}</p><p className="hint">{text('plan.emptyWhy')}</p></div>}
         <footer className={workspace.planFooter}><span>{!goals.length ? text('plan.noSpending') : totalShortfall ? text('plan.attention') : text('plan.covered')}<small>{planThrough
           ? text(goals.length > 1 ? 'plan.throughLast' : 'plan.through', { date: formatDayMonthYear(planThrough, locale) })
-          : text(goals.length > 1 ? 'plan.throughTodayLast' : 'plan.throughToday')}</small></span><span>{text('plan.savings')} <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}>{savingsAfterPlan}<small> {text('amount.pulls.unit')}</small></strong></span></footer>
+          : text(goals.length > 1 ? 'plan.throughTodayLast' : 'plan.throughToday')}</small></span><span>{text('plan.savings')} <strong className={savingsAfterPlan < 0 ? workspace.negative : ''}>{formatNumber(savingsAfterPlan)}<small> {text('amount.pulls.unit')}</small></strong></span></footer>
         {/* Whether the Skin wishlist eats into these budgets, in so many words: its OP comes off
             every forecast while its Include is on (the Skin wishlist frame above). */}
         {skinBudget.reserved > 0 && (
@@ -815,7 +826,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
                 pulls={at?.yellowShop?.pulls ?? 0}
                 off={!incomeSettings.certificates}
               />
-              <tr className="pulls-report-sum"><th scope="row">{text('income.title')}</th><td>{text('report.incomeSum')}</td><td>{recurringGained}</td></tr>
+              <tr className="pulls-report-sum"><th scope="row">{text('income.title')}</th><td>{text('report.incomeSum')}</td><td>{formatNumber(recurringGained)}</td></tr>
             </tbody>
             <tbody>
               <tr className="pulls-report-group"><th scope="rowgroup" colSpan={3}>{text('rewards.event')} <span className="hint">{until ? text('report.by', { date: until }) : text('report.byTheDate')}</span></th></tr>
@@ -864,7 +875,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
               {at?.selectedExtras.map(reward => <ReportRow key={reward.id} what={reward.title}
                 how={<span className={workspace.rewardSource}>{reward.kind === 'rerun' && <span title={text('optional.certShop')}><IntelligenceCertificateIcon /><span className="visually-hidden">{text('optional.certShop')}</span></span>}
                   <RewardAmount resource="orundum" amount={reward.amount} /></span>} pulls={reward.amount / ORUNDUM_PER_PULL} off={false} />)}
-              <tr className="pulls-report-sum"><th scope="row">{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</th><td>{at && <PullResourceAmounts amounts={at.resources.rewards} useOP={useOP} />}<span>{useOP ? text('report.wholePulls') : text('report.wholePullsOpOff')}</span></td><td>{rewardGained}</td></tr>
+              <tr className="pulls-report-sum"><th scope="row">{includeBacklog ? text('rewards.eventAndPast') : text('rewards.event')}</th><td>{at && <PullResourceAmounts amounts={at.resources.rewards} useOP={useOP} />}<span>{useOP ? text('report.wholePulls') : text('report.wholePullsOpOff')}</span></td><td>{formatNumber(rewardGained)}</td></tr>
             </tbody>
           </table>
         </div>

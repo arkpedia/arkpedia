@@ -25,7 +25,7 @@ export default function StatisticsPrompt() {
     <div className="statistics-prompt-heading"><h2 className="entity-title entity-title-sm">{text('statistics.title')}</h2><XButton label={text('statistics.close')} onClick={() => choose(false)} /></div>
     <p>{text('statistics.body')}</p>
     <div className="statistics-prompt-actions"><button type="button" className="ghost btn-sm" onClick={() => choose(true)}>{text('statistics.allow')}</button><button type="button" className="ghost btn-sm" onClick={() => choose(false)}>{text('prompt.noThanks')}</button></div>
-    <Link href="/cookies">{text('prompt.choices')}</Link>
+    <div className="statistics-prompt-footer"><Link href="/cookies" className="statistics-prompt-link">{text('prompt.choices')}</Link></div>
     {error && <p role="alert">{text('statistics.saveFailed')}</p>}
   </section>;
 }

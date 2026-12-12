@@ -6,7 +6,8 @@ import { enrichWithLiveStatus, YouTubeVideo } from '@/lib/music/youtube';
 import { getLatestVideos } from '@/lib/music/youtubeFeedsServer';
 import { resolvedYouTubeChannels, VIDEOS_PER_CHANNEL } from '@/lib/music/youtubeConfig';
 import { filterArknightsVideos } from '@/lib/music/contentFilter';
-import { CommunityEyebrow, VideoCard } from '@/components/community/StreamCards';
+import { VideoCard } from '@/components/community/StreamCards';
+import WorldFeedLinks from '@/components/world/WorldFeedLinks';
 import PageHeader from '@/components/ui/PageHeader';
 import { WORLD_TEXT } from '@/components/world/strings';
 import { useSiteText } from '@/lib/i18n/useSiteText';
@@ -22,14 +23,16 @@ export default function YouTubeLivePage({ liveNow, hasYouTubeApiKey }: Props) {
     <>
       <PageMeta title={t('youtubeLive.title')} description={t('youtubeLive.description')} path="/community/youtube-live" />
 
-      <PageHeader eyebrow={<CommunityEyebrow />} title={t('youtubeLive.heading')}
+      <PageHeader actions={<WorldFeedLinks />} trail={[{ href: '/world', label: t('page.heading') }]} title={t('youtubeLive.heading')}
         sub={hasYouTubeApiKey ? t('youtubeLive.live', { count: liveNow.length }) : t('youtubeLive.fallback')} />
 
-      <main>
+      <main className="world-feed">
         {liveNow.length === 0 ? (
-          <div className="waiting-box">
-            <h2>{t(hasYouTubeApiKey ? 'youtubeLive.none' : 'live.unavailable')}</h2>
-            {!hasYouTubeApiKey && <p className="hint">{t('live.unavailableNote')}</p>}
+          <div className="waiting-box world-feed-empty">
+            <div>
+              <h2>{t(hasYouTubeApiKey ? 'youtubeLive.none' : 'live.unavailable')}</h2>
+              {!hasYouTubeApiKey && <p className="hint">{t('live.unavailableNote')}</p>}
+            </div>
             <Link href="/world/videos" className="ghost">{t('youtubeLive.browse')}</Link>
           </div>
         ) : (

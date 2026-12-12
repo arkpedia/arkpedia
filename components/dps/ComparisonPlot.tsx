@@ -697,7 +697,7 @@ export default function ComparisonPlot({
               value={probe}
               onChange={(e) => inspect(+e.target.value)}
             />
-            <output>{fmt(probe)}</output>
+            <output>{axisLabel(axis)} {fmt(probe)}</output>
           </label>
         </div>
       ) : (

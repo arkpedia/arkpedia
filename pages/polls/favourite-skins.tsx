@@ -102,12 +102,12 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
         set({skin:skin.id});
       }} aria-haspopup="dialog" aria-label={text('drip.rateLabel',{outfit:officialNames.outfitName({ name: skin.name, model: skin.operator }),operator:officialNames.operatorName(skin.operator)})}>
       <div className={styles.art}>{skin.image?<ResponsiveSkinArtwork src={skin.image} alt="" width={220} height={220} sizes={imageSizes}/>:<span className={`art-placeholder ${styles.missing}`}>{text('drip.artUnavailable')}</span>}</div>
-      <span className={styles.skinCopy}><strong>{officialNames.outfitName({ name: skin.name, model: skin.operator })}</strong><small>{officialNames.operatorName(skin.operator)}</small>{status&&<span className={styles.ownRating}>{status}</span>}</span>
+      <span className={styles.skinCopy}><strong>{officialNames.outfitName({ name: skin.name, model: skin.operator })}</strong><small>{officialNames.operatorName(skin.operator)}</small>{status&&<span className={styles.ownRating} data-rated={score!=null&&!pending.has(skin.id)&&!failures[skin.id]?'true':undefined} data-failed={failures[skin.id]?'true':undefined}>{status}</span>}</span>
     </button>;
   };
   return <>
     <PageMeta title={text('drip.metaTitle')} description={text('drip.metaDescription')} path="/polls/favourite-skins"/>
-    <PageHeader slim back={{href:'/polls',label:text('gate.back')}} eyebrow={text('gate.eyebrow')} title={text('name.favourite-skins')} sub={text('drip.subtitle')}/>
+    <PageHeader slim back={{href:'/polls',label:text('gate.back')}} title={text('name.favourite-skins')} sub={text('drip.subtitle')}/>
     <main>
       {policy.open && <PollTiming poll={policy}/>}
       {policy.open && filters.view === 'results' && !policy.results && <p className="notice">{text('page.resultsHidden')}</p>}
@@ -132,7 +132,7 @@ function SkinRatings({policy,skins,owner,accountLoading}:Props&{policy:PublicPol
               </label>
             </div>}
           </div>
-          {error&&<p className="notice notice-danger" role="status">{'kind' in error?text(`ratingsError.${error.kind}`):error.text} <button className="ghost btn-sm" onClick={()=>void retry()}>{text('drip.retry')}</button></p>}
+          {error&&<p className={`notice notice-danger ${styles.noticeAction}`} role="status"><span>{'kind' in error?text(`ratingsError.${error.kind}`):error.text}</span><button className="ghost btn-sm" onClick={()=>void retry()}>{text('drip.retry')}</button></p>}
           {tierList?<div className={styles.ratedTiers} ref={tiers} role="group" aria-label={text('drip.yourTiers')}>
             {[...groups].map(([score,entries])=><section className={styles.tier} key={score} aria-label={text('drip.yourTier',{score})}>
               <div className={styles.tierScore} aria-hidden="true">{score}/10</div>

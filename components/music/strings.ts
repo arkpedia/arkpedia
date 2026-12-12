@@ -19,7 +19,6 @@ export const MUSIC_TEXT = joinText(MUSIC_PLAYER_TEXT, defineText('music', 'Music
   'hiddenEndfield.include': 'Include Endfield music',
 
   // The header and the sidebar (MusicHeader, MusicNav).
-  'nav.eyebrow': 'Rhodes Island // Sound Archive',
   'nav.backToLibrary': 'Back to Library',
   'nav.menu': 'Music menu',
 

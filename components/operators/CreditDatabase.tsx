@@ -193,7 +193,6 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
     <>
       <Head><title>{text('credits.tabTitle', { title })}</title></Head>
       <PageHeader stickyActions
-        eyebrow={text(`credits.eyebrow.${role}`)}
         title={title}
         sub={text(`credits.sub.${role}`)}
         actions={<div className="roster-controls credit-controls">
@@ -252,30 +251,50 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
       />
       <main>
         <div ref={hold.ref} style={hold.style}>
-          <p className="hint credit-summary" aria-live="polite">
-            {list.length
-              ? text(filtered ? 'credits.summaryMatch' : 'credits.summary', { people: people$(list.length), credits: text('credits.operatorCredits', { count: credited }) })
-              : text(unnamed.length ? `credits.noneMatch.${role}` : `credits.noneMatchFilters.${role}`)}
-          </p>
+          <div className="credit-summary-bar" aria-live="polite">
+            <p className="hint credit-summary">
+              {/* With nothing at all to show, the panel below says so: the count (0 · 0) stands here,
+                  as on /skins and /obtain-method, rather than the panel's sentence twice. */}
+              {list.length || !unnamed.length
+                ? text(filtered ? 'credits.summaryMatch' : 'credits.summary', { people: people$(list.length), credits: text('credits.operatorCredits', { count: credited }) })
+                : text(`credits.noneMatch.${role}`)}
+            </p>
+            {filtered && list.length > 0 && (
+              <span className="credit-summary-state">{text('credits.filteredView')}</span>
+            )}
+          </div>
+          {list.length === 0 && unnamed.length === 0 && (
+            <div className="panel credit-empty">
+              <p className="credit-empty-copy">{text(`credits.noneMatchFilters.${role}`)}</p>
+              <button type="button" className="ghost btn-sm" onClick={reset}>{text('credits.resetFilters')}</button>
+            </div>
+          )}
           {groups.map(group => (
             <section key={group.key} className="op-section credit-group" id={`credits-${group.key}`} aria-labelledby={`credits-${group.key}-h`}>
               <div className="credit-group-head">
                 <h2 id={`credits-${group.key}-h`}>{sort === 'count' ? text(`credits.band.${group.key as '20' | '10' | '5' | '2' | '1'}`) : groupLabel(group.key)}</h2>
-                <span className="hint">{people$(group.size)}</span>
+                <span className="credit-group-count">{people$(group.size)}</span>
               </div>
               <ul className="directory-grid credit-people">
-                {group.people.map(person => (
-                  <li key={person.name} className="panel directory-card credit-person">
-                    <div className="credit-person-head">
-                      <h3 className="entity-title entity-title-sm entity-title-name">{person.name}</h3>
-                      <p className="hint credit-person-meta">
-                        {person.entries.length === person.total ? operators$(person.total) : text('credits.someOf', { shown: person.entries.length, total: operators$(person.total) })}
-                        {voices ? ` · ${[...new Set(person.entries.flatMap(e => e.credits))].map(languageName).join(', ')}` : ''}
-                      </p>
-                    </div>
-                    <ul className="credit-ops">{person.entries.map(tile)}</ul>
-                  </li>
-                ))}
+                {group.people.map(person => {
+                  const personLangs = voices ? [...new Set(person.entries.flatMap(e => e.credits))] : [];
+                  return (
+                    <li key={person.name} className="credit-person">
+                      <div className="credit-person-head">
+                        <h3 className="entity-title entity-title-sm entity-title-name">{person.name}</h3>
+                        <p className="hint credit-person-meta">
+                          {person.entries.length === person.total ? operators$(person.total) : text('credits.someOf', { shown: person.entries.length, total: operators$(person.total) })}
+                        </p>
+                        {personLangs.length > 0 && (
+                          <div className="credit-person-langs">
+                            {personLangs.map(language => <span key={language} className="credit-lang-tag">{languageName(language)}</span>)}
+                          </div>
+                        )}
+                      </div>
+                      <ul className="credit-ops">{person.entries.map(tile)}</ul>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}
@@ -284,10 +303,12 @@ export default function CreditDatabase({ people, uncredited, operators, now, kin
             <section className="op-section credit-group credit-uncredited" id="credits-uncredited" aria-labelledby="credits-uncredited-h">
               <div className="credit-group-head">
                 <h2 id="credits-uncredited-h">{text('credits.uncredited')}</h2>
-                <span className="hint">{operators$(unnamed.length)}</span>
+                <span className="credit-group-count">{operators$(unnamed.length)}</span>
               </div>
               <p className="hint credit-uncredited-note">{text(`credits.uncreditedNote.${role}`)}</p>
-              <ul className="credit-ops">{unnamed.map(tile)}</ul>
+              <div className="panel credit-uncredited-panel">
+                <ul className="credit-ops">{unnamed.map(tile)}</ul>
+              </div>
             </section>
           )}
         </div>

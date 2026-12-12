@@ -161,7 +161,7 @@ export default function SkinShopReview({ sample = false }: { sample?: boolean })
           <button type="button" className="primary btn-sm" disabled={busy} onClick={() => void publish()}>{TEXT.publish}</button>
         </>}
       </div>
-      {steps && <div className={styles.track}><StepTrack label={TEXT.track} steps={steps} /></div>}
+      {steps && <div className={styles.track}><StepTrack label={TEXT.track} steps={steps} subject={candidate?.id ?? ''} /></div>}
       {!state && !error && <>
         <Skeleton className={styles.track} height={64} />
         <p role="status" className="visually-hidden">{TEXT.loading}</p>

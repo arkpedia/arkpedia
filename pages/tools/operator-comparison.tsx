@@ -25,7 +25,7 @@ export default function OperatorComparisonPage({ operators, listed }: Props) {
         description: 'Compare Arknights operators side by side and see how their base stats differ from a baseline operator.',
         path: '/tools/operator-comparison',
       })} />
-    <PageHeader title={text('compare.pageTitle')} eyebrow={text('compare.eyebrow')} slim />
+    <PageHeader title={text('compare.pageTitle')} slim />
     <OperatorComparison operators={operators} />
   </>;
 }

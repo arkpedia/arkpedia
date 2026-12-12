@@ -82,6 +82,8 @@ export const PLANNER_TEXT = defineText('planner', 'Operator Planner', {
   'need.toBuy': 'to buy',
   'need.have': 'have',
   'need.covered': 'covered',
+  // The stamp beside need.nothingShort when the depot covers the whole plan.
+  'need.stamp': 'Covered',
   'need.showRecipe': '{name}: show its recipe',
   'need.hideRecipe': '{name}: hide its recipe',
   'need.buying': 'Buying {count}: the {currency}s it costs are listed as their own card',
@@ -379,7 +381,6 @@ export const PLANNER_TEXT = defineText('planner', 'Operator Planner', {
   // The page (pages/operator-planner.tsx).
   'page.title': 'Operator Planner',
   'page.description': 'Plan Arknights operator promotions, skill masteries and modules, and see every material you still need.',
-  'page.eyebrow': 'Rhodes Island // Operator Development',
   'page.mode': 'Planner mode',
   'page.simple': 'Simple',
   'page.experimental': 'Experimental',
@@ -443,7 +444,6 @@ export const PLANNER_TEXT = defineText('planner', 'Operator Planner', {
   // The Skin Planner page's own header (pages/skin-planner.tsx); the planner itself is components/skins.
   'skinPlanner.title': 'Skin Planner',
   'skinPlanner.description': 'Plan the Arknights outfits you want, with their prices, shop windows and the Originite Prime they add up to.',
-  'skinPlanner.eyebrow': 'Rhodes Island // Skin Planner',
   'skinPlanner.heading': 'Skin planner',
   // {link} is a slot: a link to the Pull Planner, worded by skinPlanner.pullPlanner.
   'skinPlanner.sub': 'The outfits you want, by the event shop that sells them and when. The {link} sets your OP against the same plan.',

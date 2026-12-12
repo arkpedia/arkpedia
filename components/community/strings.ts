@@ -123,9 +123,7 @@ export const COMMUNITY_TEXT = defineText('community', 'Community', {
   'podium.points': '{points} points',
   'podium.firsts': '{count, plural, one {# first-place vote} other {# first-place votes}}',
 
-  // The World pages' eyebrow, and a video or stream card.
-  'eyebrow.world': 'Rhodes Island // {world}',
-  'eyebrow.worldLink': 'World',
+  // Video and stream cards.
   'video.liveNow': 'LIVE NOW',
   'video.archive': 'Archive',
   'video.startsAt': 'Starts at {time}',
@@ -268,7 +266,6 @@ export const COMMUNITY_TEXT = defineText('community', 'Community', {
   // The statistics page.
   'statistics.metaTitle': 'Community statistics',
   'statistics.metaDescription': 'Explore operator upgrades and anonymous saved auto-deploy statistics from contributing Arkpedia players.',
-  'statistics.eyebrow': 'Rhodes Island // Community',
   'statistics.title': 'Community statistics',
   'statistics.sub': 'Operator upgrades and recorded squad usage.',
   'statistics.categories': 'Statistic categories',
@@ -294,6 +291,7 @@ export const COMMUNITY_TEXT = defineText('community', 'Community', {
   'statistics.sample.battles': '{contributors} contributors · {runs} saved runs',
   'statistics.sample.roster': '{contributors} contributors',
   'statistics.sample.loading': 'Loading…',
+  'statistics.sample.unavailable': 'Rankings unavailable',
   'statistics.sample.productionSnapshot': ' · Production snapshot',
   'statistics.sample.updated': ' · Updated {time}',
   'statistics.retry': 'Retry',
@@ -330,7 +328,6 @@ export const COMMUNITY_TEXT = defineText('community', 'Community', {
   // The support-unit finder.
   'supports.metaTitle': 'Find support units',
   'supports.metaDescription': 'Find opted-in players with equipped support units and open friend slots.',
-  'supports.eyebrow': 'Rhodes Island // Community',
   'supports.title': 'Find support units',
   'supports.sub': 'Equipped supports from players accepting friend requests.',
   'supports.chooseOperator': 'Choose an operator from the suggestions.',
@@ -383,7 +380,6 @@ export const COMMUNITY_TEXT = defineText('community', 'Community', {
   // Community projects.
   'projects.metaTitle': 'Community projects',
   'projects.metaDescription': 'Fan-made Arknights tools, wikis, games, story readers and desktop companions.',
-  'projects.eyebrow': 'Rhodes Island // Community projects',
   'projects.title': 'Community projects',
   'projects.sub': 'Tools, wikis, games and more from the Arknights community.',
   'projects.aboutLabel': 'About community projects',
@@ -406,7 +402,6 @@ export const POLLS_TEXT = defineText('polls', 'Community polls', {
   'name.endfield-pull-or-skip': 'Pull or Skip – Endfield 1.7 & 2.0 Livestream',
 
   // Around every poll: the header, a poll that cannot be shown, when voting closes.
-  'gate.eyebrow': 'Rhodes Island // Community Polls',
   'gate.back': 'Community polls',
   'gate.title': 'Community poll',
   'gate.loadFailed': 'Poll availability could not be loaded.',
@@ -424,7 +419,6 @@ export const POLLS_TEXT = defineText('polls', 'Community polls', {
   // The polls page.
   'index.metaTitle': 'Community polls',
   'index.metaDescription': 'Vote in Arkpedia community polls and explore previous results.',
-  'index.eyebrow': 'Rhodes Island // Community',
   'index.title': 'Community polls',
   'index.sub': 'Pick your favourites. Follow the community’s verdict.',
   'index.openNow': 'Open now',
@@ -520,7 +514,6 @@ export const POLLS_TEXT = defineText('polls', 'Community polls', {
   'pull.metaTitle': 'Pull or Skip poll',
   'pull.metaDescription': 'Share your next Arknights pulls. Vote by banner or choose a potential for each featured operator.',
   'endfield.metaDescription': 'Vote on the nine operators in the official Endfield reveal.',
-  'page.eyebrowEndfield': 'Endfield // Community Polls',
   'page.subEndfield': 'Which operators are you pulling for?',
   'page.sub': 'Doctor, the next banners are lined up. Who gets your Orundum?',
   'page.sections': 'Pull or Skip sections',
@@ -889,7 +882,6 @@ export const POLLS_TEXT = defineText('polls', 'Community polls', {
   // The closed Power Scale survey.
   'power.metaTitle': 'Community Results',
   'power.metaDescription': 'How the community rated Arknights operators in the power-scale poll, in a compact and a detailed view.',
-  'power.eyebrow': 'Rhodes Island // Community Survey',
   'power.title': 'Community results',
   'power.submissions': '{count} submission(s) so far.',
   'power.view': 'View',

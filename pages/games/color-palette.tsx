@@ -5,7 +5,9 @@ import type { GetStaticProps } from 'next';
 import Image from '@/components/content/ContentImage';
 import Link from 'next/link';
 import { CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
-import GameLinks, { GamesEyebrow } from '@/components/minigames/GameLinks';
+import GamePreview from '@/components/minigames/GamePreview';
+import GameLinks from '@/components/minigames/GameLinks';
+import { shakeGuessField } from '@/components/minigames/guessMotion';
 import PageHeader from '@/components/ui/PageHeader';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import Rarity, { rarityLevel } from '@/components/ui/Rarity';
@@ -64,6 +66,7 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
     if (!target) return;
     const next = submitAnswer(progress, name, [target.name]);
     setProgress(next);
+    if (next.wrong.length > progress.wrong.length) shakeGuessField(roundRef.current);
     setNotice(next === progress ? { key: 'round.alreadyTried' } : next.status === 'won' ? { key: 'palette.correct' } : { key: 'palette.wrong', name });
   }
   function changeMode() {
@@ -71,9 +74,10 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
   }
   return <>
     <PageMeta title={text('game.palette.name')} description={text('palette.description')} path="/games/color-palette" />
-    <PageHeader eyebrow={<GamesEyebrow />} title={text('game.palette.name')} sub={text('palette.sub')} actions={<GameLinks />} />
+    <PageHeader trail={[{ href: '/games', label: text('eyebrow.games') }]} title={text('game.palette.name')} sub={text('palette.sub')} actions={<GameLinks />} />
     <main className={styles.page}>
       {!target ? <section className={`op-section ${styles.panel} ${styles.setup}`} aria-labelledby="palette-setup-title">
+          <GamePreview game="palette" />
         <div className={styles.intro}><h2 id="palette-setup-title">{text('palette.setupTitle')}</h2><p className={styles.muted}>{text('palette.setupIntro')}</p></div>
         <div className={styles.intro}>
           <SegmentedControl label={text('palette.artworkMode')} value={mode} options={MODES.map((value) => ({ value, label: text(`palette.mode.${value}`) }))} onChange={setMode} />
@@ -85,7 +89,7 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
       </section> : artwork && <section className={`op-section ${styles.round}`} ref={roundRef} tabIndex={-1} aria-label={text('palette.challenge')}>
         <div className={styles.roundTop}><h2 className={styles.roundTitle}>{ROUND_TITLES.map((status) => <span key={status} data-off={status !== (playing || progress.status === 'won' ? progress.status : 'revealed') || undefined}>{text(`palette.title.${status}`)}</span>)}</h2><span>{text('palette.round', { mode: modeLabel, number: roundNumber })}</span></div>
         <figure className={styles.paletteClues}>
-          <div className={styles.palette} role="img" aria-label={text('palette.paletteLabel', { colors: artwork.colors.map((color, i) => text('palette.colorEntry', { label: text(`palette.color.${COLOR_LABELS[i]}`), color })).join('; ') })}>
+          <div key={roundNumber} className={styles.palette} data-guess-deal role="img" aria-label={text('palette.paletteLabel', { colors: artwork.colors.map((color, i) => text('palette.colorEntry', { label: text(`palette.color.${COLOR_LABELS[i]}`), color })).join('; ') })}>
             {artwork.colors.map((color, i) => <span key={i} className={styles.swatch} aria-hidden="true" style={{ '--swatch-color': color } as CSSProperties} />)}
           </div>
           <figcaption className={styles.paletteLabels} aria-hidden="true">{COLOR_LABELS.map((label) => <span key={label}>{text(`palette.color.${label}`)}</span>)}</figcaption>
@@ -96,9 +100,9 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
             <p id="palette-hint-help" className={styles.muted}>{text('palette.hintHelp')}</p>
           </div>}
           <div aria-live="polite" aria-atomic="true">
-            {hintsUsed > 0 && <dl className={styles.revealedHints} aria-label={text('palette.revealedHints')}>
+            {hintsUsed > 0 && <dl data-guess-new className={styles.revealedHints} aria-label={text('palette.revealedHints')}>
               <div><dt>{text('palette.rarity')}</dt><dd>{target.rarity ? <Rarity n={rarityLevel(target.rarity)} format="stars" /> : text('palette.unknown')}</dd></div>
-              {hintsUsed > 1 && <div><dt>{text('palette.class')}</dt><dd>{target.class || text('palette.unknown')}</dd></div>}
+              {hintsUsed > 1 && <div data-guess-new><dt>{text('palette.class')}</dt><dd>{target.class || text('palette.unknown')}</dd></div>}
             </dl>}
           </div>
         </div>}
@@ -107,9 +111,9 @@ export default function PaletteGame({ operators: catalogue, now }: Props) {
           <RoundFeedback progress={progress} notice={noticeText} />
           <div className={styles.actions}><button type="button" className="ghost" onClick={() => { setProgress({ ...progress, status: 'revealed' }); setNotice({ key: 'round.answerRevealed' }); }}>{text('round.revealAnswer')}</button><button type="button" className="ghost" onClick={changeMode}>{text('round.changeMode')}</button></div>
         </> : <>
-          <div className={styles.reveal}>
-            <Image className={styles.artwork} src={encodeURI(artwork.image)} alt={text('palette.artworkAlt', { name: target.name, mode: modeLabel })} width={500} height={500} sizes="(max-width: 600px) 90vw, 440px" />
-            <div className={styles.revealText}><h2>{target.name}</h2><p className={styles.muted}>{text('palette.result', { outcome: progress.status === 'won' ? text('palette.found', { count: progress.wrong.length + 1 }) : text(progress.status === 'lost' ? 'palette.lost' : 'palette.compare'), hints: hintsUsed ? text('palette.hintsUsed', { count: hintsUsed }) : text('palette.noHints') })}</p><Link href={operatorHref(target.name, null)} prefetch={false} className="btn">{text('palette.viewOperator')}</Link></div>
+          <div className={styles.reveal} data-guess-result={progress.status}>
+            <Image className={styles.artwork} src={encodeURI(artwork.image)} alt={text('palette.artworkAlt', { name: target.name, mode: modeLabel })} width={500} height={500} sizes="(max-width: 600px) 90vw, 440px" data-guess-portrait />
+            <div className={styles.revealText}><h2 data-guess-name>{target.name}</h2><p className={styles.muted}>{text('palette.result', { outcome: progress.status === 'won' ? text('palette.found', { count: progress.wrong.length + 1 }) : text(progress.status === 'lost' ? 'palette.lost' : 'palette.compare'), hints: hintsUsed ? text('palette.hintsUsed', { count: hintsUsed }) : text('palette.noHints') })}</p><Link href={operatorHref(target.name, null)} prefetch={false} className="btn">{text('palette.viewOperator')}</Link></div>
           </div>
           <div className={styles.actions}><button type="button" className="primary" onClick={startRound}>{text('palette.next')}</button><button type="button" className="ghost" onClick={changeMode}>{text('round.changeMode')}</button></div>
         </>}

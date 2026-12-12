@@ -1,6 +1,23 @@
 import Image from '@/components/content/ContentImage';
 import { getOperatorIconPath } from '@/lib/operators/operatorIcon';
-import { SITE_SEARCH_KIND_LABEL, siteSearchIcon, siteSearchLabel, siteSearchOffSite, siteSearchSub, type SiteSearchEntry } from '@/lib/search/siteSearch';
+import { SITE_SEARCH_KIND_LABEL, siteSearchIcon, siteSearchLabel, siteSearchOffSite, siteSearchSub, type SiteSearchEntry, type SiteSearchKind } from '@/lib/search/siteSearch';
+
+const KIND_MONOGRAM: Record<SiteSearchKind, string> = {
+  page: 'PG',
+  operator: 'OP',
+  artist: 'AR',
+  'voice-actor': 'VA',
+  event: 'EV',
+  content: 'ST',
+  stage: 'ST',
+  enemy: 'EN',
+  album: 'AL',
+  song: 'SG',
+  creator: 'YT',
+  video: 'YT',
+  streamer: 'TW',
+  stream: 'TW',
+};
 
 /**
  * One site search result: its art, its name with a second line under it, and what kind
@@ -16,7 +33,7 @@ export default function SiteSearchRow({ entry }: { entry: SiteSearchEntry }) {
     <>
       {art
         ? <Image className="site-search-art" src={art} alt="" width={32} height={32} />
-        : <span className="site-search-art site-search-art-blank" aria-hidden="true" />}
+        : <span className="site-search-art site-search-art-blank" aria-hidden="true">{KIND_MONOGRAM[entry.kind]}</span>}
       <span className="site-search-text">
         <span className="site-search-title" lang={entry.official?.lang}>{siteSearchLabel(entry)}</span>
         {siteSearchSub(entry) && <span className="site-search-sub">{siteSearchSub(entry)}</span>}

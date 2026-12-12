@@ -8,7 +8,6 @@ import { defineText } from '@/lib/i18n/siteText';
 export const FARMING_TEXT = defineText('farming', 'Farming Guide', {
   'page.title': 'Farming Guide',
   'page.description': 'Which Arknights stages drop each material right now, with event boosts and the best sanity rates.',
-  'page.eyebrow': 'Rhodes Island // Logistics Support',
   // The legend: each kind's name, drawn in its colour as {label}, and what it means.
   'legend.eventActive.label': 'Farming stages',
   'legend.eventActive': '{label} should be farmed actively during an ongoing event to also obtain event currency.',
@@ -22,6 +21,8 @@ export const FARMING_TEXT = defineText('farming', 'Farming Guide', {
   'dropReports': 'Drop reports: {source} · CC BY-NC 4.0.',
   'penguin': 'Penguin Statistics',
   'tier': 'Tier {n}',
+  'tierActive': '{count} active now',
+  'tierMaterials': '{count, plural, one {# material} other {# materials}}',
   'footnote': 'Apart from Orirock Cubes, avoid farming Tier 1 and Tier 2 materials. Farm only when urgently required.',
   // A stage chip that opens where its material comes from.
   'showSource': '{stage} — show source',

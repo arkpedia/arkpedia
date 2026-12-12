@@ -9,7 +9,7 @@ export default function PollGate({ id, children }: { id: PollId; children: (poll
   const { polls, error } = usePublicPolls(), poll = polls?.[id];
   const text = useSiteText(POLLS_TEXT);
   if (poll && (poll.open || poll.results)) return <>{children(poll)}</>;
-  return <><PageHeader slim eyebrow={text('gate.eyebrow')} back={{href:'/polls',label:text('gate.back')}} title={poll ? text(`name.${id}`) : text('gate.title')}/>
+  return <><PageHeader slim back={{href:'/polls',label:text('gate.back')}} title={poll ? text(`name.${id}`) : text('gate.title')}/>
     <main><div className="notice" role="status">{error ? text('gate.loadFailed') : !polls ? text('gate.loading') :
       poll ? text('gate.closed') : text('gate.unavailable')}</div></main></>;
 }

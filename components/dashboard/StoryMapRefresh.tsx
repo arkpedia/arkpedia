@@ -211,7 +211,7 @@ export default function StoryMapRefresh({ active = true, sample = false, onStory
       {configured && status?.busy && !moving && <p className="sub">{TEXT.busy} <a href={status.busy.url} target="_blank" rel="noopener noreferrer">{status.busy.title} <span aria-hidden="true">↗</span></a></p>}
       {!status && busy === 'check' && <Skeleton height={86} />}
       {phase && configured && <>
-        <StepTrack label={TEXT.track} steps={steps} />
+        <StepTrack label={TEXT.track} steps={steps} subject="story-map" />
         <p role="status" className={styles.message}>
           <StatusPill tone={TONE[phase]}>{TEXT.phase[phase]}</StatusPill>
           {TEXT.detail[phase] && <> <span className="sub">{TEXT.detail[phase]}</span></>}

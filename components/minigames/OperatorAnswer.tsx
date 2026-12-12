@@ -22,7 +22,7 @@ export default function OperatorAnswer({ operators, onGuess }: { operators: Game
     onGuess(operator.name); setInput(''); setNotice(false);
     if (window.matchMedia('(min-width: 801px)').matches) inputRef.current?.focus({ preventScroll: true });
   }
-  return <form className={styles.answerForm} onSubmit={(event) => {
+  return <form className={styles.answerForm} data-guess-field onSubmit={(event) => {
     event.preventDefault();
     const operator = resolveOperator(input, operators);
     if (operator) choose(operator);

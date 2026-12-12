@@ -1,8 +1,8 @@
 # Site-wide design review — 2026-10-23
 
 Reviewed against `dev` at `2b4ca91a`, on `codex/coherent-directories`.
-Product reference: [Design system](design-system.md). Exact implementation rules:
-[UI primitives and tokens](ui-primitives.md).
+Product reference: [Design system](../../DESIGN.md). Exact implementation rules:
+[UI primitives and tokens](../../DESIGN.md#components).
 
 ## Scope and method
 

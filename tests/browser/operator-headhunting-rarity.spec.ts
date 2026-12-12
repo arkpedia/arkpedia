@@ -11,6 +11,8 @@ for (const theme of ['dark', 'light']) test(`headhunting pools work below six st
   const mobile = info.project.name === 'mobile';
   if (mobile) await page.getByRole('button',{name:/^Filters/}).click();
   const scope = mobile ? page.getByRole('dialog',{name:'Filters',exact:true}) : page;
+  // The URL filters are applied after hydration. Wait for the shared view before adding another rarity.
+  await expect(scope.getByRole('button',{name:'5-star',exact:true})).toHaveAttribute('aria-pressed','true');
   await scope.getByRole('button',{name:'4-star',exact:true}).click();
   await expect(scope.getByRole('button',{name:'5-star',exact:true})).toHaveAttribute('aria-pressed','true');
   await scope.getByRole('button',{name:'Filter by how obtained',exact:true}).click();

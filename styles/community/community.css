@@ -10,46 +10,59 @@
 /* The one scroller for the list: it outgrows the map's height, and without its own
    scroll context it painted over the stream sections below. */
 .community-event-panel {
-  flex: 0 0 260px;
+  flex: 0 0 292px;
   max-height: 480px;
   overflow-y: auto;
+  padding-inline-end: 4px;
+  scrollbar-width: thin;
 }
 .community-map-main { flex: 1; min-width: 0; }
-.community-event-list { display: flex; flex-direction: column; gap: 6px; }
+.community-event-list { display: flex; flex-direction: column; gap: 8px; }
 .community-event-divider { margin: 0; }
 .community-event-item + .community-event-divider {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line-soft);
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 /* Each event opens its organiser's page: a link card on the one panel (.panel, its ground,
    edge and depth), teal on hover. */
 .community-event-item {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr);
-  column-gap: 6px;
-  row-gap: 2px;
+  column-gap: 8px;
+  row-gap: 3px;
   flex-shrink: 0;
-  padding: 10px 12px;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
   color: var(--text);
   text-decoration: none;
 }
-.community-event-item:hover { border-color: var(--teal); }
-.community-event-item:focus-visible { outline-offset: -2px; }
+@media (hover: hover) {
+  .community-event-item:hover { border-color: var(--teal); background: var(--panel-2); }
+  .community-event-item:hover .community-event-name { color: var(--teal); }
+}
+.community-event-item:focus-visible { border-color: var(--teal); outline-offset: -2px; }
 /* Two columns: the 8px status dot, and the name with its lines under it, so every line
    of the card starts where the name's text does (the lines under it started at the dot,
    14px left of the name). The name's box gives its dot (its first child) and text to the grid. */
-.community-event-name { display: contents; font-weight: 600; }
+.community-event-name {
+  display: contents;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: var(--text-bright);
+}
 /* On the name's first line, when a long name wraps to two. */
 .community-event-name > :first-child { grid-column: 1; align-self: start; margin-top: calc((1lh - 8px) / 2); }
 .community-event-item > :not(.community-event-name), .community-event-name > :not(:first-child) { grid-column: 2; }
-.community-event-item:hover .community-event-name { color: var(--teal); }
 /* The event's real window, under its status. Quieter than the status line
    above it: that says whether to care, this says when. */
 .event-list-range {
   font-family: var(--font-mono);
-  font-size: 10px;
-  opacity: 0.8;
+  font-size: 11px;
+  color: var(--text-faint);
 }
 
 /* --- streams and videos --------------------------------------------------------- */
@@ -80,8 +93,8 @@
   overflow: hidden;
   padding: 3px 7px;
   border-radius: var(--radius);
-  background: rgba(0, 0, 0, 0.75);
-  color: white;
+  background: var(--scrim-ground);
+  color: var(--scrim-ink);
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 11px;
@@ -95,30 +108,149 @@
   z-index: 2;
   padding: 3px 7px;
   border-radius: var(--radius);
-  background: rgba(0, 0, 0, 0.75);
-  color: white;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  background: var(--scrim-ground);
+  color: var(--scrim-ink);
+  font-family: var(--font-body);
+  font-size: 11px;
 }
 
 @media (max-width: 640px) {
   .community-map-row { flex-direction: column; }
   .community-map-main { order: -1; }   /* map first, the list below it */
-  .community-event-panel { flex: 0 0 auto; max-height: 320px; }
+  .community-event-panel { flex: 0 0 auto; max-height: 320px; padding-inline-end: 0; }
 }
 
-.world-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 12px 0; }
-.world-directory a { display: grid; gap: 6px; }
-.world-web-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; align-items: start; }
+.world-directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 0 24px;
+}
+.world-directory-compact {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 8px;
+  padding-top: 10px;
+}
+.world-dir-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--control-h);
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+.world-dir-card-compact {
+  padding: 8px 4px;
+}
+.world-dir-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.world-dir-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: var(--text-bright);
+  overflow-wrap: anywhere;
+}
+.world-dir-card-compact .world-dir-title {
+  font-size: 13px;
+}
+.world-dir-meta {
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.world-ext-arrow {
+  flex: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text-faint);
+}
+@media (hover: hover) {
+  .world-dir-card:hover { border-color: var(--teal); background: var(--panel-2); }
+  .world-dir-card:hover .world-dir-title,
+  .world-dir-card:hover .world-ext-arrow { color: var(--teal); }
+}
+.world-dir-card:focus-visible { border-color: var(--teal); }
+.world-dir-card:focus-visible .world-dir-title,
+.world-dir-card:focus-visible .world-ext-arrow { color: var(--teal); }
+
+.world-creators-disclosure {
+  margin-bottom: 18px;
+}
+.world-search-bar {
+  max-width: 420px;
+  margin-bottom: 16px;
+}
+.world-empty-state {
+  padding: 18px 20px;
+}
+
+.world-web-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
 /* A server's column: its events stacked, one card wide. */
 .world-web-column { min-width: 0; }
 .world-web-events { grid-template-columns: minmax(0, 1fr); }
-/* One column the card's width, and names that wrap: a.ghost is nowrap, which a long
-   campaign name (the social contests) pushed past the card. */
-.world-web-events .world-web-event { padding: 12px; align-content: start; text-align: left; grid-template-columns: minmax(0, 1fr); white-space: normal; overflow-wrap: anywhere; }
-.world-web-event-art { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: contain; background: var(--panel); margin-bottom: 6px; }
+.world-web-events .world-web-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 6px;
+  padding: var(--card-inset);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .world-web-event:hover { border-color: var(--teal); background: var(--panel-2); }
+  .world-web-event:hover .world-web-event-title,
+  .world-web-event:hover .world-ext-arrow { color: var(--teal); }
+}
+.world-web-event:focus-visible { border-color: var(--teal); }
+.world-web-event-art { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: contain; border-radius: var(--radius); background: var(--panel-2); margin-bottom: 4px; }
+.world-web-event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.world-web-event-region { font-family: var(--font-body); font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-dim); }
+.world-web-event-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-family: var(--font-display); font-weight: 700; font-size: 15px; line-height: 1.3; color: var(--text-bright); }
+.world-web-event-dates { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+.world-web-event-close { font-family: var(--font-body); font-variant-numeric: tabular-nums; font-size: 11px; color: var(--amber); }
+
 .world-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-top: 16px; }
 .world-gallery img { max-width: 100%; height: auto; object-fit: contain; }
+.world-creator-card { display: flex; flex-direction: column; gap: 12px; padding: 14px; min-width: 0; }
+.world-creator-head h3 { margin: 0; }
+.world-creator-link { display: inline-flex; align-items: baseline; gap: 6px; color: var(--text-bright); text-decoration: none; }
+@media (hover: hover) {
+  .world-creator-link:hover, .world-creator-link:hover .world-ext-arrow { color: var(--teal); }
+}
+.world-creator-link:focus-visible, .world-creator-link:focus-visible .world-ext-arrow { color: var(--teal); }
+.world-creator-works { display: grid; gap: 10px; }
+.world-creator-work {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  border-radius: var(--radius-frame);
+  background: var(--panel-2);
+  overflow: hidden;
+  color: var(--text);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .world-creator-work:hover { border-color: var(--teal); }
+  .world-creator-work:hover .world-creator-work-caption { color: var(--teal); }
+}
+.world-creator-work:focus-visible { border-color: var(--teal); }
+.world-creator-work-caption { padding: var(--card-inset); font-size: 12px; line-height: 1.35; color: var(--text-dim); }
 
 .community-projects-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .community-project { display: flex; flex-direction: column; min-width: 0; padding: var(--card-inset); overflow: hidden; } /* a .panel: its ground, edge and depth are the one panel's */
@@ -134,7 +266,7 @@
 .community-project-copy { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 16px; }
 .community-project-copy > h2, .community-project-copy > p { margin: 0; }
 .community-project-copy > p { color: var(--text-dim); line-height: 1.6; }
-.community-project-platform { margin-top: auto; color: var(--text-dim); font: 12px var(--font-mono); overflow-wrap: anywhere; }
+.community-project-platform { margin-top: auto; color: var(--text-dim); font: 12px var(--font-body); overflow-wrap: anywhere; }
 .community-project-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .community-project-actions > a { white-space: normal; text-align: center; }
 .community-project-desktop { position: relative; display: grid; place-items: center; width: 100%; height: 100%; background: linear-gradient(135deg, var(--panel-2), var(--teal-dim)); }

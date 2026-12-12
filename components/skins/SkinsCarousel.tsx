@@ -6,15 +6,24 @@ import SkinShelf from './SkinShelf';
 import { useSiteText } from '@/lib/i18n/useSiteText';
 import { HOME_TEXT } from '@/components/home/strings';
 
-export default function SkinsCarousel({ skins }: { skins: Skin[] }) {
+export default function SkinsCarousel({ skins, showHeaderLink = true }: { skins: Skin[]; showHeaderLink?: boolean }) {
   const t = useSiteText(HOME_TEXT);
   const [active, setActive] = useState<Skin | null>(null);
   return (
     <section className="front-panel front-home-panel front-skins-panel">
       {skins.length ? (
-        <SkinShelf skins={skins} label={t('skins.onSale')} active={!active} onOpen={setActive} />
+        <SkinShelf
+          skins={skins}
+          label={t('skins.onSale')}
+          actions={showHeaderLink ? <Link prefetch={false} href="/skins" className="front-panel-link">{t('skins.all')}</Link> : undefined}
+          active={!active}
+          onOpen={setActive}
+        />
       ) : <>
-        <h2 className="section-title">{t('skins.title')}</h2>
+        <div className="front-panel-head">
+          <h2 className="section-title">{t('skins.title')}</h2>
+          {showHeaderLink && <Link prefetch={false} href="/skins" className="front-panel-link">{t('skins.all')}</Link>}
+        </div>
         <p className="hint">{t('skins.none')}</p>
       </>}
 

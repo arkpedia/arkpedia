@@ -6,7 +6,9 @@ import type { LanguagePack } from '../../lib/i18n/languageModel';
 // is live: the preview link answers from the AI translation shipped with the app, and a live
 // language is stood in for by the two answers a browser would be given.
 const settings = (page: Page) => page.getByRole('button', { name: /^(Settings|設定)$/ });
-const group = (page: Page) => page.locator('.site-language-options');
+// The one on screen: the home page's first-visit welcome carries the same choice, hidden once
+// the welcome is done.
+const group = (page: Page) => page.locator('.site-language-options').filter({ visible: true });
 // The menus' names come from the text layer. A wide window lists them in the header; a phone
 // keeps them in its drawer, closed, so there the name is read where it waits.
 async function expectMenu(page: Page, name: string) {
