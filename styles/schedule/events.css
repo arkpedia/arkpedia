@@ -1286,7 +1286,7 @@ html[data-site-server="kr"] .event-news[data-own-kr] .event-news-server[data-ser
 }
 
 /* Event menu artwork occupies the viewport behind the normal page frame. */
-.event-page .page-header-trail .page-trail { margin-bottom: 0; }
+.event-page .page-header-trail > nav { margin-bottom: 0; }
 .event-page { display: flow-root; position: relative; isolation: isolate; min-height: calc(100dvh - var(--nav-h, 54px)); }
 .event-page-art { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .reward-image-zoom { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; }
