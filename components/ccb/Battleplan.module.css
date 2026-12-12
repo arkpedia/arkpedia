@@ -50,7 +50,7 @@
 .tileMeta { font-size: 11px; line-height: 1.4; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .mapOriginal { display: block; }
 
-.hub { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; grid-template-areas: "seasons main sites" "foot foot foot"; gap: 16px; padding: 20px; background: var(--panel); border-radius: var(--radius); }
+.hub { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(200px, 22%) minmax(0, 1fr) minmax(230px, 24%); grid-template-areas: "seasons main sites" "foot foot foot"; gap: 16px; padding: 20px; background: var(--panel); border-radius: var(--radius); }
 .hub::before, .hub::after { content: ""; position: absolute; z-index: -1; background: color-mix(in srgb, var(--cc) 22%, var(--panel)); }
 .hub::before { inset: 0 auto 0 0; width: 200px; clip-path: polygon(0 38%, 100% 100%, 0 100%); }
 .hub::after { inset: 0 0 0 auto; width: 420px; clip-path: polygon(38% 0, 100% 0, 100% 100%, 86% 100%); }
@@ -65,7 +65,7 @@
 .seasonTile[aria-pressed="true"], .hubMain[aria-pressed="true"] { border-color: var(--teal); }
 .seasonTile:hover, .seasonTile:focus-visible, .hubMain:hover, .hubMain:focus-visible { border-color: var(--teal); }
 
-.hubMain { grid-area: main; position: relative; display: grid; grid-template-rows: 280px auto; align-self: start; min-width: 0; padding: 0; text-align: left; overflow: hidden; background: var(--cc-fill); border: 2px solid transparent; border-radius: var(--radius); }
+.hubMain { grid-area: main; position: relative; display: grid; grid-template-rows: clamp(248px, 22vw, 336px) auto; align-self: start; min-width: 0; padding: 0; text-align: left; overflow: hidden; background: var(--cc-fill); border: 2px solid transparent; border-radius: var(--radius); }
 .hubArt { grid-row: 1; grid-column: 1; width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; }
 .hubMainBand { grid-row: 1; grid-column: 1; align-self: end; position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--cc-fill); color: var(--scrim-ink-bright); }
 .hubPlace { display: grid; gap: 2px; min-width: 0; }
@@ -121,7 +121,7 @@
 @media (max-width: 720px) {
   .hub { grid-template-columns: minmax(0, 1fr); grid-template-areas: "seasons" "main" "sites" "foot"; padding: 12px; }
   .hub::after { width: 60%; }
-  .hubSeasons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .hubSeasons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .seasonTile { padding: 4px 2px; }
   .seasonTile strong, .siteTile strong { font-size: 15px; }
   .hubMain { grid-template-rows: 210px auto; }

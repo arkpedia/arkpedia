@@ -344,6 +344,20 @@
     box-shadow: var(--shadow-lift-tight);
   }
 
+  /* Move the artwork within its fixed crop. Text and focus rings stay put. */
+  :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img {
+    transition: scale var(--dur-2) var(--ease);
+  }
+  .skin-plan-card:has(:focus-visible) .skin-plan-art img,
+  :is(.terminal-lead, .explore-hero, .stage-card):focus-visible :is(.terminal-lead-art, .explore-hero-art, .stage-card-art) img {
+    scale: 1.045;
+  }
+  @media (hover: hover) {
+    :is(.terminal-lead, .explore-hero, .stage-card, .skin-plan-card):hover :is(.terminal-lead-art, .explore-hero-art, .stage-card-art, .skin-plan-art) img {
+      scale: 1.045;
+    }
+  }
+
   /* Reveal the class name alongside its glyph as the portrait comes forward. */
   .operator-directory .roster-class-mark { transition: clip-path var(--dur-2) var(--ease); }
   .enemy-tile-art,

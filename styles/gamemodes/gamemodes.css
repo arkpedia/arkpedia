@@ -505,6 +505,11 @@
   padding: 0;
 }
 .gm-hub-grid[data-count='1'] { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 901px) {
+  .gm-hub-grid[data-count='1'] .gm-mode-top { grid-template-columns: 116px minmax(0, 1fr); align-items: center; }
+  .gm-hub-grid[data-count='1'] .gm-mode-emblem { width: 116px; height: 116px; padding: 0; justify-content: start; justify-items: start; color: var(--teal); border: 0; background: none; }
+  .gm-hub-grid[data-count='1'] .gm-modemark { width: 86px; height: 86px; }
+}
 
 .gm-mode-card {
   display: flex;

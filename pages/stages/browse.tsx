@@ -226,7 +226,7 @@ export default function StagesBrowsePage({ typeCounts, now }: Props) {
         {/* Same two panes as before: the rail keeps its place on the left and the
             stage fills the column beside it. The rail is rendered once now
             instead of once per stage. */}
-        <div className="stage-shell">
+        <div className="stage-shell" data-browsing={slug === null || undefined}>
           <StageList typeCounts={typeCounts} now={now} selectedSlug={slug} />
           {/* The detail column's cell, holding the height the last stage had while
               the reader is down the page (useStageSwitchFloor). */}

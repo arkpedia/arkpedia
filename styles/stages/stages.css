@@ -563,6 +563,27 @@
 
 /* The grid cell the detail column sits in (pages/stages/browse useStageSwitchFloor). */
 .stage-detail-slot { min-width: 0; }
+/* Before a stage is selected the catalogue has the full frame. Keep the
+   same inputs and links mounted when the list becomes a rail. */
+.stage-shell[data-browsing] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.stage-shell[data-browsing] .stage-list-col { height: auto; min-height: 0; position: static; }
+.stage-shell[data-browsing] .stage-detail-slot { grid-row: 1; }
+.stage-shell[data-browsing] .stage-detail-col > p { margin: 0; }
+.stage-shell[data-browsing] .stage-rail .stage-rows { max-height: none; overflow-y: visible; }
+.stage-shell[data-browsing] .stage-row { padding: 14px 10px; }
+.stage-shell[data-browsing] .stage-row-code { font-size: 15px; }
+.stage-shell[data-browsing] .stage-row-name { font-size: 13px; }
+@media (min-width: 821px) {
+  .stage-shell[data-browsing] .stage-rail-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.3fr) auto;
+    gap: 12px;
+    padding: 16px;
+  }
+  .stage-shell[data-browsing] .stage-row { padding-inline: 16px; }
+  .stage-shell[data-browsing] .stage-rail-foot { gap: 12px; }
+  .stage-shell[data-browsing] .stage-row-ident { display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; }
+}
 .stage-detail-col { display: flex; flex-direction: column; gap: var(--section-gap); min-width: 0; }
 /* The flex gap spaces the sections (--section-gap, as .op-section's margin does on a
    stacked page; it was 18px here). */
@@ -850,7 +871,7 @@
    the game's own stage select reads. */
 .stage-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr));
   gap: 12px;
 }
 /* The render's own 512x286. */
