@@ -54,6 +54,9 @@ export const ACCOUNT_IMPORT_TEXT = joinText(ACCOUNT_IMPORT_REPLAY_TEXT, defineTe
   'error.otherTab': 'Another tab is importing game data. Wait for it to finish.',
   'error.forgetFailed': 'This browser could not forget the saved Yostar login. Check its site-data settings and try again.',
   'error.savedKept': '{error} Your saved sign-in has been kept. Try Import again, or request a new code to replace it.',
+  'error.token400Saved': 'The game server rejected the request (HTTP 400). Your saved sign-in is still here. If this happens again, select “{requestCode}” to sign in again.',
+  'error.token400Fresh': 'The game server rejected the request after Yostar sign-in (HTTP 400). Check the selected server and try again later.',
+  'error.savedChanged': 'The saved sign-in changed in another tab. Check the account shown before continuing.',
   // Why a step failed (lib/account-import/yostar.ts IMPORT_FAILURES, the same English).
   'failure.codeLimit': 'Yostar is limiting email-code requests. Please wait at least 1 minute before trying again; Yostar may need longer. You can still try a code already received for this account and server.',
   'failure.unreachable': 'could not reach {host}: {detail}',
@@ -113,6 +116,11 @@ export const ACCOUNT_IMPORT_TEXT = joinText(ACCOUNT_IMPORT_REPLAY_TEXT, defineTe
   'stageTest.report': 'Stage metadata report',
 
   // Connection diagnostics (ConnectionDiagnostics), after a failed connection or an import.
+  'connection.test': 'Test connection',
+  'connection.testing': 'Testing connection…',
+  'connection.success': 'The game server settings loaded through the import relay. Sign-in wasn’t tested.',
+  'connection.failed': 'Couldn’t read the game server settings through the import relay.',
+  'connection.probeHint': 'Checks the import relay without sending account details.',
   'connection.title': 'Connection diagnostics',
   'connection.about': 'Stays in this page until reload. Contains connection results and, after an import, how many of each reward record the save has (missions, sign-ins, beginner rewards): no login details, names, IDs or dates. Nothing is uploaded.',
   'connection.legend': 'browser-to-relay: the relay connection failed or closed. relay-to-upstream: the relay reported an upstream failure. relay-policy: the relay refused a stream. tls: encrypted connection setup failed. unknown: the failed connection could not be identified.',
