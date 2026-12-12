@@ -27,7 +27,7 @@ import Image from '@/components/content/ContentImage';
 import ResponsiveSkinArtwork from '@/components/skins/ResponsiveSkinArtwork';
 import Link from 'next/link';
 import { getEventCalendar, PREDICTED_GAP_DAYS } from '@/lib/home/frontPageContent';
-import { getBannerForEvent, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
+import { getBannerForEvent, isJointOperation, type HeadhuntingBanner } from '@/lib/gacha/headhuntingBanners';
 import { linkedBannerEvent, TALULAH_EVENT } from '@/lib/gacha/banner-event-links.mjs';
 import { getAllHeadhuntingBanners } from '@/lib/gacha/headhuntingBannerData';
 import { isLineupPending, lineupPendingNote } from '@/lib/gacha/bannerLineup';
@@ -1461,6 +1461,13 @@ export const getStaticProps: GetStaticProps<Props> = withContentPage<Props>("/ev
   // One exported before the News tab's official art has none: no board items, no pictures.
   // Each page keeps only its own event's and banner's regional windows (regionalScheduleSlice).
   finalize: async (props) => {
+    // A previously compiled release may include the Joint Operation lineup.
+    // Keep its shared news. Rebuild any lounge from the actual event rewards.
+    if (isJointOperation(props.bannerName)) {
+      props = { ...props, bannerName: null, bannerImage: null, featuredOperators: [], lineupPending: null };
+      delete props.dormChibis;
+      delete props.returningChibis;
+    }
     const skins = getAllSkins();
     const catalogue = await loadMaterialCatalogue();
     const canonicalMaterials = await loadCanonicalMaterialNames(catalogue);

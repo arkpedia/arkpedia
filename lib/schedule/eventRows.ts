@@ -1,3 +1,4 @@
+import { isJointOperation } from '@/lib/gacha/headhuntingBanners';
 import { isReleasedAt, type ReleaseMarker } from '@/lib/operators/operatorAvailability';
 import type { TimelineOperator } from '@/lib/operators/operatorTypes';
 import type { ScheduleEvent } from './scheduleTypes';
@@ -60,6 +61,12 @@ const hasWindow = (row: EventRow | EventRowView): row is EventRow => typeof (row
 /** The ongoing and upcoming rows at `now`, in the exported (start) order. */
 export function currentEventRows(rows: readonly (EventRow | EventRowView)[], now: number): EventRowView[] {
   return rows.flatMap((row): EventRowView[] => {
+    // Previously compiled event rows may still carry the simultaneous
+    // banner's lineup. Never remove it from the banner's own calendar row.
+    if (!row.bannerName && isJointOperation(hasWindow(row) ? row.pullBanner?.name : row.pullBannerName)) {
+      row = hasWindow(row) ? { ...row, featuredOperators: [], pullBanner: null }
+        : { ...row, featuredOperators: [], pullBannerName: null };
+    }
     if (!hasWindow(row)) return [row];
     if (row.bannerName && row.isPredicted && row.start <= now) {
       return [{ name: row.name, bannerName: row.bannerName, poster: row.poster, dateRange: 'Global date unannounced', isPredicted: false, isOngoing: false, pullBannerName: null, featuredOperators: [] }];
