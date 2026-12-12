@@ -925,7 +925,7 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 
 .supply-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 12px;
 }
 /* Two to a row on a phone: at 178px a 342px column held one card, and the page ran
@@ -963,13 +963,13 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
    at two visibly different sizes on the same row. */
 .supply-card-mark {
   width: auto;
-  height: 62%;
-  max-width: 62%;
+  height: 76%;
+  max-width: 76%;
   object-fit: contain;
 }
 /* Shut for the day: drained of colour, with the game's own words stamped across it. */
 .supply-card.shut .supply-card-art img { filter: grayscale(1) brightness(0.5); }
-.supply-card.shut { opacity: 0.72; }
+.supply-card.shut .supply-card-name { color:var(--text-dim); }
 .supply-card-shut {
   position: absolute;
   left: 0;
@@ -1330,4 +1330,22 @@ a.regular-now:hover .regular-now-go::after { transform: translateX(3px); }
 }
 @media (max-width: 720px) {
   .terminal-lead-art, .explore-hero-art { aspect-ratio: 2.2; }
+}
+
+/* Keep the season and the previous entries visible together on shorter screens. */
+@media (min-width: 940px) {
+  .seasonal-mode .explore-hero {
+    display:grid;
+    grid-template-columns:minmax(0, 2fr) minmax(0, 1fr);
+    align-items:center;
+    gap:24px;
+  }
+  .seasonal-mode .explore-hero-art { aspect-ratio:2.5; }
+  .seasonal-mode .explore-hero-text { gap:12px; padding:0; }
+  .seasonal-mode .explore-hero-name { font-size:26px; line-height:1.16; }
+}
+@media (max-width: 540px) {
+  .regular-now:not(.season) { grid-template-columns:80px minmax(0,1fr); padding:12px; gap:12px; }
+  .supply-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .supply-card-body { gap:6px; overflow-wrap:anywhere; }
 }
