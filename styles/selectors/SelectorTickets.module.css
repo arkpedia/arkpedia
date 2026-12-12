@@ -60,7 +60,7 @@
 
 .cardsGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin: 16px 0 var(--section-gap);
 }
@@ -382,4 +382,11 @@
   .rulesPanel {
     padding: 12px 14px;
   }
+}
+
+@media (min-width: 961px) {
+  .ticketCard { display: grid; grid-template-columns: minmax(132px, 32%) minmax(0, 1fr); }
+  .artStage { height: 100%; padding: 16px; border-bottom: 0; }
+  .artStage img { height: 126px; }
+  .cardBody { padding: 20px; }
 }

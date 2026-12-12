@@ -14,7 +14,8 @@
 .summaryGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 1px;
+  background: var(--line);
   margin: 0;
 }
 
@@ -27,9 +28,7 @@
   row-gap: 2px;
   min-width: 0;
   padding: 14px 16px;
-  background: var(--well);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-frame);
+  background: var(--panel);
 }
 
 .kpiTile > img {
@@ -39,11 +38,10 @@
   object-fit: contain;
 }
 
-/* The two pull totals, marked by a brighter frame than the tiles above; the frame is
-   the tiles' own 1px, so their icons and figures stay on the same left edge. */
+/* The two pull totals share the brighter surface in the ledger. */
 .kpiTotal {
-  background: var(--panel-2);
-  border-color: var(--text-dim);
+  background: var(--teal-dim);
+  background-color: color-mix(in srgb, var(--teal) 8%, var(--panel));
 }
 
 .kpiLabel {
@@ -252,7 +250,7 @@
 
   .summaryGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 1px;
   }
 
   .kpiTile {

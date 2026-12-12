@@ -9,7 +9,7 @@ type Choice = { id: string; name: string; icon?: string | null };
 export default function OperatorShortcuts({ choices, label, pick }: {
   choices: Choice[];
   label: string;
-  pick: (id: string) => void;
+  pick: (id: string, keyboard: boolean) => void;
 }) {
   const names = useOfficialRecordNames();
   const shown = choices.filter(choice => choice.icon).slice(0, 6);
@@ -17,7 +17,7 @@ export default function OperatorShortcuts({ choices, label, pick }: {
   return (
     <div className={styles.starters} role="group" aria-label={label}>
       {shown.map(choice => (
-        <button key={choice.id} type="button" className="btn-bare pick-card" onClick={() => pick(choice.id)}>
+        <button key={choice.id} type="button" className="btn-bare pick-card" onClick={event => pick(choice.id, event.detail === 0)}>
           <ContentImg src={choice.icon!} alt="" width={80} height={80} />
           <span>{names.operatorName(choice.name)}</span>
         </button>

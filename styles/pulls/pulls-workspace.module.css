@@ -227,9 +227,7 @@
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-frame);
-  background: var(--panel-grad);
-  /* r11 quiet polish: a boxed panel's soft depth (DESIGN.md rule 23). */
-  box-shadow: var(--shadow-panel);
+  background: var(--panel);
 }
 .page .resourceHeading { margin: 16px 16px 0; }
 /* The heading's --heading-gap is the wallet's top padding (the heading has no margin
@@ -261,6 +259,18 @@
 .page .detailArea, .page .goalEditor, .page .planFooter { background: transparent; }
 .detailPanel { padding: 16px; }
 .page .forecast { padding: 14px 16px; }
+@media (min-width: 1200px) {
+  .sections[data-split] { grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr); gap: 16px; }
+  .plan { grid-column: 1 / -1; }
+  .sections[data-split] .forecast { display: flex; flex-direction: column; align-items: stretch; gap: var(--heading-gap); }
+  .sections[data-split] .forecast > p { margin: 0; }
+  .sections[data-split] .forecast .calculationHeading { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin: 0; }
+  .sections[data-split] .forecast .calculationHeading > :global(.check) { margin: 0; }
+  .sections[data-split] .forecast .forecastDate { grid-column: 1 / -1; justify-content: space-between; }
+  .sections[data-split] .forecast dl.fiveTerms { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: auto; align-items: center; }
+  .sections[data-split] .forecast .forecastTotal { border: 0; padding: 0; }
+  .sections[data-split] .forecast .forecastTotal dd { color: var(--teal); }
+}
 .planHeading { padding: 14px 16px; gap: 12px; }
 /* The first content sits --heading-gap under the heading row (the layout census, rule 15):
    the column labels' own 10px top padding plus 4px here. */

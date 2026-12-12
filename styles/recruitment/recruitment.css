@@ -28,7 +28,7 @@
 .recruit-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; padding: 0 0 12px; border-bottom: 1px solid var(--line-soft); margin-bottom: 14px; }
 .recruit-toolbar-meta { display: flex; align-items: center; gap: 14px; margin-left: auto; }
 .recruit-pool-count { font: 500 11px var(--font-body); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.recruit-workspace { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.recruit-workspace { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .recruit-picker.op-section, .recruit-results.op-section, .recruit-cheatsheet.op-section { margin-bottom: 0; }
 .recruit-picker, .recruit-results { padding: 20px; /* r11 quiet polish: rule 23 */ }
 /* One control tall whether or not the row holds a button, so the two panels' headings line up. */
@@ -55,7 +55,10 @@
    the same distance above its tags as the first group's. */
 .recruit-tag-row + .recruit-tag-row { padding-top: 0; border-top: 1px solid var(--line-soft); }
 .recruit-tag-row legend { padding: 0 8px 0 0; margin: 0 0 8px; font: 600 11px var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); }
-.recruit-tag-picker { display: flex; flex-wrap: wrap; gap: 6px; }
+.recruit-tag-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (min-width: 961px) {
+  .recruit-workspace .recruit-results { position: sticky; top: calc(var(--nav-h, 60px) + 16px); max-height: calc(100dvh - var(--nav-h, 60px) - 32px); overflow-y: auto; scrollbar-width: thin; }
+}
 .recruit-picker-footnote { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line-soft); color: var(--text-dim); font-size: 11px; line-height: 1.6; }
 .recruit-results { min-width: 0; }
 .recruit-result-count { font: 500 11px var(--font-body); color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }

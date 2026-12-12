@@ -1,4 +1,5 @@
 import { addCostGroup, totalsToCostGroup } from "@/lib/planner/plannerLogic";
+import OperatorShortcuts from "@/components/operators/OperatorShortcuts";
 import { PromotionIcon } from "./PromotionIcon";
 import { useCallback, useMemo, useState } from "react";
 import Image from "@/components/content/ContentImage";
@@ -371,9 +372,14 @@ export function SimplePlanner({
           </div>
         </>
       ) : (
-        <div className="simple-empty panel">
+        <div className="simple-empty">
           <h2 className="section-title">{t('simple.emptyTitle')}</h2>
           <p>{t('simple.emptyLead')}</p>
+          {!query && <OperatorShortcuts label={t('simple.emptyTitle')}
+            choices={operators.filter(operator => !operator.cnOnly).slice(0, 6).map(operator => ({
+              id: operator.name, name: operator.name, icon: getOperatorIconPath(operator),
+            }))}
+            pick={operator => onEdit(operator)} />}
         </div>
       )}
       {preview && <LazyOperatorPreview key={preview.name} item={preview} onClose={closePreview} nativeModal />}

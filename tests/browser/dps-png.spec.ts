@@ -843,3 +843,13 @@ test('plots Patriot’s Marching, revival and Ruination on one HP timeline', asy
   await expect(readout).toContainText('Spear throw at 90 s');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
+
+test('keyboard shortcuts move focus to the new build editor', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/dps-calculator');
+  await page.getByRole('button', { name: 'Amiya', exact: true }).press('Enter');
+  const edit = page.getByRole('article').filter({ hasText: 'Amiya' }).getByRole('button', { name: /Edit/ });
+  await expect(edit).toBeFocused();
+  await edit.press('Enter');
+  await expect(edit).toHaveAttribute('aria-expanded', 'true');
+});

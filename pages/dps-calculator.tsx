@@ -23,6 +23,7 @@ import {
 } from '@/lib/dps/calculator';
 import { firstBurst, fallout } from '@/lib/dps/breakpoints';
 import { healingMeasures } from '@/lib/dps/healing';
+import OperatorShortcuts from '@/components/operators/OperatorShortcuts';
 import BuildSearch, { operatorChoice } from '@/components/dps/BuildSearch';
 import BuildEditor, { CustomSkillDamage, DamageSource, TargetsHit } from '@/components/dps/BuildEditor';
 import SurvivalWorkspace from '@/components/dps/SurvivalWorkspace';
@@ -489,6 +490,7 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
   }), [buildDrafts, profiles]);
   const [baselineChoice, setBaseline] = useState<number>();
   const [allies, setAllies] = useState(1);
+  const focusEdit = useRef<number | null>(null);
   const timelineRef = useRef<HTMLTableElement>(null);
   const next = useRef(1),
     [targetInput, setTarget] = useState<Target>(initialTarget);
@@ -581,6 +583,12 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                       <TargetsHit b={b} update={update} />
                       <div className={css.buildActions}>
                         <button type="button" className="ghost btn-sm" aria-expanded={edit === b.id}
+                          ref={button => {
+                            if (button && focusEdit.current === b.id) {
+                              focusEdit.current = null;
+                              button.focus();
+                            }
+                          }}
                           onClick={() => setEdit(edit === b.id ? null : b.id)}>{t('builds.edit')}</button>
                         <ActionPopover label={t('builds.more')} trigger={<span aria-hidden="true">···</span>} width={180} align="end">
                           <div className={css.buildMenu}>
@@ -718,6 +726,12 @@ function DamageComparison({ profiles, dataSource, enemies = [], enemyIcons, enem
                     <li><strong>02</strong>{t('compare.step.enemy')}</li>
                     <li><strong>03</strong>{t('compare.step.inspect')}</li>
                   </ol>
+                  <OperatorShortcuts label={t('builds.add')} choices={pickOps}
+                    pick={(id, keyboard) => {
+                      const build = createBuild(id, next.current++);
+                      if (keyboard) focusEdit.current = build.id;
+                      add([build]);
+                    }} />
                 </div>
               </section>
             ) : (

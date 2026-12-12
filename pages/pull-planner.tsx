@@ -628,7 +628,7 @@ export default function PullsPage({ scheduledEvents: globalEvents, scheduledBann
     <main className={`pulls-page ${workspace.page}`}>
       {notice && <p role="status">{text('page.bannerNotScheduled')}</p>}
       {(saveBlocked || saveStatus.kind === 'storageUnavailable') && <p role="alert" className="pulls-plan-warning">{saveStatus.kind === 'loadFailed' && saveStatus.reason !== undefined ? text('save.loadFailedReason', { reason: saveStatus.reason }) : text(`save.${saveStatus.kind}`)}</p>}
-      <div className={workspace.sections}>
+      <div className={workspace.sections} data-split={!certShopOn || undefined}>
       <section className={`op-section ${workspace.overview}`} aria-labelledby="pull-resources-heading">
         <h2 id="pull-resources-heading" className={workspace.resourceHeading}>{text('wallet.title')}</h2>
         <div className={workspace.wallet}>

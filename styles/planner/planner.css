@@ -238,7 +238,8 @@ button.simple-portrait-art:hover::after, button.simple-portrait-art:focus-visibl
 /* Section headings in Simple mode are .section-title: the look and the gap below
    (--heading-gap) are shared.css's .op-section h2. */
 .simple-all { padding:24px; } /* .panel (the shared card) */
-.simple-empty { padding:56px 24px; text-align:center; }
+.simple-empty { padding-block: 22px; border-top: 1px solid var(--line); }
+.simple-empty > [role="group"] { margin-top: 22px; }
 .simple-empty p { margin:0; color:var(--text-dim); } /* --heading-gap under the heading, not the paragraph's own 1em */
 /* The starting levels' lock (OperatorStateForm `locked`): a fieldset only for the disabled state it
    gives every control inside, so none of its own box. */
