@@ -448,10 +448,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
               <h2>{text('list.noUpcoming')}</h2>
             </div>
           ) : (
-            /* One compact grid row per event: art | name and dates (and the rate-up) |
-               the plan link, inside the row. Each was a 992x101 row whose content ended
-               two thirds of the way across, with the plan link on a line of its own
-               under it. Two columns where the frame is wide enough. */
+            /* Keep the poster link and the separate pull-planner action in calendar order. */
             <div className="events-list">
               {eventRows.map((e) => {
                 const own = ownRow(e), poster = own?.art ?? e.poster;
@@ -464,7 +461,7 @@ export default function SchedulePage({ events: globalEvents, operators: exported
                   <ScheduleRowLink name={e.name} modeId={e.modeId} bannerName={e.bannerName} onOpen={() => { const event = eventByName.get(e.name); if (event) openEvent(event); }}>
                     <div className="events-row-poster-wrap">
                       {poster
-                        ? <Image src={poster} alt="" fill sizes="200px" style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
+                        ? <Image src={poster} alt="" fill sizes={e.isOngoing ? "(max-width: 740px) 100vw, 620px" : "220px"} style={{ objectFit: e.modeId ? 'contain' : 'cover' }} />
                         : <span className="art-placeholder" aria-hidden="true">{text('list.noArt')}</span>}
                       {e.isOngoing && <span className="badge-live events-row-live-badge">{e.modeId ? text('list.launch') : text('list.live')}</span>}
                     </div>
